@@ -8,6 +8,7 @@
 // the calibration must hold within about 1 % of the true one in every frame.
 
 #include "frame_test_support.h"
+#include "test_random.h"
 #include "test_support.h"
 
 #include <starbench/calibration.h>
@@ -176,9 +177,7 @@ struct Sky {
 
 // A raw light: bias + k x dark current + (sky x vignetting, per colour), with noise.
 Image light_frame(const Sensor& sensor, const Sky& sky, double k, double exposure, unsigned seed) {
-    std::mt19937 random(seed);
-    std::normal_distribution<double> gauss(0.0, 1.0);
-    std::uniform_real_distribution<double> uniform(0.0, 1.0);
+    starbench::test::TestRandom random(seed);
     const std::size_t width = sensor.width;
     const std::size_t height = sensor.height;
     const std::size_t plane = width * height;
@@ -192,8 +191,8 @@ Image light_frame(const Sensor& sensor, const Sky& sky, double k, double exposur
         }
     }
     if (sky.nebula) {
-        const double cx = (0.3 + 0.4 * uniform(random)) * w;
-        const double cy = (0.3 + 0.4 * uniform(random)) * h;
+        const double cx = (0.3 + 0.4 * random.unit()) * w;
+        const double cy = (0.3 + 0.4 * random.unit()) * h;
         for (std::size_t i = 0; i < plane; ++i) {
             const double dx = static_cast<double>(i % width) - cx;
             const double dy = static_cast<double>(i / width) - cy;
@@ -219,9 +218,9 @@ Image light_frame(const Sensor& sensor, const Sky& sky, double k, double exposur
         }
     };
     for (std::size_t s = 0; s < sky.stars; ++s) {
-        const double cx = uniform(random) * w;
-        const double cy = uniform(random) * h;
-        add_star(cx, cy, 0.005 * std::pow(sky.brightest_star / 0.005, uniform(random)));
+        const double cx = random.unit() * w;
+        const double cy = random.unit() * h;
+        add_star(cx, cy, 0.005 * std::pow(sky.brightest_star / 0.005, random.unit()));
     }
     if (sky.stars_on_hot_pixels > 0) {
         std::vector<std::size_t> strongest = sensor.warm;
@@ -250,7 +249,8 @@ Image light_frame(const Sensor& sensor, const Sky& sky, double k, double exposur
             const double total = light + k * sensor.current[n];
             const double value =
                 sensor.bias[n] + total +
-                std::sqrt(sky.read_noise * sky.read_noise + sky.shot_noise * total) * gauss(random);
+                std::sqrt(sky.read_noise * sky.read_noise + sky.shot_noise * total) *
+                    random.normal();
             values[n] = std::min(1.0, value);
         }
     }

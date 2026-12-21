@@ -4,6 +4,7 @@
 
 #include "gpu/float64_way.h"
 #include "gpu/gpu_common.h"
+#include "test_random.h"
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -19,7 +20,6 @@
 #include <ios>
 #include <iterator>
 #include <limits>
-#include <random>
 #include <stdexcept>
 #include <utility>
 #include <variant>
@@ -101,12 +101,10 @@ std::vector<std::string> directory_entries(const std::filesystem::path& director
 
 Image varied_image(std::size_t width, std::size_t height, std::size_t channels, unsigned seed) {
     Image image(width, height, channels);
-    std::mt19937 generator(seed);
-    std::uniform_real_distribution<float> distribution(-0.1F, 1.1F);
-    std::uniform_int_distribution<int> special(0, 99);
+    TestRandom random(seed);
     for (float& sample : image.samples()) {
-        sample = special(generator) == 0 ? std::numeric_limits<float>::quiet_NaN()
-                                         : distribution(generator);
+        sample = random.index(100) == 0 ? std::numeric_limits<float>::quiet_NaN()
+                                        : random.unit_float() * 1.2F - 0.1F;
     }
     image.metadata().keywords = {
         {"OBJECT", std::string("NGC 7000"), "test target"},
@@ -141,12 +139,12 @@ void add_special_values(Image& image, unsigned seed) {
         0x41200000U, // 10
         0xC1200000U, // -10
     };
-    std::mt19937 generator(seed);
-    std::uniform_int_distribution<std::size_t> position(0, image.sample_count() - 1);
+    TestRandom random(seed);
     // Each special value at least once, and about one sample in 50 special.
     const std::size_t count = std::max(specials.size(), image.sample_count() / 50);
     for (std::size_t i = 0; i < count; ++i) {
-        image.samples()[position(generator)] = std::bit_cast<float>(specials[i % specials.size()]);
+        image.samples()[random.index(image.sample_count())] =
+            std::bit_cast<float>(specials[i % specials.size()]);
     }
 }
 
