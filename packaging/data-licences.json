@@ -1,0 +1,95 @@
+{
+  "SPDX-License-Identifier": "GPL-3.0-or-later",
+  "groups": {
+    "collection": {
+      "licence": "GPL-3.0-only",
+      "origin": "Siril SPCC schema and documentation, see the collection README",
+      "sha256": "6649147441ab489fdd4c0b02d5bb22d5beea5ce90dd39a8873c86dc77d358342",
+      "files": [
+        "data/curves/siril-spcc-database/LICENSE.md",
+        "data/curves/siril-spcc-database/README.md",
+        "data/curves/siril-spcc-database/UPSTREAM-README.md",
+        "data/curves/siril-spcc-database/mono_filters/README.md",
+        "data/curves/siril-spcc-database/mono_sensors/README.md",
+        "data/curves/siril-spcc-database/osc_filters/README.md",
+        "data/curves/siril-spcc-database/osc_sensors/README.md",
+        "data/curves/siril-spcc-database/spcc-database-schema.json"
+      ]
+    },
+    "model": {
+      "licence": "GPL-3.0-only",
+      "origin": "Siril SPCC mathematical models and equal-energy reference",
+      "sha256": "0580b10b7f013925c10fb2d7deff0e1d59c0ea2c5f058d1dee13d6ff93f9185f",
+      "files": [
+        "data/curves/siril-spcc-database/osc_filters/Full_spectrum_LPF.json",
+        "data/curves/siril-spcc-database/osc_filters/No_filter.json",
+        "data/curves/siril-spcc-database/osc_filters/UV-IR-Block.json",
+        "data/curves/siril-spcc-database/wb_refs/Std_illum_E.json"
+      ]
+    },
+    "cie": {
+      "licence": "CC-BY-SA-4.0",
+      "origin": "CIE D50 and D65, see the collection README for DOIs and changes",
+      "sha256": "81723c46eb51fd2f5d64fa63f267d379107025ae372fe3b856feb23bb4bca26e",
+      "files": [
+        "data/curves/siril-spcc-database/wb_refs/Std_illum_D50.json",
+        "data/curves/siril-spcc-database/wb_refs/Std_illum_D65.json"
+      ]
+    },
+    "sensor": {
+      "licence": "GPL-3.0-or-later",
+      "origin": "Starbench readings of published graphs and camera facts, see collection README",
+      "sha256": "f1244931d0652499dfdeb61e5e19723c05839123af38b0c58a89a749f8e4fd31",
+      "files": [
+        "data/curves/starbench/README.md",
+        "data/curves/starbench/Sony_IMX174_mono.json",
+        "data/curves/starbench/Sony_IMX411_mono.json",
+        "data/curves/starbench/Sony_IMX455_mono.json",
+        "data/curves/starbench/Sony_IMX461_mono.json",
+        "data/curves/starbench/Sony_IMX462_mono.json",
+        "data/curves/starbench/Sony_IMX533_mono.json",
+        "data/curves/starbench/Sony_IMX571_mono.json",
+        "data/curves/starbench/cameras.tsv"
+      ]
+    },
+    "mast": {
+      "licence": "CC-BY-4.0",
+      "origin": "MAST REFERENCE-ATLASES, packaging/licenses/reference-spectra.txt",
+      "sha256": "c78de9dc8f03dc4af0267961265ca377ef725b39b4e27c0b03181c3bd7459223",
+      "files": [
+        "engine/src/spectra/measured_spectra_data.cpp"
+      ]
+    },
+    "fonts": {
+      "licence": "OFL-1.1",
+      "origin": "Inter and Noto Serif, see app/fonts and packaging/licenses/noto-serif",
+      "sha256": "61582423ba3baab37dbb0bef004f195b78b347d3626d0702faef763800ce6e1a",
+      "files": [
+        "app/fonts/Inter-Bold.ttf",
+        "app/fonts/Inter-Medium.ttf",
+        "app/fonts/Inter-Regular.ttf",
+        "app/fonts/Inter-SemiBold.ttf",
+        "engine/src/annotation/glyph_table.cpp"
+      ]
+    },
+    "raspberry-pi": {
+      "licence": "CC-BY-SA-4.0",
+      "origin": "Raspberry Pi Ltd HQ graph via Siril, see collection README",
+      "files": [
+        "data/curves/siril-spcc-database/osc_sensors/Sony_IMX477.json"
+      ],
+      "sha256": "670910507fab60e34308b3900622b28b7dc75a3fd363e98ae4663d5174dc8e06"
+    },
+    "temperature-formula": {
+      "licence": "GPL-3.0-or-later",
+      "origin": "Starbench implementation of Montalto et al. (2021), Eq. 4, with endpoint extensions, local reader and synthetic tests. No dwarf sequence distributed.",
+      "sha256": "abbfddc21677c2d232caf724c201020eeab7e7aaf16ec08cf20722791a57ced4",
+      "files": [
+        "engine/src/spectra/star_colour.cpp",
+        "engine/src/spectra/temperature_table.cpp",
+        "engine/include/starbench/star_colour.h",
+        "tests/star_colour_test.cpp"
+      ]
+    }
+  }
+}

@@ -1,0 +1,454 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The fast variants of wavelet_noise_reduction and wavelet_sharpening, for previews: the starlet
+// decomposition (multiscale/starlet.h; J.-L. Starck and F. Murtagh, "Astronomical Image and Data
+// Analysis", 2nd ed., Springer 2006, chapter 2: the a trous algorithm with the B3-spline kernel
+// (1, 4, 6, 4, 1) / 16 spread to a spacing of 2^j at scale j) and the work of each process on its
+// layers, in the native 32-bit floating point of the device. The methods themselves, their
+// sources and the CPU references are described at the top of wavelet_noise_reduction.cpp and
+// wavelet_sharpening.cpp; the host side, which measures the noise and builds the program of
+// passes below, is wavelet_fast.cpp, where the error bounds are derived.
+//
+// A program of passes. The host writes a list of operations into the constant buffer, one per
+// pass, and the kernel runs operation number `pass` in pass number `pass`. Each operation works
+// on planes of the scratch buffer (plane p of channel c at ((p * tile_channels + c) *
+// tile_height + y) * tile_width + x), over the whole padded tile; the last one, which writes the
+// result, over the core. So the decomposition holds two smoothed planes, c_j and c_j+1, at a
+// time, and each layer is used as soon as it is made, as on the CPU.
+//
+// Smoothing is separable: a row pass into the temporary planes 2 (sums) and 3 (sums of the
+// weights), then a column pass from them. Positions beyond the image are mirrored at its border
+// (mirror_index of plane_filters.cpp); unusable samples (NaN or infinite; in the joint colour
+// modes a pixel with such a sample in any channel) count as 0 with weight 0, and the column pass
+// divides by the sum of the weights (normalised convolution, plane_filters.h) when the image has
+// such samples. The B3 weights are 3/8, 1/4 and 1/16, all exact in binary, so the sums of the
+// weights are exact and equal 1 where every sample within reach is usable. The local minimum
+// (the dilation of the significant coefficients of the noise reduction and the floor of the
+// deringing) takes the smallest usable sample of a window clipped to the image, a row pass and
+// a column pass; 3e38 (no_sample) stands for "no usable sample", since drivers may assume that
+// no float is infinite.
+//
+// Tiles. Each operation reads neighbours up to its reach; reads beyond the padded tile are
+// clamped to it and give wrong values there, which spread inwards by the reach of every
+// following operation. The host sets the margin to the longest chain of reaches that leads to a
+// pixel of the result, so the core never sees them, and positions mirrored at the image border
+// stay within the padded tile (a mirrored position moves by at most the distance it lies beyond
+// the border). The result does not depend on the tiling.
+//
+// Special values are decided by the bits of a sample: an unusable sample keeps its bits.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+layout(std430, set = 0, binding = 2) buffer Scratch { float scratch[]; };
+// The program (8 words per operation, from word 0) and the table of each channel (32 words per
+// channel, from word p.table).
+layout(std430, set = 0, binding = 3) readonly buffer Constants { uint words[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 0: wavelet_noise_reduction. 1: wavelet_sharpening.
+    uint process;
+    // 1 for the joint colour modes: the brightness and colour planes of the noise reduction, the
+    // brightness of the sharpening.
+    uint joint;
+    // 1 if the image has unusable samples: the normalised convolution.
+    uint masked;
+    // Word offset of the channel tables.
+    uint table;
+    // wavelet_noise_reduction: 1 for hard thresholding; 1 if bright areas are protected.
+    uint hard;
+    uint protection;
+    // wavelet_sharpening: the deringing factor, 0 for none.
+    float deringing;
+} p;
+
+// Operations; the arguments a .. g follow in the program.
+const uint op_load = 0u;        // a: value plane, b: plane set to 0 (none_plane for none)
+const uint op_rows = 1u;        // a: source plane, b: scale j
+const uint op_columns = 2u;     // a: target plane, b: scale j
+const uint op_min_rows = 3u;    // a: source, b: target, c: radius
+const uint op_min_columns = 4u; // a: source, b: target, c: radius
+const uint op_copy = 5u;        // a: source plane, b: target plane
+const uint op_keep = 6u;        // a: smoothed plane c_1, b: target plane
+const uint op_significant = 7u; // a: finer, b: coarser, c: layer, d: target plane
+const uint op_remove = 8u;      // a: finer, b: coarser, c: layer, d: near, e: keep, f: removed
+const uint op_enhance = 9u;     // a: finer, b: coarser, c: layer, d: change
+const uint op_final_noise = 10u;   // a: removed
+const uint op_final_sharpen = 11u; // a: change, b: level, c: floor
+const uint op_spread_rows = 12u;    // a: source, b: target, c: radius, d: inner radius
+const uint op_spread_columns = 13u; // a: source, b: target, c: radius, d: inner radius,
+                                    // e: 1 to keep only "below 0" (as 1, else 0)
+
+const uint none_plane = 0xFFFFFFFFu;
+const uint row_sums = 2u;
+const uint row_weights = 3u;
+const float no_sample = 3.0e38;
+
+// Entries of a channel's table.
+const uint entry_threshold = 0u; // 8 entries: the threshold of each layer
+const uint entry_layer = 8u;     // 8 entries: the significance level (noise reduction) or gain
+const uint entry_background = 16u;
+const uint entry_full = 17u;
+const uint entry_amount = 18u;
+const uint entry_texture = 19u;
+const uint entry_low = 20u;
+const uint entry_high = 21u;
+
+uint word(uint pass, uint index) { return words[8u * pass + index]; }
+
+float entry(uint c, uint index) { return uintBitsToFloat(words[p.table + 32u * c + index]); }
+
+bool finite_bits(uint bits) { return (bits & 0x7F800000u) != 0x7F800000u; }
+
+uint input_at(uint c, uint x, uint y) {
+    return input_bits[(c * p.tile_height + y) * p.tile_width + x];
+}
+
+bool usable(uint c, uint x, uint y) {
+    if (p.masked == 0u) {
+        return true;
+    }
+    if (p.joint != 0u) {
+        return finite_bits(input_at(0u, x, y)) && finite_bits(input_at(1u, x, y)) &&
+               finite_bits(input_at(2u, x, y));
+    }
+    return finite_bits(input_at(c, x, y));
+}
+
+uint at(uint plane, uint c, uint x, uint y) {
+    return ((plane * p.tile_channels + c) * p.tile_height + y) * p.tile_width + x;
+}
+
+// mirror_index of plane_filters.cpp, then the position in the tile, clamped to it.
+uint mirrored(int image_position, int image_size, uint tile_origin, uint tile_size) {
+    int position = image_position;
+    if (image_size <= 1) {
+        position = 0;
+    } else {
+        int period = 2 * (image_size - 1);
+        int r = abs(position) % period;
+        position = r <= image_size - 1 ? r : period - r;
+    }
+    return uint(clamp(position - int(tile_origin), 0, int(tile_size) - 1));
+}
+
+// The sample of the plane that the process treats: the channel, or in the joint modes the
+// brightness (I1) or a colour plane (I2, I3) of the transform of Ohta, Kanade and Sakai
+// (multiscale/opponent_colour.h).
+float plane_value(uint c, uint x, uint y) {
+    if (p.joint == 0u) {
+        return uintBitsToFloat(input_at(c, x, y));
+    }
+    precise float r = uintBitsToFloat(input_at(0u, x, y));
+    precise float g = uintBitsToFloat(input_at(1u, x, y));
+    precise float b = uintBitsToFloat(input_at(2u, x, y));
+    if (c == 0u) {
+        return (r + g + b) * (1.0 / 3.0);
+    }
+    if (c == 1u) {
+        return (r - b) * 0.5;
+    }
+    return (2.0 * g - r - b) * 0.25;
+}
+
+// The B3 weight of tap k (0, 1, 2).
+float b3(uint k) { return k == 0u ? 0.375 : (k == 1u ? 0.25 : 0.0625); }
+
+void rows(uint source, uint scale, uint c, uint x, uint y) {
+    int spacing = 1 << scale;
+    int image_x = int(p.tile_x + x);
+    int width = int(p.image_width);
+    precise float sum = 0.0;
+    precise float weight = 0.0;
+    for (int k = -2; k <= 2; ++k) {
+        uint sx = mirrored(image_x + k * spacing, width, p.tile_x, p.tile_width);
+        float w = b3(uint(abs(k)));
+        if (usable(c, sx, y)) {
+            sum += w * scratch[at(source, c, sx, y)];
+            weight += w;
+        }
+    }
+    scratch[at(row_sums, c, x, y)] = sum;
+    if (p.masked != 0u) {
+        scratch[at(row_weights, c, x, y)] = weight;
+    }
+}
+
+void columns(uint target, uint scale, uint c, uint x, uint y) {
+    int spacing = 1 << scale;
+    int image_y = int(p.tile_y + y);
+    int height = int(p.image_height);
+    precise float sum = 0.0;
+    precise float weight = 0.0;
+    for (int k = -2; k <= 2; ++k) {
+        uint sy = mirrored(image_y + k * spacing, height, p.tile_y, p.tile_height);
+        float w = b3(uint(abs(k)));
+        sum += w * scratch[at(row_sums, c, x, sy)];
+        if (p.masked != 0u) {
+            weight += w * scratch[at(row_weights, c, x, sy)];
+        }
+    }
+    if (p.masked != 0u) {
+        sum = weight > 0.0 ? sum / weight : 0.0;
+    }
+    scratch[at(target, c, x, y)] = sum;
+}
+
+// The local minimum over a window of 2 r + 1 samples, clipped to the image, in two steps: the
+// minimum over the window of 2 a + 1 samples around each sample (min_rows, min_columns; unusable
+// samples left out), then the minimum of those minima at 2 n + 1 centres from -(r - a) to r - a
+// (spread_rows, spread_columns), n = ceil((r - a) / (2 a + 1)), at offsets m (r - a) / n rounded
+// towards 0, which lie at most 2 a + 1 apart, so that the windows around them cover the window of
+// r exactly; a centre beyond the image is moved to its border, whose window then covers the part
+// of the image that the moved one would have. That reads 2 a + 2 n + 2 samples per pixel instead
+// of 2 r + 1.
+void min_rows(uint source, uint target, uint radius, uint c, uint x, uint y) {
+    int image_x = int(p.tile_x + x);
+    int first = max(image_x - int(radius), max(0, int(p.tile_x)));
+    int last = min(image_x + int(radius),
+                   min(int(p.image_width), int(p.tile_x + p.tile_width)) - 1);
+    float smallest = no_sample;
+    for (int sx = first; sx <= last; ++sx) {
+        uint tx = uint(sx) - p.tile_x;
+        if (usable(c, tx, y)) {
+            smallest = min(smallest, scratch[at(source, c, tx, y)]);
+        }
+    }
+    scratch[at(target, c, x, y)] = smallest;
+}
+
+void min_columns(uint source, uint target, uint radius, uint c, uint x, uint y) {
+    int image_y = int(p.tile_y + y);
+    int first = max(image_y - int(radius), max(0, int(p.tile_y)));
+    int last = min(image_y + int(radius),
+                   min(int(p.image_height), int(p.tile_y + p.tile_height)) - 1);
+    float smallest = no_sample;
+    for (int sy = first; sy <= last; ++sy) {
+        smallest = min(smallest, scratch[at(source, c, x, uint(sy) - p.tile_y)]);
+    }
+    scratch[at(target, c, x, y)] = smallest;
+}
+
+// The centres of spread_rows and spread_columns: the image position of centre m, moved into the
+// image and then into the tile.
+uint spread_centre(int position, int m, int span, int count, int image_size, uint tile_origin,
+                   uint tile_size) {
+    int centre = clamp(position + (count == 0 ? 0 : (m * span) / count), 0, image_size - 1);
+    return uint(clamp(centre - int(tile_origin), 0, int(tile_size) - 1));
+}
+
+int spread_count(uint radius, uint inner) {
+    int span = int(radius) - int(inner);
+    return (span + 2 * int(inner)) / (2 * int(inner) + 1);
+}
+
+void spread_rows(uint source, uint target, uint radius, uint inner, uint c, uint x, uint y) {
+    int span = int(radius) - int(inner);
+    int count = spread_count(radius, inner);
+    float smallest = no_sample;
+    for (int m = -count; m <= count; ++m) {
+        uint tx = spread_centre(int(p.tile_x + x), m, span, count, int(p.image_width), p.tile_x,
+                                p.tile_width);
+        smallest = min(smallest, scratch[at(source, c, tx, y)]);
+    }
+    scratch[at(target, c, x, y)] = smallest;
+}
+
+void spread_columns(uint source, uint target, uint radius, uint inner, bool below_zero, uint c,
+                    uint x, uint y) {
+    int span = int(radius) - int(inner);
+    int count = spread_count(radius, inner);
+    float smallest = no_sample;
+    for (int m = -count; m <= count; ++m) {
+        uint ty = spread_centre(int(p.tile_y + y), m, span, count, int(p.image_height), p.tile_y,
+                                p.tile_height);
+        smallest = min(smallest, scratch[at(source, c, x, ty)]);
+    }
+    scratch[at(target, c, x, y)] = below_zero ? (smallest < 0.0 ? 1.0 : 0.0) : smallest;
+}
+
+// 3 u^2 - 2 u^3 for u clamped to 0 .. 1.
+float smooth_step(float u) {
+    precise float v = clamp(u, 0.0, 1.0);
+    return v * v * (3.0 - 2.0 * v);
+}
+
+void keep(uint smoothed, uint target, uint c, uint x, uint y) {
+    // In the joint mode the brightness plane decides for all planes.
+    uint source = p.joint != 0u ? 0u : c;
+    precise float excess = scratch[at(smoothed, source, x, y)] - entry(source, entry_background);
+    float full = entry(source, entry_full);
+    precise float u = full > 0.0 ? 2.0 * excess / full - 1.0 : (excess > 0.0 ? 1.0 : 0.0);
+    scratch[at(target, c, x, y)] = 1.0 - smooth_step(u);
+}
+
+float detail(uint finer, uint coarser, uint c, uint x, uint y) {
+    precise float w = scratch[at(finer, c, x, y)] - scratch[at(coarser, c, x, y)];
+    return w;
+}
+
+void significant(uint finer, uint coarser, uint layer, uint target, uint c, uint x, uint y) {
+    if (!(entry(c, entry_threshold + layer) > 0.0)) {
+        return;
+    }
+    float level = entry(c, entry_layer + layer);
+    scratch[at(target, c, x, y)] = abs(detail(finer, coarser, c, x, y)) > level ? -1.0 : 0.0;
+}
+
+void remove_noise(uint pass, uint c, uint x, uint y) {
+    uint layer = word(pass, 3u);
+    float threshold = entry(c, entry_threshold + layer);
+    if (!(threshold > 0.0) || !usable(c, x, y)) {
+        return;
+    }
+    precise float w = detail(word(pass, 1u), word(pass, 2u), c, x, y);
+    precise float part = p.hard != 0u ? (abs(w) > threshold ? 0.0 : w)
+                                      : clamp(w, -threshold, threshold);
+    precise float removed =
+        entry(c, entry_amount) * part * (1.0 - scratch[at(word(pass, 4u), c, x, y)]);
+    if (p.protection != 0u) {
+        removed *= scratch[at(word(pass, 5u), c, x, y)];
+    }
+    uint index = at(word(pass, 6u), c, x, y);
+    scratch[index] = scratch[index] + removed;
+}
+
+void enhance(uint pass, uint c, uint x, uint y) {
+    if (!usable(c, x, y)) {
+        return;
+    }
+    uint layer = word(pass, 3u);
+    precise float w = detail(word(pass, 1u), word(pass, 2u), c, x, y);
+    precise float excess = max(abs(w) - entry(c, entry_threshold + layer), 0.0);
+    if (excess > 0.0) {
+        uint index = at(word(pass, 4u), c, x, y);
+        scratch[index] = scratch[index] + entry(c, entry_layer + layer) * (w < 0.0 ? -excess
+                                                                                   : excess);
+    }
+}
+
+// The result of the noise reduction at the core pixel (x, y) of channel c, as bits.
+uint final_noise(uint removed, uint c, uint x, uint y) {
+    uint tx = p.core_x + x;
+    uint ty = p.core_y + y;
+    uint original = input_at(c, tx, ty);
+    if (!usable(c, tx, ty)) {
+        return original;
+    }
+    if (p.joint == 0u) {
+        return floatBitsToUint(uintBitsToFloat(original) - scratch[at(removed, c, tx, ty)]);
+    }
+    precise float i1 = plane_value(0u, tx, ty) - scratch[at(removed, 0u, tx, ty)];
+    precise float i2 = plane_value(1u, tx, ty) - scratch[at(removed, 1u, tx, ty)];
+    precise float i3 = plane_value(2u, tx, ty) - scratch[at(removed, 2u, tx, ty)];
+    precise float result = c == 0u ? i1 + i2 - (2.0 / 3.0) * i3
+                                   : (c == 1u ? i1 + (4.0 / 3.0) * i3 : i1 - i2 - (2.0 / 3.0) * i3);
+    return floatBitsToUint(result);
+}
+
+// The sharpened value with the deringing rule of wavelet_sharpening.cpp.
+float sharpened(float original, float change, uint level, uint floor_plane, uint plane, uint tx,
+                uint ty) {
+    precise float value = original + change;
+    if (!(p.deringing > 0.0) || !(change < 0.0)) {
+        return value;
+    }
+    float limit = entry(plane, entry_texture);
+    precise float texture = clamp(original - scratch[at(level, plane, tx, ty)], -limit, limit);
+    precise float bound = min(original, scratch[at(floor_plane, plane, tx, ty)] + texture);
+    return value < bound ? value + p.deringing * (bound - value) : value;
+}
+
+uint final_sharpen(uint pass, uint c, uint x, uint y) {
+    uint tx = p.core_x + x;
+    uint ty = p.core_y + y;
+    uint original = input_at(c, tx, ty);
+    if (!usable(c, tx, ty)) {
+        return original;
+    }
+    uint change = word(pass, 1u);
+    uint level = word(pass, 2u);
+    uint floor_plane = word(pass, 3u);
+    if (p.joint == 0u) {
+        return floatBitsToUint(sharpened(uintBitsToFloat(original),
+                                         scratch[at(change, c, tx, ty)], level, floor_plane, c,
+                                         tx, ty));
+    }
+    float i1 = plane_value(0u, tx, ty);
+    precise float result =
+        sharpened(i1, scratch[at(change, 0u, tx, ty)], level, floor_plane, 0u, tx, ty);
+    precise float value = uintBitsToFloat(original);
+    // The same blend as final_brightness of unsharp_mask_fast.comp.
+    float low = entry(0u, entry_low);
+    float high = entry(0u, entry_high);
+    precise float shifted = value + (result - i1);
+    if (i1 > low && result > 0.0) {
+        precise float scaled = value * (result / i1);
+        if (i1 >= high) {
+            return floatBitsToUint(scaled);
+        }
+        precise float t = (i1 - low) / (high - low);
+        precise float q = (t * t) * (3.0 - 2.0 * t);
+        precise float blended = (1.0 - q) * shifted + q * scaled;
+        return floatBitsToUint(blended);
+    }
+    return floatBitsToUint(shifted);
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    uint op = word(p.pass, 0u);
+    if (op == op_final_noise || op == op_final_sharpen) {
+        if (x >= p.core_width || y >= p.core_height) {
+            return;
+        }
+        output_bits[(c * p.core_height + y) * p.core_width + x] =
+            op == op_final_noise ? final_noise(word(p.pass, 1u), c, x, y)
+                                 : final_sharpen(p.pass, c, x, y);
+        return;
+    }
+    if (x >= p.tile_width || y >= p.tile_height) {
+        return;
+    }
+    // The sharpening of the brightness works on plane 0 alone.
+    if (p.process == 1u && p.joint != 0u && c != 0u) {
+        return;
+    }
+    uint a = word(p.pass, 1u);
+    uint b = word(p.pass, 2u);
+    if (op == op_load) {
+        scratch[at(a, c, x, y)] = usable(c, x, y) ? plane_value(c, x, y) : 0.0;
+        if (b != none_plane) {
+            scratch[at(b, c, x, y)] = 0.0;
+        }
+    } else if (op == op_rows) {
+        rows(a, b, c, x, y);
+    } else if (op == op_columns) {
+        columns(a, b, c, x, y);
+    } else if (op == op_min_rows) {
+        min_rows(a, b, word(p.pass, 3u), c, x, y);
+    } else if (op == op_min_columns) {
+        min_columns(a, b, word(p.pass, 3u), c, x, y);
+    } else if (op == op_spread_rows) {
+        spread_rows(a, b, word(p.pass, 3u), word(p.pass, 4u), c, x, y);
+    } else if (op == op_spread_columns) {
+        spread_columns(a, b, word(p.pass, 3u), word(p.pass, 4u), word(p.pass, 5u) != 0u, c, x,
+                       y);
+    } else if (op == op_copy) {
+        scratch[at(b, c, x, y)] = scratch[at(a, c, x, y)];
+    } else if (op == op_keep) {
+        keep(a, b, c, x, y);
+    } else if (op == op_significant) {
+        significant(a, b, word(p.pass, 3u), word(p.pass, 4u), c, x, y);
+    } else if (op == op_remove) {
+        remove_noise(p.pass, c, x, y);
+    } else if (op == op_enhance) {
+        enhance(p.pass, c, x, y);
+    }
+}

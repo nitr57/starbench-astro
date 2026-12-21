@@ -1,0 +1,244 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// detail_preserving_stretch on a GPU device: the steps 5 to 7 of detail_preserving_stretch.cpp
+// (the scale selection over the starlet layers of the stretched brightness, the adapted curve and
+// the colour) in the native 32-bit floating point of the device, tile by tile, with the numbers
+// the CPU measured (the black point, the offsets, the curve of the sky, the thresholds). The
+// error bound against the CPU is derived at the top of detail_preserving_stretch.cpp.
+//
+// Passes. Pass 0 loads x = (Y - b) / (1 - b) of every pixel of the padded tile into plane 0 and
+// sets A (plane 3) to 0 and pi (plane 4) to 1. For each layer j, pass 1 + 2 j smooths c_j (plane
+// j mod 2) along the rows into plane 2, and pass 2 + 2 j along the columns into c_{j+1} (plane
+// (j + 1) mod 2), and at once takes the step of the scale selection at that pixel. The last pass
+// writes the core. Positions beyond the image are mirrored at its border (mirror_index of
+// plane_filters.cpp), positions beyond the padded tile clamped to it: the values that spoils
+// spread inwards by the reach of each further smoothing and the margin, the reach of all layers,
+// keeps them from the core. Images with samples that are not finite run on the CPU, so every
+// sample here is usable.
+//
+// Scratch plane p lies at (p * tile_height + y) * tile_width + x: the host asks for enough planes
+// per channel that five fit.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { float input_samples[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { float output_samples[]; };
+layout(std430, set = 0, binding = 2) buffer Scratch { float scratch[]; };
+// The thresholds of the layers (words 0 .. layers - 1), then the offset of each channel.
+layout(std430, set = 0, binding = 3) readonly buffer Constants { float constants[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    float black;
+    float scale;
+    float background;
+    float sigma_zero;
+    float protection;
+    float knee;
+    float saturation;
+    // 0: the sample, 1: the BT.709 luminance, 2: the mean of the channels.
+    uint brightness;
+    uint layers;
+    uint channels;
+    // What the black point as a float leaves of the black point: black + black_rest is the
+    // black point of the CPU to the precision of two floats.
+    float black_rest;
+} p;
+
+const uint row_plane = 2u;
+const uint level_plane = 3u;
+const uint chance_plane = 4u;
+
+// The widths of the gate and the significance (detail_preserving_stretch.h).
+const float gate_to_brighter = 0.05;
+const float gate_to_darker = 0.5;
+
+uint at(uint plane, uint x, uint y) { return (plane * p.tile_height + y) * p.tile_width + x; }
+
+float sample_at(uint c, uint x, uint y) {
+    return input_samples[(c * p.tile_height + y) * p.tile_width + x];
+}
+
+float offset_of(uint c) { return constants[p.layers + c]; }
+
+// A value less the black point. Taken off in two parts, so that a sample within a float's
+// spacing of the black point keeps its distance from it as on the CPU, where the black point
+// is a double.
+float above_black(float value) {
+    precise float coarse = value - p.black;
+    precise float fine = coarse - p.black_rest;
+    return fine;
+}
+
+// The brightness of a padded tile's pixel from its samples lowered by their offsets.
+float brightness_at(uint x, uint y) {
+    if (p.brightness == 0u) {
+        return sample_at(0u, x, y) - offset_of(0u);
+    }
+    if (p.brightness == 1u) {
+        precise float r = sample_at(0u, x, y) - offset_of(0u);
+        precise float g = sample_at(1u, x, y) - offset_of(1u);
+        precise float b = sample_at(2u, x, y) - offset_of(2u);
+        precise float y709 = (0.2126 * r + 0.7152 * g) + 0.0722 * b;
+        return y709;
+    }
+    precise float sum = 0.0;
+    for (uint c = 0u; c < p.channels; ++c) {
+        sum += sample_at(c, x, y) - offset_of(c);
+    }
+    return sum / float(p.channels);
+}
+
+// mirror_index of plane_filters.cpp, then the position in the tile, clamped to it.
+uint mirrored(int image_position, int image_size, uint tile_origin, uint tile_size) {
+    int position = image_position;
+    if (image_size <= 1) {
+        position = 0;
+    } else {
+        int period = 2 * (image_size - 1);
+        int r = abs(position) % period;
+        position = r <= image_size - 1 ? r : period - r;
+    }
+    return uint(clamp(position - int(tile_origin), 0, int(tile_size) - 1));
+}
+
+// The B3 weight of tap k (0, 1, 2).
+float b3(uint k) { return k == 0u ? 0.375 : (k == 1u ? 0.25 : 0.0625); }
+
+void rows(uint source, uint j, uint x, uint y) {
+    int spacing = 1 << j;
+    int image_x = int(p.tile_x + x);
+    precise float sum = 0.0;
+    for (int k = -2; k <= 2; ++k) {
+        uint sx = mirrored(image_x + k * spacing, int(p.image_width), p.tile_x, p.tile_width);
+        sum += b3(uint(abs(k))) * scratch[at(source, sx, y)];
+    }
+    scratch[at(row_plane, x, y)] = sum;
+}
+
+// The column pass into c_{j+1} and the step of the scale selection at the pixel.
+void columns(uint source, uint target, uint j, uint x, uint y) {
+    int spacing = 1 << j;
+    int image_y = int(p.tile_y + y);
+    precise float sum = 0.0;
+    for (int k = -2; k <= 2; ++k) {
+        uint sy = mirrored(image_y + k * spacing, int(p.image_height), p.tile_y, p.tile_height);
+        sum += b3(uint(abs(k))) * scratch[at(row_plane, x, sy)];
+    }
+    scratch[at(target, x, y)] = sum;
+    float finer = scratch[at(source, x, y)];
+    float coarser = sum;
+    precise float difference = finer - coarser;
+    precise float significant = max(0.0, abs(difference) - constants[j]);
+    if (!(significant > 0.0)) {
+        return;
+    }
+    precise float ratio = significant / (max(0.0, min(finer, coarser)) + p.background);
+    float width = difference < 0.0 ? gate_to_brighter : gate_to_darker;
+    precise float q = ratio / width;
+    float rho = exp(-q * q);
+    float chance = scratch[at(chance_plane, x, y)];
+    scratch[at(level_plane, x, y)] += chance * (1.0 - rho) * finer;
+    scratch[at(chance_plane, x, y)] = chance * rho;
+}
+
+float response(float x, float sigma) { return x > 0.0 ? x * (1.0 + sigma) / (x + sigma) : 0.0; }
+
+float semi_saturation(float level) {
+    if (!(level > 0.0)) {
+        return p.sigma_zero;
+    }
+    return p.sigma_zero + p.protection * level * level / (level + p.knee);
+}
+
+float stretched_of(uint c, uint x, uint y) {
+    return above_black(sample_at(c, x, y) - offset_of(c)) * p.scale;
+}
+
+float brightness_of_result(float factor, uint x, uint y) {
+    if (p.brightness == 1u) {
+        precise float r = max(0.0, factor * stretched_of(0u, x, y));
+        precise float g = max(0.0, factor * stretched_of(1u, x, y));
+        precise float b = max(0.0, factor * stretched_of(2u, x, y));
+        return (0.2126 * r + 0.7152 * g) + 0.0722 * b;
+    }
+    precise float sum = 0.0;
+    for (uint c = 0u; c < p.channels; ++c) {
+        sum += max(0.0, factor * stretched_of(c, x, y));
+    }
+    return sum / float(p.channels);
+}
+
+float result(uint c, uint cx, uint cy) {
+    uint x = p.core_x + cx;
+    uint y = p.core_y + cy;
+    uint last = p.layers % 2u;
+    float level =
+        max(0.0, scratch[at(level_plane, x, y)] +
+                     scratch[at(chance_plane, x, y)] * scratch[at(last, x, y)]);
+    float sigma = semi_saturation(level);
+    // The brightness after the black point, from the samples as the CPU forms it.
+    float clipped = clamp(above_black(brightness_at(x, y)) * p.scale, 0.0, 1.0);
+    float value = response(clipped, sigma);
+    if (p.brightness == 0u) {
+        return value;
+    }
+    if (!(clipped > 0.0)) {
+        return 0.0;
+    }
+    float factor = value / clipped;
+    float grey = brightness_of_result(factor, x, y);
+    float highest = -3.0e38;
+    float lowest = 3.0e38;
+    for (uint k = 0u; k < p.channels; ++k) {
+        float u = max(0.0, factor * stretched_of(k, x, y));
+        u = grey + p.saturation * (u - grey);
+        highest = max(highest, u);
+        lowest = min(lowest, u);
+    }
+    float lambda = 1.0;
+    if (highest > 1.0) {
+        lambda = min(lambda, (1.0 - grey) / (highest - grey));
+    }
+    if (lowest < 0.0) {
+        lambda = min(lambda, grey / (grey - lowest));
+    }
+    lambda = clamp(lambda, 0.0, 1.0);
+    float own = max(0.0, factor * stretched_of(c, x, y));
+    own = grey + p.saturation * (own - grey);
+    return clamp(grey + lambda * (own - grey), 0.0, 1.0);
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    uint last_pass = 1u + 2u * p.layers;
+    if (p.pass == last_pass) {
+        if (x >= p.core_width || y >= p.core_height) {
+            return;
+        }
+        output_samples[(c * p.core_height + y) * p.core_width + x] = result(c, x, y);
+        return;
+    }
+    // The planes of the brightness are computed once, by the invocations of channel 0.
+    if (c != 0u || x >= p.tile_width || y >= p.tile_height) {
+        return;
+    }
+    if (p.pass == 0u) {
+        precise float stretched = above_black(brightness_at(x, y)) * p.scale;
+        scratch[at(0u, x, y)] = stretched;
+        scratch[at(level_plane, x, y)] = 0.0;
+        scratch[at(chance_plane, x, y)] = 1.0;
+        return;
+    }
+    uint j = (p.pass - 1u) / 2u;
+    uint source = j % 2u;
+    if ((p.pass - 1u) % 2u == 0u) {
+        rows(source, j, x, y);
+    } else {
+        columns(source, 1u - source, j, x, y);
+    }
+}

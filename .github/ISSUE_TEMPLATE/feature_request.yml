@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Suggest a change
+description: Describe a workflow that could work better.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        To request removal of sensitive material, contact the maintainer on the original
+        post without repeating the data. See "Moderation and removal" in docs/privacy.md.
+
+        This issue is public. Omit names, local paths, private coordinates, keys and tokens.
+        Use synthetic data where possible. Check screenshots, filenames and FITS, XISF or
+        EXIF metadata. Share only material you may publish. Never attach credentials, full
+        logs, licence files, catalogue caches or downloaded profiles. Leave out MCP client
+        configurations. They include the full key even when it is hidden in Settings.
+  - type: textarea
+    attributes:
+      label: What are you trying to do?
+      description: >-
+        Describe the task without private data.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What change would help?
+      description: >-
+        An example with invented values is welcome.
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Before posting
+      options:
+        - label: I checked the text and any attachments for personal or confidential data.
+          required: true

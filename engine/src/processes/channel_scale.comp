@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// A factor and an offset per channel on the GPU: the tile kernel of colour_balance, of the
+// correction step of neutral_background and of invert. The host side is channel_scale.cpp, the
+// CPU reference is the loop of each process (colour_balance.cpp, neutral_background.cpp,
+// invert.cpp).
+//
+// The CPU computes each sample v of a channel as
+//
+//     colour_balance:      float_result(double(v) * factor)
+//     neutral_background:  float_result(double(v) * factor + offset)
+//     invert:              float_result(1.0 - double(v)), here v * (-1) + 1, the same double,
+//                          since the product with -1 is exact
+//
+// in double precision, each operation rounded to the nearest double, and the result rounded once
+// to a float (process/float_result.h: ties to even, too large for a float gives infinity). A
+// channel whose factor is 1 (and offset 0) is copied bit for bit. This kernel does the same
+// operations in the same order with the 64-bit arithmetic of the prelude (gpu/float64_way.h),
+// which rounds every operation exactly as IEEE 754 prescribes in either of its ways, on the same
+// doubles (the host passes the factor and offset bit for bit). Its results are therefore the
+// CPU's, bit for bit: the tolerance is 0, for every sample, however large, and for NaN (which
+// stays NaN), infinities (which stay infinite, the factor being finite and not 0; a factor below
+// 0 turns their sign), signed zeros and subnormal numbers. The CPU side keeps this order of
+// operations: the engine is compiled without contracting a product and a sum into one fused
+// operation (engine/CMakeLists.txt).
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 0: copy the bits. 1: v * factor. 2: v * factor + offset.
+    uint form;
+    // The factor and the offset as doubles, low word first.
+    uint factor_low;
+    uint factor_high;
+    uint offset_low;
+    uint offset_high;
+} p;
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    uint bits = input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+    uint result = bits;
+    if (p.form != 0u) {
+        uvec2 value = f64_mul(f64_from_float(bits), uvec2(p.factor_low, p.factor_high));
+        if (p.form == 2u) {
+            value = f64_add(value, uvec2(p.offset_low, p.offset_high));
+        }
+        result = f64_to_float(value);
+    }
+    output_bits[(c * p.core_height + y) * p.core_width + x] = result;
+}

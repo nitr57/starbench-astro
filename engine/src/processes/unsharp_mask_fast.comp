@@ -1,0 +1,482 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The fast variant of unsharp_mask with its rules (Deringing, Star protection, Brightness only),
+// for previews: the program of passes of unsharp_mask.comp, the same planes, regions, mirror
+// rule, windows and tiles, in the native 32-bit floating point of the device. The host side is
+// unsharp_mask_gpu.cpp, which takes this kernel only where the bound below lies within the
+// declared tolerance (fast_unsharp_mask_tolerance, 1e-4) and holds for the image (see (6)), and
+// the exact kernel elsewhere. Without
+// any rule unsharp_mask runs gaussian_smoothing_fast.comp, whose bound (1e-4) is unchanged.
+//
+// Special values are decided by the bits of a sample, never by a floating-point operation on it
+// (Vulkan lets drivers assume that no float is NaN or infinite): unusable samples count as 0
+// with weight 0 and keep their bits, and the windows take 3e38 (no_sample) for "no usable
+// sample". The Gaussian is summed in blocks of 16 taps as in gaussian_smoothing_fast.comp.
+//
+// Error bound, for input samples from 0 to 1, in units of u = 2^-24. Vulkan rounds addition,
+// subtraction and multiplication correctly (to nearest or towards zero), so each has a relative
+// error below 2u, and division is within 2.5 ULP (5u); `precise` forbids rearranging; the host
+// rounds the constants to float (u). The reference computes in double and rounds to float where
+// it stores a plane (0.5u). All planes are then at least 0, so the relative error of a sum does
+// not grow with cancellation; f, s, sp, p and q lie within 0 and 1. a is Amount (at most 5).
+// fast_unsharp_mask_bound in unsharp_mask_gpu.cpp computes the sum of these terms.
+//  (1) The plane f: a channel is exact; I1 in float (two sums and a product with 1/3) is within
+//      7u of the reference's, which rounds its plane to float: iota = 7.5u relative (0 for the
+//      channels). The joint weight of the star protection works on I1 as well.
+//  (2) A smoothing with the Gaussian of reach K: g = 4e / (1 - 2e) + 6u with the normalised
+//      convolution, 2e + u without, e = (2m + 7)u, m = 17 + ceil(K / 16), as derived in
+//      gaussian_smoothing_fast.comp, for planes within 0 and 1; a plane off by at most x moves
+//      the weighted mean by at most x, so G * f is within g + iota.
+//  (3) c, the starlet smoothing: the weights 3/8, 1/4 and 1/16 and the sums of the weights are
+//      exact, each term meets three roundings in a pass (6u), the division 5u, the reference 1u:
+//      18u + iota relative.
+//  (4) The opening: minima and maxima are exact and keep a relative error of values at least 0.
+//  (5) s and sp = max(f - o, 0): where either is above 0, o lies within (1 + 18u) f, so both are
+//      within sigma = (18u + iota) + iota + 3u, also relative to f.
+//  (6) q = sp / f (sp never exceeds f, and both are 0 where f is): within sigma / f relative to f,
+//      iota from f, the division and the reference's rounding: theta = sigma_q + iota_q + 6u,
+//      with sigma_q and iota_q those of the plane the share is taken from (I1 for the joint
+//      weight). The relative bounds of (3) and (5) need every term of the smoothing to be a
+//      normal float: a share of samples near the subnormal range has no bound (its terms round
+//      or are flushed to 0, and its spread carries the error to bright samples), so with the
+//      star protection the host takes the exact kernel for an image with a sample above 0 and
+//      below 2^-100 in magnitude. The other steps keep absolute bounds there.
+//  (7) qd, the largest q over 9 x 9: exact, within theta.
+//  (8) W = clamp((qd - 0.3) 10 / 3, 0, 1): theta 10 / 3, the subtraction and its constant
+//      (1.7u 10 / 3), the product and its constant (3u of at most 2.34): omega = theta 10/3 + 13u.
+//      The ramp is continuous; qd is clamped to 0 .. 1 first, which leaves W as it is.
+//  (9) p = (P W) sp: omega + sigma and four roundings and the reference's: pi = omega + sigma +
+//      5.5u.
+// (10) d = f - G * f: iota + (g + iota) + 2u; with the star protection d = (f - G * f) - (p - G *
+//      p), plus pi + (pi + g) and two roundings of values up to 2 (6u). |d| <= D = 1 (2).
+// (11) v = f + a sign(d) max(|d| - t, 0), continuous in d: iota + a times the error of d, plus a
+//      (5D + 0.5)u for the subtraction of t, the product and their constants, and 2.5u (1 + aD)
+//      for the sum and the reference's rounding of the result.
+// (12) The deringing, e = max(a G * s - (1 + a) s, 0) and min(f, v + Deringing e) where v < f
+//      (continuous where v reaches f): a (sigma + g) + (1 + a) sigma + (10a + 5)u for e, and
+//      (7a + 2)u for the product and the sum.
+// (13) Brightness only blends the shift c + (v - I1) and the scaling c (v / I1) by q. For
+//      samples in [0,1], c <= 3 I1 and v <= (1 + a) I1 since the mask is the difference of
+//      f - p in [0,f] and its blur, and deringing never raises v above f. Each end passes
+//      at most 3 times the error of v. For v > 0 its other errors are at most (1 + a) times
+//      iota for I1 (relative), 7u for division and product or less for the shift, 1u for the
+//      reference and 6u to blend (1 - q, one product per term and the sum).
+//      The ramp spans 4 sigma, so I1 and either end in the ramp are at most 1.5 spans.
+//      The error in t is at most 1.5 (iota + u) for I1 and the weighted errors of the ends,
+//      plus 9u for two subtractions and division. Clamping to either end cannot add error.
+//      The cubic has slope at most 1.5 and rounds three times (2 t is exact), so q is within
+//      39u, also across the ends. At subnormal levels both results there are negligible.
+//      The ends differ by |c - I1| |v - I1| / I1. With |c - I1| <= min(2 I1, 2/3) and
+//      |v - I1| <= min(a, max(1,a) I1) this is at most min(2a, 2/3 max(1,a)), at most
+//      5/9 (1 + a) for a <= 5. Thus 3 times the error of v plus (1 + a)(3 iota + 22.5u)
+//      still covers the blend (7.5 + 7 + 1 + 6 + 39 * 5/9 < 45), as well as either end.
+//      Where v or I1 lies within its bound of 0 the other branch can be taken. These samples
+//      are the outliers of FastGpuImplementation. Their number depends on the image.
+// At the default amount 0.5 and radius 1.5, without special values, the sum is 9.1e-6 with the
+// deringing, 1.8e-5 with the star protection on three channels and 8.7e-5 with both and
+// Brightness only. Where it exceeds 1e-4 (at radius 1.5 from an amount of about 4 with the
+// deringing, 2.7 with the star protection, 2 with both, 4 with Brightness only and 0.6 with
+// Brightness only and both rules; a little earlier at wider radii and with special values), the
+// host takes the exact kernel, which gives the CPU's bits.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+layout(std430, set = 0, binding = 2) buffer Scratch { float scratch[]; };
+// The program (12 words per operation, from word 0), then the weights of the Gaussian and of
+// the starlet kernel as floats, then which planes take the normalised convolution.
+layout(std430, set = 0, binding = 3) readonly buffer Constants { uint words[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // The word offset of the planes that take the normalised convolution: a word for I1, then a
+    // word for each channel, as in unsharp_mask.comp.
+    uint normalised_offset;
+    // Bit 0: deringing; bit 1: star protection.
+    uint rules;
+    uint gaussian_count;
+    uint gaussian_offset;
+    uint starlet_offset;
+    float amount;
+    float threshold;
+    float deringing;
+    float protection;
+    float amount_plus_one;
+} p;
+
+const uint op_brightness = 0u;
+const uint op_rows = 1u;
+const uint op_columns = 2u;
+const uint op_extreme_rows = 3u;
+const uint op_extreme_columns = 4u;
+const uint op_spread_rows = 5u;
+const uint op_spread_columns = 6u;
+const uint op_compact = 7u;
+const uint op_share = 8u;
+const uint op_held = 9u;
+const uint op_value = 10u;
+const uint op_final = 11u;
+const uint op_final_brightness = 12u;
+
+const uint input_plane = 0xFFu;
+const uint first_channel = 0x100u;
+const uint no_plane = 0xFFFFFFFFu;
+const uint domain_joint = 1u;
+const uint domain_first = 2u;
+
+const uint block_taps = 16u;
+const float no_sample = 3.0e38;
+const float share_start = 0.3;
+const float share_scale = 3.3333333;
+
+uint word(uint index) { return words[12u * p.pass + index]; }
+
+bool finite_bits(uint bits) { return (bits & 0x7F800000u) != 0x7F800000u; }
+
+uint input_at(uint c, uint x, uint y) {
+    return input_bits[(c * p.tile_height + y) * p.tile_width + x];
+}
+
+bool usable(uint domain, uint c, uint x, uint y) {
+    if ((domain & domain_joint) != 0u) {
+        return finite_bits(input_at(0u, x, y)) && finite_bits(input_at(1u, x, y)) &&
+               finite_bits(input_at(2u, x, y));
+    }
+    return finite_bits(input_at(c, x, y));
+}
+
+bool normalised(uint domain, uint c) {
+    uint index = (domain & domain_joint) != 0u ? 0u : 1u + c;
+    return words[p.normalised_offset + index] != 0u;
+}
+
+uint scratch_index(uint plane, uint c, uint x, uint y) {
+    return ((plane * p.tile_channels + c) * p.tile_height + y) * p.tile_width + x;
+}
+
+uint plane_channel(uint reference, uint domain, uint c) {
+    return (reference & first_channel) != 0u || (domain & domain_first) != 0u ? 0u : c;
+}
+
+// A sample of a plane; a sample of the input that is not finite reads as 0 (it is not used).
+float read_plane(uint reference, uint domain, uint c, uint x, uint y) {
+    uint plane = reference & 0xFFu;
+    if (plane == input_plane) {
+        uint bits = input_at(c, x, y);
+        return finite_bits(bits) ? uintBitsToFloat(bits) : 0.0;
+    }
+    return scratch[scratch_index(plane, plane_channel(reference, domain, c), x, y)];
+}
+
+void write_plane(uint plane, uint domain, uint c, uint x, uint y, float value) {
+    scratch[scratch_index(plane, plane_channel(plane, domain, c), x, y)] = value;
+}
+
+int mirror(int i, int n) {
+    if (n <= 1) {
+        return 0;
+    }
+    int period = 2 * (n - 1);
+    int r = abs(i) % period;
+    return r <= n - 1 ? r : period - r;
+}
+
+uint kernel_count(uint kernel) { return kernel == 0u ? p.gaussian_count : 3u; }
+
+float kernel_weight(uint kernel, uint k) {
+    return uintBitsToFloat(words[(kernel == 0u ? p.gaussian_offset : p.starlet_offset) + k]);
+}
+
+ivec2 neighbours(int i, int k, int n, bool inside) {
+    return inside ? ivec2(i - k, i + k) : ivec2(mirror(i - k, n), mirror(i + k, n));
+}
+
+bool reach_inside(int i, int n, uint count) {
+    int reach = int(count) - 1;
+    return i >= reach && i + reach < n;
+}
+
+// The sample and its weight in the normalised convolution.
+vec2 sample_and_certainty(uint reference, uint domain, uint c, uint x, uint y, bool masked) {
+    if (masked && !usable(domain, c, x, y)) {
+        return vec2(0.0);
+    }
+    return vec2(read_plane(reference, domain, c, x, y), 1.0);
+}
+
+void rows(uint domain, uint c, uint x, uint y) {
+    uint source = word(4u);
+    uint kernel = word(7u);
+    uint count = kernel_count(kernel);
+    bool masked = normalised(domain, c);
+    int image_x = int(p.tile_x + x);
+    int width = int(p.image_width);
+    bool inside = reach_inside(image_x, width, count);
+    precise vec2 total =
+        kernel_weight(kernel, 0u) * sample_and_certainty(source, domain, c, x, y, masked);
+    precise vec2 partial = vec2(0.0);
+    for (uint k = 1u; k < count; ++k) {
+        ivec2 at = neighbours(image_x, int(k), width, inside) - int(p.tile_x);
+        partial += kernel_weight(kernel, k) *
+                   (sample_and_certainty(source, domain, c, uint(at.x), y, masked) +
+                    sample_and_certainty(source, domain, c, uint(at.y), y, masked));
+        if (k % block_taps == 0u) {
+            total += partial;
+            partial = vec2(0.0);
+        }
+    }
+    total += partial;
+    write_plane(word(5u), domain, c, x, y, total.x);
+    uint weights_plane = word(6u);
+    if (masked && weights_plane != no_plane) {
+        write_plane(weights_plane, domain, c, x, y, total.y);
+    }
+}
+
+float column_sum(uint plane, uint kernel, uint domain, uint c, uint x, uint y) {
+    uint count = kernel_count(kernel);
+    int image_y = int(p.tile_y + y);
+    int height = int(p.image_height);
+    bool inside = reach_inside(image_y, height, count);
+    precise float total = kernel_weight(kernel, 0u) * read_plane(plane, domain, c, x, y);
+    precise float partial = 0.0;
+    for (uint k = 1u; k < count; ++k) {
+        ivec2 at = neighbours(image_y, int(k), height, inside) - int(p.tile_y);
+        partial += kernel_weight(kernel, k) * (read_plane(plane, domain, c, x, uint(at.x)) +
+                                               read_plane(plane, domain, c, x, uint(at.y)));
+        if (k % block_taps == 0u) {
+            total += partial;
+            partial = 0.0;
+        }
+    }
+    total += partial;
+    return total;
+}
+
+float smoothed(uint sums, uint weights_plane, uint kernel, uint domain, uint c, uint x, uint y) {
+    precise float sum = column_sum(sums, kernel, domain, c, x, y);
+    if (!normalised(domain, c)) {
+        return sum;
+    }
+    precise float weight = column_sum(weights_plane, kernel, domain, c, x, y);
+    return weight > 0.0 ? sum / weight : 0.0;
+}
+
+float pick(float a, float b, bool maximum) { return maximum ? max(a, b) : min(a, b); }
+
+void extreme_rows(uint domain, uint c, uint x, uint y) {
+    uint source = word(4u);
+    int radius = int(word(6u));
+    bool maximum = word(7u) != 0u;
+    int image_x = int(p.tile_x + x);
+    int first = max(image_x - radius, max(0, int(p.tile_x)));
+    int last = min(image_x + radius, min(int(p.image_width), int(p.tile_x + p.tile_width)) - 1);
+    float result = maximum ? -no_sample : no_sample;
+    for (int sx = first; sx <= last; ++sx) {
+        uint tx = uint(sx) - p.tile_x;
+        if (usable(domain, c, tx, y)) {
+            result = pick(result, read_plane(source, domain, c, tx, y), maximum);
+        }
+    }
+    write_plane(word(5u), domain, c, x, y, result);
+}
+
+void extreme_columns(uint domain, uint c, uint x, uint y) {
+    uint source = word(4u);
+    int radius = int(word(6u));
+    bool maximum = word(7u) != 0u;
+    int image_y = int(p.tile_y + y);
+    int first = max(image_y - radius, max(0, int(p.tile_y)));
+    int last = min(image_y + radius, min(int(p.image_height), int(p.tile_y + p.tile_height)) - 1);
+    float result = maximum ? -no_sample : no_sample;
+    for (int sy = first; sy <= last; ++sy) {
+        result = pick(result, read_plane(source, domain, c, x, uint(sy) - p.tile_y), maximum);
+    }
+    write_plane(word(5u), domain, c, x, y, result);
+}
+
+int spread_offset(int m, int span, int count) {
+    if (count == 0) {
+        return 0;
+    }
+    return m >= 0 ? (m * span) / count : -((-m * span) / count);
+}
+
+uint spread_centre(int position, int offset, int image_size, uint tile_origin, uint tile_size) {
+    int centre = clamp(position + offset, 0, image_size - 1);
+    return uint(clamp(centre - int(tile_origin), 0, int(tile_size) - 1));
+}
+
+void spread(bool along_rows, uint domain, uint c, uint x, uint y) {
+    uint source = word(4u);
+    int span = int(word(6u)) - int(word(7u));
+    int inner = int(word(7u));
+    bool maximum = word(8u) != 0u;
+    int count = (span + 2 * inner) / (2 * inner + 1);
+    float result = maximum ? -no_sample : no_sample;
+    for (int m = -count; m <= count; ++m) {
+        int offset = spread_offset(m, span, count);
+        uint at = along_rows ? spread_centre(int(p.tile_x + x), offset, int(p.image_width),
+                                             p.tile_x, p.tile_width)
+                             : spread_centre(int(p.tile_y + y), offset, int(p.image_height),
+                                             p.tile_y, p.tile_height);
+        float value = along_rows ? read_plane(source, domain, c, at, y)
+                                 : read_plane(source, domain, c, x, at);
+        result = pick(result, value, maximum);
+    }
+    write_plane(word(5u), domain, c, x, y, result);
+}
+
+void compact(uint domain, uint c, uint x, uint y) {
+    precise float part = 0.0;
+    if (usable(domain, c, x, y)) {
+        part = max(read_plane(word(4u), domain, c, x, y) - read_plane(word(5u), domain, c, x, y),
+                   0.0);
+    }
+    write_plane(word(6u), domain, c, x, y, part);
+}
+
+void share(uint domain, uint c, uint x, uint y) {
+    float part = read_plane(word(5u), domain, c, x, y);
+    precise float result = 0.0;
+    if (usable(domain, c, x, y) && part > 0.0) {
+        result = part / max(read_plane(word(4u), domain, c, x, y), part);
+    }
+    write_plane(word(6u), domain, c, x, y, result);
+}
+
+void held(uint domain, uint c, uint x, uint y) {
+    precise float part = 0.0;
+    if (usable(domain, c, x, y)) {
+        precise float spread_share = clamp(read_plane(word(5u), domain, c, x, y), 0.0, 1.0);
+        precise float weight = clamp((spread_share - share_start) * share_scale, 0.0, 1.0);
+        part = (p.protection * weight) * read_plane(word(4u), domain, c, x, y);
+    }
+    write_plane(word(6u), domain, c, x, y, part);
+}
+
+float sharpened_value(float original, uint domain, uint c, uint x, uint y) {
+    uint weights_plane = word(5u);
+    float blurred = smoothed(word(4u), weights_plane, 0u, domain, c, x, y);
+    precise float difference = original - blurred;
+    if ((p.rules & 2u) != 0u) {
+        float part_spread = smoothed(word(9u), weights_plane, 0u, domain, c, x, y);
+        difference = difference - (read_plane(word(8u), domain, c, x, y) - part_spread);
+    }
+    precise float excess = max(abs(difference) - p.threshold, 0.0);
+    precise float value = original + p.amount * (difference < 0.0 ? -excess : excess);
+    if ((p.rules & 1u) == 0u || !(value < original)) {
+        return value;
+    }
+    float compact_spread = smoothed(word(7u), weights_plane, 0u, domain, c, x, y);
+    precise float shortfall = p.amount * compact_spread -
+                              p.amount_plus_one * read_plane(word(6u), domain, c, x, y);
+    precise float result = min(original, value + p.deringing * max(shortfall, 0.0));
+    return result;
+}
+
+float brightness(uint x, uint y) {
+    precise float r = uintBitsToFloat(input_at(0u, x, y));
+    precise float g = uintBitsToFloat(input_at(1u, x, y));
+    precise float b = uintBitsToFloat(input_at(2u, x, y));
+    precise float i1 = (r + g + b) * (1.0 / 3.0);
+    return i1;
+}
+
+void value(uint domain, uint x, uint y) {
+    if (usable(domain, 0u, x, y)) {
+        write_plane(word(10u), domain, 0u, x, y,
+                    sharpened_value(brightness(x, y), domain, 0u, x, y));
+    }
+}
+
+uint final_each(uint domain, uint c, uint x, uint y) {
+    uint original = input_at(c, x, y);
+    if (!finite_bits(original)) {
+        return original;
+    }
+    return floatBitsToUint(sharpened_value(uintBitsToFloat(original), domain, c, x, y));
+}
+
+uint final_brightness(uint domain, uint c, uint x, uint y) {
+    uint original = input_at(c, x, y);
+    if (!usable(domain, c, x, y)) {
+        return original;
+    }
+    float i1 = brightness(x, y);
+    float changed = read_plane(word(4u), domain, c, x, y);
+    precise float channel_value = uintBitsToFloat(original);
+    // The host rounds the two limits once for the whole image. Blend the two results.
+    float low = uintBitsToFloat(word(6u));
+    float high = uintBitsToFloat(word(8u));
+    precise float shifted = channel_value + (changed - i1);
+    if (i1 > low && changed > 0.0) {
+        precise float scaled = channel_value * (changed / i1);
+        if (i1 >= high) {
+            return floatBitsToUint(scaled);
+        }
+        precise float t = (i1 - low) / (high - low);
+        precise float q = (t * t) * (3.0 - 2.0 * t);
+        precise float result = (1.0 - q) * shifted + q * scaled;
+        return floatBitsToUint(result);
+    }
+    return floatBitsToUint(shifted);
+}
+
+bool in_region(uint x, uint y) {
+    int expand_x = int(word(1u));
+    int expand_y = int(word(2u));
+    return int(x) >= int(p.core_x) - expand_x && int(x) < int(p.core_x + p.core_width) + expand_x &&
+           int(y) >= int(p.core_y) - expand_y && int(y) < int(p.core_y + p.core_height) + expand_y;
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    uint op = word(0u);
+    uint domain = word(3u);
+    if (op == op_final || op == op_final_brightness) {
+        if (x >= p.core_width || y >= p.core_height) {
+            return;
+        }
+        uint tx = p.core_x + x;
+        uint ty = p.core_y + y;
+        output_bits[(c * p.core_height + y) * p.core_width + x] =
+            op == op_final ? final_each(domain, c, tx, ty) : final_brightness(domain, c, tx, ty);
+        return;
+    }
+    if (x >= p.tile_width || y >= p.tile_height || !in_region(x, y)) {
+        return;
+    }
+    if ((domain & domain_first) != 0u && c != 0u) {
+        return;
+    }
+    if (op == op_brightness) {
+        write_plane(word(4u), domain, c, x, y, brightness(x, y));
+    } else if (op == op_rows) {
+        rows(domain, c, x, y);
+    } else if (op == op_columns) {
+        write_plane(word(6u), domain, c, x, y,
+                    smoothed(word(4u), word(5u), word(7u), domain, c, x, y));
+    } else if (op == op_extreme_rows) {
+        extreme_rows(domain, c, x, y);
+    } else if (op == op_extreme_columns) {
+        extreme_columns(domain, c, x, y);
+    } else if (op == op_spread_rows) {
+        spread(true, domain, c, x, y);
+    } else if (op == op_spread_columns) {
+        spread(false, domain, c, x, y);
+    } else if (op == op_compact) {
+        compact(domain, c, x, y);
+    } else if (op == op_share) {
+        share(domain, c, x, y);
+    } else if (op == op_held) {
+        held(domain, c, x, y);
+    } else if (op == op_value) {
+        value(domain, x, y);
+    }
+}

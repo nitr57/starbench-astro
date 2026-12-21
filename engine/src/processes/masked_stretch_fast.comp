@@ -1,0 +1,298 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The fast variant of masked_stretch, in the native 32-bit floating point of the device. The
+// method, its sources and the CPU reference are in masked_stretch.cpp and masked_stretch.h; the
+// host measures the image there, exactly as the reference does, so that both stretch with the
+// same black point and midtone, and passes them here rounded to float. Every pixel then goes
+// through its steps in 32-bit floats and carries a bound of its error beside its values; a pixel
+// whose bound exceeds what the host allows is marked, and the host computes it exactly.
+//
+// The step in a form without cancellation. With w = 1 - 2m, the step of the reference,
+// t = ((m - 1) x) / ((2m - 1) x - m) and x' = t + k (x - t), is in real numbers
+//
+//     q = 1 / (m + w x),   x' = x + x kappa p   with p = w (1 - x) q,
+//                          y' = y - y kappa h   with h = w x q,
+//
+// where y = 1 - x and kappa = 1 - k: the mean of the channels' y (protection by the mean) or the
+// smallest y (the brightest channel). Each channel is held as x while it lies below 1/2 and as y
+// from 1/2 on, where 1 - x would lose its last digits in 32 bits; a value never decreases, so it
+// changes its form at most once, and 1 - x is exact there (x' from 1/2 to 1). The terms of each
+// sum are of one sign (x, kappa, p and h are not negative, kappa h <= 1 - k), so no step cancels
+// digits, and a value 0 or 1 stays exactly that. The value is kept as x or as -y in the scratch
+// buffer between passes (the sign of a zero tells the form).
+//
+// The error of one step. With u = 2^-24, operations rounded correctly to nearest or towards zero
+// (relative error below 2u), `precise` forbidding the compiler to reorder them or fuse a product
+// and a sum, a division within 2.5 units in the last place (5u, as Vulkan allows) and the host's
+// constants rounded to nearest (u): 1 - x or 1 - y is within 2u; m + w x within 5u; q within 10u;
+// p or h within 17u; kappa within 11u (the y of every channel within 2u, a sum of up to four
+// positive terms 6u, the product with 1/n 3u; the smallest y 2u); so the change d = x kappa p or
+// y kappa h is within 32u of its value at the stored numbers, and the new value is rounded within
+// 2u. A step therefore adds at most lambda = 2u |value'| + 32u |d| + 2^-125 to the error of a
+// channel (the last term for a y of 1 - x that falls below the smallest normal float, which a
+// device may flush to 0). The spreading of a sample before the first step, (v - b) s or
+// (1 - v) s, is within 5u.
+//
+// How an error carries through the steps. To first order an error e_c of channel c before a step
+// becomes after it
+//
+//     A_c e_c + C_c (the error of kappa),   A_c = k + kappa m (1 - m) q_c^2,   C_c = x_c p_c,
+//
+// the derivatives of x'_c by x_c at a fixed kappa and by kappa. By the mean, kappa = 1 - (the
+// mean of x), so the error of channel c after the step is at most
+// |A_c - C_c / n| beta_c + (C_c / n) (the sum of the other channels' beta) + lambda_c, beta being
+// the bounds of the errors before it. By the brightest channel, kappa is the y of the brightest
+// channel j: beta_j becomes |A_j - C_j| beta_j + lambda_j, and every other channel's
+// A_c beta_c + C_c beta_j + lambda_c; where another channel comes within the bounds of the
+// brightest, kappa may be its y instead, and the largest of their bounds takes the place of
+// beta_j. The kernel computes these bounds beside the values, from the stored numbers (the
+// difference to the derivatives at the exact numbers is of second order: with errors below
+// 1e-4 of values from 0 to 1 it changes the bound by a few per cent over 1000 steps, which the
+// margin below holds), and adds 3u at the end: the y form gives its value as 1 - y (2u) and the
+// reference rounds its double to float once (u). The reference's own double rounding adds
+// errors 2^-29 times as small, which do not count.
+//
+// What the bound says. For one channel (k = x) the derivative A - C is the step's own, and
+// x A - x C <= x' (the step never stretches a value relatively more than it stretches its
+// neighbourhood), so relative errors do not grow: after N steps the error is at most about
+// (2N + 37) u times the value (as x below 1/2, as y above), below 3.1e-5 for 1000 steps. Colour
+// pixels couple their channels through kappa; on images of skies and stars the bound stays below
+// 8e-5 for 1000 steps with either protection, larger only for pixels whose channels stay close to
+// 1/2 for hundreds of steps while another channel is far from them. The declared tolerance is
+// 1e-4: the host marks every pixel whose bound exceeds marked_bound (8e-5, the rest a margin for
+// the second-order terms) and computes it exactly, so the tolerance holds for every sample.
+//
+// Samples. NaN, recognised by its bits, keeps its bits and takes no part in kappa; a sample at or
+// above 1 (and +inf) is 1, one at or below the black point (and -inf) is 0, as in the exact
+// kernels. A positive subnormal sample, which a device may flush to 0 although the reference
+// stretches it, and a sample whose spread value lies below 2^-100 (where a product of the step
+// could fall below the smallest normal float), mark their pixel. A marked pixel has the bits
+// 0xFFFFFFFF in every channel of the result; the host finds it as a sample with these bits whose
+// input is not this NaN, and computes it exactly.
+//
+// One invocation per pixel computes all its channels, at most four (the host runs images with
+// more on the CPU); the steps of a tile are split over passes (TileKernel::passes), steps_per_pass
+// in each, as in masked_stretch.comp, with the value and the bound of every channel in the two
+// scratch planes per channel. The margin is 0, so the padded tile is the core.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+layout(std430, set = 0, binding = 2) buffer Scratch { uint scratch_bits[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // The black point (a float sample, so exact), 1 / (1 - black), the midtone m, w = 1 - 2m and
+    // m (1 - m), rounded to float by the host.
+    float black;
+    float scale;
+    float midtone;
+    float w;
+    float midtone_product;
+    // The number of steps.
+    uint steps;
+    // 0: the mean of the channels protects; 1: the brightest channel.
+    uint brightest;
+    // The steps of each pass; pass n computes the steps from n * steps_per_pass on.
+    uint steps_per_pass;
+    // The largest bound of a pixel that is not marked.
+    float marked_bound;
+    // 0: the result; 1, for the tests: the bound of every channel after the last step, as a
+    // float (that of a marked pixel too; the input bits for NaN samples).
+    uint output_bound;
+} p;
+
+const float u = 5.9604645e-8; // 2^-24
+const float flushed = 2.3509887e-38; // 2^-125
+const float smallest_value = 7.8886091e-31; // 2^-100
+const uint marked = 0xFFFFFFFFu;
+
+uint input_at(uint c, uint x, uint y) {
+    return input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+}
+
+void store(uint c, uint x, uint y, uint bits) {
+    output_bits[(c * p.core_height + y) * p.core_width + x] = bits;
+}
+
+// Where word w (0 the value, 1 the bound) of channel c lies in the scratch buffer.
+uint scratch_index(uint w, uint c, uint x, uint y) {
+    return ((w * p.tile_channels + c) * p.tile_height + p.core_y + y) * p.tile_width + p.core_x +
+           x;
+}
+
+void stretch_pixel(uint x, uint y) {
+    uint channels = p.tile_channels;
+    uint first = p.pass * p.steps_per_pass;
+    uint last = min(p.steps, first + p.steps_per_pass);
+
+    uint bits[4];
+    // The value: x (upper false) or y = 1 - x (upper true); its error bound.
+    float values[4];
+    bool upper[4];
+    float bound[4];
+    bool valid[4];
+    uint count = 0u;
+    for (uint c = 0u; c < channels; ++c) {
+        bits[c] = input_at(c, x, y);
+        valid[c] = (bits[c] & 0x7FFFFFFFu) <= 0x7F800000u;
+        values[c] = 0.0;
+        upper[c] = false;
+        bound[c] = 0.0;
+        if (!valid[c]) {
+            continue;
+        }
+        ++count;
+        if (first != 0u) {
+            uint stored = scratch_bits[scratch_index(0u, c, x, y)];
+            upper[c] = (stored & 0x80000000u) != 0u;
+            values[c] = uintBitsToFloat(stored & 0x7FFFFFFFu);
+            bound[c] = uintBitsToFloat(scratch_bits[scratch_index(1u, c, x, y)]);
+            continue;
+        }
+        // masked_normalised of masked_stretch.h, in the two forms.
+        float v = uintBitsToFloat(bits[c]);
+        bool subnormal = (bits[c] & 0xFF800000u) == 0u && (bits[c] & 0x007FFFFFu) != 0u;
+        if (v >= 1.0) {
+            upper[c] = true;
+        } else if (!(v <= p.black) || subnormal) {
+            precise float spread = (v - p.black) * p.scale;
+            if (spread < 0.5) {
+                values[c] = spread;
+                bound[c] = 5.0 * u * spread;
+            } else {
+                precise float rest = max((1.0 - v) * p.scale, 0.0);
+                values[c] = rest;
+                upper[c] = true;
+                bound[c] = 5.0 * u * rest;
+            }
+            if (subnormal || !(spread >= smallest_value)) {
+                bound[c] = uintBitsToFloat(0x7F800000u); // marked: computed exactly
+            }
+        }
+    }
+    if (count > 0u) {
+        float share = count == 1u ? 1.0 : count == 2u ? 0.5 : count == 3u ? 0.33333334 : 0.25;
+        for (uint i = first; i < last; ++i) {
+            // kappa = 1 - k, from the y of the channels.
+            float ys[4];
+            float xs[4];
+            precise float kappa = 0.0;
+            uint brightest = 0u;
+            bool first_channel = true;
+            for (uint c = 0u; c < channels; ++c) {
+                if (!valid[c]) {
+                    continue;
+                }
+                precise float other = 1.0 - values[c];
+                ys[c] = upper[c] ? values[c] : other;
+                xs[c] = upper[c] ? other : values[c];
+                if (first_channel) {
+                    kappa = ys[c];
+                    brightest = c;
+                    first_channel = false;
+                } else if (p.brightest == 0u) {
+                    kappa = kappa + ys[c];
+                } else if (ys[c] < kappa) {
+                    kappa = ys[c];
+                    brightest = c;
+                }
+            }
+            if (p.brightest == 0u) {
+                kappa = kappa * share;
+            }
+            // The error of kappa: by the mean, the bounds of all channels (each weighs 1 / n);
+            // by the brightest channel, the largest bound of the channels whose y may be the
+            // smallest within the bounds.
+            float total = 0.0;
+            float kappa_bound = bound[brightest];
+            for (uint c = 0u; c < channels; ++c) {
+                if (!valid[c]) {
+                    continue;
+                }
+                total += bound[c];
+                if (ys[c] <= kappa + bound[c] + bound[brightest]) {
+                    kappa_bound = max(kappa_bound, bound[c]);
+                }
+            }
+            float k = 1.0 - kappa;
+            for (uint c = 0u; c < channels; ++c) {
+                if (!valid[c]) {
+                    continue;
+                }
+                precise float q = 1.0 / (p.midtone + p.w * xs[c]);
+                precise float change;
+                precise float next;
+                float derivative = k + kappa * p.midtone_product * q * q;
+                float coupling;
+                if (upper[c]) {
+                    precise float h = p.w * xs[c] * q;
+                    change = values[c] * (kappa * h);
+                    next = max(values[c] - change, 0.0);
+                    coupling = values[c] * h;
+                } else {
+                    precise float slope = p.w * ys[c] * q;
+                    change = values[c] * (kappa * slope);
+                    next = values[c] + change;
+                    coupling = values[c] * slope;
+                }
+                float carried;
+                if (p.brightest == 0u) {
+                    carried = abs(derivative - coupling * share) * bound[c] +
+                              coupling * share * (total - bound[c]);
+                } else if (c == brightest && kappa_bound == bound[c]) {
+                    carried = abs(derivative - coupling) * bound[c];
+                } else {
+                    carried = derivative * bound[c] + coupling * kappa_bound;
+                }
+                bound[c] = carried + 2.0 * u * next + 32.0 * u * change + flushed;
+                if (!upper[c] && next >= 0.5) {
+                    // 1 - x is exact from 1/2 to 2; a value just above 1 is 1.
+                    precise float rest = max(1.0 - next, 0.0);
+                    next = rest;
+                    upper[c] = true;
+                }
+                values[c] = next;
+            }
+        }
+    }
+    if (last != p.steps) {
+        for (uint c = 0u; c < channels; ++c) {
+            if (valid[c]) {
+                scratch_bits[scratch_index(0u, c, x, y)] =
+                    (floatBitsToUint(values[c]) & 0x7FFFFFFFu) | (upper[c] ? 0x80000000u : 0u);
+                scratch_bits[scratch_index(1u, c, x, y)] = floatBitsToUint(bound[c]);
+            }
+        }
+        return;
+    }
+    bool exact = false;
+    for (uint c = 0u; c < channels; ++c) {
+        if (valid[c] && !(bound[c] + 3.0 * u <= p.marked_bound)) {
+            exact = true;
+        }
+    }
+    for (uint c = 0u; c < channels; ++c) {
+        precise float result = upper[c] ? 1.0 - values[c] : values[c];
+        store(c, x, y, !valid[c]           ? bits[c]
+                       : p.output_bound == 1u ? floatBitsToUint(bound[c])
+                       : exact                ? marked
+                                              : floatBitsToUint(result));
+    }
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    // One invocation per pixel computes all its channels.
+    if (c == 0u) {
+        stretch_pixel(x, y);
+    }
+}

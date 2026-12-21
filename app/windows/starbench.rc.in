@@ -1,0 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The resources of starbench.exe: its icon, which Explorer, shortcuts and the task bar show
+// before the program sets its window icon. Filled in by app/CMakeLists.txt with the path of
+// packaging/icons/starbench.ico; built by the Microsoft resource compiler or by windres.
+IDI_ICON1 ICON "@STARBENCH_WINDOWS_ICON@"

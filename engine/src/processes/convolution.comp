@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The direct sums of convolution on the GPU, in one pass over each tile. The CPU reference is
+// convolve_direct in multiscale/convolution_2d.cpp, with the rules at the top of
+// convolution_2d.h (convolution rather than correlation, the mirror rule at the borders, samples
+// without a value); the host side is convolution_gpu.cpp, which leaves the separable Gaussian to
+// gaussian_smoothing.comp and the tiled way to the CPU.
+//
+// The taps. The constant buffer holds the taps of each kernel, 4 words per tap: the offsets dx
+// and dy of the sample it weighs from the pixel computed (the tap of column i and row j of a
+// kernel with its centre at (cx, cy) weighs the sample at (x + cx - i, y + cy - j)) and its
+// weight as a double, low word first. They are the kernel's weights other than 0, its rows one
+// after another from the top, the taps of a row from left to right: the order of the CPU's sums.
+// A channel's parameter block names its first tap and their number, so that one kernel serves
+// every channel or each channel has its own.
+//
+// The sums, for a pixel whose sample is finite, starting from 0 in double: for each tap, the sum
+// plus the weight times the sample (converted to double), rounded after the product and after
+// the sum, in the order of the taps. In a channel with a NaN or infinite sample (masked), such a
+// sample counts as 0, and a second sum adds the weights of the usable samples (a kernel of
+// weights of at least 0) or of the unusable ones (a kernel with a negative weight). The CPU adds
+// the weight times 1 or 0 there; the product with 1 is the weight, and the product with 0 is a
+// zero, which leaves a sum that is not -0 as it is, and the sum starts at +0 and only becomes 0
+// again as the +0 of a cancellation, so adding the weight alone where the CPU's factor is 1 gives
+// the same bits. Then, rounded to float once:
+// - unmasked: the sum;
+// - masked, a negative weight: the sum plus the centre's sample times the second sum;
+// - masked, weights of at least 0: the sum divided by the second sum (0 where that is not above
+//   0), and for a kernel whose weights were not divided by their sum (scale) multiplied by the
+//   sum of all weights (total).
+// A sample that is not finite keeps its bits.
+//
+// Tiles. The margin is the kernel's largest reach from its centre. A sample beyond the image's
+// border is mirrored (mirror_index of plane_filters.cpp) in image coordinates; the mirror rule
+// moves a position by at most the distance it lies beyond the border, so every sample a pixel of
+// the core reads lies within the margin of the core and inside the image, in the padded tile,
+// also where the kernel is larger than the image (the padded tile then holds the image's whole
+// extent along that direction). Tile edges inside the image are never mirrored, and the result
+// does not depend on the tiling. A pixel whose whole reach lies inside the image skips the
+// mirroring. Positions and the mirror's period of twice a side are 32-bit signed integers: the
+// host leaves an image with a side above 2^30 pixels to the CPU (device_takes_image). A kernel
+// without a weight other than 0 has no taps: its sums stay +0, as on the CPU.
+//
+// Exactness. Every operation is the CPU's, in the same order, on the same doubles (the weights
+// bit for bit from the host), rounded to the nearest double or float as IEEE 754 prescribes by
+// the 64-bit arithmetic of the prelude (gpu/float64_way.h) in either of its ways; the division
+// is correctly rounded (f64_div). The results are the CPU's bit for bit: the tolerance is 0, for
+// samples of any size, NaN, infinities, signed zeros and subnormal numbers. The CPU keeps this
+// order: the engine is compiled without fusing a product and a sum (engine/CMakeLists.txt), and
+// the vectorised loops of convolve_direct add the terms of each result in the order of the taps.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+// The taps: dx, dy (as int), the weight's low and high word.
+layout(std430, set = 0, binding = 2) readonly buffer Constants { uint tap_words[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // The channel's taps: the first and their number.
+    uint first_tap;
+    uint tap_count;
+    // How far the kernel reaches from the pixel computed: to the left, right, top and bottom.
+    uint reach_left;
+    uint reach_right;
+    uint reach_top;
+    uint reach_bottom;
+    // 1 if the channel has a NaN or infinite sample.
+    uint masked;
+    // 1 if the kernel has a weight below 0.
+    uint negative;
+    // 1 if a normalised result is multiplied by total.
+    uint scale;
+    // The sum of all weights as a double, low word first.
+    uint total_low;
+    uint total_high;
+} p;
+
+bool finite_bits(uint bits) { return (bits & 0x7F800000u) != 0x7F800000u; }
+
+// mirror_index of plane_filters.cpp: the position in 0 .. n-1 of position i of a line of n.
+int mirror(int i, int n) {
+    if (n <= 1) {
+        return 0;
+    }
+    // The rule is symmetric about 0, and % is defined here for non-negative operands only.
+    int period = 2 * (n - 1);
+    int r = abs(i) % period;
+    return r <= n - 1 ? r : period - r;
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    uint plane = c * p.tile_height * p.tile_width;
+    uint original = input_bits[plane + (p.core_y + y) * p.tile_width + p.core_x + x];
+    uint result = original;
+    if (finite_bits(original)) {
+        int width = int(p.image_width);
+        int height = int(p.image_height);
+        int image_x = int(p.tile_x + p.core_x + x);
+        int image_y = int(p.tile_y + p.core_y + y);
+        bool inside = image_x >= int(p.reach_left) && image_x + int(p.reach_right) < width &&
+                      image_y >= int(p.reach_top) && image_y + int(p.reach_bottom) < height;
+        int tile_x = int(p.tile_x);
+        int tile_y = int(p.tile_y);
+        int tile_width = int(p.tile_width);
+        bool masked = p.masked != 0u;
+        bool negative = p.negative != 0u;
+        uvec2 sum = uvec2(0u);
+        uvec2 weights = uvec2(0u);
+        uint end = p.first_tap + p.tap_count;
+        for (uint t = p.first_tap; t < end; ++t) {
+            int dx = int(tap_words[4u * t]);
+            int dy = int(tap_words[4u * t + 1u]);
+            uvec2 w = uvec2(tap_words[4u * t + 2u], tap_words[4u * t + 3u]);
+            int sx = inside ? image_x + dx : mirror(image_x + dx, width);
+            int sy = inside ? image_y + dy : mirror(image_y + dy, height);
+            uint bits = input_bits[plane + uint((sy - tile_y) * tile_width + sx - tile_x)];
+            if (masked) {
+                bool use = finite_bits(bits);
+                sum = f64_add(sum, f64_mul(w, f64_from_float(use ? bits : 0u)));
+                if (use != negative) {
+                    weights = f64_add(weights, w);
+                }
+            } else {
+                sum = f64_add(sum, f64_mul(w, f64_from_float(bits)));
+            }
+        }
+        if (!masked) {
+            result = f64_to_float(sum);
+        } else if (negative) {
+            result = f64_to_float(f64_add(sum, f64_mul(f64_from_float(original), weights)));
+        } else {
+            uvec2 value = f64_less(uvec2(0u), weights) ? f64_div(sum, weights) : uvec2(0u);
+            if (p.scale != 0u) {
+                value = f64_mul(value, uvec2(p.total_low, p.total_high));
+            }
+            result = f64_to_float(value);
+        }
+    }
+    output_bits[(c * p.core_height + y) * p.core_width + x] = result;
+}

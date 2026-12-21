@@ -1,0 +1,63 @@
+#
+#   VizieR Astronomical Server vizier.cfa.harvard.edu
+#    Date: 2000-01-01T00:00:00 [V7.6.1]
+#
+#
+#Coosys	J2000:	eq_FK5 J2000
+#INFO	service_protocol=ASU	  IVOID of the protocol through which the data was retrieved
+#INFO	request_date=2000-01-01T00:00:00	  Query execution date
+#INFO	request=https://vizier.cfa.harvard.edu/viz-bin/asu-tsv	  Full request URL
+#INFO	server_software=VizieR/7.6.1	  Software version
+#INFO	publisher=CDS	  Data centre that produced the VOTable
+#INFO	-c=056.750000+24.116700,rm=6.	
+#Constraint -out.max=unlimited
+
+#RESOURCE=yCat_1355
+#Name: I/355
+#Title: Gaia DR3 Part 1. Main source (Gaia Collaboration, 2022)
+#INFO	ivoid=ivo://cds.vizier/i/355	    IVOID of underlying data collection
+#INFO	data_ivoid=ivo://cds.vizier/i/355	    IVOID of underlying data collection
+#INFO	creator=Gaia collaboration	    First author or institution
+#INFO	cites=bibcode:2022yCat.1355....0G	    Bibcode of the dataset
+#INFO	journal=yCat	    Journal name
+#INFO	original_date=2022	    Year of the article publication
+#INFO	reference_url=https://cdsarc.cds.unistra.fr/viz-bin/cat/I/355	    Dataset landing page
+#INFO	citation=doi:10.26093/cds/vizier.1355	    Dataset identifier that can be used for citation
+#INFO	publication_date=2024-12-12	    Date of first publication in the data centre
+#INFO	rights_uri=https://cds.unistra.fr/vizier-org/licences_vizier.html	    Licence URI
+#Coosys	H_2016.000:	ICRS
+#Table	I_355_gaiadr3:
+#Name: I/355/gaiadr3
+#Title: Gaia DR3 source catalog (1811709771 sources)
+#Column	Source	(I19)	Unique source identifier (unique within a particular Data Release) (source_id)	[ucd=meta.id;meta.main]
+#Column	RA_ICRS	(F15.11)	Right ascension (ICRS) at Ep=2016.0 (ra)	[ucd=pos.eq.ra;meta.main]
+#Column	DE_ICRS	(F15.11)	Declination (ICRS) at Ep=2016.0 (dec)	[ucd=pos.eq.dec;meta.main]
+#Column	Plx	(F9.4)	? Parallax (parallax)	[ucd=pos.parallax.trig]
+#Column	pmRA	(F9.3)	? Proper motion in right ascension direction, pmRA*cosDE (pmra)	[ucd=pos.pm;pos.eq.ra]
+#Column	pmDE	(F9.3)	? Proper motion in declination direction (pmdec)	[ucd=pos.pm;pos.eq.dec]
+#Column	Gmag	(F9.6)	? G-band mean magnitude (phot_g_mean_mag)	[ucd=phot.mag;em.opt]
+#Column	BPmag	(F9.6)	? Integrated BP mean magnitude (phot_bp_mean_mag)	[ucd=phot.mag;em.opt.B]
+#Column	RPmag	(F9.6)	? Integrated RP mean magnitude (phot_rp_mean_mag)	[ucd=phot.mag;em.opt.R]
+#Column	XPsamp	(I1)	[0/1] Flag indicating the availability of mean BP/RP spectrum in sampled form for this source (has_xp_sampled)	[ucd=meta.code.status]
+Source	RA_ICRS	DE_ICRS	Plx	pmRA	pmDE	Gmag	BPmag	RPmag	XPsamp
+ 	deg	deg	mas	mas/yr	mas/yr	mag	mag	mag	
+-------------------	---------------	---------------	---------	---------	---------	---------	---------	---------	-
+  66715513715163237	056.83273816658	+24.16019293872	   7.1475	   19.811	  -46.334	 6.313729	 6.358620	 6.332084	0
+  66727436544376934	056.75758044182	+24.17009773969	   7.2139	   20.340	  -45.470	 8.206456	 8.257078	 8.165378	1
+  66715307556733031	056.84779235856	+24.14332712305	         	         	         	 8.671866	 8.770288	 8.612839	0
+  65212962356330600	056.80285363628	+24.06756274937	   0.6467	   -4.975	   -5.037	 9.224772	 9.292140	 9.135732	1
+  66728295537836137	056.74153280960	+24.18937364286	   7.2319	   17.553	  -44.295	11.829293	12.460140	11.058060	1
+  65213683910836330	056.77465217703	+24.06032040302	   7.2489	   18.834	  -45.689	12.381263	13.131994	11.446446	1
+  66727539623592043	056.75749552570	+24.18434548095	   2.7229	   -4.244	  -12.429	12.557711	13.267855	11.645995	1
+  65213340313452652	056.75315995742	+24.05320590466	   7.2139	   20.988	  -45.179	12.638787	13.195560	11.936974	0
+  65213099795284077	056.81273135163	+24.08074623931	   2.4542	   -5.149	   -2.052	12.767907	13.418970	11.896384	1
+  66727608343068782	056.78346120224	+24.19708652504	   7.2865	   19.720	  -46.382	12.847333	13.484449	11.991894	1
+  66727230385946735	056.76778988827	+24.15046362393	   2.1572	   10.237	   -8.440	13.029799	13.484486	12.414156	1
+  65227084208799856	056.70410550801	+24.17764690094	   7.3486	   20.674	  -45.167	13.270938	13.693421	12.754441	1
+  65213512112144497	056.71456674565	+24.06359461110	   2.6195	    1.099	  -11.366	13.616970	14.114448	13.001617	1
+  65225538020573298	056.67648125452	+24.08501364550	   7.1704	   20.939	  -45.904	13.894702	14.485577	13.083375	1
+  65223751314178163	056.68262937736	+24.05703804276	   2.6672	   -6.403	    6.043	14.293823	14.951250	13.496178	0
+  65213512112144500	056.70506145659	+24.06005944169	   2.9190	   -3.335	    3.923	14.299700	14.520110	14.076977	1
+  65226019056910453	056.75886173310	+24.14573649982	   2.6515	    2.829	   -1.578	14.341878	         	         	1
+  65214027508220022	056.75159797825	+24.09076510118	   1.7175	   -7.531	  -11.217	14.505435	14.966651	13.893746	1
+  66715891672285303	056.84248675905	+24.15829787122	   1.0112	   -2.951	   -9.856	14.625277	15.170711	13.928284	0

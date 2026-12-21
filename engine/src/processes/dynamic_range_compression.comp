@@ -1,0 +1,211 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The sums J of dynamic_range_compression on the GPU, on whole planes in 64-bit floating point.
+// The CPU reference is detail_sums in dynamic_range_compression.cpp, whose header comment
+// describes the method; the host side, which runs the operations below one after the other for
+// each plane and each iteration, is DeviceSmoothing in the same file.
+//
+// Every buffer holds doubles, two 32-bit words per sample (low word first, as the host's doubles
+// lie in memory), except the result of operation finish, which holds floats. The planes are row
+// by row, width x height samples. One invocation computes one sample (x, y) of a plane; a run
+// covers the rectangle of groups from (origin_x, origin_y).
+//
+// Operations (p.operation), with the buffers bound at 0, 1, 2:
+//   start      plane, sum, weights: the plane holds x and becomes c_0 = 1 - y, y = x or 1 - x
+//              (p.inverted); 0 where x is NaN. sum = 0. With the normalised convolution
+//              (p.masked), weights = 0 where x is NaN and 1 elsewhere.
+//   columns    source, target: the smoothing with h = (1, 4, 6, 4, 1) / 16, taps p.spacing apart,
+//              along the columns.
+//   rows       source, target: the same along the rows.
+//   normalise  smoothed, weights, smoothed weights: smoothed / smoothed weights where the
+//              weight is not 0, 0 elsewhere.
+//   term       c_j, c_{j+1}, sum: sum + (1 - c_j / c_{j+1}), or sum + 1 where c_{j+1} is not
+//              above 0.
+//   finish     sum, result: the sum rounded to float.
+//   copy       target, source: target = source (x into the plane that start takes).
+//   accumulate c_k, sum: sum + c_k (the smoothings of the broad ringing correction).
+//   contrast   sum, x, result: 3 x + sum rounded to float, where x is not NaN (A of the broad
+//              ringing correction, coarse_sums); elsewhere the result is left alone.
+//   wide       c_j, c_{j+1}, sum: for a kernel wider than the shorter side of the plane, which
+//              the host runs instead of columns, rows, normalise and term: sum + (1 - c_j /
+//              1e-7), and c_{j+1} = 0.
+//
+// Borders: a position i of a line of n is reflected with the edge sample repeated, period 2n
+// (reflected in dynamic_range_compression.cpp); the host uses the smoothing only where its
+// kernel fits into the shorter side of the plane.
+//
+// Exactness. The operations are the CPU's, on the same doubles in the same order: the kernel sum
+// is the centre times 6/16, plus the outer pair times 1/16, plus the inner pair times 4/16, each
+// pair added first. Sums, differences and products are native 64-bit operations, `precise` so
+// that the compiler neither reorders them nor fuses a product and a sum, and rounded to nearest,
+// ties to even (the execution mode RoundingModeRTE for 64 bits, which the host requires of the
+// device, GpuDeviceInfo::float64): IEEE 754 defines these results exactly, so they are the CPU's
+// bit for bit. Division and the rounding to float are not correctly rounded on every device
+// (Vulkan allows 2.5 units in the last place for a division), so they use the 64-bit arithmetic
+// of the prelude (f64_div and f64_to_float, gpu/float64_way.h), which is in either of its ways.
+// The values are 0 or
+// lie between about 1e-40 and 1e7 (distances from white of samples from 0 to 1, smoothed at
+// most 22 times by weights of at least 1/16; sums of at most 10 terms from -6.2 to 1 or, for a
+// kernel wider than the plane, from 1 - 1e7 to 1, and for the broad ringing correction of at
+// most three such distances and 3 x), so no result
+// is subnormal and the device's handling of subnormal numbers does not matter. NaN never enters
+// the arithmetic (the samples that take no part are recognised by their bits). The sums J are
+// therefore the CPU's bit for bit, and so is everything the CPU computes from them: the
+// tolerance of the process on the GPU is 0.
+
+#version 450
+
+#extension GL_EXT_spirv_intrinsics : require
+
+// RoundingModeRTE (execution mode 4462, capability 4467) for 64-bit floats.
+spirv_execution_mode(capabilities = [4467], 4462, 64);
+
+layout(local_size_x = 64) in;
+
+layout(std430, set = 0, binding = 0) buffer First { uint first_words[]; };
+layout(std430, set = 0, binding = 1) buffer Second { uint second_words[]; };
+layout(std430, set = 0, binding = 2) buffer Third { uint third_words[]; };
+
+layout(push_constant) uniform Parameters {
+    uint operation;
+    uint width;
+    uint height;
+    uint spacing;
+    uint inverted;
+    uint masked;
+    uint origin_x;
+    uint origin_y;
+} p;
+
+const uint operation_start = 0u;
+const uint operation_columns = 1u;
+const uint operation_rows = 2u;
+const uint operation_normalise = 3u;
+const uint operation_term = 4u;
+const uint operation_finish = 5u;
+const uint operation_copy = 6u;
+const uint operation_accumulate = 7u;
+const uint operation_contrast = 8u;
+const uint operation_wide = 9u;
+
+// wide_floor of dynamic_range_compression.cpp, 1e-7 rounded to double, as its bits (low, high).
+const uvec2 wide_floor_bits = uvec2(0x9ABCAF48u, 0x3E7AD7F2u);
+
+// The weights of h: the centre, the inner pair and the outer pair.
+const double centre_weight = 0.375lf;
+const double inner_weight = 0.25lf;
+const double outer_weight = 0.0625lf;
+
+uvec2 first_bits(uint i) { return uvec2(first_words[2u * i], first_words[2u * i + 1u]); }
+uvec2 second_bits(uint i) { return uvec2(second_words[2u * i], second_words[2u * i + 1u]); }
+uvec2 third_bits(uint i) { return uvec2(third_words[2u * i], third_words[2u * i + 1u]); }
+
+double first_value(uint i) { return packDouble2x32(first_bits(i)); }
+double second_value(uint i) { return packDouble2x32(second_bits(i)); }
+double third_value(uint i) { return packDouble2x32(third_bits(i)); }
+
+void set_first(uint i, uvec2 bits) {
+    first_words[2u * i] = bits.x;
+    first_words[2u * i + 1u] = bits.y;
+}
+
+void set_second(uint i, uvec2 bits) {
+    second_words[2u * i] = bits.x;
+    second_words[2u * i + 1u] = bits.y;
+}
+
+void set_third(uint i, uvec2 bits) {
+    third_words[2u * i] = bits.x;
+    third_words[2u * i + 1u] = bits.y;
+}
+
+// The position of i in a line of n, reflected with the edge sample repeated, period 2n. % is
+// defined in GLSL for non-negative operands only.
+uint reflected(int i, int n) {
+    if (i >= 0 && i < n) {
+        return uint(i);
+    }
+    int period = 2 * n;
+    int m = i >= 0 ? i % period : period - 1 - (-i - 1) % period;
+    return uint(m >= n ? period - 1 - m : m);
+}
+
+// kernel_sum of dynamic_range_compression.cpp: the centre, then the outer pair, then the inner
+// pair.
+double kernel_sum(double centre, double outer_before, double outer_after, double inner_before,
+                  double inner_after) {
+    precise double sum = centre * centre_weight;
+    precise double outer = outer_before + outer_after;
+    sum = sum + outer * outer_weight;
+    precise double inner = inner_before + inner_after;
+    sum = sum + inner * inner_weight;
+    return sum;
+}
+
+void main() {
+    uint x = p.origin_x + gl_GlobalInvocationID.x;
+    uint y = p.origin_y + gl_GlobalInvocationID.y;
+    if (x >= p.width || y >= p.height) {
+        return;
+    }
+    uint i = y * p.width + x;
+    if (p.operation == operation_start) {
+        uvec2 bits = first_bits(i);
+        bool nan = f64_is_nan(bits);
+        precise double value = packDouble2x32(bits);
+        precise double plane = p.inverted != 0u ? 1.0lf - value : value;
+        precise double distance = 1.0lf - plane;
+        set_first(i, nan ? uvec2(0u) : unpackDouble2x32(distance));
+        set_second(i, uvec2(0u));
+        if (p.masked != 0u) {
+            set_third(i, nan ? uvec2(0u) : uvec2(0u, 0x3FF00000u));
+        }
+    } else if (p.operation == operation_columns || p.operation == operation_rows) {
+        bool columns = p.operation == operation_columns;
+        int n = int(columns ? p.height : p.width);
+        int at = int(columns ? y : x);
+        int s = int(p.spacing);
+        // Neighbours along the line: their row (columns) or column (rows) and the stride.
+        uint line_start = columns ? x : y * p.width;
+        uint stride = columns ? p.width : 1u;
+        double centre = first_value(i);
+        double outer_before = first_value(line_start + reflected(at - 2 * s, n) * stride);
+        double outer_after = first_value(line_start + reflected(at + 2 * s, n) * stride);
+        double inner_before = first_value(line_start + reflected(at - s, n) * stride);
+        double inner_after = first_value(line_start + reflected(at + s, n) * stride);
+        double sum = kernel_sum(centre, outer_before, outer_after, inner_before, inner_after);
+        set_second(i, unpackDouble2x32(sum));
+    } else if (p.operation == operation_normalise) {
+        bool takes_part = second_value(i) != 0.0lf;
+        set_first(i, takes_part ? f64_div(first_bits(i), third_bits(i)) : uvec2(0u));
+    } else if (p.operation == operation_term) {
+        uvec2 coarser = second_bits(i);
+        precise double term = 1.0lf;
+        if (packDouble2x32(coarser) > 0.0lf) {
+            precise double ratio = packDouble2x32(f64_div(first_bits(i), coarser));
+            term = 1.0lf - ratio;
+        }
+        precise double sum = third_value(i) + term;
+        set_third(i, unpackDouble2x32(sum));
+    } else if (p.operation == operation_wide) {
+        precise double ratio = packDouble2x32(f64_div(first_bits(i), wide_floor_bits));
+        precise double term = 1.0lf - ratio;
+        precise double sum = third_value(i) + term;
+        set_third(i, unpackDouble2x32(sum));
+        set_second(i, uvec2(0u));
+    } else if (p.operation == operation_finish) {
+        second_words[i] = f64_to_float(first_bits(i));
+    } else if (p.operation == operation_copy) {
+        set_first(i, second_bits(i));
+    } else if (p.operation == operation_accumulate) {
+        precise double sum = second_value(i) + first_value(i);
+        set_second(i, unpackDouble2x32(sum));
+    } else if (p.operation == operation_contrast) {
+        uvec2 bits = second_bits(i);
+        if (!f64_is_nan(bits)) {
+            precise double tripled = 3.0lf * packDouble2x32(bits);
+            precise double value = tripled + first_value(i);
+            third_words[i] = f64_to_float(unpackDouble2x32(value));
+        }
+    }
+}

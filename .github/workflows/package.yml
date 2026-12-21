@@ -1,0 +1,425 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# The downloads: a CPack package per system, a Linux AppImage wrapping the tarball, and the
+# archive of the sources of the libraries compiled into the programs
+# (cmake/StarbenchThirdPartySources.cmake). A reusable workflow, so that the package job of
+# ci.yml and the release workflow (release.yml) make the packages with the same steps. Each
+# package is unpacked and started in a directory of its own before it is uploaded
+# (packaging/smoke-test.sh); the sources are kept together as starbench-sources and each package
+# is an artifact named after its file.
+#
+# Qt is Qt's own binaries of one release on all three systems, installed with aqtinstall from
+# Qt's download server and cached. 6.10.3 is the newest open-source release that the newest
+# aqtinstall release (3.3.0) can install: from 6.11 on, Qt's repository has a layout that only
+# aqtinstall's unreleased development version reads. py7zr is pinned to the version that
+# install-qt-action uses together with aqtinstall 3.3. The packages carry the notices of the code
+# of third parties in Qt, packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt, which is written for
+# this release, and the release workflow attaches the source archives of packaging/
+# qt-sources.sha256: a new Qt release needs both anew, and a package build stops until they
+# match (see docs/licensing.md, "Releases").
+#
+# Linux: built on Ubuntu 22.04 with GCC 12, so that a package needs no newer glibc (2.35) and
+# libstdc++ (GCC 12) than that; Qt 6.10's binaries need glibc 2.34. GitHub retires the
+# ubuntu-22.04 image on 2027-04-17; ubuntu-24.04 raises the minimum to glibc 2.39. The source job
+# makes the archive of the third-party sources: it builds every library that a package of
+# any system compiles in (Windows the same, macOS fewer), from the same pinned sources.
+#
+# The libraries are built from source on all three systems, so that a package depends on no
+# library of the runner. Neither the tests nor the Python interface are built: the caller ran the
+# tests (ci.yml) or requires that they passed on the commit (release.yml), and the Python
+# interface is not part of a package. Warnings are printed but are not
+# errors, since MSVC and Apple Clang compile the graphical program only here.
+
+name: Package
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: >-
+          The commit the packages are built from, which the source names. Empty: the commit of
+          the event that started the workflow.
+        type: string
+        default: ""
+      source:
+        description: Where the source code of the packages can be had; their notices name it.
+        type: string
+        required: true
+      third-party-source:
+        description: >-
+          Where the archive of the sources of the libraries compiled into the programs can be
+          had; the notices name it.
+        type: string
+        required: true
+      qt-source:
+        description: >-
+          Where copies of the source archives of the Qt modules can be had besides Qt's download
+          server; the notices name it. Empty: nowhere else.
+        type: string
+        default: ""
+      tests-passed:
+        description: >-
+          The systems whose build and tests passed, as a JSON object such as
+          {"linux": "true"}; a system missing from it gets no package. Empty: the caller ran no
+          tests, and every system gets one.
+        type: string
+        default: ""
+      retention-days:
+        description: How many days the artifacts are kept.
+        type: number
+        default: 30
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    name: Corresponding sources
+    outputs:
+      source-id: ${{ steps.publish.outputs.artifact-id }}
+    strategy:
+      matrix:
+        include:
+          - &linux
+            os: ubuntu-22.04
+            system: linux
+            qt-host: linux
+            qt-arch: linux_gcc_64
+            configure: >-
+              -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12
+            fetch: >-
+              -DSTARBENCH_FETCH_XISF=ON -DSTARBENCH_FETCH_TIFF=ON
+              -DSTARBENCH_FETCH_RAW=ON
+              -DSTARBENCH_FETCH_ZLIB=ON -DSTARBENCH_FETCH_ZSTD=ON
+              -DSTARBENCH_FETCH_PNG=ON -DSTARBENCH_FETCH_JPEG=ON
+              -DSTARBENCH_FETCH_VULKAN_HEADERS=ON -DSTARBENCH_FETCH_VOLK=ON
+              -DSTARBENCH_FETCH_GLSLANG=ON
+    runs-on: ${{ matrix.os }}
+    env: &environment
+      QT_VERSION: "6.10.3"
+      AQTINSTALL_VERSION: "3.3.0"
+      PY7ZR_VERSION: "1.1.0"
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - &checkout
+        name: Check out
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      # Python runs the package checks and aqtinstall.
+      - &python
+        name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Check source lifetime before publishing any artifacts
+        id: lifetime
+        env:
+          PACKAGE_DAYS: ${{ inputs.retention-days }}
+          SOURCE_DAYS: 35
+        run: |
+          python -B packaging/compliance.py --retention "$PACKAGE_DAYS" "$SOURCE_DAYS"
+          echo "days=$SOURCE_DAYS" >> "$GITHUB_OUTPUT"
+
+      - name: Check the release inventory
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          (ulimit -v 40000000; python -B packaging/test_compliance.py)
+          mode=()
+          if [[ "$PRIVATE" != true || "$GITHUB_REF" == refs/tags/* ]]; then
+            mode+=(--public)
+          fi
+          python packaging/compliance.py --files "${mode[@]}"
+
+      - &cache
+        name: Restore Qt from the cache
+        id: qt-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/Qt
+          key: ${{ runner.os }}-qt-${{ env.QT_VERSION }}-aqt-${{ env.AQTINSTALL_VERSION }}
+
+      - &install-qt
+        name: Install Qt
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: |
+          python -m pip install "aqtinstall==$AQTINSTALL_VERSION" "py7zr==$PY7ZR_VERSION"
+          python -m aqt install-qt ${{ matrix.qt-host }} desktop "$QT_VERSION" \
+            ${{ matrix.qt-arch }} --outputdir "${{ runner.temp }}/Qt"
+
+      # Qt's prefix is the directory that holds lib/cmake/Qt6, whatever aqtinstall named it.
+      - &find-qt
+        name: Find Qt
+        run: |
+          python - <<'PYTHON' >> "$GITHUB_ENV"
+          import pathlib
+          import sys
+          root = pathlib.Path(r"${{ runner.temp }}") / "Qt" / "${{ env.QT_VERSION }}"
+          found = sorted(root.glob("*/lib/cmake/Qt6/Qt6Config.cmake"))
+          if len(found) != 1:
+              sys.exit(f"expected one Qt in {root}, found {found}")
+          print(f"QT_PREFIX={found[0].parents[3].as_posix()}")
+          PYTHON
+
+      # What Qt's libraries load on a Linux desktop (OpenGL, fontconfig, xkbcommon, XCB) and the
+      # OpenGL headers that Qt's CMake package asks for. They belong to the user's system, not to
+      # the package; the smoke test needs them to start the program.
+      - &libraries
+        name: Install system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libgl-dev libegl-dev \
+            libxkbcommon-dev libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 libxcb-cursor0 \
+            libxcb-icccm4 libxcb-keysyms1 libxcb-shape0
+
+      # The notices in the package name where its source, the sources of the libraries compiled
+      # into it and copies of Qt's sources are, as the caller says.
+      - &configure
+        name: Configure
+        env:
+          SOURCE: ${{ inputs.source }}
+          THIRD_PARTY_SOURCE: ${{ inputs.third-party-source }}
+          QT_SOURCE: ${{ inputs.qt-source }}
+        run: >-
+          cmake -S . -B build/package -DCMAKE_BUILD_TYPE=Release
+          -DSTARBENCH_PACKAGE=ON -DSTARBENCH_BUILD_TESTS=OFF -DSTARBENCH_WITH_PYTHON=OFF
+          ${{ matrix.configure }} ${{ matrix.fetch }}
+          -DCMAKE_PREFIX_PATH="$QT_PREFIX" -DSTARBENCH_PACKAGE_SOURCE="$SOURCE"
+          -DSTARBENCH_PACKAGE_THIRD_PARTY_SOURCE="$THIRD_PARTY_SOURCE"
+          -DSTARBENCH_PACKAGE_QT_SOURCE="$QT_SOURCE"
+
+      - name: Prepare all corresponding sources before any binary upload
+        run: |
+          python packaging/glslang-notices.py build/package/_deps/glslang-src
+          cmake --build build/package --target starbench_third_party_sources
+          mkdir sources
+          git archive --format=tar.gz -o sources/starbench-source.tar.gz HEAD
+          cp build/package/third-party-sources/starbench-*-third-party-sources.tar.xz sources/
+          bash packaging/fetch-qt-sources.sh sources
+          python packaging/compliance.py --sources sources --build build/package
+          (cd sources && sha256sum -- *.tar.* > SOURCE-SHA256SUMS)
+
+      - name: Publish the sources
+        id: publish
+        uses: actions/upload-artifact@v7
+        with:
+          name: starbench-sources
+          path: sources/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: ${{ steps.lifetime.outputs.days }}
+
+  package:
+    needs: sources
+    permissions:
+      contents: read
+      actions: read
+    name: Package (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - *linux
+          - os: windows-latest
+            system: windows
+            qt-host: windows
+            qt-arch: win64_msvc2022_64
+            configure: ""
+            fetch: >-
+              -DSTARBENCH_FETCH_XISF=ON -DSTARBENCH_FETCH_TIFF=ON
+              -DSTARBENCH_FETCH_RAW=ON
+              -DSTARBENCH_FETCH_ZLIB=ON -DSTARBENCH_FETCH_ZSTD=ON
+              -DSTARBENCH_FETCH_PNG=ON -DSTARBENCH_FETCH_JPEG=ON
+              -DSTARBENCH_FETCH_VULKAN_HEADERS=ON -DSTARBENCH_FETCH_VOLK=ON
+              -DSTARBENCH_FETCH_GLSLANG=ON
+          # Apple silicon only and CPU-only (no Vulkan on macOS). macOS 13 is Qt 6.10's minimum;
+          # 13.3 is the first whose C++ library converts floating-point numbers to text
+          # (std::to_chars), which the XISF library needs.
+          - os: macos-latest
+            system: macos
+            qt-host: mac
+            qt-arch: clang_64
+            configure: >-
+              -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
+            fetch: >-
+              -DSTARBENCH_FETCH_XISF=ON -DSTARBENCH_FETCH_TIFF=ON
+              -DSTARBENCH_FETCH_RAW=ON
+              -DSTARBENCH_FETCH_ZLIB=ON -DSTARBENCH_FETCH_ZSTD=ON
+              -DSTARBENCH_FETCH_PNG=ON -DSTARBENCH_FETCH_JPEG=ON
+              -DSTARBENCH_WITH_VULKAN=OFF
+    runs-on: ${{ matrix.os }}
+    env: *environment
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check that this system's tests passed
+        if: ${{ inputs.tests-passed != '' }}
+        env:
+          TESTS_PASSED: ${{ fromJSON(inputs.tests-passed || '{}')[matrix.system] }}
+        run: |
+          if [[ "$TESTS_PASSED" != "true" ]]; then
+            echo "::error::No package for ${{ matrix.system }}: its build and tests did not pass."
+            exit 1
+          fi
+
+      - *checkout
+      - *python
+      - *cache
+      - *install-qt
+      - *find-qt
+      - *libraries
+      - *configure
+
+      - name: Build
+        run: cmake --build build/package --config Release --parallel 4
+
+      # hdiutil, which makes the disk image on macOS, fails now and then on GitHub's runners
+      # ("Resource busy"); another attempt usually succeeds.
+      - name: Make the package
+        id: package
+        run: |
+          for attempt in 1 2 3; do
+            rm -rf build/package/out
+            if cpack --config build/package/CPackConfig.cmake -C Release -B build/package/out; then
+              break
+            elif [[ $attempt == 3 ]]; then
+              exit 1
+            fi
+            sleep 10
+          done
+          shopt -s nullglob
+          files=(build/package/out/starbench-*.{tar.gz,zip,dmg})
+          if [[ ${#files[@]} != 1 ]]; then
+            echo "expected one package, found: ${files[*]}"
+            exit 1
+          fi
+          echo "file=${files[0]}" >> "$GITHUB_OUTPUT"
+          cmake -E sha256sum "${files[0]}" > build/before-smoke.sha256
+          ls -l "${files[0]}"
+
+      # An empty artifact-ids input would download every artifact in the run.
+      - name: Require the source upload ID
+        env:
+          SOURCE_ID: ${{ needs.sources.outputs.source-id }}
+        run: |
+          if [[ ! "$SOURCE_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Missing source artifact ID. Rerun the full workflow including sources."
+            exit 1
+          fi
+
+      - name: Retrieve the published sources
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.sources.outputs.source-id }}
+          path: sources
+
+      - name: Rebuild Qt Core from the published sources for a Linux release
+        if: runner.os == 'Linux' && startsWith(github.ref, 'refs/tags/')
+        env:
+          CC: gcc-12
+          CXX: g++-12
+        run: |
+          sudo apt-get install --yes --no-install-recommends libglib2.0-dev ninja-build
+          bash packaging/build-qt-core.sh sources build/qt-core
+          echo "STARBENCH_TEST_CORE=$PWD/build/qt-core/build/lib/libQt6Core.so.6" >> "$GITHUB_ENV"
+
+      - name: Smoke-test the package
+        run: |
+          version=$(sed -n 's/^project(starbench VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          bash packaging/smoke-test.sh "${{ steps.package.outputs.file }}" build/smoke "$version"
+
+      - name: Match package, notices and sources
+        run: |
+          cmake -E sha256sum "${{ steps.package.outputs.file }}" > build/after-smoke.sha256
+          cmake -E compare_files build/before-smoke.sha256 build/after-smoke.sha256
+          python packaging/compliance.py --sources sources --build build/package \
+            --package build/smoke --system ${{ matrix.system }} \
+            --tested-archive "${{ steps.package.outputs.file }}"
+
+      - name: Build and verify the Linux AppImage
+        if: runner.os == 'Linux'
+        id: appimage
+        env:
+          TARBALL: ${{ steps.package.outputs.file }}
+        run: |
+          sudo apt-get install --yes --no-install-recommends autoconf automake libtool \
+            pkg-config meson ninja-build patch zlib1g-dev squashfs-tools desktop-file-utils
+          bash packaging/make-appimage.sh "$TARBALL" build/appimage
+          image=${TARBALL%.tar.gz}.AppImage
+          version=$(sed -n 's/^project(starbench VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          sha256sum "$image" > build/appimage.sha256
+          bash packaging/smoke-test.sh "$image" build/smoke-image "$version"
+          sha256sum --check build/appimage.sha256
+          diff -qr --no-dereference build/appimage/starbench-* build/smoke-image/starbench-*
+          python packaging/compliance.py --sources sources --build build/package \
+            --package build/smoke-image --system linux --tested-archive "$image"
+          echo "file=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Record the tested package and source checksums for the draft
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@v7
+        with:
+          name: starbench-checked-${{ matrix.system }}
+          path: build/package/out/CHECKED-*.sha256
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: error
+
+      # The source upload can be days older on a rerun of an individual job.
+      - name: Limit the package lifetime to the remaining source lifetime
+        id: lifetime
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SOURCE_ID: ${{ needs.sources.outputs.source-id }}
+          PACKAGE_DAYS: ${{ inputs.retention-days }}
+        run: python -B packaging/artifact_retention.py "$SOURCE_ID" --before "$PACKAGE_DAYS"
+
+      # The package itself, not zipped once more; the artifact is named after the file.
+      - name: Upload the package
+        id: upload
+        timeout-minutes: 30
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.package.outputs.file }}
+          archive: false
+          retention-days: ${{ steps.lifetime.outputs.days }}
+          if-no-files-found: error
+
+      - name: Verify the actual expiry of the package against its sources
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SOURCE_ID: ${{ needs.sources.outputs.source-id }}
+          PACKAGE_ID: ${{ steps.upload.outputs.artifact-id }}
+          PACKAGE_FILE: ${{ steps.package.outputs.file }}
+        run: >-
+          python -B packaging/artifact_retention.py "$SOURCE_ID" --after
+          "$PACKAGE_ID" "$PACKAGE_FILE"
+
+      - name: Upload the tested AppImage
+        if: runner.os == 'Linux'
+        id: upload-image
+        timeout-minutes: 30
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.appimage.outputs.file }}
+          archive: false
+          retention-days: ${{ steps.lifetime.outputs.days }}
+          if-no-files-found: error
+
+      - name: Verify the actual expiry of the AppImage against its sources
+        if: runner.os == 'Linux'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SOURCE_ID: ${{ needs.sources.outputs.source-id }}
+          PACKAGE_ID: ${{ steps.upload-image.outputs.artifact-id }}
+          PACKAGE_FILE: ${{ steps.appimage.outputs.file }}
+        run: >-
+          python -B packaging/artifact_retention.py "$SOURCE_ID" --after
+          "$PACKAGE_ID" "$PACKAGE_FILE"

@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The fast variant of the direct sums of convolution, for previews: the sums of convolution.comp
+// (the same taps, the same mirror rule, the same rules for samples without a value and the same
+// tiles) in the native 32-bit floating point of the device. The host side is convolution_gpu.cpp,
+// which runs it only where the bound below lies within the declared tolerance.
+//
+// Special values are decided by the bits of a sample, never by a floating-point operation on it
+// (Vulkan lets drivers assume that no float is NaN or infinite): a sample that is not finite
+// counts as 0, its weight goes to the second sum as in convolution.comp, and it keeps its bits in
+// the result.
+//
+// Summation. The terms are taken in blocks of 16 taps: the terms of a block are added into a
+// partial sum, and the partial sums into the total, so that a term meets at most
+// m = 16 + ceil(n / 16) additions on its way into the sum of n taps, instead of n.
+//
+// Error bound, for input samples from -1 to 1 (|v| <= 1). Vulkan rounds addition, subtraction and
+// multiplication correctly (to nearest or towards zero), so each has a relative error below 2u,
+// u = 2^-24; division is within 2.5 ULP, a relative error below 5u; `precise` forbids
+// rearranging. The host rounds the weights to float (relative error u, and an absolute error
+// below 2^-149 for a weight in the subnormal range). A term w v carries the rounding of the
+// weight and of the product and at most m additions, so a sum of terms lies within
+// e = (2m + 4) u (which covers the products of the roundings, m <= 273) of the exact sum,
+// relative to the sum of the magnitudes of its terms, which is at most S = the sum of the
+// magnitudes of the weights (|v| <= 1). Results and partial sums in the subnormal range, which a
+// device may flush to 0, and weights in it add at most 2^-126 per operation, of which a result
+// takes fewer than 2^15: below 2^-111 in all, whatever S.
+// - Unmasked: the sum, within e S (plus that absolute part).
+// - Masked, a negative weight: the sum of the usable terms and the sum W' of the weights of the
+//   unusable samples are each within e of their exact value relative to S, and the product with
+//   the centre's sample v0 and the sum add 2u each of quantities at most S: within (2e + 4u) S.
+// - Masked, weights of at least 0: the host takes it only where every weight other than 0 is at
+//   least 2^-64 (smallest_fast_normalised_weight), a normal float, so that W, the sum of the
+//   weights of the usable samples, is 0 exactly where no usable sample lies within the reach,
+//   as on the CPU, and otherwise at least 2^-64. The sum N of the usable terms and W are each
+//   within e W (every term is at most its weight) plus the flushes of the subnormal range, at
+//   most 2^-111 <= 2^-47 W, so their quotient, a mean of samples from -1 to 1, is within
+//   2e / (1 - e) + 2^-46 plus the division's 5u; multiplied by the sum of all weights T = S
+//   (scale), rounded to float (u) and the product (2u): within (2e / (1 - e) + 8u + 2^-46) S.
+//   The CPU's direct sums give it; a weight of 1e-50 would be 0 as a float, and W with it.
+// The reference rounds its sum, in double within (n + 1) 2^-53 S of the exact one, to float,
+// 0.5u S; with the 2^-46 S above below 2^-40 S. For a result of the Fourier transform in tiles
+// it lies within 4e-8 S of the exact one besides (convolution_2d.h), for samples of magnitude
+// at most 1, where the channel has no sample without a value or the kernel a negative weight.
+// Together, fast_convolution_bound (convolution_gpu.h):
+//
+//     |GPU - CPU| <= (2e + 9.5u) S + (tiled ? 4e-8 S : 2^-40 S) + 2^-110.
+//
+// The host decides for each channel with its own kernel, and runs this kernel only where that
+// lies within fast_convolution_tolerance for every channel (S of the weights as they are used,
+// after the division by their sum), and leaves the run to the exact way (there the CPU) where
+// a channel with samples without a value has a kernel of weights of at least 0 that the CPU
+// transforms (whose normalised result it computes only within 4e-8 S divided by the share of
+// the weights on usable samples) or that has a weight other than 0 below 2^-64.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+// The taps: dx, dy (as int) and the weight as a float.
+layout(std430, set = 0, binding = 2) readonly buffer Constants { uint tap_words[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // The channel's taps: the first and their number.
+    uint first_tap;
+    uint tap_count;
+    // How far the kernel reaches from the pixel computed: to the left, right, top and bottom.
+    uint reach_left;
+    uint reach_right;
+    uint reach_top;
+    uint reach_bottom;
+    // 1 if the channel has a NaN or infinite sample.
+    uint masked;
+    // 1 if the kernel has a weight below 0.
+    uint negative;
+    // 1 if a normalised result is multiplied by total.
+    uint scale;
+    // The sum of all weights.
+    float total;
+} p;
+
+const uint block_taps = 16u;
+
+bool finite_bits(uint bits) { return (bits & 0x7F800000u) != 0x7F800000u; }
+
+// mirror_index of plane_filters.cpp: the position in 0 .. n-1 of position i of a line of n.
+int mirror(int i, int n) {
+    if (n <= 1) {
+        return 0;
+    }
+    int period = 2 * (n - 1);
+    int r = abs(i) % period;
+    return r <= n - 1 ? r : period - r;
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    uint plane = c * p.tile_height * p.tile_width;
+    uint original = input_bits[plane + (p.core_y + y) * p.tile_width + p.core_x + x];
+    uint result = original;
+    if (finite_bits(original)) {
+        int width = int(p.image_width);
+        int height = int(p.image_height);
+        int image_x = int(p.tile_x + p.core_x + x);
+        int image_y = int(p.tile_y + p.core_y + y);
+        bool inside = image_x >= int(p.reach_left) && image_x + int(p.reach_right) < width &&
+                      image_y >= int(p.reach_top) && image_y + int(p.reach_bottom) < height;
+        int tile_x = int(p.tile_x);
+        int tile_y = int(p.tile_y);
+        int tile_width = int(p.tile_width);
+        bool masked = p.masked != 0u;
+        bool negative = p.negative != 0u;
+        precise float sum = 0.0;
+        precise float weights = 0.0;
+        uint end = p.first_tap + p.tap_count;
+        for (uint block = p.first_tap; block < end; block += block_taps) {
+            uint block_end = min(block + block_taps, end);
+            precise float partial = 0.0;
+            precise float partial_weights = 0.0;
+            for (uint t = block; t < block_end; ++t) {
+                int dx = int(tap_words[3u * t]);
+                int dy = int(tap_words[3u * t + 1u]);
+                float w = uintBitsToFloat(tap_words[3u * t + 2u]);
+                int sx = inside ? image_x + dx : mirror(image_x + dx, width);
+                int sy = inside ? image_y + dy : mirror(image_y + dy, height);
+                uint bits = input_bits[plane + uint((sy - tile_y) * tile_width + sx - tile_x)];
+                bool use = finite_bits(bits);
+                if (use) {
+                    partial += w * uintBitsToFloat(bits);
+                }
+                if (masked && use != negative) {
+                    partial_weights += w;
+                }
+            }
+            sum += partial;
+            weights += partial_weights;
+        }
+        precise float value;
+        if (!masked) {
+            value = sum;
+        } else if (negative) {
+            value = sum + uintBitsToFloat(original) * weights;
+        } else {
+            value = weights > 0.0 ? sum / weights : 0.0;
+            if (p.scale != 0u) {
+                value *= p.total;
+            }
+        }
+        result = floatBitsToUint(value);
+    }
+    output_bits[(c * p.core_height + y) * p.core_width + x] = result;
+}

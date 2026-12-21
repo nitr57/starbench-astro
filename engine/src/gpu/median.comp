@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The median of samples held on a GPU device, by radix selection (the host side and the
+// definition are in gpu/median.h). Each finite sample has a 32-bit key whose order is the order of
+// the values (the key of statistics.cpp: the bits with the sign bit set for a value at or above
+// +0, all bits inverted below); NaN and infinite samples have none and take no part. The host
+// narrows the key it looks for 8 bits at a time, from the top, with the counts of operation count,
+// and asks operation above for the next key when the median of an even number of samples needs
+// it.
+//
+// Buffers: 0 the samples (floats, read as their bits), 1 the state: 256 counts, then the least
+// key above the threshold.
+//
+// Operations (p.operation):
+//   clear  sets the counts to 0 and the least key to 0xFFFFFFFF (run with 5 groups).
+//   count  adds to count b the number of samples whose key has the bits of p.prefix above bit
+//          p.shift + 8 and b in the 8 bits from p.shift up.
+//   above  lowers the least key to that of every sample whose key is above p.threshold.
+// Each invocation takes every (groups x 64)-th sample from its own on, so any number of samples
+// works with any number of groups; the counts of a group are gathered in shared memory first.
+
+#version 450
+
+layout(local_size_x = 64) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Samples { uint samples[]; };
+layout(std430, set = 0, binding = 1) buffer State { uint state[]; };
+
+layout(push_constant) uniform Parameters {
+    uint operation;
+    uint count;
+    uint prefix;
+    uint shift;
+    uint threshold;
+} p;
+
+const uint operation_clear = 0u;
+const uint operation_count = 1u;
+const uint operation_above = 2u;
+
+const uint bin_count = 256u;
+const uint least_slot = 256u;
+const uint group_size = 64u;
+
+shared uint group_counts[256];
+shared uint group_least;
+
+// The key of a sample, or false for a NaN or infinite one.
+bool key_of(uint bits, out uint key) {
+    key = 0u;
+    if ((bits & 0x7F800000u) == 0x7F800000u) {
+        return false;
+    }
+    key = (bits & 0x80000000u) != 0u ? ~bits : (bits | 0x80000000u);
+    return true;
+}
+
+void main() {
+    uint local = gl_LocalInvocationID.x;
+    uint stride = gl_NumWorkGroups.x * group_size;
+    if (p.operation == operation_clear) {
+        uint i = gl_GlobalInvocationID.x;
+        if (i < bin_count) {
+            state[i] = 0u;
+        } else if (i == least_slot) {
+            state[least_slot] = 0xFFFFFFFFu;
+        }
+    } else if (p.operation == operation_count) {
+        for (uint b = local; b < bin_count; b += group_size) {
+            group_counts[b] = 0u;
+        }
+        barrier();
+        // The bits above the 8 of this pass must be those found so far; none in the first pass.
+        uint fixed_bits = p.shift >= 24u ? 0u : (0xFFFFFFFFu << (p.shift + 8u));
+        for (uint i = gl_GlobalInvocationID.x; i < p.count; i += stride) {
+            uint key;
+            if (key_of(samples[i], key) && ((key ^ p.prefix) & fixed_bits) == 0u) {
+                atomicAdd(group_counts[(key >> p.shift) & 0xFFu], 1u);
+            }
+        }
+        barrier();
+        for (uint b = local; b < bin_count; b += group_size) {
+            uint n = group_counts[b];
+            if (n != 0u) {
+                atomicAdd(state[b], n);
+            }
+        }
+    } else if (p.operation == operation_above) {
+        if (local == 0u) {
+            group_least = 0xFFFFFFFFu;
+        }
+        barrier();
+        uint least = 0xFFFFFFFFu;
+        for (uint i = gl_GlobalInvocationID.x; i < p.count; i += stride) {
+            uint key;
+            if (key_of(samples[i], key) && key > p.threshold) {
+                least = min(least, key);
+            }
+        }
+        if (least != 0xFFFFFFFFu) {
+            atomicMin(group_least, least);
+        }
+        barrier();
+        if (local == 0u && group_least != 0xFFFFFFFFu) {
+            atomicMin(state[least_slot], group_least);
+        }
+    }
+}

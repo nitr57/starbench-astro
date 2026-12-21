@@ -1,0 +1,386 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The process colour_ranges on the GPU. The definition, its published sources and the CPU
+// reference are in colour_ranges.cpp; the host computes the settings there, once, in double
+// precision (the cosines and sines of the centres and borders, the tangents of the fades, the
+// changes of the ranges as fractions, the terms of the power series of sine and cosine), and
+// passes them here bit for bit in the constant buffer.
+//
+// Each pixel goes through the same operations in the same order as changed, shown_weight,
+// protection, fixed_weights, free_weight, cos_sin_degrees and ramp of colour_ranges.cpp: the
+// tests for NaN, infinities and grey, the luminance (0.2126 R + 0.7152 G) + 0.0722 B, the ramps
+// of the shadows, the highlights and the colour (the largest channel less the smallest, each the
+// first of equals as std::max and std::min take it) with the smoothstep (t t) (3 - 2 t), the
+// chroma plane a = R - 0.5 (G + B), b = (sqrt(3) / 2) (G - B), the signs that find the two fixed
+// ranges, the position across the fade and its ramp, the mixed changes, the free range's q =
+// (s |s|) / C^2, the reduction of the turn and the series by Horner's rule, the turned chroma and
+// its grey, the limits of k, the clamp to lo..hi and the lightness factor, each operation rounded
+// to the nearest double as IEEE 754 prescribes by the 64-bit arithmetic of the prelude
+// (gpu/float64_way.h), in either of its ways, and the result rounded once to float. A pixel that
+// the CPU leaves as it is keeps its bits here too. The results are the CPU's bit for bit: the
+// tolerance is 0, for every sample. The CPU side keeps this order of operations: the engine is
+// compiled without fusing a product and a sum into one operation (engine/CMakeLists.txt).
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+// The settings as doubles (two words each, low word first), at the indices below.
+layout(std430, set = 0, binding = 2) readonly buffer Constants { uint setting_words[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 0: copy the bits (fewer than three channels, or no range changes anything). 1: the pixels
+    // of the first three channels, the others copied. 2: the weight of a range of an image
+    // without colour, 0 everywhere. 3: the weight of a range in every channel.
+    uint form;
+    // 1: some fixed range changes something.
+    uint fixed_active;
+    // 1: the free range changes something.
+    uint free_active;
+    // 1: the highlight ramp applies.
+    uint protect_highlights;
+    // 1: k is limited so that no channel leaves lo..hi.
+    uint keep_in_range;
+    // The range whose weight form 3 gives: 0 to 7 the fixed ones, 8 the free one.
+    uint shown;
+    // Bit i: the border between fixed range i and i + 1 is sharp.
+    uint sharp;
+} p;
+
+// Indices of the doubles in setting_words (each two words).
+const uint weight_red = 0u;
+const uint weight_green = 1u;
+const uint weight_blue = 2u;
+const uint half_root_three = 3u;
+const uint inverse_root_three = 4u;
+const uint green_less_blue = 5u;
+const uint degree = 6u;
+const uint free_cos = 7u;
+const uint free_sin = 8u;
+const uint free_inner = 9u;
+const uint free_outer = 10u;
+const uint colour_low = 11u;
+const uint colour_high = 12u;
+const uint shadow_low = 13u;
+const uint shadow_high = 14u;
+const uint highlight_low = 15u;
+const uint highlight_high = 16u;
+// Per fixed range i, at 17 + 5 i: cos and sin of its centre, cos and sin of the border with the
+// next range, tan of half that fade.
+const uint ranges = 17u;
+// Per range r (the free one last), at 57 + 3 r: turn in degrees, chroma, lightness.
+const uint changes = 57u;
+// The ten terms of the sine series from x^3 on, then the ten of the cosine series from x^2 on.
+const uint sine_terms = 84u;
+const uint cosine_terms = 94u;
+const uint term_count = 10u;
+const uint fixed_count = 8u;
+const uint free_range = 8u;
+
+const uvec2 zero = uvec2(0u, 0u);
+const uvec2 half_value = uvec2(0u, 0x3FE00000u);
+const uvec2 one = uvec2(0u, 0x3FF00000u);
+const uvec2 minus_one = uvec2(0u, 0xBFF00000u);
+const uvec2 two = uvec2(0u, 0x40000000u);
+const uvec2 three = uvec2(0u, 0x40080000u);
+const uvec2 ninety = uvec2(0u, 0x40568000u);
+const uvec2 minus_ninety = uvec2(0u, 0xC0568000u);
+const uvec2 one_eighty = uvec2(0u, 0x40668000u);
+const uvec2 minus_one_eighty = uvec2(0u, 0xC0668000u);
+const uvec2 three_sixty = uvec2(0u, 0x40768000u);
+
+uvec2 setting(uint index) {
+    return uvec2(setting_words[2u * index], setting_words[2u * index + 1u]);
+}
+
+// ramp of colour_ranges.cpp: 0 at or below low, 1 at or above high, the smoothstep between.
+uvec2 ramp(uvec2 v, uvec2 low, uvec2 high) {
+    if (f64_less_equal(high, v)) {
+        return one;
+    }
+    if (f64_less_equal(v, low)) {
+        return zero;
+    }
+    uvec2 t = f64_div(f64_sub(v, low), f64_sub(high, low));
+    return f64_mul(f64_mul(t, t), f64_sub(three, f64_mul(two, t)));
+}
+
+// ramp_from_low of colour_ranges.cpp: the test of low first.
+uvec2 ramp_from_low(uvec2 v, uvec2 low, uvec2 high) {
+    if (f64_less_equal(v, low)) {
+        return zero;
+    }
+    if (f64_less_equal(high, v)) {
+        return one;
+    }
+    uvec2 t = f64_div(f64_sub(v, low), f64_sub(high, low));
+    return f64_mul(f64_mul(t, t), f64_sub(three, f64_mul(two, t)));
+}
+
+// protection of colour_ranges.cpp.
+uvec2 protection(uvec2 y, uvec2 r, uvec2 g, uvec2 b) {
+    uvec2 weight = ramp(y, setting(shadow_low), setting(shadow_high));
+    if (p.protect_highlights != 0u) {
+        weight = f64_mul(weight,
+                         ramp(f64_negate(y), setting(highlight_low), setting(highlight_high)));
+    }
+    uvec2 colour = f64_sub(f64_max(f64_max(r, g), b), f64_min(f64_min(r, g), b));
+    return f64_mul(weight, ramp_from_low(colour, setting(colour_low), setting(colour_high)));
+}
+
+// fixed_weights of colour_ranges.cpp: the first of the two fixed ranges that take the hue (the
+// result's x) and the weight of the second.
+uint fixed_first(uvec2 a, uvec2 c) {
+    bool after[8];
+    for (uint i = 0u; i < fixed_count; ++i) {
+        uvec2 across = f64_sub(f64_mul(c, setting(ranges + 5u * i)),
+                               f64_mul(a, setting(ranges + 5u * i + 1u)));
+        after[i] = f64_less_equal(zero, across);
+    }
+    for (uint i = 0u; i < fixed_count; ++i) {
+        if (after[i] && !after[(i + 1u) % fixed_count]) {
+            return i;
+        }
+    }
+    return 0u;
+}
+
+uvec2 fixed_second(uint first, uvec2 a, uvec2 c) {
+    uint base = ranges + 5u * first;
+    uvec2 cos_border = setting(base + 2u);
+    uvec2 sin_border = setting(base + 3u);
+    uvec2 across = f64_sub(f64_mul(c, cos_border), f64_mul(a, sin_border));
+    if (((p.sharp >> first) & 1u) != 0u) {
+        return f64_less_equal(zero, across) ? one : zero;
+    }
+    uvec2 along = f64_add(f64_mul(a, cos_border), f64_mul(c, sin_border));
+    uvec2 position = f64_div(across, f64_mul(along, setting(base + 4u)));
+    return ramp(position, minus_one, one);
+}
+
+// free_weight of colour_ranges.cpp.
+uvec2 free_weight(uvec2 a, uvec2 c) {
+    uvec2 chroma_squared = f64_add(f64_mul(a, a), f64_mul(c, c));
+    uvec2 along = f64_add(f64_mul(a, setting(free_cos)), f64_mul(c, setting(free_sin)));
+    uvec2 q = f64_div(f64_mul(along, f64_abs(along)), chroma_squared);
+    return ramp(q, setting(free_outer), setting(free_inner));
+}
+
+// cos_sin_degrees of colour_ranges.cpp: x the cosine, y the sine (each two words).
+uvec4 cos_sin_degrees(uvec2 turn) {
+    if (f64_less(one_eighty, turn)) {
+        turn = f64_sub(turn, three_sixty);
+    } else if (f64_less(turn, minus_one_eighty)) {
+        turn = f64_add(turn, three_sixty);
+    }
+    bool negate = false;
+    if (f64_less(ninety, turn)) {
+        turn = f64_sub(turn, one_eighty);
+        negate = true;
+    } else if (f64_less(turn, minus_ninety)) {
+        turn = f64_add(turn, one_eighty);
+        negate = true;
+    }
+    uvec2 x = f64_mul(turn, setting(degree));
+    uvec2 z = f64_mul(x, x);
+    uvec2 sine = setting(sine_terms + term_count - 1u);
+    uvec2 cosine = setting(cosine_terms + term_count - 1u);
+    for (uint n = term_count - 1u; n > 0u; --n) {
+        sine = f64_add(setting(sine_terms + n - 1u), f64_mul(z, sine));
+        cosine = f64_add(setting(cosine_terms + n - 1u), f64_mul(z, cosine));
+    }
+    sine = f64_add(x, f64_mul(x, f64_mul(z, sine)));
+    cosine = f64_add(one, f64_mul(z, cosine));
+    if (negate) {
+        return uvec4(f64_negate(cosine), f64_negate(sine));
+    }
+    return uvec4(cosine, sine);
+}
+
+// The limit of k for one direction d (min(k, limit) as std::min takes it).
+uvec2 limit_for(uvec2 k, uvec2 d, uvec2 y, uvec2 low, uvec2 high) {
+    if (f64_less(zero, d)) {
+        return f64_min(k, f64_div(f64_sub(high, y), d));
+    }
+    if (f64_less(d, zero)) {
+        return f64_min(k, f64_div(f64_sub(low, y), d));
+    }
+    return k;
+}
+
+uint input_at(uint c, uint x, uint y) {
+    return input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+}
+
+void store(uint c, uint x, uint y, uint bits) {
+    output_bits[(c * p.core_height + y) * p.core_width + x] = bits;
+}
+
+bool coloured(uvec2 r, uvec2 g, uvec2 b) {
+    return f64_is_finite(r) && f64_is_finite(g) && f64_is_finite(b) &&
+           !(f64_equal(r, g) && f64_equal(g, b));
+}
+
+uvec2 luminance(uvec2 r, uvec2 g, uvec2 b) {
+    return f64_add(f64_add(f64_mul(setting(weight_red), r), f64_mul(setting(weight_green), g)),
+                   f64_mul(setting(weight_blue), b));
+}
+
+// changed of colour_ranges.cpp, for the pixel at (x, y) of the core.
+void change_pixel(uint x, uint y) {
+    uint r_bits = input_at(0u, x, y);
+    uint g_bits = input_at(1u, x, y);
+    uint b_bits = input_at(2u, x, y);
+    // Left as it is unless the end of this function is reached.
+    store(0u, x, y, r_bits);
+    store(1u, x, y, g_bits);
+    store(2u, x, y, b_bits);
+    uvec2 r = f64_from_float(r_bits);
+    uvec2 g = f64_from_float(g_bits);
+    uvec2 b = f64_from_float(b_bits);
+    if (!coloured(r, g, b)) {
+        return;
+    }
+    uvec2 lum = luminance(r, g, b);
+    uvec2 weight = protection(lum, r, g, b);
+    if (f64_equal(weight, zero)) {
+        return;
+    }
+    uvec2 a = f64_sub(r, f64_mul(half_value, f64_add(g, b)));
+    uvec2 c = f64_mul(setting(half_root_three), f64_sub(g, b));
+    uvec2 turn = zero;
+    uvec2 k = one;
+    uvec2 f = one;
+    if (p.fixed_active != 0u) {
+        uint first = fixed_first(a, c);
+        uvec2 second_weight = fixed_second(first, a, c);
+        uint one_base = changes + 3u * first;
+        uint two_base = changes + 3u * ((first + 1u) % fixed_count);
+        uvec2 keep = f64_sub(one, second_weight);
+        turn = f64_mul(f64_add(f64_mul(setting(one_base), keep),
+                               f64_mul(setting(two_base), second_weight)),
+                       weight);
+        k = f64_add(one, f64_mul(f64_add(f64_mul(setting(one_base + 1u), keep),
+                                         f64_mul(setting(two_base + 1u), second_weight)),
+                                 weight));
+        f = f64_add(one, f64_mul(f64_add(f64_mul(setting(one_base + 2u), keep),
+                                         f64_mul(setting(two_base + 2u), second_weight)),
+                                 weight));
+    }
+    if (p.free_active != 0u) {
+        uvec2 free = f64_mul(weight, free_weight(a, c));
+        uint base = changes + 3u * free_range;
+        turn = f64_add(turn, f64_mul(setting(base), free));
+        k = f64_mul(k, f64_add(one, f64_mul(setting(base + 1u), free)));
+        f = f64_mul(f, f64_add(one, f64_mul(setting(base + 2u), free)));
+    }
+    uvec2 direction_r = f64_sub(r, lum);
+    uvec2 direction_g = f64_sub(g, lum);
+    uvec2 direction_b = f64_sub(b, lum);
+    bool turned = !f64_equal(turn, zero);
+    if (turned) {
+        uvec4 cos_sin = cos_sin_degrees(turn);
+        uvec2 cosine = cos_sin.xy;
+        uvec2 sine = cos_sin.zw;
+        uvec2 a_turned = f64_sub(f64_mul(a, cosine), f64_mul(c, sine));
+        uvec2 c_turned = f64_add(f64_mul(a, sine), f64_mul(c, cosine));
+        uvec2 scaled = f64_mul(setting(inverse_root_three), c_turned);
+        uvec2 grey = f64_negate(f64_add(f64_mul(setting(weight_red), a_turned),
+                                        f64_mul(setting(green_less_blue), scaled)));
+        direction_r = f64_add(a_turned, grey);
+        direction_g = f64_add(grey, scaled);
+        direction_b = f64_sub(grey, scaled);
+    }
+    bool limited = p.keep_in_range != 0u && (f64_less(one, k) || turned);
+    uvec2 low = zero;
+    uvec2 high = one;
+    if (limited) {
+        low = f64_min(f64_min(f64_min(zero, r), g), b);
+        high = f64_max(f64_max(f64_max(one, r), g), b);
+        k = limit_for(k, direction_r, lum, low, high);
+        k = limit_for(k, direction_g, lum, low, high);
+        k = limit_for(k, direction_b, lum, low, high);
+    }
+    if (!turned && f64_equal(k, one) && f64_equal(f, one)) {
+        return;
+    }
+    uvec2 out_r = f64_add(lum, f64_mul(k, direction_r));
+    uvec2 out_g = f64_add(lum, f64_mul(k, direction_g));
+    uvec2 out_b = f64_add(lum, f64_mul(k, direction_b));
+    if (limited) {
+        // std::clamp of colour_ranges.cpp.
+        out_r = f64_clamp(out_r, low, high);
+        out_g = f64_clamp(out_g, low, high);
+        out_b = f64_clamp(out_b, low, high);
+    }
+    if (!f64_equal(f, one)) {
+        out_r = f64_mul(f, out_r);
+        out_g = f64_mul(f, out_g);
+        out_b = f64_mul(f, out_b);
+    }
+    store(0u, x, y, f64_to_float(out_r));
+    store(1u, x, y, f64_to_float(out_g));
+    store(2u, x, y, f64_to_float(out_b));
+}
+
+// shown_weight of colour_ranges.cpp, for the pixel at (x, y) of the core.
+uvec2 shown_weight(uint x, uint y) {
+    uvec2 r = f64_from_float(input_at(0u, x, y));
+    uvec2 g = f64_from_float(input_at(1u, x, y));
+    uvec2 b = f64_from_float(input_at(2u, x, y));
+    if (!coloured(r, g, b)) {
+        return zero;
+    }
+    uvec2 weight = protection(luminance(r, g, b), r, g, b);
+    if (f64_equal(weight, zero)) {
+        return zero;
+    }
+    uvec2 a = f64_sub(r, f64_mul(half_value, f64_add(g, b)));
+    uvec2 c = f64_mul(setting(half_root_three), f64_sub(g, b));
+    if (p.shown == free_range) {
+        return f64_mul(weight, free_weight(a, c));
+    }
+    uint first = fixed_first(a, c);
+    uvec2 second_weight = fixed_second(first, a, c);
+    if (first == p.shown) {
+        return f64_mul(weight, f64_sub(one, second_weight));
+    }
+    if ((first + 1u) % fixed_count == p.shown) {
+        return f64_mul(weight, second_weight);
+    }
+    return zero;
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    if (p.form == 3u) {
+        // One invocation per pixel computes the weight and writes it to every channel.
+        if (c == 0u) {
+            uint bits = f64_to_float(shown_weight(x, y));
+            for (uint channel = 0u; channel < p.tile_channels; ++channel) {
+                store(channel, x, y, bits);
+            }
+        }
+        return;
+    }
+    if (p.form == 2u) {
+        store(c, x, y, 0u);
+        return;
+    }
+    if (p.form == 1u && c < 3u) {
+        // One invocation per pixel computes its three channels.
+        if (c == 0u) {
+            change_pixel(x, y);
+        }
+        return;
+    }
+    store(c, x, y, input_at(c, x, y));
+}

@@ -1,0 +1,133 @@
+{
+  "version": 5,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "STARBENCH_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "dev",
+      "displayName": "Development (Debug, Ninja)",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release (Ninja)",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "ci",
+      "displayName": "CI (RelWithDebInfo, warnings as errors, default generator)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "STARBENCH_WERROR": "ON"
+      }
+    },
+    {
+      "name": "windows-mingw",
+      "displayName": "Windows x64 from Linux (MinGW-w64, Release, Ninja, tests through Wine)",
+      "inherits": "base",
+      "generator": "Ninja",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/mingw-w64.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "STARBENCH_WITH_PYTHON": "OFF"
+      }
+    },
+    {
+      "name": "windows-mingw-package",
+      "displayName": "Windows x64 package from Linux (MinGW-w64; then cpack, see cmake/StarbenchPackaging.cmake)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/mingw-w64.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "STARBENCH_PACKAGE": "ON",
+        "STARBENCH_BUILD_TESTS": "OFF",
+        "STARBENCH_WITH_PYTHON": "OFF",
+        "STARBENCH_FETCH_XISF": "ON",
+        "STARBENCH_FETCH_TIFF": "ON",
+        "STARBENCH_FETCH_RAW": "ON",
+        "STARBENCH_FETCH_ZLIB": "ON",
+        "STARBENCH_FETCH_ZSTD": "ON",
+        "STARBENCH_FETCH_PNG": "ON",
+        "STARBENCH_FETCH_JPEG": "ON",
+        "STARBENCH_FETCH_VULKAN_HEADERS": "ON",
+        "STARBENCH_FETCH_VOLK": "ON",
+        "STARBENCH_FETCH_GLSLANG": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "dev",
+      "configurePreset": "dev",
+      "configuration": "Debug"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "configuration": "Release"
+    },
+    {
+      "name": "ci",
+      "configurePreset": "ci",
+      "configuration": "RelWithDebInfo"
+    },
+    {
+      "name": "windows-mingw",
+      "configurePreset": "windows-mingw",
+      "configuration": "Release"
+    },
+    {
+      "name": "windows-mingw-package",
+      "configurePreset": "windows-mingw-package",
+      "configuration": "Release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "dev",
+      "inherits": "base",
+      "configurePreset": "dev",
+      "configuration": "Debug"
+    },
+    {
+      "name": "release",
+      "inherits": "base",
+      "configurePreset": "release",
+      "configuration": "Release"
+    },
+    {
+      "name": "ci",
+      "inherits": "base",
+      "configurePreset": "ci",
+      "configuration": "RelWithDebInfo"
+    }
+  ]
+}

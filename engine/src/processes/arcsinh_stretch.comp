@@ -1,0 +1,458 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// arcsinh_stretch on the GPU. The method, its sources and the CPU reference are in
+// arcsinh_stretch.cpp; the host finds the black point and the strength there, on the CPU, and
+// passes them with the other doubles of the stretch (the range 1 - black, asinh(strength), the
+// whitening power, the colour keeping, the shadow falloff and the weights of the brightness) bit
+// for bit in the constant buffer.
+//
+// Each pixel goes through the operations of the CPU in the same order: the normalised sample
+// (v - black) / range and its limits, the brightness (the sum of the channels that are not NaN
+// in channel order divided by their number, or their weighted sum divided by the sum of their
+// weights), the factor asinh(s I) / (I asinh(s)), the stretched brightness, the share of white,
+// the mix towards grey, Lupton's division by the brightest channel, the mix with the stretch of
+// each channel and the rounding to float. Sums, differences and products are native 64-bit
+// operations, `precise` and rounded to nearest (RoundingModeRTE), so they are the CPU's, which is
+// compiled without fusing a product and a sum (engine/CMakeLists.txt); divisions and the
+// conversions from and to float use f64_div, f64_from_float and f64_to_float of the prelude
+// (gpu/float64_way.h), which are correctly rounded as the CPU's. Special values are decided by
+// the bits of the samples: NaN stays NaN, +infinity counts as the largest float and -infinity
+// as 0, as on the CPU.
+//
+// Error bound. What is not the CPU's bit for bit are asinh, which the CPU takes from its library
+// (std::log, std::sqrt, std::asinh), and the powers (std::pow). Here asinh(t) is
+// ln(t + sqrt(t^2 + 1)) for t >= 1/16 as on the CPU, with the square root corrected once from
+// its exact remainder (correctly rounded unless the root lies within a few units of 2^-106 of a
+// rounding boundary) and the logarithm in double-double arithmetic, rounded once to double; for
+// t < 1/16 the series t - t^3/6 + 3 t^5/40 - ..., to t^15, whose remainder is below 2^-60 of
+// the result, with the terms after the first in double. The powers are e^(p ln y) in
+// double-double (T. J. Dekker, "A floating-point technique for extending the available
+// precision", Numerische Mathematik 18 (1971), 224-242; the functions of the same names in
+// dynamic_range_compression_image.comp). Each of these values is within a unit in the last place
+// of a double of the CPU's library value, which is itself within one of the exact value. Every
+// result is a product, a quotient or a sum of positive terms of such values (the mixes
+// (1 - w) c + w L and g c + (1 - g) a have terms of one sign; 1 - w loses relative accuracy only
+// where it is small, and its absolute error stays below 2^-52), the power p <= 20 multiplies a
+// relative error by p, so the double results of the two differ by less than 2^-40 of their size,
+// and they lie in 0..1. Rounded to float they therefore give the same float, or two neighbouring
+// floats where a rounding boundary of float lies between them: at most 2^-24 apart below 1. The
+// declared tolerance is 1.2e-7, twice that.
+//
+// One invocation per pixel computes all its channels, at most four (the host runs images with
+// more on the CPU); the invocations of the other channels do nothing.
+
+#version 450
+
+#extension GL_EXT_spirv_intrinsics : require
+
+// RoundingModeRTE (execution mode 4462, capability 4467) for 64-bit floats.
+spirv_execution_mode(capabilities = [4467], 4462, 64);
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+// The doubles below, two words each, low word first.
+layout(std430, set = 0, binding = 2) readonly buffer Constants { uint constant_words[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 1: the colour mode (Keep colour on, several channels); 0: each channel on its own.
+    uint colour;
+    // 1: the brightness is weighted; 0: it is the mean of the channels.
+    uint weighted;
+    // 1: highlights turn white.
+    uint whitening;
+    // 1: the colour-keeping result is mixed with the stretch of each channel.
+    uint mixes;
+} p;
+
+const uint strength_constant = 0u;
+const uint black_constant = 1u;
+const uint range_constant = 2u;
+const uint asinh_strength_constant = 3u;
+const uint whitening_constant = 4u;
+const uint amount_constant = 5u;
+const uint falloff_constant = 6u;
+const uint weight_constants = 7u; // 4
+
+double constant(uint k) {
+    return packDouble2x32(uvec2(constant_words[2u * k], constant_words[2u * k + 1u]));
+}
+
+// a / b, correctly rounded.
+double divide(double a, double b) {
+    return packDouble2x32(f64_div(unpackDouble2x32(a), unpackDouble2x32(b)));
+}
+
+// --- Double-double arithmetic (as in dynamic_range_compression_image.comp) --------------------
+//
+// A pair (head, tail) stands for head + tail, with |tail| at most half a unit in the last place
+// of head. The error-free transformations need sums and products rounded to nearest and
+// computed as written, which `precise` and the rounding mode give.
+
+dvec2 two_sum(double a, double b) {
+    precise double s = a + b;
+    precise double v = s - a;
+    precise double e = (a - (s - v)) + (b - v);
+    return dvec2(s, e);
+}
+
+// For |a| >= |b| (or a = 0).
+dvec2 quick_two_sum(double a, double b) {
+    precise double s = a + b;
+    precise double e = b - (s - a);
+    return dvec2(s, e);
+}
+
+// a = head + tail with 26 significant bits in each.
+dvec2 split(double a) {
+    precise double t = 134217729.0lf * a;
+    precise double head = t - (t - a);
+    precise double tail = a - head;
+    return dvec2(head, tail);
+}
+
+dvec2 two_product(double a, double b) {
+    precise double product = a * b;
+    dvec2 x = split(a);
+    dvec2 y = split(b);
+    precise double e = ((x.x * y.x - product) + x.x * y.y + x.y * y.x) + x.y * y.y;
+    return dvec2(product, e);
+}
+
+dvec2 dd_add(dvec2 a, dvec2 b) {
+    dvec2 s = two_sum(a.x, b.x);
+    dvec2 t = two_sum(a.y, b.y);
+    precise double e = s.y + t.x;
+    dvec2 u = quick_two_sum(s.x, e);
+    precise double f = u.y + t.y;
+    return quick_two_sum(u.x, f);
+}
+
+dvec2 dd_multiply(dvec2 a, dvec2 b) {
+    dvec2 product = two_product(a.x, b.x);
+    precise double cross = a.x * b.y + a.y * b.x;
+    precise double e = product.y + cross;
+    return quick_two_sum(product.x, e);
+}
+
+dvec2 dd_scale(dvec2 a, double b) {
+    dvec2 product = two_product(a.x, b);
+    precise double e = product.y + a.y * b;
+    return quick_two_sum(product.x, e);
+}
+
+// a / b: a quotient by the native division, corrected twice by the exact remainder.
+dvec2 dd_divide(dvec2 a, dvec2 b) {
+    dvec2 negative = dvec2(-b.x, -b.y);
+    precise double q1 = a.x / b.x;
+    dvec2 r = dd_add(a, dd_scale(negative, q1));
+    precise double q2 = r.x / b.x;
+    r = dd_add(r, dd_scale(negative, q2));
+    precise double q3 = r.x / b.x;
+    return dd_add(quick_two_sum(q1, q2), dvec2(q3, 0.0lf));
+}
+
+dvec2 dd_constant(uvec4 bits) {
+    return dvec2(packDouble2x32(bits.xy), packDouble2x32(bits.zw));
+}
+
+// ln 2.
+const uvec4 ln2_bits = uvec4(0xFEFA39EFu, 0x3FE62E42u, 0x3B39803Fu, 0x3C7ABC9Eu);
+// 1 / (2n + 1) for n = 0 .. 13: the series of atanh.
+const uvec4 log_terms[14] = uvec4[](
+    uvec4(0x00000000u, 0x3FF00000u, 0x00000000u, 0x00000000u),
+    uvec4(0x55555555u, 0x3FD55555u, 0x55555555u, 0x3C755555u),
+    uvec4(0x9999999Au, 0x3FC99999u, 0x9999999Au, 0xBC699999u),
+    uvec4(0x92492492u, 0x3FC24924u, 0x92492492u, 0x3C624924u),
+    uvec4(0x1C71C71Cu, 0x3FBC71C7u, 0x1C71C71Cu, 0x3C5C71C7u),
+    uvec4(0x745D1746u, 0x3FB745D1u, 0x745D1746u, 0xBC4745D1u),
+    uvec4(0x13B13B14u, 0x3FB3B13Bu, 0x13B13B14u, 0xBC53B13Bu),
+    uvec4(0x11111111u, 0x3FB11111u, 0x11111111u, 0x3C311111u),
+    uvec4(0x1E1E1E1Eu, 0x3FAE1E1Eu, 0x1E1E1E1Eu, 0x3C2E1E1Eu),
+    uvec4(0xBCA1AF28u, 0x3FAAF286u, 0xBCA1AF28u, 0x3C4AF286u),
+    uvec4(0x18618618u, 0x3FA86186u, 0x18618618u, 0x3C486186u),
+    uvec4(0x590B2164u, 0x3FA642C8u, 0x590B2164u, 0x3C3642C8u),
+    uvec4(0x47AE147Bu, 0x3FA47AE1u, 0xEB851EB8u, 0xBC2EB851u),
+    uvec4(0xBDA12F68u, 0x3FA2F684u, 0xBDA12F68u, 0x3C42F684u));
+// 1 / (n + 1)! for n = 0 .. 8: the series of exp(r) - 1.
+const uvec4 exp_terms[9] = uvec4[](
+    uvec4(0x00000000u, 0x3FF00000u, 0x00000000u, 0x00000000u),
+    uvec4(0x00000000u, 0x3FE00000u, 0x00000000u, 0x00000000u),
+    uvec4(0x55555555u, 0x3FC55555u, 0x55555555u, 0x3C655555u),
+    uvec4(0x55555555u, 0x3FA55555u, 0x55555555u, 0x3C455555u),
+    uvec4(0x11111111u, 0x3F811111u, 0x11111111u, 0x3C011111u),
+    uvec4(0x16C16C17u, 0x3F56C16Cu, 0x9F49F49Fu, 0xBBEF49F4u),
+    uvec4(0x1A01A01Au, 0x3F2A01A0u, 0x1A01A01Au, 0x3B6A01A0u),
+    uvec4(0x1A01A01Au, 0x3EFA01A0u, 0x1A01A01Au, 0x3B3A01A0u),
+    uvec4(0xA556C734u, 0x3EC71DE3u, 0x8DDC6C00u, 0xBB6C154Fu));
+
+// ln y for a finite y above 0: y = 2^k m with m from 1/sqrt(2) to sqrt(2), and
+// ln m = 2 atanh(s) = 2 (s + s^3/3 + s^5/5 + ...) with s = (m - 1) / (m + 1), |s| < 0.172.
+dvec2 dd_log(double y) {
+    uvec2 bits = unpackDouble2x32(y);
+    int k = int((bits.y >> 20u) & 0x7FFu);
+    if (k == 0) {
+        // Subnormal: scaled by 2^54 first.
+        precise double scaled = y * 18014398509481984.0lf;
+        bits = unpackDouble2x32(scaled);
+        k = int((bits.y >> 20u) & 0x7FFu) - 54;
+    }
+    k -= 1023;
+    precise double m = packDouble2x32(uvec2(bits.x, (bits.y & 0x000FFFFFu) | 0x3FF00000u));
+    if (m > 1.4142135623730951lf) {
+        m = m * 0.5lf;
+        k += 1;
+    }
+    precise double numerator = m - 1.0lf;
+    dvec2 s = dd_divide(dvec2(numerator, 0.0lf), two_sum(m, 1.0lf));
+    dvec2 t = dd_multiply(s, s);
+    precise double tail_sum = packDouble2x32(log_terms[13].xy);
+    for (int n = 12; n >= 3; --n) {
+        tail_sum = tail_sum * t.x + packDouble2x32(log_terms[n].xy);
+    }
+    dvec2 series = dvec2(tail_sum, 0.0lf);
+    for (int n = 2; n >= 0; --n) {
+        series = dd_add(dd_multiply(series, t), dd_constant(log_terms[n]));
+    }
+    dvec2 half_log = dd_multiply(s, series);
+    precise double head = 2.0lf * half_log.x;
+    precise double tail = 2.0lf * half_log.y;
+    return dd_add(dd_scale(dd_constant(ln2_bits), double(k)), dvec2(head, tail));
+}
+
+// v 2^k for v from 1/2 to 2.
+double scaled_by_power_of_two(double v, int k) {
+    if (k >= -1022) {
+        return v * packDouble2x32(uvec2(0u, uint(k + 1023) << 20u));
+    }
+    precise double partly = v * packDouble2x32(uvec2(0u, uint(k + 1023 + 200) << 20u));
+    return partly * packDouble2x32(uvec2(0u, uint(1023 - 200) << 20u));
+}
+
+// e^w, rounded to double, for w up to about 700.
+double dd_exp(dvec2 w) {
+    if (w.x < -745.2lf) {
+        return 0.0lf;
+    }
+    double k = roundEven(w.x * 1.4426950408889634lf);
+    dvec2 ln2 = dd_constant(ln2_bits);
+    dvec2 r = dd_add(w, dd_scale(dvec2(-ln2.x, -ln2.y), k));
+    precise double r_head = r.x * 0.03125lf;
+    precise double r_tail = r.y * 0.03125lf;
+    r = dvec2(r_head, r_tail);
+    precise double tail_sum = packDouble2x32(exp_terms[8].xy);
+    for (int n = 7; n >= 3; --n) {
+        tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[n].xy);
+    }
+    dvec2 series = dvec2(tail_sum, 0.0lf);
+    for (int n = 2; n >= 0; --n) {
+        series = dd_add(dd_multiply(series, r), dd_constant(exp_terms[n]));
+    }
+    dvec2 e = dd_multiply(series, r);
+    for (int j = 0; j < 5; ++j) {
+        precise double twice_head = 2.0lf * e.x;
+        precise double twice_tail = 2.0lf * e.y;
+        e = dd_add(dvec2(twice_head, twice_tail), dd_multiply(e, e));
+    }
+    dvec2 result = dd_add(dvec2(1.0lf, 0.0lf), e);
+    return scaled_by_power_of_two(result.x, int(k));
+}
+
+// y^e for y from 0 to 1 and e above 0 (std::pow for such y and e).
+double power(double y, double e) {
+    if (e == 1.0lf || y == 1.0lf) {
+        return y;
+    }
+    if (y == 0.0lf) {
+        return 0.0lf;
+    }
+    return dd_exp(dd_scale(dd_log(y), e));
+}
+
+// --- The stretch (Stretch in arcsinh_stretch.cpp) -----------------------------------------------
+
+// sqrt(a) for a >= 1: the native root corrected once by its exact remainder.
+double square_root(double a) {
+    precise double r = sqrt(a);
+    dvec2 rest = dd_add(dvec2(a, 0.0lf), two_product(-r, r));
+    precise double correction = rest.x / (2.0lf * r);
+    return quick_two_sum(r, correction).x;
+}
+
+// asinh(t) for t >= 0.
+double inverse_sinh(double t) {
+    if (t >= 0.0625lf) {
+        precise double square = t * t;
+        precise double sum = square + 1.0lf;
+        precise double y = t + square_root(sum);
+        return dd_log(y).x;
+    }
+    // t (1 + t^2 (c1 + t^2 (c2 + ...))) with c_n = (-1)^n (2n)! / (4^n (n!)^2 (2n + 1)).
+    precise double t2 = t * t;
+    precise double series = -143.0lf / 10240.0lf;
+    series = series * t2 + 231.0lf / 13312.0lf;
+    series = series * t2 - 63.0lf / 2816.0lf;
+    series = series * t2 + 35.0lf / 1152.0lf;
+    series = series * t2 - 5.0lf / 112.0lf;
+    series = series * t2 + 3.0lf / 40.0lf;
+    series = series * t2 - 1.0lf / 6.0lf;
+    precise double correction = t * (t2 * series);
+    precise double result = t + correction;
+    return result;
+}
+
+const double largest_float = 3.4028234663852886e38lf;
+
+// The normalised sample (Stretch::normalised); valid is false for NaN.
+double normalised(uint bits, out bool valid) {
+    uint magnitude = bits & 0x7FFFFFFFu;
+    valid = magnitude <= 0x7F800000u;
+    if (!valid) {
+        return 0.0lf;
+    }
+    if (magnitude == 0x7F800000u) {
+        return (bits & 0x80000000u) == 0u ? largest_float : 0.0lf;
+    }
+    precise double difference =
+        packDouble2x32(f64_from_float(bits)) - constant(black_constant);
+    double x = divide(difference, constant(range_constant));
+    x = x < 0.0lf ? 0.0lf : x;
+    x = x > largest_float ? largest_float : x;
+    return x;
+}
+
+// f(x) for 0 <= x <= 1 (Stretch::curve).
+double curve(double x) {
+    precise double t = constant(strength_constant) * x;
+    return divide(inverse_sinh(t), constant(asinh_strength_constant));
+}
+
+// k = f(I) / I for I > 0 (Stretch::factor).
+double factor(double intensity) {
+    precise double t = constant(strength_constant) * intensity;
+    precise double denominator = intensity * constant(asinh_strength_constant);
+    return divide(inverse_sinh(t), denominator);
+}
+
+uint input_at(uint c, uint x, uint y) {
+    return input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+}
+
+void store(uint c, uint x, uint y, uint bits) {
+    output_bits[(c * p.core_height + y) * p.core_width + x] = bits;
+}
+
+uint float_bits(double value) { return f64_to_float(unpackDouble2x32(value)); }
+
+// NaN as the CPU gives it: the quiet NaN.
+const uint nan_bits = 0x7FC00000u;
+
+void stretch_sample(uint c, uint x, uint y) {
+    bool valid;
+    double value = normalised(input_at(c, x, y), valid);
+    if (!valid) {
+        store(c, x, y, nan_bits);
+        return;
+    }
+    store(c, x, y, float_bits(curve(value > 1.0lf ? 1.0lf : value)));
+}
+
+void stretch_pixel(uint x, uint y) {
+    uint channels = p.tile_channels;
+    double values[4];
+    bool valid[4];
+    // The brightness (brightness in arcsinh_stretch.cpp).
+    precise double sum = 0.0lf;
+    precise double total = 0.0lf;
+    uint count = 0u;
+    for (uint c = 0u; c < channels; ++c) {
+        values[c] = normalised(input_at(c, x, y), valid[c]);
+        if (!valid[c]) {
+            continue;
+        }
+        if (p.weighted == 0u) {
+            sum = sum + values[c];
+        } else {
+            precise double weight = constant(weight_constants + c);
+            precise double term = weight * values[c];
+            sum = sum + term;
+            total = total + weight;
+        }
+        ++count;
+    }
+    double intensity = 0.0lf;
+    if (count > 0u) {
+        intensity = p.weighted == 0u ? divide(sum, double(count)) : divide(sum, total);
+    }
+    double k = intensity > 0.0lf ? factor(intensity) : 0.0lf;
+    precise double stretched = k * intensity;
+    double white = 0.0lf;
+    if (p.whitening != 0u) {
+        white = stretched >= 1.0lf ? 1.0lf : power(stretched, constant(whitening_constant));
+    }
+    precise double largest = 0.0lf;
+    double results[4];
+    for (uint c = 0u; c < channels; ++c) {
+        if (!valid[c]) {
+            continue;
+        }
+        precise double result = values[c] * k;
+        if (white > 0.0lf) {
+            precise double kept = (1.0lf - white) * result;
+            precise double grey = white * stretched;
+            result = kept + grey;
+        }
+        results[c] = result;
+        largest = result > largest ? result : largest;
+    }
+    if (largest > 1.0lf) {
+        for (uint c = 0u; c < channels; ++c) {
+            if (valid[c]) {
+                results[c] = divide(results[c], largest);
+            }
+        }
+    }
+    if (p.mixes != 0u) {
+        double amount = constant(amount_constant);
+        double falloff = constant(falloff_constant);
+        precise double share = amount;
+        if (falloff > 0.0lf) {
+            share = amount * power(stretched < 1.0lf ? stretched : 1.0lf, falloff);
+        }
+        if (share < 1.0lf) {
+            for (uint c = 0u; c < channels; ++c) {
+                if (!valid[c]) {
+                    continue;
+                }
+                double alone = curve(values[c] > 1.0lf ? 1.0lf : values[c]);
+                if (share > 0.0lf) {
+                    precise double kept = share * results[c];
+                    precise double rest = (1.0lf - share) * alone;
+                    results[c] = kept + rest;
+                } else {
+                    results[c] = alone;
+                }
+            }
+        }
+    }
+    for (uint c = 0u; c < channels; ++c) {
+        store(c, x, y, valid[c] ? float_bits(results[c]) : nan_bits);
+    }
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height || c >= p.tile_channels) {
+        return;
+    }
+    if (p.colour == 0u) {
+        stretch_sample(c, x, y);
+    } else if (c == 0u) {
+        // One invocation per pixel computes all its channels.
+        stretch_pixel(x, y);
+    }
+}

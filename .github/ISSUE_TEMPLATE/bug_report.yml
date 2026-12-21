@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Report a bug
+description: Describe a reproducible problem with Starbench Astro.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        To request removal of sensitive material, contact the maintainer on the original
+        post without repeating the data. See "Moderation and removal" in docs/privacy.md.
+
+        This issue is public. Omit names, local paths, private coordinates, keys and tokens.
+        Use synthetic data where possible. Check screenshots, filenames and FITS, XISF or
+        EXIF metadata. Share only material you may publish. Never attach credentials, full
+        logs, licence files, catalogue caches or downloaded profiles. Leave out MCP client
+        configurations. They include the full key even when it is hidden in Settings.
+  - type: input
+    attributes:
+      label: Version and operating system
+      description: >-
+        Use Help → About Starbench or starbench-cli --version. Add GPU and driver if relevant.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: >-
+        Include only the settings needed to reproduce this.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected and actual result
+      description: >-
+        What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Relevant log excerpt (optional)
+      description: >-
+        Review the text first. Paste only the lines around the error.
+    validations:
+      required: false
+  - type: checkboxes
+    attributes:
+      label: Before posting
+      options:
+        - label: I checked the text and any attachments for personal or confidential data.
+          required: true

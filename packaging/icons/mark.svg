@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="114 288 796 422">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+  <!-- The mark alone, in the colour of the text around it (currentColor): the profile and
+       the star of icon.svg, without the tile. -->
+  <title>Starbench, mark in one colour</title>
+  <g id="mark">
+    <path id="profile" d="M160 664H184.4C191.23 663.74 211.7 663.79 225.35 663.15C239 662.51 252.65 662.32 266.3 660C279.95 657.69 293.6 655.74 307.25 649.24C320.9 642.73 334.55 634.99 348.2 620.98C361.85 606.97 375.5 587.83 389.15 565.16C402.8 542.49 416.45 511.1 430.1 484.95C443.75 458.8 457.4 426.43 471.05 408.27C484.7 390.11 498.35 376 512 376C525.65 376 539.3 390.11 552.95 408.27C566.6 426.43 580.25 458.8 593.9 484.95C607.55 511.1 621.2 542.49 634.85 565.16C648.5 587.83 662.15 606.97 675.8 620.98C689.45 634.99 703.1 642.73 716.75 649.24C730.4 655.74 744.05 657.69 757.7 660C771.35 662.32 785 662.51 798.65 663.15C812.3 663.79 832.77 663.74 839.6 664H864" fill="none" stroke="currentColor" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="star" fill="currentColor" d="M512 312C547.35 312 576 340.65 576 376C576 411.35 547.35 440 512 440C476.65 440 448 411.35 448 376C448 340.65 476.65 312 512 312Z"/>
+  </g>
+</svg>

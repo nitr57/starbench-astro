@@ -1,0 +1,1012 @@
+# %ECSV 1.0
+# ---
+# delimiter: ','
+# meta: !!omap
+# - RELEASE: Made-up data
+# - TABLE: gaia_source
+# - DESCRIPTION: >
+#     Made-up rows in the layout of the files of Gaia DR3, for the tests.
+# datatype:
+# - 
+#   name: solution_id
+#   datatype: int64
+#   description: "A made-up column: solution_id, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: designation
+#   datatype: string
+#   description: "A made-up column: designation, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: source_id
+#   datatype: int64
+#   description: "A made-up column: source_id, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: random_index
+#   datatype: int64
+#   description: "A made-up column: random_index, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ref_epoch
+#   datatype: float64
+#   unit: yr
+#   description: "A made-up column: ref_epoch, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ra
+#   datatype: float64
+#   unit: deg
+#   description: "A made-up column: ra, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ra_error
+#   datatype: float32
+#   unit: mas
+#   description: "A made-up column: ra_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: dec
+#   datatype: float64
+#   unit: deg
+#   description: "A made-up column: dec, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: dec_error
+#   datatype: float32
+#   unit: mas
+#   description: "A made-up column: dec_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: parallax
+#   datatype: float64
+#   unit: mas
+#   description: "A made-up column: parallax, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: parallax_error
+#   datatype: float32
+#   unit: mas
+#   description: "A made-up column: parallax_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: parallax_over_error
+#   datatype: float32
+#   description: "A made-up column: parallax_over_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: pm
+#   datatype: float32
+#   unit: mas.yr**-1
+#   description: "A made-up column: pm, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: pmra
+#   datatype: float64
+#   unit: mas.yr**-1
+#   description: "A made-up column: pmra, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: pmra_error
+#   datatype: float32
+#   unit: mas.yr**-1
+#   description: "A made-up column: pmra_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: pmdec
+#   datatype: float64
+#   unit: mas.yr**-1
+#   description: "A made-up column: pmdec, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: pmdec_error
+#   datatype: float32
+#   unit: mas.yr**-1
+#   description: "A made-up column: pmdec_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ra_dec_corr
+#   datatype: float32
+#   description: "A made-up column: ra_dec_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ra_parallax_corr
+#   datatype: float32
+#   description: "A made-up column: ra_parallax_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ra_pmra_corr
+#   datatype: float32
+#   description: "A made-up column: ra_pmra_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ra_pmdec_corr
+#   datatype: float32
+#   description: "A made-up column: ra_pmdec_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: dec_parallax_corr
+#   datatype: float32
+#   description: "A made-up column: dec_parallax_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: dec_pmra_corr
+#   datatype: float32
+#   description: "A made-up column: dec_pmra_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: dec_pmdec_corr
+#   datatype: float32
+#   description: "A made-up column: dec_pmdec_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: parallax_pmra_corr
+#   datatype: float32
+#   description: "A made-up column: parallax_pmra_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: parallax_pmdec_corr
+#   datatype: float32
+#   description: "A made-up column: parallax_pmdec_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: pmra_pmdec_corr
+#   datatype: float32
+#   description: "A made-up column: pmra_pmdec_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_n_obs_al
+#   datatype: int16
+#   description: "A made-up column: astrometric_n_obs_al, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_n_obs_ac
+#   datatype: int16
+#   description: "A made-up column: astrometric_n_obs_ac, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_n_good_obs_al
+#   datatype: int16
+#   description: "A made-up column: astrometric_n_good_obs_al, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_n_bad_obs_al
+#   datatype: int16
+#   description: "A made-up column: astrometric_n_bad_obs_al, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_gof_al
+#   datatype: float32
+#   description: "A made-up column: astrometric_gof_al, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_chi2_al
+#   datatype: float32
+#   description: "A made-up column: astrometric_chi2_al, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_excess_noise
+#   datatype: float32
+#   unit: mas
+#   description: "A made-up column: astrometric_excess_noise, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_excess_noise_sig
+#   datatype: float32
+#   description: "A made-up column: astrometric_excess_noise_sig, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_params_solved
+#   datatype: int8
+#   description: "A made-up column: astrometric_params_solved, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_primary_flag
+#   datatype: bool
+#   description: "A made-up column: astrometric_primary_flag, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: nu_eff_used_in_astrometry
+#   datatype: float32
+#   unit: um**-1
+#   description: "A made-up column: nu_eff_used_in_astrometry, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: pseudocolour
+#   datatype: float32
+#   unit: um**-1
+#   description: "A made-up column: pseudocolour, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: pseudocolour_error
+#   datatype: float32
+#   unit: um**-1
+#   description: "A made-up column: pseudocolour_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ra_pseudocolour_corr
+#   datatype: float32
+#   description: "A made-up column: ra_pseudocolour_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: dec_pseudocolour_corr
+#   datatype: float32
+#   description: "A made-up column: dec_pseudocolour_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: parallax_pseudocolour_corr
+#   datatype: float32
+#   description: "A made-up column: parallax_pseudocolour_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: pmra_pseudocolour_corr
+#   datatype: float32
+#   description: "A made-up column: pmra_pseudocolour_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: pmdec_pseudocolour_corr
+#   datatype: float32
+#   description: "A made-up column: pmdec_pseudocolour_corr, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_matched_transits
+#   datatype: int16
+#   description: "A made-up column: astrometric_matched_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: visibility_periods_used
+#   datatype: int16
+#   description: "A made-up column: visibility_periods_used, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: astrometric_sigma5d_max
+#   datatype: float32
+#   unit: mas
+#   description: "A made-up column: astrometric_sigma5d_max, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: matched_transits
+#   datatype: int16
+#   description: "A made-up column: matched_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: new_matched_transits
+#   datatype: int16
+#   description: "A made-up column: new_matched_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: matched_transits_removed
+#   datatype: int16
+#   description: "A made-up column: matched_transits_removed, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ipd_gof_harmonic_amplitude
+#   datatype: float32
+#   description: "A made-up column: ipd_gof_harmonic_amplitude, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ipd_gof_harmonic_phase
+#   datatype: float32
+#   unit: deg
+#   description: "A made-up column: ipd_gof_harmonic_phase, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ipd_frac_multi_peak
+#   datatype: int8
+#   description: "A made-up column: ipd_frac_multi_peak, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ipd_frac_odd_win
+#   datatype: int8
+#   description: "A made-up column: ipd_frac_odd_win, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ruwe
+#   datatype: float32
+#   description: "A made-up column: ruwe, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: scan_direction_strength_k1
+#   datatype: float32
+#   description: "A made-up column: scan_direction_strength_k1, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: scan_direction_strength_k2
+#   datatype: float32
+#   description: "A made-up column: scan_direction_strength_k2, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: scan_direction_strength_k3
+#   datatype: float32
+#   description: "A made-up column: scan_direction_strength_k3, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: scan_direction_strength_k4
+#   datatype: float32
+#   description: "A made-up column: scan_direction_strength_k4, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: scan_direction_mean_k1
+#   datatype: float32
+#   unit: deg
+#   description: "A made-up column: scan_direction_mean_k1, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: scan_direction_mean_k2
+#   datatype: float32
+#   unit: deg
+#   description: "A made-up column: scan_direction_mean_k2, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: scan_direction_mean_k3
+#   datatype: float32
+#   unit: deg
+#   description: "A made-up column: scan_direction_mean_k3, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: scan_direction_mean_k4
+#   datatype: float32
+#   unit: deg
+#   description: "A made-up column: scan_direction_mean_k4, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: duplicated_source
+#   datatype: bool
+#   description: "A made-up column: duplicated_source, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_g_n_obs
+#   datatype: int16
+#   description: "A made-up column: phot_g_n_obs, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_g_mean_flux
+#   datatype: float64
+#   unit: "'electron'.s**-1"
+#   description: "A made-up column: phot_g_mean_flux, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_g_mean_flux_error
+#   datatype: float32
+#   unit: "'electron'.s**-1"
+#   description: "A made-up column: phot_g_mean_flux_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_g_mean_flux_over_error
+#   datatype: float32
+#   description: "A made-up column: phot_g_mean_flux_over_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_g_mean_mag
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: phot_g_mean_mag, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_bp_n_obs
+#   datatype: int16
+#   description: "A made-up column: phot_bp_n_obs, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_bp_mean_flux
+#   datatype: float64
+#   unit: "'electron'.s**-1"
+#   description: "A made-up column: phot_bp_mean_flux, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_bp_mean_flux_error
+#   datatype: float32
+#   unit: "'electron'.s**-1"
+#   description: "A made-up column: phot_bp_mean_flux_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_bp_mean_flux_over_error
+#   datatype: float32
+#   description: "A made-up column: phot_bp_mean_flux_over_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_bp_mean_mag
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: phot_bp_mean_mag, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_rp_n_obs
+#   datatype: int16
+#   description: "A made-up column: phot_rp_n_obs, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_rp_mean_flux
+#   datatype: float64
+#   unit: "'electron'.s**-1"
+#   description: "A made-up column: phot_rp_mean_flux, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_rp_mean_flux_error
+#   datatype: float32
+#   unit: "'electron'.s**-1"
+#   description: "A made-up column: phot_rp_mean_flux_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_rp_mean_flux_over_error
+#   datatype: float32
+#   description: "A made-up column: phot_rp_mean_flux_over_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_rp_mean_mag
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: phot_rp_mean_mag, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_bp_rp_excess_factor
+#   datatype: float32
+#   description: "A made-up column: phot_bp_rp_excess_factor, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_bp_n_contaminated_transits
+#   datatype: int16
+#   description: "A made-up column: phot_bp_n_contaminated_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_bp_n_blended_transits
+#   datatype: int16
+#   description: "A made-up column: phot_bp_n_blended_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_rp_n_contaminated_transits
+#   datatype: int16
+#   description: "A made-up column: phot_rp_n_contaminated_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_rp_n_blended_transits
+#   datatype: int16
+#   description: "A made-up column: phot_rp_n_blended_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_proc_mode
+#   datatype: int8
+#   description: "A made-up column: phot_proc_mode, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: bp_rp
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: bp_rp, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: bp_g
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: bp_g, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: g_rp
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: g_rp, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: radial_velocity
+#   datatype: float32
+#   unit: km.s**-1
+#   description: "A made-up column: radial_velocity, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: radial_velocity_error
+#   datatype: float32
+#   unit: km.s**-1
+#   description: "A made-up column: radial_velocity_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_method_used
+#   datatype: int8
+#   description: "A made-up column: rv_method_used, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_nb_transits
+#   datatype: int16
+#   description: "A made-up column: rv_nb_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_nb_deblended_transits
+#   datatype: int16
+#   description: "A made-up column: rv_nb_deblended_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_visibility_periods_used
+#   datatype: int16
+#   description: "A made-up column: rv_visibility_periods_used, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_expected_sig_to_noise
+#   datatype: float32
+#   description: "A made-up column: rv_expected_sig_to_noise, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_renormalised_gof
+#   datatype: float32
+#   description: "A made-up column: rv_renormalised_gof, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_chisq_pvalue
+#   datatype: float32
+#   description: "A made-up column: rv_chisq_pvalue, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_time_duration
+#   datatype: float32
+#   unit: d
+#   description: "A made-up column: rv_time_duration, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_amplitude_robust
+#   datatype: float32
+#   unit: km.s**-1
+#   description: "A made-up column: rv_amplitude_robust, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_template_teff
+#   datatype: float32
+#   unit: K
+#   description: "A made-up column: rv_template_teff, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_template_logg
+#   datatype: float32
+#   unit: log(cm.s**-2)
+#   description: "A made-up column: rv_template_logg, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_template_fe_h
+#   datatype: float32
+#   unit: "'dex'"
+#   description: "A made-up column: rv_template_fe_h, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rv_atm_param_origin
+#   datatype: int16
+#   description: "A made-up column: rv_atm_param_origin, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: vbroad
+#   datatype: float32
+#   unit: km.s**-1
+#   description: "A made-up column: vbroad, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: vbroad_error
+#   datatype: float32
+#   unit: km.s**-1
+#   description: "A made-up column: vbroad_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: vbroad_nb_transits
+#   datatype: int16
+#   description: "A made-up column: vbroad_nb_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: grvs_mag
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: grvs_mag, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: grvs_mag_error
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: grvs_mag_error, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: grvs_mag_nb_transits
+#   datatype: int16
+#   description: "A made-up column: grvs_mag_nb_transits, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: rvs_spec_sig_to_noise
+#   datatype: float32
+#   description: "A made-up column: rvs_spec_sig_to_noise, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: phot_variable_flag
+#   datatype: string
+#   description: "A made-up column: phot_variable_flag, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: l
+#   datatype: float64
+#   unit: deg
+#   description: "A made-up column: l, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: b
+#   datatype: float64
+#   unit: deg
+#   description: "A made-up column: b, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ecl_lon
+#   datatype: float64
+#   unit: deg
+#   description: "A made-up column: ecl_lon, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ecl_lat
+#   datatype: float64
+#   unit: deg
+#   description: "A made-up column: ecl_lat, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: in_qso_candidates
+#   datatype: bool
+#   description: "A made-up column: in_qso_candidates, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: in_galaxy_candidates
+#   datatype: bool
+#   description: "A made-up column: in_galaxy_candidates, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: non_single_star
+#   datatype: int16
+#   description: "A made-up column: non_single_star, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: has_xp_continuous
+#   datatype: bool
+#   description: "A made-up column: has_xp_continuous, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: has_xp_sampled
+#   datatype: bool
+#   description: "A made-up column: has_xp_sampled, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: has_rvs
+#   datatype: bool
+#   description: "A made-up column: has_rvs, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: has_epoch_photometry
+#   datatype: bool
+#   description: "A made-up column: has_epoch_photometry, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: has_epoch_rv
+#   datatype: bool
+#   description: "A made-up column: has_epoch_rv, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: has_mcmc_gspphot
+#   datatype: bool
+#   description: "A made-up column: has_mcmc_gspphot, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: has_mcmc_msc
+#   datatype: bool
+#   description: "A made-up column: has_mcmc_msc, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: in_andromeda_survey
+#   datatype: bool
+#   description: "A made-up column: in_andromeda_survey, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: classprob_dsc_combmod_quasar
+#   datatype: float32
+#   description: "A made-up column: classprob_dsc_combmod_quasar, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: classprob_dsc_combmod_galaxy
+#   datatype: float32
+#   description: "A made-up column: classprob_dsc_combmod_galaxy, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: classprob_dsc_combmod_star
+#   datatype: float32
+#   description: "A made-up column: classprob_dsc_combmod_star, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: teff_gspphot
+#   datatype: float32
+#   unit: K
+#   description: "A made-up column: teff_gspphot, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: teff_gspphot_lower
+#   datatype: float32
+#   unit: K
+#   description: "A made-up column: teff_gspphot_lower, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: teff_gspphot_upper
+#   datatype: float32
+#   unit: K
+#   description: "A made-up column: teff_gspphot_upper, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: logg_gspphot
+#   datatype: float32
+#   unit: log(cm.s**-2)
+#   description: "A made-up column: logg_gspphot, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: logg_gspphot_lower
+#   datatype: float32
+#   unit: log(cm.s**-2)
+#   description: "A made-up column: logg_gspphot_lower, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: logg_gspphot_upper
+#   datatype: float32
+#   unit: log(cm.s**-2)
+#   description: "A made-up column: logg_gspphot_upper, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: mh_gspphot
+#   datatype: float32
+#   unit: "'dex'"
+#   description: "A made-up column: mh_gspphot, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: mh_gspphot_lower
+#   datatype: float32
+#   unit: "'dex'"
+#   description: "A made-up column: mh_gspphot_lower, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: mh_gspphot_upper
+#   datatype: float32
+#   unit: "'dex'"
+#   description: "A made-up column: mh_gspphot_upper, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: distance_gspphot
+#   datatype: float32
+#   unit: pc
+#   description: "A made-up column: distance_gspphot, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: distance_gspphot_lower
+#   datatype: float32
+#   unit: pc
+#   description: "A made-up column: distance_gspphot_lower, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: distance_gspphot_upper
+#   datatype: float32
+#   unit: pc
+#   description: "A made-up column: distance_gspphot_upper, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: azero_gspphot
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: azero_gspphot, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: azero_gspphot_lower
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: azero_gspphot_lower, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: azero_gspphot_upper
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: azero_gspphot_upper, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ag_gspphot
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: ag_gspphot, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ag_gspphot_lower
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: ag_gspphot_lower, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ag_gspphot_upper
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: ag_gspphot_upper, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ebpminrp_gspphot
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: ebpminrp_gspphot, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ebpminrp_gspphot_lower
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: ebpminrp_gspphot_lower, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: ebpminrp_gspphot_upper
+#   datatype: float32
+#   unit: mag
+#   description: "A made-up column: ebpminrp_gspphot_upper, with a comma"
+#   meta:
+#     ucd: test.value
+# - 
+#   name: libname_gspphot
+#   datatype: string
+#   description: "A made-up column: libname_gspphot, with a comma"
+#   meta:
+#     ucd: test.value
+solution_id,designation,source_id,random_index,ref_epoch,ra,ra_error,dec,dec_error,parallax,parallax_error,parallax_over_error,pm,pmra,pmra_error,pmdec,pmdec_error,ra_dec_corr,ra_parallax_corr,ra_pmra_corr,ra_pmdec_corr,dec_parallax_corr,dec_pmra_corr,dec_pmdec_corr,parallax_pmra_corr,parallax_pmdec_corr,pmra_pmdec_corr,astrometric_n_obs_al,astrometric_n_obs_ac,astrometric_n_good_obs_al,astrometric_n_bad_obs_al,astrometric_gof_al,astrometric_chi2_al,astrometric_excess_noise,astrometric_excess_noise_sig,astrometric_params_solved,astrometric_primary_flag,nu_eff_used_in_astrometry,pseudocolour,pseudocolour_error,ra_pseudocolour_corr,dec_pseudocolour_corr,parallax_pseudocolour_corr,pmra_pseudocolour_corr,pmdec_pseudocolour_corr,astrometric_matched_transits,visibility_periods_used,astrometric_sigma5d_max,matched_transits,new_matched_transits,matched_transits_removed,ipd_gof_harmonic_amplitude,ipd_gof_harmonic_phase,ipd_frac_multi_peak,ipd_frac_odd_win,ruwe,scan_direction_strength_k1,scan_direction_strength_k2,scan_direction_strength_k3,scan_direction_strength_k4,scan_direction_mean_k1,scan_direction_mean_k2,scan_direction_mean_k3,scan_direction_mean_k4,duplicated_source,phot_g_n_obs,phot_g_mean_flux,phot_g_mean_flux_error,phot_g_mean_flux_over_error,phot_g_mean_mag,phot_bp_n_obs,phot_bp_mean_flux,phot_bp_mean_flux_error,phot_bp_mean_flux_over_error,phot_bp_mean_mag,phot_rp_n_obs,phot_rp_mean_flux,phot_rp_mean_flux_error,phot_rp_mean_flux_over_error,phot_rp_mean_mag,phot_bp_rp_excess_factor,phot_bp_n_contaminated_transits,phot_bp_n_blended_transits,phot_rp_n_contaminated_transits,phot_rp_n_blended_transits,phot_proc_mode,bp_rp,bp_g,g_rp,radial_velocity,radial_velocity_error,rv_method_used,rv_nb_transits,rv_nb_deblended_transits,rv_visibility_periods_used,rv_expected_sig_to_noise,rv_renormalised_gof,rv_chisq_pvalue,rv_time_duration,rv_amplitude_robust,rv_template_teff,rv_template_logg,rv_template_fe_h,rv_atm_param_origin,vbroad,vbroad_error,vbroad_nb_transits,grvs_mag,grvs_mag_error,grvs_mag_nb_transits,rvs_spec_sig_to_noise,phot_variable_flag,l,b,ecl_lon,ecl_lat,in_qso_candidates,in_galaxy_candidates,non_single_star,has_xp_continuous,has_xp_sampled,has_rvs,has_epoch_photometry,has_epoch_rv,has_mcmc_gspphot,has_mcmc_msc,in_andromeda_survey,classprob_dsc_combmod_quasar,classprob_dsc_combmod_galaxy,classprob_dsc_combmod_star,teff_gspphot,teff_gspphot_lower,teff_gspphot_upper,logg_gspphot,logg_gspphot_lower,logg_gspphot_upper,mh_gspphot,mh_gspphot_lower,mh_gspphot_upper,distance_gspphot,distance_gspphot_lower,distance_gspphot_upper,azero_gspphot,azero_gspphot_lower,azero_gspphot_upper,ag_gspphot,ag_gspphot_lower,ag_gspphot_upper,ebpminrp_gspphot,ebpminrp_gspphot_lower,ebpminrp_gspphot_upper,libname_gspphot
+null,"Made-up 65212962356330600",65212962356330600,null,2016.0,56.802853636277355,null,24.067562749371067,null,0.646697989209229,null,null,null,-4.9754855661893735,null,-5.037251450860019,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,9.224772,null,null,null,null,9.29214,null,null,null,null,9.135732,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False","False",null,"False","True","False","False","False","False","False","False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null
+2,"Made-up 65213099795284077",65213099795284077,2,2016.0,56.81273135163268,2.0E-4,24.08074623930656,2.0E-4,2.454171181803651,2.0E-4,2.0E-4,2.0E-4,-5.149038245580172,2.0E-4,-2.052173517989006,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2,2,2,2,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2,"False",2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2,2,2.0E-4,2,2,2,2.0E-4,2.0E-4,2,2,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,"False",2,2.0E-4,2.0E-4,2.0E-4,12.767907,2,2.0E-4,2.0E-4,2.0E-4,13.41897,2,2.0E-4,2.0E-4,2.0E-4,11.896384,2.0E-4,2,2,2,2,2,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2,2,2,2,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2,2.0E-4,2.0E-4,2,2.0E-4,2.0E-4,2,2.0E-4,"made, up",2.0E-4,2.0E-4,2.0E-4,2.0E-4,"False","False",2,"False","True","False","False","False","False","False","False",2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,2.0E-4,"made, up"
+3,"Made-up 65213340313452652",65213340313452652,3,2016.0,56.753159957424664,3.0000000000000003E-4,24.053205904660523,3.0000000000000003E-4,7.213858361203368,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,20.988125017680993,3.0000000000000003E-4,-45.178624636538416,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3,3,3,3,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3,"False",3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3,3,3.0000000000000003E-4,3,3,3,3.0000000000000003E-4,3.0000000000000003E-4,3,3,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,"False",3,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,12.638787,3,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,13.19556,3,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,11.936974,3.0000000000000003E-4,3,3,3,3,3,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3,3,3,3,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3,3.0000000000000003E-4,3.0000000000000003E-4,3,3.0000000000000003E-4,3.0000000000000003E-4,3,3.0000000000000003E-4,null,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,"False","False",3,"False","False","False","False","False","False","False","False",3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,3.0000000000000003E-4,null
+null,"Made-up 65213512112144497",65213512112144497,null,2016.0,56.71456674565019,null,24.063594611100044,null,2.6195451936245013,null,null,null,1.098923711356111,null,-11.36601312665842,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,13.61697,null,null,null,null,14.114448,null,null,null,null,13.001617,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"made, up",null,null,null,null,"False","False",null,"False","True","False","False","False","False","False","False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"made, up"
+5,"Made-up 65213512112144500",65213512112144500,5,2016.0,56.705061456585284,5.0E-4,24.06005944168594,5.0E-4,2.9189744777442024,5.0E-4,5.0E-4,5.0E-4,-3.334676287417281,5.0E-4,3.9234936687457456,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5,5,5,5,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5,"False",5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5,5,5.0E-4,5,5,5,5.0E-4,5.0E-4,5,5,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,"False",5,5.0E-4,5.0E-4,5.0E-4,14.2997,5,5.0E-4,5.0E-4,5.0E-4,14.52011,5,5.0E-4,5.0E-4,5.0E-4,14.076977,5.0E-4,5,5,5,5,5,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5,5,5,5,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5,5.0E-4,5.0E-4,5,5.0E-4,5.0E-4,5,5.0E-4,null,5.0E-4,5.0E-4,5.0E-4,5.0E-4,"False","False",5,"False","True","False","False","False","False","False","False",5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,5.0E-4,null
+6,"Made-up 65213512112144501",65213512112144501,6,2016.0,56.7051,6.000000000000001E-4,24.0601,6.000000000000001E-4,null,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,null,6.000000000000001E-4,null,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6,6,6,6,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6,"False",6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6,6,6.000000000000001E-4,6,6,6,6.000000000000001E-4,6.000000000000001E-4,6,6,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,"False",6,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,null,6,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,null,6,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,null,6.000000000000001E-4,6,6,6,6,6,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6,6,6,6,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6,6.000000000000001E-4,6.000000000000001E-4,6,6.000000000000001E-4,6.000000000000001E-4,6,6.000000000000001E-4,"made, up",6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,"False","False",6,"False","False","False","False","False","False","False","False",6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,6.000000000000001E-4,"made, up"
+null,"Made-up 65213683910836330",65213683910836330,null,2016.0,56.774652177028834,null,24.06032040302257,null,7.248850873559679,null,null,null,18.833769489218174,null,-45.68914545965934,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,12.381263,null,null,null,null,13.131994,null,null,null,null,11.446446,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False","False",null,"False","True","False","False","False","False","False","False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null
+8,"Made-up 65214027508220022",65214027508220022,8,2016.0,56.75159797824606,8.0E-4,24.09076510118149,8.0E-4,1.7175028888810822,8.0E-4,8.0E-4,8.0E-4,-7.531324547018436,8.0E-4,-11.217265666094558,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8,8,8,8,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8,"False",8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8,8,8.0E-4,8,8,8,8.0E-4,8.0E-4,8,8,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,"False",8,8.0E-4,8.0E-4,8.0E-4,14.505435,8,8.0E-4,8.0E-4,8.0E-4,14.966651,8,8.0E-4,8.0E-4,8.0E-4,13.893746,8.0E-4,8,8,8,8,8,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8,8,8,8,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8,8.0E-4,8.0E-4,8,8.0E-4,8.0E-4,8,8.0E-4,"made, up",8.0E-4,8.0E-4,8.0E-4,8.0E-4,"False","False",8,"False","True","False","False","False","False","False","False",8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,8.0E-4,"made, up"
+9,"Made-up 65223751314178163",65223751314178163,9,2016.0,56.68262937735784,9.000000000000001E-4,24.057038042762507,9.000000000000001E-4,2.667199187839671,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,-6.4025279911819,9.000000000000001E-4,6.043201004132449,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9,9,9,9,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9,"False",9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9,9,9.000000000000001E-4,9,9,9,9.000000000000001E-4,9.000000000000001E-4,9,9,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,"False",9,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,14.293823,9,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,14.95125,9,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,13.496178,9.000000000000001E-4,9,9,9,9,9,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9,9,9,9,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9,9.000000000000001E-4,9.000000000000001E-4,9,9.000000000000001E-4,9.000000000000001E-4,9,9.000000000000001E-4,null,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,"False","False",9,"False","False","False","False","False","False","False","False",9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,9.000000000000001E-4,null
+null,"Made-up 65225538020573298",65225538020573298,null,2016.0,56.67648125452226,null,24.085013645495668,null,7.170369056184053,null,null,null,20.939149807471797,null,-45.904204479792,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,13.894702,null,null,null,null,14.485577,null,null,null,null,13.083375,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"made, up",null,null,null,null,"False","False",null,"False","True","False","False","False","False","False","False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"made, up"
+11,"Made-up 65226019056910453",65226019056910453,11,2016.0,56.75886173309997,0.0011,24.145736499821854,0.0011,2.6514866888090363,0.0011,0.0011,0.0011,2.828765079012138,0.0011,-1.5783699638107755,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,11,11,11,11,0.0011,0.0011,0.0011,0.0011,11,"False",0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,11,11,0.0011,11,11,11,0.0011,0.0011,11,11,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,"False",11,0.0011,0.0011,0.0011,14.341878,11,0.0011,0.0011,0.0011,null,11,0.0011,0.0011,0.0011,null,0.0011,11,11,11,11,11,0.0011,0.0011,0.0011,0.0011,0.0011,11,11,11,11,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,11,0.0011,0.0011,11,0.0011,0.0011,11,0.0011,null,0.0011,0.0011,0.0011,0.0011,"False","False",11,"False","True","False","False","False","False","False","False",0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,0.0011,null
+12,"Made-up 65227084208799856",65227084208799856,12,2016.0,56.704105508009114,0.0012000000000000001,24.17764690093711,0.0012000000000000001,7.348597677259946,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,20.674484400136254,0.0012000000000000001,-45.16687172164364,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,12,12,12,12,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,12,"False",0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,12,12,0.0012000000000000001,12,12,12,0.0012000000000000001,0.0012000000000000001,12,12,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,"False",12,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,13.270938,12,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,13.693421,12,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,12.754441,0.0012000000000000001,12,12,12,12,12,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,12,12,12,12,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,12,0.0012000000000000001,0.0012000000000000001,12,0.0012000000000000001,0.0012000000000000001,12,0.0012000000000000001,"made, up",0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,"False","False",12,"False","True","False","False","False","False","False","False",0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,0.0012000000000000001,"made, up"
+null,"Made-up 66715307556733031",66715307556733031,null,2016.0,56.847792358562174,null,24.143327123050657,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,8.671866,null,null,null,null,8.770288,null,null,null,null,8.612839,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False","False",null,"False","False","False","False","False","False","False","False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null
+14,"Made-up 66715513715163237",66715513715163237,14,2016.0,56.8327381665828,0.0014,24.16019293871903,0.0014,7.147501130303357,0.0014,0.0014,0.0014,19.810733808606432,0.0014,-46.33366589985846,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,14,14,14,14,0.0014,0.0014,0.0014,0.0014,14,"False",0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,14,14,0.0014,14,14,14,0.0014,0.0014,14,14,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,"False",14,0.0014,0.0014,0.0014,6.3137293,14,0.0014,0.0014,0.0014,6.3586197,14,0.0014,0.0014,0.0014,6.332084,0.0014,14,14,14,14,14,0.0014,0.0014,0.0014,0.0014,0.0014,14,14,14,14,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,14,0.0014,0.0014,14,0.0014,0.0014,14,0.0014,"made, up",0.0014,0.0014,0.0014,0.0014,"False","False",14,"False","False","False","False","False","False","False","False",0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,0.0014,"made, up"
+15,"Made-up 66715891672285303",66715891672285303,15,2016.0,56.84248675905377,0.0015,24.158297871222782,0.0015,1.0111877626178436,0.0015,0.0015,0.0015,-2.9505831669950435,0.0015,-9.855736127087884,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,15,15,15,15,0.0015,0.0015,0.0015,0.0015,15,"False",0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,15,15,0.0015,15,15,15,0.0015,0.0015,15,15,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,"False",15,0.0015,0.0015,0.0015,14.625277,15,0.0015,0.0015,0.0015,15.170711,15,0.0015,0.0015,0.0015,13.928284,0.0015,15,15,15,15,15,0.0015,0.0015,0.0015,0.0015,0.0015,15,15,15,15,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,15,0.0015,0.0015,15,0.0015,0.0015,15,0.0015,null,0.0015,0.0015,0.0015,0.0015,"False","False",15,"False","False","False","False","False","False","False","False",0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,0.0015,null
+null,"Made-up 66727230385946735",66727230385946735,null,2016.0,56.76778988827383,null,24.150463623926104,null,2.1571791433767595,null,null,null,10.236640642741616,null,-8.439654263156164,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,13.029799,null,null,null,null,13.484486,null,null,null,null,12.414156,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"made, up",null,null,null,null,"False","False",null,"False","True","False","False","False","False","False","False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"made, up"
+17,"Made-up 66727436544376934",66727436544376934,17,2016.0,56.75758044182318,0.0017000000000000001,24.170097739688913,0.0017000000000000001,7.213882273197809,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,20.339756133663567,0.0017000000000000001,-45.470099050267265,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,17,17,17,17,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,17,"False",0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,17,17,0.0017000000000000001,17,17,17,0.0017000000000000001,0.0017000000000000001,17,17,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,"False",17,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,8.206456,17,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,8.257078,17,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,8.165378,0.0017000000000000001,17,17,17,17,17,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,17,17,17,17,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,17,0.0017000000000000001,0.0017000000000000001,17,0.0017000000000000001,0.0017000000000000001,17,0.0017000000000000001,null,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,"False","False",17,"False","True","False","False","False","False","False","False",0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,0.0017000000000000001,null
+18,"Made-up 66727539623592043",66727539623592043,18,2016.0,56.75749552569616,0.0018000000000000002,24.184345480946124,0.0018000000000000002,2.722874505565452,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,-4.244186792813862,0.0018000000000000002,-12.429217835692178,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,18,18,18,18,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,18,"False",0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,18,18,0.0018000000000000002,18,18,18,0.0018000000000000002,0.0018000000000000002,18,18,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,"False",18,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,12.557711,18,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,13.267855,18,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,11.645995,0.0018000000000000002,18,18,18,18,18,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,18,18,18,18,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,18,0.0018000000000000002,0.0018000000000000002,18,0.0018000000000000002,0.0018000000000000002,18,0.0018000000000000002,"made, up",0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,"False","False",18,"False","True","False","False","False","False","False","False",0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,0.0018000000000000002,"made, up"
+null,"Made-up 66727608343068782",66727608343068782,null,2016.0,56.7834612022371,null,24.19708652504001,null,7.286545612455897,null,null,null,19.720298203053858,null,-46.38154711432773,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False",null,null,null,null,12.847333,null,null,null,null,13.484449,null,null,null,null,11.991894,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,"False","False",null,"False","True","False","False","False","False","False","False",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null
+20,"Made-up 66728295537836137",66728295537836137,20,2016.0,56.74153280960208,0.002,24.18937364286198,0.002,7.231883524939228,0.002,0.002,0.002,17.552750035178907,0.002,-44.29510435884698,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,20,20,20,20,0.002,0.002,0.002,0.002,20,"False",0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,20,20,0.002,20,20,20,0.002,0.002,20,20,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,"False",20,0.002,0.002,0.002,11.829293,20,0.002,0.002,0.002,12.46014,20,0.002,0.002,0.002,11.05806,0.002,20,20,20,20,20,0.002,0.002,0.002,0.002,0.002,20,20,20,20,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,20,0.002,0.002,20,0.002,0.002,20,0.002,"made, up",0.002,0.002,0.002,0.002,"False","False",20,"False","True","False","False","False","False","False","False",0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,0.002,"made, up"

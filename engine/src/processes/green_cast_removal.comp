@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The process green_cast_removal (SCNR) on the GPU. The definition, its reasoning and the CPU
+// reference are in green_cast_removal.cpp (the luminance weights are those of ITU-R BT.709-6,
+// item 3.2, the matrix and f of CIE L*a*b* those of channels/lightness.h); the host passes the
+// amount, the weights and these constants here bit for bit.
+//
+// Each pixel goes through the same operations in the same order as corrected of
+// green_cast_removal.cpp: the test for NaN and infinities; the removed channel c and the other
+// two a and b in the order of the image; for a neutral method the reference (a + b) * 0.5 or
+// max(a, b) as std::max takes it (a unless a < b), the excess c - m and its test, d = k e and its
+// test, c' = c - d; for a mask method the mask a + b or max(a, b), clamped to 0 to 1 as std::clamp
+// does it, c' = ((c (1 - k)) (1 - w)) + (w c), its test against c and d = c - c'; and then either
+// nothing more, the shift s = w_c d added to each channel, the luminances
+// (0.2126 R + 0.7152 G) + 0.0722 B before and after with their quotient and the products, or the
+// lightness: X, Y and Z through the matrix (through_green), f with cube_root (exponent split in
+// integers, the start 1 + (s - 1) / 7, six Newton steps, times 2^q), the sums in f, f's inverse
+// and the inverse matrix (through_y). Each operation is rounded to the nearest double as IEEE 754
+// prescribes by the 64-bit arithmetic of the prelude (gpu/float64_way.h), in either of its ways,
+// and the result is rounded once to float. A pixel that the CPU leaves as it is keeps its bits
+// here too. The results are the CPU's bit for bit: the tolerance is 0, for every sample, also
+// outside 0 to 1, for signed zeros, subnormal numbers and results that overflow. The CPU side
+// keeps this order of operations: the engine is compiled without fusing a product and a sum
+// into one operation (engine/CMakeLists.txt).
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+// Doubles, low word first: the constants of f (threshold (6/29)^3, divisor 3 (6/29)^2, offset
+// 4/29, 6/29), then the red and blue weights of the three rows of the matrix to XYZ and of the
+// three rows of its inverse.
+#if defined(SCNR_XYZ) || defined(SCNR_LAB) || defined(SCNR_RGB)
+// Six pairs of words per pixel: a valid flag, original Y and four doubles. The middle pass
+// replaces the four doubles in place by f(Y), f(Xc), f(Yc), f(Zc), one invocation per value.
+// The original Y is kept for the inverse matrix. No intermediate is rounded to float.
+layout(std430, set = 0, binding = 2) buffer Scratch { uint work[]; };
+
+uvec2 load_pair(uint i) { return uvec2(work[2u * i], work[2u * i + 1u]); }
+
+void save_pair(uint i, uvec2 value) {
+    work[2u * i] = value.x;
+    work[2u * i + 1u] = value.y;
+}
+
+layout(std430, set = 0, binding = 3) readonly buffer Constants { uint constant_words[]; };
+#else
+layout(std430, set = 0, binding = 2) readonly buffer Constants { uint constant_words[]; };
+#endif
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 0: copy the bits (fewer than three channels, or amount 0). 1: the pixels of the first three
+    // channels, the others copied.
+    uint form;
+    // The removed channel: 0 red, 1 green, 2 blue.
+    uint colour;
+    // 0: average neutral. 1: maximum neutral. 2: additive mask. 3: maximum mask.
+    uint method;
+    // 0: off. 1: scale the channels. 2: add grey. 3: CIE lightness.
+    uint keep_luminance;
+    // The amount and the luminance weights of red, green and blue as doubles, low word first.
+    uint amount_low;
+    uint amount_high;
+    uint red_low;
+    uint red_high;
+    uint green_low;
+    uint green_high;
+    uint blue_low;
+    uint blue_high;
+    // The CPU's iteration count, supplied at run time to keep the division loop compact.
+    uint root_steps;
+} p;
+
+const uvec2 zero = uvec2(0u, 0u);
+const uvec2 one = uvec2(0u, 0x3FF00000u);
+const uvec2 three = uvec2(0u, 0x40080000u);
+const uvec2 seven = uvec2(0u, 0x401C0000u);
+const uvec2 half_value = uvec2(0u, 0x3FE00000u);
+
+// Word offsets of the doubles in the constant buffer.
+const uint lab_threshold = 0u;
+const uint lab_divisor = 2u;
+const uint lab_offset = 4u;
+const uint lab_delta = 6u;
+const uint to_xyz = 8u;
+const uint from_xyz = 20u;
+
+uvec2 constant_at(uint word) { return uvec2(constant_words[word], constant_words[word + 1u]); }
+
+uint input_at(uint c, uint x, uint y) {
+    return input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+}
+
+void store(uint c, uint x, uint y, uint bits) {
+    output_bits[(c * p.core_height + y) * p.core_width + x] = bits;
+}
+
+uvec2 weight(uint c) {
+    return c == 0u ? uvec2(p.red_low, p.red_high)
+                   : (c == 1u ? uvec2(p.green_low, p.green_high) : uvec2(p.blue_low, p.blue_high));
+}
+
+uvec2 luminance(uvec2 r, uvec2 g, uvec2 b) {
+    return f64_add(f64_add(f64_mul(weight(0u), r), f64_mul(weight(1u), g)),
+                   f64_mul(weight(2u), b));
+}
+
+#ifdef SCNR_LAB
+// cube_root of green_cast_removal.cpp, for t > (6/29)^3.
+uvec2 cube_root(uvec2 t) {
+    uint biased = (t.y >> 20u) & 0x7FFu;
+    uint shifted = biased + 1020u;
+    uint r = shifted % 3u;
+    uint root_biased = shifted / 3u + 342u;
+    uvec2 s = uvec2(t.x, (t.y & 0x000FFFFFu) | ((1023u + r) << 20u));
+    uvec2 y = f64_add(one, f64_div(f64_sub(s, one), seven));
+    for (uint i = 0u; i < p.root_steps; ++i) {
+        uvec2 square = f64_mul(y, y);
+        y = f64_sub(y, f64_div(f64_sub(f64_mul(square, y), s), f64_mul(three, square)));
+    }
+    return f64_mul(y, uvec2(0u, root_biased << 20u));
+}
+
+uvec2 lab_f(uvec2 t) {
+    return f64_less(constant_at(lab_threshold), t)
+               ? cube_root(t)
+               : f64_add(f64_div(t, constant_at(lab_divisor)), constant_at(lab_offset));
+}
+#endif
+
+#ifdef SCNR_RGB
+uvec2 lab_f_inverse(uvec2 f) {
+    return f64_less(constant_at(lab_delta), f)
+               ? f64_mul(f64_mul(f, f), f)
+               : f64_mul(constant_at(lab_divisor), f64_sub(f, constant_at(lab_offset)));
+}
+#endif
+
+// through_green of channels/lightness.h with the row of the matrix to XYZ: g + w_r (r - g) +
+// w_b (b - g).
+uvec2 to_xyz_row(uint row, uvec2 r, uvec2 g, uvec2 b) {
+    uint at = to_xyz + 4u * row;
+    return f64_add(f64_add(g, f64_mul(constant_at(at), f64_sub(r, g))),
+                   f64_mul(constant_at(at + 2u), f64_sub(b, g)));
+}
+
+// through_y with the row of the inverse: y + w_r (x - y) + w_b (z - y).
+uvec2 from_xyz_row(uint row, uvec2 x, uvec2 y, uvec2 z) {
+    uint at = from_xyz + 4u * row;
+    return f64_add(f64_add(y, f64_mul(constant_at(at), f64_sub(x, y))),
+                   f64_mul(constant_at(at + 2u), f64_sub(z, y)));
+}
+
+void store_pixel(uint x, uint y, uvec2 r, uvec2 g, uvec2 b) {
+    store(0u, x, y, f64_to_float(r));
+    store(1u, x, y, f64_to_float(g));
+    store(2u, x, y, f64_to_float(b));
+}
+
+#if !defined(SCNR_LAB) && !defined(SCNR_RGB)
+// corrected of green_cast_removal.cpp, for the pixel at (x, y) of the core.
+void correct_pixel(uint x, uint y) {
+#ifdef SCNR_XYZ
+    uint base = 6u * (y * p.core_width + x);
+    // Invalidate before any early return, including when reusing the preceding tile's buffer.
+    work[2u * base] = 0u;
+#endif
+    uint r_bits = input_at(0u, x, y);
+    uint g_bits = input_at(1u, x, y);
+    uint b_bits = input_at(2u, x, y);
+    // Left as it is unless a branch below stores the corrected pixel.
+    store(0u, x, y, r_bits);
+    store(1u, x, y, g_bits);
+    store(2u, x, y, b_bits);
+    uvec2 pixel[3] = uvec2[3](f64_from_float(r_bits), f64_from_float(g_bits),
+                              f64_from_float(b_bits));
+    if (!f64_is_finite(pixel[0]) || !f64_is_finite(pixel[1]) || !f64_is_finite(pixel[2])) {
+        return;
+    }
+    uint c = p.colour;
+    uvec2 a = pixel[c == 0u ? 1u : 0u];
+    uvec2 b = pixel[c == 2u ? 1u : 2u];
+    uvec2 value = pixel[c];
+    uvec2 amount = uvec2(p.amount_low, p.amount_high);
+    uvec2 d;
+    uvec2 lowered;
+    if (p.method < 2u) {
+        uvec2 m = p.method == 0u ? f64_mul(f64_add(a, b), half_value) : f64_max(a, b);
+        uvec2 excess = f64_sub(value, m);
+        if (!f64_less(zero, excess)) {
+            return;
+        }
+        d = f64_mul(amount, excess);
+        if (f64_equal(d, zero)) {
+            return;
+        }
+        lowered = f64_sub(value, d);
+    } else {
+        uvec2 mask = f64_clamp(p.method == 2u ? f64_add(a, b) : f64_max(a, b), zero, one);
+        lowered = f64_add(f64_mul(f64_mul(value, f64_sub(one, amount)), f64_sub(one, mask)),
+                          f64_mul(mask, value));
+        if (f64_equal(lowered, value)) {
+            return;
+        }
+        d = f64_sub(value, lowered);
+    }
+    uvec2 result[3] = pixel;
+    result[c] = lowered;
+#ifdef SCNR_XYZ
+    uvec2 y0 = to_xyz_row(1u, pixel[0], pixel[1], pixel[2]);
+    work[2u * base] = 1u;
+    save_pair(base + 1u, y0);
+    save_pair(base + 2u, y0);
+    save_pair(base + 3u, to_xyz_row(0u, result[0], result[1], result[2]));
+    save_pair(base + 4u, to_xyz_row(1u, result[0], result[1], result[2]));
+    save_pair(base + 5u, to_xyz_row(2u, result[0], result[1], result[2]));
+#else
+    if (p.keep_luminance == 0u) {
+        store_pixel(x, y, result[0], result[1], result[2]);
+        return;
+    }
+    if (p.keep_luminance == 1u) {
+        uvec2 before = luminance(pixel[0], pixel[1], pixel[2]);
+        uvec2 after = luminance(result[0], result[1], result[2]);
+        if (f64_less(zero, after)) {
+            uvec2 factor = f64_div(before, after);
+            store_pixel(x, y, f64_mul(result[0], factor), f64_mul(result[1], factor),
+                        f64_mul(result[2], factor));
+            return;
+        }
+    }
+    uvec2 shift = f64_mul(weight(c), d);
+    store_pixel(x, y, f64_add(result[0], shift), f64_add(result[1], shift),
+                f64_add(result[2], shift));
+#endif
+}
+#endif
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+#if defined(SCNR_LAB) || defined(SCNR_RGB)
+    uint base = 6u * (y * p.core_width + x);
+    if (work[2u * base] == 0u) {
+        return; // the first pass already copied the original bits
+    }
+#ifdef SCNR_LAB
+    uint at = base + 2u + c;
+    save_pair(at, lab_f(load_pair(at)));
+#else
+    uvec2 y0 = load_pair(base + 1u);
+    uvec2 fy = load_pair(base + 2u);
+    uvec2 fy_after = load_pair(base + 4u);
+    uvec2 xl = lab_f_inverse(f64_add(fy, f64_sub(load_pair(base + 3u), fy_after)));
+    uvec2 zl = lab_f_inverse(f64_add(fy, f64_sub(load_pair(base + 5u), fy_after)));
+    store_pixel(x, y, from_xyz_row(0u, xl, y0, zl), from_xyz_row(1u, xl, y0, zl),
+                from_xyz_row(2u, xl, y0, zl));
+#endif
+#else
+    if (p.form == 1u && c < 3u) {
+        // One invocation per pixel computes its three channels.
+        if (c == 0u) {
+            correct_pixel(x, y);
+        }
+        return;
+    }
+    store(c, x, y, input_at(c, x, y));
+#endif
+}

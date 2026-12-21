@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The entry of the graphical program in the application menus of Linux desktops, installed by
+# app/CMakeLists.txt with the icon of the same name in the hicolor theme. The name is the reverse
+# domain name of the bundle identifier on macOS, with an underscore for the hyphen, as names of
+# the D-Bus kind need. StartupWMClass is the window class Qt gives the windows on X11: the
+# application name that main.cpp sets.
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Starbench
+GenericName=Astrophotography Image Processing
+Comment=Process deep-sky images, from the linear stack to the finished picture
+Icon=org.starbench_astro.starbench
+TryExec=starbench
+Exec=starbench %F
+Terminal=false
+StartupNotify=true
+StartupWMClass=Starbench
+Categories=Graphics;Science;Astronomy;
+Keywords=astrophotography;astronomy;deep-sky;FITS;XISF;TIFF;stretch;
+MimeType=application/fits;image/fits;image/x-fits;image/tiff;image/x-xisf;

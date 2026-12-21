@@ -1,0 +1,200 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+        # Ubuntu uses the installed libtiff, LibRaw, libpng, libjpeg-turbo, zlib and zstd; libXISF
+        # is built from source there because the packaged one is older than the minimum. Windows and
+        # macOS install nothing and build every library from source. The options make that
+        # explicit, so that libraries preinstalled on the runner images are never picked up by
+        # accident.
+        #
+        # GPU support: Ubuntu and Windows build the Vulkan headers, volk and glslang from source.
+        # Ubuntu runs the GPU tests on the software Vulkan driver (lavapipe) with the validation
+        # layer and fails if either is missing; Windows has no Vulkan driver, so the GPU tests are
+        # built and skipped. macOS is built without GPU support.
+        #
+        # pybind11 is downloaded everywhere, so that every platform builds the Python interface
+        # against the same pinned release.
+        #
+        # The graphical program is built and tested on Ubuntu, with the Qt of the distribution and
+        # on Qt's offscreen platform. The Windows and macOS runners have no Qt, so they build
+        # without the program. Ubuntu is 24.04 on purpose, not the latest image: its Qt is 6.4,
+        # the oldest the program is written for (cmake/StarbenchQt.cmake), so this job is what
+        # keeps newer Qt functions out of the program.
+        include:
+          - os: ubuntu-24.04
+            system: linux
+            fetch: &ubuntu-fetch >-
+              -DSTARBENCH_FETCH_VULKAN_HEADERS=ON -DSTARBENCH_FETCH_VOLK=ON
+              -DSTARBENCH_FETCH_GLSLANG=ON -DSTARBENCH_FETCH_PYBIND11=ON
+          - os: windows-latest
+            system: windows
+            fetch: >-
+              -DSTARBENCH_FETCH_XISF=ON -DSTARBENCH_FETCH_TIFF=ON
+              -DSTARBENCH_FETCH_RAW=ON
+              -DSTARBENCH_FETCH_ZLIB=ON -DSTARBENCH_FETCH_ZSTD=ON
+              -DSTARBENCH_FETCH_PNG=ON -DSTARBENCH_FETCH_JPEG=ON
+              -DSTARBENCH_FETCH_VULKAN_HEADERS=ON -DSTARBENCH_FETCH_VOLK=ON
+              -DSTARBENCH_FETCH_GLSLANG=ON -DSTARBENCH_FETCH_PYBIND11=ON
+              -DSTARBENCH_WITH_APP=OFF
+          - os: macos-latest
+            system: macos
+            fetch: >-
+              -DSTARBENCH_FETCH_XISF=ON -DSTARBENCH_FETCH_TIFF=ON
+              -DSTARBENCH_FETCH_RAW=ON
+              -DSTARBENCH_FETCH_ZLIB=ON -DSTARBENCH_FETCH_ZSTD=ON
+              -DSTARBENCH_FETCH_PNG=ON -DSTARBENCH_FETCH_JPEG=ON
+              -DSTARBENCH_WITH_VULKAN=OFF -DSTARBENCH_FETCH_PYBIND11=ON
+              -DSTARBENCH_WITH_APP=OFF
+    runs-on: ${{ matrix.os }}
+    # Each system reports its own success under its own name (the last step), so that its
+    # package below waits for its own build and tests only. The outputs of the systems are
+    # combined, and one that is not set does not replace one that is.
+    outputs:
+      linux: ${{ steps.passed.outputs.linux }}
+      windows: ${{ steps.passed.outputs.windows }}
+      macos: ${{ steps.passed.outputs.macos }}
+    env:
+      # The Python tests must run: missing numpy or pytest is an error at configure and test time.
+      STARBENCH_REQUIRE_PYTHON_TESTS: "1"
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      # One fixed Python version on every platform; the build uses this interpreter, not the
+      # one of the runner image.
+      - &set-up-python
+        name: Set up Python
+        id: python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install Python packages for the tests
+        run: python -m pip install numpy pytest
+
+      - &install-libraries
+        name: Install libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libtiff-dev zlib1g-dev libzstd-dev \
+            libpng-dev libjpeg-turbo8-dev libraw-dev pkg-config \
+            mesa-vulkan-drivers vulkan-validationlayers qt6-base-dev qt6-tools-dev \
+            qt6-l10n-tools
+
+      # The ci preset leaves the generator to the platform default: Unix Makefiles on Linux and
+      # macOS, the multi-config Visual Studio generator on Windows. The latter needs the
+      # configuration at build and test time, so it is passed explicitly below.
+      - name: Configure
+        run: >-
+          cmake --preset ci ${{ matrix.fetch }}
+          -DPython_EXECUTABLE="${{ steps.python.outputs.python-path }}"
+
+      # A fixed number of jobs: --parallel without a number lets make start every compilation at
+      # once, which uses more memory than a runner has.
+      - name: Build
+        run: cmake --build --preset ci --config RelWithDebInfo --parallel 4
+
+      - name: Test
+        id: test
+        run: ctest --preset ci --build-config RelWithDebInfo --output-on-failure
+        env:
+          STARBENCH_REQUIRE_GPU: ${{ runner.os == 'Linux' && '1' || '0' }}
+          STARBENCH_REQUIRE_VALIDATION: ${{ runner.os == 'Linux' && '1' || '0' }}
+
+      # After a failure: the failed tests run once more, so that their output stands on its own
+      # at the end of the log, and the log of that run is kept as a download.
+      - name: Show the failed tests again
+        if: ${{ failure() && steps.test.conclusion == 'failure' }}
+        run: ctest --preset ci --build-config RelWithDebInfo --rerun-failed --output-on-failure
+        env:
+          STARBENCH_REQUIRE_GPU: ${{ runner.os == 'Linux' && '1' || '0' }}
+          STARBENCH_REQUIRE_VALIDATION: ${{ runner.os == 'Linux' && '1' || '0' }}
+
+      - name: Keep the log of the failed tests
+        if: ${{ failure() && steps.test.conclusion == 'failure' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-tests-${{ matrix.system }}
+          path: build/ci/Testing/Temporary/LastTest.log
+          retention-days: 7
+          if-no-files-found: warn
+
+      # Reached only if everything above succeeded.
+      - name: Report success
+        id: passed
+        shell: bash
+        run: echo "${{ matrix.system }}=true" >> "$GITHUB_OUTPUT"
+
+  # Each platform needs its tests and the common, verified sources. The notices
+  # identify the workflow run even for a pull request built from the head commit.
+  package:
+    name: Package
+    needs: build
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/package.yml
+    with:
+      ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      source: &sources >-
+        ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      third-party-source: *sources
+      qt-source: *sources
+      tests-passed: ${{ toJSON(needs.build.outputs) }}
+      retention-days: 30
+
+  # GCC warns about some code at -O3 that it does not warn about at -O2 (-Wmaybe-uninitialized
+  # above all, since more inlining shows it more code at once). The tests above build the ci
+  # preset, RelWithDebInfo (-O2); a user's build is Release (-O3), the project's default. This
+  # job therefore builds everything on Ubuntu once more as Release with warnings as errors, so
+  # that such warnings fail as well. It only compiles: the tests ran above on the same code.
+  #
+  # No job needs this one, so the packages wait neither for it nor for its result. Python, the
+  # installed libraries and the options for the libraries built from source are those of the
+  # Ubuntu build above: the same YAML nodes (anchors and aliases), not copies, so that the two
+  # builds cannot drift apart. numpy and pytest are not installed, since no test runs here.
+  release:
+    name: Build as Release with warnings as errors (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - *set-up-python
+
+      - *install-libraries
+
+      - name: Configure
+        env:
+          FETCH: *ubuntu-fetch
+        run: >-
+          cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release -DSTARBENCH_WERROR=ON $FETCH
+          -DPython_EXECUTABLE="${{ steps.python.outputs.python-path }}"
+
+      # As in the tests above, a fixed number of jobs.
+      - name: Build
+        run: cmake --build build/release --parallel 4

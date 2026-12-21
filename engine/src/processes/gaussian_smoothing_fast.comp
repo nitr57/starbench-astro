@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The fast variant of the truncated Gaussian of gaussian_blur and unsharp_mask, for previews: the
+// same two passes as gaussian_smoothing.comp (the row pass into scratch plane 0, with the
+// normalised convolution the sums of the weights into scratch plane 1, then the column pass and
+// the step of the process), the same mirror rule and the same tiles, but in the native 32-bit
+// floating point of the device. The host side is gaussian_smoothing.cpp.
+//
+// Special values are decided by the bits of a sample, never by a floating-point operation on it
+// (Vulkan lets drivers assume that no float is NaN or infinite): a sample that is not finite
+// counts as 0 with weight 0 in the normalised convolution and keeps its bits in the result.
+//
+// Summation. The sum of the 2K + 1 terms of a pass is taken in blocks of 16 taps: the terms of a
+// block are added into a partial sum, and the partial sums into the total. With n terms that
+// gives at most 16 + ceil(n / 16) roundings on the way of each term into the sum, instead of n.
+//
+// Error bound, for input samples from 0 to 1. Vulkan rounds addition, subtraction and
+// multiplication correctly (to nearest or towards zero), so each has a relative error below 2u,
+// u = 2^-24; division is within 2.5 ULP; `precise` forbids rearranging. The host rounds the
+// weights to float (relative error u). A term w_k (v_-k + v_k) carries the rounding of the
+// weight, of the sum and of the product, and at most m = 17 + ceil(K / 16) additions follow, so a
+// pass is within e = (2m + 7)u of the exact sum, relative to the sum of the absolute values of
+// its terms. Without special values (total weight 1, |v| <= 1) the two passes together are within
+// 2e of the exact smoothing; the reference (smooth_plane) sums in double precision and rounds its
+// row pass and its result to float, 0.5u each. With the normalised convolution, the sum S and
+// the sum of the weights W are each within 2e W of the exact ones (every term is at most its
+// weight), so their quotient, a mean of samples from 0 to 1, is within 4e / (1 - 2e) plus the
+// division's 5u of the exact mean, wherever W > 0. The host takes K <= 400 (largest_direct_taps;
+// gaussian_blur computes a radius above 100 on the CPU), m <= 42, e <= 91u: |GPU - CPU| <=
+// 369u + 1u < 2.21e-5, declared 2.5e-5. unsharp_mask allows
+// radius 50, K <= 200, m <= 30, e <= 67u, so the smoothed value is within 274u; the result adds
+// amount (at most 5) times that, plus the roundings of the difference (|d| <= 1), the product
+// (<= 5) and the sum (<= 6), 2u each, and the reference's 0.5u of 6: at most
+// 5 * 274u + 24u + 3u < 8.3e-5, declared 1e-4. With Deringing, Star protection or Brightness only
+// unsharp_mask runs unsharp_mask_fast.comp, which derives its own bound from this one.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+// Plane 0: the row sums; plane 1: the row sums of the weights (normalised convolution only).
+layout(std430, set = 0, binding = 2) buffer Scratch { float scratch[]; };
+// The weights w_0 .. w_K as floats.
+layout(std430, set = 0, binding = 3) readonly buffer Constants { float weights[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 0: gaussian_blur. 1: unsharp_mask.
+    uint mode;
+    // 1 if the channel has a NaN or infinite sample: the normalised convolution.
+    uint normalised;
+    // K + 1, the number of weights.
+    uint weight_count;
+    // unsharp_mask: amount and threshold.
+    float amount;
+    float threshold;
+} p;
+
+const uint block_taps = 16u;
+
+bool finite_bits(uint bits) { return (bits & 0x7F800000u) != 0x7F800000u; }
+
+// mirror_index of plane_filters.cpp: the position in 0 .. n-1 of position i of a line of n.
+int mirror(int i, int n) {
+    if (n <= 1) {
+        return 0;
+    }
+    int period = 2 * (n - 1);
+    int r = abs(i) % period;
+    return r <= n - 1 ? r : period - r;
+}
+
+uint scratch_index(uint plane, uint c, uint x, uint y) {
+    return ((plane * p.tile_channels + c) * p.tile_height + y) * p.tile_width + x;
+}
+
+// The sample as the convolution sees it (0 where it is not finite), and its weight.
+vec2 sample_and_certainty(uint bits) {
+    return finite_bits(bits) ? vec2(uintBitsToFloat(bits), 1.0) : vec2(0.0);
+}
+
+// The positions in the image of the neighbours at distance k before and after position i of a
+// line of n, mirrored at the borders. inside says that every neighbour within the reach lies in
+// the line, so that the mirror rule leaves all of them where they are; it saves the integer
+// divisions of mirror, which take longer than the arithmetic of a tap.
+ivec2 neighbours(int i, int k, int n, bool inside) {
+    return inside ? ivec2(i - k, i + k) : ivec2(mirror(i - k, n), mirror(i + k, n));
+}
+
+bool reach_inside(int i, int n) {
+    int reach = int(p.weight_count) - 1;
+    return i >= reach && i + reach < n;
+}
+
+void row_pass(uint x, uint y, uint c) {
+    int image_x = int(p.tile_x + x);
+    int width = int(p.image_width);
+    bool inside = reach_inside(image_x, width);
+    uint row = (c * p.tile_height + y) * p.tile_width - p.tile_x;
+    precise vec2 total = weights[0] * sample_and_certainty(input_bits[row + p.tile_x + x]);
+    precise vec2 partial = vec2(0.0);
+    for (uint k = 1u; k < p.weight_count; ++k) {
+        ivec2 at = neighbours(image_x, int(k), width, inside);
+        uint before = input_bits[row + uint(at.x)];
+        uint after = input_bits[row + uint(at.y)];
+        partial += weights[k] * (sample_and_certainty(before) + sample_and_certainty(after));
+        if (k % block_taps == 0u) {
+            total += partial;
+            partial = vec2(0.0);
+        }
+    }
+    total += partial;
+    scratch[scratch_index(0u, c, x, y)] = total.x;
+    if (p.normalised != 0u) {
+        scratch[scratch_index(1u, c, x, y)] = total.y;
+    }
+}
+
+// The column pass over one scratch plane at the core pixel (x, y).
+float column_sum(uint plane, uint x, uint y, uint c) {
+    uint column = p.core_x + x;
+    int image_y = int(p.tile_y + p.core_y + y);
+    int height = int(p.image_height);
+    bool inside = reach_inside(image_y, height);
+    precise float total = weights[0] * scratch[scratch_index(plane, c, column, p.core_y + y)];
+    precise float partial = 0.0;
+    for (uint k = 1u; k < p.weight_count; ++k) {
+        uvec2 at = uvec2(neighbours(image_y, int(k), height, inside)) - p.tile_y;
+        partial += weights[k] * (scratch[scratch_index(plane, c, column, at.x)] +
+                                 scratch[scratch_index(plane, c, column, at.y)]);
+        if (k % block_taps == 0u) {
+            total += partial;
+            partial = 0.0;
+        }
+    }
+    total += partial;
+    return total;
+}
+
+// The smoothed value at the core pixel (x, y).
+float smoothed_value(uint x, uint y, uint c) {
+    precise float sum = column_sum(0u, x, y, c);
+    if (p.normalised == 0u) {
+        return sum;
+    }
+    precise float weight = column_sum(1u, x, y, c);
+    return weight > 0.0 ? sum / weight : 0.0;
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (p.pass == 0u) {
+        // The rows of the padded tile, in the core's columns.
+        if (x >= p.core_x && x < p.core_x + p.core_width && y < p.tile_height) {
+            row_pass(x, y, c);
+        }
+        return;
+    }
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    uint original = input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+    uint result = original;
+    if (finite_bits(original)) {
+        precise float smoothed = smoothed_value(x, y, c);
+        if (p.mode == 0u) {
+            result = floatBitsToUint(smoothed);
+        } else {
+            // unsharp_mask: original + amount * sign(d) max(|d| - threshold, 0), d = original -
+            // smoothed.
+            precise float value = uintBitsToFloat(original);
+            precise float difference = value - smoothed;
+            precise float excess = max(abs(difference) - p.threshold, 0.0);
+            precise float added = p.amount * (difference < 0.0 ? -excess : excess);
+            result = floatBitsToUint(value + added);
+        }
+    }
+    output_bits[(c * p.core_height + y) * p.core_width + x] = result;
+}

@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The truncated Gaussian of gaussian_blur and unsharp_mask on the GPU, in two passes over each
+// tile. The CPU reference is smooth_plane in multiscale/plane_filters.cpp (the separable
+// convolution, its mirror rule at the borders and its normalised convolution around NaN and
+// infinite samples) and the loops of gaussian_blur.cpp and unsharp_mask.cpp after it; the host
+// side is gaussian_smoothing.cpp.
+//
+// Pass 0 (over the padded tile, for the core's columns): the row pass. For each row of the padded
+// tile and each column of the core, the sum of w_0 v_0 and w_k (v_-k + v_k), k = 1 .. K, in this
+// order, starting from 0, the positions mirrored at the image's borders (mirror_index of
+// plane_filters.cpp) as image coordinates, rounded to float into scratch plane 0. With the
+// normalised convolution (the channel has a NaN or infinite sample), samples that are not finite
+// count as 0 and the sum of the weights of the finite ones, in the same order, goes to scratch
+// plane 1 as a float.
+// Pass 1 (over the core): the column pass over the results of pass 0, in the same way, then the
+// sum, or with the normalised convolution the sum divided by the sum of the weights (0 where
+// that is 0), rounded to float. Then, as the processes do: a sample that is not finite keeps its
+// value; gaussian_blur keeps the smoothed value; unsharp_mask adds amount times the difference
+// to it, shrunk towards 0 by the threshold.
+//
+// Tiles. A pixel of the core needs the rows of pass 0 within K rows, and those need the samples
+// within K columns, so the margin is K. Mirrored positions stay within the padded tile: the
+// mirror rule moves a position by at most the distance it lies beyond the border, so a neighbour
+// within K of a pixel inside the image is mirrored to a pixel within K of it, which the padded
+// tile holds (it is the core and every pixel of the image within the margin). Tile edges inside
+// the image are therefore never mirrored, and the result does not depend on the tiling.
+//
+// Exactness. Every operation is the CPU's, in the same order, on the same doubles (the host
+// passes the weights bit for bit in the constant buffer), rounded to the nearest double or float
+// as IEEE 754 prescribes by the 64-bit arithmetic of the prelude (gpu/float64_way.h), in either
+// of its ways, the intermediate rows rounded to float as the CPU stores them. The results are
+// the CPU's bit for bit: the tolerance is 0, also for samples of any size, NaN, infinities,
+// signed zeros and subnormal numbers. The CPU side keeps this order of operations: the engine is
+// compiled without fusing a product and a sum into one operation (engine/CMakeLists.txt), and
+// its vectorised loops add the terms of each sample in the order of the source.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+// Plane 0: the row sums; plane 1: the row sums of the weights (normalised convolution only).
+layout(std430, set = 0, binding = 2) buffer Scratch { uint scratch_bits[]; };
+// The weights w_0 .. w_K as doubles, low word first.
+layout(std430, set = 0, binding = 3) readonly buffer Constants { uint weight_words[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 0: gaussian_blur. 1: unsharp_mask.
+    uint mode;
+    // 1 if the channel has a NaN or infinite sample: the normalised convolution.
+    uint normalised;
+    // K + 1, the number of weights.
+    uint weight_count;
+    // unsharp_mask: amount and threshold as doubles, low word first.
+    uint amount_low;
+    uint amount_high;
+    uint threshold_low;
+    uint threshold_high;
+} p;
+
+bool finite_bits(uint bits) { return (bits & 0x7F800000u) != 0x7F800000u; }
+
+uvec2 weight(uint k) { return uvec2(weight_words[2u * k], weight_words[2u * k + 1u]); }
+
+// mirror_index of plane_filters.cpp: the position in 0 .. n-1 of position i of a line of n.
+int mirror(int i, int n) {
+    if (n <= 1) {
+        return 0;
+    }
+    // The rule is symmetric about 0, and % is defined here for non-negative operands only.
+    int period = 2 * (n - 1);
+    int r = abs(i) % period;
+    return r <= n - 1 ? r : period - r;
+}
+
+uint scratch_index(uint plane, uint c, uint x, uint y) {
+    return ((plane * p.tile_channels + c) * p.tile_height + y) * p.tile_width + x;
+}
+
+// The sample of the input as convolve_line sees it: 0 where it is not finite, with the
+// normalised convolution.
+uvec2 usable_value(uint bits) {
+    return p.normalised != 0u && !finite_bits(bits) ? uvec2(0u) : f64_from_float(bits);
+}
+
+// The bits of that sample as a float (+0 where it does not count), for f64_add_floats.
+uint usable_bits(uint bits) { return p.normalised != 0u && !finite_bits(bits) ? 0u : bits; }
+
+uvec2 certainty(uint bits) { return finite_bits(bits) ? uvec2(0u, 0x3FF00000u) : uvec2(0u); }
+
+// The positions in the image of the neighbours at distance k before and after position i of a
+// line of n, mirrored at the borders. inside says that every neighbour within the reach lies in
+// the line, so that the mirror rule leaves all of them where they are; it saves the integer
+// divisions of mirror, which take longer than the arithmetic of a tap in the fast variant.
+ivec2 neighbours(int i, int k, int n, bool inside) {
+    return inside ? ivec2(i - k, i + k) : ivec2(mirror(i - k, n), mirror(i + k, n));
+}
+
+bool reach_inside(int i, int n) {
+    int reach = int(p.weight_count) - 1;
+    return i >= reach && i + reach < n;
+}
+
+void row_pass(uint x, uint y, uint c) {
+    int image_x = int(p.tile_x + x);
+    int width = int(p.image_width);
+    bool inside = reach_inside(image_x, width);
+    uint row = (c * p.tile_height + y) * p.tile_width - p.tile_x;
+    uint centre = input_bits[row + p.tile_x + x];
+    uvec2 sum = f64_add(uvec2(0u), f64_mul(weight(0u), usable_value(centre)));
+    for (uint k = 1u; k < p.weight_count; ++k) {
+        ivec2 at = neighbours(image_x, int(k), width, inside);
+        uint before = input_bits[row + uint(at.x)];
+        uint after = input_bits[row + uint(at.y)];
+        uvec2 pair = f64_add_floats(usable_bits(before), usable_bits(after));
+        sum = f64_add(sum, f64_mul(weight(k), pair));
+    }
+    scratch_bits[scratch_index(0u, c, x, y)] = f64_to_float(sum);
+    if (p.normalised == 0u) {
+        return;
+    }
+    uvec2 weights = f64_add(uvec2(0u), f64_mul(weight(0u), certainty(centre)));
+    for (uint k = 1u; k < p.weight_count; ++k) {
+        ivec2 at = neighbours(image_x, int(k), width, inside);
+        uint before = input_bits[row + uint(at.x)];
+        uint after = input_bits[row + uint(at.y)];
+        weights =
+            f64_add(weights, f64_mul(weight(k), f64_add(certainty(before), certainty(after))));
+    }
+    scratch_bits[scratch_index(1u, c, x, y)] = f64_to_float(weights);
+}
+
+uvec2 scratch_value(uint plane, uint c, uint x, uint y) {
+    return f64_from_float(scratch_bits[scratch_index(plane, c, x, y)]);
+}
+
+// The column pass over one scratch plane at the core pixel (x, y).
+uvec2 column_sum(uint plane, uint x, uint y, uint c) {
+    uint column = p.core_x + x;
+    int image_y = int(p.tile_y + p.core_y + y);
+    int height = int(p.image_height);
+    bool inside = reach_inside(image_y, height);
+    uvec2 sum = f64_add(uvec2(0u), f64_mul(weight(0u), scratch_value(plane, c, column,
+                                                                     p.core_y + y)));
+    for (uint k = 1u; k < p.weight_count; ++k) {
+        uvec2 at = uvec2(neighbours(image_y, int(k), height, inside)) - p.tile_y;
+        uvec2 pair = f64_add_floats(scratch_bits[scratch_index(plane, c, column, at.x)],
+                                    scratch_bits[scratch_index(plane, c, column, at.y)]);
+        sum = f64_add(sum, f64_mul(weight(k), pair));
+    }
+    return sum;
+}
+
+// The smoothed value at the core pixel (x, y), as a float's bits.
+uint smoothed_value(uint x, uint y, uint c) {
+    uvec2 sum = column_sum(0u, x, y, c);
+    if (p.normalised == 0u) {
+        return f64_to_float(sum);
+    }
+    uvec2 weights = column_sum(1u, x, y, c);
+    return f64_less(uvec2(0u), weights) ? f64_to_float(f64_div(sum, weights)) : 0u;
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (p.pass == 0u) {
+        // The rows of the padded tile, in the core's columns.
+        if (x >= p.core_x && x < p.core_x + p.core_width && y < p.tile_height) {
+            row_pass(x, y, c);
+        }
+        return;
+    }
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    uint original = input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+    uint result = original;
+    if (finite_bits(original)) {
+        uint smoothed = smoothed_value(x, y, c);
+        if (p.mode == 0u) {
+            result = smoothed;
+        } else {
+            // unsharp_mask: original + amount * sign(d) max(|d| - threshold, 0), d = original -
+            // smoothed.
+            uvec2 value = f64_from_float(original);
+            uvec2 difference = f64_sub(value, f64_from_float(smoothed));
+            uvec2 threshold = uvec2(p.threshold_low, p.threshold_high);
+            uvec2 excess = f64_max(f64_sub(f64_abs(difference), threshold), uvec2(0u));
+            uvec2 signed_excess = f64_less(difference, uvec2(0u)) ? f64_negate(excess) : excess;
+            result = f64_to_float(
+                f64_add(value, f64_mul(uvec2(p.amount_low, p.amount_high), signed_excess)));
+        }
+    }
+    output_bits[(c * p.core_height + y) * p.core_width + x] = result;
+}

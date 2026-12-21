@@ -1,0 +1,31 @@
+Measured white references of the colour calibration
+
+The programs contain five spectra adapted from files of the REFERENCE-ATLASES collection of the
+Mikulski Archive for Space Telescopes (MAST) at the Space Telescope Science Institute (STScI):
+
+  Spectral Atlas Files for Synphot Software ("REFERENCE-ATLASES"), the ReDCaT Team at STScI,
+  doi:10.17909/t9-khb7-4049, https://archive.stsci.edu/hlsp/reference-atlases
+
+The archive licenses this collection under the Creative Commons Attribution 4.0 International
+licence (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; its text is in CC-BY-4.0.txt).
+The spectra used, with the works they come from:
+
+  sun_measured       sun_reference_stis_002.fits, the CALSPEC solar reference spectrum:
+                     R. C. Bohlin, M. E. Dickinson and D. Calzetti, Astronomical Journal 122
+                     (2001), 2118-2128; L. Colina, R. C. Bohlin and F. Castelli, Astronomical
+                     Journal 112 (1996), 307-315. Measured up to 960 nm, a model spectrum of
+                     the Sun beyond.
+  galaxy_elliptical  elliptical_template.fits   } the Kinney-Calzetti atlas of galaxy spectra:
+  galaxy_s0          s0_template.fits           } A. L. Kinney, D. Calzetti, R. C. Bohlin,
+  galaxy_sa          sa_template.fits           } K. McQuade, T. Storchi-Bergmann and
+  galaxy_sb          sb_template.fits           } H. R. Schmitt, Astrophysical Journal 467
+                                                  (1996), 38-60
+
+Changes made for Starbench: each spectrum is restricted to 300 to 1100 nm (the Sun) or 300 to
+992 nm (the galaxies, whose data end at 993 nm), averaged over 2 nm around every 2 nm, and scaled
+to a mean of 1 from 500 to 600 nm. The script that does this, make_measured_spectra.py, is in
+the source code of Starbench (engine/src/spectra), with the checksums of the original files.
+
+The adapted spectra are licensed under CC BY 4.0 as well. Neither STScI, MAST nor the authors
+named above endorse Starbench. The material is provided as is, without warranties; see
+sections 5 and 6 of the licence.

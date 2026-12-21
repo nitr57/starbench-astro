@@ -1,0 +1,867 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Everything of dynamic_range_compression on the GPU but the sums J
+// (dynamic_range_compression.comp) and the medians (gpu/median.comp), on images that stay on the
+// device from the start to the end, in 64-bit floating point. The CPU reference is compressed in
+// dynamic_range_compression.cpp, whose header comment describes the method; the host side is
+// whole_image_on_device in the same file.
+//
+// Buffers: 0, 1, 2 planes of the image (floats, read and written as their bits), 3, 4, 5 planes x
+// (doubles, two 32-bit words each, low word first), 6 a plane of floats (the sums J, the keys
+// of a median, or those of a ringing correction), 7 the values: the least and the greatest key
+// of the floats (as in gpu/median.comp), then
+// the constants of the colour spaces as doubles (constant() below). One operation works on one
+// plane of the image, x and the floats (bound at 0, 3 and 6), or for a pixel's colour on three.
+// Each invocation takes every (groups x 64)-th sample from its own on.
+//
+// Operations (p.operation):
+//   prepare   x = the sample clipped to 0..1, NaN if it is not finite; for a colour mode
+//             (p.mode), the pixel's lightness L* / 100 or intensity, NaN if any sample of the
+//             pixel is not finite.
+//   keys      floats = y rounded to float, y = x or 1 - x (p.inverted): for the median of the
+//             pass's input, and of x.
+//   clear     least key of J = 0xFFFFFFFF, greatest = 0 (run with one group).
+//   extremes  lowers the least and raises the greatest key of J by those of the samples whose x
+//             is not NaN.
+//   results   the plane of the image bound at 0 = the pass's result y^(1 - overdrive) N on y = x
+//             or 1 - x (p.inverted), rounded to float, before the balance and the mask; NaN where
+//             x is NaN (for the median of the automatic balance; x stays).
+//   weights   the weights of the lightness mask in RGB (buffer 0, doubles) = L* / 100 of the
+//             pixel's y = x or 1 - x (p.inverted) of the three planes x at 3, 4 and 5; NaN if a
+//             sample of the pixel is NaN.
+//   pass      x = the pass's result on y = x or 1 - x (p.inverted), with N from J and its
+//             extremes, the power y^(1 - overdrive), the midtones balance (p.balanced, p.midtone)
+//             and the lightness mask (p.lightness_mask: 1 weighted by y, 2 by the weight bound at
+//             1 where it is not NaN); NaN stays.
+//   finish    the image = the result: the amount, and for a colour mode or preserve hue the
+//             pixel's colour; where x is NaN the image keeps its samples.
+// The ringing corrections (each on the samples whose x is not NaN; the least and the greatest
+// key are those of the floats, as extremes leaves them):
+//   ratio     floats = (x + p.offset) / (y + p.offset) rounded to float, y the input as prepare
+//             makes it; NaN where x is NaN.
+//   spread    floats = q rounded to float, NaN where x is NaN: q = (ratio - least) / (greatest -
+//             least), the extremes those of the ratios.
+//   fine      x = x - p.strength (q - p.centre), if the greatest ratio is above the least.
+//   broad     x = x + p.strength (1 - (floats - least) / (greatest - least)), or x + p.strength
+//             if they are equal; the floats hold A (dynamic_range_compression.comp, contrast).
+//   stretch   if the least key is below 0 or the greatest above 1: x = (x - least) / (greatest
+//             - least), or x if they are equal, clipped to 0..1; the keys those of x.
+//
+// Exactness. Sums, differences and products are native 64-bit operations, `precise` and rounded
+// to nearest (RoundingModeRTE, as in dynamic_range_compression.comp), so they are the CPU's;
+// division and the rounding to float use f64_div and f64_to_float of the prelude, which are
+// correctly rounded as the CPU's; the comparisons, the clipping and the choice of the darkest
+// and brightest channel follow std::clamp, std::min and std::max, ties and signed zeros
+// included. Everything without the power, the cube root and the hue is therefore the CPU's bit
+// for bit: the clipping, the pass with an overdrive of 0 (y^1 = y) or 1 (y^0 = 1), the lightness
+// mask, the intensity, the midtones balance and the amount. The power, the cube root of L*a*b*
+// and the transfer function of sRGB come from a logarithm and an exponential in double-double
+// arithmetic (pairs of doubles holding about 106 bits; T. J. Dekker, "A floating-point technique
+// for extending the available precision", Numerische Mathematik 18 (1971), 224-242), with the
+// first terms of their series in double-double and the rest in double: the result is the
+// correctly rounded double for all but a vanishing share of arguments. The CPU's library is not
+// always correctly rounded (its cube root is a unit in the last place of a double off for many
+// arguments), so the two differ by such a unit now and then. The chroma's square root is
+// corrected in double-double as well. The hue of preserve hue is kept by scaling a* and b* of
+// the input to the new chroma, cos h = a* / C* and sin h = b* / C*, where the CPU takes cosine
+// and sine of the angle: the same up to a few units in the last place of a double. How far such
+// differences reach the result after the rounding to float, the paragraph on the GPU in
+// dynamic_range_compression.cpp says.
+
+#version 450
+
+#extension GL_EXT_spirv_intrinsics : require
+
+// RoundingModeRTE (execution mode 4462, capability 4467) for 64-bit floats.
+spirv_execution_mode(capabilities = [4467], 4462, 64);
+
+layout(local_size_x = 64) in;
+
+layout(std430, set = 0, binding = 0) buffer Red { uint red_words[]; };
+layout(std430, set = 0, binding = 1) buffer Green { uint green_words[]; };
+layout(std430, set = 0, binding = 2) buffer Blue { uint blue_words[]; };
+layout(std430, set = 0, binding = 3) buffer First { uint first_words[]; };
+layout(std430, set = 0, binding = 4) buffer Second { uint second_words[]; };
+layout(std430, set = 0, binding = 5) buffer Third { uint third_words[]; };
+layout(std430, set = 0, binding = 6) buffer Floats { uint float_words[]; };
+layout(std430, set = 0, binding = 7) buffer Values { uint values[]; };
+
+layout(push_constant) uniform Parameters {
+    uint operation;
+    uint count;
+    uint mode;
+    uint inverted;
+    uint lightness_mask;
+    uint balanced;
+    uint preserve_hue;
+    uint exponent_low;
+    uint exponent_high;
+    uint midtone_low;
+    uint midtone_high;
+    uint amount_low;
+    uint amount_high;
+    uint offset_low;
+    uint offset_high;
+    uint strength_low;
+    uint strength_high;
+    uint centre_low;
+    uint centre_high;
+} p;
+
+const uint operation_prepare = 0u;
+const uint operation_keys = 1u;
+const uint operation_clear = 2u;
+const uint operation_extremes = 3u;
+const uint operation_pass = 4u;
+const uint operation_finish = 5u;
+const uint operation_results = 6u;
+const uint operation_ratio = 7u;
+const uint operation_spread = 8u;
+const uint operation_fine = 9u;
+const uint operation_broad = 10u;
+const uint operation_stretch = 11u;
+const uint operation_weights = 12u;
+
+const uint mode_channels = 0u;
+const uint mode_lightness = 1u;
+const uint mode_intensity = 2u;
+
+const uint group_size = 64u;
+
+// The constants in the values, by their number (the host writes them from the CPU's own).
+const uint rgb_to_xyz_constants = 0u; // 9, row by row
+const uint xyz_to_rgb_constants = 9u; // 9, row by row
+const uint white_constants = 18u;     // 3
+const uint lab_delta_constant = 21u;
+const uint lab_cube_constant = 22u;   // lab_delta^3
+const uint lab_slope_constant = 23u;  // 3 lab_delta^2
+const uint lab_offset_constant = 24u; // 4 / 29
+const uint decode_limit_constant = 25u;
+const uint linear_slope_constant = 26u;
+const uint srgb_offset_constant = 27u;
+const uint srgb_scale_constant = 28u;
+const uint gamma_constant = 29u;
+const uint inverse_gamma_constant = 30u;
+const uint encode_limit_constant = 31u;
+const uint tiny_constant = 32u;
+
+double constant(uint k) { return packDouble2x32(uvec2(values[2u + 2u * k], values[3u + 2u * k])); }
+
+double first_value(uint i) {
+    return packDouble2x32(uvec2(first_words[2u * i], first_words[2u * i + 1u]));
+}
+double second_value(uint i) {
+    return packDouble2x32(uvec2(second_words[2u * i], second_words[2u * i + 1u]));
+}
+double third_value(uint i) {
+    return packDouble2x32(uvec2(third_words[2u * i], third_words[2u * i + 1u]));
+}
+
+void set_first(uint i, double value) {
+    uvec2 bits = unpackDouble2x32(value);
+    first_words[2u * i] = bits.x;
+    first_words[2u * i + 1u] = bits.y;
+}
+
+// The weight of the lightness mask in RGB, bound at 1 (doubles).
+double weight_value(uint i) {
+    return packDouble2x32(uvec2(green_words[2u * i], green_words[2u * i + 1u]));
+}
+
+void set_weight(uint i, double value) {
+    uvec2 bits = unpackDouble2x32(value);
+    red_words[2u * i] = bits.x;
+    red_words[2u * i + 1u] = bits.y;
+}
+
+bool is_nan(double value) { return f64_is_nan(unpackDouble2x32(value)); }
+
+double nan_value() { return packDouble2x32(f64_quiet_nan); }
+
+// a / b, correctly rounded.
+double divide(double a, double b) {
+    return packDouble2x32(f64_div(unpackDouble2x32(a), unpackDouble2x32(b)));
+}
+
+// The float nearest to a value, as its bits.
+uint float_bits(double value) { return f64_to_float(unpackDouble2x32(value)); }
+
+// The value of a float given by its bits, exactly.
+double float_value(uint bits) { return packDouble2x32(f64_from_float(bits)); }
+
+// std::clamp(v, 0.0, 1.0).
+double clamped(double v) { return v < 0.0lf ? 0.0lf : (1.0lf < v ? 1.0lf : v); }
+
+// A sample of the image clipped to 0..1, or NaN if it is not finite (clipped of the CPU).
+double clipped(uint bits) {
+    if ((bits & 0x7F800000u) == 0x7F800000u) {
+        return nan_value();
+    }
+    return clamped(float_value(bits));
+}
+
+// --- Double-double arithmetic -------------------------------------------------------------------
+//
+// A pair (head, tail) stands for head + tail, with |tail| at most half a unit in the last place
+// of head. The error-free transformations need sums and products rounded to nearest and
+// computed as written, which `precise` and the rounding mode give.
+
+dvec2 two_sum(double a, double b) {
+    precise double s = a + b;
+    precise double v = s - a;
+    precise double e = (a - (s - v)) + (b - v);
+    return dvec2(s, e);
+}
+
+// For |a| >= |b| (or a = 0).
+dvec2 quick_two_sum(double a, double b) {
+    precise double s = a + b;
+    precise double e = b - (s - a);
+    return dvec2(s, e);
+}
+
+// a = head + tail with 26 significant bits in each.
+dvec2 split(double a) {
+    precise double t = 134217729.0lf * a;
+    precise double head = t - (t - a);
+    precise double tail = a - head;
+    return dvec2(head, tail);
+}
+
+dvec2 two_product(double a, double b) {
+    precise double product = a * b;
+    dvec2 x = split(a);
+    dvec2 y = split(b);
+    precise double e = ((x.x * y.x - product) + x.x * y.y + x.y * y.x) + x.y * y.y;
+    return dvec2(product, e);
+}
+
+dvec2 dd_add(dvec2 a, dvec2 b) {
+    dvec2 s = two_sum(a.x, b.x);
+    dvec2 t = two_sum(a.y, b.y);
+    precise double e = s.y + t.x;
+    dvec2 u = quick_two_sum(s.x, e);
+    precise double f = u.y + t.y;
+    return quick_two_sum(u.x, f);
+}
+
+dvec2 dd_multiply(dvec2 a, dvec2 b) {
+    dvec2 product = two_product(a.x, b.x);
+    precise double cross = a.x * b.y + a.y * b.x;
+    precise double e = product.y + cross;
+    return quick_two_sum(product.x, e);
+}
+
+dvec2 dd_scale(dvec2 a, double b) {
+    dvec2 product = two_product(a.x, b);
+    precise double e = product.y + a.y * b;
+    return quick_two_sum(product.x, e);
+}
+
+// a / b: a quotient by the native division, corrected twice by the exact remainder, so that the
+// native division need not be correctly rounded.
+dvec2 dd_divide(dvec2 a, dvec2 b) {
+    dvec2 negative = dvec2(-b.x, -b.y);
+    precise double q1 = a.x / b.x;
+    dvec2 r = dd_add(a, dd_scale(negative, q1));
+    precise double q2 = r.x / b.x;
+    r = dd_add(r, dd_scale(negative, q2));
+    precise double q3 = r.x / b.x;
+    return dd_add(quick_two_sum(q1, q2), dvec2(q3, 0.0lf));
+}
+
+dvec2 dd_constant(uvec4 bits) {
+    return dvec2(packDouble2x32(bits.xy), packDouble2x32(bits.zw));
+}
+
+// ln 2.
+const uvec4 ln2_bits = uvec4(0xFEFA39EFu, 0x3FE62E42u, 0x3B39803Fu, 0x3C7ABC9Eu);
+// 1 / 3.
+const uvec4 third_bits = uvec4(0x55555555u, 0x3FD55555u, 0x55555555u, 0x3C755555u);
+// 1 / (2n + 1) for n = 0 .. 13: the series of atanh.
+const uvec4 log_terms[14] = uvec4[](
+    uvec4(0x00000000u, 0x3FF00000u, 0x00000000u, 0x00000000u),
+    uvec4(0x55555555u, 0x3FD55555u, 0x55555555u, 0x3C755555u),
+    uvec4(0x9999999Au, 0x3FC99999u, 0x9999999Au, 0xBC699999u),
+    uvec4(0x92492492u, 0x3FC24924u, 0x92492492u, 0x3C624924u),
+    uvec4(0x1C71C71Cu, 0x3FBC71C7u, 0x1C71C71Cu, 0x3C5C71C7u),
+    uvec4(0x745D1746u, 0x3FB745D1u, 0x745D1746u, 0xBC4745D1u),
+    uvec4(0x13B13B14u, 0x3FB3B13Bu, 0x13B13B14u, 0xBC53B13Bu),
+    uvec4(0x11111111u, 0x3FB11111u, 0x11111111u, 0x3C311111u),
+    uvec4(0x1E1E1E1Eu, 0x3FAE1E1Eu, 0x1E1E1E1Eu, 0x3C2E1E1Eu),
+    uvec4(0xBCA1AF28u, 0x3FAAF286u, 0xBCA1AF28u, 0x3C4AF286u),
+    uvec4(0x18618618u, 0x3FA86186u, 0x18618618u, 0x3C486186u),
+    uvec4(0x590B2164u, 0x3FA642C8u, 0x590B2164u, 0x3C3642C8u),
+    uvec4(0x47AE147Bu, 0x3FA47AE1u, 0xEB851EB8u, 0xBC2EB851u),
+    uvec4(0xBDA12F68u, 0x3FA2F684u, 0xBDA12F68u, 0x3C42F684u));
+// 1 / (n + 1)! for n = 0 .. 8: the series of exp(r) - 1.
+const uvec4 exp_terms[9] = uvec4[](
+    uvec4(0x00000000u, 0x3FF00000u, 0x00000000u, 0x00000000u),
+    uvec4(0x00000000u, 0x3FE00000u, 0x00000000u, 0x00000000u),
+    uvec4(0x55555555u, 0x3FC55555u, 0x55555555u, 0x3C655555u),
+    uvec4(0x55555555u, 0x3FA55555u, 0x55555555u, 0x3C455555u),
+    uvec4(0x11111111u, 0x3F811111u, 0x11111111u, 0x3C011111u),
+    uvec4(0x16C16C17u, 0x3F56C16Cu, 0x9F49F49Fu, 0xBBEF49F4u),
+    uvec4(0x1A01A01Au, 0x3F2A01A0u, 0x1A01A01Au, 0x3B6A01A0u),
+    uvec4(0x1A01A01Au, 0x3EFA01A0u, 0x1A01A01Au, 0x3B3A01A0u),
+    uvec4(0xA556C734u, 0x3EC71DE3u, 0x8DDC6C00u, 0xBB6C154Fu));
+
+// ln y for a finite y above 0: y = 2^k m with m from 1/sqrt(2) to sqrt(2), and
+// ln m = 2 atanh(s) = 2 (s + s^3/3 + s^5/5 + ...) with s = (m - 1) / (m + 1), |s| < 0.172. The
+// terms up to s^27 leave out less than 2^-70 of the result; the sum of those from s^7 on is a
+// small part of it and is taken in double precision, the first three in double-double.
+dvec2 dd_log(double y) {
+    uvec2 bits = unpackDouble2x32(y);
+    int k = int((bits.y >> 20u) & 0x7FFu);
+    if (k == 0) {
+        // Subnormal: scaled by 2^54 first.
+        precise double scaled = y * 18014398509481984.0lf;
+        bits = unpackDouble2x32(scaled);
+        k = int((bits.y >> 20u) & 0x7FFu) - 54;
+    }
+    k -= 1023;
+    precise double m = packDouble2x32(uvec2(bits.x, (bits.y & 0x000FFFFFu) | 0x3FF00000u));
+    if (m > 1.4142135623730951lf) {
+        m = m * 0.5lf;
+        k += 1;
+    }
+    precise double numerator = m - 1.0lf;
+    dvec2 s = dd_divide(dvec2(numerator, 0.0lf), two_sum(m, 1.0lf));
+    dvec2 t = dd_multiply(s, s);
+    precise double tail_sum = packDouble2x32(log_terms[13].xy);
+    for (int n = 12; n >= 3; --n) {
+        tail_sum = tail_sum * t.x + packDouble2x32(log_terms[n].xy);
+    }
+    dvec2 series = dvec2(tail_sum, 0.0lf);
+    for (int n = 2; n >= 0; --n) {
+        series = dd_add(dd_multiply(series, t), dd_constant(log_terms[n]));
+    }
+    dvec2 half_log = dd_multiply(s, series);
+    precise double head = 2.0lf * half_log.x;
+    precise double tail = 2.0lf * half_log.y;
+    return dd_add(dd_scale(dd_constant(ln2_bits), double(k)), dvec2(head, tail));
+}
+
+// v 2^k for v from 1/2 to 2.
+double scaled_by_power_of_two(double v, int k) {
+    if (k >= -1022) {
+        return v * packDouble2x32(uvec2(0u, uint(k + 1023) << 20u));
+    }
+    precise double partly = v * packDouble2x32(uvec2(0u, uint(k + 1023 + 200) << 20u));
+    return partly * packDouble2x32(uvec2(0u, uint(1023 - 200) << 20u));
+}
+
+// e^w, rounded to double, for w up to about 700: w = k ln 2 + r with |r| <= ln(2) / 2, and
+// e^r = (e^(r / 32))^32. e^(r / 32) - 1 is taken by its series to the ninth power, which leaves
+// out less than 2^-70 of it, the terms from the fourth power on in double precision; five
+// squarings of e - 1, (1 + e)^2 - 1 = 2 e + e^2, keep its relative error.
+double dd_exp(dvec2 w) {
+    if (w.x < -745.2lf) {
+        return 0.0lf;
+    }
+    double k = roundEven(w.x * 1.4426950408889634lf);
+    dvec2 ln2 = dd_constant(ln2_bits);
+    dvec2 r = dd_add(w, dd_scale(dvec2(-ln2.x, -ln2.y), k));
+    precise double r_head = r.x * 0.03125lf;
+    precise double r_tail = r.y * 0.03125lf;
+    r = dvec2(r_head, r_tail);
+    precise double tail_sum = packDouble2x32(exp_terms[8].xy);
+    for (int n = 7; n >= 3; --n) {
+        tail_sum = tail_sum * r.x + packDouble2x32(exp_terms[n].xy);
+    }
+    dvec2 series = dvec2(tail_sum, 0.0lf);
+    for (int n = 2; n >= 0; --n) {
+        series = dd_add(dd_multiply(series, r), dd_constant(exp_terms[n]));
+    }
+    dvec2 e = dd_multiply(series, r);
+    for (int j = 0; j < 5; ++j) {
+        precise double twice_head = 2.0lf * e.x;
+        precise double twice_tail = 2.0lf * e.y;
+        e = dd_add(dvec2(twice_head, twice_tail), dd_multiply(e, e));
+    }
+    dvec2 result = dd_add(dvec2(1.0lf, 0.0lf), e);
+    return scaled_by_power_of_two(result.x, int(k));
+}
+
+// y^e for y at or above 0 (std::pow for such y and e from 0 to 2.4): exact for e = 1 and e = 0,
+// otherwise e^(e ln y).
+double power(double y, dvec2 e) {
+    if (e.y == 0.0lf && e.x == 1.0lf) {
+        return y;
+    }
+    if (e.y == 0.0lf && e.x == 0.0lf) {
+        return 1.0lf;
+    }
+    if (y == 0.0lf) {
+        return 0.0lf;
+    }
+    if (y == 1.0lf) {
+        return 1.0lf;
+    }
+    return dd_exp(dd_multiply(e, dd_log(y)));
+}
+
+// sqrt(a^2 + b^2): the square root of the exact sum of squares, corrected once.
+double hypotenuse(double a, double b) {
+    dvec2 sum = dd_add(two_product(a, a), two_product(b, b));
+    if (sum.x == 0.0lf) {
+        return 0.0lf;
+    }
+    precise double r = sqrt(sum.x);
+    dvec2 rest = dd_add(sum, two_product(-r, r));
+    precise double correction = rest.x / (2.0lf * r);
+    return quick_two_sum(r, correction).x;
+}
+
+// --- Colour (the functions of the same names in dynamic_range_compression.cpp) -----------------
+
+double srgb_decode(double value) {
+    double magnitude = abs(value);
+    double linear;
+    if (magnitude <= constant(decode_limit_constant)) {
+        linear = divide(magnitude, constant(linear_slope_constant));
+    } else {
+        precise double shifted = magnitude + constant(srgb_offset_constant);
+        linear = power(divide(shifted, constant(srgb_scale_constant)),
+                       dvec2(constant(gamma_constant), 0.0lf));
+    }
+    return value < 0.0lf ? -linear : linear;
+}
+
+double srgb_encode(double value) {
+    double magnitude = abs(value);
+    precise double encoded;
+    if (magnitude <= constant(encode_limit_constant)) {
+        encoded = magnitude * constant(linear_slope_constant);
+    } else {
+        precise double raised = constant(srgb_scale_constant) *
+                                power(magnitude, dvec2(constant(inverse_gamma_constant), 0.0lf));
+        encoded = raised - constant(srgb_offset_constant);
+    }
+    return value < 0.0lf ? -encoded : encoded;
+}
+
+double lab_f(double t) {
+    if (t > constant(lab_cube_constant)) {
+        return power(t, dd_constant(third_bits));
+    }
+    precise double f = divide(t, constant(lab_slope_constant)) + constant(lab_offset_constant);
+    return f;
+}
+
+double lab_f_inverse(double f) {
+    precise double result;
+    if (f > constant(lab_delta_constant)) {
+        result = f * f * f;
+    } else {
+        result = constant(lab_slope_constant) * (f - constant(lab_offset_constant));
+    }
+    return result;
+}
+
+double matrix_row(uint first, dvec3 v) {
+    precise double sum =
+        constant(first) * v.x + constant(first + 1u) * v.y + constant(first + 2u) * v.z;
+    return sum;
+}
+
+dvec3 to_lab(dvec3 rgb) {
+    dvec3 linear = dvec3(srgb_decode(rgb.x), srgb_decode(rgb.y), srgb_decode(rgb.z));
+    dvec3 f;
+    for (uint row = 0u; row < 3u; ++row) {
+        double xyz = matrix_row(rgb_to_xyz_constants + 3u * row, linear);
+        f[row] = lab_f(divide(xyz, constant(white_constants + row)));
+    }
+    precise double l = 116.0lf * f.y - 16.0lf;
+    precise double a = 500.0lf * (f.x - f.y);
+    precise double b = 200.0lf * (f.y - f.z);
+    return dvec3(l, a, b);
+}
+
+dvec3 from_lab(dvec3 lab) {
+    precise double shifted = lab.x + 16.0lf;
+    double fy = divide(shifted, 116.0lf);
+    precise double fx = fy + divide(lab.y, 500.0lf);
+    precise double fz = fy - divide(lab.z, 200.0lf);
+    precise double x = lab_f_inverse(fx) * constant(white_constants);
+    precise double y = lab_f_inverse(fy) * constant(white_constants + 1u);
+    precise double z = lab_f_inverse(fz) * constant(white_constants + 2u);
+    dvec3 xyz = dvec3(x, y, z);
+    dvec3 rgb;
+    for (uint row = 0u; row < 3u; ++row) {
+        rgb[row] = clamped(srgb_encode(matrix_row(xyz_to_rgb_constants + 3u * row, xyz)));
+    }
+    return rgb;
+}
+
+// std::max({r, g, b}) and std::min({r, g, b}): the first of equal ones.
+double brightest(dvec3 rgb) {
+    double m = rgb.x;
+    if (m < rgb.y) {
+        m = rgb.y;
+    }
+    if (m < rgb.z) {
+        m = rgb.z;
+    }
+    return m;
+}
+
+double darkest(dvec3 rgb) {
+    double m = rgb.x;
+    if (rgb.y < m) {
+        m = rgb.y;
+    }
+    if (rgb.z < m) {
+        m = rgb.z;
+    }
+    return m;
+}
+
+double hsl_lightness(dvec3 rgb) {
+    precise double sum = brightest(rgb) + darkest(rgb);
+    precise double half_sum = sum * 0.5lf;
+    return half_sum;
+}
+
+dvec3 with_hsl_lightness(dvec3 rgb, double lightness) {
+    double high = brightest(rgb);
+    double low = darkest(rgb);
+    precise double sum = high + low;
+    precise double old = sum * 0.5lf;
+    precise double range = high - low;
+    double tiny = constant(tiny_constant);
+    double saturation = 0.0lf;
+    if (range > 0.0lf) {
+        if (old <= 0.5lf) {
+            saturation = divide(range, sum < tiny ? tiny : sum);
+        } else {
+            precise double rest = 2.0lf - high - low;
+            saturation = divide(range, rest < tiny ? tiny : rest);
+        }
+    }
+    precise double new_high;
+    if (lightness <= 0.5lf) {
+        new_high = lightness * (1.0lf + saturation);
+    } else {
+        new_high = lightness + saturation - lightness * saturation;
+    }
+    precise double new_low = 2.0lf * lightness - new_high;
+    precise double spread = new_high - new_low;
+    dvec3 result;
+    for (uint c = 0u; c < 3u; ++c) {
+        precise double offset = rgb[c] - low;
+        double place = range > 0.0lf ? divide(offset, range) : 0.0lf;
+        precise double value = new_low + place * spread;
+        result[c] = clamped(value);
+    }
+    return result;
+}
+
+// result with the hue of before in CIE LCh: a* and b* of before scaled to the chroma of result.
+dvec3 with_hue_of(dvec3 before, dvec3 result) {
+    dvec3 from = to_lab(before);
+    dvec3 to = to_lab(result);
+    double chroma = hypotenuse(to.y, to.z);
+    double from_chroma = hypotenuse(from.y, from.z);
+    double cosine = 1.0lf;
+    double sine = 0.0lf;
+    if (from_chroma > 0.0lf) {
+        cosine = divide(from.y, from_chroma);
+        sine = divide(from.z, from_chroma);
+    }
+    precise double a = chroma * cosine;
+    precise double b = chroma * sine;
+    return from_lab(dvec3(to.x, a, b));
+}
+
+// --- The operations ----------------------------------------------------------------------------
+
+// The midtones balance of a value.
+double balanced(double value) {
+    double m = packDouble2x32(uvec2(p.midtone_low, p.midtone_high));
+    precise double numerator = (m - 1.0lf) * value;
+    precise double denominator = (2.0lf * m - 1.0lf) * value - m;
+    return divide(numerator, denominator);
+}
+
+// The value of a treated sample v whose input was base, after the amount.
+double finished(double v, double base) {
+    double amount = packDouble2x32(uvec2(p.amount_low, p.amount_high));
+    precise double result = amount * v + (1.0lf - amount) * base;
+    return result;
+}
+
+dvec3 clipped_pixel(uint i) {
+    return dvec3(clipped(red_words[i]), clipped(green_words[i]), clipped(blue_words[i]));
+}
+
+bool any_nan(dvec3 rgb) { return is_nan(rgb.x) || is_nan(rgb.y) || is_nan(rgb.z); }
+
+// The value of a key of gpu/median.comp.
+double key_value(uint key) {
+    return float_value((key & 0x80000000u) != 0u ? (key & 0x7FFFFFFFu) : ~key);
+}
+
+uint key_of(uint bits) { return (bits & 0x80000000u) != 0u ? ~bits : (bits | 0x80000000u); }
+
+shared uint least_keys[64];
+shared uint greatest_keys[64];
+
+// The input of plane i as the process treats it: the sample clipped, or the pixel's lightness or
+// intensity; NaN where it takes no part.
+double treated_input(uint i) {
+    if (p.mode == mode_channels) {
+        return clipped(red_words[i]);
+    }
+    dvec3 rgb = clipped_pixel(i);
+    if (any_nan(rgb)) {
+        return nan_value();
+    }
+    if (p.mode == mode_lightness) {
+        return divide(to_lab(rgb).x, 100.0lf);
+    }
+    return hsl_lightness(rgb);
+}
+
+void prepare(uint i) { set_first(i, treated_input(i)); }
+
+double double_of(uint low, uint high) { return packDouble2x32(uvec2(low, high)); }
+
+// The least and the greatest key of the floats as values; false if no sample took part.
+bool extremes_of_floats(out double least, out double greatest) {
+    least = 0.0lf;
+    greatest = 0.0lf;
+    if (values[0] == 0xFFFFFFFFu) {
+        return false;
+    }
+    least = key_value(values[0]);
+    greatest = key_value(values[1]);
+    return true;
+}
+
+// The ratio of the fine ringing correction for x = value.
+double ratio_of(uint i, double value) {
+    double offset = double_of(p.offset_low, p.offset_high);
+    precise double numerator = value + offset;
+    precise double denominator = treated_input(i) + offset;
+    return divide(numerator, denominator);
+}
+
+// q of the fine ringing correction, with the extremes of the ratios.
+double spread_of(uint i, double value, double least, double greatest) {
+    precise double above = ratio_of(i, value) - least;
+    precise double range = greatest - least;
+    return divide(above, range);
+}
+
+void correct(uint i) {
+    double value = first_value(i);
+    if (is_nan(value)) {
+        if (p.operation == operation_ratio || p.operation == operation_spread) {
+            float_words[i] = float_bits(value);
+        }
+        return;
+    }
+    if (p.operation == operation_ratio) {
+        float_words[i] = float_bits(ratio_of(i, value));
+        return;
+    }
+    double least;
+    double greatest;
+    bool found = extremes_of_floats(least, greatest);
+    double strength = double_of(p.strength_low, p.strength_high);
+    if (p.operation == operation_spread) {
+        float_words[i] = float_bits(found && greatest > least
+                                        ? spread_of(i, value, least, greatest)
+                                        : 0.0lf);
+    } else if (p.operation == operation_fine) {
+        if (found && greatest > least) {
+            double centre = double_of(p.centre_low, p.centre_high);
+            precise double change = spread_of(i, value, least, greatest) - centre;
+            precise double result = value - strength * change;
+            set_first(i, result);
+        }
+    } else if (p.operation == operation_broad) {
+        if (found) {
+            precise double below = 1.0lf;
+            if (greatest > least) {
+                precise double above = float_value(float_words[i]) - least;
+                precise double range = greatest - least;
+                below = 1.0lf - divide(above, range);
+            }
+            precise double result = value + strength * below;
+            set_first(i, result);
+        }
+    } else if (p.operation == operation_stretch) {
+        if (found && (least < 0.0lf || greatest > 1.0lf)) {
+            double result = value;
+            if (greatest > least) {
+                precise double above = value - least;
+                precise double range = greatest - least;
+                result = divide(above, range);
+            }
+            set_first(i, clamped(result));
+        }
+    }
+}
+
+// The pass's result z = y^(1 - overdrive) N of sample i, before the balance and the mask.
+double pass_value(uint i, double y) {
+    double normalised = 0.0lf;
+    uint least = values[0];
+    uint greatest = values[1];
+    if (least != 0xFFFFFFFFu) {
+        double low = key_value(least);
+        double high = key_value(greatest);
+        if (high > low) {
+            precise double above = float_value(float_words[i]) - low;
+            precise double range = high - low;
+            normalised = divide(above, range);
+        }
+    }
+    dvec2 exponent = dvec2(packDouble2x32(uvec2(p.exponent_low, p.exponent_high)), 0.0lf);
+    precise double z = power(y, exponent) * normalised;
+    return z;
+}
+
+// The value of the pass's input y = x or 1 - x of a sample x.
+double pass_input(double value) {
+    precise double y = p.inverted != 0u ? 1.0lf - value : value;
+    return y;
+}
+
+void pass(uint i) {
+    double value = first_value(i);
+    if (is_nan(value)) {
+        return;
+    }
+    double y = pass_input(value);
+    precise double z = pass_value(i, y);
+    if (p.balanced != 0u) {
+        z = balanced(z);
+    }
+    if (p.lightness_mask != 0u) {
+        double weight = y;
+        if (p.lightness_mask == 2u) {
+            double pixel_weight = weight_value(i);
+            weight = is_nan(pixel_weight) ? y : pixel_weight;
+        }
+        z = y + weight * (z - y);
+    }
+    precise double result = p.inverted != 0u ? 1.0lf - z : z;
+    set_first(i, result);
+}
+
+// The weight of the lightness mask of pixel i (lightness_weights in
+// dynamic_range_compression.cpp).
+void weights(uint i) {
+    dvec3 x = dvec3(first_value(i), second_value(i), third_value(i));
+    if (any_nan(x)) {
+        set_weight(i, nan_value());
+        return;
+    }
+    dvec3 y = dvec3(pass_input(x.x), pass_input(x.y), pass_input(x.z));
+    set_weight(i, divide(to_lab(y).x, 100.0lf));
+}
+
+void finish(uint i) {
+    if (p.mode == mode_channels && p.preserve_hue == 0u) {
+        double v = first_value(i);
+        if (!is_nan(v)) {
+            red_words[i] = float_bits(finished(v, clipped(red_words[i])));
+        }
+        return;
+    }
+    if (p.mode == mode_channels) {
+        dvec3 v = dvec3(first_value(i), second_value(i), third_value(i));
+        dvec3 base = clipped_pixel(i);
+        dvec3 result;
+        for (uint c = 0u; c < 3u; ++c) {
+            result[c] = is_nan(v[c]) ? v[c] : finished(v[c], base[c]);
+        }
+        if (!any_nan(v)) {
+            result = with_hue_of(base, result);
+        }
+        if (!is_nan(v.x)) {
+            red_words[i] = float_bits(result.x);
+        }
+        if (!is_nan(v.y)) {
+            green_words[i] = float_bits(result.y);
+        }
+        if (!is_nan(v.z)) {
+            blue_words[i] = float_bits(result.z);
+        }
+        return;
+    }
+    double v = first_value(i);
+    if (is_nan(v)) {
+        return;
+    }
+    dvec3 rgb = clipped_pixel(i);
+    dvec3 result;
+    if (p.mode == mode_lightness) {
+        dvec3 lab = to_lab(rgb);
+        double treated = finished(v, divide(lab.x, 100.0lf));
+        precise double lightness = 100.0lf * treated;
+        result = from_lab(dvec3(lightness, lab.y, lab.z));
+    } else {
+        result = with_hsl_lightness(rgb, finished(v, hsl_lightness(rgb)));
+    }
+    red_words[i] = float_bits(result.x);
+    green_words[i] = float_bits(result.y);
+    blue_words[i] = float_bits(result.z);
+}
+
+void main() {
+    uint local = gl_LocalInvocationID.x;
+    uint stride = gl_NumWorkGroups.x * group_size;
+    if (p.operation == operation_clear) {
+        if (gl_GlobalInvocationID.x == 0u) {
+            values[0] = 0xFFFFFFFFu;
+            values[1] = 0u;
+        }
+    } else if (p.operation == operation_extremes) {
+        uint least = 0xFFFFFFFFu;
+        uint greatest = 0u;
+        for (uint i = gl_GlobalInvocationID.x; i < p.count; i += stride) {
+            if (!is_nan(first_value(i))) {
+                uint key = key_of(float_words[i]);
+                least = min(least, key);
+                greatest = max(greatest, key);
+            }
+        }
+        least_keys[local] = least;
+        greatest_keys[local] = greatest;
+        barrier();
+        for (uint half_size = group_size / 2u; half_size > 0u; half_size /= 2u) {
+            if (local < half_size) {
+                least_keys[local] = min(least_keys[local], least_keys[local + half_size]);
+                greatest_keys[local] = max(greatest_keys[local], greatest_keys[local + half_size]);
+            }
+            barrier();
+        }
+        if (local == 0u && least_keys[0] != 0xFFFFFFFFu) {
+            atomicMin(values[0], least_keys[0]);
+            atomicMax(values[1], greatest_keys[0]);
+        }
+    } else {
+        for (uint i = gl_GlobalInvocationID.x; i < p.count; i += stride) {
+            if (p.operation == operation_prepare) {
+                prepare(i);
+            } else if (p.operation == operation_keys) {
+                float_words[i] = float_bits(pass_input(first_value(i)));
+            } else if (p.operation == operation_results) {
+                double value = first_value(i);
+                red_words[i] = float_bits(is_nan(value) ? value : pass_value(i, pass_input(value)));
+            } else if (p.operation == operation_pass) {
+                pass(i);
+            } else if (p.operation == operation_weights) {
+                weights(i);
+            } else if (p.operation == operation_finish) {
+                finish(i);
+            } else {
+                correct(i);
+            }
+        }
+    }
+}

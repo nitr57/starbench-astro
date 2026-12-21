@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The fast variant of the process curves for previews, in the native 32-bit floating point of
+// the device: every channel through the curve (the mode "RGB", each_channel). The curve and the
+// CPU reference are in curves.cpp, which also decides which curves this kernel computes; the host
+// passes the points, the coefficients of the pieces and the limits of their values rounded to
+// float. The kernel is the same for every curve shape: monotone, Akima's, the cubic spline and
+// straight lines.
+//
+// Error bound, for samples v from 0 to 1, with u = 2^-24, operations rounded correctly to
+// nearest or towards zero (relative error below 2u) and `precise` forbidding rearrangement. Let
+// s be the secant of the piece i that holds v, h its width, t_i and t_(i+1) the slopes at its
+// points.
+//
+// The monotone curve: Steffen's slopes are at most 2 |s| (curves.cpp), so with dx in 0 .. h:
+// |a| h^3 <= 6 |s| h, |b| h^2 <= 9 |s| h, |c| h <= 2 |s| h, and |s| h is the rise of the piece,
+// at most 1. The Horner form ((a dx + b) dx + c) dx + y_i then has terms of at most 6, 9, 2 and
+// 1; the rounding of each coefficient (u) and of each operation (2u, carried by the following
+// multiplications by dx) add at most 2u (3 * 6 + 3 * 9 + 2 * 2 + 1) + u (6 + 9 + 2 + 1) = 118u.
+// dx = v - x_i is off by the rounding of x_i (u) and of the subtraction (2u), and the
+// polynomial's slope on the piece is at most 3 * 6 |s| + 2 * 9 |s| + 2 |s| = 38 |s|, which adds
+// 114 |s| u. A v between x_k and its rounded value takes the neighbouring piece, which meets
+// this one at x_k with the same value and slope, and the clamp to the piece's points then moves
+// it by at most its slope times 3u. The reference rounds once (0.5u). curves.cpp gives this
+// kernel only curves whose secants are at most S = 8, so |GPU - CPU| <= 118u + 912u + 0.5u <
+// 6.2e-5.
+//
+// Akima's curve: a slope at an inner point lies between the secants beside it, at most S, and
+// at an end point it is (3 s_0 - s_1) / 2, at most 2S; a piece has at most one end point, so
+// |t_i| + |t_(i+1)| <= 3S and 2 |t_i| + |t_(i+1)| <= 5S. With |s| h <= 1 and h <= 1:
+// |a| h^3 = |t_i + t_(i+1) - 2s| h <= 3S + 2 = 26, |b| h^2 = |3s - 2 t_i - t_(i+1)| h <=
+// 3 + 5S = 43 and |c| h <= 2S = 16, which add 2u (3 * 26 + 3 * 43 + 2 * 16 + 1) + u (26 + 43 +
+// 16 + 1) = 566u. The polynomial's slope is at most 3 * 5S + 2 * 8S + 2S = 33S = 264, which
+// with the 3u of dx adds 792u; the clamp to 0 .. 1 moves no value further from the reference.
+// So |GPU - CPU| <= 566u + 792u + 0.5u < 8.1e-5.
+//
+// The cubic spline and the straight lines: curves.cpp passes them only where every piece keeps
+// the bounds just derived for Akima's curve, |a| h^3 <= 26, |b| h^2 <= 43, |c| h <= 16 and a slope
+// of at most |c| + 2 |b| h + 3 |a| h^2 <= 264 on the piece (ToneCurve::keeps_fast_bounds), so the
+// same bound holds for them; straight lines have a = b = 0 and |c| = |s| <= S. At a corner of the
+// straight lines the neighbouring piece meets with the same value but another slope, at most S,
+// which moves a value by at most 3 S u, already within the bound. Splines with steeper pieces
+// (points close together) go to curves.comp.
+//
+// With a range (range above 0), each result r is mixed with its input x by the weight w of the
+// input pixel in the range: the value, the weight and the mix x + (r - x) w are those of the
+// prelude (process/tone_range.glsl), computed with its 64-bit arithmetic as apply_tone_range of
+// process/tone_range.h computes them on the CPU, so that w is the CPU's weight bit for bit (a
+// weight in 32-bit floating point could fall on the other side of a hard edge, which would cost
+// the whole change of the curve there). The mixes on both sides then differ before their rounding
+// by w times the difference of the curve's values, at most the bound above, and their roundings
+// to float by at most u more: |GPU - CPU| < 8.1e-5 + 6e-8. A range limited by the lightness is
+// mixed on the CPU (curves.cpp).
+//
+// The declared tolerance is 1e-4. Other curves and the luminance mode are computed by
+// curves.comp.
+//
+// Special values are decided by the bits: NaN and infinities keep their bits (the reference
+// gives NaN for NaN and the same infinity for an infinity).
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+// The curve as the bits of floats, at the offsets below, then the range as doubles.
+layout(std430, set = 0, binding = 2) readonly buffer Constants { uint curve_words[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // Number of points, 2 to 16.
+    uint count;
+    // 0: no range. Else 1 + the number of the value the range reads (tone_range.glsl).
+    uint range;
+    // Whether the range is inverted.
+    uint range_invert;
+} p;
+
+const uint x_offset = 0u;
+const uint y_offset = 16u;
+const uint a_offset = 32u;
+const uint b_offset = 47u;
+const uint c_offset = 62u;
+const uint low_offset = 77u;
+const uint high_offset = 92u;
+const uint at_zero_offset = 107u;   // f(0)
+const uint above_one_offset = 108u; // f(1) - 1
+const uint range_offset = 109u;     // the lower and the upper limit and the softness, as doubles
+
+// The float at an offset.
+float curve_value(uint offset) { return uintBitsToFloat(curve_words[offset]); }
+
+uvec2 range_double(uint offset) { return uvec2(curve_words[offset], curve_words[offset + 1u]); }
+
+float within(float v) {
+    uint last = p.count - 1u;
+    if (v <= curve_value(x_offset)) {
+        return curve_value(y_offset);
+    }
+    if (v >= curve_value(x_offset + last)) {
+        return curve_value(y_offset + last);
+    }
+    uint i = 0u;
+    for (uint k = 1u; k < last; ++k) {
+        if (v < curve_value(x_offset + k)) {
+            break;
+        }
+        i = k;
+    }
+    precise float dx = v - curve_value(x_offset + i);
+    precise float value =
+        ((curve_value(a_offset + i) * dx + curve_value(b_offset + i)) * dx +
+         curve_value(c_offset + i)) * dx + curve_value(y_offset + i);
+    return clamp(value, curve_value(low_offset + i), curve_value(high_offset + i));
+}
+
+uint input_at(uint c, uint x, uint y) {
+    return input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    uint bits = input_at(c, x, y);
+    uint result = bits;
+    if ((bits & 0x7F800000u) != 0x7F800000u) {
+        precise float v = uintBitsToFloat(bits);
+        if (v < 0.0) {
+            result = floatBitsToUint(v + curve_value(at_zero_offset));
+        } else if (v > 1.0) {
+            result = floatBitsToUint(v + curve_value(above_one_offset));
+        } else {
+            result = floatBitsToUint(within(v));
+        }
+    }
+    if (p.range != 0u) {
+        bool colour = p.tile_channels >= 3u;
+        uint value = tone_range_value(p.range - 1u, input_at(0u, x, y),
+                                      colour ? input_at(1u, x, y) : 0u,
+                                      colour ? input_at(2u, x, y) : 0u, colour);
+        uvec2 weight = tone_range_weight(value, range_double(range_offset),
+                                         range_double(range_offset + 2u),
+                                         range_double(range_offset + 4u), p.range_invert != 0u);
+        result = tone_range_mix(bits, result, weight);
+    }
+    output_bits[(c * p.core_height + y) * p.core_width + x] = result;
+}

@@ -1,0 +1,66 @@
+# Build output
+/build/
+/build-*/
+/out/
+/install/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+CMakeUserPresets.json
+compile_commands.json
+Testing/
+
+# Compiled files
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.pdb
+
+# Qt
+*.pro.user*
+CMakeLists.txt.user*
+*.qmlc
+*.jsc
+moc_*.cpp
+ui_*.h
+qrc_*.cpp
+*.autosave
+
+# Editors and IDEs
+.vscode/
+.idea/
+.vs/
+*.swp
+*~
+.cache/
+.clangd/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Local agent settings, notes and reports
+.claude/
+
+# Image data does not belong in the repository; reference data is added deliberately
+*.fit
+*.fits
+*.fts
+*.xisf
+*.tif
+*.tiff
+!tests/data/**

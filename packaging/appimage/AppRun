@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Resolve the installed programs without changing the caller's working directory.
+set -eu
+bin=$(dirname "$0")/bin
+if [ "${1-}" = --cli ]; then
+    shift
+    exec "$bin/starbench-cli" "$@"
+fi
+exec "$bin/starbench" "$@"

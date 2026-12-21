@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The steps of masked_stretch on a GPU device. The method, its sources and the CPU reference
+// are in masked_stretch.cpp and masked_stretch.h; the host measures the image there, on the CPU,
+// and passes the black point, its scale, the midtone and the factors of the transfer function
+// here bit for bit, as doubles.
+//
+// Each pixel goes through the same operations in the same order as masked_normalised,
+// protection and masked_step of the CPU: the comparisons with 1 and the black point, the
+// spreading (v - black) * scale and its limit at 1; in each step the protection k (the sum of the
+// channels that are not NaN in channel order divided by their number when there are several, or
+// the largest of them as std::max takes it), then for each such channel
+// t = ((m - 1) x) / ((2m - 1) x - m) and x' = t + k (x - t); at the end the rounding to float.
+// Every operation is rounded to the nearest double as IEEE 754 prescribes, by the 64-bit
+// arithmetic of the prelude in either of its ways (gpu/float64_way.h). The results are
+// therefore the CPU's bit for bit: the tolerance is 0, also for samples outside 0 to 1,
+// infinities (which count as 0 and 1) and NaN (which stays NaN; its bits are kept). The CPU side
+// keeps this order of operations: the engine is compiled without fusing a product and a sum into
+// one operation (engine/CMakeLists.txt).
+//
+// The mean of the channels divides by their count: by 2 and 4 it multiplies by 1/2 and 1/4
+// instead, which is the same real number and so the same double, and by 3 it corrects the guess
+// f64_mul(k, f64_third) with f64_div_by_three of the prelude, which gives f64_div's quotient.
+//
+// One invocation per pixel computes all its channels, at most four (the host runs images with
+// more on the CPU); the invocations of the other channels do nothing. The steps of a tile are
+// split over the passes of the tile (TileKernel::passes), steps_per_pass in each, so that one
+// kernel run stays short while a tile holds enough pixels to keep the device busy: the first pass
+// spreads the samples, every pass but the last leaves the doubles of its pixels in the scratch
+// buffer (two planes per channel, the low and the high words), and every pass after the first
+// continues from them. The margin is 0, so the padded tile is the core.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+layout(std430, set = 0, binding = 2) buffer Scratch { uint scratch_bits[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // The doubles, low word first.
+    uint black_low;
+    uint black_high;
+    uint scale_low;
+    uint scale_high;
+    uint midtone_low;
+    uint midtone_high;
+    uint numerator_low;
+    uint numerator_high;
+    uint denominator_low;
+    uint denominator_high;
+    // The number of steps.
+    uint steps;
+    // 0: the mean of the channels protects; 1: the brightest channel.
+    uint brightest;
+    // The steps of each pass; pass n computes the steps from n * steps_per_pass on.
+    uint steps_per_pass;
+    // 0: the result; 1 or 2, for the tests: the low or the high word of the double after the
+    // last step (of a quiet NaN for NaN samples).
+    uint output_word;
+} p;
+
+const uvec2 zero = uvec2(0u, 0u);
+const uvec2 one = uvec2(0u, 0x3FF00000u);
+
+uint input_at(uint c, uint x, uint y) {
+    return input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+}
+
+void store(uint c, uint x, uint y, uint bits) {
+    output_bits[(c * p.core_height + y) * p.core_width + x] = bits;
+}
+
+// Where word w (0 low, 1 high) of the double of channel c lies in the scratch buffer.
+uint scratch_index(uint w, uint c, uint x, uint y) {
+    return ((w * p.tile_channels + c) * p.tile_height + p.core_y + y) * p.tile_width + p.core_x +
+           x;
+}
+
+// masked_normalised of masked_stretch.h.
+uvec2 normalised(uvec2 value, uvec2 black, uvec2 scale) {
+    if (f64_less_equal(one, value)) {
+        return one;
+    }
+    if (!f64_less_equal(value, black)) {
+        uvec2 x = f64_mul(f64_sub(value, black), scale);
+        return f64_less(one, x) ? one : x; // NaN stays NaN
+    }
+    return zero;
+}
+
+void stretch_pixel(uint x, uint y) {
+    uint channels = p.tile_channels;
+    uint first = p.pass * p.steps_per_pass;
+    uint last = min(p.steps, first + p.steps_per_pass);
+    uvec2 black = uvec2(p.black_low, p.black_high);
+    uvec2 scale = uvec2(p.scale_low, p.scale_high);
+    uvec2 midtone = uvec2(p.midtone_low, p.midtone_high);
+    uvec2 numerator = uvec2(p.numerator_low, p.numerator_high);
+    uvec2 denominator = uvec2(p.denominator_low, p.denominator_high);
+
+    uint bits[4];
+    uvec2 values[4];
+    bool valid[4];
+    uint count = 0u;
+    for (uint c = 0u; c < channels; ++c) {
+        bits[c] = input_at(c, x, y);
+        values[c] = normalised(f64_from_float(bits[c]), black, scale);
+        valid[c] = !f64_is_nan(values[c]);
+        if (valid[c]) {
+            if (first != 0u) {
+                values[c] = uvec2(scratch_bits[scratch_index(0u, c, x, y)],
+                                  scratch_bits[scratch_index(1u, c, x, y)]);
+            }
+            ++count;
+        }
+    }
+    if (count > 0u) {
+        for (uint i = first; i < last; ++i) {
+            // protection of masked_stretch.cpp.
+            uvec2 k = zero;
+            bool first = true;
+            for (uint c = 0u; c < channels; ++c) {
+                if (!valid[c]) {
+                    continue;
+                }
+                if (first) {
+                    k = values[c];
+                    first = false;
+                } else if (p.brightest == 0u) {
+                    k = f64_add(k, values[c]);
+                } else {
+                    k = f64_max(k, values[c]);
+                }
+            }
+            if (p.brightest == 0u && count > 1u) {
+                k = count == 3u ? f64_div_by_three(k, f64_mul(k, f64_third))
+                                : f64_mul(k, count == 2u ? uvec2(0u, 0x3FE00000u)
+                                                         : uvec2(0u, 0x3FD00000u));
+            }
+            // masked_step of masked_stretch.cpp.
+            for (uint c = 0u; c < channels; ++c) {
+                if (!valid[c]) {
+                    continue;
+                }
+                uvec2 v = values[c];
+                uvec2 t = f64_div(f64_mul(numerator, v), f64_sub(f64_mul(denominator, v), midtone));
+                values[c] = f64_add(t, f64_mul(k, f64_sub(v, t)));
+            }
+        }
+    }
+    for (uint c = 0u; c < channels; ++c) {
+        if (last == p.steps) {
+            uvec2 words = valid[c] ? values[c] : f64_quiet_nan;
+            store(c, x, y, p.output_word == 1u   ? words.x
+                           : p.output_word == 2u ? words.y
+                           : valid[c]            ? f64_to_float(words)
+                                                 : bits[c]);
+        } else if (valid[c]) {
+            scratch_bits[scratch_index(0u, c, x, y)] = values[c].x;
+            scratch_bits[scratch_index(1u, c, x, y)] = values[c].y;
+        }
+    }
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    // One invocation per pixel computes all its channels.
+    if (c == 0u) {
+        stretch_pixel(x, y);
+    }
+}

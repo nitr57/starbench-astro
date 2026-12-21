@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+  <!-- The application icon drawn for 24 pixels, one unit to a pixel: the baseline lies on
+       rows 15 and 16. The line is 2 pixels wide and the star a dot of 6 pixels centred on a
+       pixel corner, so that both stay sharp. The bell is narrower than in icon.svg, so that
+       the flat baseline shows on either side of it; there is no glow and no light under the
+       curve at this size. -->
+  <title>Starbench, application icon, 24 px</title>
+  <defs>
+    <linearGradient id="plate-fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#10292b"/>
+      <stop offset="1" stop-color="#091415"/>
+    </linearGradient>
+  </defs>
+  <path id="plate" fill="url(#plate-fill)" d="M8.557 1H15.443C21.662 1 23 2.338 23 8.557V15.443C23 21.662 21.662 23 15.443 23H8.557C2.338 23 1 21.662 1 15.443V8.557C1 2.338 2.338 1 8.557 1Z"/>
+  <path id="profile" fill="none" stroke="#2fb5a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 16H5.2C5.578 15.943 5.956 15.853 6.333 15.69C6.711 15.527 7.089 15.287 7.467 14.931C7.844 14.575 8.222 14.098 8.6 13.515C8.978 12.933 9.356 12.243 9.733 11.565C10.111 10.887 10.489 10.226 10.867 9.752C11.244 9.278 11.622 9 12 9C12.378 9 12.756 9.278 13.133 9.752C13.511 10.226 13.889 10.887 14.267 11.565C14.644 12.243 15.022 12.933 15.4 13.515C15.778 14.098 16.156 14.575 16.533 14.931C16.911 15.287 17.289 15.527 17.667 15.69C18.044 15.853 18.422 15.943 18.8 16H20.5"/>
+  <circle id="star" fill="#eafffb" cx="12" cy="9" r="3"/>
+</svg>

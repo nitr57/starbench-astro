@@ -1,0 +1,202 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The midtone transfer with black and white point on the GPU, in 32-bit floating point: the tile
+// kernel of midtone_stretch and auto_stretch. The function, its published description (Siril
+// documentation, "Image stretching", MTF) and the CPU reference are in midtone_transfer.h; the
+// host side, which computes the parameters below, is midtone_transfer.cpp.
+//
+// With black point b, white point w (0 <= b < w) and midtone m (0 < m < 1), the reference maps a
+// sample v to 0 if v <= b, to 1 if v >= w, and otherwise, with x = (v - b) / (w - b), to
+//
+//     f(x) = ((m - 1) x) / ((2m - 1) x - m)
+//          = (1 - m) x / ((1 - m) x + m (1 - x))
+//          = (1 - m) p / ((1 - m) p + m q),    p = v - b,  q = w - v.
+//
+// The last form is the one computed here. Both terms of its denominator are positive, so nothing
+// cancels: neither the subtraction of the black point for samples just above it, nor the
+// denominator (2m - 1) x - m near x = 1 when m is close to 1, as in a direct transcription. The
+// factor 1 / (w - b) drops out, so no scale can overflow, however close b and w are.
+//
+// Exact differences. p and q are computed as 64-bit fixed-point integers, whose unit is
+// 2^(E - 64) with 2^(E - 1) <= w < 2^E: w is a multiple of that unit (53 significant bits), and so
+// is every float sample v in (b, w) of at least 2^(E - 41), and b if b >= 2^(E - 12); p and q are
+// then exact. The host passes floor(b / unit), so a b with finer bits is off by less than one
+// unit, as is a sample below 2^(E - 41), which is truncated. Both happen only where b is below
+// 2^(E - 12), so that w - b > 2^(E - 2): x = p / (w - b) is then off by less than
+// unit / (w - b) < 2^-62, and q, which is nearly w for a truncated sample, by less than 2^-62 of
+// itself. Integer arithmetic is exact on every device; it does not depend on the rounding mode,
+// on the flushing of subnormal numbers, or on whether the compiler rearranges floating-point
+// expressions.
+//
+// Range of the midtone. f is steepest at an end of the range: its slope is (1 - m) / m at x = 0
+// and m / (1 - m) at x = 1. The host gives the kernel only transfers with 10^-9 <= m <= 0.9999;
+// the reference computes the others (apply_transfers_on_gpu in midtone_transfer.cpp). Below that
+// range the error of 2^-62 in x, multiplied by the slope at x = 0, would exceed the tolerance, and
+// m would eventually be a subnormal float: auto_stretch chooses such midtones for images whose
+// background is a billionth of white or less. Above it the reference itself loses accuracy near
+// x = 1, where its denominator (2m - 1) x - m cancels. Within the range the slope is at most
+// 10^9, so the error in x changes f by less than 10^9 * 2^-62 < 2.2e-10 and the error in q by
+// less than 2^-64. The reference, computed in double precision, is within 10^-11 of f: its x has
+// a relative error of at most 4 * 2^-53, which for m <= 1/2, where nothing cancels, changes f by
+// at most twice as much (x f'(x) <= 2); for larger m the slope is at most 10^4, and the rounding
+// of a denominator of at least 10^-4 adds less than 3e-12.
+//
+// Special values are decided by the bits of the sample, never by floating-point operations on
+// them: Vulkan lets drivers assume that no float is NaN or infinite unless a shader declares an
+// optional execution mode, and leaves comparisons with NaN undefined. The bits are mapped to
+// integers in the order of the values (with -0 equal to +0) and compared with the keys of the
+// largest float <= b and the smallest float >= w, which the host computes. So a NaN stays NaN (its
+// bits with the quiet bit set, as a CPU does), +infinity and everything at or above w become 1,
+// -infinity and everything at or below b become 0, negative zero and subnormal samples included,
+// exactly as on the CPU (the CPU may return -0 where this returns +0).
+//
+// Error bound. Vulkan requires addition, subtraction, multiplication and conversions to be
+// correctly rounded, in a rounding mode the implementation chooses (round to nearest or towards
+// zero; the result is one of the two floats around the exact value), and division to be within
+// 2.5 ULP. With u = 2^-24, every correctly rounded operation then has a relative error below 2u.
+// `precise` forbids rearranging the expressions. P and Q are p and q converted to float, each with
+// relative error < 2u (the conversion of a 64-bit integer rounds once: the bits below the 32 kept
+// are folded into a sticky bit, see to_float); A = 1 - m and B = m are converted to float on the
+// host, each with error <= u. For m != 1/2:
+//
+//     N = fl(A P),  D = fl(N + fl(B Q)),  F = fl(N / D),  result = min(max(F, 0), 1).
+//
+// g = N / (N + fl(B Q)) equals f with B Q / (A P) multiplied by a factor within 6 * 2u of 1 (the
+// errors of A, P, their product, B, Q and their product), and since d f / d ln(BQ / AP) is
+// -f (1 - f), |g - f| <= f (1 - f) * 12u <= 3u. Rounding D adds at most 2u * g <= 2u; the division
+// adds 2.5 ULP of a quotient below 1, at most 2.5u. So |result - f| <= 7.5u. (If the exact
+// quotient q is at or above 1, f lies in [q - 5u, 1] and the division in [q - 5u, q + 5u], the ULP
+// there being 2u; after clamping both lie in [1 - 5u, 1].) This is for exact p and q; the errors
+// of the fixed-point values and of the reference add less than 2.4e-10 (see "Range of the
+// midtone"), and the reference rounds its result once to float, within 0.5u. Together:
+// |GPU - CPU| <= 8u + 2.4e-10, about 4.771e-7.
+//
+// For m = 1/2, f = x is computed as P * R with R = 1 / ((w - b) / unit) rounded on the host:
+// 2u + u + 2u = 5u, plus 0.5u for the reference. With b = 0, m = 1/2 and w = 1, the defaults of
+// midtone_stretch, the transfer is the identity on 0..1, and the kernel keeps the bits of such
+// samples as the reference does.
+//
+// The declared tolerance of the processes is 5e-7. No floating-point operand is subnormal or
+// beyond 2^64, and the divisor lies between 10^-9 and 2^64, inside the range for which Vulkan
+// bounds the division.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+// The samples as bits; see above for why.
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 0: a = 1 - m, b = m. 1 (m = 1/2): a = R, b unused. 2 (b = 0, m = 1/2, w = 1): the identity.
+    uint form;
+    // Order keys (see order_key) of the largest float <= b and the smallest float >= w.
+    int black_key;
+    int white_key;
+    // A sample with biased exponent e and integer significand s is s * 2^(e + shift_base) units.
+    int shift_base;
+    // floor(b / unit) and w / unit as 64-bit integers, low word first.
+    uint black_low;
+    uint black_high;
+    uint white_low;
+    uint white_high;
+    float a;
+    float b;
+} p;
+
+const uint quiet_bit = 0x00400000u;
+const uint one_bits = 0x3F800000u;
+
+// An integer in the order of the float values with these bits, -0 and +0 equal; not for NaN.
+int order_key(uint bits) {
+    return (bits & 0x80000000u) != 0u ? -int(bits & 0x7FFFFFFFu) : int(bits);
+}
+
+// 64-bit unsigned integers are uvec2(low word, high word).
+
+// significand * 2^shift, for significand < 2^24 and a result below 2^64; bits below 2^0 are cut.
+uvec2 shift_left(uint significand, int shift) {
+    if (shift >= 32) {
+        return uvec2(0u, significand << uint(shift - 32));
+    }
+    if (shift > 0) {
+        return uvec2(significand << uint(shift), significand >> uint(32 - shift));
+    }
+    if (shift > -32) {
+        return uvec2(significand >> uint(-shift), 0u);
+    }
+    return uvec2(0u);
+}
+
+// a - b for a >= b.
+uvec2 subtract(uvec2 a, uvec2 b) {
+    uint borrow;
+    uint low = usubBorrow(a.x, b.x, borrow);
+    return uvec2(low, a.y - b.y - borrow);
+}
+
+// The value of n as a float with one rounding: the 32 bits from the highest set bit on, with the
+// lowest bit set if any bit below them is (the sticky bit), are converted, and the conversion of a
+// 32-bit integer rounds at bit 8 at the earliest, above the sticky bit, which therefore decides
+// the rounding as the bits it stands for would. The scaling by a power of two is exact.
+float to_float(uvec2 n) {
+    if (n.y == 0u) {
+        return float(n.x);
+    }
+    int shift = 31 - findMSB(n.y);
+    uint high = shift == 0 ? n.y : (n.y << uint(shift)) | (n.x >> uint(32 - shift));
+    if ((n.x << uint(shift)) != 0u) {
+        high |= 1u;
+    }
+    return ldexp(float(high), 32 - shift);
+}
+
+// f for a finite sample with b < v < w (so v > 0).
+float transfer(uint bits) {
+    uint exponent = bits >> 23u;
+    uint significand = bits & 0x007FFFFFu;
+    if (exponent != 0u) {
+        significand |= 0x00800000u;
+    } else {
+        exponent = 1u; // subnormal
+    }
+    uvec2 v = shift_left(significand, int(exponent) + p.shift_base);
+    precise float above = to_float(subtract(v, uvec2(p.black_low, p.black_high)));
+    precise float below = to_float(subtract(uvec2(p.white_low, p.white_high), v));
+    precise float f;
+    if (p.form == 1u) {
+        f = above * p.a;
+    } else {
+        precise float numerator = p.a * above;
+        f = numerator / (numerator + p.b * below);
+    }
+    return min(max(f, 0.0), 1.0);
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    uint bits = input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+    uint result;
+    if ((bits & 0x7FFFFFFFu) > 0x7F800000u) {
+        result = bits | quiet_bit;
+    } else {
+        int key = order_key(bits);
+        if (key <= p.black_key) {
+            result = 0u;
+        } else if (key >= p.white_key) {
+            result = one_bits;
+        } else if (p.form == 2u) {
+            result = bits;
+        } else {
+            result = floatBitsToUint(transfer(bits));
+        }
+    }
+    output_bits[(c * p.core_height + y) * p.core_width + x] = result;
+}

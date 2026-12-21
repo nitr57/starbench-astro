@@ -1,0 +1,1 @@
+# siril-spcc-database

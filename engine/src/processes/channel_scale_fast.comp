@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The fast variant of channel_scale.comp for previews: a factor and an offset per channel in the
+// native 32-bit floating point of the device, for colour_balance and the correction step of
+// neutral_background. The host side is channel_scale.cpp.
+//
+// Error bound, for samples v from 0 to 1, with u = 2^-24, operations rounded correctly to
+// nearest or towards zero (relative error below 2u) and `precise` forbidding rearrangement: the
+// factor f and the offset o are rounded to float on the host (u each), the product carries 2u
+// and the sum 2u, so with |f| <= 4 and |o| <= 1 (the host gives other channels to
+// channel_scale.comp) the result is within u (4 + 1) + 2u * 4 + 2u * 5 = 23u of the exact value,
+// and the reference, which rounds once, within 2.5u: |GPU - CPU| < 25.5u < 1.6e-6, declared
+// 2e-6. NaN and infinities keep their bits (the reference keeps NaN and, with a finite factor
+// above 0, the infinity).
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 0: copy the bits. 1: v * factor. 2: v * factor + offset.
+    uint form;
+    float factor;
+    float offset;
+} p;
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    uint bits = input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+    uint result = bits;
+    if (p.form != 0u && (bits & 0x7F800000u) != 0x7F800000u) {
+        precise float value = uintBitsToFloat(bits) * p.factor;
+        if (p.form == 2u) {
+            value = value + p.offset;
+        }
+        result = floatBitsToUint(value);
+    }
+    output_bits[(c * p.core_height + y) * p.core_width + x] = result;
+}

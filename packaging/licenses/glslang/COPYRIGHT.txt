@@ -1,0 +1,370 @@
+SPDX-License-Identifier: BSD-2-Clause AND BSD-3-Clause AND MIT AND Apache-2.0
+
+Additional copyright notices for glslang 16.2.0
+See glslang LICENSE.txt for the terms, including the Bison exception.
+
+Copyright (C) 1984, 1989-1990, 2000-2015, 2018-2021 Free Software Foundation, Inc.
+    glslang/MachineIndependent/glslang_tab.cpp
+    glslang/MachineIndependent/glslang_tab.cpp.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+    glslang/GenericCodeGen/CodeGen.cpp
+    glslang/GenericCodeGen/Link.cpp
+    glslang/Include/InfoSink.h
+    glslang/Include/InitializeGlobals.h
+    glslang/Include/ShHandle.h
+    glslang/MachineIndependent/InfoSink.cpp
+    glslang/MachineIndependent/PoolAlloc.cpp
+    glslang/MachineIndependent/RemoveTree.h
+    glslang/MachineIndependent/parseConst.cpp
+    glslang/OSDependent/Unix/ossource.cpp
+    glslang/OSDependent/Windows/ossource.cpp
+    glslang/OSDependent/osinclude.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2013 LunarG, Inc.
+    glslang/Include/Common.h
+    glslang/Include/PoolAlloc.h
+    glslang/Include/arrays.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2013 LunarG, Inc.
+Copyright (C) 2015-2018 Google, Inc.
+    glslang/MachineIndependent/ParseHelper.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2013 LunarG, Inc.
+Copyright (C) 2017 ARM Limited.
+Copyright (C) 2015-2018 Google, Inc.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    glslang/MachineIndependent/SymbolTable.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2013 LunarG, Inc.
+Copyright (C) 2017 ARM Limited.
+Copyright (C) 2015-2019 Google, Inc.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    glslang/MachineIndependent/glslang.y
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2013 LunarG, Inc.
+Copyright (C) 2017 ARM Limited.
+Copyright (C) 2018-2020 Google, Inc.
+    glslang/MachineIndependent/Constant.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2013 LunarG, Inc.
+Copyright (C) 2017 ARM Limited.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    glslang/Include/BaseTypes.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2013 LunarG, Inc.
+Copyright (C) 2017, 2022-2024 Arm Limited.
+Copyright (C) 2015-2018 Google, Inc.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+Modifications Copyright (C) 2024 Valve Corporation.
+    glslang/MachineIndependent/Versions.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2013 LunarG, Inc.
+Copyright (C) 2017, 2022-2024 Arm Limited.
+Copyright (C) 2015-2020 Google, Inc.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    glslang/MachineIndependent/Versions.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2015 LunarG, Inc.
+Copyright (C) 2015-2018 Google, Inc.
+Copyright (C) 2017, 2019 ARM Limited.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+Modifications Copyright (C) 2024 Ravi Prakash Singh.
+    glslang/MachineIndependent/ParseHelper.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2015 LunarG, Inc.
+Copyright (C) 2015-2020 Google, Inc.
+Copyright (C) 2017 ARM Limited.
+    glslang/MachineIndependent/Intermediate.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2016 LunarG, Inc.
+Copyright (C) 2015-2016 Google, Inc.
+Copyright (C) 2017 ARM Limited.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    glslang/Include/Types.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2016 LunarG, Inc.
+Copyright (C) 2015-2020 Google, Inc.
+Copyright (C) 2017, 2022-2024 Arm Limited.
+Modifications Copyright (C) 2020-2021 Advanced Micro Devices, Inc. All rights reserved.
+    glslang/MachineIndependent/Initialize.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2012-2016 LunarG, Inc.
+Copyright (C) 2017, 2022-2024 Arm Limited.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    glslang/Include/intermediate.h
+    glslang/MachineIndependent/intermOut.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013 LunarG, Inc.
+    glslang/Include/ResourceLimits.h
+    glslang/MachineIndependent/RemoveTree.cpp
+    glslang/MachineIndependent/Scan.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013 LunarG, Inc.
+Copyright (C) 2015-2018 Google, Inc.
+    glslang/MachineIndependent/SymbolTable.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013 LunarG, Inc.
+Copyright (C) 2015-2018 Google, Inc.
+Copyright (c) 2002, NVIDIA Corporation.
+    glslang/MachineIndependent/preprocessor/Pp.cpp
+    glslang/MachineIndependent/preprocessor/PpContext.cpp
+    glslang/MachineIndependent/preprocessor/PpTokens.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013 LunarG, Inc.
+Copyright (C) 2017 ARM Limited.
+    glslang/Include/ConstantUnion.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013 LunarG, Inc.
+Copyright (C) 2017 ARM Limited.
+Copyright (C) 2015-2018 Google, Inc.
+Copyright (c) 2023, Mobica Limited
+Copyright (c) 2002, NVIDIA Corporation.
+    glslang/MachineIndependent/preprocessor/PpScanner.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013 LunarG, Inc.
+Copyright (C) 2017 ARM Limited.
+Copyright (C) 2020 Google, Inc.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    glslang/MachineIndependent/Scan.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013 LunarG, Inc.
+Copyright (c) 2002, NVIDIA Corporation.
+    glslang/MachineIndependent/preprocessor/PpAtom.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013 LunarG, Inc.
+Copyright (c) 2002-2010 The ANGLE Project Authors.
+    glslang/MachineIndependent/IntermTraverse.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013-2016 LunarG, Inc.
+    glslang/MachineIndependent/Initialize.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013-2016 LunarG, Inc.
+Copyright (C) 2015-2018 Google, Inc.
+    glslang/Public/ShaderLang.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2013-2016 LunarG, Inc.
+Copyright (C) 2015-2020 Google, Inc.
+    glslang/MachineIndependent/ShaderLang.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2016 Google, Inc.
+    glslang/MachineIndependent/ParseContextBase.cpp
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2016 LunarG, Inc.
+Copyright (C) 2017 ARM Limited.
+Copyright (C) 2015-2018 Google, Inc.
+    glslang/MachineIndependent/localintermediate.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (C) 2017 Google, Inc.
+    StandAlone/DirStackFileIncluder.h
+
+Copyright (C) 2002-2005  3Dlabs Inc. Ltd.
+Copyright (c) 2002, NVIDIA Corporation.
+    glslang/MachineIndependent/preprocessor/PpTokens.h
+
+Copyright (C) 2013 LunarG, Inc.
+    glslang/MachineIndependent/ScanContext.h
+    glslang/MachineIndependent/limits.cpp
+    StandAlone/Worklist.h
+
+Copyright (C) 2013 LunarG, Inc.
+Copyright (C) 2015-2018 Google, Inc.
+Copyright (c) 2002, NVIDIA Corporation.
+    glslang/MachineIndependent/preprocessor/PpContext.h
+
+Copyright (C) 2013 LunarG, Inc.
+Copyright (C) 2017 ARM Limited.
+Copyright (C) 2015-2018 Google, Inc.
+    glslang/MachineIndependent/linkValidate.cpp
+
+Copyright (C) 2013-2016 LunarG, Inc.
+    glslang/MachineIndependent/reflection.cpp
+    glslang/MachineIndependent/reflection.h
+
+Copyright (C) 2014 LunarG, Inc.
+Copyright (C) 2015-2018 Google, Inc.
+    SPIRV/GlslangToSpv.h
+    SPIRV/spvIR.h
+
+Copyright (C) 2014-2015 LunarG, Inc.
+    SPIRV/disassemble.cpp
+    SPIRV/disassemble.h
+    SPIRV/doc.h
+
+Copyright (C) 2014-2015 LunarG, Inc.
+Copyright (C) 2015-2018 Google, Inc.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    SPIRV/SpvBuilder.cpp
+
+Copyright (C) 2014-2015 LunarG, Inc.
+Copyright (C) 2015-2020 Google, Inc.
+Copyright (C) 2017 ARM Limited.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    SPIRV/SpvBuilder.h
+
+Copyright (C) 2014-2015 LunarG, Inc.
+Copyright (C) 2022-2025 Arm Limited.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    SPIRV/doc.cpp
+
+Copyright (C) 2014-2016 LunarG, Inc.
+Copyright (C) 2015-2020 Google, Inc.
+Copyright (C) 2017, 2022-2025 Arm Limited.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    SPIRV/GlslangToSpv.cpp
+
+Copyright (C) 2014-2016 LunarG, Inc.
+Copyright (C) 2018 Google, Inc.
+    SPIRV/SpvTools.h
+
+Copyright (C) 2014-2016 LunarG, Inc.
+Copyright (C) 2018-2020 Google, Inc.
+    SPIRV/SpvTools.cpp
+
+Copyright (C) 2015-2016 Google, Inc.
+    glslang/MachineIndependent/propagateNoContraction.cpp
+    glslang/MachineIndependent/propagateNoContraction.h
+
+Copyright (C) 2015-2018 Google, Inc.
+Copyright (C) 2017 ARM Limited.
+    glslang/MachineIndependent/parseVersions.h
+
+Copyright (C) 2016 Google, Inc.
+    glslang/HLSL/hlslOpMap.cpp
+    glslang/HLSL/hlslOpMap.h
+    glslang/HLSL/hlslScanContext.h
+    glslang/HLSL/hlslTokenStream.cpp
+    glslang/HLSL/hlslTokenStream.h
+    glslang/Public/ResourceLimits.h
+    glslang/ResourceLimits/ResourceLimits.cpp
+    SPIRV/InReadableOrder.cpp
+    SPIRV/Logger.cpp
+    SPIRV/Logger.h
+
+Copyright (C) 2016 Google, Inc.
+Copyright (C) 2016 LunarG, Inc.
+    glslang/HLSL/hlslScanContext.cpp
+    glslang/HLSL/hlslTokens.h
+
+Copyright (C) 2016 LunarG, Inc.
+    glslang/HLSL/hlslAttributes.cpp
+    glslang/HLSL/hlslAttributes.h
+    glslang/HLSL/hlslParseables.cpp
+    glslang/HLSL/hlslParseables.h
+    glslang/MachineIndependent/LiveTraverser.h
+    glslang/MachineIndependent/iomapper.h
+
+Copyright (C) 2016-2017 LunarG, Inc.
+    glslang/MachineIndependent/iomapper.cpp
+
+Copyright (C) 2016-2018 Google, Inc.
+Copyright (C) 2016 LunarG, Inc.
+    glslang/HLSL/hlslParseHelper.h
+
+Copyright (C) 2016-2018 Google, Inc.
+Copyright (C) 2016 LunarG, Inc.
+Copyright (C) 2023 Mobica Limited.
+    glslang/HLSL/hlslGrammar.cpp
+    glslang/HLSL/hlslGrammar.h
+
+Copyright (C) 2017 LunarG, Inc.
+Copyright (C) 2018 Google, Inc.
+    glslang/MachineIndependent/attribute.cpp
+    glslang/MachineIndependent/attribute.h
+
+Copyright (C) 2017-2018 Google, Inc.
+Copyright (C) 2017 LunarG, Inc.
+    glslang/HLSL/hlslParseHelper.cpp
+
+Copyright (C) 2018 Google, Inc.
+    SPIRV/SpvPostProcess.cpp
+
+Copyright (C) 2018 The Khronos Group Inc.
+    glslang/HLSL/pch.h
+    glslang/MachineIndependent/pch.h
+
+Copyright (C) 2019 Google, Inc.
+    glslang/OSDependent/Web/glslang.js.cpp
+
+Copyright (C) 2023 LunarG, Inc.
+    glslang/Include/visibility.h
+    glslang/MachineIndependent/span.h
+
+Copyright (C) 2024 The Khronos Group Inc.
+    glslang/stub.cpp
+
+Copyright (C) 2025 Jan Kelemen
+    SPIRV/spvUtil.h
+
+Copyright (c) 2013 The Khronos Group Inc.
+    glslang/MachineIndependent/gl_types.h
+
+Copyright (c) 2014-2016 The Khronos Group Inc.
+    SPIRV/GLSL.ext.AMD.h
+    SPIRV/GLSL.ext.EXT.h
+    SPIRV/GLSL.std.450.h
+
+Copyright (c) 2014-2017 The Khronos Group Inc.
+    SPIRV/GLSL.ext.NV.h
+
+Copyright (c) 2014-2020 The Khronos Group Inc.
+Copyright (C) 2022-2024 Arm Limited.
+Modifications Copyright (C) 2020 Advanced Micro Devices, Inc. All rights reserved.
+    SPIRV/GLSL.ext.KHR.h
+
+Copyright (c) 2015-2016 The Khronos Group Inc.
+    SPIRV/bitutils.h
+    SPIRV/hex_float.h
+
+Copyright (c) 2018 The Khronos Group Inc.
+    SPIRV/NonSemanticShaderDebugInfo100.h
+
+Copyright (c) 2019, Viktor Latypov
+    glslang/CInterface/glslang_c_interface.cpp
+    glslang/Include/glslang_c_interface.h
+    glslang/Include/glslang_c_shader_types.h
+    SPIRV/CInterface/spirv_c_interface.cpp
+
+Copyright (c) 2020 The Khronos Group Inc.
+    SPIRV/NonSemanticDebugPrintf.h
+
+Copyright (c) 2020, Travis Fort
+    glslang/Public/resource_limits_c.h
+    glslang/ResourceLimits/resource_limits_c.cpp
+
+Copyright (c) 2021 The Khronos Group Inc.
+    SPIRV/GLSL.ext.QCOM.h
+
+Copyright (c) 2022, 2025 ARM Limited
+    SPIRV/GLSL.ext.ARM.h
+
+Copyright(C) 2021 Advanced Micro Devices, Inc.
+    glslang/Include/SpirvIntrinsics.h
+    glslang/MachineIndependent/SpirvIntrinsics.cpp

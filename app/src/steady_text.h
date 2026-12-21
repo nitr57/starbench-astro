@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Texts that change without moving anything: the problem and message lines, states and progress
+// texts of the windows. Each keeps one place of a size that does not depend
+// on the text it shows, so that neither its window nor the controls around it move when the text
+// changes.
+
+#pragma once
+
+#include "icons.h"
+
+#include <QColor>
+#include <QLabel>
+#include <QStringList>
+#include <QWidget>
+
+#include <optional>
+#include <vector>
+
+class QFont;
+
+namespace starbench::app {
+
+/// The room a changing text keeps: at least a number of lines and, where the texts it can show
+/// are known up front, the lines the tallest of them takes, counted at the width of the place,
+/// though no more than the most lines where a most is set. The lines are counted as `SteadyText`
+/// wraps them, at words and within a word longer than a line, and are each the font's line
+/// spacing high.
+struct TextReserve {
+    int least_lines = 1;
+    /// 0 for no most.
+    int most_lines = 0;
+    QStringList possible_texts;
+
+    /// The height of the text's lines for a width of the text.
+    [[nodiscard]] int height(const QFont& font, int width) const;
+};
+
+/// The lines a text takes wrapped to a width, as `SteadyText` wraps it.
+[[nodiscard]] int wrapped_line_count(const QString& text, const QFont& font, int width);
+
+/// A text that changes without moving anything. It keeps its place once: it takes the width its
+/// layout gives it and is as high as its `TextReserve` at that width, measured again when the
+/// width, the font or the style changes and never when the text does, so that its size hints
+/// do not depend on the text. The text wraps at words, and within a word longer than a line
+/// (a path); a text that needs more room than the place keeps is cut at the end of the last line
+/// that fits, with an ellipsis, and is whole in the tooltip. A text that fits stays selectable
+/// where its owner made it so.
+class SteadyText : public QLabel {
+    Q_OBJECT
+
+  public:
+    explicit SteadyText(QWidget* parent = nullptr);
+    SteadyText(const QString& text, QWidget* parent);
+
+    /// The least number of lines kept, 1 by default.
+    void set_least_lines(int lines);
+    [[nodiscard]] int least_lines() const noexcept { return reserve_.least_lines; }
+    /// The most lines kept for the possible texts, 0 (the default) for as many as the tallest
+    /// takes; a taller text is cut.
+    void set_most_lines(int lines);
+    [[nodiscard]] int most_lines() const noexcept { return reserve_.most_lines; }
+    /// All texts it can show where they are known up front: the place is as high as the tallest
+    /// of them at its width. Texts beyond them are cut where they need more.
+    void set_possible_texts(const QStringList& texts);
+    [[nodiscard]] const QStringList& possible_texts() const noexcept {
+        return reserve_.possible_texts;
+    }
+
+    /// The height the place keeps at a width of the whole widget, whatever it shows.
+    [[nodiscard]] int reserved_height(int width) const;
+
+    /// The symbol before the first line, in colour (the text's own colour where colour is
+    /// invalid), or none. The text moves right by the symbol's room while it has one; the height
+    /// kept does not change with it (a text that needs a line more is cut, whole in the tooltip).
+    void set_symbol(std::optional<Icon> symbol, const QColor& colour = QColor());
+    [[nodiscard]] std::optional<Icon> symbol() const noexcept { return symbol_; }
+    /// The width of the room for a symbol with a font: the symbol, as high as a line of the font
+    /// and at most 16 pixels, and the room after it.
+    [[nodiscard]] static int symbol_room_width(const QFont& font);
+
+    /// Whether the text shown is cut, so that it is whole only in the tooltip.
+    [[nodiscard]] bool cut() const;
+    /// The text as plain text, also where it is rich text.
+    [[nodiscard]] QString plain_text() const;
+
+    /// Before a layout has given it a width, the least lines; afterwards the reserve at its
+    /// width. The width is the least one for a readable line, so that a long text never makes
+    /// the window wider.
+    [[nodiscard]] QSize sizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override;
+    [[nodiscard]] bool hasHeightForWidth() const override;
+    [[nodiscard]] int heightForWidth(int width) const override;
+
+  signals:
+    /// The height kept changed, with the width, the font, the style or the reserve.
+    void reserve_changed();
+
+  protected:
+    bool event(QEvent* event) override;
+    void changeEvent(QEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+
+  private:
+    void remeasure();
+    /// Whether QLabel draws the text whole in the place (else this widget draws it).
+    [[nodiscard]] bool label_draws() const;
+    [[nodiscard]] int frame_height() const;
+    [[nodiscard]] int frame_width() const;
+    /// Draws the symbol before the first line, where it has one.
+    void paint_symbol(QPainter& painter) const;
+    /// The left margin of the symbol's room, or none.
+    void apply_symbol_room();
+
+    TextReserve reserve_;
+    /// The height kept at the widget's width, once a layout has given it one.
+    int kept_ = -1;
+    std::optional<Icon> symbol_;
+    QColor symbol_colour_;
+};
+
+/// One place of a fixed height for several steady texts that come and go, such as a window's
+/// problem line and its message line. The place keeps its room as a `SteadyText` does, whether
+/// any of its texts shows or none; the texts shown lie one below the other in the order they
+/// were added, each as high as its text needs, the last one shown taking the room left, where
+/// it is cut if it needs more. Their owner shows and hides them; none of it moves the window.
+class SteadyTextPlace : public QWidget {
+    Q_OBJECT
+
+  public:
+    explicit SteadyTextPlace(QWidget* parent = nullptr);
+
+    /// Adds a text, hidden until its owner shows it, in the colour given.
+    SteadyText* add_text(const QString& name, const QColor& colour);
+    [[nodiscard]] const std::vector<SteadyText*>& texts() const noexcept { return texts_; }
+
+    /// As `SteadyText::set_least_lines`, at least one line for each text.
+    void set_least_lines(int lines);
+    /// As `SteadyText::set_possible_texts`.
+    void set_possible_texts(const QStringList& texts);
+    [[nodiscard]] int reserved_height(int width) const;
+
+    [[nodiscard]] QSize sizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override;
+    [[nodiscard]] bool hasHeightForWidth() const override;
+    [[nodiscard]] int heightForWidth(int width) const override;
+
+  signals:
+    void reserve_changed();
+
+  protected:
+    bool event(QEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+
+  private:
+    void remeasure();
+    /// Places the texts shown, one below the other.
+    void place_texts();
+
+    TextReserve reserve_;
+    std::vector<SteadyText*> texts_;
+    int kept_ = -1;
+};
+
+} // namespace starbench::app

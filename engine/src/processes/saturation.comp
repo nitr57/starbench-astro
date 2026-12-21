@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The process saturation on the GPU. The definition, its published sources (ITU-R BT.709-6 for
+// the luminance, Haeberli and Voorhies 1994 for the extrapolation from grey, Gonzalez and Woods
+// for the hue angle, Smith 1978 for the hue circle) and the CPU reference are in saturation.cpp;
+// the host computes the settings there, once, in double precision, and passes them here bit for
+// bit in the constant buffer.
+//
+// Each pixel goes through the same operations in the same order as saturated, hue_weight and
+// ramp of saturation.cpp: the tests for NaN, infinities and grey, the luminance (0.2126 R +
+// 0.7152 G) + 0.0722 B, the shadow and highlight ramps with their comparisons and the smoothstep
+// (t t) (3 - 2 t), the chroma plane a = R - 0.5 (G + B), b = (sqrt(3) / 2) (G - B), its squared
+// length, the projection s on the centre hue and q = (s |s|) / C^2, the factor k = 1 + (A - 1) w,
+// its limits (hi - Y) / (c - Y) and (lo - Y) / (c - Y), c' = Y + k (c - Y) and its clamp to
+// lo..hi, each operation rounded to the nearest double as IEEE 754 prescribes by the 64-bit
+// arithmetic of the prelude (gpu/float64_way.h), in either of its ways, and the result rounded
+// once to float. std::min, std::max and std::clamp are taken as C++ takes them (the first of the
+// smallest or largest; clamp as min(max(v, lo), hi)). A pixel that the CPU leaves as it is (k
+// exactly 1, grey, a NaN or infinite channel) keeps its bits here too. The results are the CPU's
+// bit for bit: the tolerance is 0, for every sample, also outside 0 to 1, for signed zeros,
+// subnormal numbers and results that overflow. The CPU side keeps this order of operations: the
+// engine is compiled without fusing a product and a sum into one operation
+// (engine/CMakeLists.txt).
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+// The settings as doubles (two words each, low word first), at the word offsets below.
+layout(std430, set = 0, binding = 2) readonly buffer Constants { uint setting_words[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 0: copy the bits (fewer than three channels, or amount 1). 1: the pixels of the first
+    // three channels, the others copied.
+    uint form;
+    // 1: the hue weight applies (a hue range below 360 degrees).
+    uint hue_selective;
+    // 1: the highlight ramp applies.
+    uint protect_highlights;
+    // 1: k is limited so that no channel leaves lo..hi.
+    uint keep_in_range;
+} p;
+
+// Word offsets in setting_words.
+const uint weight_words = 0u;        // the three luminance weights
+const uint amount_less_one_word = 6u;
+const uint hue_cos_word = 8u;
+const uint hue_sin_word = 10u;
+const uint hue_inner_word = 12u;
+const uint hue_outer_word = 14u;
+const uint shadow_low_word = 16u;
+const uint shadow_high_word = 18u;
+const uint highlight_low_word = 20u;
+const uint highlight_high_word = 22u;
+const uint half_root_three_word = 24u;
+
+const uvec2 zero = uvec2(0u, 0u);
+const uvec2 half_value = uvec2(0u, 0x3FE00000u);
+const uvec2 one = uvec2(0u, 0x3FF00000u);
+const uvec2 two = uvec2(0u, 0x40000000u);
+const uvec2 three = uvec2(0u, 0x40080000u);
+
+uvec2 setting(uint word) { return uvec2(setting_words[word], setting_words[word + 1u]); }
+
+// ramp of saturation.cpp: 0 at or below low, 1 at or above high, the smoothstep between.
+uvec2 ramp(uvec2 v, uvec2 low, uvec2 high) {
+    if (f64_less_equal(high, v)) {
+        return one;
+    }
+    if (f64_less_equal(v, low)) {
+        return zero;
+    }
+    uvec2 t = f64_div(f64_sub(v, low), f64_sub(high, low));
+    return f64_mul(f64_mul(t, t), f64_sub(three, f64_mul(two, t)));
+}
+
+// hue_weight of saturation.cpp.
+uvec2 hue_weight(uvec2 r, uvec2 g, uvec2 b) {
+    uvec2 a = f64_sub(r, f64_mul(half_value, f64_add(g, b)));
+    uvec2 c = f64_mul(setting(half_root_three_word), f64_sub(g, b));
+    uvec2 chroma_squared = f64_add(f64_mul(a, a), f64_mul(c, c));
+    if (!f64_less(zero, chroma_squared)) {
+        return zero;
+    }
+    uvec2 along = f64_add(f64_mul(a, setting(hue_cos_word)), f64_mul(c, setting(hue_sin_word)));
+    uvec2 q = f64_div(f64_mul(along, f64_abs(along)), chroma_squared);
+    return ramp(q, setting(hue_outer_word), setting(hue_inner_word));
+}
+
+// The limit of k for one channel with d = c - Y (min(k, limit) as std::min takes it).
+uvec2 limit_for(uvec2 k, uvec2 d, uvec2 y, uvec2 low, uvec2 high) {
+    if (f64_less(zero, d)) {
+        return f64_min(k, f64_div(f64_sub(high, y), d));
+    }
+    if (f64_less(d, zero)) {
+        return f64_min(k, f64_div(f64_sub(low, y), d));
+    }
+    return k;
+}
+
+uint input_at(uint c, uint x, uint y) {
+    return input_bits[(c * p.tile_height + p.core_y + y) * p.tile_width + p.core_x + x];
+}
+
+void store(uint c, uint x, uint y, uint bits) {
+    output_bits[(c * p.core_height + y) * p.core_width + x] = bits;
+}
+
+// saturated of saturation.cpp, for the pixel at (x, y) of the core.
+void saturate_pixel(uint x, uint y) {
+    uint r_bits = input_at(0u, x, y);
+    uint g_bits = input_at(1u, x, y);
+    uint b_bits = input_at(2u, x, y);
+    // Left as it is unless the end of this function is reached.
+    store(0u, x, y, r_bits);
+    store(1u, x, y, g_bits);
+    store(2u, x, y, b_bits);
+    uvec2 r = f64_from_float(r_bits);
+    uvec2 g = f64_from_float(g_bits);
+    uvec2 b = f64_from_float(b_bits);
+    if (!f64_is_finite(r) || !f64_is_finite(g) || !f64_is_finite(b) ||
+        (f64_equal(r, g) && f64_equal(g, b))) {
+        return;
+    }
+    uvec2 luminance = f64_add(f64_add(f64_mul(setting(weight_words), r),
+                                      f64_mul(setting(weight_words + 2u), g)),
+                              f64_mul(setting(weight_words + 4u), b));
+    uvec2 weight = ramp(luminance, setting(shadow_low_word), setting(shadow_high_word));
+    if (p.protect_highlights != 0u) {
+        weight = f64_mul(weight, ramp(f64_negate(luminance), setting(highlight_low_word),
+                                      setting(highlight_high_word)));
+    }
+    if (f64_equal(weight, zero)) {
+        return;
+    }
+    if (p.hue_selective != 0u) {
+        weight = f64_mul(weight, hue_weight(r, g, b));
+        if (f64_equal(weight, zero)) {
+            return;
+        }
+    }
+    uvec2 k = f64_add(one, f64_mul(setting(amount_less_one_word), weight));
+    bool limited = p.keep_in_range != 0u && f64_less(one, k);
+    uvec2 low = zero;
+    uvec2 high = one;
+    if (limited) {
+        low = f64_min(f64_min(f64_min(zero, r), g), b);
+        high = f64_max(f64_max(f64_max(one, r), g), b);
+        k = limit_for(k, f64_sub(r, luminance), luminance, low, high);
+        k = limit_for(k, f64_sub(g, luminance), luminance, low, high);
+        k = limit_for(k, f64_sub(b, luminance), luminance, low, high);
+    }
+    if (f64_equal(k, one)) {
+        return;
+    }
+    uvec2 out_r = f64_add(luminance, f64_mul(k, f64_sub(r, luminance)));
+    uvec2 out_g = f64_add(luminance, f64_mul(k, f64_sub(g, luminance)));
+    uvec2 out_b = f64_add(luminance, f64_mul(k, f64_sub(b, luminance)));
+    if (limited) {
+        // std::clamp of saturation.cpp.
+        out_r = f64_clamp(out_r, low, high);
+        out_g = f64_clamp(out_g, low, high);
+        out_b = f64_clamp(out_b, low, high);
+    }
+    store(0u, x, y, f64_to_float(out_r));
+    store(1u, x, y, f64_to_float(out_g));
+    store(2u, x, y, f64_to_float(out_b));
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    if (p.form == 1u && c < 3u) {
+        // One invocation per pixel computes its three channels.
+        if (c == 0u) {
+            saturate_pixel(x, y);
+        }
+        return;
+    }
+    store(c, x, y, input_at(c, x, y));
+}

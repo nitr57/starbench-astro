@@ -1,0 +1,638 @@
+# Provenance
+
+Starbench is written from scratch. Everything in the repository must be free of other people's rights
+that would conflict with `GPL-3.0-or-later`. These rules apply to maintainers, contributors and to
+any tools used to write code.
+
+## Code
+
+- Do not copy, port, translate or adapt source code from software whose licence does not allow that
+  use. This includes software whose source is published for reading or for building extensions only.
+- Do not decompile or disassemble other programs.
+- If you have studied the source of such software for a particular function, do not write the
+  corresponding function here.
+- Code taken from projects with a GPL-compatible licence is welcome. Keep its copyright notices and
+  say where it comes from.
+
+## Algorithms
+
+- Implement algorithms from published descriptions in papers, books, standards or public
+  documentation. Cite technical references beside the implementation or in
+  [Architecture](architecture.md). State which parts of the method each reference supports.
+- Starbench's processes are compared with other programs of the craft, and where the public
+  descriptions of a method leave a detail open, such comparisons settle it. Of a closed program
+  only its behaviour is used: its code, scripts and files are not read.
+- Public manuals and forum posts may describe a method. Explain it in your own words.
+  For independent implementations, you may keep a private record of background reading,
+  comparisons of settings and their influence on the design. Record the publisher or author,
+  title, edition or date, address and the details used. Distinguish sources used during
+  development from later checks.
+- Keep all required public attributions, licence notices and sources for quotations.
+  The rules for third-party code and data still apply.
+- The noise estimate from the multiresolution support (`engine/src/multiscale/noise_estimate.h`)
+  is written from J.-L. Starck and F. Murtagh, "Automatic noise estimation from the
+  multiresolution support", Publications of the Astronomical Society of the Pacific 110 (1998),
+  193-199, and J.-L. Starck, F. Murtagh and A. Bijaoui, Graphical Models and Image Processing 57
+  (1995), 420-431; its narrowing constants were computed for Starbench. For comparison the
+  noise estimates of Siril (`GPL-3.0-or-later`, Team free-astro,
+  https://gitlab.com/free-astro/siril) and of Seti Astro Suite Pro (GPL-3.0, Franklin Marek,
+  https://github.com/setiastro/setiastrosuitepro) were read, which use other estimators. The order
+  of 4, 3 and 2 layers is described in the reference documentation of ImageIntegration
+  (PixInsight, Pleiades Astrophoto, generated 2014-02-18, "Noise Evaluation Weighting",
+  https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html, read in the
+  copy of 2024-04-19 at https://web.archive.org).
+  No code was taken from any of them.
+- Dynamic Range Compression (`engine/src/processes/dynamic_range_compression.cpp`) uses
+  the stationary wavelet decomposition described by Holschneider et al. (1989) and Starck
+  and Murtagh (2006, ch. 2), cited in [Architecture](architecture.md). That explains the
+  B3-spline smoothing and tap spacing. The following median method is an alternative smoother.
+  How to combine the scales was adjusted empirically on synthetic images. In particular,
+  the contrast ratios in distance from white, the treatment of oversized kernels, global
+  normalisation and midtone correction are implementation decisions. The cited transform
+  does not specify those choices. The script
+  `tests/make_dynamic_range_compression_reference.py` builds synthetic inputs from a fixed seed
+  and evaluates the documented equations in NumPy.
+  `tests/dynamic_range_compression_test.cpp` checks against those results. This checks our
+  implementation against the equations, without asserting equivalence to another program.
+- The multiscale median transform (`engine/src/multiscale/median_transform.h`), the median
+  smoothing of Dynamic Range Compression, follows J.-L. Starck, F. Murtagh and A. Bijaoui, "Image
+  Processing and Data Analysis: The Multiscale Approach", Cambridge University Press (1998),
+  chapter 1, for the chain of medians whose window doubles from scale to scale; the rule of one
+  scale (the mean of the medians of two discs, the borders, the samples left out) is Starbench's
+  own. The algorithm that finds the exact medians is written from T. S. Huang, G. J. Yang and
+  G. Y. Tang, IEEE Transactions on Acoustics, Speech, and Signal Processing 27 (1979), 13-18 (the
+  running median over counts), J. Suomela, arXiv:1406.1717 (2014) (ranks local to a block) and
+  S. Perreault and P. Hebert, IEEE Transactions on Image Processing 16 (2007), 2389-2394 (counts
+  in two levels); the blocks, the two discs sharing one traversal and the counts over runs of
+  ranks for large radii are Starbench's own. No code was taken from any of them.
+- Dark Structure Enhancement (`engine/src/processes/dark_structure_enhancement.cpp`) is written
+  from the idea of deepening the negative coefficients of middle scales and from the literature:
+  the starlet and the multiscale median transform after J.-L. Starck, F. Murtagh and A. Bijaoui
+  (1998, above), chapter 1, and J.-L. Starck, F. Murtagh and J. M. Fadili, "Sparse Image and
+  Signal Processing", Cambridge University Press (2010), chapter 6, which also describes merging
+  the two; the noise of a layer after J.-L. Starck and F. Murtagh, "Astronomical Image and Data
+  Analysis", Springer (2006), chapter 2; the non-negative garrote after L. Breiman (1995) and
+  H.-Y. Gao (1998). The form of the merged layers (the median reach, the gate for bright
+  samples), the band weights, the shadow protection and the colour ratio are Starbench's own. No
+  script or program of this name was read, and no code was taken from any source.
+- Multiscale Detail (`engine/src/processes/multiscale_detail.cpp`) and its building blocks
+  (`engine/src/multiscale/neighbour_noise.cpp`, `noise_level.cpp`, `support_estimate.cpp`,
+  `compact_sources.cpp`) are written from the literature named at their tops: the starlet, the
+  multiscale median transform and the median-wavelet transform after J.-L. Starck, F. Murtagh
+  and A. Bijaoui (1998, above) and J.-L. Starck, F. Murtagh and J. M. Fadili (2010, above); the
+  iterative filtering with the multiresolution support after J.-L. Starck, F. Murtagh and A.
+  Bijaoui, Graphical Models and Image Processing 57 (1995), 420-431, and J.-L. Starck and F.
+  Murtagh (2006, above), chapter 6; the noise from differences of neighbours after J. Rice
+  (1984) and P. Hall, J. W. Kay and D. M. Titterington (1990); the noise-level function after A.
+  Foi, M. Trimeche, V. Katkovnik and K. Egiazarian (2008); the separation of point-like from
+  extended content after the idea of J.-L. Starck, M. Elad and D. L. Donoho (2005). The two-lag
+  model of blurred noise with its exact layer factors, the model of compact sources (the medians
+  above the estimate, the window from the ring profile, the blend and the core weight), the
+  change of a scale with its noise reduction, Protect stars and their constants are Starbench's
+  own construction, chosen in a study on made-up scenes with known truth. No code was taken from
+  any source.
+- Faint Stars (`engine/src/processes/faint_stars.cpp`) uses the noise measurements and compact
+  sources of Multiscale Detail above. The checks on the contrast and shape, the curve of the
+  peak heights and the sharing of light between channels and overlapping sources are Starbench's
+  own construction, tested on made-up star fields. No outside code was used.
+- For the options in Calibration (`engine/src/frames/calibration.cpp`) and Integration
+  (`engine/src/frames/integration.cpp`, `integration_pixel.cpp`), see also the reference
+  documentation of ImageCalibration (Pleiades Astrophoto, E. L. Radice, generated 2023-02-21,
+  https://pixinsight.com/doc/tools/ImageCalibration/ImageCalibration.html, read 2026-12-11 in the
+  copy of 2024-07-25 at https://web.archive.org) and ImageIntegration of PixInsight (address and
+  copy above).
+  Linear fit clipping fits a least-absolute-deviation line (G. Bassett and R. Koenker,
+  Journal of the American Statistical
+  Association 73 (1978)) by the pivot descent of G. O. Wesolowsky, Communications in Statistics -
+  Simulation and Computation 10 (1981), 479-491; the generalised extreme Studentised deviate test
+  is that of B. Rosner, Technometrics 25 (1983), 165-172, with Student's t quantiles computed by
+  Starbench. The least-squares fit of the dark current and the propagated noise of the result are
+  Starbench's own. No code was taken from any of them.
+- The normalisation multiplicative with scaling of Integration follows equation 39 of the
+  reference documentation of ImageIntegration (address above; section "Image Normalization",
+  read 2026-12-11 in the copy of 2024-02-28 at https://web.archive.org). The large-scale
+  rejection is named, with layers and growth for low and high values, in J. Conejero,
+  "PixInsight 1.8.5 Released", PixInsight Forum, 2017-08-03,
+  https://pixinsight.com/forum/index.php?threads/pixinsight-1-8-5-released.10883/; no public
+  description of its method was found, and the smoothing by starlet layers, the threshold at one
+  half and the growth in steps of 2^(layers - 1) pixels are Starbench's own. The adaptive
+  normalisation of the same tool is not offered for the same reason. No code was taken.
+- Averaged sigma clipping of Integration (`engine/src/frames/integration_pixel.cpp`,
+  `integration.cpp`, `integration.comp`) follows avsigclip of the image-combination task
+  "imcombine" of IRAF (Association of Universities for Research in Astronomy, National Optical
+  Astronomy Observatory; licence in the file `COPYRIGHT` of the source, which allows use with its
+  notice kept): its help text (`pkg/images/immatch/doc/imcombine.hlp`) and its source
+  (`pkg/images/immatch/src/imcombine/src/icaclip.gx`, procedures `ic_aavsigclip` and
+  `ic_mavsigclip`), read 2026-12-13 at https://github.com/iraf-community/iraf, to learn how the
+  factor of the noise model is measured on a line of the image and kept through the iterations.
+  No code was taken; the summation in runs of columns, the least number of samples of a row and
+  the treatment of medians of 0 or less are Starbench's own (`docs/architecture.md`, Rejection).
+- The PSF signal weights (`engine/src/frames/psf_signal.cpp`) follow J. Conejero, E. L. Radice and
+  R. Sartori, "New Image Weighting Algorithms in PixInsight", PixInsight Reference
+  Documentation, Pleiades Astrophoto 2022,
+  https://pixinsight.com/doc/docs/ImageWeighting/ImageWeighting.html, read 2026-12-11: the
+  estimators PSF signal weight and PSF SNR with their constants, the measurement region, the
+  background statistics and the keyword names; the profile fitted, an elliptical Moffat profile
+  of fixed exponent 4, is the default PSF type of J. Conejero, "ImageAnalysis", PixInsight
+  Reference Documentation, Pleiades Astrophoto 2026,
+  https://pixinsight.com/doc/tools/ImageAnalysis/ImageAnalysis.html, read 2026-12-13 in the copy
+  installed with the program. The star detection and fit, the background model and the noise
+  estimate are Starbench's existing ones; where the method differs from the description,
+  `psf_signal.cpp` and `docs/architecture.md` say how and why. No code was taken.
+  The four scale factors in the 2022 estimators map to `weight_numerator` (8.0832e-6),
+  `weight_denominator` (9.0e6), `snr_numerator` (1.350e-7) and `snr_denominator` (4.987e6).
+  The separate 2.48308 multiplier converts the median absolute deviation below the background
+  into N*. The weight denominator uses M* and the frame noise. Starbench takes the
+  noise from the noise keywords or its multiresolution estimate. It models the background
+  on a grid of cell medians, retries an excessively wide fit and rejects one still wider
+  than the fitting window. It retains bright stars without a Chauvenet cut on flux.
+  `tests/psf_signal_test.cpp` checks the effect of nearby stars, gradients and changing noise
+  on synthetic fields. The equations and keyword mapping are in [Architecture](architecture.md),
+  under “Weighting frames by their PSF signal”.
+- The method of Superbias (`engine/src/frames/superbias.cpp`) follows two forum posts
+  by J. Conejero (Pleiades Astrophoto): "New Tool: Superbias", PixInsight Forum,
+  5 July 2014, https://pixinsight.com/forum/index.php?threads/new-tool-superbias.7022/, and
+  "Superbias: Some Clarification", 10 July 2014,
+  https://pixinsight.com/forum/index.php?threads/superbias-some-clarification.7042/.
+  The median transform is that of J.-L. Starck, F. Murtagh and A. Bijaoui, "Image
+  Processing and Data Analysis: The Multiscale Approach", Cambridge University Press 1998. The
+  place of the cosmetic correction within Calibration (`engine/src/frames/calibration.cpp`)
+  follows the calibration of Siril (`GPL-3.0-or-later`, Team free-astro, `src/core/preprocess.c`
+  and https://siril.readthedocs.io/en/latest/preprocessing/calibration.html) and of Seti Astro
+  Suite Pro (GPL-3.0, Franklin Marek, `stacking_suite.py`), read 2026-12-11. No code was taken
+  from any of them.
+- The lightness and chroma modes of Curves (`engine/src/processes/curves.cpp`) follow the idea of
+  curves on CIE L* and on the chroma in the VeraLux scripts for Siril (`GPL-3.0-or-later`,
+  Riccardo Paterniti, https://gitlab.com/free-astro/siril-scripts, folder VeraLux); their
+  arithmetic is that of `engine/src/channels/lightness.h`. For the scale of the chroma axis the
+  curves of Siril and of Seti Astro Suite Pro (addresses above) were read as well. No code was
+  taken from any of them.
+- For the hue and saturation modes of Curves (HSV with the CIE lightness restored), see
+  "Curves Transforms in PixInsight" in the PixInsight LE legacy manual (Pleiades Astrophoto,
+  https://pixinsight.com/doc/legacy/LE/17_curves/curves_transforms/curves_transforms.html), the
+  class description of RGBColorSystem of the PixInsight Class Library (Pleiades Astrophoto,
+  https://pixinsight.com/developer/pcl/doc/html/classpcl_1_1RGBColorSystem.html, descriptive
+  text only), and, for the saturation curve, Pleiades Astrophoto, "CurvesTransformation",
+  section "Saturation Component", read 2026-12-17,
+  https://pixinsight.com/doc/tools/CurvesTransformation/CurvesTransformation.html.
+  The scale of a\* and b\* is that of Channels. The a\* and b\* curves of Seti Astro Suite Pro
+  (`(a* + 128) / 255`) were read for comparison. The natural cubic spline is the textbook
+  method (C. de Boor, "A Practical Guide to Splines", Springer 2001; J. Stoer and R. Bulirsch,
+  "Introduction to Numerical Analysis", Springer 2002); Siril's curves offer one as well and were
+  read for the comparison. No code was taken from any of them.
+- The range of tones of Curves uses the value, weight and Invert of Range Selection
+  (`engine/src/process/tone_range.h`). For the comparison were read: the range masking of
+  Siril's curves (`GPL-3.0-or-later`, https://gitlab.com/free-astro/siril,
+  `src/filters/curve_transform.c`, and
+  https://siril.readthedocs.io/en/latest/processing/stretching.html); the parametric masks of
+  darktable (`GPL-3.0-or-later`, darktable user manual, "parametric masks",
+  https://docs.darktable.org/usermanual/stable/en/darkroom/masking-and-blending/masks/parametric/);
+  the mask creation of Seti Astro Suite Pro (`GPL-3.0`, F. Marek,
+  https://github.com/setiastro/setiastrosuitepro, `mask_creation.py`). See also
+  [Siril's masking guide](https://siril.readthedocs.io/en/latest/processing/masks.html).
+  Also read for comparison: the forum thread "Range selection ranges" of PixInsight
+  (Pleiades Astrophoto,
+  https://pixinsight.com/forum/index.php?threads/range-selection-ranges.11428/). No code was
+  taken from any of them.
+- Balanced Stretch (`engine/src/processes/balanced_stretch.cpp`) takes the idea of fitting the
+  black point on a cumulative histogram and choosing a target median from S. Dimant (darkarchon),
+  Cloudy Nights, 24 July 2020, first post in topic 719344, section “EZ Soft Stretch”
+  (<https://www.cloudynights.com/forums/topic/719344/>).
+  [Deep Skies](https://deepskies.space/) credits S. Dimant and lists its edition under MIT.
+  The regression interval, clipping limit, channel linking and adjustment rules are Starbench's
+  own. The script was consulted only for a subsequent comparison. No code or interface text
+  was taken.
+- Statistical Stretch and Star Stretch (`engine/src/processes/statistical_stretch.cpp`,
+  `star_stretch.cpp`) follow the tools of the same names in Seti Astro Suite Pro (GPL-3.0,
+  Franklin Marek, address above; `stat_stretch.py`, `star_stretch.py`, `imageops/stretch.py` and
+  the pixel functions of `legacy/numba_utils.py` they call, read in version 2.2.3): the method,
+  the curve of Star Stretch with its amount, the defaults, and the count of what the black point
+  clips that the window of Statistical Stretch shows (`_clip_stats_numbers` and its use in
+  `stat_stretch.py`). Both are written in Starbench's
+  own terms on the midtone transfer function of `processes/midtone_transfer.h`; where they differ
+  from the originals, the files and `docs/architecture.md` say how. No code was taken.
+  Colour keeping and Shadow falloff of Star Stretch follow the mix of VeraLux StarComposer
+  (`GPL-3.0-or-later`, Riccardo Paterniti, https://gitlab.com/free-astro/siril-scripts,
+  `VeraLux/VeraLux_StarComposer.py`, read in version 2.1.2 on 2026-12-20); its Profile hardness
+  has the name of that script's setting but is Starbench's own curve. No code was taken.
+- Detail-Preserving Stretch (`engine/src/processes/detail_preserving_stretch.cpp`) is Starbench's
+  own method, built from published papers (the scale selection of E. Reinhard, M. Stark,
+  P. Shirley and J. Ferwerda, ACM Transactions on Graphics 21 (2002), 267-276; the
+  semi-saturation of E. Reinhard and K. Devlin, IEEE Transactions on Visualization and Computer
+  Graphics 11 (2005), 13-24; the starlet transform of J.-L. Starck and F. Murtagh; the colour
+  ratios of R. Lupton et al., PASP 116 (2004), 133-137), with its knee, gate and the bound that
+  keeps its curves rising derived for it. Read as well, nothing taken: J. Conejero,
+  "MultiscaleAdaptiveStretch Released", PixInsight Development (Pleiades Astrophoto), 30 December
+  2025, https://pixinsight.net/dev/index.php?articles/multiscaleadaptivestretch-released.7/; V.
+  Peris, "The MultiscaleAdaptiveStretch Tool", same site, 30 December 2025,
+  https://pixinsight.net/dev/index.php?articles/the-multiscaleadaptivestretch-tool.6/; and V. Peris,
+  "MultiscaleAdaptiveStretch Version 1.1 Released", same site, 27 January 2026,
+  [release notes][mas-notes].
+  Also compared: WaveScale HDR and Statistical Stretch of Seti Astro Suite Pro (GPL-3.0, address
+  above) and the stretches of Siril (`GPL-3.0-or-later`, address above). Nothing was taken from any
+  of them; the shared sky measure comes from Statistical Stretch (`processes/sky_measure.h`).
+- The blend modes of layers (`engine/src/document/blending.cpp`) follow the W3C specification
+  "Compositing and Blending Level 1" and ISO 32000-1 with the Adobe Supplement of 2009. For linear
+  burn, linear light, vivid light and pin light, which these do not define, the layer modes of GIMP
+  (`GPL-3.0-or-later`, app/operations/layer-modes/gimpoperationlayermode-blend.c,
+  https://gitlab.gnome.org/GNOME/gimp) and the composite functions of Krita (`LGPL-2.1-or-later`,
+  libs/pigment/compositeops/KoCompositeOpFunctions.h, https://invent.kde.org/graphics/krita) were
+  read for their formulas, and the blend modes of Seti Astro Suite Pro (GPL-3.0,
+  src/setiastro/saspro/layers.py, address above) for comparison. No code was taken from any of
+  them; the rules for samples outside 0 to 1 are Starbench's.
+- Continuum Subtraction (`engine/src/spectra/continuum_fit.cpp`,
+  `engine/src/processes/continuum_subtraction.cpp`) takes the scale from the ratios of star
+  fluxes as N. A. James et al., A&A 414 (2004) 23, and E. Schinnerer et al., ApJ 887 (2019) 49,
+  describe it, and the weights of several continuum images from non-negative least squares
+  (C. L. Lawson and R. J. Hanson, "Solving Least Squares Problems", 1974) with Tukey's biweight.
+  For comparison the documentation and the continuum calibration of Seti Astro Suite Pro
+  (address above, `src/setiastro/saspro/docs/continuum_subtract.html` and
+  `src/setiastro/saspro/imageops/continuum_calibration.py`) and the script
+  `processing/ContinuumSubtraction.py` of the Siril scripts (GPL-3.0, Adrian Knagg-Baugh and
+  Dave Lindner, https://gitlab.com/free-astro/siril-scripts) were read. No code was taken from
+  either.
+- The colours of sources in Combine Channels and the process Add Narrowband
+  (`engine/src/channels/channels.cpp`, `engine/src/processes/add_narrowband.cpp`) are written from
+  the HSV hexcone of A. R. Smith, "Color gamut transform pairs", SIGGRAPH 1978, and the clipped
+  median of E. Bertin and S. Arnouts, A&AS 117 (1996), 393. For comparison the RGB composition of
+  Siril (`src/gui-gtk4/compositing.c`) and the narrowband integration of Seti Astro Suite Pro
+  (`narrowbandintegration.py`) were read (addresses above), and the public descriptions of the
+  NBColourMapper script by Mike Cranfield (PixInsight Forum thread of 19 September 2023,
+  https://pixinsight.com/forum/index.php?threads/new-script-nbcolourmapper.21673/)
+  and a forum post on adding H-alpha to RGB (JoLo, PixInsight Forum, 30 October 2015). The script's
+  code was not read, and its name, options, wording and layout are not taken over. No code was
+  taken from any of them; `docs/architecture.md` (Channels) says what Siril and Seti Astro Suite
+  Pro do.
+- The mosaic (`engine/src/mosaic/`: the sky grid, the reprojection onto it, the join) follows a
+  study of mosaic tools made for Starbench. For it the mosaic code of Siril 1.4
+  (`GPL-3.0-or-later`, Team free-astro, https://gitlab.com/free-astro/siril;
+  `src/registration/astrometric.c`, `applyreg.c`, `src/stacking/blending.c`,
+  `median_and_mean.c`) and of Seti Astro Suite Pro (GPL-3.0, Franklin Marek, address above;
+  `mosaic_master.py`) was read, and the user guide of SWarp (E. Bertin,
+  https://www.astromatic.net/software/swarp). The distance transform of the feather is written
+  from P. F. Felzenszwalb and D. P. Huttenlocher, Theory of Computing 8 (2012), 415-428; the
+  projection from the FITS papers cited under World coordinates. No code was taken from any of
+  them; `docs/architecture.md`, section "Mosaics", describes the method in Starbench's terms.
+- Match Fields (`engine/src/mosaic/match.cpp`) follows the joint matching of gains and planes
+  over all overlaps: M. Brown and D. G. Lowe, International Journal of Computer Vision 74 (2007),
+  59-73, and Montage's `mBgModel` (California Institute of Technology, BSD-3-Clause,
+  http://montage.ipac.caltech.edu). Read for it: `mosaic_master.py` of Seti Astro Suite Pro
+  (`solve_global_panel_match`; its rules of holding a gain not pinned to 2 % and a slope without
+  overlaps on both sides are taken as ideas and credited in the process) and
+  `src/stacking/normalization.c` of Siril 1.4. The author's description of PixInsight's
+  PhotometricMosaic script was read for comparison. No ideas were taken from that description.
+  The robust weights are Huber's (1964) and Tukey's biweight (Beaton and
+  Tukey, 1974). No code was taken from any of them.
+- The placement refined from the stars of the overlaps (`engine/src/mosaic/placement.cpp`)
+  follows the joint adjustment of Brown and Lowe (above). Read for it, at the versions of
+  2026-12: Siril 1.4.5 (`src/registration/astrometric.c`, `applyreg.c`, `distorsion.c`), Seti
+  Astro Suite Pro 2.2.3 (`src/setiastro/saspro/mosaic_master.py`, `seestar_mosaic.py` and its
+  `docs/mosaic_master.html`) and
+  the reference documents of PixInsight's MosaicByCoordinates and StarAlignment (Pleiades
+  Astrophoto; descriptive text only). Nothing was taken from any of them.
+- The colour channels aligned each by itself (`engine/src/frames/channel_alignment.cpp`, the
+  option `align_channels` of registration) are Starbench's own: a shift and a scale per channel
+  on top of the frame's transformation, fitted by weighted least squares to the stars of the
+  channel paired with the reference's green. The size of the effect is computed from A. V.
+  Filippenko, PASP 94 (1982), 715, in the form of B. Wehbe et al., arXiv:2103.02273 (2021), and
+  Lensfun's tutorial on transversal chromatic aberration. Read, nothing taken: Siril (team
+  free-astro, `GPL-3.0-or-later`, https://gitlab.com/free-astro/siril;
+  `src/compositing/align_rgb.c`, `src/registration/applyreg.c`) and Seti Astro Suite Pro
+  (GPL-3.0, Franklin Marek, address above; `rgbalign.py`, `planetary_stacker.py`,
+  `ser_stacker.py`).
+  - Read as well, nothing taken: Pleiades Astrophoto (J. Conejero), "Arbitrary Distortion
+    Correction with StarAlignment", undated,
+    https://pixinsight.com/tutorials/sa-distortion/index.html.
+  - Read as well, nothing taken: Pleiades Astrophoto, PixInsight forum, thread "WBPP - Is this a
+    bug in the new option to debayer separate RGB channels for CFA images?", 2022-07-05,
+    https://pixinsight.com/forum/index.php?threads/wbpp-is-this-a-bug-in-the-new-option-to-debayer-separate-rgb-channels-for-cfa-images.18778/.
+  - Read as well, nothing taken: Pleiades Astrophoto, PixInsight forum, thread "Artifacts at
+    bright stars", 2023-11-13,
+    https://pixinsight.com/forum/index.php?threads/artifacts-at-bright-stars.22082/.
+- The seam lines of Join Fields (`engine/src/mosaic/seam.cpp`) are written from F. Meyer and S.
+  Beucher, Journal of Visual Communication and Image Representation 1 (1990), 21-46 (the
+  watershed by flooding from markers) and P. Soille, IEEE Transactions on Pattern Analysis and
+  Machine Intelligence 28 (2006), 673-683 (its use for mosaics). Siril 1.4.5
+  (`src/stacking/blending.c`) and Seti Astro Suite Pro 2.2.3 (`mosaic_master.py`), which feather
+  only, were read for comparison. Nothing was taken.
+- The catalogue as the gauge of Match Fields (`engine/src/mosaic/anchor.cpp`) uses Starbench's
+  own spectrophotometric colour calibration and star catalogue (Gaia DR3, see Reference data
+  below). The idea of tying the tiles of a mosaic to one flux scale through the catalogue's
+  spectra is that of J. Conejero's description of PixInsight's SpectrophotometricFluxCalibration
+  for mosaics (PixInsight Forum, 2024-12-03; prose only). Nothing else was read for it.
+- Flux Calibration (`engine/src/spectra/flux_scale.cpp`,
+  `engine/src/processes/flux_calibration.cpp`) is written from the AB system of J. B. Oke and
+  J. E. Gunn (ApJ 266, 1983, 713), its synthetic form in photon counts of M. S. Bessell and
+  S. Murphy (PASP 124, 2012, 140), the pivot wavelength of A. T. Tokunaga and W. D. Vacca (PASP
+  117, 2005, 421), the keywords of the ESO Science Data Products Standard (ESO-044286 version 8,
+  2022) and of the Hubble Space Telescope (STScI), and the accuracy of Gaia's spectra of
+  P. Montegriffo et al. (A&A 674, 2023, A3); it uses Starbench's own stars, curves and robust fit
+  of the colour calibration. Read as well, nothing taken:
+  Pleiades Astrophoto, PixInsight Forum, thread "The New MultiscaleGradientCorrection Tool",
+  posts by V. Peris (2024-11-30) and J. Conejero (2024-12-05),
+  https://pixinsight.com/forum/index.php?threads/the-new-multiscalegradientcorrection-tool.24528/.
+  Siril (`src/algos/spcc.c`, `src/io/fits_keywords.c`) and Seti Astro Suite Pro
+  (`src/setiastro/saspro/sfcc.py`), addresses above, were read for comparison; neither keeps a
+  flux scale, and nothing was taken. No data of the catalogue is part of Starbench; the tests
+  invent their stars and spectra.
+- Frame Review (`app/src/frame_review_*.{h,cpp}`) is Starbench's own design: reduced copies by
+  area means, its cache, its stretch rule (the display stretch of the image windows) and the star
+  measurement of Star Measurement. Read for comparison, at their versions of 2026-12: the
+  documentation of Siril's sequences, plot and list of images (`GPL-3.0-or-later`, Team
+  free-astro, https://siril.readthedocs.io/en/stable/Sequences.html,
+  https://siril.readthedocs.io/en/stable/Plot.html) and the blink comparator of Seti Astro Suite
+  Pro (GPL-3.0, Franklin Marek, https://github.com/setiastro/setiastrosuitepro,
+  `src/setiastro/saspro/blink_comparator_pro.py` and `docs/blink.html`). No code was taken.
+  The list and process entry are Starbench's own. For comparison see Siril's documentation of
+  conversion (GPL-3.0-or-later, Team free-astro, 1.4.4,
+  https://siril.readthedocs.io/en/stable/preprocessing/conversion.html) and
+  Seti Astro Suite Pro (GPL-3.0, Franklin Marek, commit f7ae9f4 of 2026-12-09,
+  `src/setiastro/saspro/blink_comparator_pro.py`, `src/setiastro/saspro/gui/main_window.py`,
+  `src/setiastro/saspro/stacking_suite.py`).
+  Its rejection rules, plots and sample of stars are its own design; the airmass from the
+  altitude follows the published formula of G. G. Pickering, "The Southern Limits of the Ancient
+  Star Catalogues", DIO 12 (2002), 3-27.
+- Gradient Removal by Reference (`engine/src/processes/reference_gradient_removal.cpp`) is
+  written from published papers: the joint fit of a scale and a smooth background of C. Alard and
+  R. H. Lupton, ApJ 503 (1998), 325-331; the scale fitted on band-passed maps of M.-A.
+  Miville-Deschenes and G. Lagache, ApJS 157 (2005), 302-323, and A. M. Meisner and D. P.
+  Finkbeiner, ApJ 781 (2014), 5; the Whittaker smoother of P. H. C. Eilers (2003) already used by
+  Gradient Removal; the errors-in-variables correction of W. A. Fuller, "Measurement Error
+  Models" (1987); the diagonal estimator of M. F. Hutchinson (1990) and C. Bekas, E. Kokiopoulou
+  and Y. Saad (2007). The comparison at large scales after a multiscale median transform follows
+  the published description of V. Peris, "Multiscale Gradient Correction", tutorial, Pleiades
+  Astrophoto, 2020-04-08, https://pixinsight.com/tutorials/multiscale-gradient-correction/
+  (descriptive text only). Read as well, nothing taken: V. Peris and J. Conejero, "The New
+  MultiscaleGradientCorrection Tool", PixInsight Forum, from 2024-11-30. For the study the survey gradient correction of Seti Astro Suite Pro (GPL-3.0,
+  Franklin Marek, address above; `src/setiastro/saspro/survey_gradient.py`) was read; its least
+  coverage of a quarter is taken as an idea and credited in the process. No code was taken from
+  any of them; `docs/architecture.md`, section "Gradient removal by reference", describes the
+  method in Starbench's terms. Its survey reference (`engine/src/catalogue/sky_survey.cpp`) is
+  written from the paper of the map (D. P. Finkbeiner, ApJS 146 (2003), 407), the properties of
+  the HiPS CDS/P/Finkbeiner, the description of the CDS's service hips2fits and the FITS Standard
+  4.0; how Seti Astro Suite Pro reads the map was read in `survey_gradient.py`, and no code was
+  taken. Read as well, nothing taken: V. Peris, J. Conejero et al., "The Multiscale All-Sky
+  Reference Survey Project", 2023-11-12, https://pixinsight.com/doc/docs/MARS/MARS.html. Read as
+  well, nothing taken: Pleiades Astrophoto, "MARS DR2", 2026-06-21,
+  https://pixinsight.net/dev/index.php?articles/mars-dr2.18/.
+  No reference data from these comparisons were fetched or inspected. For survey cutouts see
+  [CDS hips2fits](https://alasky.cds.unistra.fr/hips-image-services/hips2fits).
+- The area all frames cover (`engine/src/frames/common_area.cpp`) is Starbench's own: the
+  footprints from the samples or from the exact outline, the count per pixel and the largest
+  rectangle under a histogram (the textbook method), the share of the frames, the limiting frames,
+  the record CAREAX.. and the search from the samples with its refusal. Read for comparison, no
+  code taken: Siril (GPL-3.0-or-later, Team free-astro, commit 6eda4f8d,
+  `src/registration/applyreg.c` and the documentation of registration, commands, stacking and
+  drizzle at https://siril.readthedocs.io/en/latest/), Seti Astro Suite Pro (GPL-3.0, Franklin
+  Marek, commit f7ae9f47, `src/setiastro/saspro/stacking_suite.py`, whose share of the frames is
+  taken as an idea and credited in the two processes) and DeepSkyStacker (BSD-3-Clause, commit
+  51b86ddb, `DeepSkyStackerKernel/StackingEngine.cpp`). Read as well, nothing taken: Pleiades
+  Astrophoto,
+  "ImageIntegration", generated 2014-02-18, copy of 2024-04-19 at https://web.archive.org;
+  Pleiades Astrophoto, PixInsight forum, "WBPP 2.5.4 released", 2022-11-21,
+  https://pixinsight.com/forum/index.php?threads/wbpp-2-5-4-released.19604/.
+  See also "The area all frames cover" in `docs/architecture.md`.
+- Line Pattern Removal (`engine/src/frames/line_pattern.cpp`) is Starbench's own, written from
+  published papers: the additive row offsets of CMOS read-out of L. Shao et al., Research in
+  Astronomy and Astrophysics 24 (2024), 025021, doi:10.1088/1674-4527/ad1793; the binary
+  segmentation of A. J. Scott and M. Knott, Biometrics 30 (1974), 507-512, with the statistic of
+  a change in the mean of D. V. Hinkley, Biometrika 57 (1970), 1-17; the background cells already
+  used by Gradient Removal. Read for comparison, nothing taken: Siril (GPL-3.0-or-later, Team
+  free-astro, https://gitlab.com/free-astro/siril, `src/filters/banding.c`), Seti Astro Suite Pro
+  (GPL-3.0, Franklin Marek, https://github.com/setiastro/setiastrosuitepro,
+  `src/setiastro/saspro/banding_blaster.py` and `blemish_blaster.py`), both read 2026-12-12;
+  B. J. Rauscher, PASP 136 (2024), 015001; the JWST pipeline's documentation of Clean Flicker
+  Noise, https://jwst-pipeline.readthedocs.io/en/latest/jwst/clean_flicker_noise/main.html.
+  Read as well, nothing taken: V. Peris, "Correcting Defective Lines in PixInsight", Pleiades
+  Astrophoto, 2019-12-23, https://pixinsight.com/tutorials/LDD-LPS/. No code was taken.
+- Halo Removal (`engine/src/processes/halo_removal.cpp`) is Starbench's own, written from
+  published papers: the extended profile in rings with other sources masked of R. Infante-Sainz,
+  I. Trujillo and J. Roman, MNRAS 491 (2020), 5317, arXiv:1911.01430; the half-sample mode of
+  D. R. Bickel and R. Fruehwirth, Computational Statistics & Data Analysis 50 (2006), 3500,
+  arXiv:math/0505419; the power-law aureole of R. Racine, PASP 108 (1996), 699, and I. R. King,
+  PASP 83 (1971), 199; the profile form of A. F. J. Moffat, A&A 3 (1969), 455; the halo models
+  and reflections of C. T. Slater, P. Harding and J. C. Mihos, PASP 121 (2009), 1267. The papers
+  are named in the source and in the architecture document; the process carries no credits, as
+  it takes no code. For the study that preceded it the
+  manual of GNU Astronomy Utilities ("PSF construction and subtraction", GPL-3.0,
+  https://www.gnu.org/software/gnuastro/manual/) and the halo tool of Seti Astro Suite Pro
+  (GPL-3.0, Franklin Marek, https://github.com/setiastro/setiastrosuitepro,
+  `src/setiastro/saspro/halobgon.py`, which darkens through a mask and models no profile) were
+  read; nothing was taken from either. `docs/architecture.md`, section "Halo removal", describes
+  the method.
+- Colour Ranges (`engine/src/processes/colour_ranges.cpp`) is Starbench's own, written from the
+  colour-science literature and the generally known idea of editing hue and saturation by ranges
+  of colours: the chroma plane and hue angle of R. C. Gonzalez and R. E. Woods, "Digital Image
+  Processing" (3rd ed., 2008), the hexcone of A. R. Smith, SIGGRAPH 1978, the hue rotation about
+  the grey axis of P. Haeberli, "Matrix Operations for Image Processing" (Grafica Obscura, 1993),
+  the saturation about luminance of P. Haeberli and D. Voorhies (1994), the BT.709 luminance
+  (ITU-R BT.709-6), the smoothstep of D. S. Ebert et al., "Texturing and Modeling: A Procedural
+  Approach", and the series of sine and cosine of M. Abramowitz and I. A. Stegun,
+  "Handbook of Mathematical Functions" (4.3.65, 4.3.66). No implementation of another program was
+  read for it, and no code was taken.
+- Convolution (`engine/src/processes/convolution.cpp`, `convolution_kernel.cpp`,
+  `engine/src/multiscale/convolution_2d.cpp`) is written from textbooks and papers: convolution
+  and its borders from R. C. Gonzalez and R. E. Woods, "Digital Image Processing" (3rd ed.,
+  2008), normalised convolution from H. Knutsson and C.-F. Westin (CVPR 1993), overlap-save from
+  A. V. Oppenheim and R. W. Schafer, "Discrete-Time Signal Processing" (3rd ed., 2010), the error
+  bound of the transform from N. J. Higham, "Accuracy and Stability of Numerical Algorithms"
+  (2nd ed., 2002), the generalised normal shape from S. Nadarajah, Journal of Applied Statistics
+  32 (2005), and the incomplete gamma function from the NIST Digital Library of Mathematical
+  Functions (sections 8.7 and 8.9). The matrix templates are the standard kernels of these
+  textbooks. No implementation of another program was read for it, and no code was taken.
+
+## File formats
+
+- Implement file formats from their published specifications, or use a library with a compatible
+  licence.
+- Process icons and project files use Starbench's own formats.
+
+## Names and appearance
+
+- Processes and parameters are called by the terms astrophotographers use for the methods; some of
+  these are also the names other programs use. A name that another program gave its own tool is
+  taken as written only where it has become the common term for the method, as SCNR (subtractive
+  chromatic noise reduction) has; identifiers and file formats are Starbench's own.
+- The user interface is Starbench's own design. Do not reproduce the distinctive look of another
+  product.
+- Starbench is not described or advertised as a copy of another product.
+- Starbench's stand-in for Siril's Python module (`engine/src/scripts/sirilpy_stand_in.py`) keeps
+  the names and forms of data of the published interface of `sirilpy` 1.1 (Siril's Python module,
+  `GPL-3.0-or-later`, Team free-astro, https://siril.readthedocs.io/en/latest/Python-API.html), so
+  that scripts written for Siril run unchanged. It was written from that documentation; no code of
+  `sirilpy` was taken.
+
+## Reference data
+
+- Test and reference data committed to the repository are files with a known origin and a licence
+  that allows redistribution.
+- Output of closed third-party tools is not committed as benchmark or training data.
+- The built-in curves over wavelength of the colour calibration (filters, sensor quantum
+  efficiencies, white references; `engine/src/spectra/curve.cpp`) are computed from formulas and
+  physical constants, so they carry no third-party data, except the measured white references
+  below. A compiled data table needs terms that allow redistribution with the GPL program.
+  Gaia passbands and spectra (CC BY-NC 3.0 IGO) are not bundled.
+- The program ships seven files of Siril curves and seven Starbench mono sensor profiles.
+  The [optional Siril download](../data/curves/siril-spcc-database/README.md) supplies the
+  remaining responses, including Canon and Nikon profiles. The original measurements, file
+  names and identifiers are preserved. No profiles are regenerated or resampled on download.
+  The Starbench profiles are readings of
+  manufacturers' graphs. The [distribution review](data-licences.md) lists the evidence and
+  remaining gaps, including the other camera and filter sources. The collection licence does
+  not resolve all rights in individual data files.
+- The camera table `data/curves/starbench/cameras.tsv` (which sensor each camera has, and whether
+  it is a colour or a mono camera) holds facts, one line per camera, each taken on 2026-12-11
+  from the camera maker's own product or specification page, whose address stands on the line:
+  ZWO, Player One, QHYCCD, ToupTek, SVBONY, Altair, Moravian Instruments and SBIG. Only the
+  camera's name, the sensor's name and the kind were noted; no text, picture or table of a page
+  was copied, and a camera whose page did not state the sensor and the kind plainly, or could not
+  be read, was left out. The table is licensed under the licence of this repository.
+- A few values of a relation published in the literature, whose author states no licence and
+  asks for a citation, are bundled on that condition: the citation stands next to the values, in
+  this file and in the notices of every package. Each such case is named below.
+- A bundled table is compiled in, generated by a committed script from the original files: the
+  script names the files, where they are published and their SHA-256 sums, refuses other files
+  and describes every change; the generated source file carries the SPDX identifier of the data's
+  licence, the attribution and the checksums. The original files are not committed. The
+  packages name the data in `THIRD-PARTY-NOTICES.txt` and carry the attribution and licence text
+  in `licenses/`.
+- Measured white references (`engine/src/spectra/measured_spectra_data.cpp`, written by
+  `make_measured_spectra.py` next to it): `sun_reference_stis_002.fits` (CALSPEC) and
+  `elliptical_template.fits`, `s0_template.fits`, `sa_template.fits`, `sb_template.fits`
+  (Kinney-Calzetti atlas), from the REFERENCE-ATLASES collection of the Mikulski Archive for
+  Space Telescopes, doi:10.17909/t9-khb7-4049, https://archive.stsci.edu/hlsp/reference-atlases.
+  Licence: CC BY 4.0, as the collection's page states ("These HLSP data products are licensed for
+  use under CC BY 4.0") and the archive's data use policy confirms for its high-level science
+  products, whose terms "convey with the data" when they are passed on
+  (https://archive.stsci.edu/publishing/data-use). Attribution: the ReDCaT Team at STScI and
+  MAST, the DOI, and the papers of each spectrum (in its source note and in
+  `packaging/licenses/reference-spectra.txt`). Changes: restricted in wavelength, averaged to
+  2 nm, rescaled.
+- The BP−RP temperature estimate in `engine/src/spectra/star_colour.cpp` implements the
+  mathematical relation published by M. Montalto et al. in [The all-sky PLATO input
+  catalogue](https://www.aanda.org/articles/aa/pdf/2021/09/aa40717-21.pdf#page=11)
+  (2021), equation 4. The end corrections and inverse are Starbench's. The paper describes
+  its calibration samples in section 5.1, including Pecaut and Mamajek for hot stars.
+  The optional local reader supports E. E. Mamajek's “A Modern Mean Dwarf Stellar Color
+  and Effective Temperature Sequence”, 2022.04.16. The requested credit to M. J. Pecaut
+  and E. E. Mamajek, ApJS 208 (2013), 9, is in the notices. The reader was checked against a
+  local reference file. The tests use artificial intermediate values. No sequence is shipped.
+  The coefficients of the flux excess of BP and RP are those of
+  M. Riello et al., A&A 649 (2021), A3.
+- The letters that Annotation draws into pictures (`engine/src/annotation/glyph_table.cpp`,
+  written by `make_glyph_table.py` beside it) are the outlines, advances and kerning of the
+  characters it uses, from Inter 4.1 Regular and Medium (the program's interface font,
+  `app/fonts/`) and Noto Serif 2.015 Italic (<https://github.com/notofonts/latin-greek-cyrillic>),
+  both under the SIL Open Font License 1.1. The script names the font files and their SHA-256
+  sums and refuses others; the table carries the SPDX identifier `OFL-1.1` and its checksum, which
+  a test recomputes. The Noto Serif licence is in `packaging/licenses/noto-serif/OFL.txt`; the
+  font files themselves are not committed. The styles Poster and Chart use the same table; no
+  further font was added for them.
+- The placement of Poster's callouts (`draw_poster` in `engine/src/annotation/scene.cpp`) follows
+  the boundary labelling of M. A. Bekos, M. Kaufmann, A. Symvonis and A. Wolff, "Boundary
+  labeling: Models and efficient algorithms for rectangular maps", Computational Geometry 36
+  (2007) 215-236 (doi:10.1016/j.comgeo.2006.05.003; its full text read in the technical report
+  2004-15 of the University of Karlsruhe, <https://publikationen.bibliothek.kit.edu/1000001841>):
+  straight
+  leaders to one side, matched to their places by the least total length, which has no
+  crossing. The code is written from the paper; no code was taken.
+- Chart's colours (`chart_colour`, computed by `check_colours.py`) take the palette of M. Okabe
+  and K. Ito, "Color Universal Design (CUD): How to make figures and presentations that are
+  friendly to colorblind people" (2008), as a guide (its yellow, orange, vermillion, bluish green,
+  sky blue and reddish purple, lightened for a dark sky), and are checked with the simulation of
+  Machado, Oliveira and Fernandes that `check_colours.py` cites.
+- The catalogues that Annotation names objects and stars from are not bundled: OpenNGC (release
+  v20260501, Mattia Verga, CC BY-SA 4.0, <https://github.com/mattiaverga/OpenNGC>), the IAU
+  Catalog of Star Names (IAU Working Group on Star Names, edition of 2022-04-04, released under
+  Creative Commons Attribution as its header says) and the Bright Star Catalogue, 5th Revised Ed.
+  (D. Hoffleit and W. H. Warren Jr., 1991, VizieR V/50 from the Harvard mirror, no licence is
+  stated). The programs download them when the user asks, pinned by length and SHA-256
+  (`engine/src/annotation/object_catalogue.cpp`), and refuse a file that differs. The tests use
+  invented rows in these formats; a picture's credit line names the catalogues.
+- The optional sets of Annotation (`engine/src/annotation/catalogue_sets.cpp`) are tables of
+  VizieR (CDS, Strasbourg) downloaded at the user's request from
+  <https://vizier.cfa.harvard.edu/ftp/cats/>, pinned by length and SHA-256: S. Sharpless, ApJS 4
+  (1959) 257 (VII/20); S. van den Bergh, AJ 71 (1966) 990 (VII/21); E. E. Barnard, Catalogue of
+  349 dark objects in the sky (1927) (VII/220A); B. T. Lynds, ApJS 12 (1965) 163 (VII/9) and ApJS
+  7 (1962) 1 (VII/7A); A. Acker et al., Strasbourg-ESO Catalogue of Galactic Planetary Nebulae
+  (1992) (V/84); H. Arp, ApJS 14 (1966) 1 (VII/192); P. Hickson, ApJ 255 (1982) 382 (VII/213);
+  P. Nilson, Uppsala General Catalogue of Galaxies (1973) (VII/26D); G. O. Abell, H. G. Corwin and
+  R. P. Olowin, ApJS 70 (1989) 1 (VII/110A); and the constellation boundaries of E. Delporte
+  (1930) as digitised in VI/49. The byte layouts the readers use are those the ReadMe files give.
+  The conversion of positions of B1875 and B1950 to J2000 (`engine/src/annotation/sky_frames.cpp`)
+  implements the IAU 1976 precession angles of J. H. Lieske, T. Lederle, W. Fricke and B. Morando,
+  A&A 58 (1977) 1, in the form of J. Meeus, Astronomical Algorithms (2nd ed., 1998), equations
+  21.3 and 21.4; galactic positions are turned with the matrix of the Hipparcos catalogue (ESA
+  SP-1200, 1997, vol. 1, section 1.5.3). The names of the 88 constellations
+  (`engine/src/annotation/constellations.cpp`) are the IAU's. The rule that joins overlapping
+  markers and lets a larger marker's lines give way is Starbench's own, after looking at how
+  published charts and other annotation programs draw nested nebulae; no code of theirs is used.
+  The tests use invented rows in each layout, and known objects (M 31 at B1950, the galactic
+  centre and pole) to check the conversions.
+- The figure lines of the constellations (the set `constellation_lines` in
+  `engine/src/annotation/catalogue_sets.cpp`, read by `read_constellation_lines` in
+  `engine/src/annotation/constellations.cpp`) are not bundled: the programs download, at the
+  user's request, `data/constellations.lines.json` of d3-celestial (Olaf Frohn, BSD-3-Clause,
+  release tag v0.7.32 of 2020-09-13, the file last changed 2020-03-20,
+  https://github.com/ofrohn/d3-celestial) from `raw.githubusercontent.com`, with the data readme
+  and the licence, pinned by length and SHA-256. Its readme gives the IAU's constellation charts
+  as the source of the lines, with name positions and some lines changed by its author, and the
+  data at J2000; the charts were made with Sky & Telescope (R. Sinnott, R. Fienberg; figures by
+  A. MacRobert after H. A. Rey) and are published by the IAU under CC BY 4.0 (its page of the
+  constellations and its copyright page, read in the Internet Archive's copies of 2025-01-08 and
+  2024-12-17, the pages themselves being gone). In issues 161 and 162 of the repository the
+  author answered on 2026-12-04 that the IAU's data are credited under CC BY 4.0 in the short
+  form; which lines he changed he did not name. The reading, the great-circle subdivision
+  (spherical linear interpolation after K. Shoemake, "Animating Rotation with Quaternion
+  Curves", SIGGRAPH 1985), the clipping (Y.-D. Liang and B. A. Barsky, "A New
+  Concept and Method for Line Clipping", ACM Transactions on Graphics 3 (1984) 1-22) and the rule
+  that stops a line short of its stars are written for Starbench. For comparison, at their
+  versions of 2026-12: Siril (Team free-astro, GPL-3.0-or-later, `data/constellations.csv` and
+  `src/io/annotation_catalogues.c`, and its documentation of annotations,
+  https://siril.readthedocs.io/en/latest/astrometry/annotations.html) and Seti Astro Suite Pro
+  (Franklin Marek, GPL-3.0, commit f7ae9f4 of 2026-12-09, `src/setiastro/saspro/skychart_engine.py`
+  and `src/setiastro/data/skychart/README.md`); no code or data was taken from either.
+  Read as well, nothing taken: Andrés del Pozo and Pleiades Astrophoto S.L., "PixInsight
+  Reference Documentation | AnnotateImage", generated 2026-09-16,
+  https://pixinsight.com/doc/scripts/AnnotateImage/AnnotateImage.html.
+  The tests use invented figures only.
+- The colours of Annotation's markers and designations (`kind_colour` in
+  `engine/src/annotation/scene.cpp`) are assigned so that each contrasts with the light of its own
+  kind of object (light blue on red emission nebulae, pink on blue reflection nebulae, yellow for
+  clusters, amber for galaxies); `engine/src/annotation/check_colours.py` raises the CIE lightness
+  of those whose contrast with the halo over a bright core would fall below 4.5, at the same hue,
+  and checks their distances under simulated colour-vision deficiencies (G. M. Machado, M. M.
+  Oliveira and L. A. F. Fernandes, IEEE TVCG 15 (2009), 1291).
+- Annotation corrects three entries of OpenNGC in a table with a reason per entry (`corrections`
+  in `engine/src/annotation/object_catalogue.cpp`): IC 434 loses the name "Flame Nebula", which
+  atlases give to NGC 2024, and NGC 2024 receives it; IC 349 is given 0.5′ instead of the 25.7′
+  of the Merope Nebula around it. Common names lose a leading "the" and have the Bright Star
+  Catalogue's abbreviations of Bayer letters replaced by the Greek letter.
+- The H-alpha all-sky map that Gradient Removal by Reference may take as its reference (D. P.
+  Finkbeiner, ApJS 146 (2003), 407, from the surveys VTSS, SHASSA and WHAM) is not bundled. The
+  programs fetch a cutout for the image's field at the user's request from hips2fits, the cutout
+  service of the CDS (the HiPS CDS/P/Finkbeiner, CNRS/Unistra, ODbL-1.0,
+  doi:10.26093/cds/aladin/3a4t-avb; NASA's SkyView states the map as public domain), keep it in
+  the user's cache of the star catalogue, and say what they send (the field's centre, size and
+  orientation). The acknowledgements the paper asks to carry on (those of its three surveys) and
+  those of the CDS are in the notices (entry `halpha-map` of `cmake/StarbenchNotices.cmake`), the
+  About window and the process's credit lines. A step keeps its fitted model, not the map. The
+  survey tests answer with an invented map (`tests/survey_test_support.cpp`); no cutout of the
+  real map is committed.
+- The star catalogue's tests contain no rows of the Gaia catalogue. Their stars are invented (from a
+  seeded generator in `tests/catalogue_test_support.cpp`) and answered in the format of the Gaia
+  archive's TAP and DataLink services, which was taken from the archive's public documentation
+  and from its answers to a few small queries; those answers are not committed.
+- The answers of VizieR in `tests/data/catalogue/vizier_*.tsv` have the layout of real answers of
+  the service (its lines of description, column descriptions and error lines, the columns'
+  widths, decimals and nulls) and invented content: the stars are the invented ones of
+  `gaia_archive_cone_sources.csv` beside them, in VizieR's columns, and the spectrum of one of
+  them is invented as well, so they hold no row of the Gaia catalogue. The date of the answer is
+  a placeholder, the request is cut to the service's address, and the contact address is left
+  out. The error answers hold only the service's messages.
+
+## Images
+
+Sample and test images need a free licence or the written permission of their author.
+
+[mas-notes]: https://pixinsight.net/dev/index.php?articles/multiscaleadaptivestretch-version-1-1-released.11/

@@ -1,0 +1,1742 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The rejection and combination of integrate_frames on the GPU: one invocation per pixel of a
+// chunk of rows of one channel, with the samples of every frame used. The CPU reference is the
+// strip loop of frames/integration.cpp with the arithmetic of frames/integration_pixel.cpp; the
+// host side is frames/integration_device.cpp, which inserts the settings below as #define lines
+// (the defaults here only let the file compile on its own). combine_frames runs here too, as
+// integrate_frames' none, min/max, percentile clipping and sigma clipping (both with
+// keep_some_flag), robust and robust winsorised sigma clipping with an average of weight 1, and
+// SUBTRACT for its master; its CPU reference is frames/pixel_rejection.cpp, which does the same
+// arithmetic.
+//
+// Buffers, all read and written as 32-bit words:
+//   0 samples       frame after frame, each the chunk's pixels row by row (the bits of floats);
+//                   with SUBTRACT the master's pixels after them
+//   1 constants     the settings as doubles (two words each, low word first): the range limits,
+//                   the limits of the methods, the sensor model and the constants of the methods
+//                   (the words below); from p.frame_words the parameters of the channel's frames,
+//                   eight doubles each: rejection offset, scale, reference, output offset, scale,
+//                   reference, weight, the factor of the sensor model's noise (1 for other
+//                   methods; with local normalisation for the rejection the frame's excess,
+//                   which the scale at the pixel multiplies); from p.table_words the rejection
+//                   maps' values for 0 to n samples rejected (the bits of floats); from
+//                   p.critical_words the critical values of generalised ESD for 0 to n samples
+//                   (doubles, esd_critical_values); from p.tap_words the taps of the region's
+//                   columns for local normalisation, twelve words each (the first coefficient, a
+//                   word unused, four weights as doubles, the column's position from the middle
+//                   of the frames as a double)
+//   2 coefficients  local normalisation: for each row of the chunk and each frame, the row of
+//                   spline coefficients followed by the brightness scale at the row's middle
+//                   and its slope along the row (p.row_length doubles); a single word without
+//                   it
+//   3 results       the value (the bits of a float), then the low and the high rejection map,
+//                   each p.pixels words, and with SPREAD the standard deviation of the kept
+//                   samples (kept_deviation of frames/integration_pixel.h), their number and
+//                   their mean less the value (KeptSpread::offset);
+//                   before them, in the first passes of averaged sigma clipping, each pixel's
+//                   terms (see below)
+//   4 counters      per frame the samples rejected low and high, left out by the range
+//                   rejection below and above, and non-finite (five words each, the
+//                   frame_counters of the host); then the non-finite samples of all frames,
+//                   the pixels whose every sample was rejected and the pixels left to the CPU;
+//                   then the list of those pixels (at most p.redo_capacity)
+//   5 rows          averaged sigma clipping: per row of the chunk its factor (a double) and
+//                   whether the CPU recomputes the row (1) or not (0), three words; a single word
+//                   for the other methods
+//
+// Averaged sigma clipping measures the factor of its noise model on every row (AveragedRow of
+// frames/integration_pixel.h), in three runs of the kernel on the chunk, which holds whole rows:
+// p.pass 1, one invocation per pixel, writes the pixel's terms into the results buffer (the sum
+// as a double at word 2 pixel, the number of samples at word 2 p.pixels + pixel, its top bit set
+// where the CPU recomputes the pixel; the median by selection, which gives the same order
+// statistics as sorting); p.pass 2, one invocation per row, adds the terms of the row's pixels as
+// the CPU does (in the order of the columns in runs of 512, then the runs) and writes the factor
+// into the rows buffer, the row marked for the CPU where any of its pixels is; p.pass 0, the
+// rejection and combination of every pixel as for the other methods, with the factor of its row.
+// The CPU recomputes every pixel of a marked row, with the factor it measures itself.
+//
+// Exactness. Every value is computed with the CPU's operations on the same doubles in the same
+// order: the normalisations, the sums over the kept samples in the order of the frames, the
+// medians (from the samples sorted by insertion, the middle one or the mean of the two middle
+// ones), the MAD, the winsorised samples, the weighted mean. Sums, differences and products are
+// native 64-bit operations, `precise` so that the compiler neither reorders nor fuses them, and
+// rounded to nearest, ties to even (RoundingModeRTE, which the host requires of the device,
+// GpuDeviceInfo::float64): IEEE 754 defines their results, so they are the CPU's. Vulkan asks
+// less of the device's division and square root, so a quotient or root of the device is checked
+// against the midpoints next to it in exact integer arithmetic and moved to the correctly
+// rounded one, which std::sqrt and the CPU's division give; where the device's is further off,
+// the CPU computes the pixel. The rounding to float is f64_to_float of the prelude
+// (gpu/float64_way.h), and conversions of samples to double are those of the prelude, so that
+// subnormal floats keep their value. The methods reject samples from the ends of the sorted kept
+// samples: each test (a quotient against a limit, a sample against a bound) is monotonic in the
+// sample, so the samples the CPU rejects are a run of the lowest and one of the highest, and equal
+// samples share their fate; only min/max, which counts samples, orders equal samples by frame as
+// the CPU's sort does. Comparisons, std::clamp, std::min and std::max are selections and exact.
+// Linear fit clipping and generalised ESD judge each sample on its own (a line over the ranks of
+// the sorted samples, or one sample removed after another), so they keep the fate of every sample
+// as the CPU does: linear fit clipping runs the CPU's descent from pivot to pivot step for step,
+// with the slopes of each pivot sorted by value and then by rank (heapsort; a total order sorts to
+// one sequence whatever the algorithm), and generalised ESD takes the first of equal deviations
+// in the order of the frames, with the critical values the CPU computed.
+//
+// Values outside the range the host checks for (a normalised sample that is -0, or not 0 and
+// below 2^-200 or above 2^200 in magnitude) could lead to subnormal results or overflow on the
+// way, which a device may treat differently, and -0 among equal samples could make a median
+// the CPU's +0 or -0 depending on the order of its selection: such a pixel, and one whose
+// quotient or square root does not settle, is left to the CPU, which recomputes it; the device
+// counts nothing of it.
+
+#version 450
+
+#extension GL_EXT_spirv_intrinsics : require
+
+// RoundingModeRTE (execution mode 4462, capability 4467) for 64-bit floats.
+spirv_execution_mode(capabilities = [4467], 4462, 64);
+
+// The rejection, numbered as IntegrationRejection.
+#ifndef METHOD
+#define METHOD 0
+#endif
+// At least the number of frames, for the sizes of the arrays.
+#ifndef MOST_FRAMES
+#define MOST_FRAMES 8
+#endif
+// 1 with local normalisation (buffer 2 and the taps hold its data).
+#ifndef LOCAL_NORMALISATION
+#define LOCAL_NORMALISATION 0
+#endif
+// 1 where a master is subtracted from every sample (combine_frames): its plane follows the
+// frames' in the samples.
+#ifndef SUBTRACT
+#define SUBTRACT 0
+#endif
+// 1 where the standard deviation of the kept samples is written after the maps.
+#ifndef SPREAD
+#define SPREAD 0
+#endif
+
+#define NONE 0
+#define MIN_MAX 1
+#define PERCENTILE_CLIPPING 2
+#define SIGMA_CLIPPING 3
+#define WINSORISED_SIGMA_CLIPPING 4
+#define AVERAGED_SIGMA_CLIPPING 5
+#define SENSOR_NOISE_CLIPPING 6
+#define ROBUST_SIGMA_CLIPPING 7
+#define ROBUST_WINSORISED_SIGMA_CLIPPING 8
+#define LINEAR_FIT_CLIPPING 9
+#define GENERALISED_ESD 10
+// The methods that keep a fate per sample (fate[]) rather than runs at the ends of order[]:
+// sensor noise clipping gives every sample a spread of its own, so that the samples it rejects
+// need not be the lowest and the highest.
+#define EXPLICIT_FATES                                                                             \
+    (METHOD == LINEAR_FIT_CLIPPING || METHOD == GENERALISED_ESD || METHOD == SENSOR_NOISE_CLIPPING)
+
+layout(local_size_x = 64) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Samples { uint samples[]; };
+layout(std430, set = 0, binding = 1) readonly buffer Constants { uint constants[]; };
+layout(std430, set = 0, binding = 2) readonly buffer Coefficients { uint coefficients[]; };
+layout(std430, set = 0, binding = 3) buffer Results { uint results[]; };
+layout(std430, set = 0, binding = 4) buffer Counters { uint counters[]; };
+layout(std430, set = 0, binding = 5) buffer Rows { uint rows[]; };
+
+layout(push_constant) uniform Parameters {
+    uint pixels;
+    uint width;
+    uint frames;
+    uint group_columns;
+    uint flags;
+    uint combination;
+    uint min_max_low;
+    uint min_max_high;
+    uint frame_words;
+    uint table_words;
+    uint tap_words;
+    uint row_length;
+    uint redo_capacity;
+    uint critical_words;
+    // Averaged sigma clipping: 1 for the pixels' terms, 2 for the rows' factors, 0 for the
+    // rejection and combination (the only pass of the other methods).
+    uint pass;
+}
+p;
+
+// p.flags
+const uint range_low_flag = 1u;
+const uint range_high_flag = 2u;
+const uint clip_low_flag = 4u;
+const uint clip_high_flag = 8u;
+const uint local_output_flag = 16u;
+const uint local_rejection_flag = 32u;
+const uint map_range_flag = 64u;
+// The sigma test of combine_frames: none rejected where all kept ones would be.
+const uint keep_some_flag = 128u;
+const uint cfa_sites_flag = 256u;
+const uint odd_row_flag = 512u;
+
+// The doubles at the start of the constants, by their first word.
+const uint range_low_limit = 0u;
+const uint range_high_limit = 2u;
+const uint sigma_low = 4u;
+const uint sigma_high = 6u;
+const uint percentile_low = 8u;
+const uint percentile_high = 10u;
+const uint sensor_gain = 12u;
+const uint sensor_read = 14u;
+const uint sensor_scale_noise = 16u;
+const uint sensor_full_scale = 18u;
+const uint winsorising_bound = 20u;
+const uint documented_correction = 22u;
+const uint winsorising_convergence = 24u;
+const uint mad_factor = 26u;
+const uint robust_correction = 28u;
+const uint winsorisation_cutoff = 30u;
+const uint linear_fit_low = 32u;
+const uint linear_fit_high = 34u;
+const uint linear_fit_on_line = 36u;
+const uint linear_fit_least_spread = 38u;
+const uint linear_fit_deviations = 40u;
+const uint esd_outliers = 42u;
+const uint esd_low_relaxation = 44u;
+
+// Words of the parameters of a frame in the constants.
+const uint frame_stride = 16u;
+
+double constant(uint word) {
+    return packDouble2x32(uvec2(constants[word], constants[word + 1u]));
+}
+
+bool flag(uint which) { return (p.flags & which) != 0u; }
+
+// Per frame: rejected low, high, range low, range high; then non-finite samples and pixels
+// whose every sample was rejected.
+shared uint tally[MOST_FRAMES * 5 + 2];
+
+// The pixel's samples that the rejection judges and those combined, in the order of the frames;
+// the judged ones sorted (and at the end the values whose median is taken). Samples the range
+// rejection left out are kept from the top of combined down.
+double judged[MOST_FRAMES];
+double combined[MOST_FRAMES];
+double order[MOST_FRAMES];
+uint judged_count = 0u;
+uint ranged_count = 0u;
+// The kept judged samples are order[rejected_low, judged_count - rejected_high).
+uint rejected_low = 0u;
+uint rejected_high = 0u;
+// Whether the CPU recomputes the pixel.
+bool redo = false;
+#if EXPLICIT_FATES
+// The fate of each judged sample, in the order of the frames: 0 kept, 1 rejected low, 2 high.
+uint fate[MOST_FRAMES];
+#endif
+#if METHOD == LINEAR_FIT_CLIPPING
+// The judged index of each sample of order[], and the slopes from a pivot with their ranks.
+uint order_index[MOST_FRAMES];
+double slopes[MOST_FRAMES];
+uint slope_ranks[MOST_FRAMES];
+#endif
+#if METHOD == GENERALISED_ESD
+// The samples removed one after another.
+uint removed[MOST_FRAMES];
+#endif
+#if METHOD == SENSOR_NOISE_CLIPPING
+// The frame of each judged sample, the reference of its rejection normalisation with the local
+// normalisation's offset at the pixel added (SensorSample::reference), the scale of that
+// normalisation at the pixel (SensorSample::scale) and the factor of the model's noise
+// (SensorSample::factor).
+uint judged_frame[MOST_FRAMES];
+double judged_reference[MOST_FRAMES];
+double judged_scale[MOST_FRAMES];
+double judged_factor[MOST_FRAMES];
+#endif
+
+// --- exact arithmetic ---------------------------------------------------------------------------
+
+// Whether a value lies outside the range this kernel reproduces exactly (see the header).
+bool unsafe(double value) {
+    uvec2 bits = unpackDouble2x32(value);
+    uint exponent = (bits.y >> 20u) & 0x7FFu;
+    if (exponent == 0u && ((bits.y & 0x000FFFFFu) | bits.x) == 0u) {
+        return (bits.y & 0x80000000u) != 0u;
+    }
+    return exponent < 823u || exponent > 1223u;
+}
+
+// a < b for 128-bit numbers, uvec4(bits 0-31, ..., 96-127).
+bool u128_less(uvec4 a, uvec4 b) {
+    if (a.w != b.w) {
+        return a.w < b.w;
+    }
+    if (a.z != b.z) {
+        return a.z < b.z;
+    }
+    if (a.y != b.y) {
+        return a.y < b.y;
+    }
+    return a.x < b.x;
+}
+
+// a * 2^n; bits beyond 128 are dropped.
+uvec4 u128_shift_left(uvec4 a, uint n) {
+    while (n >= 32u) {
+        a = uvec4(0u, a.x, a.y, a.z);
+        n -= 32u;
+    }
+    if (n == 0u) {
+        return a;
+    }
+    return uvec4(a.x << n, (a.y << n) | (a.x >> (32u - n)), (a.z << n) | (a.y >> (32u - n)),
+                 (a.w << n) | (a.z >> (32u - n)));
+}
+
+// The sign of m b 2^e - x 2^j, for m and b below 2^55 with m b at least 2^104, and
+// 2^52 <= x < 2^53.
+int product_against(uvec2 m, uvec2 b, int e, uvec2 x, int j) {
+    uvec4 product = u64_multiply(m, b);
+    int shift = j - e;
+    if (shift < 0) {
+        // x 2^shift < 2^53 < m b.
+        return 1;
+    }
+    if (shift > 74) {
+        // x 2^shift >= 2^126 > m b.
+        return -1;
+    }
+    uvec4 scaled = u128_shift_left(uvec4(x, 0u, 0u), uint(shift));
+    if (product == scaled) {
+        return 0;
+    }
+    return u128_less(product, scaled) ? -1 : 1;
+}
+
+// The significand of a normal double as an integer and its exponent: |value| = m 2^e.
+uvec2 significand_of(uvec2 bits) { return uvec2(bits.x, (bits.y & 0x000FFFFFu) | 0x00100000u); }
+int exponent_of(uvec2 bits) { return int((bits.y >> 20u) & 0x7FFu) - 1075; }
+bool normal(uvec2 bits) {
+    uint exponent = (bits.y >> 20u) & 0x7FFu;
+    return exponent != 0u && exponent != 0x7FFu;
+}
+
+// The midpoints next to a normal double m 2^e (m its significand): above (2 m + 1) 2^(e - 1);
+// below (2 m - 1) 2^(e - 1), or (4 m - 1) 2^(e - 2) at a power of two.
+uvec2 midpoint_above(uvec2 m) { return u64_add(u64_shift_left(m, 1u), uvec2(1u, 0u)); }
+bool power_of_two(uvec2 m) { return m == uvec2(0u, 0x00100000u); }
+uvec2 midpoint_below(uvec2 m) {
+    return u64_subtract(u64_shift_left(m, power_of_two(m) ? 2u : 1u), uvec2(1u, 0u));
+}
+int below_exponent(uvec2 m, int e) { return power_of_two(m) ? e - 2 : e - 1; }
+
+// The magnitude of a double one step up or down (the sign stays).
+uvec2 step_up(uvec2 bits) { return u64_add(bits, uvec2(1u, 0u)); }
+uvec2 step_down(uvec2 bits) { return u64_subtract(bits, uvec2(1u, 0u)); }
+
+// a / b correctly rounded, as the CPU divides: the device's own quotient, checked in exact
+// integer arithmetic against the midpoints next to it and moved by a step or two where it lies
+// beyond one (a quotient of two doubles never lies exactly halfway between two doubles). Sets
+// redo where it does not settle so, and for operands or quotients that are 0, subnormal or not
+// finite, which the kernel does not divide (its divisors are positive).
+double divided(double a, double b) {
+    precise double estimate = a / b;
+    uvec2 a_bits = unpackDouble2x32(a);
+    uvec2 b_bits = unpackDouble2x32(b);
+    uvec2 q = unpackDouble2x32(estimate);
+    if (a == 0.0lf && b > 0.0lf) {
+        return 0.0lf;
+    }
+    if (!normal(a_bits) || !normal(b_bits) || !normal(q) ||
+        ((a_bits.y ^ b_bits.y ^ q.y) & 0x80000000u) != 0u) {
+        redo = true;
+        return 1.0lf;
+    }
+    uvec2 x = significand_of(a_bits);
+    int j = exponent_of(a_bits);
+    uvec2 divisor = significand_of(b_bits);
+    int e_divisor = exponent_of(b_bits);
+    for (int step = 0; step < 3; ++step) {
+        uvec2 m = significand_of(q);
+        int e = exponent_of(q) + e_divisor;
+        if (product_against(midpoint_above(m), divisor, e - 1, x, j) < 0) {
+            q = step_up(q);
+            continue;
+        }
+        if (product_against(midpoint_below(m), divisor, below_exponent(m, e), x, j) > 0) {
+            q = step_down(q);
+            continue;
+        }
+        return packDouble2x32(q);
+    }
+    redo = true;
+    return 1.0lf;
+}
+
+// a / b as the CPU divides, for a divisor of either sign: 0 divided by a negative divisor is -0.
+double divided_signed(double a, double b) {
+    if (a == 0.0lf) {
+        return b < 0.0lf ? packDouble2x32(uvec2(0u, 0x80000000u)) : 0.0lf;
+    }
+    return divided(a, b);
+}
+
+// Moves root, an estimate of the square root of x, to the correctly rounded one; whether it
+// settled within a few steps.
+bool settle_root(inout double root, double x) {
+    uvec2 x_bits = unpackDouble2x32(x);
+    uvec2 x_significand = significand_of(x_bits);
+    int x_exponent = exponent_of(x_bits);
+    uvec2 bits = unpackDouble2x32(root);
+    for (int step = 0; step < 4; ++step) {
+        if (!normal(bits)) {
+            return false;
+        }
+        uvec2 m = significand_of(bits);
+        int e = exponent_of(bits);
+        uvec2 above = midpoint_above(m);
+        if (product_against(above, above, 2 * (e - 1), x_significand, x_exponent) < 0) {
+            bits = step_up(bits);
+            continue;
+        }
+        uvec2 below = midpoint_below(m);
+        int e_below = below_exponent(m, e);
+        if (product_against(below, below, 2 * e_below, x_significand, x_exponent) > 0) {
+            bits = step_down(bits);
+            continue;
+        }
+        root = packDouble2x32(bits);
+        return true;
+    }
+    return false;
+}
+
+// The correctly rounded square root of x, 0 or a positive double in the range unsafe() accepts,
+// as std::sqrt gives it: the device's own, checked in exact integer arithmetic and moved by a
+// step or two (a square root never lies exactly halfway between two doubles either); sets redo
+// where it does not settle so.
+double square_root(double x) {
+    if (x == 0.0lf) {
+        return 0.0lf;
+    }
+    precise double root = sqrt(x);
+    double settled = root;
+    if (!(root > 0.0lf) || unsafe(root) || !settle_root(settled, x)) {
+        redo = true;
+        return 1.0lf;
+    }
+    return settled;
+}
+
+// std::clamp(value, low, high).
+double clamped(double value, double low, double high) {
+    return value < low ? low : (high < value ? high : value);
+}
+
+// --- the samples --------------------------------------------------------------------------------
+
+// The sample of frame k as a double, less the master's with SUBTRACT, or false for NaN and
+// infinity (of the sample or of the master).
+bool sample_of(uint k, uint pixel, out double value) {
+    uint bits = samples[k * p.pixels + pixel];
+    if ((bits & 0x7F800000u) == 0x7F800000u) {
+        return false;
+    }
+    value = packDouble2x32(f64_from_float(bits));
+#if SUBTRACT
+    uint master_bits = samples[p.frames * p.pixels + pixel];
+    if ((master_bits & 0x7F800000u) == 0x7F800000u) {
+        return false;
+    }
+    precise double difference = value - packDouble2x32(f64_from_float(master_bits));
+    value = difference;
+#endif
+    return true;
+}
+
+// 0 below the range rejection's low limit, 1 above its high limit, 2 inside.
+uint range_of(double value) {
+    if (flag(range_low_flag) && value <= constant(range_low_limit)) {
+        return 0u;
+    }
+    if (flag(range_high_flag) && value >= constant(range_high_limit)) {
+        return 1u;
+    }
+    return 2u;
+}
+
+#if LOCAL_NORMALISATION
+// The brightness scale k(x, y) of local normalisation of frame k at the pixel: the scale at the
+// row's middle plus the slope times the column's position, as the host's local_scale.
+double local_scale(uint k, uint pixel) {
+    uint row = pixel / p.width;
+    uint column = pixel - row * p.width;
+    uint at = ((row * p.frames + k) * p.row_length + p.row_length - 2u) * 2u;
+    double row_scale = packDouble2x32(uvec2(coefficients[at], coefficients[at + 1u]));
+    double slope = packDouble2x32(uvec2(coefficients[at + 2u], coefficients[at + 3u]));
+    precise double scale = row_scale + slope * constant(p.tap_words + column * 12u + 10u);
+    return scale;
+}
+
+// The offset B of local normalisation of frame k at the pixel, as BSplineSurface::evaluate.
+double local_offset(uint k, uint pixel) {
+    uint row = pixel / p.width;
+    uint column = pixel - row * p.width;
+    uint taps = p.tap_words + column * 12u;
+    uint first = ((row * p.frames + k) * p.row_length + constants[taps]) * 2u;
+    double c0 = packDouble2x32(uvec2(coefficients[first], coefficients[first + 1u]));
+    double c1 = packDouble2x32(uvec2(coefficients[first + 2u], coefficients[first + 3u]));
+    double c2 = packDouble2x32(uvec2(coefficients[first + 4u], coefficients[first + 5u]));
+    double c3 = packDouble2x32(uvec2(coefficients[first + 6u], coefficients[first + 7u]));
+    precise double offset = constant(taps + 2u) * c0 + constant(taps + 4u) * c1 +
+                            constant(taps + 6u) * c2 + constant(taps + 8u) * c3;
+    return offset;
+}
+#endif
+
+// Whether the run is the first pass of averaged sigma clipping.
+bool measuring_terms() {
+#if METHOD == AVERAGED_SIGMA_CLIPPING
+    return p.pass == 1u;
+#else
+    return false;
+#endif
+}
+
+// Reads the pixel's samples as the strip loop of integrate_frames does; returns the number of
+// non-finite samples.
+uint load(uint pixel) {
+    uint skipped = 0u;
+    for (uint k = 0u; k < p.frames; ++k) {
+        double value;
+        if (!sample_of(k, pixel, value)) {
+            ++skipped;
+            continue;
+        }
+        uint f = p.frame_words + k * frame_stride;
+        // A flat has a parameter table per Bayer site. Chunks need not start on even rows.
+        if (flag(cfa_sites_flag)) {
+            uint site = (pixel % p.width) % 2u +
+                        2u * ((pixel / p.width + (flag(odd_row_flag) ? 1u : 0u)) % 2u);
+            f += site * p.frames * frame_stride;
+        }
+        double output_scale = constant(f + 8u);
+        double rejection_scale = constant(f + 2u);
+#if LOCAL_NORMALISATION
+        double scale = local_scale(k, pixel);
+        redo = redo || unsafe(scale);
+        if (flag(local_output_flag)) {
+            output_scale = scale;
+        }
+        if (flag(local_rejection_flag)) {
+            rejection_scale = scale;
+        }
+#endif
+        precise double output_value =
+            (value - constant(f + 6u)) * output_scale + constant(f + 10u);
+#if LOCAL_NORMALISATION
+        double offset = local_offset(k, pixel);
+        redo = redo || unsafe(offset);
+        if (flag(local_output_flag)) {
+            output_value = output_value + offset;
+        }
+#endif
+        redo = redo || unsafe(output_value);
+        if (range_of(value) != 2u) {
+            ++ranged_count;
+            combined[MOST_FRAMES - ranged_count] = output_value;
+            continue;
+        }
+        precise double judged_value = (value - constant(f)) * rejection_scale + constant(f + 4u);
+#if LOCAL_NORMALISATION
+        if (flag(local_rejection_flag)) {
+            judged_value = judged_value + offset;
+        }
+#endif
+        redo = redo || unsafe(judged_value);
+        judged[judged_count] = judged_value;
+        combined[judged_count] = output_value;
+#if METHOD == SENSOR_NOISE_CLIPPING
+        judged_frame[judged_count] = k;
+        judged_reference[judged_count] = constant(f + 4u);
+        judged_scale[judged_count] = rejection_scale;
+        judged_factor[judged_count] = constant(f + 14u);
+#if LOCAL_NORMALISATION
+        if (flag(local_rejection_flag)) {
+            precise double reference = constant(f + 4u) + offset;
+            judged_reference[judged_count] = reference;
+            precise double factor = rejection_scale * constant(f + 14u);
+            redo = redo || unsafe(factor);
+            judged_factor[judged_count] = factor;
+        }
+#endif
+#endif
+#if EXPLICIT_FATES
+        fate[judged_count] = 0u;
+#endif
+#if METHOD != NONE && METHOD != GENERALISED_ESD && METHOD != SENSOR_NOISE_CLIPPING
+        // Insertion after the equal ones: equal samples stay in the order of the frames. (The
+        // terms of averaged sigma clipping need only the median, which select_median finds in
+        // the samples as they come.)
+        uint i = judged_count;
+        while (!measuring_terms() && i > 0u && order[i - 1u] > judged_value) {
+            order[i] = order[i - 1u];
+#if METHOD == LINEAR_FIT_CLIPPING
+            order_index[i] = order_index[i - 1u];
+#endif
+            --i;
+        }
+        order[i] = judged_value;
+#if METHOD == LINEAR_FIT_CLIPPING
+        order_index[i] = judged_count;
+#endif
+#endif
+        ++judged_count;
+    }
+    return skipped;
+}
+
+// --- the rejection ------------------------------------------------------------------------------
+
+uint kept_first() { return rejected_low; }
+uint kept_end() { return judged_count - rejected_high; }
+
+// The median of order[first, end): the middle value, or the mean of the two middle values.
+double median_of(uint first, uint end) {
+    uint count = end - first;
+    if ((count & 1u) == 1u) {
+        return order[first + count / 2u];
+    }
+    precise double sum = order[first + count / 2u - 1u] + order[first + count / 2u];
+    precise double half_sum = sum * 0.5lf;
+    return half_sum;
+}
+
+double median_of_kept() { return median_of(kept_first(), kept_end()); }
+
+// Whether a judged sample is kept, during the iterated methods (whose kept samples are those
+// from the lowest to the highest kept value).
+// (The lowest and the highest kept value are looked up before the loops, and the loops run over
+// all frames: positions in the arrays that differ from invocation to invocation make the
+// look-ups slow.)
+bool is_kept(double value, double lowest, double highest) {
+    return value >= lowest && value <= highest;
+}
+
+// The standard deviation of the kept samples clamped to low ... high (n - 1), as
+// deviation_of_kept and deviation_of compute it; 0 for fewer than two.
+double deviation_of_kept(bool clamp, double low, double high) {
+    uint count = kept_end() - kept_first();
+    if (count < 2u) {
+        return 0.0lf;
+    }
+    double lowest = order[kept_first()];
+    double highest = order[kept_end() - 1u];
+    precise double sum = 0.0lf;
+    for (uint i = 0u; i < p.frames; ++i) {
+        if (i < judged_count && is_kept(judged[i], lowest, highest)) {
+            double value = clamp ? clamped(judged[i], low, high) : judged[i];
+            sum = sum + value;
+        }
+    }
+    double mean = divided(sum, double(count));
+    precise double squares = 0.0lf;
+    for (uint i = 0u; i < p.frames; ++i) {
+        if (i < judged_count && is_kept(judged[i], lowest, highest)) {
+            double value = clamp ? clamped(judged[i], low, high) : judged[i];
+            precise double deviation = value - mean;
+            squares = squares + deviation * deviation;
+        }
+    }
+    return square_root(divided(squares, double(count - 1u)));
+}
+
+// (a - b) / spread > limit, as the CPU's sigma test computes it.
+bool quotient_above(double a, double b, double spread, uint limit) {
+    precise double difference = a - b;
+    return divided(difference, spread) > constant(limit);
+}
+
+// The sigma test of PixelRejector with the limits at the words low_limit and high_limit:
+// rejects the kept samples (centre - x) / spread > low and (x - centre) / spread > high, with
+// keep_some_flag none where that would be all of them; returns how many.
+uint sigma_test_with(double centre, double spread, uint low_limit, uint high_limit) {
+    uint first = kept_first();
+    uint end = kept_end();
+    uint low = 0u;
+    if (flag(clip_low_flag)) {
+        while (first + low < end &&
+               quotient_above(centre, order[first + low], spread, low_limit)) {
+            ++low;
+        }
+    }
+    uint high = 0u;
+    if (flag(clip_high_flag)) {
+        while (end - high > first + low &&
+               quotient_above(order[end - 1u - high], centre, spread, high_limit)) {
+            ++high;
+        }
+    }
+    if (flag(keep_some_flag) && low + high == end - first) {
+        return 0u;
+    }
+    rejected_low += low;
+    rejected_high += high;
+    return low + high;
+}
+
+// The sigma test with sigma_low and sigma_high.
+uint sigma_test(double centre, double spread) {
+    return sigma_test_with(centre, spread, sigma_low, sigma_high);
+}
+
+// The rejection test of combine_frames: outside centre - sigma_low spread ... centre +
+// sigma_high spread, and none if that would reject every kept sample; whether any was rejected.
+bool robust_test(double centre, double spread) {
+    precise double low_bound = centre - constant(sigma_low) * spread;
+    precise double high_bound = centre + constant(sigma_high) * spread;
+    uint first = kept_first();
+    uint end = kept_end();
+    uint low = 0u;
+    if (flag(clip_low_flag)) {
+        while (first + low < end && order[first + low] < low_bound) {
+            ++low;
+        }
+    }
+    uint high = 0u;
+    if (flag(clip_high_flag)) {
+        while (end - high > first + low && order[end - 1u - high] > high_bound) {
+            ++high;
+        }
+    }
+    if (low + high == 0u || low + high == end - first) {
+        return false;
+    }
+    rejected_low += low;
+    rejected_high += high;
+    return true;
+}
+
+// |x - centre| of the sorted kept sample at position i.
+double deviation_at(uint i, double centre) {
+    precise double difference = order[i] - centre;
+    return abs(difference);
+}
+
+// The median of |x - centre| over the sorted samples order[first, end): their deviations fall
+// towards the centre and rise beyond it, so they are merged from there outwards.
+double mad_of_range(uint first, uint end, double centre) {
+    uint count = end - first;
+    uint split = first;
+    while (split < end && order[split] < centre) {
+        ++split;
+    }
+    // Below: split - 1 down to first; above: split up to end - 1.
+    uint below = split;
+    uint above = split;
+    double lower = 0.0lf;
+    double upper = 0.0lf;
+    for (uint rank = 0u; rank <= count / 2u; ++rank) {
+        double next;
+        if (below > first &&
+            (above >= end || deviation_at(below - 1u, centre) <= deviation_at(above, centre))) {
+            next = deviation_at(below - 1u, centre);
+            --below;
+        } else {
+            next = deviation_at(above, centre);
+            ++above;
+        }
+        if (rank + 1u == count / 2u) {
+            lower = next;
+        }
+        upper = next;
+    }
+    if ((count & 1u) == 1u) {
+        return upper;
+    }
+    precise double sum = lower + upper;
+    precise double half_sum = sum * 0.5lf;
+    return half_sum;
+}
+
+// The median of |x - centre| over the kept samples.
+double mad_of_kept(double centre) { return mad_of_range(kept_first(), kept_end(), centre); }
+
+#if METHOD == LINEAR_FIT_CLIPPING
+// Whether slope a sorts before slope b: by value, then by rank (std::sort of the CPU's pairs).
+bool slope_before(uint a, uint b) {
+    return slopes[a] < slopes[b] || (!(slopes[b] < slopes[a]) && slope_ranks[a] < slope_ranks[b]);
+}
+
+void swap_slopes(uint a, uint b) {
+    double value = slopes[a];
+    slopes[a] = slopes[b];
+    slopes[b] = value;
+    uint rank = slope_ranks[a];
+    slope_ranks[a] = slope_ranks[b];
+    slope_ranks[b] = rank;
+}
+
+// Sorts slopes[0, count) by slope_before (heapsort: the heap is built from the last parent
+// down, then its top taken off one after another; one sifting loop serves both, so that the
+// kernel's compiler sees it once).
+void sort_slopes(uint count) {
+    if (count < 2u) {
+        return;
+    }
+    uint start = count / 2u;
+    uint end = count;
+    while (true) {
+        uint root;
+        if (start > 0u) {
+            --start;
+            root = start;
+        } else {
+            --end;
+            if (end == 0u) {
+                break;
+            }
+            swap_slopes(0u, end);
+            root = 0u;
+        }
+        while (2u * root + 1u < end) {
+            uint child = 2u * root + 1u;
+            if (child + 1u < end && slope_before(child, child + 1u)) {
+                ++child;
+            }
+            if (!slope_before(root, child)) {
+                break;
+            }
+            swap_slopes(root, child);
+            root = child;
+        }
+    }
+}
+
+// Sums, differences and products of linear fit clipping and generalised ESD, each rounded on
+// its own (NoContraction): as functions rather than `precise` variables, which glslang follows
+// back through every assignment that feeds them, at a cost that grows too fast with this code.
+double plus(double a, double b) {
+    precise double result = a + b;
+    return result;
+}
+double minus(double a, double b) {
+    precise double result = a - b;
+    return result;
+}
+double times(double a, double b) {
+    precise double result = a * b;
+    return result;
+}
+
+// The best line through the sample of rank pivot among order[0, n), as PixelRejector::linear_fit
+// finds it: the weighted median of the slopes to the other samples. Leaves its slope and
+// intercept, the sum of the absolute deviations from it and the rank of the sample it meets in
+// line_slope, line_intercept, line_sum and line_next.
+double line_slope = 0.0lf;
+double line_intercept = 0.0lf;
+double line_sum = 0.0lf;
+uint line_next = 0u;
+
+void line_through(uint pivot, uint n) {
+    double pivot_rank = double(pivot);
+    uint count = 0u;
+    double total = 0.0lf;
+    for (uint k = 0u; k < n; ++k) {
+        if (k != pivot) {
+            double distance = minus(double(k), pivot_rank);
+            slopes[count] = divided_signed(minus(order[k], order[pivot]), distance);
+            slope_ranks[count] = k;
+            total = plus(total, abs(distance));
+            ++count;
+        }
+    }
+    sort_slopes(count);
+    line_slope = slopes[0];
+    line_next = slope_ranks[0];
+    double cumulative = 0.0lf;
+    for (uint j = 0u; j < count; ++j) {
+        cumulative = plus(cumulative, abs(minus(double(slope_ranks[j]), pivot_rank)));
+        if (times(2.0lf, cumulative) >= total) {
+            line_slope = slopes[j];
+            line_next = slope_ranks[j];
+            break;
+        }
+    }
+    line_intercept = minus(order[pivot], times(line_slope, pivot_rank));
+    double sum = 0.0lf;
+    for (uint k = 0u; k < n; ++k) {
+        double fitted = plus(line_intercept, times(line_slope, double(k)));
+        sum = plus(sum, abs(minus(order[k], fitted)));
+    }
+    line_sum = sum;
+}
+
+// PixelRejector::linear_fit, step for step.
+void linear_fit() {
+    uint n = judged_count;
+    if (n < 5u) {
+        return;
+    }
+    uint rejected = 0u;
+    do {
+        double size = 0.0lf;
+        for (uint k = 0u; k < n; ++k) {
+            size = max(size, abs(order[k]));
+        }
+        double on_line = times(constant(linear_fit_on_line), size);
+        // The descent of the CPU as one loop around a single line_through: the first line through
+        // the middle sample; then in each step the sample the line meets, and where that does not
+        // lower the sum, each other sample on the line in the order of the ranks until one does;
+        // at most n^2 steps.
+        uint pivot = n / 2u;
+        uint candidate = pivot;
+        uint met = 0u;
+        uint scan = 0u;
+        uint steps = 0u;
+        // 0: the first line, 1: the sample met, 2: a sample on the line.
+        uint trying = 0u;
+        double slope = 0.0lf;
+        double intercept = 0.0lf;
+        double best = 0.0lf;
+        uint next = 0u;
+        while (!redo) {
+            line_through(candidate, n);
+            bool next_step = false;
+            if (trying == 0u || line_sum < best) {
+                if (trying != 0u) {
+                    pivot = candidate;
+                    ++steps;
+                }
+                slope = line_slope;
+                intercept = line_intercept;
+                best = line_sum;
+                next = line_next;
+                next_step = true;
+            } else if (trying == 1u) {
+                scan = 0u;
+            }
+            if (next_step) {
+                if (steps >= n * n) {
+                    break;
+                }
+                met = next;
+                candidate = met;
+                trying = 1u;
+                continue;
+            }
+            // The next sample on the line after scan, if any.
+            bool found = false;
+            for (uint k = scan; k < n; ++k) {
+                if (k == pivot || k == met) {
+                    continue;
+                }
+                double fitted = plus(intercept, times(slope, double(k)));
+                if (abs(minus(order[k], fitted)) <= on_line) {
+                    candidate = k;
+                    scan = k + 1u;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                break;
+            }
+            trying = 2u;
+        }
+        if (redo) {
+            return;
+        }
+        double spread = divided(times(constant(linear_fit_deviations), best), double(n));
+        if (redo || !(spread > times(constant(linear_fit_least_spread), size))) {
+            return;
+        }
+        rejected = 0u;
+        uint kept = 0u;
+        for (uint k = 0u; k < n; ++k) {
+            double fitted = plus(intercept, times(slope, double(k)));
+            double value = order[k];
+            uint index = order_index[k];
+            if (flag(clip_low_flag) &&
+                divided_signed(minus(fitted, value), spread) > constant(linear_fit_low)) {
+                fate[index] = 1u;
+                ++rejected;
+            } else if (flag(clip_high_flag) &&
+                       divided_signed(minus(value, fitted), spread) > constant(linear_fit_high)) {
+                fate[index] = 2u;
+                ++rejected;
+            } else {
+                // The kept samples stay sorted for the next pass.
+                order[kept] = value;
+                order_index[kept] = index;
+                ++kept;
+            }
+        }
+        if (redo) {
+            return;
+        }
+        n = kept;
+    } while (rejected > 0u && n >= 5u);
+}
+#endif
+
+#if METHOD == GENERALISED_ESD
+double plus(double a, double b) {
+    precise double result = a + b;
+    return result;
+}
+double minus(double a, double b) {
+    precise double result = a - b;
+    return result;
+}
+double times(double a, double b) {
+    precise double result = a * b;
+    return result;
+}
+
+// PixelRejector::generalised_esd, step for step.
+void generalised_esd() {
+    uint n = judged_count;
+    if (n < 3u) {
+        return;
+    }
+    uint most = min(uint(floor(times(constant(esd_outliers), double(n)))), n - 2u);
+    uint removed_count = 0u;
+    uint outliers = 0u;
+    for (uint step = 1u; step <= most; ++step) {
+        uint remaining = n - step + 1u;
+        double sum = 0.0lf;
+        for (uint i = 0u; i < judged_count; ++i) {
+            if (fate[i] == 0u) {
+                sum = plus(sum, judged[i]);
+            }
+        }
+        double mean = divided_signed(sum, double(remaining));
+        double squares = 0.0lf;
+        for (uint i = 0u; i < judged_count; ++i) {
+            if (fate[i] == 0u) {
+                double difference = minus(judged[i], mean);
+                squares = plus(squares, times(difference, difference));
+            }
+        }
+        double deviation = square_root(divided_signed(squares, double(remaining - 1u)));
+        if (redo) {
+            return;
+        }
+        if (!(deviation > 0.0lf)) {
+            break;
+        }
+        double largest = -1.0lf;
+        uint which = judged_count;
+        for (uint i = 0u; i < judged_count; ++i) {
+            if (fate[i] != 0u) {
+                continue;
+            }
+            bool low = judged[i] < mean;
+            if ((low && !flag(clip_low_flag)) || (!low && !flag(clip_high_flag))) {
+                continue;
+            }
+            double studentised = divided_signed(abs(minus(judged[i], mean)), deviation);
+            if (low) {
+                studentised = divided_signed(studentised, constant(esd_low_relaxation));
+            }
+            if (studentised > largest) {
+                largest = studentised;
+                which = i;
+            }
+        }
+        if (redo) {
+            return;
+        }
+        if (which == judged_count) {
+            break;
+        }
+        fate[which] = judged[which] < mean ? 1u : 2u;
+        removed[removed_count] = which;
+        ++removed_count;
+        if (largest > constant(p.critical_words + 2u * remaining)) {
+            outliers = step;
+        }
+    }
+    for (uint k = outliers; k < removed_count; ++k) {
+        fate[removed[k]] = 0u;
+    }
+}
+#endif
+
+#if METHOD == SENSOR_NOISE_CLIPPING
+// The median of the judged samples still kept (fate 0), sorted into order[0, count).
+double median_of_fates(out uint count) {
+    count = 0u;
+    for (uint k = 0u; k < judged_count; ++k) {
+        if (fate[k] != 0u) {
+            continue;
+        }
+        double value = judged[k];
+        uint i = count;
+        while (i > 0u && order[i - 1u] > value) {
+            order[i] = order[i - 1u];
+            --i;
+        }
+        order[i] = value;
+        ++count;
+    }
+    return median_of(0u, count);
+}
+
+// PixelRejector::sensor_noise, step for step: in every pass the median of the kept samples is
+// taken back into each sample's own frame, the model's noise there carried through the frame's
+// factor (normalisation scale times measured excess), kept at least at the floor of the kept
+// samples' own spread, and the sample judged against it.
+void sensor_noise() {
+    uint n = judged_count;
+    if (n < 3u) {
+        return;
+    }
+    double scale = constant(sensor_full_scale);
+    double read = constant(sensor_read);
+    uint rejected = 0u;
+    do {
+        uint count;
+        double centre = median_of_fates(count);
+        precise double floor = constant(mad_factor) * mad_of_range(0u, count, centre);
+        rejected = 0u;
+        for (uint i = 0u; i < judged_count; ++i) {
+            if (fate[i] != 0u) {
+                continue;
+            }
+            uint f = p.frame_words + judged_frame[i] * frame_stride;
+            precise double from_reference = centre - judged_reference[i];
+            redo = redo || (from_reference != 0.0lf && unsafe(from_reference));
+            double quotient = divided(from_reference, judged_scale[i]);
+            precise double own = quotient + constant(f);
+            redo = redo || (own != 0.0lf && unsafe(own));
+            precise double signal = (own < 0.0lf ? 0.0lf : own) * scale;
+            precise double relative = constant(sensor_scale_noise) * signal;
+            // Within 2^200, the sum below neither overflows nor turns subnormal.
+            if ((signal != 0.0lf && unsafe(signal)) || (relative != 0.0lf && unsafe(relative))) {
+                redo = true;
+            }
+            if (redo) {
+                return;
+            }
+            precise double variance =
+                read * read + divided(signal, constant(sensor_gain)) + relative * relative;
+            double model = divided(square_root(variance), scale);
+            precise double scaled = model * judged_factor[i];
+            double spread = max(scaled, floor);
+            if (redo) {
+                return;
+            }
+            if (!(spread > 0.0lf)) {
+                continue;
+            }
+            if (flag(clip_low_flag) && quotient_above(centre, judged[i], spread, sigma_low)) {
+                fate[i] = 1u;
+                ++rejected;
+            } else if (flag(clip_high_flag) &&
+                       quotient_above(judged[i], centre, spread, sigma_high)) {
+                fate[i] = 2u;
+                ++rejected;
+            }
+            if (redo) {
+                return;
+            }
+        }
+        n -= rejected;
+    } while (rejected > 0u && n > 3u);
+}
+#endif
+
+#if METHOD == AVERAGED_SIGMA_CLIPPING
+// The pixel that reject() judges.
+uint pixel_now = 0u;
+
+// The k-th smallest (from 0) of order[first, end), which it reorders so that order[first, k)
+// holds none above it and order(k, end) none below (Hoare's selection).
+double select_order(int first, int end, int k) {
+    int left = first;
+    int right = end - 1;
+    while (left < right) {
+        double pivot = order[(left + right) / 2];
+        int i = left;
+        int j = right;
+        while (i <= j) {
+            while (order[i] < pivot) {
+                ++i;
+            }
+            while (order[j] > pivot) {
+                --j;
+            }
+            if (i <= j) {
+                double value = order[i];
+                order[i] = order[j];
+                order[j] = value;
+                ++i;
+                --j;
+            }
+        }
+        if (k <= j) {
+            right = j;
+        } else if (k >= i) {
+            left = i;
+        } else {
+            break;
+        }
+    }
+    return order[k];
+}
+
+// The median of order[0, n), unsorted, as median_in_place finds it: the middle value, or the mean
+// of the two middle values (order statistics, which no order of the samples changes).
+double select_median(uint n) {
+    int upper_rank = int(n / 2u);
+    double upper = select_order(0, int(n), upper_rank);
+    if ((n & 1u) == 1u) {
+        return upper;
+    }
+    double lower = order[0];
+    for (int i = 1; i < upper_rank; ++i) {
+        lower = max(lower, order[i]);
+    }
+    precise double sum = lower + upper;
+    precise double half_sum = sum * 0.5lf;
+    return half_sum;
+}
+
+// p.pass 1: the terms of the pixel's judged samples, as averaged_terms computes them: with at
+// least three and their median m above 0, the sum of (x - m)^2 / m in the order of the frames
+// and their number.
+void measure_terms(uint pixel) {
+    load(pixel);
+    precise double sum = 0.0lf;
+    uint count = 0u;
+    if (!redo && judged_count >= 3u) {
+        double median = select_median(judged_count);
+        if (median > 0.0lf) {
+            for (uint i = 0u; i < judged_count; ++i) {
+                precise double difference = judged[i] - median;
+                precise double square = difference * difference;
+                sum = sum + divided(square, median);
+            }
+            count = judged_count;
+        }
+    }
+    uvec2 words = unpackDouble2x32(sum);
+    results[2u * pixel] = words.x;
+    results[2u * pixel + 1u] = words.y;
+    results[2u * p.pixels + pixel] = count | (redo ? 0x80000000u : 0u);
+}
+
+// p.pass 2: the factor of the row as AveragedRow::factor computes it: the sums of its pixels
+// with terms added in the order of the columns in runs of 512 columns (averaged_run_columns), the
+// runs' sums in their order, and sqrt(sum / (count - 1)) where count less the number of those
+// pixels is at least 16 (least_averaged_degrees), 0 otherwise.
+void measure_row(uint row) {
+    precise double sum = 0.0lf;
+    uint count = 0u;
+    uint contributing = 0u;
+    bool marked = false;
+    for (uint first = 0u; first < p.width; first += 512u) {
+        precise double run = 0.0lf;
+        for (uint x = first; x < min(p.width, first + 512u); ++x) {
+            uint pixel = row * p.width + x;
+            uint terms = results[2u * p.pixels + pixel];
+            marked = marked || (terms & 0x80000000u) != 0u;
+            terms &= 0x7FFFFFFFu;
+            if (terms > 0u) {
+                run = run + packDouble2x32(uvec2(results[2u * pixel], results[2u * pixel + 1u]));
+                count += terms;
+                ++contributing;
+            }
+        }
+        sum = sum + run;
+    }
+    double factor = 0.0lf;
+    if (!marked && count >= contributing + 16u) {
+        redo = redo || (sum != 0.0lf && unsafe(sum));
+        if (!redo) {
+            factor = square_root(divided(sum, double(count - 1u)));
+        }
+    }
+    uvec2 words = unpackDouble2x32(factor);
+    rows[3u * row] = words.x;
+    rows[3u * row + 1u] = words.y;
+    rows[3u * row + 2u] = marked || redo ? 1u : 0u;
+}
+#endif
+
+void reject() {
+#if METHOD == MIN_MAX
+    uint low = flag(clip_low_flag) ? p.min_max_low : 0u;
+    uint high = flag(clip_high_flag) ? p.min_max_high : 0u;
+    if (judged_count > low + high) {
+        rejected_low = low;
+        rejected_high = high;
+    }
+#elif METHOD == PERCENTILE_CLIPPING
+    if (judged_count == 0u) {
+        return;
+    }
+    double median = median_of_kept();
+    double magnitude = abs(median);
+    precise double low_limit = constant(percentile_low) * magnitude;
+    precise double high_limit = constant(percentile_high) * magnitude;
+    uint end = judged_count;
+    uint low = 0u;
+    if (flag(clip_low_flag)) {
+        while (low < end) {
+            precise double below = median - order[low];
+            if (!(below > low_limit)) {
+                break;
+            }
+            ++low;
+        }
+    }
+    uint high = 0u;
+    if (flag(clip_high_flag)) {
+        while (end - high > low) {
+            precise double above = order[end - 1u - high] - median;
+            if (!(above > high_limit)) {
+                break;
+            }
+            ++high;
+        }
+    }
+    if (flag(keep_some_flag) && low + high == end) {
+        return;
+    }
+    rejected_low = low;
+    rejected_high = high;
+#elif METHOD == SIGMA_CLIPPING || METHOD == WINSORISED_SIGMA_CLIPPING ||                          \
+    METHOD == AVERAGED_SIGMA_CLIPPING
+#if METHOD == AVERAGED_SIGMA_CLIPPING
+    // The factor of the pixel's row, measured on the whole row by the passes before. A row
+    // that is to be done again is done again whole, also its pixels of fewer than three samples.
+    uint row = pixel_now / p.width;
+    if (rows[3u * row + 2u] != 0u) {
+        redo = true;
+        return;
+    }
+#endif
+    uint count = judged_count;
+    if (count < 3u) {
+        return;
+    }
+#if METHOD == AVERAGED_SIGMA_CLIPPING
+    double factor = packDouble2x32(uvec2(rows[3u * row], rows[3u * row + 1u]));
+    if (!(factor > 0.0lf)) {
+        return;
+    }
+#endif
+    uint rejected = 0u;
+    do {
+#if METHOD == SIGMA_CLIPPING
+        double centre = median_of_kept();
+        double spread = deviation_of_kept(false, 0.0lf, 0.0lf);
+        if (!(spread > 0.0lf)) {
+            return;
+        }
+#elif METHOD == WINSORISED_SIGMA_CLIPPING
+        double centre = median_of_kept();
+        double spread = deviation_of_kept(false, 0.0lf, 0.0lf);
+        if (!(spread > 0.0lf)) {
+            return;
+        }
+        // Far outliers first, as PixelRejector::winsorised rejects them.
+        if (constant(winsorisation_cutoff) > 0.0lf) {
+            uint cut = sigma_test_with(centre, spread, winsorisation_cutoff, winsorisation_cutoff);
+            if (cut > 0u) {
+                count -= cut;
+                if (count <= 3u) {
+                    return;
+                }
+                centre = median_of_kept();
+                spread = deviation_of_kept(false, 0.0lf, 0.0lf);
+                if (!(spread > 0.0lf)) {
+                    return;
+                }
+            }
+        }
+        // The winsorised samples clamped again on every pass are the samples clamped once to
+        // bounds that follow the passes (clamping is monotonic and composes to a clamp).
+        uint kept = kept_end() - kept_first();
+        double lower_middle = order[kept_first() + (kept - 1u) / 2u];
+        double upper_middle = order[kept_first() + kept / 2u];
+        double low = 0.0lf;
+        double high = 0.0lf;
+        for (int iteration = 0; iteration < 50; ++iteration) {
+            precise double bound = constant(winsorising_bound) * spread;
+            precise double pass_low = centre - bound;
+            precise double pass_high = centre + bound;
+            if (iteration == 0) {
+                low = pass_low;
+                high = pass_high;
+            } else {
+                low = clamped(low, pass_low, pass_high);
+                high = clamped(high, pass_low, pass_high);
+            }
+            double a = clamped(lower_middle, low, high);
+            double b = clamped(upper_middle, low, high);
+            if ((kept & 1u) == 1u) {
+                centre = b;
+            } else {
+                precise double middle_sum = a + b;
+                precise double half_sum = middle_sum * 0.5lf;
+                centre = half_sum;
+            }
+            double previous = spread;
+            precise double next =
+                constant(documented_correction) * deviation_of_kept(true, low, high);
+            spread = next;
+            precise double change = spread - previous;
+            if (!(spread > 0.0lf) ||
+                !(divided(abs(change), previous) > constant(winsorising_convergence))) {
+                break;
+            }
+            if (redo) {
+                return;
+            }
+        }
+        if (!(spread > 0.0lf)) {
+            return;
+        }
+#elif METHOD == AVERAGED_SIGMA_CLIPPING
+        double centre = median_of_kept();
+        if (!(centre > 0.0lf)) {
+            return;
+        }
+        precise double spread = factor * square_root(centre);
+        if (!(spread > 0.0lf)) {
+            return;
+        }
+#endif
+        if (redo) {
+            return;
+        }
+        rejected = sigma_test(centre, spread);
+        count -= rejected;
+    } while (rejected > 0u && count > 3u);
+#elif METHOD == ROBUST_SIGMA_CLIPPING
+    while (kept_end() - kept_first() >= 3u) {
+        double centre = median_of_kept();
+        precise double spread = constant(mad_factor) * mad_of_kept(centre);
+        if (!(spread > 0.0lf) || !robust_test(centre, spread)) {
+            return;
+        }
+    }
+#elif METHOD == ROBUST_WINSORISED_SIGMA_CLIPPING
+    while (true) {
+        uint count = kept_end() - kept_first();
+        if (count < 3u) {
+            return;
+        }
+        double centre = median_of_kept();
+        precise double spread = constant(mad_factor) * mad_of_kept(centre);
+        double lowest = order[kept_first()];
+        double highest = order[kept_end() - 1u];
+        if (!(spread > 0.0lf)) {
+            precise double sum = 0.0lf;
+            for (uint i = 0u; i < p.frames; ++i) {
+                if (i < judged_count && is_kept(judged[i], lowest, highest)) {
+                    precise double difference = judged[i] - centre;
+                    sum = sum + difference * difference;
+                }
+            }
+            spread = square_root(divided(sum, double(count - 1u)));
+            if (!(spread > 0.0lf)) {
+                return;
+            }
+        }
+        for (int iteration = 0; iteration < 50; ++iteration) {
+            precise double bound = constant(winsorising_bound) * spread;
+            precise double low = centre - bound;
+            precise double high = centre + bound;
+            precise double sum = 0.0lf;
+            for (uint i = 0u; i < p.frames; ++i) {
+                if (i < judged_count && is_kept(judged[i], lowest, highest)) {
+                    sum = sum + clamped(judged[i], low, high);
+                }
+            }
+            double mean = divided(sum, double(count));
+            precise double squares = 0.0lf;
+            for (uint i = 0u; i < p.frames; ++i) {
+                if (i < judged_count && is_kept(judged[i], lowest, highest)) {
+                    precise double deviation = clamped(judged[i], low, high) - mean;
+                    squares = squares + deviation * deviation;
+                }
+            }
+            precise double next =
+                constant(robust_correction) * square_root(divided(squares, double(count - 1u)));
+            precise double change = next - spread;
+            precise double tolerance = constant(winsorising_convergence) * spread;
+            bool converged = abs(change) <= tolerance;
+            centre = mean;
+            spread = next;
+            if (converged || !(spread > 0.0lf)) {
+                break;
+            }
+        }
+        if (redo || !(spread > 0.0lf) || !robust_test(centre, spread)) {
+            return;
+        }
+    }
+#elif METHOD == LINEAR_FIT_CLIPPING
+    linear_fit();
+#elif METHOD == GENERALISED_ESD
+    generalised_esd();
+#elif METHOD == SENSOR_NOISE_CLIPPING
+    sensor_noise();
+#endif
+}
+
+// --- the result ---------------------------------------------------------------------------------
+
+// Sorts values[first, end) of combined into order[0, end - first) and returns their median.
+double median_of_combined(uint first, uint end) {
+    for (uint k = first; k < end; ++k) {
+        double value = combined[k];
+        uint i = k - first;
+        while (i > 0u && order[i - 1u] > value) {
+            order[i] = order[i - 1u];
+            --i;
+        }
+        order[i] = value;
+    }
+    return median_of(0u, end - first);
+}
+
+void main() {
+    uint local_index = gl_LocalInvocationID.x;
+    uint pixel = (gl_WorkGroupID.y * p.group_columns + gl_WorkGroupID.x) * 64u + local_index;
+#if METHOD == AVERAGED_SIGMA_CLIPPING
+    // The first passes, the same for every invocation of a run.
+    if (p.pass == 1u) {
+        if (pixel < p.pixels) {
+            measure_terms(pixel);
+        }
+        return;
+    }
+    if (p.pass == 2u) {
+        if (pixel < p.pixels / p.width) {
+            measure_row(pixel);
+        }
+        return;
+    }
+    pixel_now = pixel;
+#endif
+    uint tally_size = p.frames * 5u + 2u;
+    for (uint i = local_index; i < tally_size; i += 64u) {
+        tally[i] = 0u;
+    }
+    memoryBarrierShared();
+    barrier();
+
+    if (pixel < p.pixels) {
+        uint skipped = load(pixel);
+        if (!redo) {
+            reject();
+        }
+        // The fates in the order of the frames: below the last value rejected low (and the
+        // first ones equal to it), above the first value rejected high (and the last ones equal
+        // to it); min/max may part equal samples, the other methods never do.
+        uint lows = rejected_low;
+        uint highs = rejected_high;
+        double low_edge = 0.0lf;
+        double high_edge = 0.0lf;
+        uint low_equal = 0u;
+        uint high_equal = 0u;
+        uint high_equal_total = 0u;
+        if (lows > 0u) {
+            low_edge = order[lows - 1u];
+            for (uint i = lows; i > 0u && order[i - 1u] == low_edge; --i) {
+                ++low_equal;
+            }
+        }
+        if (highs > 0u) {
+            uint start = judged_count - highs;
+            high_edge = order[start];
+            for (uint i = start; i < judged_count && order[i] == high_edge; ++i) {
+                ++high_equal;
+            }
+            high_equal_total = high_equal;
+            for (uint i = start; i > 0u && order[i - 1u] == high_edge; --i) {
+                ++high_equal_total;
+            }
+        }
+        uint seen_low = 0u;
+        uint seen_high = 0u;
+        uint low_count = 0u;
+        uint high_count = 0u;
+        uint range_low_count = 0u;
+        uint range_high_count = 0u;
+        uint kept_values = 0u;
+        bool any = false;
+        double extreme = 0.0lf;
+        precise double sum = 0.0lf;
+        precise double total = 0.0lf;
+#if SPREAD
+        // The deviations of the kept samples from the first of them, and their squares, summed
+        // in the order of the frames as kept_deviation sums them.
+        double spread_first = 0.0lf;
+        precise double spread_sum = 0.0lf;
+        precise double spread_squares = 0.0lf;
+        uint spread_count = 0u;
+#endif
+        uint i = 0u;
+        for (uint k = 0u; k < p.frames; ++k) {
+            double value;
+            if (!sample_of(k, pixel, value)) {
+                if (!redo) {
+                    atomicAdd(tally[k * 5u + 4u], 1u);
+                }
+                continue;
+            }
+            uint range = range_of(value);
+            if (range != 2u) {
+                if (!redo) {
+                    atomicAdd(tally[k * 5u + 2u + range], 1u);
+                }
+                range_low_count += range == 0u ? 1u : 0u;
+                range_high_count += range == 1u ? 1u : 0u;
+                continue;
+            }
+            double x = judged[i];
+            bool equal_low = lows > 0u && x == low_edge;
+            bool equal_high = highs > 0u && x == high_edge;
+            seen_low += equal_low ? 1u : 0u;
+            seen_high += equal_high ? 1u : 0u;
+#if EXPLICIT_FATES
+            bool is_low = fate[i] == 1u;
+            bool is_high = fate[i] == 2u;
+#else
+            bool is_low = lows > 0u && (x < low_edge || (equal_low && seen_low <= low_equal));
+            bool is_high = highs > 0u && (x > high_edge || (equal_high &&
+                                                            seen_high > high_equal_total -
+                                                                            high_equal));
+#endif
+            if (is_low) {
+                ++low_count;
+                if (!redo) {
+                    atomicAdd(tally[k * 5u], 1u);
+                }
+            } else if (is_high) {
+                ++high_count;
+                if (!redo) {
+                    atomicAdd(tally[k * 5u + 1u], 1u);
+                }
+            } else {
+                double value_combined = combined[i];
+#if SPREAD
+                if (spread_count == 0u) {
+                    spread_first = value_combined;
+                }
+                precise double spread_step = value_combined - spread_first;
+                spread_sum = spread_sum + spread_step;
+                spread_squares = spread_squares + spread_step * spread_step;
+                ++spread_count;
+#endif
+                if (p.combination == 0u) {
+                    double weight = constant(p.frame_words + k * frame_stride + 12u);
+                    precise double product = weight * value_combined;
+                    sum = sum + product;
+                    total = total + weight;
+                } else if (p.combination == 1u) {
+                    uint j = kept_values;
+                    while (j > 0u && order[j - 1u] > value_combined) {
+                        order[j] = order[j - 1u];
+                        --j;
+                    }
+                    order[j] = value_combined;
+                    ++kept_values;
+                } else if (p.combination == 2u) {
+                    if (!any || value_combined < extreme) {
+                        extreme = value_combined;
+                    }
+                    any = true;
+                } else {
+                    if (!any || value_combined > extreme) {
+                        extreme = value_combined;
+                    }
+                    any = true;
+                }
+            }
+            ++i;
+        }
+        uint bits = 0x7FC00000u;
+        bool fallback = false;
+        if (low_count + high_count < judged_count) {
+            if (p.combination != 0u || total > 0.0lf) {
+                double result;
+                if (p.combination == 0u) {
+                    result = divided(sum, total);
+                } else if (p.combination == 1u) {
+                    result = median_of(0u, kept_values);
+                } else {
+                    result = extreme;
+                }
+                bits = f64_to_float(unpackDouble2x32(result));
+            }
+        } else if (judged_count > 0u) {
+            fallback = true;
+            bits = f64_to_float(unpackDouble2x32(median_of_combined(0u, judged_count)));
+        } else if (ranged_count > 0u) {
+            fallback = true;
+            bits = f64_to_float(
+                unpackDouble2x32(median_of_combined(MOST_FRAMES - ranged_count, MOST_FRAMES)));
+        }
+        results[pixel] = bits;
+        if (flag(map_range_flag)) {
+            low_count += range_low_count;
+            high_count += range_high_count;
+        }
+        results[p.pixels + pixel] = constants[p.table_words + low_count];
+        results[2u * p.pixels + pixel] = constants[p.table_words + high_count];
+#if SPREAD
+        // (squares - sum sum / n) / (n - 1) and its square root, as kept_deviation computes them;
+        // 0 for fewer than two kept samples or no variance.
+        uint spread_bits = 0u;
+        if (spread_count >= 2u) {
+            double count = double(spread_count);
+            precise double spread_product = spread_sum * spread_sum;
+            precise double centred = spread_squares - divided_signed(spread_product, count);
+            double variance = divided_signed(centred, count - 1.0lf);
+            if (variance > 0.0lf) {
+                spread_bits = f64_to_float(unpackDouble2x32(square_root(variance)));
+            }
+        }
+        results[3u * p.pixels + pixel] = spread_bits;
+        results[4u * p.pixels + pixel] = spread_count;
+        // The mean of the kept samples, first + sum / n, less the value as its float holds it,
+        // as integrate_frames computes it; 0 where none is kept or the value is not finite.
+        uint offset_bits = 0u;
+        if (spread_count > 0u && (bits & 0x7F800000u) != 0x7F800000u) {
+            precise double spread_mean =
+                spread_first + divided_signed(spread_sum, double(spread_count));
+            precise double spread_offset = spread_mean - packDouble2x32(f64_from_float(bits));
+            offset_bits = f64_to_float(unpackDouble2x32(spread_offset));
+        }
+        results[5u * p.pixels + pixel] = offset_bits;
+#endif
+        if (redo) {
+            uint slot = atomicAdd(counters[p.frames * 5u + 2u], 1u);
+            if (slot < p.redo_capacity) {
+                counters[p.frames * 5u + 3u + slot] = pixel;
+            }
+        } else {
+            if (skipped > 0u) {
+                atomicAdd(tally[p.frames * 5u], skipped);
+            }
+            if (fallback) {
+                atomicAdd(tally[p.frames * 5u + 1u], 1u);
+            }
+        }
+    }
+
+    memoryBarrierShared();
+    barrier();
+    for (uint i = local_index; i < tally_size; i += 64u) {
+        uint value = tally[i];
+        if (value != 0u) {
+            atomicAdd(counters[i], value);
+        }
+    }
+}
