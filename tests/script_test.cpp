@@ -30,7 +30,6 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
-#include <cstdlib>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -139,8 +138,7 @@ bool python_available() {
     if (!python.empty() && std::filesystem::exists(python)) {
         return true;
     }
-    const char* require = std::getenv("STARBENCH_REQUIRE_PYTHON_TESTS");
-    if (require != nullptr && std::string(require) == "1") {
+    if (starbench::test::environment("STARBENCH_REQUIRE_PYTHON_TESTS") == "1") {
         FAIL("STARBENCH_REQUIRE_PYTHON_TESTS=1, but the build has no Python to run scripts in");
     }
     SKIP("The build has no Python to run scripts in.");

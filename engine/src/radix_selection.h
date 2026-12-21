@@ -108,7 +108,7 @@ KeyPair<Key> select_ranks(std::size_t count, std::size_t key_count, std::size_t 
     constexpr unsigned key_bits = std::numeric_limits<Key>::digits;
     constexpr unsigned digit_bits = selection_digit_bits;
     constexpr std::size_t bin_count = selection_bin_count;
-    constexpr std::size_t block_size = selection_block_size;
+    constexpr std::size_t batch_size = selection_block_size;
     // k histogram passes (k at most one per digit), then a pass that collects the keys if k is
     // below the number of digits, then a pass for the next key above the range if needed: at
     // most one pass per digit and one more. Each gets an equal share of the progress range; a
@@ -135,7 +135,7 @@ KeyPair<Key> select_ranks(std::size_t count, std::size_t key_count, std::size_t 
     while (shift > 0 && in_range > selection_collect_limit) {
         shift -= digit_bits;
         HistogramPool pool;
-        parallel_for(count, block_size, pass_context(), [&](std::size_t begin, std::size_t end) {
+        parallel_for(count, batch_size, pass_context(), [&](std::size_t begin, std::size_t end) {
             auto histogram = pool.take();
             // Local copies, so that the compiler need not reload them after every count.
             std::uint64_t* const counts = histogram->data();
@@ -168,7 +168,7 @@ KeyPair<Key> select_ranks(std::size_t count, std::size_t key_count, std::size_t 
     const auto smallest_above_high = [&](const ExecutionContext& pass_progress) {
         Key smallest = max_key;
         std::mutex mutex;
-        parallel_for(count, block_size, pass_progress, [&](std::size_t begin, std::size_t end) {
+        parallel_for(count, batch_size, pass_progress, [&](std::size_t begin, std::size_t end) {
             Key block_smallest = max_key;
             const Key top = high;
             for (std::size_t i = begin; i < end; ++i) {
@@ -197,7 +197,7 @@ KeyPair<Key> select_ranks(std::size_t count, std::size_t key_count, std::size_t 
         std::vector<Key> keys;
         keys.reserve(in_range);
         std::mutex mutex;
-        parallel_for(count, block_size, pass_context(), [&](std::size_t begin, std::size_t end) {
+        parallel_for(count, batch_size, pass_context(), [&](std::size_t begin, std::size_t end) {
             std::vector<Key> block_keys;
             const Key range_low = low;
             const Key range_width = high - low;

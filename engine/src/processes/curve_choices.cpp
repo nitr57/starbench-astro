@@ -82,7 +82,7 @@ std::string_view first_word(std::string_view text) {
 /// The order of channels within a model: red, green, blue, luminance, the others.
 int channel_rank(const std::string& channel) {
     constexpr std::array<std::string_view, 4> order{"red", "green", "blue", "luminance"};
-    const auto* found = std::find(order.begin(), order.end(), channel);
+    const auto found = std::find(order.begin(), order.end(), channel);
     return static_cast<int>(found - order.begin());
 }
 

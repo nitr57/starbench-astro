@@ -137,6 +137,9 @@ bool encode_png(PngSink& sink, const PngJob& job) {
         std::snprintf(sink.message.data(), sink.message.size(), "%s", "not enough memory");
         return false;
     }
+#ifdef _MSC_VER
+#pragma warning(suppress : 4611) // No destructors to bypass in this frame.
+#endif
     if (setjmp(png_jmpbuf(png)) != 0) {
         png_destroy_write_struct(&png, &info);
         return false;
@@ -193,12 +196,19 @@ std::vector<unsigned char> png_bytes(const Image& pixels, int bits, SampleRangeC
 
 // --- JPEG ---------------------------------------------------------------------------------------
 
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4324) // jmp_buf needs its alignment. The manager must stay first.
+#endif
 struct JpegError {
     jpeg_error_mgr manager{};
     std::jmp_buf jump{};
     std::array<char, JMSG_LENGTH_MAX> message{};
     bool out_of_memory = false;
 };
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 [[noreturn]] void jpeg_fail(j_common_ptr info) {
     auto* error = reinterpret_cast<JpegError*>(info->err);
@@ -287,6 +297,9 @@ bool encode_jpeg(JpegState& state, const JpegJob& job) {
     info.err = jpeg_std_error(&error.manager);
     error.manager.error_exit = &jpeg_fail;
     error.manager.output_message = &jpeg_ignore_message;
+#ifdef _MSC_VER
+#pragma warning(suppress : 4611) // No destructors to bypass in this frame.
+#endif
     if (setjmp(error.jump) != 0) {
         jpeg_destroy_compress(&info);
         return false;

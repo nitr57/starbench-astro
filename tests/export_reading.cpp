@@ -13,6 +13,17 @@ namespace starbench::test {
 
 namespace {
 
+std::FILE* open_export(const std::filesystem::path& path) {
+#ifdef _MSC_VER
+    std::FILE* file = nullptr;
+    return _wfopen_s(&file, path.c_str(), L"rb") == 0 ? file : nullptr;
+#elif defined(_WIN32)
+    return _wfopen(path.c_str(), L"rb");
+#else
+    return std::fopen(path.c_str(), "rb");
+#endif
+}
+
 // --- Reading PNG with libpng ------------------------------------------------------------------
 
 [[noreturn]] void png_test_error(png_structp png, png_const_charp /*message*/) {
@@ -21,6 +32,9 @@ namespace {
 
 // No object with a destructor here: libpng leaves by longjmp on an error.
 bool png_read_whole(std::FILE* file, png_structp png, png_infop info) {
+#ifdef _MSC_VER
+#pragma warning(suppress : 4611) // No destructors to bypass in this frame.
+#endif
     if (setjmp(png_jmpbuf(png)) != 0) {
         return false;
     }
@@ -32,7 +46,7 @@ bool png_read_whole(std::FILE* file, png_structp png, png_infop info) {
 } // namespace
 
 PngFile read_png(const std::filesystem::path& path) {
-    std::FILE* file = std::fopen(path.string().c_str(), "rb");
+    std::FILE* file = open_export(path);
     if (file == nullptr) {
         throw std::runtime_error("cannot open " + path.string());
     }
@@ -87,10 +101,17 @@ namespace {
 
 // --- Reading JPEG with libjpeg ----------------------------------------------------------------
 
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4324) // jmp_buf needs its alignment. The manager must stay first.
+#endif
 struct JpegTestError {
     jpeg_error_mgr manager{};
     std::jmp_buf jump{};
 };
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 [[noreturn]] void jpeg_test_error(j_common_ptr info) {
     std::longjmp(reinterpret_cast<JpegTestError*>(info->err)->jump, 1);
@@ -106,6 +127,9 @@ struct JpegReader {
 bool jpeg_read_start(JpegReader& reader) {
     reader.info.err = jpeg_std_error(&reader.error.manager);
     reader.error.manager.error_exit = &jpeg_test_error;
+#ifdef _MSC_VER
+#pragma warning(suppress : 4611) // No destructors to bypass in this frame.
+#endif
     if (setjmp(reader.error.jump) != 0) {
         return false;
     }
@@ -120,6 +144,9 @@ bool jpeg_read_start(JpegReader& reader) {
 }
 
 bool jpeg_read_rows(JpegReader& reader, JSAMPARRAY rows) {
+#ifdef _MSC_VER
+#pragma warning(suppress : 4611) // No destructors to bypass in this frame.
+#endif
     if (setjmp(reader.error.jump) != 0) {
         return false;
     }
@@ -135,7 +162,7 @@ bool jpeg_read_rows(JpegReader& reader, JSAMPARRAY rows) {
 
 JpegFile read_jpeg(const std::filesystem::path& path) {
     auto reader = std::make_unique<JpegReader>();
-    reader->file = std::fopen(path.string().c_str(), "rb");
+    reader->file = open_export(path);
     if (reader->file == nullptr) {
         throw std::runtime_error("cannot open " + path.string());
     }

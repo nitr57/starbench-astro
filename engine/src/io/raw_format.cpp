@@ -598,7 +598,8 @@ void RawFile::check_decoder() {
                               data().idata.dng_version == 0 && unpacker.tiff_compress == 7 &&
                               unpacker.tiff_bps == 14 && unpacker.tiff_samples == 1 &&
                               name != "sony_ljpeg_load_raw()";
-    if (needs_sony_decoder && unpacker.tile_length == std::numeric_limits<int>::max()) {
+    if (needs_sony_decoder &&
+        std::cmp_equal(unpacker.tile_length, std::numeric_limits<int>::max())) {
         // A single scan in row order is readable, but a Sony cell spans two rows.
         InputFile file(path_);
         const auto at = static_cast<std::uint64_t>(raw_->data_offset());
@@ -840,7 +841,7 @@ void RawFile::check_jpeg_tiles(const ExecutionContext& context) const {
     const auto& unpacker = raw_->get_internal_data_pointer()->unpacker_data;
     const unsigned width = data().sizes.raw_width;
     const unsigned height = data().sizes.raw_height;
-    if (unpacker.tile_length == std::numeric_limits<int>::max()) {
+    if (std::cmp_equal(unpacker.tile_length, std::numeric_limits<int>::max())) {
         check(offset, file.size() - offset, width, height);
         return;
     }
