@@ -272,7 +272,7 @@ P-A176	A	docs/architecture.md	words	1	330	ba2a85917b4bf22b51fd50eee5d373062a40c5
 P-A177	A	docs/architecture.md	words	1	597	28846fcde82c9bebe67037340c3a960b777bca87efd6ce1571220c0f22e92a84	-	The graphical program has a server for the	consent
 P-A178	A	docs/architecture.md	words	1	132	afe679b0b47580f3b67d82dbc080849b01e0d8ec9c137ea55f861d88f02a0f8b	-	Every answer is one JSON object; the server	service
 P-A179	A	docs/architecture.md	words	1	1471	edfd2366ffa46176adbed9befd295027def4af5ad6df4c51adc116c530ec57b1	-	| Layer | Files | What it does	privacy
-P-A180	A	docs/architecture.md	words	1	437	69a2d6050ec2b0e211e46e4667832d3d8bd702c3ae8c714490cd0e47579ea0ed	-	| `plate_solve` | Finds the astrometric solution of	service
+P-A180	A	docs/developer/mcp-server.md	words	1	437	69a2d6050ec2b0e211e46e4667832d3d8bd702c3ae8c714490cd0e47579ea0ed	-	| `plate_solve` | Finds the astrometric solution of	service
 P-A181	A	docs/architecture.md	words	1	741	aac65e9ce9860dfd84471479c45a7eb6a9c1118e6f54b17824d1ecacd4f2de83	-	- **Layout.** Linux: a `.tar.gz` with `bin/` (the	shipped
 P-A182	A	docs/architecture.md	words	1	542	77cae368b4c9306d180430d1ed1f78dbef35ced71c6f7ff4f72da9c4dd8ca150	-	- **Qt.** `cmake/StarbenchDeployQt.cmake` uses Qt's deployment support (`qt_generate_deploy_script`):	shipped
 P-A183	A	docs/architecture.md	words	1	717	6513cb8619ab2a0a492ea7f722ee50462b6d162bccecbfc63b62e7b2f49da951	-	The program carries the PNGs as a resource	shipped

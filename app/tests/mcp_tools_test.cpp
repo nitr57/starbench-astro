@@ -205,9 +205,9 @@ QJsonObject apply_arguments(int id, const QString& process, QJsonObject paramete
 
 } // namespace
 
-TEST_CASE("mcp tools: the table of docs/architecture.md names every tool", "[app][mcp]") {
+TEST_CASE("mcp tools: the table of docs/developer/mcp-server.md names every tool", "[app][mcp]") {
     Fixture fixture("documented");
-    QFile file(QStringLiteral(STARBENCH_SOURCE_ROOT "/docs/architecture.md"));
+    QFile file(QStringLiteral(STARBENCH_SOURCE_ROOT "/docs/developer/mcp-server.md"));
     REQUIRE(file.open(QIODevice::ReadOnly | QIODevice::Text));
     const QStringList lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
     // The rows of the table that begins with "| Tool | What it does |": the names in backticks
