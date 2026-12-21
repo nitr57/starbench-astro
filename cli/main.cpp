@@ -472,8 +472,7 @@ constexpr std::array commands{
             "the background spread), psf_snr (the stars' light squared over the noise\n"
             "squared), exposure_time, keyword, stored, formula or none. --weight-formula accepts\n"
             "fwhm, eccentricity, stars (detected candidates), noise, background, psf_signal,\n"
-            "snr and exposure. The noise is read from the keywords NOISE00.., the PSF signal from "
-            "PSFFLX00..\n"
+            "snr and exposure. Noise comes from NOISE00.., the PSF signal from PSFFLX00..\n"
             "(calibration writes them for mono frames, debayer for colour frames); both are\n"
             "measured where they are missing (on registered frames less exactly, which the\n"
             "report cautions about). The frame table shows the PSF signal weight and ratio\n"
@@ -5270,7 +5269,7 @@ int run_illumination(Arguments arguments) {
     const bool as_stored = parsed.flag("--as-stored");
 
     ProgressPrinter progress("illumination", parsed.flag("--quiet"));
-    starbench::ExecutionContext context = saving_context();
+    starbench::ExecutionContext context;
     context.cancel = &interrupted;
     context.thread_limit = threads_option(parsed);
     context.progress = [&](double fraction) { progress.report(fraction); };
@@ -5452,6 +5451,7 @@ int run_illumination(Arguments arguments) {
         background = starbench::illumination_background(report, context);
     }
     if (parsed.option("--flattened")) {
+        context.cautions = saving_context().cautions;
         flattened = starbench::illumination_flattened(image, report, options.offset, context);
     }
     if (background) {

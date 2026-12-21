@@ -17,10 +17,12 @@
 //    asymmetrically as Gradient Removal weights it (steps 5 and 6 at the top of
 //    processes/gradient_removal.cpp). It
 //    gives the map (as per cent of its value at the image centre), the reference level of the
-//    profiles, and the background New Image opens. The error of its value at the centre is the
-//    scatter of the cells about it times the square root of the centre's own weight in the
-//    smoothed value where measured. Else propagate the scatter through the smoothing and
-//    interpolation. The error sets a lower limit on the spacing of the map's contour lines.
+//    profiles, and the background New Image opens. For the error, keep the original estimate
+//    wherever the middle cell has a level, even on an even grid: the scatter of the cells about
+//    the surface times the square root of that cell's own weight in its smoothed value. A
+//    missing cell has zero weight, so there we estimate the error differently by propagating
+//    the scatter through smoothing and interpolation at the image centre. The error sets a
+//    lower limit on the spacing of the map's contour lines.
 //
 // 3. Falloff. The model of illumination/illumination_fit.h fitted to the cells that are not
 //    objects, with rejection; the figures and their standard errors follow from it.
@@ -326,8 +328,7 @@ SmoothBackground smooth_background(const detail::CellGrid& grid, const std::vect
     const std::size_t centre = (rows / 2) * columns + columns / 2;
     const double x_mid = 0.5 * static_cast<double>(width);
     const double y_mid = 0.5 * static_cast<double>(height);
-    const bool measured =
-        usable[centre] != 0 && shape.x[columns / 2] == x_mid && shape.y[rows / 2] == y_mid;
+    const bool measured = usable[centre] != 0;
     std::size_t c = 0;
     std::size_t r = 0;
     double tx = 0.0;

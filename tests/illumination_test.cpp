@@ -17,6 +17,7 @@
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <array>
@@ -550,12 +551,13 @@ TEST_CASE("the correction test says when it cannot judge", "[illumination]") {
     }
 }
 
-TEST_CASE("The map estimates the error where the centre has no measurement", "[illumination]") {
+TEST_CASE("The map estimates the error with and without a measured centre cell", "[illumination]") {
+    const bool missing = GENERATE(false, true);
     for (const std::size_t across : {16U, 17U}) {
-        CAPTURE(across);
+        CAPTURE(across, missing);
         const Image image = make_image(
             [&](double x, double y) {
-                if (across == 17 && std::abs(x - 136) < 24 && std::abs(y - 136) < 24) {
+                if (missing && std::abs(x - 136) < 24 && std::abs(y - 136) < 24) {
                     return std::numeric_limits<double>::quiet_NaN();
                 }
                 return 0.5 + x * 0.0001;
@@ -568,9 +570,8 @@ TEST_CASE("The map estimates the error where the centre has no measurement", "[i
         const auto report = inspect(image, options);
         REQUIRE(report.map.columns == across);
         REQUIRE(report.map.rows == across);
-        if (across == 17) {
-            CHECK_FALSE(std::isfinite(report.overall.cells[144]));
-        }
+        const std::size_t index = (across / 2) * across + across / 2;
+        REQUIRE(std::isfinite(report.overall.cells[index]) == !missing);
         CHECK(report.map.scatter > 0.0);
         CHECK(report.map.scatter < (report.map.maximum - report.map.minimum) / 10.0);
 
@@ -582,13 +583,13 @@ TEST_CASE("The map estimates the error where the centre has no measurement", "[i
             grid.x.push_back(static_cast<double>(k) + 0.5);
         }
         grid.y = grid.x;
-        const double lambda =
-            std::pow(0.25 * static_cast<double>(across) / (2 * std::numbers::pi), 4);
+        const double root = 0.25 * static_cast<double>(across) / (2 * std::numbers::pi);
+        const double lambda = root * root * root * root;
         const auto centre = [across](const auto& values) {
             if (across == 17) {
                 return values[144];
             }
-            return 0.25 * (values[119] + values[120] + values[135] + values[136]);
+            return 0.25 * ((values[119] + values[120]) + (values[135] + values[136]));
         };
         std::vector<double> weights(part.cells.size());
         std::vector<double> residuals;
@@ -607,6 +608,16 @@ TEST_CASE("The map estimates the error where the centre has no measurement", "[i
         const double scatter =
             starbench::mad_to_standard_deviation * starbench::detail::median_value(residuals);
         std::vector<double> impulse(weights.size());
+        if (!missing) {
+            // The original estimate (fb20857) uses the selected cell's own response.
+            impulse[index] = 1.0;
+            const auto response = starbench::detail::smooth_surface(impulse, weights, grid, lambda);
+            REQUIRE(response);
+            const double weight = std::clamp((*response)[index] * weights[index], 0.0, 1.0);
+            CHECK(report.map.scatter ==
+                  100.0 * scatter / centre(part.background) * std::sqrt(weight));
+            continue;
+        }
         double variance = 0;
         for (std::size_t i = 0; i < weights.size(); ++i) {
             impulse[i] = 1.0;

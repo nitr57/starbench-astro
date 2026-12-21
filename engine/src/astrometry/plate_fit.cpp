@@ -21,12 +21,17 @@ constexpr double rejection_sigmas = 3.5;
 constexpr double rayleigh_median = 1.1774100225154747;
 /// Rounds of rejection and refitting.
 constexpr int rejection_rounds = 8;
-/// Fits around a moved reference point until its move is below this (degrees).
+/// Limit on fits around a moved reference point.
 /// Synthetic 11 by 9 fields, 100 pixels between stars, starting one degree off in each
-/// coordinate, needed 10, 39 and 171 fits at 120, 450 and 600 arcsec/pixel. Allow half as
-/// many again for the last (111 degrees across), bounding the work near divergence.
+/// coordinate, needed 171 linear fits at 600 arcsec/pixel (111 degrees across) at the
+/// strict tolerance. Allow half as many again, bounding the work near divergence.
 constexpr int recentring_rounds = 256;
+/// Keep the original stopping test through the sixth fit. At the old stopping point
+/// and beyond, allow for rounding in the higher orders. With stars on one side only,
+/// fifth-order refits stalled above 1e-9 degrees. Even at 0.01 arcsec/pixel the limit
+/// of 36 microarcseconds moves a star at the centre by less than 0.004 pixel.
 constexpr double recentred = 1e-12;
+constexpr double negligible_move = 1e-8;
 /// The grid on which the inverse polynomials are fitted.
 constexpr std::size_t inverse_grid = 24;
 
@@ -178,7 +183,8 @@ bool fit_once(std::span<const FitPair> pairs, const std::vector<std::size_t>& ke
         }
         const double xi0 = xi_coefficients[0];
         const double eta0 = eta_coefficients[0];
-        if (std::hypot(xi0, eta0) < recentred) {
+        const double move = std::hypot(xi0, eta0);
+        if (move < recentred || (round + 1 >= 6 && move < negligible_move)) {
             return true;
         }
         reference = from_tangent_coordinates(reference, xi0, eta0);

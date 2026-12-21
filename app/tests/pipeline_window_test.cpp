@@ -42,6 +42,7 @@
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QAbstractButton>
 #include <QAbstractSpinBox>
@@ -440,7 +441,27 @@ TEST_CASE("Integration, Frame Review and preprocessing weight the same candidate
           "[app][preprocessing_window][frame_review]") {
     namespace review = starbench::app::review;
     TestSettings settings(QStringLiteral("candidate_weights"));
-    write_night(settings.directory / "night");
+    SyntheticNights nights;
+    nights.nights = 1;
+    nights.filters = {"L"};
+    nights.odd_lights = false;
+    nights.dithered = GENERATE(true, false);
+    nights.lights = nights.dithered ? 4 : 3;
+    write_synthetic_nights(settings.directory / "night", nights);
+    if (!nights.dithered) {
+        // Give one frame fewer stars so the comparison exercises unequal weights.
+        namespace test = starbench::app::test;
+        auto field = test::nights_field();
+        field.resize(25);
+        test::SyntheticFrame sparse;
+        sparse.width = test::nights_width;
+        sparse.height = test::nights_height;
+        sparse.object = "M 31";
+        sparse.stars = &field;
+        sparse.hot_pixels = test::nights_hot_pixels();
+        test::write_synthetic_frame(settings.directory / "night" / "lights" / "M31_L_0_2.fits",
+                                    sparse);
+    }
     // A compact spot in one frame is detected but too sharp for the fitted list.
     const auto path = settings.directory / "night" / "lights" / "M31_L_0_0.fits";
     auto light = starbench::load_image(path);
@@ -482,7 +503,7 @@ TEST_CASE("Integration, Frame Review and preprocessing weight the same candidate
         }
     }
     // Both standalone tools see the pixels that registration measured, before resampling.
-    REQUIRE(record.frames.size() == 4);
+    REQUIRE(record.frames.size() == nights.lights);
     std::vector<std::filesystem::path> inputs;
     std::vector<review::ReviewFrame> frames;
     std::vector<double> automatic;
@@ -513,6 +534,19 @@ TEST_CASE("Integration, Frame Review and preprocessing weight the same candidate
         const double weight = standalone.report.frames.at(i).weight.at(0);
         CHECK(model.relative_weight(static_cast<int>(i)) == Catch::Approx(weight));
         CHECK(automatic[i] / best == Catch::Approx(weight));
+    }
+    if (!nights.dithered) {
+        // With the same pointing the spots survive registration. Let standalone
+        // Integration find them afresh on the actual inputs to the stack.
+        std::vector<std::filesystem::path> registered;
+        for (const auto& frame : record.frames) {
+            registered.push_back(frame.output);
+        }
+        const auto aligned = starbench::integrate_frames(registered, options);
+        REQUIRE(*std::min_element(automatic.begin(), automatic.end()) < best);
+        for (std::size_t i = 0; i < registered.size(); ++i) {
+            CHECK(automatic[i] / best == Catch::Approx(aligned.report.frames.at(i).weight.at(0)));
+        }
     }
 }
 

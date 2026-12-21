@@ -89,7 +89,9 @@ ProcessDeclaration make_frame_review_declaration() {
         "rules", "Rules",
         "The rules, each as measure, above or below, value, factor, sigmas or worst, the amount, "
         "and on or off (\"fwhm above factor 1.5 on\"), separated by semicolons. A light is left "
-        "out where any rule that is on rejects it.",
+        "out where any rule that is on rejects it. The measure stars counts detected candidates. "
+        "When a resumed stack lacks candidate counts for any light, stars counts fitted stars "
+        "throughout that stack.",
         std::move(rules), false, std::nullopt, group});
     declaration.parameters.push_back(ParameterDeclaration{
         "per_filter", "Per filter",

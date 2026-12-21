@@ -33127,8 +33127,8 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Regeln</translation>
     </message>
     <message>
-        <source>The rules, each as measure, above or below, value, factor, sigmas or worst, the amount, and on or off (&quot;fwhm above factor 1.5 on&quot;), separated by semicolons. A light is left out where any rule that is on rejects it.</source>
-        <translation>Die Regeln, jede als Messwert, above oder below, value, factor, sigmas oder worst, der Betrag und on oder off (&quot;fwhm above factor 1.5 on&quot;), durch Semikolons getrennt. Ein Light bleibt weg, wo eine eingeschaltete Regel es verwirft.</translation>
+        <source>The rules, each as measure, above or below, value, factor, sigmas or worst, the amount, and on or off (&quot;fwhm above factor 1.5 on&quot;), separated by semicolons. A light is left out where any rule that is on rejects it. The measure stars counts detected candidates. When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack.</source>
+        <translation>Die Regeln, jede als Messwert, above oder below, value, factor, sigmas oder worst, der Betrag und on oder off (&quot;fwhm above factor 1.5 on&quot;), durch Semikolons getrennt. Ein Light bleibt weg, wo eine eingeschaltete Regel es verwirft. Der Messwert stars zählt die erkannten Sternkandidaten. Fehlt beim Fortsetzen für ein Light die Anzahl der Kandidaten, zählt stars im gesamten Stapel die Sterne mit angepasstem Profil.</translation>
     </message>
     <message>
         <source>Per filter</source>

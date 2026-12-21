@@ -927,8 +927,53 @@ TEST_CASE("A wide plate must converge before its constant terms are dropped", "[
             CHECK_THAT(problem, ContainsSubstring("did not converge"));
         } else {
             REQUIRE(fit);
-            CHECK(std::abs(fit->coordinates.reference.ra - 30.0) < 1e-12);
-            CHECK(std::abs(fit->coordinates.reference.dec - 15.0) < 1e-12);
+            // On this symmetric grid the linear fit's constant is the mean projected
+            // position. Check the reference at the first qualifying round (6, 7 or 115).
+            const int rounds = scale == 30.0 ? 6 : scale == 120.0 ? 7 : 115;
+            starbench::SkyPosition expected{31, 16};
+            for (int round = 1; round < rounds; ++round) {
+                double xi = 0.0;
+                double eta = 0.0;
+                for (const auto& pair : pairs) {
+                    const auto plane = starbench::detail::tangent_coordinates(expected, pair.sky);
+                    REQUIRE(plane);
+                    xi += (*plane)[0];
+                    eta += (*plane)[1];
+                }
+                const double count = static_cast<double>(pairs.size());
+                expected =
+                    starbench::detail::from_tangent_coordinates(expected, xi / count, eta / count);
+            }
+            CHECK(std::abs(fit->coordinates.reference.ra - expected.ra) < 1e-12);
+            CHECK(std::abs(fit->coordinates.reference.dec - expected.dec) < 1e-12);
         }
+    }
+}
+
+TEST_CASE("Rounding in a high-order fit need not prevent recentring", "[plate_solver]") {
+    // All the stars lie to one side of the reference. The constant is an extrapolation.
+    for (double scale : {30.0, 120.0, 450.0, 600.0}) {
+        CAPTURE(scale);
+        const int density = scale < 450.0 ? 1 : 4;
+        std::vector<starbench::detail::FitPair> pairs;
+        for (int y = -4 * density; y <= 4 * density; ++y) {
+            for (int x = density; x <= 8 * density; ++x) {
+                const double u = x * 60.0 / density;
+                const double v = y * 100.0 / density;
+                pairs.push_back({{500.0 + u, 400.0 + v},
+                                 starbench::detail::from_tangent_coordinates(
+                                     {30.0, 15.0}, u * scale / 3600.0, v * scale / 3600.0)});
+            }
+        }
+        std::string problem;
+        const auto fit =
+            starbench::detail::fit_plate(pairs, {500, 400}, {31, 16}, 5, 1000, 800, &problem);
+        INFO(problem);
+        REQUIRE(fit);
+        CHECK(fit->order == 5);
+        // The extrapolated reference is within a millionth of a pixel of the truth.
+        const double pixel = scale / 3600.0;
+        CHECK(std::abs(fit->coordinates.reference.ra - 30.0) / pixel < 1e-6);
+        CHECK(std::abs(fit->coordinates.reference.dec - 15.0) / pixel < 1e-6);
     }
 }

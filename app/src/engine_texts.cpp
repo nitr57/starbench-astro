@@ -3216,7 +3216,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::frame_review", "Weight formula"),
     QT_TRANSLATE_NOOP("starbench::app::processes::frame_review", "Leave blank for the usual weight. Rules on weight use this formula relative to the largest value in the stack. Use fwhm, stars (detected candidates), eccentricity, background, noise, exposure (seconds), psf_signal and snr (from the header)."),
     QT_TRANSLATE_NOOP("starbench::app::processes::frame_review", "Rules"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::frame_review", "The rules, each as measure, above or below, value, factor, sigmas or worst, the amount, and on or off (\"fwhm above factor 1.5 on\"), separated by semicolons. A light is left out where any rule that is on rejects it."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::frame_review", "The rules, each as measure, above or below, value, factor, sigmas or worst, the amount, and on or off (\"fwhm above factor 1.5 on\"), separated by semicolons. A light is left out where any rule that is on rejects it. The measure stars counts detected candidates. When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack."),
     QT_TRANSLATE_NOOP("starbench::app::processes::frame_review", "Per filter"),
     QT_TRANSLATE_NOOP("starbench::app::processes::frame_review", "Takes the median and the spread of a measure over the lights of each filter; off, over all lights of the stack."),
     QT_TRANSLATE_NOOP("starbench::app::processes::frame_review", "Fewest lights"),
