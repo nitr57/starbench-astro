@@ -1,0 +1,237 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// adaptive_histogram_equalisation on the GPU: the equalised value of each sample from the node
+// tables. The rule, its sources (S. M. Pizer et al., "Adaptive histogram equalization and its
+// variations", Computer Vision, Graphics, and Image Processing 39 (1987) 355-368, section 4.2,
+// for the contrast limit) and the CPU reference are in adaptive_histogram_equalisation.cpp. The
+// host makes the histograms, their limits and the tables of all nodes on the CPU with the code of
+// the CPU reference, and the place of every column and row among the nodes (the first of its four
+// nodes and their uniform cubic B-spline weights, axis_places), and passes them bit for bit in
+// the constant buffer; the kernel repeats equalised() for each sample, and with Brightness on
+// three channels the colour rule of that file (with_brightness of multiscale/opponent_colour.h
+// with the limits of brightness_noise, which the host measures, then the factor that keeps every
+// channel at or below max(1, input)). It needs no neighbours: margin 0, one pass, the image
+// coordinates of the tile header alone choose the nodes, so the result does not depend on the
+// tiling.
+//
+// Each channel (and mono images, and images with other than three channels): a sample v with
+// 0 < v < 1, decided on its bits (positive, not zero, below the bits of 1.0, so NaN, infinities,
+// -0, 0 and values at or above 1 or below 0 keep their bits), becomes the double v, then
+//     s = v n (exact: n is a power of two), b = floor(s) from the bits of s (s < n <= 4096, so
+//         b < n and its bits lie in the high word), f = s - b (exact),
+//     m_k = m_k[b] + f (m_k[b + 1] - m_k[b]) for each of the 16 nodes k around the place, the
+//         tables' floats taken as doubles,
+//     r_j = ((w0 m_(j,0) + w1 m_(j,1)) + w2 m_(j,2)) + w3 m_(j,3) for each row j of nodes,
+//     M = ((v0 r_0 + v1 r_1) + v2 r_2) + v3 r_3, J = v + a (M - v),
+// rounded to float once. With Brightness on three channels the invocation for channel 0 computes
+// the pixel: its three samples must be finite (by their bits), I = ((R + G) + B) / 3 as
+// to_opponent gives it, then J of I as above where 0 < I < 1, the channels kept bit for bit where
+// J equals I, otherwise with_brightness and the factor L = min(1, min over delta_c > 0 of
+// (max(1, c) - c) / delta_c), c + L delta_c capped at max(1, c), each channel rounded to float
+// once. std::min and std::max are taken as C++ takes them (f64_min, f64_max of the prelude).
+//
+// Exactness. Every operation is the CPU's, in the CPU's order, on the same doubles (the tables,
+// the weights, n, the amount and the two limits come from the host bit for bit), each rounded to
+// the nearest double or float as IEEE 754 prescribes by the 64-bit arithmetic of the prelude
+// (gpu/float64_way.h), in either of its ways, the divisions of the colour rule included; the
+// bin comes from bits, not from a conversion of the device. The results are the CPU's bit for
+// bit: the tolerance is 0, for every sample, special values and signed zeros included.
+
+#version 450
+
+layout(local_size_x = 16, local_size_y = 8) in;
+
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
+// From word 0 the place of each column of the image, then from rows_offset the place of each row,
+// 9 words each: the array index of the first of its four nodes, then the four weights as doubles,
+// low word first. From tables_offset the tables of the planes, plane_words each: node (i, j)
+// (array indices, the row j) at ((j * nodes_x) + i) * stride, n + 1 floats.
+layout(std430, set = 0, binding = 2) readonly buffer Constants { uint words[]; };
+
+layout(push_constant) uniform Parameters {
+    STARBENCH_TILE_HEADER
+    // 1 for Brightness on three channels, 0 for each channel on its own.
+    uint brightness;
+    uint nodes_x;
+    // n + 1, the floats of the table of a node.
+    uint stride;
+    uint plane_words;
+    uint rows_offset;
+    uint tables_offset;
+    // n, the amount a and the limits of with_brightness, as doubles, low word first.
+    uint bins_low;
+    uint bins_high;
+    uint amount_low;
+    uint amount_high;
+    uint guard_low_low;
+    uint guard_low_high;
+    uint guard_high_low;
+    uint guard_high_high;
+} p;
+
+const uvec2 f64_one = uvec2(0u, 0x3FF00000u);
+const uvec2 f64_two = uvec2(0u, 0x40000000u);
+const uvec2 f64_three = uvec2(0u, 0x40080000u);
+// The words of a place among the nodes.
+const uint place_words = 9u;
+
+bool finite_bits(uint bits) { return (bits & 0x7F800000u) != 0x7F800000u; }
+
+uint input_at(uint c, uint x, uint y) {
+    return input_bits[(c * p.tile_height + y) * p.tile_width + x];
+}
+
+void store(uint c, uint x, uint y, uint bits) {
+    output_bits[(c * p.core_height + y) * p.core_width + x] = bits;
+}
+
+uvec2 constant_double(uint word) { return uvec2(words[word], words[word + 1u]); }
+
+// floor(s) of a double 0 <= s < 4096: below 1 it is 0; otherwise s = S 2^(e - 1075) with the
+// 53-bit significand S, and floor(s) = S >> (1075 - e) = (S >> 32) >> (1043 - e), as e <= 1034.
+uint whole_part(uvec2 s) {
+    uint exponent = (s.y >> 20u) & 0x7FFu;
+    if (exponent < 1023u) {
+        return 0u;
+    }
+    return (0x00100000u | (s.y & 0x000FFFFFu)) >> (1043u - exponent);
+}
+
+// The node's value m_k[b] + f (m_k[b + 1] - m_k[b]) of the table at word table.
+uvec2 node_value(uint table, uint bin, uvec2 fraction) {
+    uvec2 left = f64_from_float(words[table + bin]);
+    uvec2 right = f64_from_float(words[table + bin + 1u]);
+    return f64_add(left, f64_mul(fraction, f64_sub(right, left)));
+}
+
+// equalised() of adaptive_histogram_equalisation.cpp: J of a value 0 < v < 1 at the place of the
+// column (word column) and the row (word row), with the tables of a plane from word tables.
+uvec2 equalised(uvec2 value, uint tables, uint column, uint row) {
+    uvec2 scaled = f64_mul(value, uvec2(p.bins_low, p.bins_high));
+    uint bin = whole_part(scaled);
+    // bin < 4096 is a float exactly, and so a double.
+    uvec2 fraction = f64_sub(scaled, f64_from_float(floatBitsToUint(float(bin))));
+    uint first_column = words[column];
+    uint first_row = words[row];
+    uvec2 mapped = uvec2(0u);
+    for (uint j = 0u; j < 4u; ++j) {
+        uint node_row = tables + (first_row + j) * p.nodes_x * p.stride;
+        uvec2 row_sum = uvec2(0u);
+        for (uint i = 0u; i < 4u; ++i) {
+            uvec2 term = f64_mul(constant_double(column + 1u + 2u * i),
+                                 node_value(node_row + (first_column + i) * p.stride, bin,
+                                            fraction));
+            row_sum = i == 0u ? term : f64_add(row_sum, term);
+        }
+        uvec2 term = f64_mul(constant_double(row + 1u + 2u * j), row_sum);
+        mapped = j == 0u ? term : f64_add(mapped, term);
+    }
+    return f64_add(value, f64_mul(uvec2(p.amount_low, p.amount_high), f64_sub(mapped, value)));
+}
+
+// One sample of a plane on its own.
+void each_channel(uint c, uint x, uint y, uint column, uint row) {
+    uint bits = input_at(c, p.core_x + x, p.core_y + y);
+    // 0 < v < 1: positive, not zero, below 1.0. Everything else keeps its bits.
+    if (bits == 0u || bits >= 0x3F800000u) {
+        store(c, x, y, bits);
+        return;
+    }
+    store(c, x, y,
+          f64_to_float(equalised(f64_from_float(bits), p.tables_offset + c * p.plane_words,
+                                 column, row)));
+}
+
+// A pixel of three channels with Brightness: brightness_result of the CPU reference.
+void brightness_pixel(uint x, uint y, uint column, uint row) {
+    uint tx = p.core_x + x;
+    uint ty = p.core_y + y;
+    uint bits[3] = uint[3](input_at(0u, tx, ty), input_at(1u, tx, ty), input_at(2u, tx, ty));
+    for (uint c = 0u; c < 3u; ++c) {
+        store(c, x, y, bits[c]);
+    }
+    if (!finite_bits(bits[0]) || !finite_bits(bits[1]) || !finite_bits(bits[2])) {
+        return;
+    }
+    uvec2 sum = f64_add(f64_add_floats(bits[0], bits[1]), f64_from_float(bits[2]));
+    uvec2 i1 = f64_div_by_three(sum, f64_mul(sum, f64_third));
+    if (!(f64_less(uvec2(0u), i1) && f64_less(i1, f64_one))) {
+        return;
+    }
+    uvec2 changed = equalised(i1, p.tables_offset, column, row);
+    if (f64_equal(changed, i1)) {
+        return;
+    }
+    uvec2 original[3] =
+        uvec2[3](f64_from_float(bits[0]), f64_from_float(bits[1]), f64_from_float(bits[2]));
+    // with_brightness of multiscale/opponent_colour.h.
+    uvec2 proposed[3];
+    uvec2 change = f64_sub(changed, i1);
+    uvec2 low = uvec2(p.guard_low_low, p.guard_low_high);
+    uvec2 high = uvec2(p.guard_high_low, p.guard_high_high);
+    if (f64_less(low, i1) && f64_less(uvec2(0u), changed)) {
+        bool blended = false;
+        if (f64_less(i1, high)) {
+            uvec2 t = f64_div(f64_sub(i1, low), f64_sub(high, low));
+            uvec2 q = f64_mul(f64_mul(t, t), f64_sub(f64_three, f64_mul(f64_two, t)));
+            if (f64_less(q, f64_one)) {
+                for (uint c = 0u; c < 3u; ++c) {
+                    uvec2 factor =
+                        f64_add(f64_sub(f64_one, q), f64_div(f64_mul(q, original[c]), i1));
+                    proposed[c] = f64_add(original[c], f64_mul(change, factor));
+                }
+                blended = true;
+            }
+        }
+        if (!blended) {
+            uvec2 ratio = f64_div(changed, i1);
+            for (uint c = 0u; c < 3u; ++c) {
+                proposed[c] = f64_mul(original[c], ratio);
+            }
+        }
+    } else {
+        for (uint c = 0u; c < 3u; ++c) {
+            proposed[c] = f64_add(original[c], change);
+        }
+    }
+    // kept_below_white of adaptive_histogram_equalisation.cpp.
+    uvec2 delta[3];
+    uvec2 factor = f64_one;
+    for (uint c = 0u; c < 3u; ++c) {
+        delta[c] = f64_sub(proposed[c], original[c]);
+        if (f64_less(uvec2(0u), delta[c])) {
+            factor = f64_min(
+                factor, f64_div(f64_sub(f64_max(f64_one, original[c]), original[c]), delta[c]));
+        }
+    }
+    for (uint c = 0u; c < 3u; ++c) {
+        uvec2 value = original[c];
+        if (f64_equal(factor, f64_one)) {
+            value = proposed[c];
+        } else if (f64_less(uvec2(0u), factor)) {
+            value = f64_add(original[c], f64_mul(factor, delta[c]));
+        }
+        store(c, x, y, f64_to_float(f64_min(value, f64_max(f64_one, original[c]))));
+    }
+}
+
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    uint y = p.dispatch_y + gl_GlobalInvocationID.y;
+    uint c = p.dispatch_channel + gl_GlobalInvocationID.z;
+    if (x >= p.core_width || y >= p.core_height) {
+        return;
+    }
+    // The places of the pixel's column and row in the image.
+    uint column = (p.tile_x + p.core_x + x) * place_words;
+    uint row = p.rows_offset + (p.tile_y + p.core_y + y) * place_words;
+    if (p.brightness != 0u) {
+        // One invocation per pixel computes its three channels.
+        if (c == 0u) {
+            brightness_pixel(x, y, column, row);
+        }
+        return;
+    }
+    each_channel(c, x, y, column, row);
+}

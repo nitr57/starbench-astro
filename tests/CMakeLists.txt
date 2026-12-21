@@ -286,6 +286,7 @@ endforeach()
 # built with and without GPU support; without a usable device the ones that need a device are
 # skipped (see test_support.h for the environment variables that turn this into a failure).
 target_sources(starbench_tests PRIVATE
+    adaptive_histogram_equalisation_gpu_test.cpp
     arcsinh_stretch_gpu_test.cpp
     document_gpu_test.cpp
     dynamic_range_compression_gpu_test.cpp

@@ -166,7 +166,9 @@ TEST_CASE("adaptive_histogram_equalisation declares its parameters",
     CHECK_FALSE(declaration.pointwise);
     CHECK(declaration.keeps_size);
     CHECK(declaration.reduced_preview == starbench::ReducedPreview::full);
-    CHECK_FALSE(declaration.gpu.has_value());
+    // On a GPU device bit for bit (adaptive_histogram_equalisation_gpu_test.cpp).
+    REQUIRE(declaration.gpu.has_value());
+    CHECK(declaration.gpu->tolerance == 0.0);
     REQUIRE(declaration.parameters.size() == 5);
     const std::array<std::string_view, 5> identifiers{"region", "region_size", "contrast_limit",
                                                       "amount", "colour"};

@@ -318,6 +318,7 @@ add_library(starbench::engine ALIAS starbench_engine)
 target_sources(starbench_engine PRIVATE
     src/processes/adaptive_histogram_equalisation.cpp
     src/processes/adaptive_histogram_equalisation.h
+    src/processes/adaptive_histogram_equalisation_device.h
     src/processes/add_narrowband.cpp
     src/processes/annotate.cpp
     src/processes/arcsinh_stretch.cpp
@@ -574,6 +575,7 @@ starbench_embed_kernels(starbench_engine
     src/gpu/median.comp
     src/gpu/tile_header.glsl
     src/process/tone_range.glsl
+    src/processes/adaptive_histogram_equalisation.comp
     src/processes/arcsinh_stretch.comp
     src/processes/channel_scale.comp
     src/processes/channel_scale_fast.comp
