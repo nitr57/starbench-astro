@@ -2328,12 +2328,15 @@ TEST_CASE("curves applies several curves to images of other channel counts", "[c
         CAPTURE(channels);
         Image original = starbench::test::varied_image(31, 19, channels, 44);
         starbench::test::add_special_values(original, 44);
+        constexpr std::uint32_t signalling_nan = 0x7F800001U;
+        original.samples()[0] = std::bit_cast<float>(signalling_nan);
         ParameterSet together = curves().default_parameters();
         Image expected = original;
         std::size_t index = 0;
         for (const char* mode : {"green", "each_channel", "luminance", "lightness"}) {
             together.set(list_of(mode), changing_curve(++index));
             curves().apply(expected, alone(mode, changing_curve(index)));
+            CHECK(std::bit_cast<std::uint32_t>(expected.samples()[0]) == signalling_nan);
         }
         Image result = original;
         curves().apply(result, together);
