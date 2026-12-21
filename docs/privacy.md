@@ -84,12 +84,13 @@ custom transports. A connected assistant can start processing that uses your cat
 
 On the first normal desktop start without a saved choice, Starbench asks once before
 contacting GitHub for updates. Choose **Stable** (preselected) or **Nightly**.
-**Check Daily** starts the first check on that channel. **Only Manually** or closing the
-prompt saves the channel without enabling automatic checks. Starting with `--mcp`
-defers the question until a normal start. Choose **Help › Check for Updates** to check once.
-In **Edit › Settings › Updates** you can select a channel and enable or disable daily checks
-at any time. The channel, automatic setting, last check times and last update pages shown
-are saved locally. Changing channels does not install software.
+**Check on Startup** checks that channel immediately and at each subsequent normal
+desktop start. **Only Manually** or closing the prompt saves the channel without enabling
+automatic checks. Starting with `--mcp` skips both the prompt and the automatic check.
+Choose **Help › Check for Updates** to check once.
+In **Edit › Settings › Updates** you can select a channel and enable or disable startup checks
+at any time. Starbench stores these choices and the last update pages shown locally.
+Changing channels does not install software.
 
 Checks contact `api.github.com` over HTTPS. Stable requests the latest release. Nightly
 requests the latest successful CI push to `develop` and, for a newer run, its list of

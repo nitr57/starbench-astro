@@ -3,7 +3,6 @@
 #pragma once
 
 #include <QObject>
-#include <QTimer>
 #include <QUrl>
 
 class QAction;
@@ -25,12 +24,11 @@ class UpdateChecker final : public QObject {
   public:
     UpdateChecker(QWidget& window, QMenu& help, QSettings& store,
                   QNetworkAccessManager* network = nullptr);
-    /// Ask once after the main window is visible, unless Settings already has a choice.
-    void ask_on_first_start();
+    /// Called once per normal desktop start, after the main window is visible.
+    void on_startup();
     void extend(SettingsDialog& dialog);
 
   private:
-    void schedule();
     void check(bool manual);
     void request(const QString& path);
     void read_release(const QJsonObject& release);
@@ -43,7 +41,6 @@ class UpdateChecker final : public QObject {
     QAction* action_;
     QNetworkAccessManager* network_;
     QNetworkReply* reply_ = nullptr;
-    QTimer timer_;
     bool manual_ = false;
     bool nightly_ = false;
     qint64 run_id_ = 0;

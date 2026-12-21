@@ -97,9 +97,9 @@ Two builds can share a version number, so Nightly packages also compare CI run n
 Other builds use the build date when checking for Nightlies.
 
 On first start, choose the channel (**Stable** is preselected) and whether to
-[check automatically](docs/privacy.md#update-checks). **Only Manually** or closing the
+[check on startup](docs/privacy.md#update-checks). **Only Manually** or closing the
 dialog saves the channel and leaves automatic checks off. When enabled, Starbench checks
-once a day while running or at the next start and shows each new update once.
+once per normal desktop start and shows each new update once.
 The popup opens the release or CI run in your browser on request. Download and install
 the package yourself using the instructions below.
 

@@ -26128,16 +26128,16 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Einmal prüfen</translation>
     </message>
     <message>
-        <source>Should Starbench check GitHub for updates once a day?</source>
-        <translation>Soll Starbench einmal täglich auf GitHub nach Updates suchen?</translation>
+        <source>Should Starbench check GitHub for updates at startup?</source>
+        <translation>Soll Starbench beim Start auf GitHub nach Updates suchen?</translation>
     </message>
     <message>
         <source>You can change this choice and the update channel at any time under Edit &gt; Settings &gt; Updates.</source>
         <translation>Sie können diese Auswahl und den Update-Kanal jederzeit unter Bearbeiten &gt; Einstellungen &gt; Updates ändern.</translation>
     </message>
     <message>
-        <source>Check Daily</source>
-        <translation>Täglich prüfen</translation>
+        <source>Check on Startup</source>
+        <translation>Beim Start prüfen</translation>
     </message>
     <message>
         <source>Only Manually</source>
@@ -26164,8 +26164,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Nightly-Builds stammen aus erfolgreichen CI-Läufen auf dem Zweig develop. Sie können instabil sein. Zum Herunterladen benötigen Sie ein GitHub-Konto.</translation>
     </message>
     <message>
-        <source>Check automatically once a day</source>
-        <translation>Einmal täglich automatisch prüfen</translation>
+        <source>Check for updates at startup</source>
+        <translation>Beim Start nach Updates suchen</translation>
     </message>
     <message>
         <source>Turn this off here at any time. To check manually, choose Help &gt; Check for Updates...</source>

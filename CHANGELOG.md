@@ -9,7 +9,7 @@ Help › What's New.
 
 ### Added
 
-- On first start, choose Stable (the default) or Nightly and whether to check GitHub daily.
+- On first start, choose Stable (the default) or Nightly and whether to check GitHub at startup.
   Change these choices under Edit › Settings › Updates or check once with Help › Check for Updates.
 
 ### Changed

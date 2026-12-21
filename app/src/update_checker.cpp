@@ -28,6 +28,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSettings>
+#include <QTimer>
 #include <QVersionNumber>
 
 namespace starbench::app {
@@ -37,12 +38,7 @@ namespace {
 const QString automatic_key = QStringLiteral("updates/automatic");
 const QString nightly_key = QStringLiteral("updates/nightly");
 const QString repository = QStringLiteral("https://github.com/nitr57/starbench-astro");
-constexpr qint64 day = 24 * 60 * 60;
 constexpr qint64 max_bytes = 1024 * 1024;
-
-QString last_key(bool nightly) {
-    return nightly ? QStringLiteral("updates/lastNightly") : QStringLiteral("updates/lastStable");
-}
 
 QString privacy_text() {
     return UpdateChecker::tr("GitHub receives your IP address, the time and the requested channel. "
@@ -115,14 +111,14 @@ UpdateChecker::UpdateChecker(QWidget& window, QMenu& help, QSettings& store,
         });
         box->open();
     });
-    timer_.setSingleShot(true);
-    connect(&timer_, &QTimer::timeout, this, &UpdateChecker::schedule);
-    schedule();
 }
 
-void UpdateChecker::ask_on_first_start() {
-    if (store_.contains(automatic_key))
+void UpdateChecker::on_startup() {
+    if (store_.contains(automatic_key)) {
+        if (store_.value(automatic_key).toBool())
+            check(false);
         return;
+    }
 
     auto* dialog = new QDialog(&window_);
     dialog->setWindowTitle(tr("Updates"));
@@ -131,7 +127,7 @@ void UpdateChecker::ask_on_first_start() {
     auto* layout = new QFormLayout(dialog);
     layout->setVerticalSpacing(spacing::form_rows);
     auto* question =
-        paragraph(tr("Should Starbench check GitHub for updates once a day?"), dialog);
+        paragraph(tr("Should Starbench check GitHub for updates at startup?"), dialog);
     auto font = question->font();
     font.setBold(true);
     question->setFont(font);
@@ -143,7 +139,7 @@ void UpdateChecker::ask_on_first_start() {
                              dialog));
 
     auto* buttons = new QDialogButtonBox(dialog);
-    buttons->addButton(tr("Check Daily"), QDialogButtonBox::AcceptRole);
+    buttons->addButton(tr("Check on Startup"), QDialogButtonBox::AcceptRole);
     auto* manual = buttons->addButton(tr("Only Manually"), QDialogButtonBox::RejectRole);
     manual->setDefault(true);
     layout->addRow(buttons);
@@ -152,7 +148,8 @@ void UpdateChecker::ask_on_first_start() {
     connect(dialog, &QDialog::finished, this, [this, channel](int result) {
         store_.setValue(nightly_key, channel->currentIndex() == 1);
         store_.setValue(automatic_key, result == QDialog::Accepted);
-        schedule();
+        if (result == QDialog::Accepted)
+            check(false);
     });
     dialog->open();
 }
@@ -162,7 +159,7 @@ void UpdateChecker::extend(SettingsDialog& dialog) {
     auto* layout = new QFormLayout(group);
     layout->setVerticalSpacing(spacing::form_rows);
     auto* channel = add_channel(*layout, store_.value(nightly_key, false).toBool());
-    auto* automatic = new QCheckBox(tr("Check automatically once a day"), group);
+    auto* automatic = new QCheckBox(tr("Check for updates at startup"), group);
     automatic->setObjectName(QStringLiteral("automatic_updates"));
     automatic->setChecked(store_.value(automatic_key, false).toBool());
     layout->addRow(automatic);
@@ -187,35 +184,18 @@ void UpdateChecker::extend(SettingsDialog& dialog) {
             previous->abort();
             action_->setEnabled(true);
         }
-        schedule();
     });
-}
-
-void UpdateChecker::schedule() {
-    timer_.stop();
-    if (!store_.value(automatic_key, false).toBool() || reply_)
-        return;
-    const bool nightly = store_.value(nightly_key, false).toBool();
-    const qint64 now = QDateTime::currentSecsSinceEpoch();
-    const qint64 last = store_.value(last_key(nightly)).toLongLong();
-    if (last > now || last <= now - day) {
-        check(false);
-    } else {
-        timer_.start(static_cast<int>((day - (now - last)) * 1000));
-    }
 }
 
 void UpdateChecker::check(bool manual) {
     if (reply_)
         return;
-    timer_.stop();
     manual_ = manual;
     nightly_ = store_.value(nightly_key, false).toBool();
     run_id_ = 0;
     action_->setEnabled(false);
     if (!network_)
         network_ = new QNetworkAccessManager(this);
-    store_.setValue(last_key(nightly_), QDateTime::currentSecsSinceEpoch());
     request(nightly_ ? QStringLiteral("actions/workflows/ci.yml/runs?branch=develop&event=push"
                                       "&status=success&per_page=1")
                      : QStringLiteral("releases/latest"));
@@ -342,7 +322,6 @@ void UpdateChecker::read_artifacts(const QJsonObject& response) {
 
 void UpdateChecker::finish(const QString& message, const QUrl& page) {
     action_->setEnabled(true);
-    schedule();
     const QString key = nightly_ ? QStringLiteral("updates/shownNightly")
                                  : QStringLiteral("updates/shownStable");
     if (!manual_ && (page.isEmpty() || store_.value(key).toString() == page.toString()))

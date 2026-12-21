@@ -200,7 +200,7 @@ int main(int argc, char* argv[]) {
         window.show();
         start.done(window);
         if (!command_line.mcp) {
-            window.update_checker().ask_on_first_start();
+            window.update_checker().on_startup();
         } else {
             // Said on the terminal too, which is where --mcp was typed.
             starbench::app::McpServer& server = window.mcp_server();

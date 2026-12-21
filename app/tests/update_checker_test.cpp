@@ -106,7 +106,7 @@ const QByteArray run = R"({"workflow_runs":[{"id":12345678901,"run_number":314,
 
 TEST_CASE_METHOD(Fixture, "updates: ask once before the first automatic check", "[app][updates]") {
     UpdateChecker checker(window, menu, settings.store, &github);
-    checker.ask_on_first_start();
+    checker.on_startup();
     auto* prompt = window.findChild<QDialog*>();
     REQUIRE(prompt);
     const auto labels = prompt->findChildren<QLabel*>();
@@ -120,31 +120,32 @@ TEST_CASE_METHOD(Fixture, "updates: ask once before the first automatic check", 
     CHECK(channel->itemText(1).startsWith(QStringLiteral("Nightly")));
     auto* buttons = prompt->findChild<QDialogButtonBox*>();
     REQUIRE(buttons);
-    QPushButton* daily = nullptr;
+    QPushButton* startup = nullptr;
     QPushButton* manual = nullptr;
     for (auto* button : buttons->findChildren<QPushButton*>()) {
         if (buttons->buttonRole(button) == QDialogButtonBox::AcceptRole)
-            daily = button;
+            startup = button;
         if (buttons->buttonRole(button) == QDialogButtonBox::RejectRole)
             manual = button;
     }
-    REQUIRE(daily);
+    REQUIRE(startup);
+    CHECK(startup->text() == QStringLiteral("Check on Startup"));
     REQUIRE(manual);
     CHECK(manual->isDefault());
     CHECK(github.requests == 0);
 
     bool automatic = false;
     bool nightly = false;
-    SECTION("daily on the default channel") {
+    SECTION("startup check on the default channel") {
         automatic = true;
-        daily->click();
+        startup->click();
     }
-    SECTION("daily on Nightly") {
+    SECTION("startup check on Nightly") {
         automatic = true;
         nightly = true;
         channel->setCurrentIndex(1);
         CHECK(github.requests == 0);
-        daily->click();
+        startup->click();
     }
     SECTION("manual on Nightly") {
         nightly = true;
@@ -169,9 +170,9 @@ TEST_CASE_METHOD(Fixture, "updates: ask once before the first automatic check", 
     QWidget next_window;
     QMenu next_menu;
     UpdateChecker restart(next_window, next_menu, settings.store, &github);
-    restart.ask_on_first_start();
+    restart.on_startup();
     CHECK_FALSE(next_window.findChild<QDialog*>());
-    CHECK(github.requests == (automatic ? 1 : 0));
+    CHECK(github.requests == (automatic ? 2 : 0));
     SettingsDialog dialog(settings.settings, &next_window);
     restart.extend(dialog);
     auto* saved = dialog.findChild<QComboBox*>(QStringLiteral("update_channel"));
@@ -205,6 +206,8 @@ TEST_CASE_METHOD(Fixture, "updates: only show a new Stable release once unless a
                  "[app][updates]") {
     enable(false);
     UpdateChecker checker(window, menu, settings.store, &github);
+    CHECK(github.requests == 0);
+    checker.on_startup();
     REQUIRE(github.requests == 1);
     CHECK(github.latest->url().path().endsWith(QStringLiteral("/releases/latest")));
     github.latest->answer(release);
@@ -217,14 +220,11 @@ TEST_CASE_METHOD(Fixture, "updates: only show a new Stable release once unless a
     popup->close();
     QMenu second;
     UpdateChecker restart(window, second, settings.store, &github);
-    CHECK(github.requests == 1);
-    settings.store.remove(QStringLiteral("updates/lastStable"));
-    QMenu third;
-    UpdateChecker tomorrow(window, third, settings.store, &github);
+    restart.on_startup();
     REQUIRE(github.requests == 2);
     github.latest->answer(release);
     CHECK(window.findChildren<QMessageBox*>().size() == 1);
-    third.actions().first()->trigger();
+    second.actions().first()->trigger();
     REQUIRE(github.requests == 3);
     github.latest->answer(release);
     CHECK(window.findChildren<QMessageBox*>().size() == 2);
@@ -234,6 +234,8 @@ TEST_CASE_METHOD(Fixture, "updates: ignore older releases, prereleases and error
                  "[app][updates]") {
     enable(false);
     UpdateChecker checker(window, menu, settings.store, &github);
+    CHECK(github.requests == 0);
+    checker.on_startup();
     REQUIRE(github.requests == 1);
     SECTION("older") {
         github.latest->answer(QByteArray(release).replace("42.10.1", "0.0.1"));
@@ -255,6 +257,8 @@ TEST_CASE_METHOD(Fixture, "updates: only successful develop pushes with live Nig
                  "[app][updates]") {
     enable(true);
     UpdateChecker checker(window, menu, settings.store, &github);
+    CHECK(github.requests == 0);
+    checker.on_startup();
     REQUIRE(github.requests == 1);
     CHECK(github.latest->url().query().contains(QStringLiteral("branch=develop&event=push")));
     SECTION("pull request") {
@@ -291,7 +295,7 @@ TEST_CASE_METHOD(Fixture, "updates: only successful develop pushes with live Nig
     CHECK_FALSE(window.findChild<QMessageBox*>());
 }
 
-TEST_CASE_METHOD(Fixture, "updates: settings take effect on OK and disabling stops a running check",
+TEST_CASE_METHOD(Fixture, "updates: enable for the next startup and stop a running check when disabled",
                  "[app][updates]") {
     UpdateChecker checker(window, menu, settings.store, &github);
     SettingsDialog dialog(settings.settings, &window);
@@ -307,10 +311,14 @@ TEST_CASE_METHOD(Fixture, "updates: settings take effect on OK and disabling sto
     dialog.reject();
     CHECK(github.requests == 0);
     dialog.accept();
+    CHECK(github.requests == 0);
+    QMenu second;
+    UpdateChecker restart(window, second, settings.store, &github);
+    restart.on_startup();
     REQUIRE(github.requests == 1);
     CHECK(github.latest->url().path().contains(QStringLiteral("ci.yml")));
     SettingsDialog next(settings.settings, &window);
-    checker.extend(next);
+    restart.extend(next);
     CHECK(next.findChild<QComboBox*>(QStringLiteral("update_channel"))->currentIndex() == 1);
     next.findChild<QDialogButtonBox*>()->button(QDialogButtonBox::RestoreDefaults)->click();
     next.accept();
