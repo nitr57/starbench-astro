@@ -103,6 +103,24 @@ rules apply to maintainers, contributors and to any tools used to write code.
   sources of Multiscale Detail above. The checks on the contrast and shape, the curve of the
   peak heights and the sharing of light between channels and overlapping sources are Starbench's
   own construction, tested on made-up star fields. No outside code was used.
+- Adaptive Histogram Equalisation (`engine/src/processes/adaptive_histogram_equalisation.cpp`,
+  `adaptive_histogram_equalisation.comp`) is written from the published description in S. M. Pizer,
+  E. P. Amburn, J. D. Austin, R. Cromartie, A. Geselowitz, T. Greer, B. ter Haar Romeny, J. B.
+  Zimmerman and K. Zuiderveld, "Adaptive histogram equalization and its variations", Computer
+  Vision, Graphics, and Image Processing 39 (1987), 355-368, DOI 10.1016/S0734-189X(87)80186-X: the
+  equalisation by the histogram of the region around each place and, in section 4.2, the limit on
+  the slope of the curve with the excess of the cut bins spread over all bins. The name CLAHE comes
+  from K. Zuiderveld, "Contrast Limited Adaptive Histogram Equalization", Graphics Gems IV, Academic
+  Press (1994), 474-485, and is cited for the name only: that chapter and its code were not used. No
+  code was taken from any source. The grid of overlapping regions with uniform cubic B-spline
+  weights between 4 x 4 nodes, the distribution function linear within a bin, the closed solution of
+  the cut level over groups of equal counts in descending order (in place of a search) and the
+  colour rule that keeps every channel from rising above 1 are Starbench's own, as is the GPU
+  kernel. The expected results of the reference cases of
+  `tests/adaptive_histogram_equalisation_test.cpp` and of the GPU test come from
+  `tests/make_adaptive_histogram_equalisation_reference.py`, an independent NumPy implementation of
+  the rule written for Starbench, which writes them into
+  `tests/adaptive_histogram_equalisation_reference.h`.
 - Debayer (`engine/src/frames/debayer.cpp`) has two methods ported from librtprocess
   (https://github.com/CarVac/librtprocess, GPL-3.0-or-later). RCD is "Ratio Corrected Demosaicing"
   by Luis Sanz Rodríguez, release 2.3 (2017, https://github.com/LuisSR/RCD-Demosaicing, GPL-3.0),
