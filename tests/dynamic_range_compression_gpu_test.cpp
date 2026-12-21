@@ -603,14 +603,14 @@ TEST_CASE("dynamic_range_compression chooses its way on a GPU device by the memo
     CHECK(dynamic_range_compression_device_bytes(6000, 4000, 3, 3, false, planes) == 32 * pixels);
     CHECK(dynamic_range_compression_device_bytes(6000, 4000, 3, 3, true, planes) == 48 * pixels);
 
-    const std::uint64_t gib = std::uint64_t{1} << 30U;
+    constexpr std::uint64_t gib = std::uint64_t{1} << 30U;
     using starbench::detail::gpu_memory_allowance;
     // A card of 20 GiB whose driver reports free gib_free GiB (a reserve of 2 GiB stays), or one
     // of memory_gib GiB that does not report it (half of it).
-    const auto card = [gib](double gib_free) {
+    const auto card = [](double gib_free) {
         return gpu_memory_allowance(20 * gib, static_cast<std::uint64_t>(gib_free * gib));
     };
-    const auto unreporting = [gib](std::uint64_t memory_gib) {
+    const auto unreporting = [](std::uint64_t memory_gib) {
         return gpu_memory_allowance(memory_gib * gib, std::nullopt);
     };
     const auto path = [](const GpuDeviceInfo& info,

@@ -282,8 +282,6 @@ struct Scene {
     std::size_t outside = 0;
 };
 
-constexpr double degree = std::numbers::pi / 180.0;
-
 Scene make_scene(const SceneSpec& spec) {
     std::mt19937_64 random(spec.seed);
     std::uniform_real_distribution<double> uniform(0.0, 1.0);
