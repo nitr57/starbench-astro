@@ -875,6 +875,53 @@ TEST_CASE("adaptive_histogram_equalisation follows with_brightness near black",
     CHECK(between == branches[1]);
 }
 
+TEST_CASE("adaptive_histogram_equalisation groups equal counts like the sorted prefix",
+          "[adaptive_histogram_equalisation]") {
+    // At W = 64 all sixteen nodes see the entire image. Use only left bin edges so the
+    // result at full strength rounds back to the table entry itself. The two tallest bins
+    // contain 16 samples each, then 16 bins have 3, 40 have 2 and 96 have 1. After removing
+    // the tallest 18, the level is exactly 2 at S = (80 + 2 * 238) / 256.
+    constexpr std::size_t n = 256;
+    std::array<int, n> counts{};
+    Image input(16, 16, 1);
+    std::size_t pixel = 0;
+    for (std::size_t i = 0; i < 154; ++i) {
+        const std::size_t bin = (i * 73 + 19) % n;
+        counts[bin] = i < 2 ? 16 : i < 18 ? 3 : i < 58 ? 2 : 1;
+        for (int j = 0; j < counts[bin]; ++j) {
+            input.samples()[pixel++] = static_cast<float>(bin) / 256.0F;
+        }
+    }
+    REQUIRE(pixel == input.sample_count());
+    auto sorted = counts;
+    std::sort(sorted.rbegin(), sorted.rend());
+    constexpr double tie = 556.0 / 256.0;
+    for (double limit : {std::nextafter(1.0, 2.0), 1.25, std::nextafter(tie, 1.0), tie,
+                         std::nextafter(tie, 3.0), 3.0, 10.0}) {
+        CAPTURE(limit);
+        int prefix = 0;
+        double level = limit;
+        for (std::size_t k = 0; sorted[k] > level; ++k) {
+            prefix += sorted[k];
+            level = (limit * 256.0 - prefix) / static_cast<double>(n - k - 1);
+        }
+        std::array<float, n> table{};
+        double sum = 0.0;
+        for (std::size_t k = 0; k < n; ++k) {
+            table[k] = static_cast<float>(sum / 256.0);
+            sum += std::min<double>(counts[k], level) + (limit - level);
+        }
+        ParameterSet set = parameters_with({{"region_size", "64"}, {"amount", "1"}});
+        set.set("contrast_limit", limit);
+        const Image output = applied(input, set);
+        for (std::size_t i = 0; i < pixel; ++i) {
+            const auto bin = static_cast<std::size_t>(input.samples()[i] * 256.0F);
+            CAPTURE(bin);
+            CHECK(bits(output.samples()[i]) == bits(table[bin]));
+        }
+    }
+}
+
 TEST_CASE("adaptive_histogram_equalisation limits a histogram with every bin occupied",
           "[adaptive_histogram_equalisation]") {
     // W = 96: n = 512 bins (the greatest power of two up to 96^2 / 16 = 576), D = 24. An image

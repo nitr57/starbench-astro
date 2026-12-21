@@ -15,7 +15,6 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <bit>
 #include <chrono>
 #include <cstring>
 #include <limits>
@@ -387,13 +386,15 @@ Image run_tiles(const Image& input, const TileKernel& kernel,
     }
     std::optional<GpuBuffer> constant_buffer;
     if (constants) {
-        // The words go to the device as they are; float is only the type of the transfer.
-        std::vector<float> words(kernel.constants.size());
-        std::transform(kernel.constants.begin(), kernel.constants.end(), words.begin(),
-                       [](std::uint32_t word) { return std::bit_cast<float>(word); });
-        constant_buffer.emplace(device.create_buffer(words.size()));
+        // Copy the words straight into each transfer block, preserving every bit even where
+        // a word would be a signalling NaN as a float.
+        constant_buffer.emplace(device.create_buffer(kernel.constants.size()));
         trace.sample("upload constants");
-        constant_buffer->write(0, words);
+        write_buffer(*constant_buffer, 0, kernel.constants.size(),
+                     [&](std::size_t first, std::span<float> part) {
+                         std::memcpy(part.data(), kernel.constants.data() + first,
+                                     part.size_bytes());
+                     });
         buffers.push_back(&*constant_buffer);
     }
     trace.sample("allocate host output");

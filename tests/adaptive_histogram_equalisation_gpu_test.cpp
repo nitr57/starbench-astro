@@ -661,6 +661,29 @@ TEST_CASE("adaptive_histogram_equalisation on the GPU rounds as the CPU in cases
     }
 }
 
+TEST_CASE("adaptive_histogram_equalisation fills all planes across GPU transfer blocks",
+          "[adaptive_histogram_equalisation][gpu]") {
+    // At W = 256 the three planes together cross the 8 MiB boundary inside the last plane.
+    // An entirely invalid patch leaves some regions empty, including at the image edge.
+    Image image = starbench::test::varied_image(769, 575, 3, 83);
+    for (std::size_t y = 0; y < 256; ++y) {
+        for (std::size_t x = 0; x < 256; ++x) {
+            image.at(x, y, 2) = std::bit_cast<float>(0x7F800123U);
+        }
+    }
+    const ParameterSet set = parameters_of(Settings{.colour = "each_channel"});
+    const Image cpu = on_cpu(image, set);
+    on_each_float64_way([&](GpuDevice& device) {
+        std::vector<std::string> messages;
+        starbench::GpuUse use;
+        const Image gpu = on_gpu(image, set, device, &messages, 100000, &use);
+        CHECK(messages.empty());
+        CHECK(use.device.load());
+        CHECK_FALSE(use.processor.load());
+        CHECK(compare(cpu, gpu).differing == 0);
+    });
+}
+
 TEST_CASE("adaptive_histogram_equalisation on the GPU does not depend on the tile size",
           "[adaptive_histogram_equalisation][gpu]") {
     on_each_device([](GpuDevice& device) {

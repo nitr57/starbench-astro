@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -358,6 +359,47 @@ TEST_CASE("a kernel with margins gives the same result for every tiling", "[gpu]
                                   expected));
                 }
             }
+        }
+    });
+}
+
+TEST_CASE("tiled runs preserve constant words across transfer blocks", "[gpu][tiles]") {
+    // Cross both the mapped and staging block boundaries, ending with a short block. The
+    // indices and the words are integers even when their bits represent signalling NaNs.
+    constexpr std::string_view source = R"(#version 450
+layout(local_size_x = 8) in;
+layout(std430, set = 0, binding = 0) readonly buffer Input { uint indices[]; };
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uint samples[]; };
+layout(std430, set = 0, binding = 2) readonly buffer Constants { uint words[]; };
+layout(push_constant) uniform Parameters { STARBENCH_TILE_HEADER uint offset; } p;
+void main() {
+    uint x = p.dispatch_x + gl_GlobalInvocationID.x;
+    if (x < p.core_width) {
+        samples[x] = words[indices[x] + p.offset];
+    }
+}
+)";
+    constexpr std::uint32_t block = 1U << 20U;
+    const std::vector<std::uint32_t> indices{0, block - 1, block, 2 * block - 1, 2 * block,
+                                             3 * block, 4 * block - 1, 4 * block, 4 * block + 6};
+    std::vector<std::uint32_t> words(indices.back() + 1);
+    Image input(indices.size(), 1, 1);
+    for (std::size_t i = 0; i < indices.size(); ++i) {
+        input.samples()[i] = std::bit_cast<float>(indices[i]);
+        words[indices[i]] = 0x7F800001U + static_cast<std::uint32_t>(i);
+    }
+    words[0] = 0x80000000U;
+    words.back() = 0xFFC12345U;
+    on_each_device([&](GpuDevice& device) {
+        ExecutionContext context;
+        context.gpu.device = &device;
+        context.gpu.max_tile_pixels = 4;
+        const TileKernel kernel{.name = "constant_words", .source = source, .constants = words};
+        const std::vector<std::vector<std::byte>> blocks{tile_parameters(std::uint32_t{0})};
+        const Image output = run_tile_kernel(input, kernel, blocks, context);
+        for (std::size_t i = 0; i < indices.size(); ++i) {
+            CAPTURE(i);
+            CHECK(std::bit_cast<std::uint32_t>(output.samples()[i]) == words[indices[i]]);
         }
     });
 }

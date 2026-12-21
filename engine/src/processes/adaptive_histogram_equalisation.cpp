@@ -16,7 +16,7 @@
 // found there by binary search. The name CLAHE comes from K. Zuiderveld, "Contrast Limited
 // Adaptive Histogram Equalization", Graphics Gems IV, Academic Press (1994) 474-485, cited here
 // for the name only. No code was taken from anywhere. Starbench's own parts: the closed solution
-// for P over the sorted counts in place of the search, the grid of overlapping regions with
+// for P over groups of equal counts in place of the search, the grid of overlapping regions with
 // uniform cubic B-spline weights between 4 x 4 nodes, the distribution function linear within a
 // bin and the colour rule below.
 //
@@ -32,7 +32,7 @@
 //           the image (no padding or reflection), whose valid samples count in its histogram h
 //     c     = clamp(v, 0, 1),  b = min(n - 1, floor(c n)),  f = c n - b   (bin and fraction)
 //     C     = S N / n  (N = sum h);  h' = h if max h <= C, else min(h, P) + (C - P) with the P
-//             for which no bin exceeds C (Pizer's limit, solved exactly over the sorted counts)
+//             for which no bin exceeds C (Pizer's limit, solved over descending counts)
 //     m[k]  = (h'[0] + ... + h'[k-1]) / N, m[0] = 0, m[n] = 1, rounded to float (k / n for N = 0)
 //     M     = sum over the 4 x 4 nodes around the pixel of w_i v_j (m[b] + f (m[b+1] - m[b])),
 //             w and v the uniform cubic B-spline weights of the pixel's place between the nodes
@@ -97,19 +97,20 @@
 // MiB on lavapipe), or does not fit with the smallest tile into what a process may take of the
 // device's memory, the process runs on the CPU and says so in a message
 // (adaptive_histogram_equalisation_on_processor); where the device refuses the memory later, as
-// any tiled run does, Process::apply computes it on the CPU. Besides the CPU path's memory the
-// host holds the constant buffer, the tables of all planes together, twice while it is uploaded
-// (the words made here and the copy run_tile_kernel makes of them), the bins of one plane while
-// its tables are made, and the device the constant buffer and the buffers of the tiles. One
-// submission equalises at most 3 x 2^24 samples (adaptive_histogram_equalisation_tile_limit): a
-// tile limit of the context above 3 x 2^24 / planes pixels is lowered to that, a smaller one
-// stays, and the device's own choice, at most 2^24 pixels, is lowered only for four planes or
-// more. Measured on an RX 7900 XT, 2^24 pixels of three planes take about 35 ms with their
-// copies, about 55 ms with the emulation of doubles, far below the seconds after which a driver
-// may reset the device (convolution_gpu.cpp). Neutral settings run on the CPU (on_gpu_with),
-// which returns the image as it is. The gain is small: on a 61-megapixel image the copy of the
-// tables to the device costs about as much as the CPU's computation of the samples on 32
-// threads, so the device is no faster than the CPU there.
+// any tiled run does, Process::apply computes it on the CPU. The host writes the tables of all
+// planes directly into one array of words, with the bins of just one plane at a time. The tile
+// loop copies those words straight into the transfer blocks. The device holds the constant
+// buffer and the input and output buffers of the tiles. One submission equalises at most
+// 3 x 2^24 samples (adaptive_histogram_equalisation_tile_limit): a tile limit of the context
+// above 3 x 2^24 / planes pixels is lowered to that, a smaller one stays, and the device's own
+// choice, at most 2^24 pixels, is lowered only for four planes or more. Measured on an RX 7900
+// XT, 2^24 pixels of three planes take about 35 ms with their copies, about 55 ms with the
+// emulation of doubles, far below the seconds after which a driver may reset the device
+// (convolution_gpu.cpp). Neutral settings run on the CPU (on_gpu_with), which returns the image
+// as it is. Measured on the same card against a CPU of 32 threads, on images of 61 and 150
+// megapixels with W from 64 to 1024: with all 32 threads the device takes between 13 % more and
+// 12 % less time than the CPU, with 8 threads between 28 % and 45 % less; its time depends on
+// the threads because the bins and the tables are made on the CPU.
 //
 // Memory, besides the input and the result: the bin of each sample (2 bytes per pixel), freed as
 // soon as the tables are made, and the tables, (ceil(width / D) + 3) (ceil(height / D) + 3)
@@ -122,11 +123,10 @@
 // ceil(width / D) n counts of 4 bytes, whatever the height (16 KB per D pixels of width at
 // W = 256). With Brightness, the noise measurement (brightness_noise) runs after the tables are
 // made and needs up to about 14 bytes per pixel on images with large constant or invalid areas.
-// The sizes of the tables and of the histograms of the threads are checked before they are
-// allocated, after the bins (and, channel by channel, the result) already are: a size that
-// cannot be addressed throws std::bad_alloc, as an allocation that fails does, and the program
-// reports both as a lack of memory. There is no limit set in advance. Planes of Each channel are
-// treated one after another.
+// The sizes of the tables and of the histograms of the threads are checked before allocation.
+// An unaddressable size throws std::bad_alloc and is reported as a lack of memory. Each channel
+// is treated in turn. The parallel loops write every bin and every table entry, including
+// entries for invalid samples and empty regions, so none of these arrays is initialised first.
 // Results do not depend on the number of threads. The previews are computed on the whole image
 // (ReducedPreview::full): the region is a length in pixels that a reduced copy would not show.
 
@@ -151,8 +151,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <functional>
 #include <limits>
 #include <memory>
 #include <new>
@@ -442,11 +440,21 @@ std::size_t buffer_elements(std::size_t count, std::size_t per, std::size_t size
     return count * per;
 }
 
-/// The node tables and what equalised() needs besides them.
+/// The CPU keeps one plane of tables. Both paths store the bits of the same floats, so the
+/// GPU path can write the tables straight into its constant buffer.
 struct Tables {
-    std::vector<float> values;
-    std::size_t nodes_x = 0;
-    std::size_t bins = 0;
+    std::size_t nodes_x;
+    std::size_t bins;
+    std::size_t size;
+    std::unique_ptr<std::uint32_t[]> values;
+
+    explicit Tables(const Grid& grid)
+        : nodes_x(grid.nodes_x), bins(grid.bins),
+          size(buffer_elements(buffer_elements(nodes_x, grid.nodes_y, sizeof(std::uint32_t)),
+                               grid.stride(), sizeof(std::uint32_t))),
+          values(std::make_unique_for_overwrite<std::uint32_t[]>(size)) {}
+
+    std::span<std::uint32_t> words() { return {values.get(), size}; }
 };
 
 /// The equalised value J of a valid sample value v with 0 < v < 1 at the place (column, row),
@@ -457,10 +465,10 @@ double equalised(double value, double amount, const Tables& tables, const AxisPl
     const BinPlace place = bin_place(value, tables.bins);
     const std::size_t stride = tables.bins + 1;
     const auto node_value = [&](std::size_t node_row, std::size_t node_column) {
-        const float* table =
-            tables.values.data() + ((node_row * tables.nodes_x) + node_column) * stride;
-        const auto left = static_cast<double>(table[place.bin]);
-        const auto right = static_cast<double>(table[place.bin + 1]);
+        const std::uint32_t* table =
+            tables.values.get() + ((node_row * tables.nodes_x) + node_column) * stride;
+        const auto left = static_cast<double>(std::bit_cast<float>(table[place.bin]));
+        const auto right = static_cast<double>(std::bit_cast<float>(table[place.bin + 1]));
         return left + (place.fraction * (right - left));
     };
     const auto row_sum = [&](std::size_t node_row) {
@@ -486,21 +494,25 @@ struct TableScratch {
     std::vector<std::int64_t> strip_totals;
     /// The histogram of the region of a node.
     std::vector<std::int32_t> window;
-    /// Its non-zero counts in descending order.
-    std::vector<std::int32_t> sorted;
+    /// Number of bins at each height up to C. At most 40961 entries since W <= 4096,
+    /// n = 4096 for W >= 256 and S <= 10.
+    std::vector<std::int32_t> frequencies;
 };
 
 /// The table m[0 .. n] of a node from the histogram counts of its region, total their sum,
 /// rounded to float into table (top of this file; Pizer's limit, section 4.2).
 void node_table(std::span<const std::int32_t> counts, std::int64_t total, double limit,
-                std::span<float> table, std::vector<std::int32_t>& sorted) {
+                std::span<std::uint32_t> table, std::vector<std::int32_t>& frequencies) {
+    const auto word = [](double value) {
+        return std::bit_cast<std::uint32_t>(static_cast<float>(value));
+    };
     const std::size_t n = counts.size();
     const auto bins = static_cast<double>(n);
     if (total == 0) {
         // No valid sample: the identity. It cannot affect any result, since every valid pixel
         // lies in all 16 regions used for it.
         for (std::size_t k = 0; k <= n; ++k) {
-            table[k] = static_cast<float>(static_cast<double>(k) / bins);
+            table[k] = word(static_cast<double>(k) / bins);
         }
         return;
     }
@@ -508,36 +520,49 @@ void node_table(std::span<const std::int32_t> counts, std::int64_t total, double
     const double scaled_total = limit * count;
     const double cap = scaled_total / bins;
     const std::int32_t largest = *std::max_element(counts.begin(), counts.end());
-    table[0] = 0.0F;
+    table[0] = word(0.0);
     if (static_cast<double>(largest) <= cap) {
         // No bin above the limit: full equalisation. The sums of whole counts are exact.
         std::int64_t sum = 0;
         for (std::size_t k = 0; k < n; ++k) {
             sum += counts[k];
-            table[k + 1] = static_cast<float>(static_cast<double>(sum) / count);
+            table[k + 1] = word(static_cast<double>(sum) / count);
         }
-        table[n] = 1.0F;
+        table[n] = word(1.0);
         return;
     }
-    // Solve sum max(h - P, 0) = n (C - P) over the counts d sorted in descending order: the
-    // first k = 1 .. n - 1 with d[k] <= P_k = (S N - sum d[:k]) / (n - k). P_k >= 0 since S >= 1,
-    // so a zero count always ends the search, and only the non-zero counts need sorting; with
-    // every bin occupied k = n - 1 holds at the latest, as P_(n-1) >= d[n - 1].
-    sorted.clear();
+    // In descending order of h, remove the first k counts until the next is at most
+    // P_k = (S N - prefix) / (n - k). Removing a count h > P_k lowers the quotient, and no P_k
+    // exceeds P_0 = C, so all heights above C go at once and then all occurrences of each
+    // remaining height together, as one by one. The rounding does not change that: the integer
+    // prefix is exact, and so is its difference from S N, the dividend (non-negative, no larger,
+    // with no finer spacing). And once a count of at least h is removed, a quotient below the
+    // height h cannot round up to h: (n - k) h less the dividend is a positive multiple of the
+    // spacing u of S N, and u / (n - k) is more than half the spacing of the doubles below h,
+    // since S N exceeds (n - k) h for a quotient that close. At least the smallest count
+    // remains since S >= 1.
+    const auto top = static_cast<std::size_t>(cap);
+    frequencies.assign(top + 1, 0);
+    std::size_t remaining = n;
+    std::int64_t prefix = 0;
     for (const std::int32_t h : counts) {
-        if (h > 0) {
-            sorted.push_back(h);
+        const auto height = static_cast<std::size_t>(h);
+        if (height > top) {
+            --remaining;
+            prefix += h;
+        } else if (height != 0) {
+            ++frequencies[height];
         }
     }
-    std::sort(sorted.begin(), sorted.end(), std::greater<>());
-    double threshold = 0.0;
-    std::int64_t prefix = 0;
-    for (std::size_t k = 1; k < n; ++k) {
-        prefix += sorted[k - 1];
-        threshold = (scaled_total - static_cast<double>(prefix)) / static_cast<double>(n - k);
-        const std::int32_t next = k < sorted.size() ? sorted[k] : 0;
-        if (static_cast<double>(next) <= threshold) {
-            break;
+    const auto level = [&] {
+        return (scaled_total - static_cast<double>(prefix)) / static_cast<double>(remaining);
+    };
+    double threshold = level();
+    for (std::size_t h = top; static_cast<double>(h) > threshold; --h) {
+        if (frequencies[h] != 0) {
+            remaining -= static_cast<std::size_t>(frequencies[h]);
+            prefix += static_cast<std::int64_t>(h) * frequencies[h];
+            threshold = level();
         }
     }
     const double clip = std::min(cap, std::max(0.0, threshold));
@@ -545,25 +570,19 @@ void node_table(std::span<const std::int32_t> counts, std::int64_t total, double
     double sum = 0.0;
     for (std::size_t k = 0; k < n; ++k) {
         sum += std::min(static_cast<double>(counts[k]), clip) + raise;
-        table[k + 1] = static_cast<float>(sum / count);
+        table[k + 1] = word(sum / count);
     }
-    table[n] = 1.0F;
+    table[n] = word(1.0);
 }
 
 /// The tables of all nodes for the plane of bins (no_bin where a sample counts in none): for each
 /// row of nodes, the histograms of its rows of blocks per column of blocks, summed over the four
 /// columns of blocks of each node's region as the row is crossed.
-Tables node_tables(std::span<const std::uint16_t> bins, const Grid& grid, double limit,
-                   const ExecutionContext& context) {
+void node_tables(std::span<const std::uint16_t> bins, const Grid& grid, double limit,
+                 std::span<std::uint32_t> words, const ExecutionContext& context) {
     const std::size_t n = grid.bins;
     const std::size_t stride = grid.stride();
-    const std::size_t table_floats = buffer_elements(
-        buffer_elements(grid.nodes_x, grid.nodes_y, sizeof(float)), stride, sizeof(float));
     const std::size_t strip_counts = buffer_elements(grid.blocks_x, n, sizeof(std::int32_t));
-    Tables tables;
-    tables.values.resize(table_floats);
-    tables.nodes_x = grid.nodes_x;
-    tables.bins = n;
     std::vector<TableScratch> scratch(detail::parallel_slot_count(grid.nodes_y, 1, context));
     detail::parallel_for_slots(
         grid.nodes_y, 1, context, [&](std::size_t slot, std::size_t begin, std::size_t end) {
@@ -571,7 +590,6 @@ Tables node_tables(std::span<const std::uint16_t> bins, const Grid& grid, double
             s.strips.resize(strip_counts);
             s.strip_totals.resize(grid.blocks_x);
             s.window.resize(n);
-            s.sorted.reserve(n);
             for (std::size_t node_row = begin; node_row < end; ++node_row) {
                 // Node j = node_row - 1 counts the rows [(j - 2) D, (j + 2) D) in the image.
                 const std::size_t y_begin = node_row >= 3 ? (node_row - 3) * grid.step : 0;
@@ -613,22 +631,20 @@ Tables node_tables(std::span<const std::uint16_t> bins, const Grid& grid, double
                         }
                         total -= s.strip_totals[node_column - 4];
                     }
-                    const std::span<float> table(
-                        tables.values.data() + (node_row * grid.nodes_x + node_column) * stride,
-                        stride);
-                    node_table(s.window, total, limit, table, s.sorted);
+                    const auto table = words.subspan(
+                        (node_row * grid.nodes_x + node_column) * stride, stride);
+                    node_table(s.window, total, limit, table, s.frequencies);
                 }
             }
         });
-    return tables;
 }
 
 /// The bin of each sample of a plane given by value_of(i), which gives the value of sample i or
 /// nothing where it counts in no histogram.
 template <typename ValueOf>
-std::vector<std::uint16_t> bins_of(std::size_t count, std::size_t bin_total,
-                                   const ValueOf& value_of, const ExecutionContext& context) {
-    std::vector<std::uint16_t> bins(count);
+std::unique_ptr<std::uint16_t[]> bins_of(std::size_t count, std::size_t bin_total,
+                                         const ValueOf& value_of, const ExecutionContext& context) {
+    auto bins = std::make_unique_for_overwrite<std::uint16_t[]>(count);
     detail::parallel_for(count, samples_per_block, context,
                          [&](std::size_t begin, std::size_t end) {
                              for (std::size_t i = begin; i < end; ++i) {
@@ -673,16 +689,17 @@ detail::Rgb kept_below_white(const std::array<double, 3>& original,
 
 /// The tables of a plane on its own: its finite samples count. The bins take bins_part of the
 /// work and are freed as soon as the tables are made, which take tables_part.
-Tables plane_tables(std::span<const float> plane, const Grid& grid, double limit,
-                    const ExecutionContext& bins_part, const ExecutionContext& tables_part) {
-    const std::vector<std::uint16_t> bins = bins_of(
+void plane_tables(std::span<const float> plane, const Grid& grid, double limit,
+                  std::span<std::uint32_t> words, const ExecutionContext& bins_part,
+                  const ExecutionContext& tables_part) {
+    const auto bins = bins_of(
         plane.size(), grid.bins,
         [&](std::size_t i) -> std::optional<double> {
             const float value = plane[i];
             return std::isfinite(value) ? std::optional<double>(value) : std::nullopt;
         },
         bins_part);
-    return node_tables(bins, grid, limit, tables_part);
+    node_tables({bins.get(), grid.width * grid.height}, grid, limit, words, tables_part);
 }
 
 /// I of pixel i of three planes whose samples there are finite, else nothing.
@@ -695,14 +712,15 @@ std::optional<double> brightness_at(std::span<const float> r, std::span<const fl
 }
 
 /// The tables of I of an image of three channels, as plane_tables makes them.
-Tables brightness_tables(const Image& input, const Grid& grid, double limit,
-                         const ExecutionContext& bins_part, const ExecutionContext& tables_part) {
+void brightness_tables(const Image& input, const Grid& grid, double limit,
+                       std::span<std::uint32_t> words, const ExecutionContext& bins_part,
+                       const ExecutionContext& tables_part) {
     const auto r = input.plane(0);
     const auto g = input.plane(1);
     const auto b = input.plane(2);
-    const std::vector<std::uint16_t> bins = bins_of(
+    const auto bins = bins_of(
         r.size(), grid.bins, [&](std::size_t i) { return brightness_at(r, g, b, i); }, bins_part);
-    return node_tables(bins, grid, limit, tables_part);
+    node_tables({bins.get(), grid.width * grid.height}, grid, limit, words, tables_part);
 }
 
 // --- On a GPU device (top of this file) --------------------------------------------------------
@@ -736,18 +754,6 @@ void put_places(std::span<std::uint32_t> words, std::size_t first,
             place[2 + 2 * i] = weight.high;
         }
     }
-}
-
-/// Writes the bits of the floats of the tables into words from word first.
-void put_tables(std::span<std::uint32_t> words, std::size_t first, const Tables& tables,
-                const ExecutionContext& context) {
-    const std::span<std::uint32_t> target = words.subspan(first, tables.values.size());
-    detail::parallel_for(tables.values.size(), samples_per_block, context,
-                         [&](std::size_t begin, std::size_t end) {
-                             std::memcpy(target.subspan(begin, end - begin).data(),
-                                         tables.values.data() + begin,
-                                         (end - begin) * sizeof(float));
-                         });
 }
 
 /// The kernel's own parameters, member for member as in adaptive_histogram_equalisation.comp.
@@ -854,7 +860,9 @@ class AdaptiveHistogramEqualisation final : public Process {
         const std::size_t planes = brightness ? 1 : input.channels();
         const Grid grid(input.width(), input.height(), settings);
         const ConstantLayout layout = constant_layout(grid);
-        std::vector<std::uint32_t> words(layout.tables_offset + planes * layout.plane_words);
+        const std::size_t count = layout.tables_offset + planes * layout.plane_words;
+        auto storage = std::make_unique_for_overwrite<std::uint32_t[]>(count);
+        const std::span<std::uint32_t> words(storage.get(), count);
         put_places(words, 0, axis_places(grid.width, grid.step));
         put_places(words, layout.rows_offset, axis_places(grid.height, grid.step));
         constexpr double tables_end = 0.6;
@@ -872,10 +880,8 @@ class AdaptiveHistogramEqualisation final : public Process {
                              .guard_high = detail::float64_words(0.0)};
         if (brightness) {
             // The bins are freed as soon as the tables are made, before the noise is measured.
-            put_tables(words, layout.tables_offset,
-                       brightness_tables(input, grid, settings.limit, context.part(0.0, 0.05),
-                                         context.part(0.05, 0.5)),
-                       context.part(0.5, 0.55));
+            brightness_tables(input, grid, settings.limit, words.subspan(layout.tables_offset),
+                              context.part(0.0, 0.05), context.part(0.05, 0.55));
             const detail::BrightnessGuard guard(
                 detail::brightness_noise(input, context.part(0.55, tables_end)));
             own.guard_low = detail::float64_words(guard.low);
@@ -884,12 +890,12 @@ class AdaptiveHistogramEqualisation final : public Process {
             const double share = tables_end / static_cast<double>(planes);
             for (std::size_t c = 0; c < planes; ++c) {
                 const double begin = share * static_cast<double>(c);
-                const auto at = [&](double fraction) { return begin + share * fraction; };
-                put_tables(words, layout.tables_offset + c * layout.plane_words,
-                           plane_tables(input.plane(c), grid, settings.limit,
-                                        context.part(at(0.0), at(0.1)),
-                                        context.part(at(0.1), at(0.9))),
-                           context.part(at(0.9), at(1.0)));
+                const double end = share * static_cast<double>(c + 1);
+                const double middle = begin + share * 0.1;
+                const auto plane = words.subspan(layout.tables_offset + c * layout.plane_words,
+                                                 layout.plane_words);
+                plane_tables(input.plane(c), grid, settings.limit, plane,
+                             context.part(begin, middle), context.part(middle, end));
             }
         }
         const detail::TileKernel kernel{.name = kernel_name,
@@ -924,8 +930,9 @@ class AdaptiveHistogramEqualisation final : public Process {
                                std::size_t width, std::size_t height, const Settings& settings,
                                const ExecutionContext& context) {
         const Grid grid(width, height, settings);
-        const Tables tables = plane_tables(plane, grid, settings.limit, context.part(0.0, 0.05),
-                                           context.part(0.05, 0.6));
+        Tables tables(grid);
+        plane_tables(plane, grid, settings.limit, tables.words(), context.part(0.0, 0.05),
+                     context.part(0.05, 0.6));
         const std::vector<AxisPlace> columns = axis_places(width, grid.step);
         const std::vector<AxisPlace> rows = axis_places(height, grid.step);
         detail::parallel_for(height, rows_per_block(width), context.part(0.6, 1.0),
@@ -957,8 +964,9 @@ class AdaptiveHistogramEqualisation final : public Process {
         const auto b = input.plane(2);
         const Grid grid(width, height, settings);
         // The bins are freed as soon as the tables are made, before the noise is measured.
-        const Tables tables = brightness_tables(input, grid, settings.limit,
-                                                context.part(0.0, 0.05), context.part(0.05, 0.55));
+        Tables tables(grid);
+        brightness_tables(input, grid, settings.limit, tables.words(), context.part(0.0, 0.05),
+                          context.part(0.05, 0.55));
         const detail::BrightnessGuard guard(
             detail::brightness_noise(input, context.part(0.55, 0.6)));
         const std::vector<AxisPlace> columns = axis_places(width, grid.step);
