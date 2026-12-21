@@ -2,13 +2,26 @@
 
 # Continuum Subtraction
 
-This page is not written yet.
-
 `continuum_subtraction` · Menu: Channels · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
 
 ## In the program
+
+<!-- MOVED FROM README.md 1797-1808 -->
+
+Process › Channels › Continuum Subtraction takes the stars and the rest of the continuum out of a
+linear narrowband image (H-alpha, O III, S II), so that only the emission line stays, for example
+to add H-alpha to the red of an RGB image. Choose one or more registered broadband images of the
+same field among the open images, or a colour image whose channels serve (green and blue for
+O III). The weights come from the brightest stars, measured in every image and fitted with stars
+of their own line left out; a continuum image that does not help gets 0. Star removal chooses
+what is subtracted: the images as they are, starless images you made, or a run of StarNet or
+StarXTerminator, if set up, on each image in the same step. Keep stars puts the narrowband
+image's own stars back; Without stars gives the starless line. The panel shows the weights, the
+stars used and the plot of the fit; the history keeps the weights, so the step applies again
+without measuring. `starbench-cli apply continuum_subtraction` and `starbench.subtract_continuum`
+do the same.
 
 ## Parameters
 
@@ -49,6 +62,81 @@ This page is not written yet.
 
 ## Method
 
+<!-- MOVED FROM docs/architecture.md 8100-8159 -->
+
+A narrowband filter passes the continuum of stars, galaxies and dust as well as its line. The
+process `continuum_subtraction` (`engine/src/processes/continuum_subtraction.cpp`) subtracts it
+with registered broadband images of the field; `starbench/continuum.h`
+(`engine/src/spectra/continuum_fit.cpp`) measures the weights.
+
+**The weights.** The brightest stars of the narrowband image (at most Most stars, 500) are
+measured by aperture photometry, and at the same places in every continuum image, each image with
+its own aperture (2 FWHM) and ring (3 to 5 FWHM), as the colour calibration measures them. One
+candidate per grey continuum image, one per channel switched on of a colour one. A star has no
+line of its own, so y = sum_j w_j x_j, w_j >= 0. The fit runs in r = ln(y / sum_j w_j x_j): a
+start from the single candidate whose median ratio leaves the least robust spread, then Tukey's
+biweight (c = 4.685) with the scatter beyond the errors (`detail::intrinsic_scatter`, shared with
+the colour fit), and non-negative least squares (Lawson and Hanson 1974, chapter 23) solved
+exactly over every set of free candidates (at most nine), until the weights settle. Errors come
+from the inverse normal matrix of the free candidates. Stars are left out before the fit as
+saturated, blended, at the edge, not found within 3 pixels in a continuum image, not positive,
+or fainter than S/N 20 in the narrowband image or in every candidate; the fit's outliers are
+rejected. A candidate at 0 is said to not help. Single reference: N. A. James et al., A&A 414
+(2004) 23, section 4.1 (the R continuum under H-alpha); E. Schinnerer et al., ApJ 887 (2019) 49,
+section 2.2.
+
+**Checks.** The median shift of the matched centres above 0.5 pixel, or a spread of them above
+0.5, is a caution; fewer than Fewest stars (10) matched, or fewer than a third of the narrowband
+image's stars, is a refusal (the images are not registered), and so are fewer than Fewest stars
+used. A ratio of the brighter to the fainter half of the stars that differs by more than 10 %
+and three standard errors is a caution: linear images keep the ratio, stretched ones do not. A
+background (clipped median, `detail::clipped_background`, shared with Dual-Band Separation) of
+0.2 or more in an image with stars is a caution that it looks stretched. The result is computed
+all the same.
+
+**The subtraction.** L = b_N + (N' - b_N - sum_j w_j (C'_j - b_j)) / (1 - f), with b the clipped
+background of each plane subtracted, so that the result keeps the narrowband background and
+nothing is clipped. N' and C'_j are the images as they are, or starless ones. Star sizes are
+matched by default: every image whose stars are sharper than the broadest is blurred by
+`gaussian_blur` with sigma = sqrt(FWHM_max^2 - FWHM^2) / 2.3548 (Schinnerer et al. 2019 convolve
+the sharper image to the broader), not below 0.3 pixel. f, the share of the line that the
+broadband filters pass and the subtraction takes away, is 0 by default; from the curves
+f = sum_j s_j W T_j(line) / integral T_j (a flat continuum, a rectangular narrowband filter of
+width W, s_j the candidate's share of the stars' fitted continuum), as James et al. correct for
+the H-alpha their R filter passes; or given.
+
+**Stars.** The weights are always measured on the images with their stars. Star removal "none"
+subtracts the images as they are; "given" reads starless images named by the user; StarNet and
+StarXTerminator run their bridges' processes (`starnet_star_removal` with the starless result
+and `--linear`, `rc_astro_star_removal` with its defaults) on the narrowband image and on each
+continuum image with a weight above 0, inside the one step: one entry in the history, one undo,
+and the command line and Python run the same. A bridge that is not set up refuses the step in its
+own words; nothing is installed. Keep stars is the line image plus the narrowband image's own
+stars, N - N_starless, unscaled and unblurred, rather than the subtraction of the images as they
+are, whose stars are only residual rings; without a star removal Keep stars is that subtraction
+and Without stars is refused.
+
+**History.** A document settles a measuring step into given weights, blur and share
+(`Process::settle`); the settled step still reads the continuum images, so the document keeps
+its result and does not compute it again (`Document` keeps the images of a step whose settled
+parameters still need them). The findings (`ContinuumSubtraction`) go to the window's panel
+(`app/src/continuum_panel.h`: weights, stars, scatter, alignment, and a plot of the narrowband
+flux against the fitted continuum) and to MCP's `apply_process` as `continuum`.
+`starbench.subtract_continuum(image, images, **parameters)` measures, settles and applies as a
+document does.
+
+<!-- MOVED FROM docs/architecture.md 8169-8177 -->
+
+**Tests** (`tests/continuum_subtraction_test.cpp`, `python/tests/test_continuum_subtraction.py`,
+`app/tests/continuum_window_test.cpp`) render star fields whose narrowband stars are a known
+share of the broadband ones (or a known blend of two) on a nebula only the narrowband image shows.
+They check the scale within its error, two weights and a colour image with a useless channel,
+stars with their own line rejected, star sizes matched, an image not registered refused and a
+shift of a pixel said, refusals of sizes and settings, the settled step bit for bit and in a
+document with undo and replay, the formula with and without stars on given starless images,
+StarNet and StarXTerminator through the fake tool (two runs for two images, the same result as
+their starless images given), and threads.
+
 ## Mathematics
 
 ## Edge cases, NaN and colour
@@ -64,5 +152,14 @@ The process runs on the CPU only.
 ## From the command line and Python
 
 ## Sources
+
+<!-- MOVED FROM docs/architecture.md 8161-8167 segments 1, 3, 5 -->
+
+**Sources.** Besides the papers above, the documentation and continuum calibration of Seti Astro
+Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro,
+`src/setiastro/saspro/docs/continuum_subtract.html`) and the Siril
+script `processing/ContinuumSubtraction.py` (GPL-3.0, Adrian Knagg-Baugh and Dave Lindner,
+https://gitlab.com/free-astro/siril-scripts) were read
+for comparison. No code was taken from them.
 
 ## See also

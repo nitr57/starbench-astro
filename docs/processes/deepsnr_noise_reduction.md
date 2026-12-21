@@ -2,11 +2,16 @@
 
 # Noise Reduction (DeepSNR)
 
-This page is not written yet.
-
 `deepsnr_noise_reduction` · Menu: External Tools · Needs: not written yet
 
 ## In the program
+
+<!-- MOVED FROM README.md 1216-1219 -->
+
+DeepSNR is made for stacks whose noise changes from pixel to pixel; correlated noise such as walking
+noise gives poor results. It takes colour and mono images of at least 512 x 512 pixels (its older
+model 1 colour images only). For a linear image switch on "Linear image" in its window: DeepSNR then
+stretches the image for its network and reverses the stretch, so that the result stays linear.
 
 ## Parameters
 

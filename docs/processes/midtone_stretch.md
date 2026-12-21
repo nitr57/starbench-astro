@@ -2,13 +2,23 @@
 
 # Histogram Stretch
 
-This page is not written yet.
-
 `midtone_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
 
 ## In the program
+
+<!-- MOVED FROM README.md 648-694 segment 1 -->
+
+Histogram Stretch and Generalised Hyperbolic Stretch have targets as well, in a row of buttons
+below their histogram: RGB, the stretch of every channel alike, and R, G and B, a stretch of the
+red, green or blue channel's own, which acts before the stretch of every channel, as the single
+channels' curves come before RGB in Curves (the inverse of the hyperbolic stretch undoes both in
+the reverse order). The handles, the rows and the histogram are those of the target you edit, the
+other changed stretches are drawn pale, Reset Stretch and Reset All Stretches set them back, and
+one Apply applies them all; on a grey image the single channels' stretches are kept but not
+applied. Settings made with Each channel by itself, the earlier way of giving Histogram Stretch's
+channels their own points, keep their meaning.
 
 ## Parameters
 
@@ -39,6 +49,26 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS midtone_stretch -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 332-348 -->
+
+  - `midtone_stretch`, `auto_stretch` and `arcsinh_stretch`: stretches of a linear image (see the
+    processes on a GPU device below).
+  - `midtone_stretch` and `generalised_hyperbolic_stretch` have, besides the stretch of all
+    channels, one of red, green and blue each (`StretchTarget`, `starbench/stretch_curve.h`):
+    the parameters of all channels again with `_red`, `_green` and `_blue` appended
+    (`processes/stretch_targets.h`). As in `curves`, the single channels act first, each on its
+    channel, and the stretch of all channels on their float result;
+    `generalised_hyperbolic_stretch` with Inverse applies the inverse of the whole step, that of
+    all channels first. A single channel at its defaults (points 0, 0.5 and 1; stretch factor 0
+    with a curve other than linear) is skipped, so that sets without the new parameters (history
+    steps, icons, commands and scripts that name none) give what they gave, bit for bit; an image
+    of fewer than three channels takes none, and its further channels only that of all
+    channels. Keep colour belongs to the stretch of all channels. `channels_apart` with
+    `green_*` and `blue_*`, the earlier way of giving the midtone stretch's channels their own
+    points, keeps its identifiers and its computation; while it is on the single channels'
+    stretches are not used. On a GPU device the midtone stretch computes the single channels on
+    the CPU and the stretch of all channels with its kernel, within the kernel's tolerance.
 
 ## Mathematics
 

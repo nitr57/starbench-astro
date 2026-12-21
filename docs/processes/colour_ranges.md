@@ -2,8 +2,6 @@
 
 # Colour Ranges
 
-This page is not written yet.
-
 `colour_ranges` · Menu: Colour · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -76,6 +74,45 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS colour_ranges -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 774-809 -->
+
+  - `colour_ranges` (`processes/colour_ranges.{h,cpp,comp}`, `starbench/colour_ranges.h`): turns
+    the hue and changes the saturation and lightness by ranges of hues, in saturation's colour
+    space: the BT.709 luminance Y and the chroma plane a = R - (G + B)/2, b = (sqrt 3)/2 (G - B)
+    (Gonzalez and Woods), whose angle is the hue (red 0, yellow 60, green 120, cyan 180, blue 240,
+    magenta 300, as the hexcone of Smith 1978 at its primaries and secondaries). Eight fixed
+    ranges, centred at 0, 30, 60, 120, 180, 240, 270 and 300 degrees with default widths 45, 30,
+    45, 60, 60, 45, 30 and 45 (their sum 360), share the circle as a partition of unity: between
+    two neighbours i and j the border lies halfway between their centres, moved by half of each
+    one's width beyond its default and kept between the centres, at least 1 degree off each, so
+    that a centre keeps the weight 1 for its own range at every width; the two cross-fade over a half
+    width h of the mean of their softness halved, at most the room to either centre, by a
+    smoothstep of (1 + tan(H - B)/tan h)/2, computed from the chroma vector as the ratio of its
+    parts across and along the border's direction, so that the weights are a hue's two ranges'
+    shares, add up to exactly 1 and need no angle. A hue between two ranges changed alike gets
+    that change once, and 0/360 is no seam. The free range is saturation's hue range (centre
+    the middle of Start to End, width their distance, falloff its softness), acting on top of
+    the eight as a second step would: turns add, factors multiply. With P the protection (the
+    shadow and highlight ramps of saturation times a smoothstep ramp of the hexcone chroma
+    max - min over Protect colours below and Colour fade, so that grey sky noise keeps its
+    hue; at or below the limit a pixel stays also without a fade, and a limit of 0 protects no
+    colour whatever the fade), the pixel becomes f (Y + D(k R(phi) (a, b))): phi = P (sum w_i theta_i + w_f
+    theta_f), k = (1 + P sum w_i s_i)(1 + P w_f s_f), f = (1 + P sum w_i l_i)(1 + P w_f l_f),
+    R the rotation in the chroma plane (Haeberli 1993, hue rotation about the grey axis), D the
+    map back to the channels with luminance 0 (Haeberli and Voorhies 1994). Keep within 0 to 1
+    limits k as saturation does (k = 1 at the most for a turn alone); the lightness factor f
+    scales the pixel afterwards and is never limited. The cosine and sine of the turns and the
+    tangents of the borders come from a power series (Abramowitz and Stegun 4.3.65, 4.3.66) of
+    basic operations, so that the kernel, in the emulated double precision of saturation, gives
+    the CPU's bits (tolerance 0). Result: Weight of a range writes P times the weight of the
+    range shown in every channel. With only the free range's saturation set and Protect colours
+    below at 0 (Colour fade as it may be) the result equals saturation's with the same hue range
+    bit for bit. Its window
+    (`app/src/colour_ranges_panel.{h,cpp}`) shows above the settings a hue strip (the weight of
+    the range edited, the hues before and after), a button per range, underlined where it is
+    changed, Pick on Image and the resets; the settings show the section of the range edited
+    only.
 
 ## Mathematics
 

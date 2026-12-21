@@ -2,13 +2,27 @@
 
 # Crop
 
-This page is not written yet.
-
 `crop` · Menu: Geometry · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
 
 ## In the program
+
+<!-- MOVED FROM README.md 383-461 segment 1 -->
+
+The Crop window draws its frame on the image while it is open and its preview is off, with the
+image outside it shaded: drag inside to move it, a handle to resize it (Shift keeps the
+proportions), just outside a corner to turn it (Shift in steps of 15°). The fields follow at once
+without computing the image; Escape takes back a drag, then the changes made on the image; Enter
+applies. Crop, Rotate and Resample say below their settings how large the result will be and how
+much memory a layer of it takes.
+Crop's To the Area All Frames Cover sets the rectangle to the area of a stack that every frame
+covers, as Integration recorded it; for an image without that record it looks for the largest
+rectangle whose pixels all hold values (the empty border of a mosaic, a border of zeros), and
+says so where the border cannot be told from the picture. Apply makes it a crop like any other,
+which Undo takes back.
+When a crop changes the
+size, the view shows each size as you last left it, and a fitted view for a size it never showed.
 
 ## Parameters
 
@@ -49,6 +63,27 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS crop -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 734-739 -->
+
+  - `crop`: keeps a part of the image (section "Geometry"): a rectangle in whole pixels (the
+    mode of its first version, whose four parameters keep their identifiers and meaning, so that
+    stored steps and icons give the same result bit for bit), a rectangle in fractions of the
+    image, margins to cut or add, a canvas size with an anchor, or a turned, scaled and mirrored
+    rectangle about a centre, resampled in one step. A rectangle that reaches beyond the image is
+    refused with a message that gives the image size. CRPIX1 and CRPIX2 move with the crop.
+
+## Crop modes and other images
+
+<!-- MOVED FROM docs/architecture.md 8361-8367 -->
+
+**Crop modes and other images.** A process icon or a step applied to an image of another size
+follows its mode: a rectangle in pixels is refused when it does not fit; fractions take the same
+share of any image (edges rounded to the nearest pixel edge); margins and the canvas work on any
+size (the anchor places the image, the odd pixel of a centred difference goes to the right and the
+bottom); a turned rectangle needs its centre on the image. The turned rectangle measures its
+width and height in pixels of the image; the scale sets the size of the result, round(w x s) by
+round(h x s). Flips mirror the result.
 
 ## Mathematics
 

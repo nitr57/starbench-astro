@@ -2,8 +2,6 @@
 
 # Neutral Background
 
-This page is not written yet.
-
 `neutral_background` · Menu: Background · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -29,6 +27,12 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS neutral_background -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 746-748 -->
+
+  - `neutral_background`: makes the background of a colour image grey by shifting or scaling the
+    channels to a common background level, measured as an iteratively clipped median with the
+    MAD as the width (Bertin and Arnouts 1996). Mono images are left as they are.
 
 ## Mathematics
 

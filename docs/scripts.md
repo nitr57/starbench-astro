@@ -140,3 +140,22 @@ are refused with a message that names them; where a process of Starbench does wh
 does, the message names it. Siril's own script files (`.ssf`) do not run in Starbench. The
 stand-in is Starbench's own, written from the published interface; it does not come from the
 authors of Siril, who are not connected with Starbench.
+
+## Scripts
+
+<!-- MOVED FROM docs/architecture.md 11214-11227 -->
+
+- **Trust.** A script runs only after the user has seen its whole text and allowed that file with
+  that text (SHA-256), in a dialog whose default is Cancel; a changed file is asked for again.
+  The allowances are a small JSON file beside the script folder. The command line, Python and the
+  MCP server apply only scripts that the user allowed in the program.
+- **History.** A script's process is not repeatable: the document keeps its result. The step's
+  description names the script's file and version (the first eight hexadecimal digits of the
+  SHA-256). Each version that was loaded lives as long as the program, so that a window or a step
+  of an earlier version stays valid. The window previews a script once it is allowed, running it
+  again at each change.
+- **Samples.** The sample scripts are files of `scripts/samples` in the repository, embedded in
+  the engine as text like the runner (`sample_scripts`, `add_sample_scripts`). Scripts › Add
+  Sample Scripts copies them into the script folder, never over a file of the same name, and
+  shows the folder; there they are scripts like any other, allowed by no one in advance. Their
+  labels are English: a script's block has no translated texts.

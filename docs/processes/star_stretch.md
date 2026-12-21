@@ -2,8 +2,6 @@
 
 # Star Stretch
 
-This page is not written yet.
-
 `star_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -24,6 +22,30 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS star_stretch -->
 
 ## Method
+
+<!-- MOVED AND REWORDED FROM docs/architecture.md 525-529; 530-533 segments 1, 3 reworded, 4 reworded; 534-542; 543-550 segments 1, 2, 3 reworded, 5 reworded, 6 reworded -->
+
+  - `star_stretch`: the stretch for an image of stars alone, after Star Stretch of Seti Astro
+    Suite Pro (same source, `star_stretch.py` and `applyPixelMath_numba` in
+    `legacy/numba_utils.py`; no code taken): g(x) = k x / ((k - 1) x + 1) with k = 3^Amount (0 to
+    8, default 5), which is the midtone transfer function with m = 1 / (k + 1) and black and
+    white points 0 and 1, so with the defaults of its other settings it is computed by
+    `MidtoneTransfer` on the CPU and the GPU. It is pointwise. Every sample below 0 is
+    black. A colour boost and green removal are left to Saturation (away from the BT.709 luminance) and SCNR.
+    Profile hardness h (0.5 to 2, default 1) raises r = k x / (1 - x), of which the curve is
+    r / (1 + r), to the power h: the sample that becomes 1/2 stays, the slope there is h times as
+    steep, so a star keeps its outline at half brightness while its wings darken and its core
+    brightens (h > 1) or the reverse. Colour keeping c (0 to 1, default 0) mixes the curve on each
+    channel with a result that applies it to the mean I of the channels. The latter has the
+    share c g(I)^p, with Shadow falloff p (0 to 3, default 0). It scales the channels by
+    L / I with L = g(I). If the brightest scaled channel M exceeds 1, each channel's distance
+    from L is reduced by the factor (1 - L) / (M - L). This keeps the hue and mean L, so a
+    bright star keeps getting brighter towards its centre even where its colour changes as
+    individual channels saturate. The mix and its weakening in the dark follow Color
+    Grip and Shadow Convergence of VeraLux StarComposer 2.1.2 by Riccardo Paterniti
+    (GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts; no code taken). A setting that divides r by a fixed
+    factor t would repeat Amount (a change of -log3(t)), hence the power. Removal of large
+    structures, blur of the chroma and erosion of the stars are not part of the process.
 
 ## Mathematics
 

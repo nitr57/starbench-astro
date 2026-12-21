@@ -2,8 +2,6 @@
 
 # Statistical Stretch
 
-This page is not written yet.
-
 `statistical_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -24,6 +22,48 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS statistical_stretch -->
 
 ## Method
+
+<!-- MOVED AND REWORDED FROM docs/architecture.md 474-508; 509-524 segments 1, 3 reworded, 5 reworded -->
+
+  - `statistical_stretch`: a first stretch of a linear image from the statistics of its sky,
+    after Statistical Stretch of Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+    https://github.com/setiastro/setiastrosuitepro, `stat_stretch.py` and
+    `imageops/stretch.py`, read in version 2.2.3; written anew, no code taken). Per plane the
+    finite samples above 0 give the sky m (their median), the noise width w = 1.4826 (m - q), q
+    the median of those at or below m (as `arcsinh_stretch` measures the sky), and the darkest
+    v; the black point is b = max(v, m - k w) (0 where w = 0; Shadow clipping k, default 5,
+    0.5 to 10), and the midtone transfer
+    function with white point 1 brings (m - b) / (1 - b) to the target (`midtone_for`). Channels:
+    each on its own (default), linked (lowest black point, mean of the medians, Auto Stretch's
+    rule), or luminance: the BT.709 luminance Y, rounded to float, is measured and stretched the
+    same way, each of R, G, B multiplied by f(Y) / Y, kept at 0 or above, the pixel divided by
+    its largest channel where that passes 1, and the result mixed with the linked stretch by
+    Colour keeping (0.6); pixels with a sample that is not finite, channels after the third and
+    images of fewer than three channels take the linked stretch. Unlike `auto_stretch` the sky
+    is always brought to the target, also downwards (with a message); every black point and
+    midtone found is reported, with what the black point clips: the finite samples above 0 at
+    or below it, which become black, as a count and a share of the finite samples above 0 (per
+    channel each on its own, over all channels linked, and in the luminance mode for the linked
+    stretch and, over the pixels, for the luminance). Samples at or below 0 are black already
+    and do not count; where the black point stops at the darkest sample, that sample is
+    clipped. The counts are also the process's findings (`BlackPointClipping`,
+    `starbench/stretch_curve.h`), which `statistical_stretch_clipping` gives without applying
+    it: the process window shows them in a row "Clipped to black" below Shadow clipping before
+    Apply, each black point's count with its share, measured in the background on the target
+    pixels or mask. Changes to the settings or input cancel the measurement
+    (`app/src/black_point_line.h`). A window bound to an adjustment layer measures what it receives
+    (`Document::adjustment_input`, obtained by `app/src/layer_input.h`), again only when that
+    changes; `apply_process` of the MCP server returns
+    them as `black_points`, Python as `starbench.statistical_stretch_clipping`, and the command
+    line prints the messages. No caution is given for a large share, which follows from the
+    setting the user chose and is shown beforehand. At the default, about 3 in 10 million
+    samples of normally distributed noise lie below the black point. Each channel and the
+    linked mode run on a GPU device through the kernel of `midtone_transfer.comp`, the
+    luminance mode on the CPU (the measurement dominates;
+    a kernel would have to repeat the factor and the mix in emulated 64-bit arithmetic). Options to
+    divide by the maximum, to add a fixed S-shaped curve and to compress the highlights with
+    a Hermite knee are left out, as Histogram Stretch (white point), Curves and Dynamic Range
+    Compression do those jobs. Each black point has its own count, of the samples above 0.
 
 ## Mathematics
 

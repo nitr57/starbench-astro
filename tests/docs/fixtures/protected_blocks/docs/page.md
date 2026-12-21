@@ -4,6 +4,7 @@
 
 The data are under the licence of their maker, see
 [the notes](notes.md). They may move and be
+<!-- MOVED FROM docs/old.md 1-2 -->
 wrapped anew.
 
 The service gets the centre of the field and its radius, and nothing more.

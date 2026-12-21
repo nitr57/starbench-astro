@@ -2,13 +2,83 @@
 
 # Spectrophotometric Colour Calibration
 
-This page is not written yet.
-
 `spectrophotometric_colour_calibration` · Menu: Colour · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
 
 ## In the program
+
+<!-- MOVED FROM README.md 1812-1824 -->
+
+Process › Colour › Spectrophotometric Colour Calibration (search for "SPCC" finds it too) sets
+the white balance of a linear colour image from the stars in it. It takes the stars with a Gaia
+spectrum (G up to about 15) from the star catalogue, places them with the image's astrometric
+solution, measures them, computes the signals their spectra give through the curves of your
+filters and sensor, and fits the factors of red, green and blue that make the chosen white
+reference neutral. White Balance chooses the white (the average spiral galaxy unless you choose
+another, or the typical star of the field for narrowband images) and whether the background is
+made neutral afterwards; Camera describes the camera as you know it: not known (ideal bands), a
+colour camera by its sensor (maker, then model; one choice for its three channels), or a mono
+camera with its sensor and three filters, as curves or narrowband lines by centre and width;
+then its protective glass (clear, UV/IR cut, or a built-in filter) and a filter in front of the
+whole camera, such as a light pollution filter. Starbench offers 16 collection curves alongside
+its built-in curves and your own imports.
+
+<!-- MOVED FROM README.md 1841-1869 -->
+
+Each list holds what belongs in it, and
+Others offers the rest. `starbench-cli curves --search <text>` lists the curves
+with their maker, type, quality and source. Import Curve in the window reads a curve file and
+offers it at once. An image without a solution is refused with a pointer
+to Plate Solve, unless "Solve first" is on. Calibrate before any stretch: a stretched image
+gives colours that do not follow the spectra, and the window warns when the fit suggests it.
+
+If a nebula fills most of the image, turn on Neutralise background and choose Rectangle for
+Measured on in the Background section. Enter the left and top pixel coordinates (counting from
+zero), width and height of a patch of empty sky. The rectangle limits only the sky measurement.
+For a correction across the field, switch off any active selection. With MCP, use
+`background_area: "rectangle"`, `area_left`, `area_top`, `area_width` and `area_height`.
+
+The window reads the image's header and says in a line each what it suggests: a colour camera
+from the mosaic pattern (BAYERPAT), the sensor of the camera INSTRUME names (from a table of
+about 160 astronomy cameras that comes with Starbench, and your own `cameras.tsv` in the folder of
+imported curves), the filter in front from FILTER, and for an RGB image combined from mono
+channels the filters of its channels, which Combine Channels records as FILTER_R, FILTER_G and
+FILTER_B. Take Suggestions sets them; a name that fits several cameras or filters, or none, is
+said and never set. Only the colour camera of a mosaic pattern is set by itself, and only in a
+window whose settings nobody has changed, loaded or reset. Dual-Band Separation shows the same
+lines. `starbench-cli curves --suggest <image>` prints them with the options that take them.
+
+Stars without a spectrum take part too ("Use stars without a spectrum", on by default): their
+Gaia colour BP - RP gives a temperature, and they count as black bodies of it, corrected by what
+the field's stars with a spectrum show where at least 20 of them allow it. They weigh less than
+stars with a spectrum; stars whose BP and RP disagree with G are left out. The result says how
+many stars of each kind were used, and a field without any spectrum is still calibrated, with a
+warning that the factors are less exact.
+
+<!-- MOVED FROM README.md 1894-1914 -->
+
+It asks the catalogue for no more than it needs: first the stars of the image down to the
+magnitude at which the field is expected to hold twice Most stars where the sky is as dense as in
+the Milky Way, then fainter step by step only while too few of them have a spectrum, never
+fainter than the limit of the settings; then the spectra of the brightest Most stars in the image.
+The window says which request runs (sky tiles or spectra, k of n) and down to which magnitude. A
+request that gets no answer in time is sent once more; if it fails again, the message names it,
+and what the requests before it fetched stays in the cache, so the next Apply asks only for the
+rest.
+
+With Catalogue stars: Automatic, a catalogue that ends sooner (offline, with a local catalogue or
+cache downloaded to a brighter magnitude) gives the stars it holds: the calibration uses them, and
+a warning says down to which G they went and that the catalogue ends there. Too few stars there
+are still refused, with the same sentence. Broadband Star Colour and the plate solver do the same
+when their depth is automatic; a magnitude limit you give is kept.
+
+There is no live preview, since every run asks the catalogue and fits. Apply runs with progress
+and Cancel; afterwards the window shows the factors, the stars used and rejected, the scatter
+around the fit, and a plot of the measured colours of the stars against the expected ones. The
+history keeps the step with the fitted factors, so undo, redo and a replay give the same result
+without the catalogue. A process icon keeps the settings, not the factors, and fits anew on the
+image you apply it to. It cannot be an adjustment layer.
 
 ## Parameters
 
@@ -62,6 +132,139 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS spectrophotometric_colour_calibration -->
 
 ## Method
+
+## Spectral colour calibration
+
+<!-- MOVED FROM docs/architecture.md 5748-5761 -->
+
+The spectrophotometric colour calibration finds three factors for the red, green and blue
+channels of a linear image that make a chosen white reference come out neutral, from stars whose
+spectra are known: for each star the signals its spectrum should give in the camera's channels
+are compared with the signals measured in the image. The engine part takes positions and spectra
+from its caller; it needs neither a catalogue nor the image's coordinates on the sky. It lives in
+`engine/src/spectra`, with five headers:
+
+- `starbench/spectral_curves.h`: curves over wavelength, the built-in ones, the collections of
+  curves of cameras and filters, curve files and the folder of imported curves;
+- `starbench/synthetic_photometry.h`: the expected signal of a spectrum in a channel;
+- `starbench/star_colour.h`: the colours of stars without a spectrum (below);
+- `starbench/star_photometry.h`: the light of stars at given positions in every channel;
+- `starbench/spectral_calibration.h`: the fit of the factors (`fit_colour`), the whole calibration
+  of an image (`calibrate_colour_from_spectra`) and its application (`apply_colour_factors`).
+
+<!-- MOVED FROM docs/architecture.md 6019-6041 -->
+
+**The calibration of an image.** `calibrate_colour_from_spectra(image, grid, stars, camera,
+white_reference, options, context)` takes an image of three channels, the wavelengths of the
+spectra, the stars (a position and F_lambda on the grid each), the camera (three channel
+responses, the sensor and the detector) and the white reference. It measures the stars, computes
+their expected signals, leaves out stars without a spectrum, not found, at the edge, saturated,
+blended, or with a signal to noise ratio below 10 in a channel (each with its reason), fits, and
+returns everything for a graph: the photometry, the expected signals, the reasons, the white
+reference's signals, the uncovered shares and the fit. `apply_colour_factors` applies the factors
+with `colour_balance` (Keep brightness off) and then, if asked, `neutral_background` at its
+defaults (an offset per channel to the average background level), on a copy, so that a failure
+leaves the image as it was. A calibration ends with the background: the factors make the white
+reference neutral above the background, and the background is made grey after them.
+
+**Python and the command line.** `python/src/spectra.cpp` gives Python `spectral_curves`,
+`spectral_curve`, `read_spectral_curve`, `import_spectral_curve`, `spectral_curve_folder` and
+`set_spectral_curve_folder` (the word `spectral` because `curves` is the name of a process),
+`synthetic_signals` and `curve_signals` on numpy arrays, `fit_colour`, `measure_star_fluxes` and
+`calibrate_colour_from_spectra`; a curve is given as an identifier, a dict as the listing gives
+or a pair of arrays (wavelength, value), and the results are dicts of numpy arrays. The image
+functions release the GIL and take `threads` and `progress`. `starbench-cli curves` lists the
+curves (identifier, kind, range, built-in or imported, name), `--show` prints one in the stored
+form, `--import <file> --kind <kind>` imports a file (with `--identifier`, `--name`, `--column`
+and `--replace`) and `--remove` removes an imported one; `--folder` takes another folder.
+
+## The process with the catalogue
+
+<!-- MOVED FROM docs/architecture.md 6141-6223 -->
+
+`spectrophotometric_colour_calibration` (Spectrophotometric Colour Calibration, SPCC;
+`engine/src/processes/spectrophotometric_colour_calibration.cpp`,
+`starbench/catalogue_colour_calibration.h`) puts the pieces above together on an image. It has
+two forms, chosen by its parameter `factors`: "fit" asks the star catalogue
+(`ProcessDeclaration::uses_catalogue`), "given" applies the factors of its parameters
+`red_factor`, `green_factor` and `blue_factor` with `apply_colour_factors` and needs nothing
+else. `fit_colour_to_catalogue` does the fit: it reads the image's solution (or, with
+`solve_first`, solves the image with the plate solver from the header's hint), asks the
+catalogue for the stars of the field at the epoch of DATE-OBS, places them with `sky_to_pixel`,
+keeps those inside the image with a spectrum, and calls `calibrate_colour_from_spectra` with the
+camera the parameters describe and the white reference (or the typical star). The camera
+(`engine/src/processes/camera_description.h`, shared with Broadband Star Colour and Dual-Band
+Separation) is not known (the ideal bands, flat), a colour camera by its sensor (one choice
+for the three channel curves of a model: the collection's `OSC_SENSOR` file without its
+`.channel`, or `NAME` for imported `NAME_red`, `NAME_green`, `NAME_blue`), or a mono camera
+(sensor curve, three filters as curves or narrowband lines); then the protective glass and the
+filter in front. Each channel is channel x front x glass, then x sensor: without glass the
+order and the numbers are those of earlier versions. The old settings (`sensor`, the three
+filters and lines) imply `camera` mono (`ChoiceParameter::implied_by`) where a call or a stored
+step does not give it, which is the formula they always had. It refuses, with a sentence that
+says what to do, an image without a
+solution (Plate Solve or Solve first), a grey image, a curve that is not available, a catalogue
+that cannot give the stars, too few stars with a spectrum, and whatever the fit refuses. A slope
+of the colour lines beyond 15 % from 1 adds a warning that the image may be stretched: a
+stretched image is warned about, not refused, since a slope that far off also comes from curves
+that do not describe the camera. The result holds the counts of the cone, the stars, the report
+and the factors, and the parameters of the "given" form with them (`with_fitted_factors`), which
+`Process::settle` returns: the history keeps them, so a step recomputes, undoes, redoes and
+replays bit for bit without the catalogue, and a process icon, which keeps the settings, fits
+anew. Applied with "fit" outside a document (the command line), the process fits and applies in
+one go and reports the warnings through `ExecutionContext::cautions` and the summary through
+`ExecutionContext::messages`.
+
+The query asks for no more than the fit uses, since a wide field in the Milky Way down to G 15 holds
+of the order of a hundred thousand sources, which the archive sends slowly. The first query, without
+spectra and keeping only stars inside the image (`ConeQuery::accept`), goes down to the magnitude at
+which the image's area is expected to hold twice `most_stars` where the sky is three times as dense
+as the mean of the rough count by magnitude (`catalogue/sky_density.h`; about the Milky Way's
+plane), from G 6 up and at most the limit of the settings: G 15, where the spectra end
+("Automatic"), or a magnitude given. When fewer than `most_stars` of its stars have a spectrum, the
+next query goes further down by as much as the count by magnitude says the shortfall needs, with a
+margin of half again and at least half a magnitude, up to that limit; the tiles of the brighter
+query stay in the cache, so a step asks only for what the tiles lack. A field that the archive's row
+limit cut short stops the steps. Then a query with spectra asks for the brightest `most_stars` stars
+inside the image that have one, in requests of 50. The result's `magnitude_limit` is the last limit.
+With "Automatic", a catalogue that does not reach the limit asked for (offline, with a local
+catalogue or a cache that holds the field only down to a brighter magnitude; an online query not
+allowed or failed) gives the stars it holds: `query_as_deep_as_stored`
+(`starbench/star_catalogue.h`) asks the stored tiles alone (`ConeQuery::stored_only`) after the
+query fails, the steps stop there, the spectra come from what is stored too, `magnitude_limit` is
+the depth reached, and a warning says how deep the stars went, that the catalogue ends there and
+why. Too few stars down there still refuse, with the same sentence; no stored star of the field
+gives the catalogue's refusal as before. A magnitude given is kept: a catalogue that does not
+reach it refuses.
+For a field of about 13 square degrees and `most_stars` 600 this is G 11.3 instead of 15: by the
+count by magnitude, a few thousand rows in the Milky Way's plane instead of nearly a hundred
+thousand, in one request instead of several (a request brings at most 50000 rows), and at most 12
+requests for spectra. The messages of the queries
+(`ExecutionContext::messages`: the limit, the request k of n, the tiles and stars so far) reach the
+process window as the text of the running step, and the bar follows the tiles and the spectra.
+
+With `colour_index_stars` (Use stars without a spectrum, on by default) the process counts a
+star of the field when it has a spectrum or a colour index, asks for the spectra as before, and
+fills up to `most_stars` with the brightest stars of the field without a spectrum (or whose
+spectrum did not come); the stars with a spectrum come first. A catalogue that cannot give the
+spectra is then a warning, and every star goes through its colour index; a field without a
+single spectrum calibrates the same way and says so in a warning. The summary adds how many of
+the stars used had a spectrum and how many were calibrated through their colour index, and
+whether as black bodies or with the field's relation; the program's log and the message of the
+step say it too, the MCP answer has it in `colour_calibration`, and the panel's plot draws
+stars with a spectrum as circles, black bodies as squares and stars through the field's
+relation as diamonds. Off, the process is what it was without the option, to the bit.
+
+The graphical program gives a step the catalogue of its catalogue settings
+(`ImageSession::set_catalogue_source`, opened on the GUI thread before the step starts); the
+step settles and applies on a worker thread with the step's progress and Cancel, and its result
+carries the fit (`StepResult::findings`), which the process window's panel shows
+(`app/src/colour_calibration_panel.h`: Import Curve, the factors, the stars, the scatter and a
+plot of measured against expected colours). The MCP tool `apply_process` runs it through the
+same step and returns the settled parameters. `starbench-cli apply` opens the catalogue for it
+with `--local`, `--cache` and `--offline`, only when the parameters need it; Python has
+`starbench.calibrate_colour`, which fits (and applies, unless `apply=False`) and returns the fit
+as a dict, while `starbench.spectrophotometric_colour_calibration` applies given factors.
 
 ## Mathematics
 

@@ -2,13 +2,20 @@
 
 # Balanced Stretch
 
-This page is not written yet.
-
 `balanced_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
 
 ## In the program
+
+<!-- MOVED FROM README.md 641-646 -->
+
+For a gentle first stretch of a linear image, choose **Stretch › Balanced Stretch**. The upper
+plot shows the input histogram and the curve shared by all channels. The lower plot predicts
+the result. Start with **Target median** at 0.20. Increase **Shadow reserve** if faint dust
+disappears into black, or reduce **Strength** to leave more room for further adjustments.
+Switch off **Automatic white point** to keep white at 1. Check both ends of the histogram
+with Preview before applying the stretch. You can also use it as an adjustment layer.
 
 ## Parameters
 
@@ -24,6 +31,24 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS balanced_stretch -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 459-473 -->
+
+  - **Balanced Stretch** (`balanced_stretch`) measures each channel with positive finite
+    samples. It divides the interval from zero to the channel median into 16384 equal bins.
+    From the cumulative counts it takes the lower bin edges at ranks
+    `floor((n - 1) i / 1000)` for `i = 1, …, 10`. A least-squares line through brightness
+    against rank fraction estimates the foot at zero. The estimate stays between zero and
+    the first of those edges. If all ten ranks occupy one bin the estimate is zero.
+    The lowest foot across channels and the mean of their medians define a common curve.
+    Shadow reserve lowers the foot by a fraction of its distance to that mean. Automatic
+    white uses the highest finite sample, at least twice the mean and at most 1, keeping
+    white at 1 when the highest sample equals the mean. Strength interpolates black, white
+    and sky brightness from 0, 1 and the mean to these points and Target median. The usual
+    midtone transfer maps the mean to that brightness. The editor measures on a worker
+    thread and reuses the result for all settings. For white below 1 it knows the exact
+    count from the peak, even when the peak falls inside a histogram bin. See
+    [Provenance](../provenance.md) for the idea from S. Dimant's EZ Soft Stretch.
 
 ## Mathematics
 

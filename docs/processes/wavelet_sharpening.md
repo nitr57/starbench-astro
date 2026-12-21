@@ -2,8 +2,6 @@
 
 # Wavelet Sharpening
 
-This page is not written yet.
-
 `wavelet_sharpening` · Menu: Noise and Detail · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -26,6 +24,28 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS wavelet_sharpening -->
 
 ## Method
+
+## Processes are declared as data
+
+<!-- MOVED FROM docs/architecture.md 1107-1123 -->
+
+  - `wavelet_sharpening`: strengthens the part of each detail layer above a noise threshold, with
+    a deringing bound that keeps sharpened pixels from falling below the darkest smoothed level
+    nearby. Brightness only changes I1 = (R + G + B) / 3. It shares the colour rule of
+    `multiscale/opponent_colour.h` with Brightness in `multiscale_detail` and Brightness only in
+    `unsharp_mask`. For a change d of I1, multiplying the channels by (I1 + d) / I1 keeps their
+    ratios but can amplify colour noise without limit where the sky lies near zero. Up to two
+    widths of the sky noise of I1 above zero, each channel gets d added instead, keeping their
+    differences. From two to six widths a smooth step q blends the changes, giving channel c
+    the value c + d ((1 - q) + q c / I1). Above that the ratio applies. A change to zero or
+    below is always added. With zero noise every positive I1 that stays positive takes the ratio.
+    `brightness_noise` in `multiscale/neighbour_noise.h` measures the noise once on the CPU
+    from the input image, by the same clipped differences at lags 1 and 2 as for the layers
+    of `multiscale_detail`, taking up to 32768 pairs per lag across the whole image and leaving
+    out the same areas without noise. Where fewer than a quarter of the pairs of a lag remain
+    (an image flat almost everywhere), it measures the whole brightness plane by
+    `neighbour_noise` instead; an image with enough pairs keeps the bits it gave before. The
+    thresholds of the layers keep their own measurements.
 
 ## Mathematics
 

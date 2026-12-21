@@ -2,8 +2,6 @@
 
 # Saturation
 
-This page is not written yet.
-
 `saturation` · Menu: Colour · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -30,6 +28,15 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS saturation -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 768-773 -->
+
+  - `saturation`: moves each pixel away from or towards the grey of its BT.709 luminance,
+    Y + k (c - Y) (Haeberli and Voorhies 1994), so that luminance and hue stay; k follows the
+    amount, weighted by a range of hues (the angle of the chroma plane, Gonzalez and Woods, red at
+    0 degrees as in Smith 1978, computed without trigonometry in the kernel) and by smooth ramps
+    that protect the shadows and highlights, optionally limited per pixel so that no channel
+    leaves 0 to 1.
 
 ## Mathematics
 

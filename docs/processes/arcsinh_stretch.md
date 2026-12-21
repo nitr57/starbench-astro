@@ -2,8 +2,6 @@
 
 # Arcsinh Stretch
 
-This page is not written yet.
-
 `arcsinh_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -32,6 +30,31 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS arcsinh_stretch -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 349-370 -->
+
+  - `arcsinh_stretch` keeps colour as Lupton et al., PASP 116 (2004) 133, describe: every
+    channel of a pixel is multiplied by asinh(s L) / (L asinh(s)) of its brightness L, the mean
+    of the channels or the BT.709 luminance (for three channels); a pixel whose largest channel
+    would pass 1 is scaled down as a whole. It can find its settings from the image
+    (`strength_from`, `black_point_from`): the black point Shadow clipping noise widths below the
+    sky, per channel the median m of the samples above 0 less k times 1.4826 (m - q), q the median
+    of the samples at or below m (the MAD of the darker half, which stars do not widen), the
+    lowest over the channels so that no channel's sky is clipped; and the strength by bisection
+    on its logarithm so that the median brightness after the black point becomes the background
+    target (default 0.15). Both are rounded to the decimals of their parameters, so that the
+    values the stretch editor fills in give the same result; `arcsinh_stretch_settings`
+    (`starbench/stretch_curve.h`) finds them without stretching. Highlights can turn white
+    (k = L^p of the stretched brightness moves the pixel towards neutral, white at 1), and the
+    colour-keeping result can be mixed with the stretch of each channel by g L^f. The solver,
+    the histogram black point that was compared, the convergence to white and the mix follow
+    the method of VeraLux HyperMetric Stretch 1.5.2 by Riccardo Paterniti (GPL-3.0-or-later,
+    https://gitlab.com/free-astro/siril-scripts), written anew from its description. On
+    synthetic skies (12 seeds; narrow, quantised and dark sky peaks, nebulae, gradients) the
+    statistic of the darker half met the pedestal less k noise widths within 0.4 noise widths
+    except under a gradient, while the left flank of the histogram at a fraction of its peak
+    (65536 bins, smoothed) missed by up to 7 noise widths for narrow or quantised peaks. The
+    defaults are the first version's, bit for bit.
 
 ## Mathematics
 

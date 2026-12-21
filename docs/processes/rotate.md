@@ -2,8 +2,6 @@
 
 # Rotate
 
-This page is not written yet.
-
 `rotate` · Menu: Geometry · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -28,6 +26,12 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS rotate -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 740-742 -->
+
+  - `rotate`: turns the image by any angle (anticlockwise as positive) on an expanded or kept
+    canvas, or by a quarter or half turn, or mirrors it; quarter and half turns and mirror images
+    copy the samples, also when the angle is a multiple of 90 degrees.
 
 ## Mathematics
 

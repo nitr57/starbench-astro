@@ -126,3 +126,23 @@ One of the checks written in Python runs without a build too, for example
 `docs.checker` takes the names from the list in `tests/credits_test.cpp`. An exception to a check is
 an entry with its reason in `tests/docs/allowances.tsv`; an entry that is no longer needed is
 reported too. The protected statements are listed in `tests/docs/protected-blocks.tsv`.
+
+## The graphical program
+
+<!-- MOVED FROM docs/architecture.md 13714-13728 -->
+
+- **What's New** (`whats_new.{h,cpp}`). `CHANGELOG.md` at the top of the repository lists what
+  each version added, changed and fixed for users, in the manner of Keep a Changelog: first the
+  changes not yet in a published version under `## [Unreleased]` (left out when there are none),
+  then one section per published version, the newest first, headed `## [<version>] - <date>`;
+  each with the groups `### Added`, `### Changed`, `### Fixed` (or the format's other names) and
+  entries of plain sentences, without links. A change goes under Unreleased when it is made.
+  Every version gets its section: publishing renames Unreleased to the new version with its date
+  and raises the version in the top-level `CMakeLists.txt` in the same commit.
+  `whats_new_test.cpp` fails when the first published section is not the program's version (so
+  when either step is missing), when Unreleased is not first or has no entry, when a section has
+  no entry or when the file leaves the form. The file is a resource of the program; the What's
+  New tab shows it as headings and lists: the unreleased changes first, under a heading that
+  says they are in this build and not yet in a published version, then the section of the
+  running version, marked "this version", then the older ones. Nothing shows by itself after an
+  update.

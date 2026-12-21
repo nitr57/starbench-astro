@@ -2,8 +2,6 @@
 
 # Generalised Hyperbolic Stretch
 
-This page is not written yet.
-
 `generalised_hyperbolic_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -50,6 +48,31 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS generalised_hyperbolic_stretch -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 712-733 -->
+
+  - `generalised_hyperbolic_stretch`: the generalised hyperbolic stretch of D. Payne and M.
+    Cranfield (the documentation of Generalized Hyperbolic Stretch 3.0.4, 2023, section 5,
+    "Transformation equations"), with the stretch factor given as s = ln(D + 1), the local
+    intensity b, the symmetry point SP where the slope is greatest, and the shadow and highlight
+    protection LP and HP beyond which the curve continues as a straight line. The curve
+    (`processes/hyperbolic_curve.h`) is evaluated in double precision through log1p and expm1 of
+    ratios that tend to their limits, so that it joins without a special case at b = 0 (an
+    exponential) and b = -1 (a logarithm); it is normalised so that 0 and 1 stay. The choice
+    `curve` puts another base function of the same documentation into the same construction
+    (mirrored at SP, straight beyond LP and HP, normalised): the midtone transfer function
+    (2D + 1) t / (1 + 2D t), arcsinh asinh(D t) and the power law 1 - (1 - t)^(1 + D), each
+    with the slope at SP that the documentation gives it (D, 2D + 1, D, 1 + D), so the same
+    stretch factor stretches them differently; the local intensity belongs to the generalised
+    hyperbolic curve alone. The linear curve is a black point BP alone, (x - BP) / (1 - BP) and
+    at least 0, without the other parameters (`processes/hyperbolic_mapping.h` chooses). Per
+    channel, or on the mean of the channels with the pixel scaled (desaturated towards grey
+    only where a channel would go above white); with Inverse the curve's closed-form inverse,
+    which undoes a stretch with the same values (what the linear curve clipped to black does not
+    come back). The points SP, LP, HP and BP have seven decimals. The defaults (generalised
+    hyperbolic, s = 0) leave the image unchanged bit for bit.
+    `starbench/stretch_curve.h` gives the curves of this process, of `midtone_stretch` and of
+    `arcsinh_stretch` for a list of values, as the editor of the graphical program draws them.
 
 ## Mathematics
 

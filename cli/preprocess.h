@@ -2,8 +2,8 @@
 
 // The command preprocess: an arrangement of frames (starbench/preprocessing_arrangement.h) made
 // or read, changed by the command line, checked, planned and run by the engine (make_plan,
-// system_findings, run_plan), with the report as text or JSON. docs/preprocessing.md describes
-// it with Python's and the MCP server's ways to the same functions.
+// system_findings, run_plan), with the report as text or JSON. docs/procedures/preprocess.md
+// describes it with Python's and the MCP server's ways to the same functions.
 
 #pragma once
 

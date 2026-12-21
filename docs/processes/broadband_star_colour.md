@@ -2,13 +2,31 @@
 
 # Broadband Star Colour
 
-This page is not written yet.
-
 `broadband_star_colour` · Menu: Colour · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
 
 ## In the program
+
+<!-- MOVED FROM README.md 1918-1934 -->
+
+Process › Colour › Broadband Star Colour gives the stars of a narrowband colour image (such as
+H-alpha and O III) the colours they would have through broadband red, green and blue filters,
+keeping each star's brightness; the nebula around them stays as it is. Each star takes its colour
+from its Gaia spectrum, else from its colour BP - RP (through the relation the field's stars with
+a spectrum show, or as a black body), else from its own light in the image's channels, turned
+into the colour of the black body that gives that light. The image needs an astrometric solution
+for the catalogue (or "Solve first if the image has no solution"); without one, or with
+Sources "Measured", the stars' own light alone is used. The channels' curves come from the
+image's colour calibration when it was calibrated with Spectrophotometric Colour Calibration,
+else from the camera or the narrowband lines in Image Channels; the camera the stars are to look
+taken with is described as in the calibration. Saturated stars keep a white core and their
+wings take the colour; Strength,
+Saturation and Reach set how much, how vivid and how far. The window shows how many stars took
+their colour from which source. The history keeps the result, so undo, redo and a replay need
+neither the catalogue nor the network. The idea of mapping narrowband star colours through black
+bodies follows R. Raupach, Planck Star Color Mapping, https://github.com/DrRaupach/PSCM
+(GPL-3.0); no code used.
 
 ## Parameters
 
@@ -59,6 +77,76 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS broadband_star_colour -->
 
 ## Method
+
+## Broadband star colours
+
+<!-- MOVED FROM docs/architecture.md 6370-6434 -->
+
+`broadband_star_colour` (Broadband Star Colour, Process > Colour;
+`engine/src/processes/broadband_star_colour.cpp`, `starbench/broadband_star_colour.h`,
+`engine/src/spectra/broadband_colours.*`) gives every star of a narrowband colour image the colour
+it would have through chosen broadband red, green and blue curves (by default the ideal bands with
+a flat sensor, against the white the image's colour calibration used, else galaxy_sb), keeping
+each star's luminance. The idea of mapping narrowband star colours through black bodies follows
+R. Raupach, Planck Star Color Mapping, https://github.com/DrRaupach/PSCM (GPL-3.0); no code
+used.
+
+It finds the stars with `measure_stars` and takes each star's colour from the first source that
+has one: (1) its Gaia spectrum through the target curves; (2) its BP - RP through the field's
+relation (`fit_colour_relation`, as in SPCC, over the stars with a spectrum); (3) its BP - RP as
+a black body (`temperature_from_bp_rp`); (4) its light measured in the image's channels (aperture
+photometry less a quadratic surface fitted to the annulus, which follows a nebula), turned into
+the temperature of the black body whose colour through the image's channel curves it has
+(`ChannelTemperature`, 2500 to 40000 K) and then into its colour through the target curves;
+(5) otherwise it stays as it is, or takes the median colour, or white. Stars whose BP and RP
+disagree with G (`bp_rp_excess`) skip sources 2 and 3. The channel curves come from the keywords
+that SPCC leaves when it fits (CALWHITE, CALSENS, CALFRONT, CALRED, CALGREEN, CALBLUE and
+CALGLASS, none where missing; `remember_calibration`; a colour camera is written as its three
+channel curves and `flat_qe`), else from a colour camera or filter curves, else from narrowband
+lines the parameters give. The measured colours are
+anchored: on the catalogue stars of the image (`fit_colour` with the slope held at 1, which takes
+out the gains of the channels and the average absorption of H-alpha), else on the calibration's
+white (the image is balanced on it), else on a typical star. A star whose measured colour lies
+far from its catalogue colour (an emission line, a blend) is counted and keeps the catalogue's.
+A saturated star (two clipped pixels in its aperture) is measured in its wings. The catalogue is
+asked only inside the image (`ConeQuery::accept`), down to the faintest star found by the zero
+point of the matched stars and a magnitude and a half more (at most G 19), and only for spectra
+of matched stars; without a catalogue the measured path still runs and says so.
+
+The recolouring (`recolour_stars`) works per pixel in bands of rows in parallel: each star's
+fitted profile weights its target colour, the star's light is the pixel's excess over the local
+background surface, capped by the sum of the stars' widened profiles, and the pixel moves by that
+light times Strength and a fade at the footprint's edge from its own colour to the target at the
+same luminance; `move_into_range` takes care of values beyond the range. Pixels outside the
+footprints stay bit for bit. A saturated core keeps its white and its wings take the colour.
+
+The declaration sets `settles_catalogue` false: `Document::apply` runs the step with the
+catalogue and keeps the result (in memory or on disk) instead of settling per-star parameters, so
+undo, redo and replay need neither catalogue nor network. A step that asks no catalogue (the
+colours measured in the image alone) is computed again by the history like any other, so the step
+keeps the imported curves it read, from its parameters and from the header's calibration
+keywords ("Settled curves" above); a replay with the catalogue uses them too. The check refuses
+an imported curve that is neither available nor kept. The process cannot be an adjustment layer,
+since it may ask the catalogue. The findings
+(`BroadbandStarColours`: counts per source, the catalogue's depth, the anchor and its fit, the
+median colour, warnings) go to the panel shared with SPCC (`colour_calibration_panel.h`: summary
+and the anchor's plot), the log and the MCP answer (`star_colours`).
+
+**Tests** (`tests/broadband_star_colour_test.cpp`) build a synthetic field: 300 stars from G 9 to
+17.5 in 480 x 360 pixels, black bodies, analytic A types (Balmer lines and jump) and M types
+(molecular bands), a fifth reddened by up to E(B-V) 2 with an analytic extinction law, blended
+pairs, BP and RP that disagree, an H-alpha emission star, a nebula and noise, seen through
+H-alpha and O III channels. The truth is each spectrum through the ideal bands. Measured against
+it: spectra within 0.003, black bodies of BP - RP within 0.00001 for black-body stars and 0.07 for
+A and M types, measured colours within 0.02 for bright stars, an rms of 0.04 at SNR 15 to 30,
+0.015 and 0.10 (red and blue over green) for reddened stars within the black bodies' reach. The
+field's relation reaches 0.07 in a field whose A types start abruptly at 7500 K (the tolerance
+asked was 0.03), and A types measured in their own light keep a bias of about 0.13 and 0.27
+whichever anchor, since a single gain per channel cannot take out what only A stars show. The
+luminance holds within 1e-7, nothing outside the footprints changes, the nebula's colour under
+stars within 0.1 %; the image of the stars alone (`removed_part`), the history without the
+catalogue, the catalogue asked inside the image and only with consent, a mono image, threads and
+cancelling are checked too.
 
 ## Mathematics
 

@@ -2,8 +2,6 @@
 
 # Wavelet Noise Reduction
 
-This page is not written yet.
-
 `wavelet_noise_reduction` · Menu: Noise and Detail · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -28,6 +26,18 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS wavelet_noise_reduction -->
 
 ## Method
+
+## Processes are declared as data
+
+<!-- MOVED FROM docs/architecture.md 1100-1106 -->
+
+  - `wavelet_noise_reduction`: shrinks the small coefficients of the starlet decomposition (soft
+    or hard thresholding) with thresholds in units of the noise, which it estimates from the
+    multiresolution support ("Statistics", the noise estimate) and the propagation factors of the
+    transform. Significant coefficients
+    and their surroundings are kept, so that stars keep their rings and flux; bright areas can
+    be protected. Colour images are treated as brightness and two colour planes (Ohta's I1 I2 I3)
+    or channel by channel.
 
 ## Mathematics
 

@@ -2,6 +2,58 @@
 
 # MCP server
 
+<!-- MOVED FROM docs/architecture.md 14882-14914 -->
+
+**Layers.** Three layers in separate files, each tested alone:
+
+| Layer | Files | What it does |
+|---|---|---|
+| Protocol core | `mcp_protocol.{h,cpp}` | Pure: the body and MCP headers of a POST go in, the HTTP status, headers and JSON body come out. JSON-RPC 2.0, version negotiation, header checks, sessions, errors with the codes and HTTP statuses of the specification. Knows the tools only through the interface `McpToolbox` (definitions, and a call that ends through a callback and can be cancelled). |
+| HTTP transport | `mcp_http.{h,cpp}` | HTTP/1.1 on `QTcpServer`, on 127.0.0.1 and ::1 only, one endpoint `/mcp`; POST carries messages, DELETE ends a session, everything else is refused. Keep-alive and pipelined requests, `Expect: 100-continue`, limits on body (4 MiB) and header size, time limits for a request (30 s) and for an idle connection (120 s), at most 32 connections; chunked bodies are refused. |
+| Tools | `mcp_tools.{h,cpp}`, `mcp_schema.{h,cpp}`, `mcp_workspace.{h,cpp}` | The tools below. They see the program only through `McpWorkspace` (the open images with their sessions, opening, closing, renaming and copying, the log, the devices, the thread pool); `MainWindowWorkspace` implements it over the main window. |
+
+`McpServer` (`mcp_server.{h,cpp}`) puts them together over the main window, starts and stops the
+server as the settings and the command line ask, and keeps the console and the status bar
+informed; `McpSettings` and `McpSettingsPanel` are its stored settings and its part of the
+settings dialog.
+
+**Security.** The server listens on the loopback interface only. Every request must name a
+loopback host with the server's port in `Host` (against DNS rebinding), must have no `Origin` or
+a loopback one, and must carry `Authorization: Bearer <key>` with the
+access key, compared in constant time. The key is 256 random bits from the system's
+cryptographic generator. Settings hides it in both the key and client setup fields until the
+user asks to see it. Both Copy buttons include the full key. It is renewed on request and stored
+in QSettings. For file-backed settings the application requests owner-only access. The HTTP
+transport reports refused host, origin and key checks by reason only. The console logs at most
+one such warning a minute. Neither the rejected header values nor the key enter this signal.
+
+**Tools.** Input schemas are JSON Schema; those of the processes are generated from their
+declarations (`mcp_schema.h`), as are the descriptions of `describe_process`. A point list is an
+array of `[x, y]` pairs with the least and most number of points (`minItems`, `maxItems`) and
+the ranges of x and y, or the engine's text form (`"0,0; 0.5,0.6; 1,1"`); a text is a string
+with `maxLength`; both carry the declaration's examples. `describe_process` also gives their
+limits, decimals, how the points are joined (`curve`, and `curve_choice` where a choice parameter
+chooses the curve: its identifier and the curve of each option), and a text's reference. Results
+give point lists as arrays of pairs. Arguments are checked strictly: unknown arguments, wrong
+types and values out of range are refused with a text that says what to change; process
+parameters are checked by the engine (`ParameterSet::set`, `Process::check`) and never clamped.
+
+## Protocol revisions
+
+<!-- MOVED FROM docs/architecture.md 14870-14880 -->
+
+**Protocol revisions.** The server implements revision 2026-07-28 of the specification
+(`mcp_current_version` in `mcp_protocol.h`), which is stateless: every request carries its
+protocol version and the client's capabilities in `params._meta`, and the HTTP headers
+`MCP-Protocol-Version`, `Mcp-Method` and, for `tools/call`, `Mcp-Name` must agree with the body.
+Its methods are `server/discover`, `tools/list` and `tools/call`; every result has `resultType`
+"complete" and names the server in its `_meta`. For clients that still open with `initialize`,
+the server also speaks revisions 2025-11-25 and 2025-06-18 in sessions (`Mcp-Session-Id`,
+`ping`, `notifications/initialized`, `notifications/cancelled`, DELETE ends a session); a client
+that asks for another revision in `initialize` is offered 2025-11-25. Batches belong to none of
+these revisions and are refused. Every answer is one JSON object; the server opens no event
+stream, sends no progress notifications and makes no requests of its own.
+
 ## Tool table
 
 <!-- MOVED FROM docs/architecture.md 14916-14970 -->
@@ -61,3 +113,86 @@
 | `preprocessing_arrangement` | Makes or changes an arrangement of preprocessing (`starbench/preprocessing_arrangement.h`), as the Preprocessing window puts one together: from `arrangement` (the path of an arrangement file or its object) or a new one, `frames` (absolute paths of files and folders, or `{path, kind, master}`), `output_folder`, `preset`, `settings` (`{process, parameter, value, scope}`, the value checked with the engine's own messages) and `switches` (`{process, on, scope}`), for all or as own settings of a scope `kind:`, `group:`, `target:` or `stack:<key>`, and `existing`, `intermediate`, `memory`, `format`, `compare_content`; writes it to `file` (not over a file without `replace_file`). Returns the arrangement as its file holds it, the remarks of reading it and the plan as `preprocessing_check` gives it. |
 | `preprocessing_check` | Plans an arrangement (path or object, or `resume`, an output folder whose arrangement is read with Skip) with `make_plan` and appends `system_findings` (free room, a test file written into the output folder and removed): returns `report_json` of the plan with every step waiting (room at the peak and at the end, the findings with severity, place, process and scope, the steps with their kind, scope and key, title, inputs and outputs), `runnable` and the remarks. Runs nothing. |
 | `preprocessing_run` | Runs an arrangement (path or object, or `resume`, an output folder whose arrangement is read with Skip) with `run_plan` on a worker, on the GPU device of the Device menu (the CPU, with `device_note`, when it cannot be opened), with the star catalogue of Plate Solve (`McpWorkspace::star_catalogue`; `catalogue_note` when it cannot be opened), cancellable; refuses an arrangement whose check finds a problem, with the findings, and writes nothing then. Returns `run_report_json` of the plan and the step reports (state, summary, reason, warnings, failures, details, results, left-out lights, earlier, seconds) with `runnable`, `cancelled` and the lines of `run.log`, and `device_note` and `catalogue_note`. Writes masters, stacks, registration records and logs with the journal into the output folder; changes no open image. |
+
+## Opened images and language
+
+<!-- MOVED FROM docs/architecture.md 14972-14977 -->
+
+Every result of a call that opens images names them in `opened_images` (`[{"id", "name"}]`, in the
+order they opened) and its text ends with "Opened image 7 (M31_stars).": `open_image`,
+`duplicate_image`, `selection_as_image`, `make_selection` with a mask image, `new_image_from_layer`,
+`combine_channels`, `join_fields`, `integrate_frames`, and `apply_process` (empty when it opened
+none). Everything the server returns is English, whatever language the interface shows (Language,
+above).
+
+## Threads and calls whose client stops waiting
+
+<!-- MOVED FROM docs/architecture.md 14986-15035 -->
+
+**Threads.** The protocol, the transport and the tools live on the GUI thread and never block it:
+the sockets work through their signals, and a tool call that takes time (opening, a step,
+saving, a render) runs on worker threads through the session or the thread pool and answers
+through its callback when it has finished. Meanwhile the connection waits for its answer, and
+other connections and the user's own work go on.
+
+**Calls whose client stops waiting.** One rule: the server sets no time limit on a call, and a
+call stops its work only when its client cancels it, as its revision defines cancelling. In
+revision 2026-07-28 closing the connection of a pending call cancels it; in the session revisions
+`notifications/cancelled` does, and a closed connection does not (as those revisions ask: a
+disconnection is no cancellation). A client that only times out leaves its step running: a step
+that ran for minutes (an external tool, an integration) is worth its result, which lands in the
+image's history as any step's does, while doing it again after a cancellation would run into the
+same time-out. Meanwhile `list_images` shows the step with its start, device, owner and whether it
+can be stopped, and `cancel_step` stops it. A "The operation timed out." is the client's own
+message (its HTTP request ran into its own time limit); the server never answers so. The
+instructions of the server say all of this to the assistant.
+
+**Background file runs.** `combine_frames`, `make_superbias`, `calibrate_frames`,
+`cosmetic_correct_frames`,
+`debayer_frames`, `register_frames`, `normalise_frames`, `integrate_frames`, `drizzle_frames`
+and `preprocessing_run` accept `background: true`. After validation the server returns a
+`run_id` once the worker is queued. `run_result` waits up to `wait_seconds` (0 to poll, 10 by
+default, at most 60). Its `run_state` is `running`, `stopping` or `ended`. The last 16 completed
+runs retain their full answers, including errors, for repeated retrieval while the server runs.
+Cancelling a wait leaves the worker running. `cancel_run` requests cancellation by `run_id`.
+Files already written can remain.
+
+**Background steps.** `apply_process`, `make_selection` and `save_image` take `background:
+true`: the call answers as soon as its step has started on the image (or waits for its turn on
+the graphics card), with the image, what runs and how to follow it, and the request is no
+pending call any more. Refusals come at once, word for word as without it. The other tools that
+run steps run short ones (layers, selections, painting, header edits, undo and redo), or no
+step of one image: `new_image` and a mask image open new images, `match_fields` runs a step on
+each field and `plate_solve` solves before its step. Every call
+that is still running a step on an image when its tool returns has its answer kept when it ends,
+with `background` or without (a call whose client stopped waiting): one answer per open image,
+as large as the answer (a few kilobytes: statistics per channel, findings, messages), kept until
+the next step on that image starts, whoever starts it, or the image closes. A fetch does not drop
+it, since the answer to `step_result` can be lost as the first one was; the next step does, since
+the answer's statistics and history position describe a state that is gone then. While a step
+runs, `list_images` and `step_result` give its `progress`, the fraction the session last heard
+from the work (an external tool reports what its program prints), and its text, which says what
+it does at the moment where the session knows it (waiting for a run on the graphics card, reading
+a state from disk). A `step_result` that waits answers with the end of the step that
+ran when it began, also when the next step started at once (a process icon), with that one as
+`running_now`; a step of `match_fields` is named as that call's (`started_by` `mcp`), whose own
+answer covers every field, and one the program started has its message in English where the
+session words it so (a process, a save, an export) or the program shows English, else none.
+A save or an export cannot be stopped, and their answers say so.
+
+## Long calls and the protocol
+
+<!-- MOVED FROM docs/architecture.md 15037-15046; 15047-15052 segment 1 -->
+
+**Long calls and the protocol.** The revisions the server speaks define progress notifications
+(a `progressToken` in a request's `_meta`, answered with `notifications/progress`), but they can
+only travel on an event stream that answers the request, which this server never opens; and a
+client resets its own time limit on progress only where it chooses to, as the specification
+leaves it to the client and asks it to keep a limit in any case. So progress notifications
+alone would not keep a client from timing out. Revision 2025-11-25 added tasks as an
+experimental part of the core (a `tools/call` augmented with `task`, `tasks/get`,
+`tasks/result`, `tasks/list`, `tasks/cancel`); revision 2026-07-28 moved them into the extension
+`io.modelcontextprotocol/tasks`, where the server answers a long request with a task handle
+(`resultType` `task`, an id, a status, a time to live and a poll interval), which the client
+polls with `tasks/get` and stops with `tasks/cancel`. `background` and `step_result` are the same
+pattern in plain tools, which every client can call.

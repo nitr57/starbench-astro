@@ -14,7 +14,6 @@ in the [README](../README.md) and in [Architecture](architecture.md).
 | [Methods](methods/README.md) | Readers who want to know the mathematics |
 | [Command line](cli.md) | Users of `starbench-cli` |
 | [Python](python.md) | Users of the Python interface |
-| [Preprocessing from the command line, Python and assistants](preprocessing.md) | Users who run the preprocessing without its window |
 | [Your own processes as Python scripts](scripts.md) | Users who write a process of their own |
 | [Formats](formats/README.md) | Authors of programs that read or write files of Starbench |
 | [Developer documentation](developer/README.md) | Contributors to the code and the documentation |

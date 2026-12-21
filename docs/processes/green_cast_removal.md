@@ -2,8 +2,6 @@
 
 # SCNR
 
-This page is not written yet.
-
 `green_cast_removal` · Menu: Colour · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -25,6 +23,27 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS green_cast_removal -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 750-767 -->
+
+  - `green_cast_removal`, shown as SCNR (subtractive chromatic noise reduction): lowers one
+    channel c, green by default or red or blue, as far as the other two a and b allow, by an
+    amount k. The neutral methods limit c to the mean or the larger of a and b,
+    c' = c - k max(0, c - m), and leave every pixel below that level alone; the mask methods
+    take a mask w from a + b or max(a, b), limited to 0 to 1, and lower c in every pixel,
+    c' = c (1 - k) (1 - w) + w c, so that dark parts lose up to k of it and bright parts keep it.
+    Preserve lightness (on by default) gives back the pixel's CIE L* with the a* and b* of the
+    corrected pixel (samples as linear light in BT.709 primaries, the matrix and f of
+    `channels/lightness.h`, the cube root from Newton steps so that the kernel repeats it), or,
+    under Fine tuning, the BT.709 luminance by adding grey or by scaling the pixel. The
+    identifier is that of the first version, Green Cast Removal, which stored settings name;
+    their Keep luminance "off" is a former option that turns Preserve lightness off, so they
+    give their results bit for bit.
+    For CIE lightness the GPU uses three separately compiled kernels. The first lowers the
+    channel and computes XYZ. The second evaluates f independently for the original Y and the
+    three corrected coordinates. The last restores lightness and converts back to RGB. Each
+    intermediate double is stored as two 32-bit words. Four scratch planes per channel bring
+    the total from two planes to six, so the usual tile limit is divided by three.
 
 ## Mathematics
 

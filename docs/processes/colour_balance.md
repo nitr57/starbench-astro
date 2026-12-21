@@ -2,8 +2,6 @@
 
 # Colour Balance
 
-This page is not written yet.
-
 `colour_balance` · Menu: Colour · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -24,6 +22,10 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS colour_balance -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 749-749 -->
+
+  - `colour_balance`: multiplies red, green and blue by factors, optionally scaled to a mean of 1.
 
 ## Mathematics
 

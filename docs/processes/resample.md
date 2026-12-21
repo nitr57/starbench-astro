@@ -2,8 +2,6 @@
 
 # Resample
 
-This page is not written yet.
-
 `resample` · Menu: Geometry · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -27,6 +25,12 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS resample -->
 
 ## Method
+
+<!-- MOVED FROM docs/architecture.md 743-745 -->
+
+  - `resample`: changes the number of pixels by a scale, to a width or a height (the proportions
+    kept) or to both, by integer reduction (blocks of n x n pixels combined by their average,
+    median, minimum or maximum) or by integer enlargement (each pixel repeated).
 
 ## Mathematics
 

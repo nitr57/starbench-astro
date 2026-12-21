@@ -2,11 +2,17 @@
 
 # Deconvolution (BlurXTerminator)
 
-This page is not written yet.
-
 `rc_astro_deconvolution` · Menu: External Tools · Needs: not written yet
 
 ## In the program
+
+<!-- MOVED FROM docs/architecture.md 10983-11002 segment 3 -->
+
+Deconvolution (BlurXTerminator) has a
+lunar/planetary mode (`lunar_planetary`): it gives `--lp` with the PSF diameter and the
+sharpening of details only, since the mode disables Sharpen stars, Adjust star halos and
+Automatic PSF, and it refuses a diameter of 0 there, with which the program accepts the run
+but sharpens no details. Correct only pins everything else, the mode included.
 
 ## Parameters
 
@@ -28,6 +34,8 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS rc_astro_deconvolution -->
 
 ## What Starbench does around the run
+
+## RC-Astro
 
 ## GPU
 

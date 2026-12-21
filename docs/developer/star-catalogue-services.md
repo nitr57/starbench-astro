@@ -2,4 +2,248 @@
 
 # Star catalogue services
 
-This page is not written yet.
+## Star catalogue
+
+<!-- MOVED FROM docs/architecture.md 9281-9442 -->
+
+**The archive.** The Gaia archive of ESA at `gea.esac.esa.int`, its public interfaces as
+documented by ESA and the IVOA:
+- Sources: TAP, synchronous, `POST https://gea.esac.esa.int/tap-server/tap/sync` with the form
+  `REQUEST=doQuery&LANG=ADQL&FORMAT=fits&QUERY=...`, the query
+  `SELECT TOP 50000 source_id, ra, dec, parallax, pmra, pmdec, phot_g_mean_mag,
+  phot_bp_mean_mag, phot_rp_mean_mag, has_xp_sampled FROM gaiadr3.gaia_source WHERE source_id
+  BETWEEN a AND b AND phot_g_mean_mag <= L ORDER BY phot_g_mean_mag ASC, source_id ASC`, or
+  with `(source_id BETWEEN a AND b OR source_id BETWEEN c AND d ...)` for tiles that do not
+  follow each other (at most 32 ranges). The answer is a FITS file (`application/fits`): a
+  primary header without data, then a binary table with one row of 61 bytes per source, the
+  columns named as in the query (source_id `K`, the positions, parallax and proper motions `D`,
+  the magnitudes `E`, has_xp_sampled `L`), nulls as NaN, without `TNULLn`, `TSCALn` or `TZEROn`;
+  an empty answer has `NAXIS2 = 0` and no data blocks. The engine reads it with a reader of its
+  own (`catalogue/fits_table.h`, from the FITS Standard 4.0, section 7.3), which finds the columns
+  by name, passes over others, reads big-endian `L`, `B`, `I`, `J`, `K`, `E` and `D` and refuses
+  other types of the columns it needs. A table whose bytes end before its rows do was cut off on
+  the way: it counts as an answer that did not arrive in time (the next service is asked, see
+  below), never as a shorter table. With `FORMAT=csv` the answer is CSV with a header line, empty
+  values for
+  null, `true`/`false`, about 149 bytes a source, so FITS brings the same stars in about 2.4
+  times fewer bytes. The two carry the same values: the CSV prints the shortest decimal that
+  reads back as the table's double (positions, parallax, proper motions) or float (magnitudes),
+  and the engine takes both through a double to the stored precision, so the stored tiles are
+  the same to the bit from either. An error is HTTP 400 (or 500) with a VOTable whose
+  `INFO name="QUERY_STATUS" value="ERROR"` holds the message, whichever format was asked for,
+  and the error passes the message on. A format the service does not write gets HTTP 200 and the
+  result as a VOTable with `QUERY_STATUS` `OK`: when an answer to a FITS request is neither a
+  FITS file nor an error, the request is sent again with `FORMAT=csv`, and so are the rest of the
+  query or download, which a progress message says once. The archive returns at most 50000 rows
+  to one synchronous query of an anonymous user (`gaia_archive_row_limit`): its description of
+  the limits of anonymous use says so, and its answers stop there. Neither a FITS nor a CSV
+  answer says that it was cut (a VOTable answer would, with `QUERY_STATUS` `OVERFLOW`), so the
+  query asks for at most that many rows and an answer of that many counts as cut. The service
+  sends its answers uncompressed, also when the request accepts gzip.
+- Spectra: DataLink, `POST https://gea.esac.esa.int/data-server/data` with
+  `RETRIEVAL_TYPE=XP_SAMPLED&ID=<ids>&RELEASE=Gaia DR3&FORMAT=CSV&DATA_STRUCTURE=DATAMODEL_GAIA`,
+  at most 50 source_ids per request (the limit the archive documents for anonymous use). The answer
+  is CSV `source_id,solution_id,ra,dec,flux,flux_error` with the lists in parentheses; sources
+  without a spectrum are left out, and an empty body means none of them has one.
+
+**The chain of services.** The archive's two services fail independently, and its DataLink
+service at times accepts a connection and then sends nothing. Every request therefore goes along
+a chain (`catalogue/service_chain.h`), for sources and spectra separately: the Gaia archive of
+ESA (`gea.esac.esa.int`), then the files of Gaia DR3 for bulk download (`cdn.gea.esac.esa.int`,
+below; only through a transport that can fetch parts of files), then VizieR at the CDS in
+Strasbourg (`vizier.cds.unistra.fr`), then
+the mirrors of VizieR that the CDS lists with HTTPS, at CfA (`vizier.cfa.harvard.edu`), IDIA
+(`vizier.idia.ac.za`) and IUCAA (`vizier.iucaa.in`); so some of these servers stand outside the
+European Union. The first
+service whose answer is good gives the data. A download of spectra asks the files first (below).
+The order follows from the sizes: for the stars of a typical field (1° at G = 15, far from the
+Milky Way) the archive sends a few hundred kB in seconds, the files 230 to 460 MB (one or two
+files of about 220 MB, 10 to 20 seconds at 30 MB/s, a minute or more on a home line), VizieR a
+request per sky tile that takes it a minute or more each when it answers at all. For spectra the
+archive's DataLink sends about 9 kB a spectrum, 50 a request; the files 13 to 77 MB for every
+spectrum of their region, which pays where many spectra are wanted (a download) and is the
+fall-back of a query; VizieR one request a spectrum. So the archive stays first for queries, the
+files come before VizieR, and a download of spectra starts with the files.
+A service that cannot be reached, refuses, answers
+with a fault of its own (HTTP 500 or more, an error line of VizieR) or with something that is no
+good table, or is silent too long, is left out for the rest of the query or download, and the
+running program remembers it for ten minutes (`catalogue_service_rest`): within that time a new
+query asks it last, so that a hanging service costs its silence once and not with every image;
+an answer of it clears the memory. When every service failed and one of them for a reason that
+may pass (no answer in time, a fault of the service), the error is a `CatalogueServiceError`,
+which a download waits for and sends again (below); otherwise a `CatalogueError`, which stops
+it. The progress messages say which service answered, which were left
+out and why ("The stars come from VizieR at the CDS in Strasbourg (vizier.cds.unistra.fr); the
+Gaia archive of ESA (gea.esac.esa.int) could not answer (no answer from gea.esac.esa.int in
+time ...)"). When no service answers, the error names each with its reason: "no online service
+could answer: the Gaia archive of ESA (gea.esac.esa.int): ...; VizieR at the CDS ...: ...".
+
+Each request carries time limits (`HttpRequest`) that every transport applies: the connection
+may take 10 seconds. The archive's answer may keep silent (until its first byte, and between
+bytes) for 20 seconds plus a second per 100 kB expected, at most 90, and the whole request may
+take a minute plus a second per 20 kB expected, at most 5 minutes. VizieR works through a whole
+cone before its first row and its mirrors can be slow, so its answers may keep silent for 90
+seconds plus a second per 100 kB, at most 3 minutes, and take 3 minutes plus a second per 5 kB,
+at most 10. The size is expected from the
+rows asked for (about 0.15 kB a source, 20 kB a spectrum in VizieR's text).
+
+**VizieR.** Its ASU interface, as VizieR's public documentation describes it (`catalogue/
+vizier.h`): `POST https://<host>/viz-bin/asu-tsv` with ASU arguments, the catalogue I/355 (the
+Gaia DR3 release of the CDS, a copy of the archive's tables):
+- Sources: one request per sky tile, `-source=I/355/gaiadr3`, the columns Source, RA_ICRS,
+  DE_ICRS, Plx, pmRA, pmDE, Gmag, BPmag, RPmag and XPsamp, a cone that holds the tile (`-c`,
+  `-c.rd`: its centre and bounding radius plus two arcminutes), `Source=a..b` for its range of
+  source_id, `Gmag=<=L`, `-sort=Gmag` and `-out.max` at the row limit. A constraint on Source
+  applies only within a cone: the table answers a range or list without one with an error.
+- Spectra: one request per source, `-source=I/355/xpsample`, `Source=<id>` and the columns
+  Source, lambda, Flux and e_Flux: 343 rows, one per wavelength. VizieR goes through every row of
+  a cone before it answers, and the table of spectra has 343 rows for each of 220 million
+  sources, so a list of sources in a cone as wide as a tile takes far longer than a request by
+  equality per source, which it answers at once.
+- The answer is tab-separated text: comment lines starting with `#`, then for a table with rows
+  the column names, units, a line of dashes and one line per row, padded with spaces, an empty
+  value for a null. An error is a line `#INFO<tab>Error=...` with HTTP 200 (also when a mirror's
+  database cannot be reached, which counts as a fault of the service). VizieR ignores a column
+  or constraint it does not know and says nothing when `-out.max` cuts the rows, so the reader
+  checks the columns and their units, the order by G, the tile and limit of every row, and treats
+  an answer of `-out.max` rows as cut, as for the archive. Gzip is accepted where the transport
+  can decode it.
+
+**The files of Gaia DR3 for bulk download.** ESA publishes the tables of Gaia DR3 as static
+files on a content delivery network, `https://cdn.gea.esac.esa.int/Gaia/gdr3/`
+(`catalogue/gaia_bulk.h`): `gaia_source/GaiaSource_<first>-<last>.csv.gz` and
+`Spectroscopy/xp_sampled_mean_spectrum/XpSampledMeanSpectrum_<first>-<last>.csv.gz`. The
+documentation of the release describes the tables but not the files, so their layout is taken from
+the files themselves:
+- Each table is cut into 3386 files by ranges of the nested HEALPix index at order 8 (source_id /
+  2^43): `<first>` and `<last>` are the first and last pixel, the ranges follow each other from 0
+  to 786431, and both tables have the same ranges. A file holds about 534000 sources of every
+  magnitude, so its region is wide far from the Milky Way (up to 4087 pixels, about 210 square
+  degrees) and small in its plane (9 pixels); the median is 55 pixels. A sky tile of the
+  catalogue (order 6) is 16 pixels of order 8, and most ranges do not start at a tile's edge, so
+  a tile can lie in two files or more. Each folder has `_MD5SUM.txt`, a line
+  `<32 hexadecimal digits>  <name>` per file; the folders' own pages are filled by a script, so
+  the names come from that list, which the running program reads once.
+- A file is gzip of ECSV 1.0 text (astropy's APE 6): header lines starting with `# ` give the
+  delimiter `,` and, per column, its name, datatype, unit and, for lists, a subtype
+  (`'float32[null]'`); then the column names, then a line per source, sorted by source_id.
+  Strings and lists are in double quotes, booleans `"True"` and `"False"`, nulls `null`, reals
+  the shortest decimals that read back as the column's float64 or float32 (`7.0E-4`).
+  gaia_source has 152 columns, of which the engine reads the ten of its query and ref_epoch
+  (2016.0); a file takes about 210 to 235 MB, about 2.9 times that uncompressed. The files of
+  xp_sampled_mean_spectrum have source_id, solution_id, ra, dec and flux and flux_error as lists
+  of 343 values in `W.m**-2.nm**-1`, about 3.3 kB a spectrum compressed, 13 to 77 MB a file.
+- The CDN answers byte ranges. A file is read in parts of 8 MiB (`HttpTransport::get_part`, a GET
+  with `Range`), each part passed at once through MD5 (RFC 1321), the gzip decoder (zlib) and the
+  reader, which keeps only the sources down to the limit (or the spectra); nothing of the
+  compressed file is kept, and the memory stays that of one part and the rows kept. A part that
+  gets no answer in time is asked for twice more from the same byte, since the decoder's state is
+  still there; a file whose reading stops otherwise (cancelled, the program closed) is read again
+  from its start the next time, which costs at most that file. The checksum of the list and the
+  gzip CRC of the file are checked before anything of the file counts; a damaged file, a
+  missing one (HTTP 404), a header without the columns and units the engine reads, a source
+  outside the file's pixels or a server that sends a whole file where a part was asked for
+  are failures of this service, and the chain goes on to VizieR.
+- What comes of a file is the engine form of the archive's answer to the bit: the reals are the
+  shortest decimals of the same doubles and floats, and they go through a double to the stored
+  precision as the archive's CSV does. Of the files read for the stars, every sky tile that lies
+  wholly in them is stored down to the limit of the query (the cache, or the folder of a
+  download, keeps the tiles around the field, unless it holds one deeper already), and of the
+  files read for spectra every spectrum. Tiles and spectra record the origin "the files of Gaia
+  DR3".
+- How much may be read: `BulkFilePolicy` (`CatalogueSettings::bulk_files`,
+  `CatalogueDownloadControl::bulk_files`). The lengths of the files are asked for first (a range
+  of one byte); a request that would read more than `ask_above` (500 MB by default) calls `ask`,
+  and without one, or with the answer no, the files are left out of that request and VizieR is
+  asked, which is no failure of the files. The program asks the user with the sizes (Edit ›
+  Settings › Star Catalogue: "Ask before downloading more than", in MB, 0 for every time); the
+  command line takes `--bulk-limit <MB>`; Python reads within the default. 500 MB lets a field
+  far from the Milky Way through (one or two files of stars) and asks for a field in its plane,
+  which can touch five files and more.
+- The progress says the path and its size before the files are read: "Downloading Gaia's stars
+  for this region of the sky from cdn.gea.esac.esa.int: 2 files, 460 MB, once; later runs use
+  the stored copy (GaiaSource_...)"; the figures give the file under way, the files and their
+  bytes (`CatalogueProgress::bulk_file`, `bulk_files`, `bulk_bytes`) and the bytes of the file
+  that arrived (`answer`), which the bars of the program and of the calibration follow.
+- The whole sky stays with the archive: its stars at G = 16 are 3.3 GB through TAP and about
+  750 GB of files. The spectra of the whole sky are about 34 million (as many as stars to
+  G = 15), about 110 GB of files, which a download refuses as before.
+
+<!-- MOVED FROM docs/architecture.md 9499-9524 -->
+
+**Progress.** `QueryControl::progress` receives a sentence per request (as before, for the command
+line and Python); `QueryControl::figures` receives a `CatalogueProgress` once the stored tiles are
+known (local and cached tiles, tiles to fetch), before and after each request (the step: stars or
+spectra; request k of n; tiles and spectra fetched; stars received), while an answer arrives
+(`HttpTransport::post_reporting`: bytes received, and the total where the answer announces its
+length, which an answer that the archive writes while it sends it does not), and with the answer.
+The transport made with Qt Network reports what Qt's download progress gives; the default of
+other transports reports the whole answer once it is there.
+
+**HTTPS.** The engine has no TLS of its own. A transport (`HttpTransport`) sends a request and
+returns status, content type and body. The program gives one made with Qt Network
+(`app/src/catalogue_transport.cpp`: the system's TLS and certificates, redirections only within the
+same host, the request's time limits as timers of the connection, the silence and the whole
+request, no cookies). The command line runs the curl program of the
+system (`curl_transport`, through the layer that runs external tools: an argument vector,
+`--disable` so that no configuration file adds anything, stopped on Ctrl-C; the limits as
+`--connect-timeout`, `--max-time` and `--speed-limit 1 --speed-time`); curl is part of
+Windows 10 and later, of macOS and of nearly every Linux system, and `STARBENCH_CURL` names it
+otherwise. Parts of files are a GET with a range: Qt Network with `Range` and
+`Accept-Encoding: identity`, stopped when more than the part arrives; curl with `--range`,
+`--max-filesize` and `--dump-header` for `Content-Range`; in Python a callable that takes
+`byte_range`. Python gives a transport written with urllib (which takes `timeout` and `time_limit`
+and decodes gzip), or any callable; one whose parameters include `timeout` or `time_limit` gets
+the limits in seconds, and its `TimeoutError` counts as no answer in time. Every request carries
+the user agent `Starbench/<version>` and nothing else about the user or the computer. Cancel
+stops a waiting request at once in every transport, at whichever service it waits.
+
+## Tests
+
+<!-- MOVED FROM docs/architecture.md 9444-9449 -->
+
+The tests read made-up files in the exact layout (`tests/data/catalogue/gaia_bulk_*.csv`, the
+invented stars and spectrum of the other answers, gzipped by the test) and compare them to the
+bit with the archive's and VizieR's answers for the same stars, and serve the made-up sky as
+files from the fake services; a test that runs only with `STARBENCH_LIVE_CATALOGUE_TESTS` reads
+the first 10 MB of a real file of stars and 1 MB of one of spectra and compares a few stars and a
+spectrum with the archive's answers.
+
+<!-- MOVED FROM docs/architecture.md 9659-9701 segments 1, 2 -->
+
+**Tests.** No test uses the network, except one that must be asked for (below). The archive is
+played by a stand-in (`tests/catalogue_test_support.h`) that answers the requests above from a
+made-up sky in exactly the archive's formats (FITS tables written by a writer of the tests' own,
+from the Standard, and CSV; it
+can refuse FITS or cut a table short), and by a fake curl program (`tests/fake_curl.cpp`) for the
+command line and Python. The format of the archive's answers was taken from real answers of the
+archive; the Gaia data are under CC BY-NC 3.0 IGO and the repository holds none of them, so the
+stand-in's sources are invented.
+
+<!-- MOVED FROM docs/architecture.md 9659-9701 segments 6, 7 -->
+
+VizieR's reader is checked against answers in the layout of real answers of
+VizieR and the archive, with made-up values (`tests/data/catalogue/`: 19 invented stars of a cone
+of 6 arcminutes in both formats, an invented sampled spectrum in VizieR's, an answer without
+rows, an unknown table and a mirror whose database could not be reached); the stars of both give
+the same engine form within the precision above. One test asks the real services, only when
+`STARBENCH_LIVE_CATALOGUE_TESTS` is set: it compares their answers for a sky tile and for the
+spectrum of one of its stars within the same precision and keeps nothing.
+
+## The engine form of the answers
+
+<!-- MOVED FROM docs/architecture.md 9451-9461 -->
+
+The engine form is the same from either service: source_id, the position at epoch 2016.0 in
+ICRS, parallax, proper motions (pmra times cos dec), G, BP and RP as floats, nulls as NaN, the
+flag of a sampled spectrum, and the 343 fluxes and errors in W m⁻² nm⁻¹ from 336 to 1020 nm.
+VizieR writes the archive's values with fixed decimals, so magnitudes read back as the archive's
+float or one float step beside it, positions to 5e-12 degrees, parallaxes to 5e-5 mas, proper
+motions to 5e-4 mas/yr and fluxes to 8 significant digits. The same made-up stars in the formats
+of both services show this offline (`tests/catalogue_services_test.cpp`); the test that asks the
+real services compares their answers for a tile and for a spectrum in the same way. Each stored
+tile records where its stars came from, and each file of spectra where its spectra came from
+(the format below). Data from VizieR carry, beside Gaia's, the acknowledgement the CDS asks for,
+which the notices and the About window give.
+
+## Test data

@@ -2,13 +2,54 @@
 
 # Curves
 
-This page is not written yet.
-
 `curves` · Menu: Tone · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
 
 ## In the program
+
+<!-- MOVED FROM README.md 597-636 -->
+
+Curves are edited in a plot over the histogram of the image: click to add a point and drag it,
+double-click or Delete to remove one, or use the keyboard (arrow keys, with Shift in fine steps)
+and the number fields below; with Pointer on, the samples under the pointer in the image are
+marked on the curve. Each of twelve targets keeps a curve of its own, and the row of buttons
+below the plot chooses the one you edit: under Channels RGB (every channel alike; the one channel
+of a grey image) and R, G or B alone for the colour balance of the shadows or the highlights;
+under Brightness the luminance or the CIE lightness L* with the colour kept; under Colour the CIE
+axes a* (green to red) and b* (blue to yellow), whose middle is grey, and, with the lightness
+kept, the chroma c* (how colourful a pixel looks, one scale for every colour), the relative
+chroma c*% (the chroma as a share of the most its lightness and hue allow, which fills colours of
+every hue evenly up to their limit and keeps the CIE hue), and the hue H and saturation S of HSV.
+A line under a button marks a changed curve, the other changed curves are drawn pale behind the
+one you edit, Reset Curve and Reset All Curves set them back, and one Apply applies them all in
+one step, in a fixed order (the channels, RGB, the luminance, L*, a*, b*, c*, c*%, H, S). The
+histogram behind the curve shows the quantity of the target as the curves before it leave the
+image, and a strip of colours along the axes helps to read the hue, a* and b*; on a grey image
+the targets of colour and the single channels are kept but not applied. Curve shape joins the
+points of all curves alike: Akima's gently bending curve, the default, which may go slightly
+beyond the points; a monotone curve that never does; the smoother cubic spline, which swings
+furthest; or straight lines. Settings stored without a curve shape keep the monotone curve they
+were made with; commands and scripts that name none get Akima. Range limits all curves to a range
+of tones: drag the two small handles below the plot to the lower and the upper limit (with Shift
+to set the softness) or type the numbers in the section Range. By default the curves fade out
+beyond the limits. Inward softness keeps both transitions inside the chosen range, each up to
+half its width. The plot dims where the curves act less. Gaussian blur smooths the automatic
+mask across neighbouring pixels before inversion and brush edits. Set the radius to 0 to turn
+it off. Limit by chooses which value to measure, initially luminance. For example, you can
+apply a saturation curve just to the bright parts. Invert Range reverses the mask. Show Range
+tints the pixels the curves leave alone. Reset Range clears the automatic limits and blur.
+
+In Curves, open Range and turn on Mask Brush to paint on the preview. Add includes areas,
+Remove protects them, and Eraser restores the automatic range underneath. With the full
+range, every pixel starts included. Choose size in image pixels, hardness, opacity and flow.
+Use [ and ] (Ö and # on a German keyboard) to change size. Hold Shift with those keys to
+change hardness. Alt+drag with the left or right mouse button changes size horizontally or hardness
+vertically. Ctrl+Alt+drag also works. Escape restores the settings from before the drag.
+Switch Show Range off to see the effect of the curves. A blurred or painted mask uses a
+full-resolution preview to keep the radius and strokes in image pixels. Changing or resetting
+the limits keeps the strokes. Undo, Redo and Clear affect only the brush edits for this image.
+Escape cancels a stroke. Apply uses the same mask. Process icons omit image-specific strokes.
 
 ## Parameters
 
@@ -42,6 +83,96 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS curves -->
 
 ## Method
+
+<!-- MOVED AND REWORDED FROM docs/architecture.md 846-867; 868-871 segments 1, 2 reworded, 3, 4 reworded, 5; 872-931; 932-934 segments 1, 2 reworded -->
+
+  - `curves`: maps brightness through piecewise cubics through 2 to 16 points, level beyond the
+    first and last point and continued with slope 1 outside 0 to 1. Each of twelve targets has a
+    point list of its own (`points` for RGB, `points_red` to `points_saturation`, each with its
+    `stage`), and a step applies every list that is not the straight line in a fixed order: red,
+    green and blue, RGB, luminance, L*, a*, b*, chroma, relative chroma, hue, saturation. Each
+    curve acts on the float result of the ones before with the function of a step of that curve
+    alone, so a step of several curves equals the single steps in that order bit for bit, and
+    one curve gives what it always gave; the conversions of one colour model are not shared
+    between curves, which would skip that rounding. `acts_on`, from before the targets had lists
+    of their own, names the target `points` gives the curve of (RGB unless given), so stored
+    sets keep their meaning; with another target named, that target's own list must stay the
+    straight line. The window always writes `acts_on` as RGB and moves the points of an older
+    set to their target's list. The targets act on every channel alike, on
+    the BT.709 luminance of each pixel with its channels scaled together (desaturated towards
+    grey only where a channel would go above white), on one of red, green and blue with the
+    others copied bit for bit, on CIE L* / 100 with a* and b* kept, or on the chroma C* / 200
+    of CIE LCh(ab) with a* and b* scaled together, which keeps L* and the hue angle. Lightness
+    and chroma use the conversions of `channels/lightness.h` (sRGB, D65), as the lightness
+    replacement of Channels does; a colour that leaves the range gets the factor of its a* and
+    b* lowered just as far as needed, found by bisection, as Saturation's "Keep within 0 to 1"
+    lowers its factor, which keeps L* and the hue angle (moving towards the grey of the
+    luminance in linear RGB, as Channels does, turned hues by up to 17 degrees). 200 is the
+    colour space lch of Channels and leaves every sRGB colour (C* up to about 134) on the axis.
+    Source of the idea: the VeraLux scripts for Siril (R. Paterniti, GPL-3.0-or-later, whose idea of
+    curves on L* and chroma this follows, no code taken). a* and b* take 0.5 + a* / 256, the scale of the colour space lab
+    of Channels (grey at 0.5, every sRGB colour within 0.08 to 0.89), and keep L* and the other
+    axis; a colour that leaves the range moves its own axis back towards the pixel as it was, by
+    bisection, so the other axis stays (a curve on one axis turns hues by intent). Hue and
+    saturation are those of HSV (Smith 1978) on the samples, as the colour space hsv of Channels
+    and the public documentation of two other implementations describe them: the curve gives
+    the new H (modulo a turn, 0 and 1 both red; the curve does not wrap, so ends at different
+    heights make hues next to red jump) or S, and the pixel then gets back its CIE L* by one
+    factor on its samples, found by Newton's method within a bracket, which keeps H and S; a
+    result beyond the range keeps L* and its hue angle and loses chroma, as the chroma mode does.
+    Greys and pixels with a sample below 0 stay. Each mode is a function from the curve and a
+    pixel to the pixel, sharing only the conversions. A grey image takes the lightness of each
+    sample as a grey; chroma, relative chroma, a*, b*, hue and saturation refuse it, and the
+    window keeps their curves (and those of single channels) without applying them to such an
+    image. The relative chroma is C* / C*max, the chroma as a share of the largest chroma of the
+    pixel's L* and hue angle within linear 0 to 1, found where the line of that L* and hue from
+    the grey first leaves the range (steps, then bisection) in L*a*b*, the model of the chroma,
+    a* and b*; the new chroma is C*max times the curve's value, with a* and b* scaled as for the
+    chroma, so L* and the hue angle stay and a pixel within the range stays there, except where
+    that line bulges beyond the range for bright yellows, where the rule of the range acts. A
+    pixel within the range beyond the first edge counts as share 1, a pixel beyond the range has
+    a share above 1, where the curve continues with slope 1, and one whose luminance is not
+    between 0 and 1 stays. L*u*v* would give C*max in closed form (the method of HSLuv) but a
+    chroma and hue of another model. The modes of L*a*b* and HSV run on the CPU also on a GPU
+    device (a power of 2.4 and a cube root, which the kernels would repeat only with functions
+    of their own), and a step with any of them runs on the CPU as a whole; the single channels,
+    RGB and the luminance run in `curves.comp` bit for bit, one pass per curve, and the fast
+    kernel takes only steps of one curve. `interpolation` chooses the curve, one for all
+    targets: the monotone cubic of Steffen (1990), which never goes beyond the points (the
+    default before Akima: its `stored_default`, so that a set stored without the choice keeps its
+    result); the interpolation of Akima (1970, identifier `akima`, shown as "Akima", the default
+    of calls, new windows and new layers), whose
+    slopes come from the five points around each point with Akima's rule for the ends; it is
+    rounder at a peak and may swing beyond the points next to it, and is cut to 0 to 1; the
+    natural cubic spline (`spline`; de Boor 2001, Stoer and Bulirsch 2002), whose slopes solve
+    the tridiagonal system of a continuous second derivative with 0 at the ends, the smoothest
+    and the one that swings furthest, cut to 0 to 1 as well; and straight lines (`linear`,
+    `PointCurve::straight`), pieces with a = b = 0. All four have the same rules outside the
+    points (level within 0 to 1, slope 1 beyond) and differ only in the coefficients; the host
+    computes the coefficients of the pieces and the limits of their values once, and the kernels
+    take them without knowing which curve it is, so neither kernel changed for the spline and the
+    lines. The fast kernel takes the spline and the lines only where every piece keeps the bounds
+    of its error analysis (`ToneCurve::keeps_fast_bounds`). The option `each_channel` is shown as
+    "RGB" and `akima` as "Akima"; the identifiers stayed, so stored settings keep their meaning.
+    The range (`range_lower`, `range_upper`, `range_softness`, `range_source`, `range_invert`,
+    the group Range, which starts folded) limits the whole step to a range of tones: each
+    sample of the result is mixed with the same sample of the input, by the mixing rule of
+    layers and the selection, with the weight of the input pixel in the range. The value and
+    the weight are Range Selection's (its sources, its smooth step outside the limits, its
+    Invert), measured on the samples as they are, without Scale by value and blur, so the step
+    stays pointwise: one value per pixel read from the input, before any curve, so a curve of
+    hue can be limited by the lightness. The display stretch Range Selection can measure by is
+    left out, because it comes from statistics of the whole image. Limits at 0 and 1 without
+    Invert, the defaults and what older settings give, do not apply the range at all, so every
+    result stays the same bit for bit. The code is shared (`engine/src/process/tone_range.h`
+    and `.cpp`, used by Range Selection as well, and `tone_range.glsl` in the prelude of every
+    tile kernel). On a GPU device a step of one curve with a range not read from the lightness
+    mixes in `curves.comp`, bit for bit, or in `curves_fast.comp`, whose weight is the exact
+    one and whose error stays below 8.1e-5 + 6e-8; a step of several curves or a range by the
+    lightness runs its curves on the device as before and mixes on the CPU by the same code.
+    Selections and layer masks mix the result once more, so their weights multiply with the
+    range's. The other implementations read for the comparison are listed in
+    `docs/provenance.md`.
 
 ## Mathematics
 

@@ -102,3 +102,10 @@
 - [Green Noise Removal (Siril)](siril_green_noise_removal.md)
 - [Unclip Stars (Siril)](siril_unclip_stars.md)
 - [Star Removal (StarNet)](starnet_star_removal.md)
+
+## The processes
+
+<!-- MOVED FROM docs/architecture.md 330-331 -->
+
+- **The processes** (`engine/src/processes`, one file each; the published source of every
+  algorithm is named at the top of its file):

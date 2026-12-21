@@ -517,6 +517,10 @@ def check_checker(repository):
 LINK_TARGET = re.compile(r"\]\((?![A-Za-z][A-Za-z0-9+.-]*:)([^()\s]*)\)")
 
 
+# Where a text came from in the documentation overhaul; the marks go when a page is written.
+ORIGIN_MARK = re.compile(r"^<!-- (?:MOVED|MOVED AND REWORDED|LINK DEFINITIONS) FROM .* -->$", re.M)
+
+
 def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
@@ -524,6 +528,11 @@ def digest(text):
 def flat(text):
     """Text in which only the words count: one space for any white space, no relative targets."""
     return LINK_TARGET.sub("]()", " ".join(text.split()))
+
+
+def without_marks(text):
+    """The text with spaces for its origin marks, so that every place in it stays where it is."""
+    return ORIGIN_MARK.sub(lambda m: " " * len(m[0]), text)
 
 
 def check_protected_blocks(repository):
@@ -554,6 +563,7 @@ def check_protected_blocks(repository):
             places = [k for k in starts if digest(text[k:k + length]) == row["sha256"]]
             near = text.find(row["first words"])
         else:
+            text = without_marks(text)
             if name not in flats:
                 page = flat(text)
                 flats[name] = page, *([m.start() for m in re.finditer(r"\S+", x)]

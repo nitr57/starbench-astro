@@ -17,8 +17,9 @@ any tools used to write code.
 ## Algorithms
 
 - Implement algorithms from published descriptions in papers, books, standards or public
-  documentation. Cite technical references beside the implementation or in
-  [Architecture](architecture.md). State which parts of the method each reference supports.
+  documentation. Cite technical references beside the implementation or under Sources on the page
+  of the process or method in the [documentation](README.md). State which parts of the method
+  each reference supports.
 - Starbench's processes are compared with other programs of the craft, and where the public
   descriptions of a method leave a detail open, such comparisons settle it. Of a closed program
   only its behaviour is used: its code, scripts and files are not read.
@@ -210,7 +211,7 @@ any tools used to write code.
   clips that the window of Statistical Stretch shows (`_clip_stats_numbers` and its use in
   `stat_stretch.py`). Both are written in Starbench's
   own terms on the midtone transfer function of `processes/midtone_transfer.h`; where they differ
-  from the originals, the files and `docs/architecture.md` say how. No code was taken.
+  from the originals, the files say how. No code was taken.
   Colour keeping and Shadow falloff of Star Stretch follow the mix of VeraLux StarComposer
   (`GPL-3.0-or-later`, Riccardo Paterniti, https://gitlab.com/free-astro/siril-scripts,
   `VeraLux/VeraLux_StarComposer.py`, read in version 2.1.2 on 2026-12-20); its Profile hardness
@@ -261,8 +262,7 @@ any tools used to write code.
   https://pixinsight.com/forum/index.php?threads/new-script-nbcolourmapper.21673/)
   and a forum post on adding H-alpha to RGB (JoLo, PixInsight Forum, 30 October 2015). The script's
   code was not read, and its name, options, wording and layout are not taken over. No code was
-  taken from any of them; `docs/architecture.md` (Channels) says what Siril and Seti Astro Suite
-  Pro do.
+  taken from any of them.
 - The mosaic (`engine/src/mosaic/`: the sky grid, the reprojection onto it, the join) follows a
   study of mosaic tools made for Starbench. For it the mosaic code of Siril 1.4
   (`GPL-3.0-or-later`, Team free-astro, https://gitlab.com/free-astro/siril;

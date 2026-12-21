@@ -2,8 +2,6 @@
 
 # Masked Stretch
 
-This page is not written yet.
-
 `masked_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
 
 ## When to use it
@@ -32,6 +30,85 @@ This page is not written yet.
 
 ## Method
 
+<!-- MOVED FROM docs/architecture.md 371-372; 373-384 segment 1; 385-458 -->
+
+  - `masked_stretch`: each pass towards the requested sky level uses the current pixel
+    brightness to limit the midtone correction. The effect is strongest on the faint sky,
+    while bright stellar cores change little.     The midtone transfer function is
+    f(x) = ((m - 1) x) / ((2m - 1) x - m) of `processes/midtone_transfer.h`, as described in the
+    Siril documentation, "Image stretching", section "Midtone Transfer Function Transformation
+    (MTF)". The method:
+    1. Black point b: the sample at rank floor(share * count) of all finite samples of all
+       channels, at least 0 (Clipped to black, 0.05 % by default); every sample becomes
+       x = (v - b) / (1 - b), limited to 0..1.
+    2. Background: per channel, the exact median of the samples of the background area (the whole
+       image, or a rectangle of it with Left, Top, Width and Height, 0 reaching the edge) above
+       Floor (0) and at or below Ceiling (0.05), spread as in 1.
+    3. One midtone m for all steps, found by bisection so that Steps steps (100, 1 to 1000) take a
+       pixel at the background levels to a mean of Background target (0.125, 0.001 to 0.99).
+    4. Steps: at every pixel, the protection k is the mean of its channels or, with Protect by
+       Brightest channel, the largest; every channel x becomes t + k (x - t) with t = f(x). Every
+       channel goes through the same steps, so colours are kept.
+
+    Documented are the iterated masked transfer functions, the point operation, the parameters
+    and their defaults, the black point by fraction, the background between limits, one midtones
+    balance for all steps and the mix by the pixel's brightness. Reconstructed (written so that
+    it agrees with all of that, and kept in small functions of `processes/masked_stretch.h` so
+    that it can be changed): the mix as t + k (x - t) with k taken before the step, the rank of
+    the black point, the target for a colour image as the mean of the channels' backgrounds, the
+    lower limit exclusive and the upper inclusive, and the bisection. The announcement says that
+    the tool computes the curves of its steps otherwise than the earlier script, not how. An image
+    stretched before is left as it is, with a message: its background is at or above the target,
+    or its background area has no sample between the limits but brighter ones whose median (the
+    mean over the channels) lies at or above the target (so that applying the process twice, or
+    as an adjustment layer above a stretch, does no harm). An area without
+    any sample above Floor, a background at the black point, or a target the steps cannot reach
+    is refused. So is a channel whose sky lies above Ceiling: fewer than half of the area's
+    samples above Floor lie at or below it, and those are the faint end of the sky's noise (fewer
+    than 5 %, or their median nearer Ceiling than 1.35 times its distance from their lower
+    quartile; for normally distributed noise that ratio is 1.08 to 1.27 with Ceiling 0.5 to 4
+    noise widths below the sky, and a sky of its own below Ceiling gives 2 or more), or none
+    does, while another channel has a background between the limits or the sky lies below the
+    target (a linear sky above Ceiling with little noise, which was once taken for a stretched
+    one and left unchanged). The message
+    names the measured sky, the share and Ceiling, and suggests twice the sky. The public
+    descriptions leave open whether the limits apply before or after the black point. After it,
+    they would catch a flat sky above Ceiling, but not one whose black point is 0 (borders) or
+    far below it (a gradient), and the result would not show it; Starbench applies them to the
+    image as it is and says so where they miss the sky. Each pixel goes
+    through its steps in double precision on
+    its own and is rounded once, so the result does not depend on the threads; NaN stays NaN and
+    takes no part in a pixel's protection. The CPU computes several pixels side by side in the
+    vector extensions of GCC and Clang (`processes/masked_steps_lanes.h`: two doubles per register
+    on every x86-64 and AArch64 processor, on x86-64 also AVX2 and AVX-512F in files of their own
+    compiled for them and chosen at run time, the build's instruction set unchanged), with the
+    same operations in the same order as for one pixel, so with the same bits; the scalar steps
+    stay the reference, and a test compares every path with them.
+    On a GPU device the statistics and the midtone come
+    from the CPU (the medians without the MAD, which the process does not use, and the counts on
+    all threads) and a kernel makes the steps, bit for bit (images with more than four channels
+    run on the CPU): `masked_stretch.comp`, in either way of the prelude's 64-bit arithmetic
+    (see "Exact kernels in two ways" below; the mean of three channels is corrected from a
+    product with 1/3). It runs on tiles of a fixed size and splits the steps of a tile over
+    several kernel runs that keep the doubles in the tile's scratch planes, so that a large
+    device stays busy and a run stays short with many steps. The program computes its
+    previews and steps on a GPU device with the fast variant `masked_stretch_fast.comp` instead
+    (see "Fast variants" below): the same measurements on the CPU, the steps in 32-bit floats,
+    which divide and add the change to whichever of x and 1 - x is smaller so that nothing
+    cancels, with a bound on the error carried through the steps per pixel; a pixel whose bound
+    passes 8e-5 (subnormal samples just above the black point, for instance) is computed again
+    on the CPU, so every sample lies within the declared 1e-4 of the exact result, about 6.5
+    levels of 16-bit data. A one-channel image whose samples take few distinct values (8-bit and
+    16-bit data) is computed on the CPU from a table of those values (`masked_steps_table.h`),
+    exactly, on every path; the table is decided on a sample of the image, and floating-point
+    images, almost all of whose values are distinct, keep the steps per pixel. The
+    process measures the whole image, so it is not pointwise, and it can be an adjustment layer.
+    With 100 steps a star of peak 0.9 ends at 0.93 instead of 1.0 after one midtone stretch to
+    the same background, and its width at half maximum is about a tenth smaller. A single strong
+    step (or two on a very dark background) makes the curve fall over part of the range, so that
+    a star's brighter ring ends darker than its fainter one; from three steps on it rises
+    everywhere.
+
 ## Mathematics
 
 ## Edge cases, NaN and colour
@@ -49,5 +126,23 @@ The process has a fast variant for a GPU device, which computes in 32-bit floati
 ## From the command line and Python
 
 ## Sources
+
+<!-- MOVED AND REWORDED FROM docs/architecture.md 373-384 segments 2, 3 reworded -->
+
+The public sources include the announcement of
+    the tool MaskedStretch of
+    PixInsight 1.8.1 by Juan Conejero (Pleiades Astrophoto), thread "New MaskedStretch Tool" of
+    the PixInsight Forum, 23 January 2014,
+    https://pixinsight.com/forum/index.php?threads/new-maskedstretch-tool.6420/ (weaker midtone
+    transfer functions one after another, each masked with the result of the previous one, a
+    point operation, up to a target background, which a region of interest may measure);
+    V. Peris, "Dynamic Range and Local Contrast", tutorial, Pleiades Astrophoto,
+    https://pixinsight.com/tutorials/NGC7023-HDR/ (masked histogram transformations repeated up
+    to a chosen mean background). [C. van den Berge, CEDIC 2017, slide 30][cedic-masked]
+    shows target, iteration count, mask type and limits.
+
+<!-- LINK DEFINITIONS FROM docs/architecture.md 15156 -->
+
+[cedic-masked]: https://www.cedic.at/arc/c17/dwn/pub/CEDIC17_L04_Christian_vd_Berge.pdf#page=30
 
 ## See also

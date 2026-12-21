@@ -2,11 +2,19 @@
 
 # Noise Reduction (NoiseXTerminator)
 
-This page is not written yet.
-
 `rc_astro_noise_reduction` · Menu: External Tools · Needs: not written yet
 
 ## In the program
+
+<!-- MOVED FROM docs/architecture.md 10983-11002 segment 4 -->
+
+Noise Reduction
+(NoiseXTerminator) has intensity/colour separation and frequency separation, two switches
+without flags of their own in the program: the strengths of the chosen combination (`--dn`;
+`--di --dc`; `--dhf --dlf`; `--dihf --dilf --dchf --dclf`) tell it which one is meant, with
+`--fs` for frequency separation; strengths of two combinations together are a conflict the
+program refuses. The rows of the other combinations are hidden; a step from before the
+switches means the single strength, as then.
 
 ## Parameters
 
