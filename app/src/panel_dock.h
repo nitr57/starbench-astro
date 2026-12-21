@@ -344,6 +344,8 @@ class PanelArrangement : public QObject {
     bool restore();
 
   signals:
+    /// The stored panel layout has been applied, before the window is shown.
+    void arrangement_restored();
     /// move_tool_bar docked the bar moved, or restore_default put every bar in its default place
     /// (moved is null).
     void tool_bars_placed(QToolBar* moved);
