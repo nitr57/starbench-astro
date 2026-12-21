@@ -83,6 +83,7 @@ std::uint64_t hash_of(const Image& image) {
     return hash;
 }
 
+#if defined(__linux__) && defined(__x86_64__)
 std::uint64_t hash_of(const std::array<double, 9>& matrix) {
     std::uint64_t hash = 14695981039346656037ULL;
     for (const double value : matrix) {
@@ -95,6 +96,7 @@ std::uint64_t hash_of(const std::array<double, 9>& matrix) {
     }
     return hash;
 }
+#endif
 
 } // namespace
 
