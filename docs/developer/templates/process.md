@@ -132,8 +132,10 @@ Source: [S1].
 For the commands that work on lists of frames, `docs/procedures/<identifier>.md`. The header line
 gives the command of `starbench-cli` in place of the linear data, and the section `Frames and files`
 says which frames the command takes, what it expects of them, and which files it writes under which
-names. A command that is not in the menu **Process** says in the header line where it is. The other
-sections are those of a process.
+names. A command that is not in the menu **Process** says in the header line where it is. The section
+`GPU` is written by hand, because the declaration of a command says nothing about the GPU: which part
+of the work can run there, with which option, and within which bound. The other sections are those
+of a process.
 
 ````markdown
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
@@ -162,9 +164,6 @@ sections are those of a process.
 ## Edge cases, NaN and colour
 
 ## GPU
-
-<!-- BEGIN GENERATED GPU <identifier> -->
-<!-- END GENERATED GPU <identifier> -->
 
 ## From the command line and Python
 

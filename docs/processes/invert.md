@@ -13,6 +13,9 @@ This page is not written yet.
 ## Parameters
 
 <!-- BEGIN GENERATED PARAMETERS invert -->
+
+This process has no parameters.
+
 <!-- END GENERATED PARAMETERS invert -->
 
 ## Method
@@ -24,6 +27,9 @@ This page is not written yet.
 ## GPU
 
 <!-- BEGIN GENERATED GPU invert -->
+
+On a GPU device the result equals the CPU result bit for bit; every NaN counts as equal to every other NaN.
+
 <!-- END GENERATED GPU invert -->
 
 ## From the command line and Python

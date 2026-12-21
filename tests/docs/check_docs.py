@@ -574,8 +574,9 @@ MARKER = re.compile(r"<!-- (BEGIN|END) GENERATED (\w+) (\S+) -->")
 GENERATED = {"PARAMETERS": "Parameters", "GPU": "GPU"}  # block: the section it stands in
 
 
-def template_headings(repository, name, block):
-    """The second-level headings of a block of a template, those with a placeholder left out."""
+def template_parts(repository, name, block):
+    """(headings, markers) of a block of a template: the second-level headings, those with a
+    placeholder left out, and (BEGIN or END, block) of each marker."""
     path = f"docs/developer/templates/{name}.md"
     blocks = []
     if path in repository.files:
@@ -583,7 +584,8 @@ def template_headings(repository, name, block):
                             re.DOTALL | re.MULTILINE)
     if len(blocks) <= block:
         return None
-    return re.findall(r"^## ([^<\n]+)$", blocks[block], re.MULTILINE)
+    return (re.findall(r"^## ([^<\n]+)$", blocks[block], re.MULTILINE),
+            [marker[:2] for marker in MARKER.findall(blocks[block])])
 
 
 def template_of(name, page):
@@ -614,10 +616,12 @@ def check_template(repository, name, page):
     problems = []
     template = template_of(name, page)
     identifier = posixpath.basename(name).removesuffix(".md")
+    markers = []
     if template:
-        headings = template_headings(repository, *template)
-        if headings is None:
+        parts = template_parts(repository, *template)
+        if parts is None:
             return [(1, f"docs/developer/templates/{template[0]}.md has no block for this page")]
+        headings, markers = parts
         lines = [(line, text) for line, level, text in page.headings if level == 2]
         last = 0
         for heading in headings:
@@ -633,11 +637,11 @@ def check_template(repository, name, page):
         if not re.search(rf"^`{identifier}` · Menu: ", page.visible, re.MULTILINE):
             problems.append((1, f"the header line \"`{identifier}` · Menu: ...\" is missing"))
     found = [(page.line(m.start()), *m.groups()) for m in MARKER.finditer(page.visible)]
-    wanted = [(kind, block, identifier) for block in GENERATED for kind in ("BEGIN", "END")]
-    if [marker[1:] for marker in found] != (wanted if template else []):
+    if [marker[1:] for marker in found] != [(*marker, identifier) for marker in markers]:
+        blocks = " and one for ".join(block for kind, block in markers if kind == "BEGIN")
         problems.append((found[0][0] if found else 1, "the markers of the generated blocks are not "
-                         + ("one pair for PARAMETERS and one for GPU with the identifier "
-                            f"{identifier}" if template else "allowed on this page")))
+                         + (f"one pair for {blocks} with the identifier {identifier}" if markers
+                            else "allowed on this page")))
     elif template:
         for line, _, block, _ in found:
             if line not in page.section_lines(GENERATED[block]):

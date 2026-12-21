@@ -13,6 +13,11 @@ This page is not written yet.
 ## Parameters
 
 <!-- BEGIN GENERATED PARAMETERS pixel_math -->
+
+| Parameter | Identifier | Type and values | Default | Meaning |
+|---|---|---|---|---|
+| Expression | `expression` | text of at most 4000 bytes | `v` | The formula for every sample, such as max(0, v - 0.01) \* 1.2. v is the sample being computed and image("name") the sample of another image; the description lists the other names and the functions. The default, v, leaves the image as it is. |
+
 <!-- END GENERATED PARAMETERS pixel_math -->
 
 ## Method
@@ -24,6 +29,9 @@ This page is not written yet.
 ## GPU
 
 <!-- BEGIN GENERATED GPU pixel_math -->
+
+The process runs on the CPU only.
+
 <!-- END GENERATED GPU pixel_math -->
 
 ## From the command line and Python

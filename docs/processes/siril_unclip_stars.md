@@ -11,14 +11,14 @@ This page is not written yet.
 ## Parameters
 
 <!-- BEGIN GENERATED PARAMETERS siril_unclip_stars -->
+
+This process has no parameters.
+
 <!-- END GENERATED PARAMETERS siril_unclip_stars -->
 
 ## What Starbench does around the run
 
 ## GPU
-
-<!-- BEGIN GENERATED GPU siril_unclip_stars -->
-<!-- END GENERATED GPU siril_unclip_stars -->
 
 ## Limits
 

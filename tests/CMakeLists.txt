@@ -85,6 +85,9 @@ add_executable(starbench_tests
     document_transform_test.cpp
     document_visibility_test.cpp
     document_whole_image_test.cpp
+    docs/declaration_blocks.cpp
+    docs/declaration_blocks.h
+    documentation_blocks_test.cpp
     drizzle_support.cpp
     drizzle_support.h
     drizzle_test.cpp
@@ -3511,6 +3514,31 @@ add_test(NAME packaging.release_check_not_a_version
         -P "${PROJECT_SOURCE_DIR}/cmake/StarbenchReleaseCheck.cmake")
 set_tests_properties(packaging.release_check_not_a_version PROPERTIES
     PASS_REGULAR_EXPRESSION "is not a version tag")
+
+# The generated blocks of the documentation, from the declarations of the engine
+# (tests/docs/generate_blocks.cpp): the pages hold what the declarations say, and every process and
+# frame command has its page. The target update_documentation writes the blocks. The folders of the
+# user are not looked at, and no outside tool is searched for.
+add_executable(generate_blocks docs/generate_blocks.cpp docs/declaration_blocks.cpp
+    docs/declaration_blocks.h)
+target_link_libraries(generate_blocks PRIVATE starbench::engine)
+starbench_target_warnings(generate_blocks)
+set(_docs_home "${STARBENCH_TEST_OUTPUT_DIR}/docs_home")
+set(_docs_environment STARBENCH_EXTERNAL_TOOL_DISCOVERY=0 "HOME=${_docs_home}"
+    "APPDATA=${_docs_home}" "LOCALAPPDATA=${_docs_home}" "XDG_CONFIG_HOME=${_docs_home}"
+    "XDG_DATA_HOME=${_docs_home}" "XDG_CACHE_HOME=${_docs_home}" "XDG_STATE_HOME=${_docs_home}")
+add_test(NAME docs.parameters
+    COMMAND generate_blocks --check "${STARBENCH_TEST_PATH_PREFIX}${PROJECT_SOURCE_DIR}")
+add_test(NAME docs.process_coverage
+    COMMAND generate_blocks --coverage "${STARBENCH_TEST_PATH_PREFIX}${PROJECT_SOURCE_DIR}")
+set_tests_properties(docs.parameters docs.process_coverage PROPERTIES
+    ENVIRONMENT "${_docs_environment}")
+add_custom_target(update_documentation
+    COMMAND "${CMAKE_COMMAND}" -E env ${_docs_environment}
+        ${CMAKE_CROSSCOMPILING_EMULATOR} "$<TARGET_FILE:generate_blocks>" --write
+        "${STARBENCH_TEST_PATH_PREFIX}${PROJECT_SOURCE_DIR}"
+    COMMENT "Writing the generated blocks of the documentation"
+    VERBATIM)
 
 # The documentation (tests/docs/check_docs.py): links and their anchors, documents named in the
 # sources, the names of other programs, the statements that stay word for word, the structure of

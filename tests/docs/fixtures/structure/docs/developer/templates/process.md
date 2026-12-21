@@ -9,11 +9,17 @@
 
 ## Parameters
 
+<!-- BEGIN GENERATED PARAMETERS <identifier> -->
+<!-- END GENERATED PARAMETERS <identifier> -->
+
 ## Method
 
 ## <A part>
 
 ## GPU
+
+<!-- BEGIN GENERATED GPU <identifier> -->
+<!-- END GENERATED GPU <identifier> -->
 ````
 
 ````markdown
@@ -22,6 +28,9 @@
 # <Name>
 
 ## Parameters
+
+<!-- BEGIN GENERATED PARAMETERS <identifier> -->
+<!-- END GENERATED PARAMETERS <identifier> -->
 
 ## Method
 

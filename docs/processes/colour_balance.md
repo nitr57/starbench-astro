@@ -13,6 +13,14 @@ This page is not written yet.
 ## Parameters
 
 <!-- BEGIN GENERATED PARAMETERS colour_balance -->
+
+| Parameter | Identifier | Type and values | Default | Meaning |
+|---|---|---|---|---|
+| Red | `red` | real number from 0.01 to 100 | `1` | Factor for the red channel. Above 1 makes the image redder, below 1 less red. 1 leaves the channel as it is. |
+| Green | `green` | real number from 0.01 to 100 | `1` | Factor for the green channel. Below 1 removes a green tint, which many colour cameras give. 1 leaves the channel as it is. |
+| Blue | `blue` | real number from 0.01 to 100 | `1` | Factor for the blue channel. Above 1 makes the image bluer, below 1 warmer. 1 leaves the channel as it is. |
+| Keep brightness | `keep_brightness` | `true` or `false` | `false` | On: the factors are scaled together so that their mean is 1, which changes only the colour and keeps the brightness of grey pixels. Off: the factors are used as given, so raising one also brightens the image. |
+
 <!-- END GENERATED PARAMETERS colour_balance -->
 
 ## Method
@@ -24,6 +32,11 @@ This page is not written yet.
 ## GPU
 
 <!-- BEGIN GENERATED GPU colour_balance -->
+
+On a GPU device the result equals the CPU result bit for bit; every NaN counts as equal to every other NaN.
+
+There is a fast variant for a GPU device, in 32-bit floating point. For input samples from 0 to 1, every finite sample of its result differs from the CPU result by at most 2E-06. Input samples outside that range may give larger differences, in proportion to their size. The program uses it for previews, not for the steps it keeps.
+
 <!-- END GENERATED GPU colour_balance -->
 
 ## From the command line and Python

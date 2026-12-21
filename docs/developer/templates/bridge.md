@@ -35,9 +35,6 @@ Copy the block and replace what stands in angle brackets. All sections stay, in 
 
 ## GPU
 
-<!-- BEGIN GENERATED GPU <identifier> -->
-<!-- END GENERATED GPU <identifier> -->
-
 <Whether the outside program can use the GPU, and how that is chosen.>
 
 ## Limits
@@ -58,8 +55,7 @@ Copy the block and replace what stands in angle brackets. All sections stay, in 
   cannot hold.
 - **What Starbench does around the run.** The steps before and after the outside program, each
   checked in the code, with the line `` Code: `<file>`, function `<name>`. ``
-- **GPU.** The block between the markers is generated and speaks of Starbench's own code. Whether
-  the outside program uses the GPU goes below it.
+- **GPU.** Written by hand: the declaration does not say whether the outside program uses the GPU.
 - **Limits.** Kinds of images the bridge refuses, and what is lost on the way.
 - **See also.** The processes of Starbench for the same task.
 

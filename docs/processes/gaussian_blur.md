@@ -13,6 +13,11 @@ This page is not written yet.
 ## Parameters
 
 <!-- BEGIN GENERATED PARAMETERS gaussian_blur -->
+
+| Parameter | Identifier | Type and values | Default | Meaning |
+|---|---|---|---|---|
+| Radius | `radius` | real number from 0.3 to 5000 px | `2` px | The standard deviation (sigma) of the Gaussian, in pixels. The blur reaches about four times as far. |
+
 <!-- END GENERATED PARAMETERS gaussian_blur -->
 
 ## Method
@@ -24,6 +29,11 @@ This page is not written yet.
 ## GPU
 
 <!-- BEGIN GENERATED GPU gaussian_blur -->
+
+On a GPU device the result equals the CPU result bit for bit; every NaN counts as equal to every other NaN.
+
+There is a fast variant for a GPU device, in 32-bit floating point. For input samples from 0 to 1, every finite sample of its result differs from the CPU result by at most 2.5E-05. Input samples outside that range may give larger differences, in proportion to their size. The program uses it for previews, not for the steps it keeps.
+
 <!-- END GENERATED GPU gaussian_blur -->
 
 ## From the command line and Python

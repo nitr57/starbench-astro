@@ -59,26 +59,41 @@ the title goes when the first text arrives. Generated blocks do not count as tex
 
 ## Generated blocks
 
-The sections `Parameters` and `GPU` of a process page or a page of a preprocessing command hold a
-pair of markers each, with the identifier of the page:
+The section `Parameters` of a process page, a bridge page or a page of a preprocessing command holds
+a pair of markers with the identifier of the page:
 
 ```markdown
 <!-- BEGIN GENERATED PARAMETERS <identifier> -->
 <!-- END GENERATED PARAMETERS <identifier> -->
 ```
 
-The markers of the section `GPU` say `GPU` in place of `PARAMETERS`. What stands between two markers
-is generated from the declaration in the code. Do not write there by hand; notes go below the block.
+The section `GPU` of a process page holds a second pair, which says `GPU` in place of `PARAMETERS`.
+Pages of bridges and of preprocessing commands have none: their declarations do not say what can run
+on a GPU, so that section is written by hand.
+
+What stands between two markers is generated from the declaration in the code, with the help texts
+word for word. Do not write there by hand; notes go below the block. Choices that the program finds
+when it runs, such as imported curves or the versions of an installed tool, are not listed. After a
+change to a declaration, this writes the blocks anew:
+
+```sh
+cmake --build <build folder> --target update_documentation
+```
+
+A new process or command needs its page first, made from its template and linked from the index of
+the folder. The text of the blocks is made by `tests/docs/declaration_blocks.cpp`.
 
 ## Checks
 
-The checks are tests of the build and need the Python interface (`STARBENCH_WITH_PYTHON`):
+The checks are tests of the build. All but `docs.parameters` and `docs.process_coverage` need the
+Python interface (`STARBENCH_WITH_PYTHON`):
 
 ```sh
 ctest --preset dev -R '^docs\.'
 ```
 
-One check alone runs without a build, for example `python3 tests/docs/check_docs.py links`.
+One of the checks written in Python runs without a build too, for example
+`python3 tests/docs/check_docs.py links`.
 
 | Test | What it checks |
 |---|---|
@@ -88,7 +103,9 @@ One check alone runs without a build, for example `python3 tests/docs/check_docs
 | `docs.checker` | Names of outside programs stand only where they may, and no wording compares with them |
 | `docs.protected_blocks` | Protected statements stand unchanged where they belong |
 | `docs.structure` | First line, title, headings of the template and markers of a page, its entry in the index, and the line for pages without text |
-| `docs.checker_selftest` | The checks above find what is wrong in the small examples of `tests/docs/fixtures` |
+| `docs.parameters` | The generated blocks say what the declarations in the code say |
+| `docs.process_coverage` | Every process and every preprocessing command has its page with its title and markers, linked from the index, and no page stands for a process that does not exist |
+| `docs.checker_selftest` | The checks written in Python find what is wrong in the small examples of `tests/docs/fixtures` |
 
 `docs.checker` takes the names from the list in `tests/credits_test.cpp`. An exception to a check is
 an entry with its reason in `tests/docs/allowances.tsv`; an entry that is no longer needed is

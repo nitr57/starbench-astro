@@ -13,6 +13,16 @@ This page is not written yet.
 ## Parameters
 
 <!-- BEGIN GENERATED PARAMETERS wavelet_sharpening -->
+
+| Parameter | Identifier | Section | Type and values | Default | Meaning |
+|---|---|---|---|---|---|
+| Amount | `amount` | | real number from 0.05 to 5 | `1` | How strongly details are strengthened: 0.5 is gentle, 1 (the default) doubles the part of the finest details that stands out from the noise, 3 and more is strong. |
+| Scales | `scales` | | whole number from 1 to 5 | `3` | How many layers of detail are strengthened, from the finest: 1 sharpens details of 1 to 2 pixels only, each further layer details twice as large. 2 or 3 suit most images; more brings out larger structure. |
+| Noise threshold | `noise_threshold` | | real number from 0 to 10 sigma | `3` sigma | Details weaker than this many noise widths are left as they are, so that the noise is not strengthened. Lower values sharpen fainter detail but also make the background grainier. |
+| Colour | `colour` | | one of `each_channel`, `brightness` | `each_channel` | How a colour image is sharpened. Each channel (the default) sharpens red, green and blue on their own, so that the details keep their colour. Brightness only keeps the ratios of the channels in bright pixels and their differences near black to avoid amplifying colour noise. On a linear image the faint rim of a coloured star therefore keeps the star's colour where it should take that of the sky, wherever the rim lies six or more widths of the sky noise above black and its sharpened brightness stays above black. Mono images and images with other than three channels are always sharpened channel by channel.<br>`each_channel` (Each channel): Sharpens red, green and blue each on its own.<br>`brightness` (Brightness only): Changes red, green and blue by the same factor in bright pixels and by the same amount near black or when the result falls to black or below. |
+| Falloff | `falloff` | Fine tuning | real number from 0.25 to 2 | `1` | Factor by which the strength changes from one layer to the next larger one: below 1 the finest details are strengthened most, above 1 the larger ones. |
+| Deringing | `deringing` | Fine tuning | real number from 0 to 1 | `1` | How much of a dark ring around stars and bright edges is prevented: where sharpening would make the image darker than the darkest smoothed background nearby, 1 (the default) stops it there and 0 lets it go. |
+
 <!-- END GENERATED PARAMETERS wavelet_sharpening -->
 
 ## Method
@@ -24,6 +34,11 @@ This page is not written yet.
 ## GPU
 
 <!-- BEGIN GENERATED GPU wavelet_sharpening -->
+
+The reference result is computed on the CPU only.
+
+There is a fast variant for a GPU device, in 32-bit floating point. For input samples from 0 to 1, every finite sample of its result differs from the CPU result by at most 0.001, except near values that lie within rounding of a threshold and may be decided the other way; the tests allow this for a fraction of 0.0001 of the samples of their images. Input samples outside that range may give larger differences, in proportion to their size. The program uses it for previews, not for the steps it keeps.
+
 <!-- END GENERATED GPU wavelet_sharpening -->
 
 ## From the command line and Python

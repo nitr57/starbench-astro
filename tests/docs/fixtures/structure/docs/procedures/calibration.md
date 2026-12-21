@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
-# Calibration
+# A GPU block where the template has none
 
 This page is not written yet.
 
@@ -12,6 +12,8 @@ This page is not written yet.
 <!-- END GENERATED PARAMETERS calibration -->
 
 ## Method
+
+## Frames and files
 
 ## GPU
 

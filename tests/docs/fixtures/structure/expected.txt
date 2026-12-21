@@ -10,7 +10,7 @@ docs/methods/place.md:7: "This page is not written yet." stands once, directly u
 docs/methods/README.md:14: the index names docs/methods/not-there.md, which does not exist
 docs/methods/titles.md:7: 2 headings of the first level instead of one
 docs/methods/written.md:5: has text and still says "This page is not written yet."
-docs/procedures/calibration.md:1: the section "Frames and files" of the template stands here 0 times instead of once
+docs/procedures/calibration.md:11: the markers of the generated blocks are not one pair for PARAMETERS with the identifier calibration
 docs/processes/bridge.md:1: docs/developer/templates/bridge.md has no block for this page
 docs/processes/header.md:1: the header line "`header` · Menu: ..." is missing
 docs/processes/markers.md:11: the markers of the generated blocks are not one pair for PARAMETERS and one for GPU with the identifier markers
