@@ -648,6 +648,33 @@ TEST_CASE("adaptive_histogram_equalisation treats a grey colour image as a mono 
     }
 }
 
+TEST_CASE("adaptive_histogram_equalisation equalises two and four channels each on its own",
+          "[adaptive_histogram_equalisation]") {
+    // Brightness is for three channels only; with any other number both settings of Colour take
+    // every channel as a mono image of its own.
+    for (const std::size_t channels : {2U, 4U}) {
+        Image image = starbench::test::varied_image(71, 53, channels, 24);
+        starbench::test::add_special_values(image, 25);
+        for (const char* colour : {"brightness", "each_channel"}) {
+            const ParameterSet set = parameters_with({{"region_size", "64"}, {"colour", colour}});
+            const Image result = applied(image, set);
+            REQUIRE(result.channels() == channels);
+            for (std::size_t c = 0; c < channels; ++c) {
+                CAPTURE(channels, colour, c);
+                Image plane(image.width(), image.height(), 1);
+                std::copy(image.plane(c).begin(), image.plane(c).end(), plane.plane(0).begin());
+                const Image alone = applied(plane, set);
+                CHECK_FALSE(identical(alone, plane));
+                std::size_t different = 0;
+                for (std::size_t i = 0; i < alone.samples().size(); ++i) {
+                    different += bits(result.plane(c)[i]) != bits(alone.samples()[i]) ? 1U : 0U;
+                }
+                CHECK(different == 0);
+            }
+        }
+    }
+}
+
 TEST_CASE("adaptive_histogram_equalisation raises no channel above 1 with Brightness",
           "[adaptive_histogram_equalisation]") {
     // Bright colours, some channels near or above 1, on a varied background: brightening them
@@ -997,6 +1024,61 @@ TEST_CASE("adaptive_histogram_equalisation limits a histogram with every bin occ
         CAPTURE(level, largest);
         CHECK(largest <= std::ldexp(1.0, -23));
     }
+}
+
+TEST_CASE("adaptive_histogram_equalisation counts more samples in a bin than 16 bits hold",
+          "[adaptive_histogram_equalisation]") {
+    // W = 2048: n = 4096 bins, D = 512. The image is one block of 512 x 512 pixels, which lies in
+    // the region of every node, so all of them have its histogram: 8 samples in every bin but
+    // one, and the other N - 8 (n - 1) = 229384 in that one. Only its count is above the limit
+    // C = S N / n = 128, so P = (S N - 229384) / (n - 1), about 72.02, by the rule. P depends on
+    // the whole count: 229384 modulo 2^16 is 32776, still above C, but would give P of about
+    // 120.03, and the curve would rise by 8 + C - P, about 16, per bin instead of about 64. The
+    // rounding is bounded by 2^-23 as in the test above.
+    constexpr std::size_t side = 512;
+    constexpr std::size_t n = 4096;
+    constexpr std::size_t few = 8;
+    constexpr std::size_t peak = 1000;
+    constexpr std::size_t samples = side * side;
+    constexpr std::size_t many = samples - few * (n - 1);
+    static_assert(many == 229384);
+    const double limit = 2.0;
+    const double cap = limit * static_cast<double>(samples) / static_cast<double>(n);
+    const double level = (limit * static_cast<double>(samples) - static_cast<double>(many)) /
+                         static_cast<double>(n - 1);
+    REQUIRE(level > static_cast<double>(few));
+    REQUIRE(level < cap);
+    Image image(side, side, 1);
+    for (std::size_t i = 0; i < samples; ++i) {
+        std::size_t bin = peak;
+        if (i < few * (n - 1)) {
+            bin = i % (n - 1);
+            bin += bin >= peak ? 1U : 0U;
+        }
+        image.samples()[i] =
+            static_cast<float>((static_cast<double>(bin) + 0.5) / static_cast<double>(n));
+    }
+    const Image result = applied(image, parameters_with({{"region_size", "2048"},
+                                                         {"contrast_limit", "2"},
+                                                         {"amount", "1"}}));
+    double largest = 0.0;
+    for (std::size_t i = 0; i < samples; ++i) {
+        const double scaled = static_cast<double>(image.samples()[i]) * static_cast<double>(n);
+        const auto bin = static_cast<std::size_t>(scaled);
+        // Every bin before this one, and half of it, at its limited height, raised by C - P.
+        double sum = scaled * (static_cast<double>(few) + cap - level);
+        if (bin == peak) {
+            sum += 0.5 * (level - static_cast<double>(few));
+        } else if (bin > peak) {
+            sum += level - static_cast<double>(few);
+        }
+        const auto got = static_cast<double>(result.samples()[i]);
+        CAPTURE(i);
+        REQUIRE(std::isfinite(got));
+        largest = std::max(largest, std::abs(got - sum / static_cast<double>(samples)));
+    }
+    CAPTURE(level, largest);
+    CHECK(largest <= std::ldexp(1.0, -23));
 }
 
 TEST_CASE("adaptive_histogram_equalisation limits the channels together near black",

@@ -7,11 +7,10 @@
 // device (or the host when device memory is tight) prepares the node tables and the place of
 // every column and row among the nodes in the constant buffer. This kernel repeats equalised()
 // for each sample, and with Brightness on three channels the colour rule of that file
-// (with_brightness of multiscale/opponent_colour.h
-// with the limits of brightness_noise, which the host measures, then the factor that keeps every
-// channel at or below max(1, input)). It needs no neighbours: margin 0, one pass, the image
-// coordinates of the tile header alone choose the nodes, so the result does not depend on the
-// tiling.
+// (with_brightness of multiscale/opponent_colour.h with the limits of brightness_noise, which the
+// host measures, then the factor that keeps every channel at or below max(1, input)). It needs no
+// neighbours: margin 0, one pass, the image coordinates of the tile header alone choose the nodes,
+// so the result does not depend on the tiling.
 //
 // Each channel (and mono images, and images with other than three channels): a sample v with
 // 0 < v < 1, decided on its bits (positive, not zero, below the bits of 1.0, so NaN, infinities,
@@ -30,11 +29,11 @@
 // once. std::min and std::max are taken as C++ takes them (f64_min, f64_max of the prelude).
 //
 // Exactness. Every operation is the CPU's, in the CPU's order, on the same doubles (the tables,
-// the weights, n, the amount and both limits match bit for bit), each rounded to
-// the nearest double or float as IEEE 754 prescribes by the 64-bit arithmetic of the prelude
-// (gpu/float64_way.h), in either of its ways, the divisions of the colour rule included; the
-// bin comes from bits, not from a conversion of the device. The results are the CPU's bit for
-// bit: the tolerance is 0, for every sample, special values and signed zeros included.
+// the weights, n, the amount and both limits match bit for bit), each rounded to the nearest double
+// or float as IEEE 754 prescribes by the 64-bit arithmetic of the prelude (gpu/float64_way.h), in
+// either of its ways, the divisions of the colour rule included; the bin comes from bits, not from
+// a conversion of the device. The results are the CPU's bit for bit: the tolerance is 0, for every
+// sample, special values and signed zeros included.
 
 #version 450
 

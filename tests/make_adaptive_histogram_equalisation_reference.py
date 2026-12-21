@@ -415,7 +415,8 @@ def generate():
         out.append(f"inline constexpr std::int32_t {name}_code = {code};")
     out.extend([
         "",
-        "/// Planes of height rows of width samples. Except for the codes above, sample = code / 65536.0F.",
+        "/// Planes of height rows of width samples. Except for the codes above, "
+        "sample = code / 65536.0F.",
         "struct Input {",
         "    std::string_view name;",
         "    std::size_t width;",

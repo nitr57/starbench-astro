@@ -44,6 +44,7 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <mutex>
 #include <numeric>
 #include <optional>
 #include <span>
@@ -268,27 +269,36 @@ bool in_special_class(std::uint32_t bits, std::size_t k) {
     }
 }
 
-/// Requires a value of each of the first count classes among bits.
-void require_classes(const std::vector<std::uint32_t>& bits, std::size_t count) {
-    for (std::size_t k = 0; k < count; ++k) {
+/// Requires a value of each of count classes among bits, from class first on and round the list.
+void require_classes(const std::vector<std::uint32_t>& bits, std::size_t first,
+                     std::size_t count) {
+    for (std::size_t i = 0; i < count; ++i) {
+        const std::size_t k = (first + i) % special_classes;
         CAPTURE(k);
         REQUIRE(std::any_of(bits.begin(), bits.end(),
                             [k](std::uint32_t b) { return in_special_class(b, k); }));
     }
 }
 
+/// A positive normal value below 1, which lies inside 0..1 and so is equalised, not copied.
+bool is_ordinary(float value) {
+    return value >= std::numeric_limits<float>::min() && value < 1.0F;
+}
+
 /// Requires what the used probe places of one plane, whose bits these are, must hold. It does
 /// not ask probe_values, so that no change there loses a value unseen. The least that a plane
 /// holds, more by chance:
 /// - from 36 places on: all 18 special patterns. That is every image of the tests but those of
-///   7 x 5, 2 x 2 and 1 x 1 pixels; the smallest are 19 x 7 with 4 planes (45 places a plane),
-///   41 x 19 with 2 planes (260) and the colour image of 29 x 37 (1073).
+///   7 x 5, 2 x 2 and 1 x 1 pixels; the fewest places a plane are the 45 of 19 x 7 pixels with
+///   4 planes, and in a mono or colour image the 387 of 3 x 129 pixels.
 /// - from 12 places on, 7 x 5 pixels: each of the six classes.
-/// - 4 places, 2 x 2 pixels as mono and colour image: a NaN and 1. The planes of probe_planes
-///   have 2 places there and one class each, which probe_planes checks over all planes.
-/// - 1 place, 1 x 1 pixel: an ordinary value inside 0..1 and nothing special, for a pixel that
-///   keeps its value would leave nothing to compute.
-void require_specials(const std::vector<std::uint32_t>& bits, std::size_t used) {
+/// - from 4 places on: two classes, in plane 0 (2 x 2 pixels as mono and colour image) a NaN
+///   and 1, in each further plane one class further on. The planes of probe_planes have 2
+///   places at 2 x 2 pixels and one class each, which probe_planes checks over all planes.
+/// - 1 place, 1 x 1 pixel: a positive normal value below 1, for a pixel that is copied would
+///   leave nothing to compute.
+void require_specials(const std::vector<std::uint32_t>& bits, std::size_t used,
+                      std::size_t plane = 0) {
     CAPTURE(used);
     if (used >= 36) {
         for (const std::uint32_t special : special_bits) {
@@ -296,13 +306,13 @@ void require_specials(const std::vector<std::uint32_t>& bits, std::size_t used) 
             REQUIRE(std::find(bits.begin(), bits.end(), special) != bits.end());
         }
     } else if (used >= 12) {
-        require_classes(bits, special_classes);
+        require_classes(bits, 0, special_classes);
     } else if (used >= 4) {
-        require_classes(bits, 2);
+        require_classes(bits, plane, 2);
     } else if (used == 1) {
         const float value = std::bit_cast<float>(bits.at(0));
-        REQUIRE(value >= std::numeric_limits<float>::min());
-        REQUIRE(value < 1.0F);
+        CAPTURE(value);
+        REQUIRE(is_ordinary(value));
     }
 }
 
@@ -316,7 +326,8 @@ void require_specials(const std::vector<std::uint32_t>& bits, std::size_t used) 
 /// one special pattern, and every other one a boundary k / 256, which is one of every bin count.
 /// Each further plane starts one pattern further on in the list and has them one place later in
 /// their runs, so that one plane is special where another is not. In a coloured image a pattern
-/// keeps off the places p with p % 7 == 3, where probe_colour changes one channel.
+/// keeps off the places p with p % 7 == 3, where probe_colour changes one channel. A single place
+/// holds the first ordinary value of the order, whatever the seed.
 std::vector<float> probe_values(unsigned seed, std::size_t used, std::size_t plane = 0,
                                 bool coloured = false) {
     std::vector<float> values;
@@ -372,6 +383,11 @@ std::vector<float> probe_values(unsigned seed, std::size_t used, std::size_t pla
             // The boundaries chosen at random come first, others in each plane.
             put(boundaries.at(boundaries.size() - 1 - run / 2), start + (place + 1) % length);
         }
+    }
+    if (used == 1) {
+        std::swap(order[0], *std::find_if(order.begin(), order.end(), [&](std::size_t index) {
+            return is_ordinary(values[index]);
+        }));
     }
     std::vector<float> shuffled;
     shuffled.reserve(order.size());
@@ -538,12 +554,12 @@ Image probe_planes(std::size_t width, std::size_t height, std::size_t channels, 
             }
         }
         CAPTURE(c);
-        require_specials(bits, used);
+        require_specials(bits, used, c);
         all.insert(all.end(), bits.begin(), bits.end());
     }
     if (used >= 2) {
         // Each plane of 2 x 2 pixels has a class of its own: NaN, 1, +inf, a subnormal.
-        require_classes(all, std::min(channels, special_classes));
+        require_classes(all, 0, std::min(channels, special_classes));
     }
     if (used >= 36 && channels >= 2) {
         REQUIRE(mixed_pixels(image) > 0);
@@ -1275,6 +1291,13 @@ TEST_CASE("adaptive_histogram_equalisation stops between device passes and relea
         auto allowance = starbench::detail::gpu_memory_allowance(device);
         allowance.bytes = plan.least;
         starbench::detail::fix_gpu_memory_allowance(device, allowance);
+        // The bytes of the device's buffers that exist.
+        const auto allocated = [&device] {
+            const auto& ledger = starbench::detail::memory_ledger(device);
+            const std::lock_guard lock(ledger->mutex);
+            return ledger->allocated;
+        };
+        const std::uint64_t before = allocated();
         // Upload, weights, blocks, nodes, sums, tables. Each boundary must give cancellation
         // a chance before the next submission. Reuse exactly the same reservation each time.
         for (std::size_t stop = 1; stop <= 6; ++stop) {
@@ -1293,6 +1316,7 @@ TEST_CASE("adaptive_histogram_equalisation stops between device passes and relea
             };
             starbench::detail::EqualisationProfile profile;
             CHECK_THROWS_AS(equalisation().apply(image, set, context), starbench::ProcessCancelled);
+            CHECK(allocated() == before);
             CHECK(fractions.size() == stop);
             CHECK(std::is_sorted(fractions.begin(), fractions.end()));
             CHECK(messages.empty());

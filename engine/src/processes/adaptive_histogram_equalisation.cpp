@@ -914,7 +914,8 @@ class AdaptiveHistogramEqualisation final : public Process {
                 context.report_progress(tables_end);
                 throw;
             }
-            resident.emplace(buffers->image, buffers->tables, memory);
+            resident.emplace(detail::ResidentTileInput{
+                .image = buffers->image, .constants = buffers->tables, .reservation = memory});
         } else {
             const std::size_t count = layout.tables_offset + planes * layout.plane_words;
             storage = std::make_unique_for_overwrite<std::uint32_t[]>(count);
