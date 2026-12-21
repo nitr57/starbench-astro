@@ -354,6 +354,25 @@ TEST_CASE("Cosmetic correction marks the replaced samples and records the counts
     CHECK(history);
 }
 
+TEST_CASE("A cold pixel above the dark hot level counts only as hot", "[cosmetic]") {
+    const Frame frame(7);
+    Image dark = dark_of(frame);
+    dark.at(10, 10) = 0.002F;
+    CosmeticCorrectionOptions options;
+    options.master_dark = "dark.fits";
+    options.dark.cold_sigma = 6.0;
+    const auto measure = [&] {
+        return starbench::cosmetic_defects(options, Frame::width, Frame::height, 3, {}, &dark);
+    };
+    const auto before = measure();
+    REQUIRE(before.map.at(10, 10) == starbench::defect_map_cold);
+    options.dark_hot_level = 0.001;
+    const auto after = measure();
+    CHECK(after.dark_hot == dark.plane_size());
+    CHECK(after.dark_cold == 0);
+    CHECK(after.map.at(10, 10) == starbench::defect_map_hot);
+}
+
 TEST_CASE("The defects of a master dark, a defect map and a defect list make one map",
           "[cosmetic]") {
     const Frame frame(7);

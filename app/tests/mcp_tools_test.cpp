@@ -314,6 +314,25 @@ TEST_CASE("mcp tools: definitions with JSON Schemas generated from the declarati
                                QStringLiteral("run_result"),
                                QStringLiteral("cancel_run")});
 
+    const auto check_limit = [&](const char* tool, const char* limit) {
+        CAPTURE(tool, limit);
+        const auto schema = definitions[names.indexOf(QString::fromLatin1(tool))]
+                                .toObject()
+                                .value(QStringLiteral("inputSchema"))
+                                .toObject()
+                                .value(QStringLiteral("properties"))
+                                .toObject()
+                                .value(QString::fromLatin1(limit))
+                                .toObject();
+        const auto alternatives = schema.value(QStringLiteral("anyOf")).toArray();
+        REQUIRE(alternatives.size() == 2);
+        CHECK(alternatives[0].toObject().value(QStringLiteral("const")) == 0);
+        CHECK(alternatives[1].toObject().value(QStringLiteral("minimum")) == 1);
+    };
+    check_limit("integrate_frames", "winsorisation_cutoff");
+    check_limit("register_frames", "maximum_fwhm_ratio");
+    check_limit("register_frames", "maximum_elongation");
+
     // The blend modes of add_layer_from_image and change_layer: every identifier, in the
     // engine's order.
     QJsonArray identifiers;

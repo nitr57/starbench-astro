@@ -22,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <string>
 #include <variant>
 #include <vector>
@@ -542,6 +543,23 @@ TEST_CASE("the correction test says when it cannot judge", "[illumination]") {
         REQUIRE(report.correction);
         CHECK_FALSE(report.correction->judged);
         CHECK(report.correction->reason == starbench::CorrectionProblem::degenerate);
+    }
+}
+
+TEST_CASE("Flattening needs a positive finite background", "[illumination]") {
+    const Image image(3, 3, 1);
+    IlluminationReport report;
+    report.width = report.height = 3;
+    report.grid.columns = report.grid.rows = 3;
+    report.grid.x = report.grid.y = {0.5, 1.5, 2.5};
+    for (const double value : {0.0, -1.0, std::numeric_limits<double>::quiet_NaN()}) {
+        CAPTURE(value);
+        report.overall.background.assign(9, value);
+        CHECK_THROWS_AS(starbench::illumination_flattened(image, report), starbench::ProcessError);
+        report.overall.background.assign(9, 1.0);
+        report.overall.background.front() = value;
+        CHECK_THROWS_AS(starbench::illumination_flattened(image, report), starbench::ProcessError);
+        CHECK_NOTHROW(starbench::illumination_background(report));
     }
 }
 

@@ -170,6 +170,12 @@ QJsonObject mcp_parameter_schema(const ParameterDeclaration& parameter) {
         schema.insert(QStringLiteral("type"), QStringLiteral("number"));
         schema.insert(QStringLiteral("minimum"), mcp_number(real->minimum));
         schema.insert(QStringLiteral("maximum"), mcp_number(real->maximum));
+        if (real->minimum_positive > 0.0) {
+            schema.insert(
+                QStringLiteral("anyOf"),
+                QJsonArray{QJsonObject{{QStringLiteral("const"), 0}},
+                           QJsonObject{{QStringLiteral("minimum"), real->minimum_positive}}});
+        }
     } else if (const auto* choice = std::get_if<ChoiceParameter>(&parameter.kind)) {
         schema.insert(QStringLiteral("type"), QStringLiteral("string"));
         QJsonArray options;

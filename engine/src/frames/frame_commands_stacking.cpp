@@ -152,10 +152,10 @@ void add_integration_rejection_method(std::vector<ParameterDeclaration>& p) {
                             "less."),
              command_option("linear_fit_clipping", "Linear fit clipping",
                             "a straight line fitted to the sorted samples, samples far from it "
-                            "left out; for many frames whose sky changes. Runs on the CPU only."),
+                            "left out; for many frames whose sky changes."),
              command_option("generalised_esd", "Generalised extreme deviate",
                             "a statistical test that finds up to a share of outliers; for many "
-                            "frames. Runs on the CPU only."),
+                            "frames."),
              command_option("none", "None", "every sample counts.")},
             "winsorised_sigma_clipping"},
         group));
@@ -181,8 +181,9 @@ void add_integration_rejection_method(std::vector<ParameterDeclaration>& p) {
     ParameterDeclaration cutoff = command_parameter(
         "winsorisation_cutoff", "Cutoff",
         "Samples further from the median than this many standard deviations are left out before "
-        "the others are pulled in, so that they do not widen the spread; 0 for none.",
-        RealParameter{5.0, 0.0, 50.0, 0.5, ControlScale::linear, "σ", 1}, group, true);
+        "the others are pulled in, so that they do not widen the spread. Use 0 for none or a value "
+        "from 1 to 50.",
+        RealParameter{5.0, 0.0, 50.0, 0.5, ControlScale::linear, "σ", 1, 1.0}, group, true);
     cutoff.used_when = command_condition("rejection", {"winsorised_sigma_clipping"});
     p.push_back(cutoff);
     const auto fit = [&](const char* identifier, const char* label, const char* help,

@@ -126,6 +126,8 @@ struct RealParameter {
     std::string unit;
     /// Number of decimals a control shows.
     int decimals = 2;
+    /// For a range starting at 0 where 0 switches a limit off, the least positive setting.
+    double minimum_positive = 0.0;
 };
 
 /// How a user interface offers an option of a choice.

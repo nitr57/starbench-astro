@@ -466,6 +466,32 @@ TEST_CASE("The FWHM along the longest axis decides whether a fit is wider than i
     }
 }
 
+TEST_CASE("A smaller Moffat window must still hold twelve usable pixels", "[star_measurement]") {
+    starbench::Image image(11, 11, 1);
+    for (std::size_t y = 0; y < 11; ++y) {
+        for (std::size_t x = 0; x < 11; ++x) {
+            const double dx = static_cast<double>(x) - 5.5;
+            const double dy = static_cast<double>(y) - 5.5;
+            image.at(x, y) = static_cast<float>(std::exp(-2.0 * (dx * dx + dy * dy)));
+        }
+    }
+    auto found = hand_made_detection(image, 0.01, 5, 5, 2.0);
+    // Four pixels above half height give a first half-width of five. Only the central
+    // nine pixels remain when the fitted width brings the border in to four.
+    found.usable.assign(121, 0);
+    for (std::size_t y = 4; y <= 6; ++y) {
+        for (std::size_t x = 4; x <= 6; ++x) {
+            found.usable[y * 11 + x] = 1;
+        }
+    }
+    std::fill_n(found.usable.begin(), 11, 1);
+    const auto gaussian = starbench::detail::fit_star_candidate(found, 1, 16.0);
+    REQUIRE(gaussian.ok);
+    REQUIRE(gaussian.star.fwhm <= 1.2);
+    CHECK(empty_fit(starbench::detail::fit_star_candidate(found, 1, 16.0,
+                                                          starbench::StarProfile::moffat, 4.0)));
+}
+
 TEST_CASE("A Moffat fit wider than its own window fails though the Gaussian fit holds",
           "[star_measurement]") {
     // A faint blend (Moffat stars of FWHM 2 and beta 2.5, 3000 in the frame, on a sky that rises

@@ -2,20 +2,23 @@
 
 // invert: every sample v becomes 1 - v, the negative of the image.
 //
-// The difference is computed in double precision, where it is exact for every float, and rounded
-// once to a float (process/float_result.h). It is therefore the float nearest to 1 - v: exact for
-// v from 0.5 to 2 (the difference of two numbers within a factor of 2 of each other needs no
-// rounding) and for every v from 0 to 1 that is a multiple of 2^-24, such as 0, 1 and 0.25. There
-// inverting twice gives v back bit for bit, apart from -0, which comes back as +0. A value from 0
-// to 0.5 has finer steps than its inverse; inverting twice gives it back within 2^-25. Other
-// values come back within the rounding of the two differences. NaN stays NaN, an infinity becomes
-// the infinity of the other sign, and nothing is clipped: 1.25 becomes -0.25, as 1 - v says.
+// For 2^-26 <= |v| <= 2^26 the difference is exact in double. Below 1 in magnitude the
+// float v is then a multiple of 2^-49, and above it a multiple of 2^-23, so the difference
+// fits in 53 bits. Outside that range the smaller operand is less than a quarter of the float
+// spacing towards the result. Even after rounding in double the nearest float is still 1 for
+// tiny v and -v for large v. Thus float_result gives the nearest float to 1 - v in all cases.
+//
+// The difference is exact even in float for v from 0.5 to 2 and for multiples of 2^-24 from
+// 0 to 1. There inverting twice gives v back bit for bit, apart from -0, which comes back as
+// +0. A value from 0 to 0.5 has finer steps than its inverse. Inverting twice gives it back
+// within 2^-25. Other values come back within the rounding of the two differences. NaN stays
+// NaN, an infinity changes sign and nothing is clipped. For example, 1.25 becomes -0.25.
 // Every channel is inverted, also of a mono image and the channels after the third, since the
 // channels of an image are all image data.
 //
 // On a GPU device the same results come from the kernel channel_scale.comp with the factor -1 and
-// the offset 1: its v * (-1) is exact, so v * (-1) + 1 rounds the exact difference 1 - v once,
-// as the CPU does, bit for bit (tolerance 0). There is no fast variant for previews: the fast
+// the offset 1. Since v * (-1) is exact, the sum rounds to the same double and then the same
+// float as on the CPU (tolerance 0). There is no fast variant for previews: the fast
 // kernel keeps infinities as they are, which is right only for factors above 0, and inverting
 // costs less than taking the image to the device.
 

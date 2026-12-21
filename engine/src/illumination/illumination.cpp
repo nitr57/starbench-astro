@@ -1236,6 +1236,10 @@ Image background_image(const IlluminationReport& report, const Image* image, con
         surfaces.emplace_back(part.background, report.grid, width);
         centres.push_back(surface_at(part.background, report.grid, 0.5 * static_cast<double>(width),
                                      0.5 * static_cast<double>(height)));
+        if (image != nullptr && (!std::isfinite(centres.back()) || centres.back() <= 0.0)) {
+            throw ProcessError("Field Illumination: flattening needs a positive finite background "
+                               "at the centre");
+        }
     }
     Image result = Image::uninitialized(width, height, channels);
     if (image != nullptr) {
@@ -1260,7 +1264,12 @@ Image background_image(const IlluminationReport& report, const Image* image, con
                     if (offset != nullptr) {
                         sample -= static_cast<double>(offset->plane(channel)[y * width + x]);
                     }
-                    target[x] = static_cast<float>(sample / (values[x] / centres[p]));
+                    const double divisor = values[x] / centres[p];
+                    if (!std::isfinite(divisor) || divisor <= 0.0) {
+                        throw ProcessError("Field Illumination: flattening needs a positive finite "
+                                           "background at every pixel");
+                    }
+                    target[x] = static_cast<float>(sample / divisor);
                 }
             }
         }

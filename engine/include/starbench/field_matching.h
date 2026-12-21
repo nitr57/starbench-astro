@@ -11,7 +11,7 @@
 // every pair of fields ln gain_a - ln gain_b; a weighted, iteratively reweighted least squares
 // over all pairs, with a weak pull of every gain towards 1, solves them together. Then the
 // backgrounds, with the gains: the clipped medians of the difference of the two fields in cells
-// of every overlap, stars masked, give background_a - background_b at the cells; a weighted,
+// of every overlap, stars masked if gains are on, give background_a - background_b. A weighted,
 // iteratively reweighted least squares over all cells solves a constant, a plane or a
 // regularised second-degree surface per field. What an overlap cannot pin is held: a gain that
 // the stars do not pin to 2 % stays 1, a slope along which a field's overlaps do not lie on both

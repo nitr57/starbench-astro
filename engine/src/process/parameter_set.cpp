@@ -242,6 +242,12 @@ void validate(const ParameterDeclaration& parameter, const ParameterValue& value
                                              detail::shortest_real_text(details.minimum) + " and " +
                                              detail::shortest_real_text(details.maximum));
                 }
+                if (number > 0.0 && number < details.minimum_positive) {
+                    throw ParameterError(parameter.identifier,
+                                         detail::shortest_real_text(number) +
+                                             " must be 0 or at least " +
+                                             detail::shortest_real_text(details.minimum_positive));
+                }
                 if (number < details.minimum || number > details.maximum) {
                     throw ParameterError(parameter.identifier,
                                          detail::shortest_real_text(number) +

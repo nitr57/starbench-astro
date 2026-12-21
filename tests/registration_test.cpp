@@ -29,6 +29,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <limits>
+#include <memory>
 #include <random>
 #include <string>
 #include <vector>
@@ -415,6 +416,27 @@ TEST_CASE("measure_stars and match_stars keep their stars among many hot pixels"
         CHECK(starbench::test::largest_difference(match.transform, truth, settings.width,
                                                   settings.height) < 0.05);
     }
+}
+
+TEST_CASE("A constant distortion leaves the perspective kernel width unchanged", "[registration]") {
+    Image frame(32, 16, 1);
+    frame.at(8, 4) = 1.0F;
+    Image shifted(32, 16, 1);
+    shifted.at(12, 4) = 1.0F;
+    FrameTransform transform;
+    transform.model = TransformModel::projective;
+    transform.matrix = {2.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.02, 0.0, 1.0};
+    const auto sample = [&](const Image& image) {
+        return starbench::resample_frame(image, transform, 12, 12,
+                                         starbench::Interpolation::bilinear)
+            .at(4, 4);
+    };
+    const float expected = sample(frame);
+    REQUIRE(expected > 0.0F);
+    auto correction = std::make_shared<starbench::DistortionModel>();
+    correction->affine_x[0] = 4.0;
+    transform.distortion = correction;
+    CHECK(sample(shifted) == expected);
 }
 
 TEST_CASE("resample_frame puts the stars at their reference positions", "[registration]") {

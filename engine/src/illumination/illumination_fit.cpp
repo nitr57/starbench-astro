@@ -267,7 +267,8 @@ FalloffSolution fit_falloff(const std::vector<IlluminationPoint>& points, double
         }
     }
 
-    // The covariance: s^2 (J^T J + prior)^-1, the prior scaled as in the fit.
+    // For the covariance s^2 (J^T J + prior)^-1 the prior weight uses the residual variance
+    // below. The fit uses the square of the robust scatter.
     std::size_t count = 0;
     double sum = 0.0;
     for (std::size_t i = 0; i < n; ++i) {

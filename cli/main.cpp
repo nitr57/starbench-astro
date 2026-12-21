@@ -2311,10 +2311,14 @@ std::string parameter_values_text(const starbench::ParameterDeclaration& paramet
             } else {
                 const std::string unit = kind.unit.empty() ? "" : " " + kind.unit;
                 std::string type = "Real number";
+                auto minimum = kind.minimum;
                 if constexpr (std::is_same_v<Kind, starbench::IntegerParameter>) {
                     type = "Whole number";
+                } else if (kind.minimum_positive > 0.0) {
+                    type = "0 or a real number";
+                    minimum = kind.minimum_positive;
                 }
-                return type + " from " + starbench::parameter_value_text(parameter, kind.minimum) +
+                return type + " from " + starbench::parameter_value_text(parameter, minimum) +
                        unit + " to " + starbench::parameter_value_text(parameter, kind.maximum) +
                        unit + ", default " + default_text + unit + ".";
             }

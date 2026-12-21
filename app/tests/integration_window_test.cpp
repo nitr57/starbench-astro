@@ -193,6 +193,16 @@ TEST_CASE("integration window: the list of frames and the options the choices en
     CHECK_FALSE(defaults.region.has_value());
     CHECK(control(window, "sigma_low")->isEnabled());
     CHECK(control(window, "winsorisation_cutoff")->isEnabled());
+    auto* cutoff = window.form().findChild<QDoubleSpinBox*>(QStringLiteral("winsorisation_cutoff"));
+    REQUIRE(cutoff != nullptr);
+    cutoff->setValue(1.0);
+    cutoff->stepDown();
+    CHECK(window.options().winsorisation_cutoff == 0.0);
+    cutoff->stepUp();
+    CHECK(window.options().winsorisation_cutoff == 1.0);
+    cutoff->stepUp();
+    CHECK(window.options().winsorisation_cutoff == 1.5);
+    cutoff->setValue(defaults.winsorisation_cutoff);
     CHECK_FALSE(control(window, "linear_fit_low")->isEnabled());
     set_choice(window, "rejection", "none");
     CHECK_FALSE(control(window, "sigma_low")->isEnabled());

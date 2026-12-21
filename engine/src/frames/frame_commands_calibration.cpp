@@ -261,9 +261,8 @@ void add_calibration_overscan_and_checks(std::vector<ParameterDeclaration>& para
         true, group, true));
     parameters.push_back(boolean(
         "skip_empty_frames", "Skip empty frames",
-        "Leaves out a light whose samples all have one value (all 0, say), and writes no result "
-        "for it.",
-        true, group, true));
+        "Leaves out a light with no finite sample other than 0 and writes no result for it.", true,
+        group, true));
     parameters.push_back(boolean("measure_noise", "Measure the noise",
                                  "Measures the noise of each channel of every result and records "
                                  "it as NOISE00, NOISE01, ...",

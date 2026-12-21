@@ -150,9 +150,8 @@ enum class FieldQuantity { fwhm, eccentricity };
 
 /// A map of a quantity over the image: values at the centres of columns x rows cells that cover
 /// it, row by row from the top left. Each value is the median of the nearest used stars (as
-/// summarise_star_field takes them for its figures; between 9 and 60 of them, more where there
-/// are more stars), so that single outliers do not show and the map follows the stars where
-/// they are dense. Empty with fewer than 5 stars.
+/// summarise_star_field takes them for its figures). It takes 9 to 60 stars, more where there
+/// are more stars, or all of them if there are fewer than 9. Empty with fewer than 5 stars.
 struct FieldMap {
     std::size_t columns = 0;
     std::size_t rows = 0;

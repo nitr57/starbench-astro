@@ -5658,9 +5658,9 @@ QJsonArray make_definitions() {
                          "median absolute deviation as masters are combined (Preprocessing's "
                          "automatic choice takes robust_sigma_clipping for 6 to 9 lights); "
                          "linear_fit_clipping: a line fitted to the sorted samples, "
-                         "for many frames whose sky changes (CPU only); "
+                         "for many frames whose sky changes; "
                          "generalised_esd: the generalised extreme Studentised "
-                         "deviate test, for many frames (CPU only); none."))},
+                         "deviate test, for many frames; none."))},
              {QStringLiteral("sigma_low"),
               real(0.1, 10.0, defaults.sigma_low,
                    QStringLiteral("Low limit in standard deviations, for the sigma "
@@ -5698,10 +5698,8 @@ QJsonArray make_definitions() {
                    QStringLiteral("Data numbers of a sample of 1 (65535 for 16 bits), for "
                                   "sensor_noise_clipping."))},
              {QStringLiteral("winsorisation_cutoff"),
-              real(0.0, 50.0, defaults.winsorisation_cutoff,
-                   QStringLiteral("Samples more than this many standard deviations from the "
-                                  "median are left out first, for winsorised_sigma_clipping; 0 "
-                                  "for none, otherwise at least 1."))},
+              mcp_parameter_schema(
+                  *starbench::integration_declaration().find_parameter("winsorisation_cutoff"))},
              {QStringLiteral("linear_fit_low"),
               real(0.1, 20.0, defaults.linear_fit_low,
                    QStringLiteral("Low limit in spreads below the fitted line, for "

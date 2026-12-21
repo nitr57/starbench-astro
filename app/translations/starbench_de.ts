@@ -28791,8 +28791,8 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Leere Aufnahmen überspringen</translation>
     </message>
     <message>
-        <source>Leaves out a light whose samples all have one value (all 0, say), and writes no result for it.</source>
-        <translation>Lässt ein Light aus, dessen Werte alle gleich sind (etwa alle 0), und schreibt dafür kein Ergebnis.</translation>
+        <source>Leaves out a light with no finite sample other than 0 and writes no result for it.</source>
+        <translation>Lässt ein Light aus, das keinen endlichen Wert ungleich 0 enthält, und schreibt dafür kein Ergebnis.</translation>
     </message>
     <message>
         <source>Measure the noise</source>
@@ -34600,16 +34600,16 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Linear-Fit-Clipping</translation>
     </message>
     <message>
-        <source>a straight line fitted to the sorted samples, samples far from it left out; for many frames whose sky changes. Runs on the CPU only.</source>
-        <translation>eine an die sortierten Werte angepasste Gerade, Werte weit davon entfernt werden ausgelassen; für viele Aufnahmen mit wechselndem Himmel. Läuft nur auf der CPU.</translation>
+        <source>a straight line fitted to the sorted samples, samples far from it left out; for many frames whose sky changes.</source>
+        <translation>eine an die sortierten Werte angepasste Gerade, Werte weit davon entfernt werden ausgelassen; für viele Aufnahmen mit wechselndem Himmel.</translation>
     </message>
     <message>
         <source>Generalised extreme deviate</source>
         <translation>Generalisierte Extremabweichung</translation>
     </message>
     <message>
-        <source>a statistical test that finds up to a share of outliers; for many frames. Runs on the CPU only.</source>
-        <translation>ein statistischer Test, der Ausreißer bis zu einem Anteil findet; für viele Aufnahmen. Läuft nur auf der CPU.</translation>
+        <source>a statistical test that finds up to a share of outliers; for many frames.</source>
+        <translation>ein statistischer Test, der Ausreißer bis zu einem Anteil findet; für viele Aufnahmen.</translation>
     </message>
     <message>
         <source>every sample counts.</source>
@@ -34640,8 +34640,8 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Vorabgrenze</translation>
     </message>
     <message>
-        <source>Samples further from the median than this many standard deviations are left out before the others are pulled in, so that they do not widen the spread; 0 for none.</source>
-        <translation>Werte, die weiter als so viele Standardabweichungen vom Median entfernt sind, werden ausgelassen, bevor die anderen herangezogen werden, damit sie die Streuung nicht vergrößern; 0 für keine.</translation>
+        <source>Samples further from the median than this many standard deviations are left out before the others are pulled in, so that they do not widen the spread. Use 0 for none or a value from 1 to 50.</source>
+        <translation>Werte, die weiter als so viele Standardabweichungen vom Median entfernt sind, werden ausgelassen, bevor die anderen herangezogen werden, damit sie die Streuung nicht vergrößern. 0 für keine Grenze, sonst 1 bis 50.</translation>
     </message>
     <message>
         <source>Samples further below the fitted line than this many spreads are left out.</source>
