@@ -349,7 +349,7 @@ target_compile_definitions(starbench_tests PRIVATE
 # tests need numpy in as well.
 if(STARBENCH_WITH_PYTHON)
     target_compile_definitions(starbench_tests PRIVATE
-        STARBENCH_TEST_PYTHON="${STARBENCH_TEST_PATH_PREFIX}${Python_EXECUTABLE}")
+        STARBENCH_TEST_PYTHON="${STARBENCH_TEST_PATH_PREFIX}${STARBENCH_TEST_PYTHON}")
 endif()
 
 # The memory of calibration, counted by a global operator new of its own, in a program of its own;

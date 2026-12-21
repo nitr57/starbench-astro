@@ -69,7 +69,6 @@ std::string read_file(const std::filesystem::path& path) {
 }
 
 std::string without_written_date(std::string bytes) {
-    constexpr std::size_t record_size = 80;
     constexpr std::string_view start_of_date = "DATE    = '";
     for (std::size_t record = 0; record + record_size <= bytes.size(); record += record_size) {
         const std::string_view text(bytes.data() + record, record_size);

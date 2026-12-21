@@ -223,7 +223,7 @@ add_dependencies(starbench_app_tests fake_external_tool)
 # The Python in which script_processes_test.cpp runs scripts, as in tests/CMakeLists.txt.
 if(STARBENCH_WITH_PYTHON)
     target_compile_definitions(starbench_app_tests PRIVATE
-        STARBENCH_TEST_PYTHON="${STARBENCH_TEST_PATH_PREFIX}${Python_EXECUTABLE}")
+        STARBENCH_TEST_PYTHON="${STARBENCH_TEST_PATH_PREFIX}${STARBENCH_TEST_PYTHON}")
 endif()
 unset(_starbench_notices_file)
 starbench_target_warnings(starbench_app_tests)

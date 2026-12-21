@@ -84,16 +84,6 @@ const starbench::Process& listed(std::string_view identifier) {
     return *process;
 }
 
-std::size_t position_of(const Document& document, LayerId id) {
-    for (std::size_t position = 0; position < document.layer_count(); ++position) {
-        if (document.layer_at(position).id() == id) {
-            return position;
-        }
-    }
-    FAIL("no such layer");
-    return 0;
-}
-
 // A document with every kind of content a project keeps: a layer of each blend mode, masks
 // switched on and off, nested groups with a mask, clipped and adjustment layers with
 // parameters, hidden layers, names that need escaping, samples beyond 0 to 1, infinities and a
@@ -143,7 +133,7 @@ Document rich_document() {
             }
             return parameters;
         }(),
-        "Curves", position_of(document, stars) + 1, true);
+        "Curves", document.position_of(stars) + 1, true);
     document.set_layer_opacity(curves, 0.65);
     const LayerId glow = document.group_layer(stars, "Glow\tgroup");
     document.set_layer_opacity(glow, 0.37);
