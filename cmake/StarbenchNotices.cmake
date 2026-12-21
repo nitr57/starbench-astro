@@ -771,18 +771,13 @@ function(starbench_write_notices file header)
     endforeach()
 endfunction()
 
-# The bytes of the generated table: every text one after the other, in a file that is turned
-# into an array at the end.
-set(_starbench_notices_bytes "${STARBENCH_NOTICES_DIR}/notices_data.bytes")
-
 # Appends the value of the variable <variable> to the bytes and sets <out> to its place there,
-# "{offset, size}" in C++.
+# "{offset, size}" in C++. Keep these bytes in memory so Windows text output cannot insert
+# carriage returns after the offsets were measured.
 function(_starbench_notices_piece out variable)
-    get_property(_sbnp_offset GLOBAL PROPERTY _STARBENCH_NOTICES_OFFSET)
+    string(LENGTH "${_notice_bytes}" _sbnp_offset)
     string(LENGTH "${${variable}}" _sbnp_size)
-    file(APPEND "${_starbench_notices_bytes}" "${${variable}}")
-    math(EXPR _sbnp_next "${_sbnp_offset} + ${_sbnp_size}")
-    set_property(GLOBAL PROPERTY _STARBENCH_NOTICES_OFFSET "${_sbnp_next}")
+    set(_notice_bytes "${_notice_bytes}${${variable}}" PARENT_SCOPE)
     set(${out} "{${_sbnp_offset}U, ${_sbnp_size}U}" PARENT_SCOPE)
 endfunction()
 
@@ -790,8 +785,7 @@ endfunction()
 # changes only when the table does.
 function(starbench_write_notices_source file)
     file(MAKE_DIRECTORY "${STARBENCH_NOTICES_DIR}")
-    file(WRITE "${_starbench_notices_bytes}" "")
-    set_property(GLOBAL PROPERTY _STARBENCH_NOTICES_OFFSET 0)
+    set(_notice_bytes "")
     set(_components "")
     set(_texts "")
     set(_text_count 0)
@@ -832,7 +826,7 @@ function(starbench_write_notices_source file)
     _starbench_notices_piece(_copyright STARBENCH_COPYRIGHT)
 
     # One byte per element, 16 per line, as cmake/embed_text.cmake writes them.
-    file(READ "${_starbench_notices_bytes}" _hex HEX)
+    string(HEX "${_notice_bytes}" _hex)
     string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1, " _bytes "${_hex}")
     string(REPEAT "0x[0-9a-f][0-9a-f], " 16 _line_pattern)
     string(REGEX REPLACE "(${_line_pattern})" "\\1\n    " _bytes "${_bytes}")
@@ -856,7 +850,7 @@ function(starbench_write_notices_source file)
         "} // namespace starbench::notices_data\n")
     file(WRITE "${file}.new" "${_source}")
     configure_file("${file}.new" "${file}" COPYONLY)
-    file(REMOVE "${file}.new" "${_starbench_notices_bytes}")
+    file(REMOVE "${file}.new")
 endfunction()
 
 # The notices of this build in the build folder, and the table of the programs.

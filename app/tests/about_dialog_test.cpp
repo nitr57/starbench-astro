@@ -58,7 +58,7 @@ namespace {
 
 QString read_file(const char* path) {
     QFile file(QString::fromUtf8(path));
-    REQUIRE(file.open(QIODevice::ReadOnly));
+    REQUIRE(file.open(QIODevice::ReadOnly | QIODevice::Text));
     return QString::fromUtf8(file.readAll());
 }
 
