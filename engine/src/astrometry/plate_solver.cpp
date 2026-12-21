@@ -515,6 +515,7 @@ bool Solver::query(ScaleTrial& trial, std::size_t ring) {
     }
     const double wanted = 2.0 * static_cast<double>(options_.reference_stars);
     ConeResult answer;
+    double previous_limit = trial.limit;
     for (int deepened = 0;; ++deepened) {
         cone.magnitude_limit = trial.limit;
         say("Asking the catalogue for the stars within " + fixed(cone.radius, 2) +
@@ -543,7 +544,7 @@ bool Solver::query(ScaleTrial& trial, std::size_t ring) {
         } catch (const CatalogueError& error) {
             if (deepened > 0) {
                 // The shallower answer stands.
-                trial.limit -= deepening;
+                trial.limit = previous_limit;
                 break;
             }
             if (catalogue_problem_.empty()) {
@@ -562,6 +563,7 @@ bool Solver::query(ScaleTrial& trial, std::size_t ring) {
             trial.limit >= faintest_limit || answer.complete_through < trial.limit - 1e-9) {
             break;
         }
+        previous_limit = trial.limit;
         trial.limit = std::min(faintest_limit, trial.limit + deepening);
     }
     any_answer_ = true;
@@ -802,9 +804,9 @@ std::optional<Solver::Accepted> Solver::refine(const Similarity& similarity,
         kept.clear();
         double sum = 0.0;
         for (const std::size_t k : fit->kept) {
-            kept.push_back(pairs[k]);
             const auto pixel = coordinates.sky_to_pixel(trial.stars[pairs[k].first].position);
             if (pixel) {
+                kept.push_back(pairs[k]);
                 const MatchPoint& star = image_points_[pairs[k].second];
                 sum += (pixel->x - star.x) * (pixel->x - star.x) +
                        (pixel->y - star.y) * (pixel->y - star.y);
@@ -1035,8 +1037,8 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
             wide_pairs.clear();
             double sum = 0.0;
             for (const std::size_t k : wide_fit->kept) {
-                wide_pairs.push_back(pairs[k]);
                 if (const auto pixel = wide.sky_to_pixel(offered[pairs[k].first]->position)) {
+                    wide_pairs.push_back(pairs[k]);
                     const MatchPoint& star = all_points_[pairs[k].second];
                     sum += (pixel->x - star.x) * (pixel->x - star.x) +
                            (pixel->y - star.y) * (pixel->y - star.y);
@@ -1094,9 +1096,9 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
         match.image_star = stars_.stars[image];
         match.catalogue_star = *catalogue;
         const PixelPosition at{match.image_star.x, match.image_star.y};
-        const auto pixel = coordinates.sky_to_pixel(match.catalogue_star.position);
-        match.residual_pixels = pixel ? std::hypot(pixel->x - at.x, pixel->y - at.y)
-                                      : std::numeric_limits<double>::infinity();
+        // Both fits keep only pairs that project back through the fitted solution.
+        const auto pixel = coordinates.sky_to_pixel(match.catalogue_star.position).value();
+        match.residual_pixels = std::hypot(pixel.x - at.x, pixel.y - at.y);
         match.residual_arcsec =
             angular_distance(coordinates.pixel_to_sky(at), match.catalogue_star.position) * 3600.0;
         sum_pixels += match.residual_pixels * match.residual_pixels;

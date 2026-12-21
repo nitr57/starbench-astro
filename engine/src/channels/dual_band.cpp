@@ -68,7 +68,7 @@ constexpr std::array<const char*, 3> channel_names{"red", "green", "blue"};
 /// A line passes the filter where its transmission is above this share of the largest at any
 /// of the lines.
 constexpr double passing_share = 0.01;
-/// A channel whose largest response is below this (of the matrix's largest, 1) sees neither line.
+/// Warn when both responses are below this fraction of the largest response.
 constexpr double blind_channel = 0.01;
 /// From this correlation of two channels' noise on, a warning says that the weights are not the
 /// best.
@@ -550,8 +550,8 @@ DualBandSolution solve_dual_band(const Image& image, const DualBandMatrix& matri
         if (std::max(a[c][0], a[c][1]) < blind_channel) {
             solution.warnings.push_back(
                 "The " + channel_word(c) +
-                " channel sees neither line (its response is below 1 % of the largest), so it "
-                "takes no part: check its curve.");
+                " channel's response to each line is below 1 % of the largest response. "
+                "Check its curve.");
         }
     }
     constexpr std::array<const char*, 2> results{"H-alpha", "O III"};

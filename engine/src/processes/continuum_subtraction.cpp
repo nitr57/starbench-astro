@@ -1148,6 +1148,7 @@ class ContinuumSubtractionProcess final : public Process {
                                   : line == "sii" ? sii_wavelength
                                                   : h_alpha_wavelength;
         const double width = parameters.real("narrowband_width");
+        const auto slots = continuum_slots(parameters);
         double share = 0.0;
         std::optional<std::array<Curve, 3>> sensor;
         for (const ContinuumCandidate& candidate : candidates) {
@@ -1156,8 +1157,8 @@ class ContinuumSubtractionProcess final : public Process {
             }
             Curve curve;
             if (candidate.channels == 1) {
-                curve = detail::chosen_curve(parameters, filter_parameters[candidate.reference],
-                                             CurveKind::filter);
+                curve = detail::chosen_curve(
+                    parameters, filter_parameters[slots[candidate.reference]], CurveKind::filter);
             } else {
                 if (!sensor) {
                     sensor = detail::chosen_colour_sensor(parameters, "colour_sensor");

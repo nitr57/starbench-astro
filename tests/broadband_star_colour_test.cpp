@@ -1191,10 +1191,10 @@ class ImportedCurves {
     }
 
     /// Imports (or imports again) under the identifier a white reference that rises linearly by
-    /// the slope per 100 nm from 1 at 550 nm.
-    void white(const std::string& identifier, double slope) {
+    /// the slope per 100 nm from the given level at 550 nm.
+    void white(const std::string& identifier, double slope, double level = 1.0) {
         write(identifier, starbench::CurveKind::white_reference,
-              [&](int nm) { return 1.0 + slope * (nm - 550) / 100.0; });
+              [&](int nm) { return level + slope * (nm - 550) / 100.0; });
     }
 
     [[nodiscard]] const std::filesystem::path& root() const noexcept { return root_; }
@@ -1264,6 +1264,24 @@ starbench::HistorySettings recomputing_history(const Image& image, std::string_v
 const Process& invert() { return *starbench::find_process("invert"); }
 
 } // namespace
+
+TEST_CASE("a black body without a finite colour falls back to Other stars", "[star_colour]") {
+    ImportedCurves curves("star-colour-overflow");
+    // Finite samples, but the photon counts of the white reference overflow.
+    curves.white("bright_white", 0.0, 1e300);
+    const Scene scene = small_scene();
+    const auto catalogue = catalogue_of(scene);
+    ParameterSet parameters = defaults();
+    parameters.set("white_reference", std::string("bright_white"));
+    parameters.set("other_stars", std::string("white"));
+    for (const std::string source : {"catalogue", "measured"}) {
+        parameters.set("colour_sources", source);
+        const Run result = run(scene.image, parameters, &catalogue);
+        REQUIRE_FALSE(result.found->stars.empty());
+        CHECK(result.found->counts[static_cast<std::size_t>(StarColourSource::white)] ==
+              result.found->stars.size());
+    }
+}
 
 TEST_CASE("a step without the catalogue keeps its imported curves when computed again",
           "[star_colour][kept_curves][history]") {

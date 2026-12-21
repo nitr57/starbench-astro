@@ -335,9 +335,9 @@ ProcessDeclaration flux_declaration() {
          ParameterDeclaration{
              .identifier = "aperture_correction",
              .label = "Aperture correction",
-             .help = "On: the light of the stars outside their aperture is measured on the "
-                     "brightest single stars, in an aperture twice as large, and added. Off: "
-                     "the light in the aperture counts as all of it.",
+             .help = "When on, the light outside the aperture is measured on the brightest "
+                     "single stars with twice the aperture radius, up to 5 FWHM, and added. "
+                     "When off, the light in the aperture counts as all of it.",
              .kind = BooleanParameter{.default_value = true},
              .advanced = true,
              .used_when = fitting},

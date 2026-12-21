@@ -724,9 +724,15 @@ TEST_CASE("dual band: ill-conditioned and degenerate matrices are refused or war
         starbench::solve_dual_band(field.image, given({{{1.0, 0.05}, {0.05, 1.0}, {0.0, 0.0}}}));
     CHECK(blind.solve[0][2] == 0.0);
     CHECK(blind.solve[1][2] == 0.0);
-    CHECK(std::any_of(blind.warnings.begin(), blind.warnings.end(), [](const std::string& text) {
-        return text.find("blue channel sees neither line") != std::string::npos;
-    }));
+    const auto weak_blue = [](const std::string& text) {
+        return text.find("blue channel's response to each line is below 1 %") != std::string::npos;
+    };
+    CHECK(std::any_of(blind.warnings.begin(), blind.warnings.end(), weak_blue));
+    // A weak but nonzero response still enters the solution.
+    const DualBandSolution weak =
+        starbench::solve_dual_band(field.image, given({{{1.0, 0.05}, {0.05, 1.0}, {0.005, 0.0}}}));
+    CHECK(weak.solve[0][2] != 0.0);
+    CHECK(std::any_of(weak.warnings.begin(), weak.warnings.end(), weak_blue));
 }
 
 TEST_CASE("dual band: a mono image is refused with a clear message", "[dual_band]") {

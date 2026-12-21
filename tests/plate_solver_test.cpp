@@ -667,6 +667,70 @@ TEST_CASE("The last fit takes deeper stars where the catalogue has them stored",
     CHECK(partial.solution->matches.size() < solution.matches.size());
 }
 
+TEST_CASE("The pixel RMS counts only pairs that project back into pixels", "[plate_solver]") {
+    // Stars in a narrow strip. Near the turn of the quadratic distortion, a small error
+    // puts some catalogue positions beyond the range of the fitted polynomial.
+    starbench::StarMeasurement stars;
+    stars.width = stars.height = 1000;
+    const auto truth = WorldCoordinates::from_pointing({10.0, 10.0}, 1000, 1000, 2.0, 0.0, false);
+    std::vector<starbench::CatalogueSource> sky;
+    for (int i = 1; i <= 68; ++i) {
+        starbench::MeasuredStar star;
+        const double x = 6.0 * std::cos(5.4 * i);
+        star.x = 500.0 + x;
+        star.y = 500.0 + 280.0 * std::sin(3.2 * i);
+        star.flux = 100.0 - i;
+        star.elongation = 1.0;
+        stars.stars.push_back(star);
+        const auto position =
+            truth.pixel_to_sky({star.x - 0.8 / 15.0 * x * x + 0.9 * std::sin(0.7 * i),
+                                star.y + 0.3 * std::cos(0.8 * i)});
+        sky.push_back(
+            starbench::test::make_source(position, static_cast<float>(10.0 + 0.01 * i), i));
+    }
+    PlateSolveHint hint;
+    hint.centre = truth.reference;
+    hint.pixel_scale = 2.0;
+    PlateSolveLimits limits;
+    limits.search_radius = 0.0;
+    PlateSolveOptions options;
+    options.distortion_order = 2;
+    const auto result = starbench::solve_plate(stars, hint, MemoryCatalogue(sky), limits, options);
+    REQUIRE(result.solved());
+    CHECK(std::isfinite(result.solution->rms_pixels));
+    double sum = 0.0;
+    for (const auto& match : result.solution->matches) {
+        REQUIRE(result.solution->coordinates.sky_to_pixel(match.catalogue_star.position));
+        sum += match.residual_pixels * match.residual_pixels;
+    }
+    CHECK(result.solution->rms_pixels ==
+          Catch::Approx(std::sqrt(sum / static_cast<double>(result.solution->matches.size()))));
+}
+
+TEST_CASE("A failed deepening at the catalogue limit keeps the previous depth for the rings",
+          "[plate_solver]") {
+    FieldSpec spec;
+    spec.scale = 1.77;
+    const auto field = make_field(spec);
+    MemoryCatalogue empty({});
+    std::vector<double> limits;
+    empty.before_query = [&](const starbench::ConeQuery& query) {
+        if (!query.stored_only) {
+            limits.push_back(query.magnitude_limit);
+        }
+        if (query.magnitude_limit == 20.0) {
+            throw starbench::CatalogueError("no deeper stars");
+        }
+    };
+    PlateSolveLimits search;
+    search.search_radius = 0.18;
+    (void)starbench::solve_plate(field.image, exact_hint(spec), empty, search);
+    REQUIRE(limits.size() == 3);
+    REQUIRE(limits[0] > 18.5);
+    REQUIRE(limits[1] == 20.0);
+    CHECK(limits[2] == limits[0]);
+}
+
 TEST_CASE("The plate solver's automatic limit takes the stars of a catalogue that ends sooner",
           "[plate_solver]") {
     const FieldSpec spec = deep_field_spec(62);

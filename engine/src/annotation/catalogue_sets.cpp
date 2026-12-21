@@ -78,7 +78,7 @@
 // 2. both are of the same family (bright nebulae; dark nebulae; galaxies; groups and clusters
 //    of galaxies; planetary nebulae), their centres lie within the larger of the set's
 //    precision and a quarter of the smaller size, and their sizes differ by less than a factor
-//    of two and a half (without a known size: within the precision only).
+//    of two and a half (if either size is unknown, within the precision only).
 // Then the set's designation becomes another designation of the object, and what the object
 // lacks (size, position angle, magnitude) is taken from the set; else the object is added. The
 // labels show the designation; the others only where the user asks for them.
@@ -957,25 +957,14 @@ void cross_identify(std::vector<SkyObject>& objects, std::vector<SkyObject> addi
             }
         }
     };
-    // Deep-sky objects by a coarse cell of the sky (a degree of declination, a degree of right
-    // ascension at the equator), for the search by position.
-    std::unordered_map<long long, std::vector<std::size_t>> cells;
-    const auto cell_of = [](const SkyPosition& p, int dx, int dy) {
-        const long long row = static_cast<long long>(std::floor(p.dec + 90.0)) + dy;
-        const double width = 1.0 / std::max(std::cos(p.dec * std::numbers::pi / 180.0), 0.01);
-        const long long columns = static_cast<long long>(std::ceil(360.0 / width));
-        long long column = static_cast<long long>(std::floor(p.ra / width)) + dx;
-        column = ((column % columns) + columns) % columns;
-        return row * 100000 + column;
-    };
-    const auto place = [&](std::size_t i) {
-        if (objects[i].kind != SkyObjectKind::star) {
-            cells[cell_of(objects[i].position, 0, 0)].push_back(i);
-        }
-    };
+    // A match cannot be further away in declination than its angular reach, even across
+    // zero right ascension or at a pole.
+    std::multimap<double, std::size_t> by_declination;
     for (std::size_t i = 0; i < objects.size(); ++i) {
         index(i);
-        place(i);
+        if (objects[i].kind != SkyObjectKind::star) {
+            by_declination.emplace(objects[i].position.dec, i);
+        }
     }
     // The stars stay last.
     std::vector<SkyObject> added;
@@ -995,35 +984,33 @@ void cross_identify(std::vector<SkyObject>& objects, std::vector<SkyObject> addi
                 break;
             }
         }
-        if (!match) {
-            const Family family = family_of(addition.kind);
+        const Family family = family_of(addition.kind);
+        if (!match && family != Family::other) {
             const auto u = unit(addition.position);
             double best = std::numeric_limits<double>::infinity();
-            for (int dy = -1; dy <= 1 && family != Family::other; ++dy) {
-                for (int dx = -1; dx <= 1; ++dx) {
-                    const auto found = cells.find(cell_of(addition.position, dx, dy));
-                    if (found == cells.end()) {
-                        continue;
-                    }
-                    for (const std::size_t i : found->second) {
-                        const SkyObject& object = objects[i];
-                        if (family_of(object.kind) != family ||
-                            !sizes_agree(object, addition, 2.5)) {
-                            continue;
-                        }
-                        const auto v = unit(object.position);
-                        const double cosine =
-                            std::clamp(u[0] * v[0] + u[1] * v[1] + u[2] * v[2], -1.0, 1.0);
-                        const double separation =
-                            std::acos(cosine) * 180.0 / std::numbers::pi * 60.0; // arcminutes
-                        const double smaller = std::fmin(size_of(object), size_of(addition));
-                        const double reach =
-                            std::max(precision, std::isfinite(smaller) ? 0.25 * smaller : 0.0);
-                        if (separation <= reach && separation < best) {
-                            best = separation;
-                            match = i;
-                        }
-                    }
+            const double size = size_of(addition);
+            const double radius =
+                std::max(precision, std::isfinite(size) ? 0.25 * size : 0.0) / 60.0;
+            const auto end = by_declination.upper_bound(addition.position.dec + radius);
+            for (auto it = by_declination.lower_bound(addition.position.dec - radius); it != end;
+                 ++it) {
+                const std::size_t i = it->second;
+                const SkyObject& object = objects[i];
+                if (family_of(object.kind) != family || !sizes_agree(object, addition, 2.5)) {
+                    continue;
+                }
+                const auto v = unit(object.position);
+                const double cosine =
+                    std::clamp(u[0] * v[0] + u[1] * v[1] + u[2] * v[2], -1.0, 1.0);
+                const double separation =
+                    std::acos(cosine) * 180.0 / std::numbers::pi * 60.0; // arcminutes
+                const double other = size_of(object);
+                const double reach = std::isfinite(size) && std::isfinite(other)
+                                         ? std::max(precision, 0.25 * std::min(size, other))
+                                         : precision;
+                if (separation <= reach && separation < best) {
+                    best = separation;
+                    match = i;
                 }
             }
         }

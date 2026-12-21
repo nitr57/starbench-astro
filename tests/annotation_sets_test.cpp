@@ -437,6 +437,25 @@ TEST_CASE("an object listed in several catalogues is drawn once", "[annotation]"
     CHECK(has_other(sizeless[0], "UGC 99"));
 }
 
+TEST_CASE("a positional match needs both sizes to go beyond the precision", "[annotation]") {
+    for (bool missing_first : {false, true}) {
+        const SkyObject a = object(SkyObjectKind::nebula, "A", 10.0, 0.0, 60.0);
+        const SkyObject b = object(SkyObjectKind::nebula, "B", 10.1, 0.0);
+        std::vector<SkyObject> objects{missing_first ? b : a};
+        cross_identify(objects, {missing_first ? a : b}, 1.0);
+        CHECK(objects.size() == 2);
+    }
+}
+
+TEST_CASE("cross-identification reaches across the full extent of large objects", "[annotation]") {
+    // Both centres are within 1.5 degrees. The nearer one lies two degree rows away.
+    std::vector<SkyObject> objects{object(SkyObjectKind::nebula, "A", 10.0, 0.9, 360.0),
+                                   object(SkyObjectKind::nebula, "B", 10.0, 3.5, 360.0)};
+    cross_identify(objects, {object(SkyObjectKind::nebula, "C", 10.0, 2.1, 360.0)}, 1.0);
+    REQUIRE(objects.size() == 2);
+    CHECK(has_other(objects[0], "C"));
+}
+
 // --- The sets
 // -------------------------------------------------------------------------------------
 
@@ -642,6 +661,21 @@ TEST_CASE("an object whose label finds no place is left out with its marker", "[
         CHECK(labelled.count(dropped) == 0);
     }
     CHECK(outcome.marked == outcome.labelled);
+}
+
+TEST_CASE("the legend gains two kinds when a joint label does not fit", "[annotation]") {
+    Image image = sky(240, 500);
+    const auto solution = WorldCoordinates::from_pointing({10.0, 0.0}, 240, 500, 6.0, 0.0, false);
+    const std::vector<SkyObject> objects{
+        object(SkyObjectKind::reflection_nebula, "A 12345678901234567890", 10.0, -0.025, 6.0),
+        object(SkyObjectKind::emission_nebula, "B 12345678901234567890", 10.0, 0.025, 6.0)};
+    Settings settings;
+    settings.caption = CaptionPlace::off;
+    settings.grid = false;
+    settings.legend = true;
+    const Outcome outcome = draw(image, solution, objects, settings);
+    CHECK(outcome.markers.size() == 2);
+    CHECK(outcome.legend.size() == 2);
 }
 
 TEST_CASE("the legend shows only what the picture shows, and only more than one kind",

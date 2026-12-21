@@ -48,7 +48,7 @@ namespace starbench::detail {
 
 /// The highest order up to the one asked for (0 for no distortion) whose polynomials the number
 /// of pairs carries: at least three pairs per term. -1 when the pairs do not carry even the
-/// linear transformation (fewer than 6).
+/// linear transformation (fewer than 9).
 [[nodiscard]] int carried_order(std::size_t pairs, int order) noexcept;
 
 /// A star of the image and the sky position of its catalogue star.
