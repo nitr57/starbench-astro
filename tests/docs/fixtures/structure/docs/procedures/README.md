@@ -3,4 +3,5 @@
 # Procedures
 
 - [Calibration](calibration.md)
+- [Former command](former_command.md)
 - [Statistics](statistics.md)

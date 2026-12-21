@@ -16,6 +16,8 @@ This page is not written yet.
 
 <!-- BEGIN GENERATED PARAMETERS star_alignment -->
 
+`starbench-cli preprocess --set star_alignment.<identifier>=<value>` takes these identifiers and values. The defaults are those of the settings themselves: a window, the presets of Preprocessing and the command of its own on the command line can start from others, and that command can name its options differently.
+
 | Parameter | Identifier | Section | Type and values | Default | Used when | Meaning |
 |---|---|---|---|---|---|---|
 | Reference | `reference` | Stars | one of `automatic`, `marked`, `open_image` | `automatic` | | The frame the others are aligned onto; its grid is the grid of every result.<br>`automatic` (Automatic): the frame with the sharpest stars among those with at least three quarters of the most stars.<br>`marked` (Marked frame): the frame marked as the reference in the list.<br>`open_image` (Open image): an image open in the program, chosen below, such as a stack of an earlier night: not a frame of the list, and not written. It is taken as it is when the run starts. |

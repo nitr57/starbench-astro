@@ -24,7 +24,7 @@ This page is not written yet.
 | Blur | `blur` | | real number from 0 to 50 px | `0` px | Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur. |
 | Invert | `invert` | | `true` or `false` | `false` | Selects everything except the pixels between the limits. |
 | Measured on | `brightness` | Fine tuning | one of `stretched`, `samples` | `stretched` | Whether the value is measured on the image as it looks with the display stretch or on its samples as they are.<br>`stretched` (As shown stretched): As the image looks with the display stretch: the same for linear and stretched images.<br>`samples` (Sample values): The samples as they are. |
-| Mask brush | `mask_strokes` | | text of at most 4194304 bytes that the program writes, not the user | empty | Local corrections painted on the automatic mask in image coordinates. |
+| Mask brush | `mask_strokes` | | text of at most 4194304 bytes that the program fills in; the window has no field for it | empty | Local corrections painted on the automatic mask in image coordinates. |
 
 <!-- END GENERATED PARAMETERS brightness_selection -->
 

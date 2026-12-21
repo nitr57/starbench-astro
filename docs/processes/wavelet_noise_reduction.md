@@ -39,7 +39,7 @@ This page is not written yet.
 
 The reference result is computed on the CPU only.
 
-There is a fast variant for a GPU device, in 32-bit floating point. For input samples from 0 to 1, every finite sample of its result differs from the CPU result by at most 0.0003, except near values that lie within rounding of a threshold and may be decided the other way; the tests allow this for a fraction of 0.001 of the samples of their images. Input samples outside that range may give larger differences, in proportion to their size. The program uses it for previews, not for the steps it keeps.
+The process has a fast variant for a GPU device, which computes in 32-bit floating point. For input samples from 0 to 1, its result differs from the CPU result by at most 0.0003 in every finite sample, except near values that lie within rounding of a threshold and may be decided the other way; the tests allow this for a fraction of 0.001 of the samples of their images. Input samples outside that range may give larger differences, in proportion to their size. NaN and infinities stand at the same samples in both.
 
 <!-- END GENERATED GPU wavelet_noise_reduction -->
 

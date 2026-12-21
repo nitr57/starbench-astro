@@ -30,7 +30,9 @@ change. A subject is described in one place, and other pages link to it.
   and the source it was taken from or the reason Starbench has for it. The
   [process page template](templates/process.md#formulas-and-their-two-lines) gives the exact form.
 - **Names of outside programs** appear only under a heading `Sources`, and never on pages for users.
-  Bridges are the exception: they are called `<task> (<program>)`, as the program itself calls them.
+  Programs that Starbench itself starts are the exception: they are named as Starbench names them,
+  on the pages of their bridges, which are called `<task> (<program>)`, and where a text of
+  Starbench on another page names them, such as the help of a parameter in a generated table.
 - **No comparisons** with another program or library, neither of results nor of behaviour.
 - **Protected statements** on licences, data, services and consent are moved word for word, never
   reworded. A change to one needs the word of the project owner.
@@ -72,9 +74,23 @@ Pages of bridges and of preprocessing commands have none: their declarations do 
 on a GPU, so that section is written by hand.
 
 What stands between two markers is generated from the declaration in the code, with the help texts
-word for word. Do not write there by hand; notes go below the block. Choices that the program finds
-when it runs, such as imported curves or the versions of an installed tool, are not listed. After a
-change to a declaration, this writes the blocks anew:
+word for word. Do not write there by hand; notes go below the block. The table leaves out, and the
+page says below it where a reader needs it:
+
+- the options of a list that the program puts together when it runs, such as imported curves or the
+  versions of an installed tool; the table names the command that prints them;
+- the examples of a text of which one has several lines, and those of point lists;
+  `starbench-cli describe` prints them;
+- the names, functions and operators of a text in a language of its own, as Pixel Math has.
+
+The column `Used when` holds the whole condition: that of the parameter and those of the parameters
+it names. For a preprocessing command, a paragraph above the table says where its names and defaults
+hold and that other ways to run the command can differ; the page names the differences.
+
+The block `GPU` says which paths there are and how far their results may differ. When the program
+takes which path is written by hand below it.
+
+After a change to a declaration, this writes the blocks anew:
 
 ```sh
 cmake --build <build folder> --target update_documentation
@@ -104,7 +120,7 @@ One of the checks written in Python runs without a build too, for example
 | `docs.protected_blocks` | Protected statements stand unchanged where they belong |
 | `docs.structure` | First line, title, headings of the template and markers of a page, its entry in the index, and the line for pages without text |
 | `docs.parameters` | The generated blocks say what the declarations in the code say |
-| `docs.process_coverage` | Every process and every preprocessing command has its page with its title and markers, linked from the index, and no page stands for a process that does not exist |
+| `docs.process_coverage` | Every process and every preprocessing command has its page with its title and markers, linked from the index, and no page stands for a process or a command that does not exist |
 | `docs.checker_selftest` | The checks written in Python find what is wrong in the small examples of `tests/docs/fixtures` |
 
 `docs.checker` takes the names from the list in `tests/credits_test.cpp`. An exception to a check is

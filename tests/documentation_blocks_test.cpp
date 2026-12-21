@@ -7,14 +7,20 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <starbench/frame_commands.h>
 #include <starbench/process.h>
 #include <starbench/process_declaration.h>
 
+#include <algorithm>
 #include <clocale>
+#include <cstddef>
+#include <map>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 using namespace starbench;
@@ -35,8 +41,125 @@ ParameterDeclaration parameter(std::string identifier, std::string label, std::s
 /// The table of a declaration with this parameter alone.
 std::string table_of(ParameterDeclaration only) {
     ProcessDeclaration declaration;
+    declaration.identifier = "made_up";
     declaration.parameters.push_back(std::move(only));
-    return parameters_block(declaration);
+    return parameters_block(declaration, PageOf::process);
+}
+
+/// Adds a switch, or with options a choice, that is used under the condition.
+void add(ProcessDeclaration& declaration, const std::string& identifier,
+         const std::vector<std::string>& options = {},
+         std::optional<ParameterCondition> used_when = std::nullopt) {
+    ParameterKind kind = BooleanParameter{};
+    if (!options.empty()) {
+        ChoiceParameter choice;
+        for (const std::string& option : options) {
+            choice.options.push_back({.identifier = option, .label = option, .help = ""});
+        }
+        choice.default_value = options.front();
+        kind = choice;
+    }
+    declaration.parameters.push_back(parameter(identifier, identifier, "", std::move(kind)));
+    declaration.parameters.back().used_when = std::move(used_when);
+}
+
+/// Used when of a parameter added to the declaration under the condition.
+std::string used_when(ProcessDeclaration declaration, ParameterCondition condition) {
+    add(declaration, "last", {}, std::move(condition));
+    return used_when_text(declaration, declaration.parameters.back());
+}
+
+/// Reads the text of Used when again and says whether it holds for the values: tests such as
+/// "`a` is `x`, `y` or `z`" joined by ", and " or ", or ", joins within a join in brackets.
+class UsedWhen {
+public:
+    UsedWhen(std::string_view text, const std::map<std::string, std::string>& values)
+        : text_(text), values_(values) {}
+
+    bool holds() {
+        const bool result = join();
+        REQUIRE(text_.empty());
+        return result;
+    }
+
+private:
+    bool skip(std::string_view words) {
+        if (!text_.starts_with(words)) {
+            return false;
+        }
+        text_.remove_prefix(words.size());
+        return true;
+    }
+
+    std::string code() {
+        REQUIRE(skip("`"));
+        const std::size_t end = text_.find('`');
+        REQUIRE(end != std::string_view::npos);
+        const std::string value(text_.substr(0, end));
+        text_.remove_prefix(end + 1);
+        return value;
+    }
+
+    bool part() {
+        if (skip("(")) {
+            const bool result = join();
+            REQUIRE(skip(")"));
+            return result;
+        }
+        const std::string& value = values_.at(code());
+        REQUIRE(skip(" is "));
+        bool result = value == code();
+        while (text_.starts_with(", `") || text_.starts_with(" or `")) {
+            REQUIRE((skip(", ") || skip(" or ")));
+            result = (value == code()) || result;
+        }
+        return result;
+    }
+
+    bool join() {
+        bool result = part();
+        const bool all = text_.starts_with(", and ");
+        while (skip(all ? ", and " : ", or ")) {
+            const bool next = part();
+            result = all ? result && next : result || next;
+        }
+        return result;
+    }
+
+    std::string_view text_;
+    const std::map<std::string, std::string>& values_;
+};
+
+/// The identifiers of the parameters the condition asks for, and those these ask for.
+void collect_governing(const ProcessDeclaration& declaration, const ParameterCondition& condition,
+                       std::vector<std::string>& found) {
+    if (std::find(found.begin(), found.end(), condition.parameter) == found.end()) {
+        found.push_back(condition.parameter);
+        const ParameterDeclaration* governing = declaration.find_parameter(condition.parameter);
+        REQUIRE(governing != nullptr);
+        if (governing->used_when) {
+            collect_governing(declaration, *governing->used_when, found);
+        }
+    }
+    for (const auto* conditions : {&condition.all, &condition.any}) {
+        for (const ParameterCondition& each : *conditions) {
+            collect_governing(declaration, each, found);
+        }
+    }
+}
+
+std::vector<std::string> values_of(const ParameterDeclaration& parameter) {
+    if (parameter.type() == ParameterType::boolean) {
+        return {"false", "true"};
+    }
+    const auto& choice = std::get<ChoiceParameter>(parameter.kind);
+    // The options of a list found at run time depend on the computer.
+    REQUIRE_FALSE(choice.current_options);
+    std::vector<std::string> values;
+    for (const ChoiceOption& option : choice.options) {
+        values.push_back(option.identifier);
+    }
+    return values;
 }
 
 const std::string head = "| Parameter | Identifier | Type and values | Default | Meaning |\n"
@@ -45,7 +168,8 @@ const std::string head = "| Parameter | Identifier | Type and values | Default |
 } // namespace
 
 TEST_CASE("documentation blocks: a declaration without parameters", "[documentation]") {
-    CHECK(parameters_block(ProcessDeclaration{}) == "This process has no parameters.\n");
+    CHECK(parameters_block(ProcessDeclaration{}, PageOf::process) ==
+          "This process has no parameters.\n");
 }
 
 TEST_CASE("documentation blocks: text keeps its words and stays in its cell", "[documentation]") {
@@ -128,8 +252,8 @@ TEST_CASE("documentation blocks: a list found at run time is not asked for", "[d
         return std::vector<ChoiceOption>{{.identifier = "mine", .label = "Mine", .help = ""}};
     };
     CHECK(table_of(parameter("curve", "Curve", "Which.", choice)) ==
-          head + "| Curve | `curve` | one of the choices the program finds when it runs; they "
-                 "depend on what is installed | `ideal` | Which. |\n");
+          head + "| Curve | `curve` | one of a list that the program puts together when it runs; "
+                 "`starbench-cli describe made_up` prints it | `ideal` | Which. |\n");
     CHECK_FALSE(asked);
 }
 
@@ -149,8 +273,47 @@ TEST_CASE("documentation blocks: points and texts", "[documentation]") {
     TextParameter settled;
     settled.settled = true;
     CHECK(table_of(parameter("kept", "Kept", "What.", settled)) ==
-          head + "| Kept | `kept` | text of at most 1000 bytes that the program writes, not the "
-                 "user | empty | What. |\n");
+          head + "| Kept | `kept` | text of at most 1000 bytes that the program fills in; the "
+                 "window has no field for it | empty | What. |\n");
+    TextParameter formula;
+    formula.examples = {"a | b", "v"};
+    CHECK(table_of(parameter("formula", "Formula", "What.", formula)) ==
+          head + "| Formula | `formula` | text of at most 1000 bytes | empty | What.<br>Examples: "
+                 "`a \\| b`; `v` |\n");
+    formula.examples.emplace_back("two\nlines");
+    CHECK(table_of(parameter("formula", "Formula", "What.", formula)) ==
+          head + "| Formula | `formula` | text of at most 1000 bytes | empty | What. |\n");
+}
+
+TEST_CASE("documentation blocks: an option that other parameters stand for", "[documentation]") {
+    ProcessDeclaration declaration;
+    add(declaration, "camera", {"not_known", "mono"});
+    std::get<ChoiceParameter>(declaration.parameters.back().kind).implied_by = {
+        ImpliedOption{.option = "mono", .by = {"red", "elsewhere", "blue"}}};
+    declaration.parameters.back().help = "Which.";
+    add(declaration, "red");
+    add(declaration, "blue");
+    CHECK(parameters_block(declaration, PageOf::process)
+              .find("| Which. Set to `mono` by giving `red` or `blue`, unless given.<br>"
+                    "`not_known` (") != std::string::npos);
+    // As the engine has it: a value given for one of them, but not one for the choice itself.
+    ParameterSet set(declaration);
+    set.set("blue", false);
+    CHECK(set.choice("camera") == "mono");
+    set.set("camera", std::string("not_known"));
+    set.set("red", true);
+    CHECK(set.choice("camera") == "not_known");
+}
+
+TEST_CASE("documentation blocks: the table of a frame command says what it holds for",
+          "[documentation]") {
+    ProcessDeclaration declaration;
+    declaration.identifier = "stacking";
+    add(declaration, "on");
+    const std::string table = parameters_block(declaration, PageOf::process);
+    const std::string block = parameters_block(declaration, PageOf::frame_command);
+    CHECK(block.starts_with("`starbench-cli preprocess --set stacking.<identifier>=<value>` "));
+    CHECK(block.ends_with(".\n\n" + table));
 }
 
 TEST_CASE("documentation blocks: sections and conditions have a column where there are any",
@@ -162,7 +325,7 @@ TEST_CASE("documentation blocks: sections and conditions have a column where the
     declaration.parameters.back().used_when = ParameterCondition{.parameter = "on"};
     declaration.parameters.push_back(parameter("size", "Size", "Of it.", BooleanParameter{}));
     declaration.parameters.back().group = "Shape";
-    CHECK(parameters_block(declaration) ==
+    CHECK(parameters_block(declaration, PageOf::process) ==
           "| Parameter | Identifier | Section | Type and values | Default | Used when | Meaning |\n"
           "|---|---|---|---|---|---|---|\n"
           "| On | `on` | | `true` or `false` | `false` | | Whether. |\n"
@@ -171,16 +334,118 @@ TEST_CASE("documentation blocks: sections and conditions have a column where the
 }
 
 TEST_CASE("documentation blocks: conditions of several tests", "[documentation]") {
-    const ParameterCondition a{.parameter = "a", .options = {"x", "y", "z"}};
-    CHECK(condition_text(a) == "`a` is `x`, `y` or `z`");
+    ProcessDeclaration declaration;
+    add(declaration, "a", {"w", "x", "y", "z"});
+    add(declaration, "b");
+    add(declaration, "c");
+    add(declaration, "d");
+    CHECK(used_when(declaration, {.parameter = "a", .options = {"x", "y", "z"}}) ==
+          "`a` is `x`, `y` or `z`");
     const ParameterCondition c_off{.parameter = "c", .when_on = false};
-    CHECK(condition_text(c_off) == "`c` is `false`");
+    CHECK(used_when(declaration, c_off) == "`c` is `false`");
     const ParameterCondition b_or_not_c{.parameter = "b", .any = {c_off}};
-    CHECK(condition_text(b_or_not_c) == "`b` is `true`, or `c` is `false`");
-    CHECK(condition_text({.parameter = "a", .when_on = false, .all = {b_or_not_c}}) ==
-          "`a` is `false`, and (`b` is `true`, or `c` is `false`)");
-    CHECK(condition_text({.parameter = "a", .all = {c_off}, .any = {{.parameter = "b"}}}) ==
-          "(`a` is `true`, or `b` is `true`), and `c` is `false`");
+    CHECK(used_when(declaration, b_or_not_c) == "`b` is `true`, or `c` is `false`");
+    CHECK(used_when(declaration, {.parameter = "d", .when_on = false, .all = {b_or_not_c}}) ==
+          "`d` is `false`, and (`b` is `true`, or `c` is `false`)");
+    CHECK(used_when(declaration, {.parameter = "d", .all = {c_off}, .any = {{.parameter = "b"}}}) ==
+          "(`d` is `true`, or `b` is `true`), and `c` is `false`");
+    CHECK_THROWS_AS(used_when(declaration, {.parameter = "nowhere"}), std::invalid_argument);
+}
+
+TEST_CASE("documentation blocks: conditions of the parameters a condition names",
+          "[documentation]") {
+    ProcessDeclaration declaration;
+    add(declaration, "camera", {"not_known", "colour", "mono"});
+    const ParameterCondition mono{.parameter = "camera", .options = {"mono"}};
+    const ParameterCondition known{.parameter = "camera", .options = {"colour", "mono"}};
+    add(declaration, "filters", {"curves", "bands"}, mono);
+    add(declaration, "glass", {}, known);
+    add(declaration, "wide", {}, ParameterCondition{.parameter = "glass"});
+    add(declaration, "other");
+    const ParameterCondition curves{.parameter = "filters", .options = {"curves"}};
+    const ParameterCondition wide{.parameter = "wide"};
+    const ParameterCondition other{.parameter = "other"};
+    const std::string chain = "`filters` is `curves`, and `camera` is `mono`";
+
+    // A chain of two and one of three.
+    CHECK(used_when(declaration, curves) == chain);
+    CHECK(used_when(declaration, wide) ==
+          "`wide` is `true`, and `glass` is `true`, and `camera` is `colour` or `mono`");
+    // Through any: the outer condition belongs to its own part, and stands once where every part
+    // has it.
+    CHECK(used_when(declaration, {.parameter = "other", .any = {curves}}) ==
+          "`other` is `true`, or (" + chain + ")");
+    CHECK(used_when(declaration, {.parameter = "filters",
+                                  .options = {"curves"},
+                                  .any = {{.parameter = "filters", .options = {"bands"}}}}) ==
+          "`camera` is `mono`, and (`filters` is `curves`, or `filters` is `bands`)");
+    // "automatic, or off by hand": that it is not automatic goes without saying in the second part.
+    add(declaration, "by_hand", {}, ParameterCondition{.parameter = "other", .when_on = false});
+    CHECK(used_when(declaration, {.parameter = "other", .any = {{.parameter = "by_hand"}}}) ==
+          "`other` is `true`, or `by_hand` is `true`");
+    // A declaration that repeats the outer condition, as it is or narrower.
+    CHECK(used_when(declaration,
+                    {.parameter = "filters", .options = {"curves"}, .all = {mono}}) == chain);
+    CHECK(used_when(declaration, {.parameter = "glass", .all = {mono}}) ==
+          "`glass` is `true`, and `camera` is `mono`");
+    CHECK(used_when(declaration, {.parameter = "camera",
+                                  .options = {"mono"},
+                                  .all = {{.parameter = "other", .any = {curves}}}}) ==
+          "`camera` is `mono`, and (`other` is `true`, or `filters` is `curves`)");
+}
+
+TEST_CASE("documentation blocks: Used when holds exactly where the engine uses the parameter",
+          "[documentation]") {
+    std::vector<const ProcessDeclaration*> declarations;
+    for (const Process* process : all_processes()) {
+        declarations.push_back(&process->source_declaration());
+    }
+    for (const ProcessDeclaration* declaration : frame_command_declarations()) {
+        declarations.push_back(declaration);
+    }
+    std::size_t rows = 0;
+    std::size_t combinations = 0;
+    for (const ProcessDeclaration* declaration : declarations) {
+        for (const ParameterDeclaration& parameter : declaration->parameters) {
+            const std::string text = used_when_text(*declaration, parameter);
+            CAPTURE(declaration->identifier, parameter.identifier, text);
+            REQUIRE(text.empty() == !parameter.used_when);
+            if (!parameter.used_when) {
+                continue;
+            }
+            ++rows;
+            std::vector<std::string> names;
+            collect_governing(*declaration, *parameter.used_when, names);
+            std::vector<std::vector<std::string>> choices;
+            for (const std::string& name : names) {
+                choices.push_back(values_of(*declaration->find_parameter(name)));
+            }
+            // Every combination of the values, counted up like the digits of a number.
+            std::vector<std::size_t> digits(names.size(), 0);
+            ParameterSet set(*declaration);
+            for (bool more = true; more;) {
+                std::map<std::string, std::string> values;
+                for (std::size_t i = 0; i < names.size(); ++i) {
+                    values[names[i]] = choices[i][digits[i]];
+                    set.set_from_text(names[i], choices[i][digits[i]]);
+                }
+                ++combinations;
+                if (UsedWhen(text, values).holds() != parameter_used(parameter, set)) {
+                    CAPTURE(values);
+                    FAIL_CHECK("the text and the engine differ");
+                    break;
+                }
+                more = false;
+                for (std::size_t i = 0; i < digits.size() && !more; ++i) {
+                    more = ++digits[i] < choices[i].size();
+                    digits[i] = more ? digits[i] : 0;
+                }
+            }
+        }
+    }
+    CHECK(rows > 0);
+    SUCCEED(declarations.size() << " declarations, " << rows << " rows with a condition, "
+                                << combinations << " combinations of values");
 }
 
 TEST_CASE("documentation blocks: the paths on a GPU device", "[documentation]") {
@@ -189,24 +454,27 @@ TEST_CASE("documentation blocks: the paths on a GPU device", "[documentation]") 
 
     declaration.gpu = GpuImplementation{.tolerance = 0.0};
     const std::string equal = gpu_block(declaration);
+    CHECK(equal.find("reference path for a GPU device") != std::string::npos);
     CHECK(equal.find("bit for bit; every NaN counts as equal") != std::string::npos);
     CHECK(equal.find("fast") == std::string::npos);
 
     declaration.gpu = GpuImplementation{.tolerance = 5e-7};
-    CHECK(gpu_block(declaration).find("by at most 5E-07.") != std::string::npos);
+    CHECK(gpu_block(declaration).find("by at most 5E-07 in every finite") != std::string::npos);
 
-    declaration.fast_gpu = FastGpuImplementation{.tolerance = 0.001, .may_be_kept = true};
+    declaration.fast_gpu = FastGpuImplementation{.tolerance = 0.001};
     const std::string both = gpu_block(declaration);
-    CHECK(both.find("by at most 5E-07.") != std::string::npos);
-    CHECK(both.find("by at most 0.001. Input") != std::string::npos);
-    CHECK(both.find("for the steps it keeps as well") != std::string::npos);
+    CHECK(both.find("by at most 5E-07 in every finite") != std::string::npos);
+    CHECK(both.find("by at most 0.001 in every finite sample. Input") != std::string::npos);
+    // Which path a program takes when is not for the block to say.
+    declaration.fast_gpu->may_be_kept = true;
+    CHECK(gpu_block(declaration) == both);
 
     declaration.gpu.reset();
     declaration.fast_gpu = FastGpuImplementation{.tolerance = 0.001, .outlier_fraction = 0.02};
     const std::string fast = gpu_block(declaration);
-    CHECK(fast.find("The reference result is computed on the CPU only.\n\nThere is a fast") == 0);
+    CHECK(fast.starts_with("The reference result is computed on the CPU only.\n\nThe process has "
+                           "a fast variant"));
     CHECK(fast.find("a fraction of 0.02 of the samples") != std::string::npos);
-    CHECK(fast.find("not for the steps it keeps") != std::string::npos);
 }
 
 TEST_CASE("documentation blocks: only the text between the markers changes", "[documentation]") {

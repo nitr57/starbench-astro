@@ -41,7 +41,7 @@ This page is not written yet.
 
 <!-- BEGIN GENERATED GPU arcsinh_stretch -->
 
-On a GPU device every finite sample of the result differs from the CPU result by at most 1.2E-07. NaN and infinities stand at the same samples in both.
+The process has a reference path for a GPU device. Its result differs from the CPU result by at most 1.2E-07 in every finite sample. NaN and infinities stand at the same samples in both.
 
 <!-- END GENERATED GPU arcsinh_stretch -->
 

@@ -9,7 +9,8 @@
 //   --check     the test docs.parameters: every page holds what --write would write
 //   --coverage  the test docs.process_coverage: every process and every frame command has its
 //               page, with its title and its markers, in the index of the folder, and no page of
-//               docs/processes/ stands for a process that does not exist
+//               docs/processes/ and no page of docs/procedures/ with generated blocks stands for a
+//               process or a frame command that does not exist
 //
 // Exit status 1 for problems, which are printed as "file: message", 2 for a wrong call.
 
@@ -56,7 +57,11 @@ struct Subject {
     }
     [[nodiscard]] std::vector<std::pair<std::string, std::string>> blocks() const {
         std::vector<std::pair<std::string, std::string>> all{
-            {"PARAMETERS", starbench::docs::parameters_block(*declaration)}};
+            {"PARAMETERS",
+             starbench::docs::parameters_block(*declaration,
+                                               frame_command
+                                                   ? starbench::docs::PageOf::frame_command
+                                                   : starbench::docs::PageOf::process)}};
         if (has_gpu_block()) {
             all.emplace_back("GPU", starbench::docs::gpu_block(*declaration));
         }
@@ -178,18 +183,15 @@ int coverage(const fs::path& root) {
         std::cout << page << ": " << message << '\n';
         ++problems;
     };
-    std::set<std::string> process_pages;
+    std::set<std::string> pages;
     for (const Subject& subject : subjects()) {
         const ProcessDeclaration& declaration = *subject.declaration;
         const std::string page = subject.page();
-        if (!subject.frame_command) {
-            process_pages.insert(declaration.identifier + ".md");
-        }
+        pages.insert(page);
         if (!fs::is_regular_file(root / page)) {
             std::string template_name = "docs/developer/templates/process.md";
             if (subject.frame_command) {
-                template_name += " (the variant for a preprocessing command), add the identifier "
-                                 "to FRAME_COMMANDS in tests/docs/check_docs.py";
+                template_name += " (the variant for a preprocessing command)";
             } else if (!declaration.external_tool.empty()) {
                 template_name = "docs/developer/templates/bridge.md";
             }
@@ -223,13 +225,24 @@ int coverage(const fs::path& root) {
             problem(index, "does not link to " + page);
         }
     }
-    for (const auto& entry : fs::directory_iterator(root / "docs/processes")) {
-        const std::string name = entry.path().filename().string();
-        if (entry.path().extension() == ".md" && name != "README.md" &&
-            !process_pages.contains(name)) {
-            problem("docs/processes/" + name,
-                    "there is no process \"" + entry.path().stem().string() +
-                        "\" in engine/src/processes/registry.cpp; remove or rename the page");
+    for (const std::string folder : {"docs/processes/", "docs/procedures/"}) {
+        for (const auto& entry : fs::directory_iterator(root / folder)) {
+            const std::string name = entry.path().filename().string();
+            const std::string stem = entry.path().stem().string();
+            if (entry.path().extension() != ".md" || name == "README.md" ||
+                pages.contains(folder + name)) {
+                continue;
+            }
+            if (folder == "docs/processes/") {
+                problem(folder + name, "there is no process \"" + stem +
+                                           "\" in engine/src/processes/registry.cpp; remove or "
+                                           "rename the page");
+            } else if (read(entry.path()).find("<!-- BEGIN GENERATED ") != std::string::npos) {
+                // The other pages of this folder describe procedures without a declaration.
+                problem(folder + name, "holds a generated block, but frame_command_declarations() "
+                                       "in engine/src/frames/frame_commands.cpp has no \"" +
+                                           stem + "\"; remove or rename the page");
+            }
         }
     }
     return problems;

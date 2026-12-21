@@ -85,7 +85,9 @@ def listed_files(root):
 
 
 class Repository:
-    def __init__(self, root, data, names_file):
+    def __init__(self, root, data, code):
+        """The repository in the folder root, with the lists of the checks in data. What the
+        checks read from the code comes from the repository code; for a fixture, the real one."""
         self.root = root
         self.files = {name for name in listed_files(root)
                       if not name.startswith("tests/docs/fixtures/")}
@@ -93,7 +95,8 @@ class Repository:
         for name in self.files:
             while name := posixpath.dirname(name):
                 self.folders.add(name)
-        self.names_file = names_file
+        self.names_file = code / "tests/credits_test.cpp"
+        self.commands_file = code / "engine/src/frames/frame_commands.cpp"
         self.data = data
         self.data_name = (data / "allowances.tsv").relative_to(root).as_posix()
         self.allowances = read_table(data / "allowances.tsv",
@@ -598,15 +601,23 @@ FOLDERS = ("docs/user/", "docs/processes/", "docs/procedures/", "docs/methods/",
            "docs/developer/")
 ENTRIES = {"docs/README.md", "docs/getting-started.md", "docs/cli.md", "docs/python.md",
            "docs/roadmap.md"}
-# The identifiers of frame_command_declarations() in engine/src/frames/frame_commands.cpp; the
-# other pages of docs/procedures/ have no declaration.
-FRAME_COMMANDS = {"calibration", "cosmetic_correction", "debayer", "star_alignment",
-                  "local_normalisation", "integration", "drizzle_integration", "plate_solve",
-                  "masters"}
 SPDX = "<!-- SPDX-License-Identifier: GPL-3.0-or-later -->"
 NOT_WRITTEN = "This page is not written yet."
 MARKER = re.compile(r"<!-- (BEGIN|END) GENERATED (\w+) (\S+) -->")
 GENERATED = {"PARAMETERS": "Parameters", "GPU": "GPU"}  # block: the section it stands in
+
+
+def frame_commands(path):
+    """The identifiers of the frame commands, from the list frame_command_declarations() returns,
+    which the generator of the blocks goes through too (generate_blocks.cpp). The function of each
+    declaration is called <identifier>_declaration. Were one ever called otherwise, this check
+    and docs.process_coverage would contradict each other over the markers of its page."""
+    match = re.search(r"\bframe_command_declarations\(\) \{[^{}]*\{([^{}]*)\}",
+                      path.read_text(encoding="utf-8"))
+    names = re.findall(r"&(\w+)_declaration\(\)", match[1]) if match else []
+    if not names:
+        raise SystemExit(f"{path}: the list in frame_command_declarations() is not there")
+    return set(names)
 
 
 def template_parts(repository, name, block):
@@ -623,15 +634,16 @@ def template_parts(repository, name, block):
             [marker[:2] for marker in MARKER.findall(blocks[block])])
 
 
-def template_of(name, page):
-    """(template, block in it) a page follows to the letter, or None."""
+def template_of(name, page, commands):
+    """(template, block in it) a page follows to the letter, or None. Of the pages of
+    docs/procedures/ only those of the frame commands have a declaration."""
     folder, file = posixpath.split(name)
     if file == "README.md":
         return None
     if folder == "docs/processes":
         bridge = re.search(r"^`\w+` · Menu: External Tools · ", page.visible, re.MULTILINE)
         return ("bridge", 0) if bridge else ("process", 0)
-    if folder == "docs/procedures" and file.removesuffix(".md") in FRAME_COMMANDS:
+    if folder == "docs/procedures" and file.removesuffix(".md") in commands:
         return ("process", 1)
     return None
 
@@ -646,10 +658,10 @@ def own_text(page):
     return any(line.strip() not in {"", NOT_WRITTEN} for line in text.split("\n"))
 
 
-def check_template(repository, name, page):
+def check_template(repository, name, page, commands):
     """(line, message) for the headings, the header line and the markers of a page."""
     problems = []
-    template = template_of(name, page)
+    template = template_of(name, page, commands)
     identifier = posixpath.basename(name).removesuffix(".md")
     markers = []
     if template:
@@ -688,6 +700,7 @@ def check_template(repository, name, page):
 def check_structure(repository):
     problems = []
     linked = {}  # index: the pages it links to
+    commands = frame_commands(repository.commands_file)
     for name in repository.markdown("structure"):
         if not name.startswith("docs/"):
             continue
@@ -703,7 +716,7 @@ def check_structure(repository):
             elif any(line.strip() for line in lines[1:titles[0] - 1]):
                 problems.append((name, titles[0], "the title does not follow the first line"))
         problems += [(name, line, message)
-                     for line, message in check_template(repository, name, page)]
+                     for line, message in check_template(repository, name, page, commands)]
         says = [number for number, line in enumerate(page.visible.split("\n"), 1)
                 if line == NOT_WRITTEN]
         title = page.headings[0][0] if page.headings else 0
@@ -772,12 +785,11 @@ def check_selftest():
         if slug(heading) != expected:
             problems.append(("tests/docs/check_docs.py", 1,
                              f"the anchor of \"{heading}\" is {slug(heading)}, not {expected}"))
-    names_file = REPOSITORY / "tests/credits_test.cpp"
     for check, function in CHECKS.items():
         folder = HERE / "fixtures" / check
         # Only the files of the fixture itself: git does not list a folder inside a repository
         # by the names seen from there.
-        repository = Repository(folder, folder, names_file)
+        repository = Repository(folder, folder, REPOSITORY)
         repository.files -= {"expected.txt", "allowances.tsv", "protected-blocks.tsv"}
         got = report(function(repository)[0])
         wanted = (folder / "expected.txt").read_text(encoding="utf-8").splitlines()
@@ -805,7 +817,7 @@ def main():
         problems = check_selftest()
     else:
         root = options.root.resolve()
-        repository = Repository(root, root / "tests/docs", root / "tests/credits_test.cpp")
+        repository = Repository(root, root / "tests/docs", root)
         if options.list and options.check == "source_references":
             for name, line, written, path, section in source_references(repository):
                 print(f"{name}:{line}\t{path or written + ' (missing)'}\t{' | '.join(section)}")

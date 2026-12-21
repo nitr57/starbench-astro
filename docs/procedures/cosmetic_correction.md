@@ -16,6 +16,8 @@ This page is not written yet.
 
 <!-- BEGIN GENERATED PARAMETERS cosmetic_correction -->
 
+`starbench-cli preprocess --set cosmetic_correction.<identifier>=<value>` takes these identifiers and values. The defaults are those of the settings themselves: a window, the presets of Preprocessing and the command of its own on the command line can start from others, and that command can name its options differently.
+
 | Parameter | Identifier | Section | Type and values | Default | Used when | Meaning |
 |---|---|---|---|---|---|---|
 | Find defects in each frame | `detect` | Detection | `true` or `false` | `true` | | Finds pixels in each frame that are far above or below their neighbours and sharper than a star, such as hot pixels and cosmic-ray hits. |

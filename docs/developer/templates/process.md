@@ -66,6 +66,9 @@ Source: [S1].
 <!-- BEGIN GENERATED GPU <identifier> -->
 <!-- END GENERATED GPU <identifier> -->
 
+<Which path the program takes when: previews and kept steps in the windows, the command line, Python
+and the MCP server.>
+
 <Why the bound is what it is.>
 
 ## From the command line and Python
@@ -90,8 +93,8 @@ Source: [S1].
   - `bit-equal`: the GPU gives the result of the CPU bit for bit. The tests count every NaN as
     equal to every other NaN; the section `GPU` says so.
   - `within <bound>`: the regular GPU path may differ from the CPU by at most this bound.
-  - one of these two, followed by `, fast variant`: there is a fast variant for previews in
-    addition, with a bound of its own. Where it is the only GPU path, write `CPU, fast variant`.
+  - one of these two, followed by `, fast variant`: there is also a fast variant, with a bound of
+    its own. Where it is the only GPU path, write `CPU, fast variant`.
   - `CPU only`: there is no GPU path.
 - **When to use it.** Situations the reader recognises, and where the process is the wrong choice.
 - **In the program.** What the window offers beyond its parameters. A process without parameters has
@@ -104,8 +107,10 @@ Source: [S1].
   Mathematics that has a method page is linked, not repeated.
 - **Edge cases, NaN and colour.** What the code does with unusual samples and with each kind of
   channel, checked in the code and not assumed.
-- **GPU.** The block between the markers is generated. Below it stands the reason for the bound and
-  where the analysis is written.
+- **GPU.** The block between the markers is generated and says which paths there are. Below it
+  stands when the program takes which of them, checked in the code: in the windows for previews and
+  for the steps it keeps, on the command line (`--gpu-accuracy`), in Python and through the MCP
+  server. Then the reason for the bound and where the analysis is written.
 - **From the command line and Python.** One call each. The example uses made-up file names.
 - **Sources.** What the method is taken from, numbered `[S1]`, `[S2]`, each with what it was used
   for, and the credits the declaration names. If there is none, say so.

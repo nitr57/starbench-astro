@@ -6,6 +6,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -23,21 +26,37 @@ bool is_word(char c) {
 
 std::string value_text(const ParameterValue& value) { return parameter_value_text(value); }
 
+/// "a, b or c".
+std::string list_text(const std::vector<std::string>& items) {
+    std::string text;
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        text += (i == 0 ? "" : i + 1 == items.size() ? " or " : ", ") + items[i];
+    }
+    return text;
+}
+
 std::string with_unit(std::string text, const std::string& unit) {
     return unit.empty() ? text : text + " " + cell_text(unit);
 }
 
+/// The command that lists the parameters of the declaration with the options there are now.
+std::string listing_command(const ProcessDeclaration& declaration, PageOf page) {
+    return cell_code((page == PageOf::frame_command ? "starbench-cli preprocess --parameters "
+                                                    : "starbench-cli describe ") +
+                     declaration.identifier);
+}
+
 /// "real number from 0.3 to 50 px" and the like.
-std::string type_text(const ParameterKind& kind) {
+std::string type_text(const ParameterKind& kind, const std::string& listing) {
     return std::visit(
-        [](const auto& details) -> std::string {
+        [&](const auto& details) -> std::string {
             using Kind = std::decay_t<decltype(details)>;
             if constexpr (std::is_same_v<Kind, BooleanParameter>) {
                 return "`true` or `false`";
             } else if constexpr (std::is_same_v<Kind, ChoiceParameter>) {
                 if (details.current_options) {
-                    return "one of the choices the program finds when it runs; they depend on "
-                           "what is installed";
+                    return "one of a list that the program puts together when it runs; " + listing +
+                           " prints it";
                 }
                 std::string text = "one of";
                 for (const ChoiceOption& option : details.options) {
@@ -63,7 +82,7 @@ std::string type_text(const ParameterKind& kind) {
                 } else if (details.holds_matrix) {
                     text += ": a matrix, one row per line, its numbers separated by spaces";
                 } else if (details.settled) {
-                    text += " that the program writes, not the user";
+                    text += " that the program fills in; the window has no field for it";
                 }
                 return text;
             } else if constexpr (std::is_same_v<Kind, IntegerParameter>) {
@@ -99,11 +118,52 @@ std::string default_text(const ParameterDeclaration& parameter) {
     return text;
 }
 
-/// The help of the parameter and, on lines of their own, the options of a fixed list.
-std::string meaning_text(const ParameterDeclaration& parameter) {
+/// " Examples: `a`; `b`." for a text whose examples are of one line each. The others, such as
+/// matrices, would make the row longer than a table can show; `starbench-cli describe` has them.
+std::string examples_text(const TextParameter& details) {
+    std::string text;
+    for (const std::string& example : details.examples) {
+        if (example.find('\n') != std::string::npos) {
+            return "";
+        }
+        text += (text.empty() ? "" : "; ") + cell_code(example);
+    }
+    return text.empty() ? "" : "<br>Examples: " + text;
+}
+
+/// The options that other parameters stand for while the choice is not given
+/// (ChoiceParameter::implied_by), as far as the declaration has those parameters.
+std::string implied_text(const ProcessDeclaration& declaration, const ChoiceParameter& choice) {
+    std::string text;
+    for (const ImpliedOption& implied : choice.implied_by) {
+        std::vector<std::string> by;
+        for (const std::string& identifier : implied.by) {
+            if (declaration.find_parameter(identifier) != nullptr) {
+                by.push_back(cell_code(identifier));
+            }
+        }
+        if (!by.empty()) {
+            text += " Set to " + cell_code(implied.option) + " by giving " + list_text(by) +
+                    ", unless given.";
+        }
+    }
+    return text;
+}
+
+/// The help of the parameter, what other parameters make of it and, on lines of their own, the
+/// options of a fixed list or the examples of a text.
+std::string meaning_text(const ProcessDeclaration& declaration,
+                         const ParameterDeclaration& parameter) {
     std::string text = cell_text(parameter.help);
+    if (const auto* details = std::get_if<TextParameter>(&parameter.kind)) {
+        return text + examples_text(*details);
+    }
     const auto* choice = std::get_if<ChoiceParameter>(&parameter.kind);
-    if (choice == nullptr || choice->current_options) {
+    if (choice == nullptr) {
+        return text;
+    }
+    text += implied_text(declaration, *choice);
+    if (choice->current_options) {
         return text;
     }
     for (const ChoiceOption& option : choice->options) {
@@ -140,36 +200,168 @@ std::string row(const std::vector<std::string>& cells) {
     return text + "\n";
 }
 
-struct ConditionPart {
-    std::string text;
-    /// Whether the text joins several tests, so that it needs brackets inside another one.
-    bool joined = false;
+/// When a parameter is used, as tests of other parameters joined by "and" and "or".
+struct Usage {
+    enum class Kind { test, all, any };
+    Kind kind = Kind::all; ///< all without parts: always
+    std::string parameter = {};
+    std::vector<std::string> values = {};
+    std::vector<Usage> parts = {};
+
+    [[nodiscard]] bool always() const { return kind == Kind::all && parts.empty(); }
+    bool operator==(const Usage&) const = default;
 };
 
-std::string bracketed(const ConditionPart& part) {
-    return part.joined ? "(" + part.text + ")" : part.text;
+/// The parts of a usage joined by kind; a usage of another kind is its only part.
+std::vector<Usage> parts_of(const Usage& usage, Usage::Kind kind) {
+    return usage.kind == kind ? usage.parts : std::vector<Usage>{usage};
 }
 
-ConditionPart condition_part(const ParameterCondition& condition) {
-    ConditionPart part{cell_code(condition.parameter) + " is ", false};
-    if (condition.options.empty()) {
-        part.text += condition.when_on ? "`true`" : "`false`";
-    }
-    for (std::size_t i = 0; i < condition.options.size(); ++i) {
-        part.text += (i == 0                                 ? ""
-                      : i + 1 == condition.options.size() ? " or "
-                                                            : ", ") +
-                     cell_code(condition.options[i]);
-    }
-    for (const auto& [conditions, word] :
-         {std::pair(&condition.any, ", or "), std::pair(&condition.all, ", and ")}) {
-        for (std::size_t i = 0; i < conditions->size(); ++i) {
-            part.text = (i == 0 ? bracketed(part) : part.text) + word +
-                        bracketed(condition_part((*conditions)[i]));
-            part.joined = i + 1 == conditions->size();
+/// The parts joined by kind (all or any), without a join around a single part or within one of
+/// its own kind.
+Usage joined(Usage::Kind kind, const std::vector<Usage>& parts) {
+    Usage usage{.kind = kind};
+    for (const Usage& part : parts) {
+        for (const Usage& each : parts_of(part, kind)) {
+            if (std::find(usage.parts.begin(), usage.parts.end(), each) == usage.parts.end()) {
+                usage.parts.push_back(each);
+            }
         }
     }
-    return part;
+    return usage.parts.size() == 1 ? Usage(usage.parts.front()) : usage;
+}
+
+/// The condition with those of the parameters it names, as met_at_depth and used_at_depth in
+/// engine/src/process/parameter_set.cpp follow them: a test counts only while the parameter it
+/// asks for is used itself.
+Usage whole_condition(const ProcessDeclaration& declaration, const ParameterCondition& condition,
+                      std::size_t depth) {
+    if (depth > declaration.parameters.size()) {
+        return {};
+    }
+    const ParameterDeclaration* governing = declaration.find_parameter(condition.parameter);
+    if (governing == nullptr) {
+        throw std::invalid_argument(declaration.identifier + ": a condition names " +
+                                    condition.parameter + ", which is no parameter");
+    }
+    Usage usage{.kind = Usage::Kind::test,
+                .parameter = condition.parameter,
+                .values = condition.options};
+    if (governing->type() == ParameterType::boolean) {
+        usage.values = {condition.when_on ? "true" : "false"};
+    }
+    if (governing->used_when) {
+        usage = joined(Usage::Kind::all,
+                       {usage, whole_condition(declaration, *governing->used_when, depth + 1)});
+    }
+    for (const auto& [conditions, kind] : {std::pair(&condition.any, Usage::Kind::any),
+                                           std::pair(&condition.all, Usage::Kind::all)}) {
+        std::vector<Usage> parts{usage};
+        for (const ParameterCondition& each : *conditions) {
+            parts.push_back(whole_condition(declaration, each, depth + 1));
+        }
+        usage = joined(kind, parts);
+    }
+    return usage;
+}
+
+/// Whether the test holds wherever the known one does.
+bool follows(const Usage& test, const Usage& known) {
+    return test.kind == Usage::Kind::test && known.kind == Usage::Kind::test &&
+           test.parameter == known.parameter &&
+           std::all_of(known.values.begin(), known.values.end(), [&](const std::string& value) {
+               return std::find(test.values.begin(), test.values.end(), value) !=
+                      test.values.end();
+           });
+}
+
+/// The usage without what is said twice: tests that follow from the known ones or from others
+/// beside them, the opposite of a switch that an "or" asks for in another part, and what every
+/// part of an "or" repeats, which moves in front of it.
+Usage simplified(const Usage& usage, const std::vector<Usage>& known) {
+    if (usage.kind == Usage::Kind::test) {
+        const bool said = std::any_of(known.begin(), known.end(),
+                                      [&](const Usage& each) { return follows(usage, each); });
+        return said ? Usage{} : usage;
+    }
+    if (usage.kind == Usage::Kind::all) {
+        std::vector<Usage> parts = usage.parts;
+        for (std::size_t i = 0; i < parts.size();) {
+            std::vector<Usage> others = known;
+            for (std::size_t k = 0; k < parts.size(); ++k) {
+                if (k != i) {
+                    others.push_back(parts[k]);
+                }
+            }
+            const Usage part = simplified(parts[i], others);
+            if (part == parts[i]) {
+                ++i;
+                continue;
+            }
+            // What is left may make others superfluous: start again.
+            const std::vector<Usage> rest = parts_of(part, Usage::Kind::all);
+            const auto place = parts.erase(parts.begin() + static_cast<std::ptrdiff_t>(i));
+            parts.insert(place, rest.begin(), rest.end());
+            i = 0;
+        }
+        return joined(Usage::Kind::all, parts);
+    }
+    std::vector<Usage> parts;
+    for (std::size_t i = 0; i < usage.parts.size(); ++i) {
+        // A part matters only where the others do not hold.
+        std::vector<Usage> others = known;
+        for (std::size_t k = 0; k < usage.parts.size(); ++k) {
+            const Usage& other = usage.parts[k];
+            if (k != i && other.values == std::vector<std::string>{"true"}) {
+                others.push_back({Usage::Kind::test, other.parameter, {"false"}});
+            } else if (k != i && other.values == std::vector<std::string>{"false"}) {
+                others.push_back({Usage::Kind::test, other.parameter, {"true"}});
+            }
+        }
+        parts.push_back(simplified(usage.parts[i], others));
+    }
+    const Usage any = joined(Usage::Kind::any, parts);
+    if (any.kind != Usage::Kind::any) {
+        return any;
+    }
+    std::vector<Usage> common;
+    for (const Usage& each : parts_of(any.parts.front(), Usage::Kind::all)) {
+        if (std::all_of(any.parts.begin(), any.parts.end(), [&](const Usage& part) {
+                const std::vector<Usage> tests = parts_of(part, Usage::Kind::all);
+                return std::find(tests.begin(), tests.end(), each) != tests.end();
+            })) {
+            common.push_back(each);
+        }
+    }
+    std::vector<Usage> rests;
+    for (const Usage& part : any.parts) {
+        std::vector<Usage> rest = parts_of(part, Usage::Kind::all);
+        std::erase_if(rest, [&](const Usage& each) {
+            return std::find(common.begin(), common.end(), each) != common.end();
+        });
+        rests.push_back(joined(Usage::Kind::all, rest));
+    }
+    if (std::none_of(rests.begin(), rests.end(),
+                     [](const Usage& rest) { return rest.always(); })) {
+        common.push_back(joined(Usage::Kind::any, rests));
+    }
+    return joined(Usage::Kind::all, common);
+}
+
+std::string usage_text(const Usage& usage) {
+    if (usage.kind == Usage::Kind::test) {
+        std::vector<std::string> values;
+        for (const std::string& value : usage.values) {
+            values.push_back(cell_code(value));
+        }
+        return cell_code(usage.parameter) + " is " + list_text(values);
+    }
+    std::string text;
+    for (const Usage& part : usage.parts) {
+        text += text.empty() ? "" : usage.kind == Usage::Kind::all ? ", and " : ", or ";
+        text += part.kind == Usage::Kind::test ? usage_text(part) : "(" + usage_text(part) + ")";
+    }
+    return text;
 }
 
 } // namespace
@@ -237,11 +429,14 @@ std::string cell_code(std::string_view value) {
     return cell;
 }
 
-std::string condition_text(const ParameterCondition& condition) {
-    return condition_part(condition).text;
+std::string used_when_text(const ProcessDeclaration& declaration,
+                           const ParameterDeclaration& parameter) {
+    return parameter.used_when
+               ? usage_text(simplified(whole_condition(declaration, *parameter.used_when, 0), {}))
+               : "";
 }
 
-std::string parameters_block(const ProcessDeclaration& declaration) {
+std::string parameters_block(const ProcessDeclaration& declaration, PageOf page) {
     if (declaration.parameters.empty()) {
         return "This process has no parameters.\n";
     }
@@ -267,8 +462,16 @@ std::string parameters_block(const ProcessDeclaration& declaration) {
         cells.push_back(std::move(meaning));
         return row(cells);
     };
-    std::string text = line("Parameter", "Identifier", "Section", "Type and values", "Default",
-                            "Used when", "Meaning");
+    std::string text;
+    if (page == PageOf::frame_command) {
+        text += "`starbench-cli preprocess --set " + declaration.identifier +
+                ".<identifier>=<value>` takes these identifiers and values. The defaults are "
+                "those of the settings themselves: a window, the presets of Preprocessing and the "
+                "command of its own on the command line can start from others, and that command "
+                "can name its options differently.\n\n";
+    }
+    text += line("Parameter", "Identifier", "Section", "Type and values", "Default",
+                 "Used when", "Meaning");
     text += "|";
     for (std::size_t i = 0; i < 5U + (sections ? 1U : 0U) + (conditions ? 1U : 0U); ++i) {
         text += "---|";
@@ -276,9 +479,10 @@ std::string parameters_block(const ProcessDeclaration& declaration) {
     text += "\n";
     for (const ParameterDeclaration& parameter : declaration.parameters) {
         text += line(cell_text(parameter.label), cell_code(parameter.identifier),
-                     section_text(parameter), type_text(parameter.kind), default_text(parameter),
-                     parameter.used_when ? condition_text(*parameter.used_when) : "",
-                     meaning_text(parameter));
+                     section_text(parameter),
+                     type_text(parameter.kind, listing_command(declaration, page)),
+                     default_text(parameter), used_when_text(declaration, parameter),
+                     meaning_text(declaration, parameter));
     }
     return text;
 }
@@ -289,31 +493,29 @@ std::string gpu_block(const ProcessDeclaration& declaration) {
         text = declaration.fast_gpu
                    ? "The reference result is computed on the CPU only.\n"
                    : "The process runs on the CPU only.\n";
-    } else if (declaration.gpu->tolerance == 0.0) {
-        text = "On a GPU device the result equals the CPU result bit for bit; every NaN counts "
-               "as equal to every other NaN.\n";
     } else {
-        text = "On a GPU device every finite sample of the result differs from the CPU result by "
-               "at most " +
-               value_text(declaration.gpu->tolerance) +
-               ". NaN and infinities stand at the same samples in both.\n";
+        text = "The process has a reference path for a GPU device. Its result ";
+        text += declaration.gpu->tolerance == 0.0
+                    ? "equals the CPU result bit for bit; every NaN counts as equal to every "
+                      "other NaN.\n"
+                    : "differs from the CPU result by at most " +
+                          value_text(declaration.gpu->tolerance) +
+                          " in every finite sample. NaN and infinities stand at the same samples "
+                          "in both.\n";
     }
     if (declaration.fast_gpu) {
         const FastGpuImplementation& fast = *declaration.fast_gpu;
-        text += "\nThere is a fast variant for a GPU device, in 32-bit floating point. For input "
-                "samples from 0 to 1, every finite sample of its result differs from the CPU "
+        text += "\nThe process has a fast variant for a GPU device, which computes in 32-bit "
+                "floating point. For input samples from 0 to 1, its result differs from the CPU "
                 "result by at most " +
-                value_text(fast.tolerance);
+                value_text(fast.tolerance) + " in every finite sample";
         text += fast.outlier_fraction > 0.0
                     ? ", except near values that lie within rounding of a threshold and may be "
                       "decided the other way; the tests allow this for a fraction of " +
                           value_text(fast.outlier_fraction) + " of the samples of their images."
                     : ".";
         text += " Input samples outside that range may give larger differences, in proportion to "
-                "their size.";
-        text += fast.may_be_kept
-                    ? " The program may use it for the steps it keeps as well as for previews.\n"
-                    : " The program uses it for previews, not for the steps it keeps.\n";
+                "their size. NaN and infinities stand at the same samples in both.\n";
     }
     return text;
 }

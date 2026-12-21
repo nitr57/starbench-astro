@@ -39,7 +39,7 @@ This page is not written yet.
 
 <!-- BEGIN GENERATED GPU saturation -->
 
-On a GPU device the result equals the CPU result bit for bit; every NaN counts as equal to every other NaN.
+The process has a reference path for a GPU device. Its result equals the CPU result bit for bit; every NaN counts as equal to every other NaN.
 
 <!-- END GENERATED GPU saturation -->
 

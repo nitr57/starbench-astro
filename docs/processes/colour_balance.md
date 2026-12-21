@@ -33,9 +33,9 @@ This page is not written yet.
 
 <!-- BEGIN GENERATED GPU colour_balance -->
 
-On a GPU device the result equals the CPU result bit for bit; every NaN counts as equal to every other NaN.
+The process has a reference path for a GPU device. Its result equals the CPU result bit for bit; every NaN counts as equal to every other NaN.
 
-There is a fast variant for a GPU device, in 32-bit floating point. For input samples from 0 to 1, every finite sample of its result differs from the CPU result by at most 2E-06. Input samples outside that range may give larger differences, in proportion to their size. The program uses it for previews, not for the steps it keeps.
+The process has a fast variant for a GPU device, which computes in 32-bit floating point. For input samples from 0 to 1, its result differs from the CPU result by at most 2E-06 in every finite sample. Input samples outside that range may give larger differences, in proportion to their size. NaN and infinities stand at the same samples in both.
 
 <!-- END GENERATED GPU colour_balance -->
 

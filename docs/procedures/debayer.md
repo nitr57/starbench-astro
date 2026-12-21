@@ -16,6 +16,8 @@ This page is not written yet.
 
 <!-- BEGIN GENERATED PARAMETERS debayer -->
 
+`starbench-cli preprocess --set debayer.<identifier>=<value>` takes these identifiers and values. The defaults are those of the settings themselves: a window, the presets of Preprocessing and the command of its own on the command line can start from others, and that command can name its options differently.
+
 | Parameter | Identifier | Section | Type and values | Default | Meaning |
 |---|---|---|---|---|---|
 | Method | `method` | Debayering | one of `rcd`, `vng`, `bilinear`, `superpixel` | `rcd` | How the two colours each pixel did not see are found from its neighbours.<br>`rcd` (RCD): ratio corrected demosaicing: sharp, with round stars and the fewest colour fringes; for most frames.<br>`vng` (VNG): variable number of gradients: interpolates along the directions of least change.<br>`bilinear` (Bilinear): the mean of the nearest pixels of each colour: soft, with colour fringes at stars; the flux of each colour is kept closest.<br>`superpixel` (Superpixel): each cell of 2 × 2 pixels becomes one pixel: half the width and height, nothing interpolated; the astrometric solution is removed. |

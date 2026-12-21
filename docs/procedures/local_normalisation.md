@@ -16,6 +16,8 @@ This page is not written yet.
 
 <!-- BEGIN GENERATED PARAMETERS local_normalisation -->
 
+`starbench-cli preprocess --set local_normalisation.<identifier>=<value>` takes these identifiers and values. The defaults are those of the settings themselves: a window, the presets of Preprocessing and the command of its own on the command line can start from others, and that command can name its options differently.
+
 | Parameter | Identifier | Section | Type and values | Default | Used when | Meaning |
 |---|---|---|---|---|---|---|
 | Reference | `reference` | Reference | one of `best_frames`, `best_frame`, `file` | `best_frames` | | What the frames are brought to. Its gradients are those of the result.<br>`best_frames` (Best frames integrated): an integration of the best frames by the measure below: a third of them, at least 3, at most the number below; little noise.<br>`best_frame` (Best frame): the best frame by the measure below.<br>`file` (File): the image named below, such as a frame set as the reference or an integration with its gradient removed. |

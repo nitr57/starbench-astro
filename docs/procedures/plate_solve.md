@@ -16,6 +16,8 @@ This page is not written yet.
 
 <!-- BEGIN GENERATED PARAMETERS plate_solve -->
 
+`starbench-cli preprocess --set plate_solve.<identifier>=<value>` takes these identifiers and values. The defaults are those of the settings themselves: a window, the presets of Preprocessing and the command of its own on the command line can start from others, and that command can name its options differently.
+
 | Parameter | Identifier | Type and values | Default | Used when | Meaning |
 |---|---|---|---|---|---|
 | Scale | `scale` | one of `image`, `pixel_scale`, `optics`, `unknown` | `image` | | How the size of a pixel on the sky is given: as the image gives it, as a pixel scale, as the optics, or unknown.<br>`image` (From the image): from the header keywords or the image's own solution, else unknown.<br>`pixel_scale` (Pixel scale): the pixel scale below.<br>`optics` (Focal length and pixel size): the focal length and the pixel size below.<br>`unknown` (Unknown): scales from 0.3 to 30 arcseconds per pixel are tried. |
