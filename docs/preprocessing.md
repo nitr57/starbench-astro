@@ -194,7 +194,7 @@ For matching steps the reference, registration, measurements, kept and excluded 
 integrated lights must agree with the plan and the successful results of their producers.
 Skip checks the order of the lights and repeats the selection rules using recorded measurements.
 Frame counts and recorded star counts must be non-negative integers in range. The star count
-for each registered frame must match its [registration record](registration-record-format.md).
+for each registered frame must match its [registration record](formats/registration-record.md).
 For every active header rule the record includes the value used for each frame, or an explicit
 null when unavailable. Older reviews with active header rules run again, together with the
 steps that depend on them. A finished integration must include all requested stacks.

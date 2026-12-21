@@ -86,10 +86,10 @@ P-P02	A	docs/preprocessing.md	words	1	504	cfa1cce5091b30f1c8e6147ddd479bf2dc467d
 P-P03	B	docs/preprocessing.md	words	1	128	58d13e1e43a7d7d2e3bf1fd1664f5c9e257d2d683b738b997a19d0772f41ba4c	-	Plate Solve takes the catalogue options of `solve`:	catalogue mention
 P-P04	B	docs/preprocessing.md	words	1	487	ba00e34d18430e5f553c3a444b9f374d2a6f2d69d142c92862ed8d3bb7803d68	-	`preprocess` takes an arrangement or the path of	catalogue mention
 P-P05	B	docs/preprocessing.md	words	1	355	d91ae6109fa467b1bea32b130134d4c98f3361e09657bf72557a3cde0036f33d	-	`preprocessing_run` runs it on the device of the	catalogue mention
-P-U01	A	docs/ui-principles.md	words	1	928	1e28e89ba5ec4f18ffcaea8ab2f3198a63499e4f3baa0fd8a23165fe0d5996af	-	- A program of another author whose licence	consent
-P-U02	A	docs/ui-principles.md	words	1	343	85bf87ab398c672c7b638f54e050c659d58610362e59a1dcd57db941d4f8af49	-	- Text that informs rather than controls, such	privacy
-P-U03	B	docs/ui-principles.md	words	1	474	a87a78caf499dd5c9679fd6696ae9bb0d0cf4f64e0739ffebaaaeea60fd1f3f4	-	"Label" never means a text of the user	catalogue mention
-P-U04	A	docs/ui-principles.md	words	1	862	88bcdf3e326f5cc28e14859965366a5b1b5c656c208dd45dfc4e15dd2729221e	-	Its setting **Reference** (German: "Referenz") chooses between **Image**	service
+P-U01	A	docs/developer/ui-principles.md	words	1	928	1e28e89ba5ec4f18ffcaea8ab2f3198a63499e4f3baa0fd8a23165fe0d5996af	-	- A program of another author whose licence	consent
+P-U02	A	docs/developer/ui-principles.md	words	1	343	85bf87ab398c672c7b638f54e050c659d58610362e59a1dcd57db941d4f8af49	-	- Text that informs rather than controls, such	privacy
+P-U03	B	docs/developer/ui-principles.md	words	1	474	a87a78caf499dd5c9679fd6696ae9bb0d0cf4f64e0739ffebaaaeea60fd1f3f4	-	"Label" never means a text of the user	catalogue mention
+P-U04	A	docs/developer/ui-principles.md	words	1	862	88bcdf3e326f5cc28e14859965366a5b1b5c656c208dd45dfc4e15dd2729221e	-	Its setting **Reference** (German: "Referenz") chooses between **Image**	service
 P-A01	A	docs/architecture.md	words	1	270	4fe48759448ff0a46c80dee84564e6b5f9c72f6bed5d5d666e30a491858c4934	-	The solver, the histogram black point that was	code origin
 P-A02	A	docs/architecture.md	words	1	65	cf21cc878e001df3b72c770d82e4ff3128b5287c370571fbd1b572c69b66d2c9	docs/provenance.md	See [Provenance]() for the idea from S. Dimant's	code origin
 P-A03	A	docs/architecture.md	words	1	310	0febe4e9c84262098e7e7856d30a9eb9d879aa4da3024e17f6025ec63c9f028f	-	`statistical_stretch`: a first stretch of a linear image	code origin
@@ -282,4 +282,4 @@ P-A186	A	docs/architecture.md	words	1	235	6a2aecccb3dcbf5e2db4055841a6f0ccd59e6f
 P-L01	A	docs/licensing.md	file	1	50313	5ae2738e813a0913c529f030a86259b7ebc7854cefc10d59294070ba671d2676	-	# Licensing Starbench is licensed under the GNU	legal document
 P-L02	A	docs/data-licences.md	file	1	12428	f369373be4cbc8a06695a7013a28fcf4216c62e0481b57c5025d849c22147e70	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Distribution review of	legal document
 P-L03	A	docs/provenance.md	file	1	52958	1873c253d9520cb8144aff8bb9250c0feafa2a4a28bae175a40f4ad026678271	-	# Provenance Starbench is written from scratch. Everything	legal document
-P-L04	A	docs/privacy.md	file	1	9278	97de568e2a0a061df1dcb2f4d44c89b9e184a09e1e2008c324ce382c4a7c5fd1	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document
+P-L04	A	docs/privacy.md	file	1	9465	9e98dc74348f833b726dd01dddf447476d1ea42cda40a381ee236fb679fffb6d	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document

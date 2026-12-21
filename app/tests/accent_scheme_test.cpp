@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The accent schemes of the look (style.h): teal is the default; violet keeps every tone of the
-// program's first look; the contrast ratios that docs/ui-principles.md states for the teal tones;
-// a new scheme restyles open widgets at once; the choice in Edit › Settings applies at once, is
-// put back by Cancel and survives a restart; and under teal no widget of the program paints a
-// tone of violet. The probes count pixels of fills and lines, so that they hold with any font.
+// program's first look; the contrast ratios that docs/developer/ui-principles.md states for the
+// teal tones; a new scheme restyles open widgets at once; the choice in Edit › Settings applies at
+// once, is put back by Cancel and survives a restart; and under teal no widget of the program
+// paints a tone of violet. The probes count pixels of fills and lines, so that they hold with any
+// font.
 
 #include "app_test_support.h"
 #include "history_panel.h"
@@ -275,7 +276,7 @@ TEST_CASE("accent schemes: the contrast of the teal tones", "[app][style][accent
     const QColor pressed(t.pressed);
     const QColor focus(t.focus);
     const auto ratio = [](const QColor& a, const QColor& b) {
-        // Two decimals, as docs/ui-principles.md gives them.
+        // Two decimals, as docs/developer/ui-principles.md gives them.
         return std::round(contrast_ratio(a, b) * 100.0) / 100.0;
     };
     CHECK(accent == QColor(0x2f, 0xb5, 0xa6));

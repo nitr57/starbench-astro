@@ -517,7 +517,7 @@ image. If you enable **Compress losslessly**, the reader also needs to support Z
 byte shuffling (`zstd+sh`). Leave it off for direct row access or for readers without that
 support. Layers, masks and snapshots are always compressed.
 
-Starbench reopens the [project](docs/project-format.md) with its layers, masks, groups,
+Starbench reopens the [project](docs/formats/project.md) with its layers, masks, groups,
 adjustment layers, selection and view. The title bar marks it "(project)". Saving a flat picture
 leaves the image marked as modified if it has a selection, even when the selection is switched
 off. Save a project to keep the selection. Saving the file in another program may discard the
@@ -920,7 +920,7 @@ menu, it solves that image in the Plate Solve window, with its progress and Canc
 Icons last for the run: File › Save Process Icons… and Load Process Icons… keep them and bring
 them back, and with "Keep the process icons between runs" in the settings (off at first) they are
 kept in your data folder and are there again at the next start. The files are of one kind
-([format](docs/process-icon-format.md)).
+([format](docs/formats/process-icon.md)).
 
 The Help menu, the last of the bar, opens one window with three tabs. About shows the version, the
 licence and the system information: the versions of Starbench and Qt, the operating system and
@@ -985,7 +985,7 @@ altitude, and the lateral colour of a lens, leave no coloured fringes on the sta
 the console gives each channel's shift and scale per frame, and a channel without enough stars
 keeps the frame's alignment. Frames can be left out by their number of stars, the width or
 elongation of their stars, or the residual of their fit, and the window keeps the transformations
-in a registration record ([format](docs/registration-record-format.md)) beside the aligned frames,
+in a registration record ([format](docs/formats/registration-record.md)) beside the aligned frames,
 or writes the record alone. The list then shows each frame's stars, shift, rotation and result,
 with the reason for a frame left out; the window keeps its options for the next time and can keep
 them as an icon.
@@ -2308,7 +2308,7 @@ and the Preprocessing window with the device of the Device menu.
 
 `starbench-cli normalise` normalises registered frames locally to a reference (by default an
 integration of the frames of the highest star signal) and writes a data file per frame into a
-folder ([format](docs/local-normalisation-format.md)), with `--normalised-frames` also the
+folder ([format](docs/formats/local-normalisation.md)), with `--normalised-frames` also the
 normalised frames; `integrate --local-normalisation <folder>` uses them, for the rejection and
 the result unless `--no-local-rejection` or `--no-local-output` says otherwise. `--normalisation
 local` and `--rejection-normalisation local` choose them for one side; without
@@ -2515,7 +2515,7 @@ coordinate keywords cannot be used, else the pointing that the header's keywords
 Plate Solve above), with the keywords it comes from, and the epoch of DATE-OBS. An XISF file,
 and a camera raw file with a series of exposures, can hold several images: `info` lists them, and
 `info`, `stats`, `convert` and `apply` take `--image <index or id>` (the first by default). Of a Starbench project, an XISF file with layers
-(`docs/project-format.md`), the tools read the picture.
+(`docs/formats/project.md`), the tools read the picture.
 
 ## Python
 
@@ -2762,10 +2762,10 @@ The result also holds the fitted lines, the residual of every star and why stars
 ## Documentation
 
 - [Architecture](docs/architecture.md): engine, user interface, document model, compute layer
-- [User interface principles](docs/ui-principles.md)
+- [User interface principles](docs/developer/ui-principles.md)
 - [Preprocessing](docs/preprocessing.md): preprocessing from the command line, from Python and
   through the MCP server, with arrangement files and their scopes
-- [Process icon files](docs/process-icon-format.md): the file format of process icons
+- [Process icon files](docs/formats/process-icon.md): the file format of process icons
 - [Scripts](docs/scripts.md): your own processes as Python scripts, also scripts written for
   Siril, and a walk through the sample script Finishing
 - [Licensing](docs/licensing.md): what the GPL means for scripts, extensions, bridges and models

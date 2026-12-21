@@ -3,7 +3,7 @@
 // Starbench project files: a document with its layers, masks, adjustment layers and selection,
 // kept as one monolithic XISF file (extension .xisf). Its core Image element holds the Float32
 // composite. Compatible readers can open it independently of the Starbench project element.
-// A compressed composite requires support for zstd+sh. See docs/project-format.md.
+// A compressed composite requires support for zstd+sh. See docs/formats/project.md.
 //
 // Saving in another program can discard the layers. If the program preserves the project
 // element, the stored hash lets Starbench detect changes to the composite on reopening

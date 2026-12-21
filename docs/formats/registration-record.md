@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # Registration record files
 
 A registration record keeps what a registration found for each frame: the reference, and for

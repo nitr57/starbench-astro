@@ -685,18 +685,16 @@ def check_structure(repository):
                 linked[name].add(path)
                 if path.endswith(".md") and path not in repository.files:
                     problems.append((name, line, f"the index names {path}, which does not exist"))
-    anywhere = set().union(*linked.values())
     for name in repository.markdown("structure"):
         folder = next((f for f in ("docs/", *FOLDERS) if name.startswith(f) and
                        (f != "docs/" or posixpath.dirname(name) == "docs")), None)
         if not folder or name == "docs/README.md":
             continue
-        # The index of a folder is an entry of docs/README.md. A page directly in docs/ may be an
-        # entry of another index, as the documents are that are to move into a folder.
+        # The index of a folder is an entry of docs/README.md.
         index = "docs/README.md" if name == folder + "README.md" else folder + "README.md"
         if index not in linked:
             problems.append((name, 1, f"has no index: there is no {index}"))
-        elif name not in (anywhere if folder == "docs/" else linked[index]):
+        elif name not in linked[index]:
             problems.append((name, 1, f"is not linked from {index}"))
     return problems + repository.stale("structure"), []
 

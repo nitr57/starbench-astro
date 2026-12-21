@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # User interface principles
 
 These rules come out of the mockup reviews. They apply to every window that is added.
@@ -1150,7 +1152,7 @@ told by its size and ring, so the accent is kept there.
   options and the window's other settings (the keyword of the weights; the reference file and the
   suffix of the normalised frames; the suffix of the aligned frames; the suffix of the corrected or
   debayered frames and the source files of Cosmetic Correction; the keyword of the input
-  pedestal, the suffix and the masters), not the files a run works on (the lights and the output
+  pedestal, the suffix and the masters), and the files a run works on (the lights and the output
   folder of Calibration, the frames and the output folders of Cosmetic Correction, Debayer, Star
   Alignment and Local Normalisation, the list of frames of Integration). The masters and the
   reference are kept because a calibration is set up with the same masters night after night; a

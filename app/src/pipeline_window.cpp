@@ -425,7 +425,7 @@ QWidget* PipelineWindow::build_command_row() {
     row->addWidget(folder_field_, 2);
     row->addWidget(folder_button_);
     row->addStretch(1);
-    // Reset at the right before Run, as in a process window (docs/ui-principles.md).
+    // Reset at the right before Run, as in a process window (docs/developer/ui-principles.md).
     row->addWidget(reset_button_);
     row->addWidget(progress_, 2, Qt::AlignVCenter);
     row->addWidget(elapsed_label_);

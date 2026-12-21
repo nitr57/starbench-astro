@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # Local normalisation data files
 
 Local normalisation (`starbench/local_normalisation.h`; docs/architecture.md, "Normalising frames

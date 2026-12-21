@@ -17,7 +17,9 @@ in a public issue or pull request, anyone can read what you post and download it
    times, GPS and other metadata, including FITS keywords, XISF properties and EXIF tags.
    A project can contain additional layers, catalogue information, earlier pictures in named
    snapshots, comments, process parameters and workflow settings. Review paths, expressions and
-   notes in workflow templates before sharing them.
+   notes in workflow templates before sharing them. Process icons of the preprocessing windows,
+   and files that hold them, contain the paths of the frames, masters and output folders they
+   were set up with; review them before sharing.
 4. If a picture is enough, use **Export** to make a PNG or JPEG. Starbench omits source header
    keywords from these exports. Check the visible image too. Cropped screenshots, annotations
    and captions can still identify people or places. Only share material you may publish.

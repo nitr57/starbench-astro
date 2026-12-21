@@ -15,7 +15,7 @@
 - [Star catalogue services](star-catalogue-services.md)
 - [Annotation data](annotation-data.md)
 - [GUI](gui.md)
-- [User interface principles](../ui-principles.md)
+- [User interface principles](ui-principles.md)
 - [Translations](translations.md)
 - [MCP server](mcp-server.md)
 - [Writing the documentation](documentation.md)

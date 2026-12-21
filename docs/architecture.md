@@ -261,7 +261,7 @@ What exists in the engine (`starbench/process_declaration.h`, `starbench/process
   the others) is kept for that keyword and its text, and stands while the header still names it
   so. The folder of imported curves is not watched: a kept curve stays until the user takes the
   imported one in its place. The form shows no row for a settled text and keeps the value it is
-  given; a process icon keeps the identifiers only (`docs/process-icon-format.md`). The colour
+  given; a process icon keeps the identifiers only (`docs/formats/process-icon.md`). The colour
   calibration and Continuum Subtraction read curves only to settle numbers (the factors, the
   share of the line) before the step is kept, so their steps need no kept curves. Their choices
   take the name of an imported curve that is not available now all the same
@@ -1590,7 +1590,7 @@ without any library. XISF is read by the engine's own code (`engine/src/io/xisf_
 header, its XML and the data blocks, with zlib and zstd for those codecs and its own LZ4 block
 decoder, the subblocks of a compressed block decoded in parallel). For ordinary XISF images
 libXISF writes the chosen sample format with optional lossless compression (byte shuffling
-and zstd, or zlib if a system libXISF lacks zstd). The [project writer](project-format.md)
+and zstd, or zlib if a system libXISF lacks zstd). The [project writer](formats/project.md)
 streams the optional compressed composite directly through zstd.
 TIFF is read and written through libtiff; the raw files of cameras are read through LibRaw (see
 Camera raw files below). A block's checksum (section 10.5: SHA-1, SHA-256,
@@ -1627,7 +1627,7 @@ next keyword of the name is read. A negative exposure property counts as none. A
 hold several images: `list_images` lists
 them (index from 0, id, size, or why one cannot be read), and `LoadOptions::image`,
 `inspect_image` and `ImageRowReader` take the index; each image comes with its own keywords, ICC
-profile, display function and properties. A Starbench project (`docs/project-format.md`) is an XISF
+profile, display function and properties. A Starbench project (`docs/formats/project.md`) is an XISF
 file whose one image is the composite; `load_image` reads that, and `read_project` the layers. Where
 the samples of an image lie in the file without compression (FITS, XISF data blocks attached to the
 file, and TIFF strips and tiles without compression), a whole image is read by up to 16 threads at
@@ -1949,7 +1949,7 @@ has `combine`, `superbias`, `calibrate`, `defect-map`, `cosmetic-correction`, `d
 and `register`, Python `combine_frames`, `make_superbias`, `calibrate_frames`, `make_defect_map`,
 `cosmetic_correct_frames`, `debayer_frames`, `measure_stars`, `register_frames` and
 `align_image`. A registration can keep its transformations in a registration record
-(`starbench/registration_record.h`, docs/registration-record-format.md). Stacking of light
+(`starbench/registration_record.h`, docs/formats/registration-record.md). Stacking of light
 frames builds on the same frame list and combination.
 `integrate_frames` (`starbench/integration.h`) integrates registered frames with a choice of
 normalisation, weights and rejection (Integrating frames); the command line has `integrate`.
@@ -2800,7 +2800,7 @@ where either normalisation is `local`, the sides whose normalisation is `local` 
 locally and the switches do not count; the command line, Python, the MCP tool and the window take
 the data from beside the frames unless a folder is given. A normalisation `local` without any
 data is a `ProcessError`, or with `local_fallback` the global `additive_with_scaling` with a
-warning. The data travel in files of their own (`docs/local-normalisation-format.md`) rather than
+warning. The data travel in files of their own (`docs/formats/local-normalisation.md`) rather than
 in the frames' headers or in a frame list: they are a grid of offsets and a scale (with its
 slopes) per channel,
 made after registration against one reference, too large for header keywords and tied to that
@@ -2955,7 +2955,7 @@ are. The map is a linear function of the sample, so the noise of a frame is scal
 its weights stay meaningful. `compute_local_normalisation` (`starbench/local_normalisation.h`,
 `engine/src/frames/local_normalisation.cpp` and `normalisation_model.{h,cpp}`) computes the maps of
 a list of registered frames of equal size against one reference and writes each into a data file
-of its own (docs/local-normalisation-format.md); `integrate_frames` applies them (Integrating
+of its own (docs/formats/local-normalisation.md); `integrate_frames` applies them (Integrating
 frames, above). The command line has `normalise` and the options `--local-normalisation`,
 `--no-local-rejection`, `--no-local-output` and `--local-fallback` of `integrate`; Python
 `normalise_frames_locally`, `measure_star_signal`, `load_local_normalisation`,
@@ -3029,7 +3029,7 @@ B(x, y) is the interpolating cubic B-spline through the offsets at the nodes, a 
 one-dimensional splines with the natural end condition (M. Unser, "Splines: a perfect fit for
 signal and image processing", IEEE Signal Processing Magazine 16, 1999, 22); its coefficients
 continue point-symmetrically beyond the outer nodes, so that the surface keeps its slope out to
-the edges of the frame (docs/local-normalisation-format.md gives the evaluation exactly). Nodes
+the edges of the frame (docs/formats/local-normalisation.md gives the evaluation exactly). Nodes
 s / 8 apart whose values are medians over windows up to one node wider than s follow structures
 of about the scale and larger: in synthetic frames at 8 samples per scale, a Gaussian bump of
 standard deviation s / 8 is matched to about 2 %, s / 4 to about 12 %, s / 2 to about 50 %, s
@@ -4785,7 +4785,7 @@ reported with its message and the others go on, unless `stop_on_error`.
   names a registration record (a relative path is taken in the output folder) that keeps the
   reference and every frame's status, stars, transformation and distortion model, written
   through a temporary file at the end of the run, also after failures and rejections
-  (docs/registration-record-format.md; `registration_record`, `write_registration_record`,
+  (docs/formats/registration-record.md; `registration_record`, `write_registration_record`,
   `read_registration_record`). Without images ("transforms only") a record is required. An
   existing record is replaced only with `overwrite`, and refused before anything is read
   otherwise.
@@ -4941,7 +4941,7 @@ from frame to frame, so the stack shows coloured fringes on the stars.
   shift, scale, their errors, the stars and the pairs; HISTORY entries, the console of the
   window, the table of the command line and the reports of Python and the tool give them. The
   registration record keeps them as `channels` and is then written as version 2; without them it
-  stays version 1, the same text as before (docs/registration-record-format.md).
+  stays version 1, the same text as before (docs/formats/registration-record.md).
   `channel_transforms(RecordedFrame)` gives the three transformations back. Drizzle Integration
   maps each colour with its channel's transformation: a debayered frame's channels, and the pixels
   of a colour mosaic by their colour, in the first result, in the rejection against it and in
@@ -5024,7 +5024,7 @@ the frames' transformations and less than 1 % of the samples rejected.
 
 `drizzle_frames` (`starbench/drizzle.h`, `engine/src/frames/drizzle.cpp`,
 `drizzle_geometry.{h,cpp}`) integrates the frames of a registration record
-(`starbench/registration_record.h`, `docs/registration-record-format.md`) as they were before
+(`starbench/registration_record.h`, `docs/formats/registration-record.md`) as they were before
 registration, onto a grid finer than the reference's, without interpolating them. The command
 line has `drizzle`, Python `drizzle_frames`, the program Process › Preprocessing › Drizzle
 Integration (Drizzle Integration below) and the MCP server the tool `drizzle_frames`.
@@ -10157,7 +10157,7 @@ What exists in the engine (`starbench/document.h`, `starbench/layer.h`,
   clock unless the caller sets another (`Document::set_step_clock`, which the tests use for fixed
   times); copies take the clock along, all steps of one call share one moment, and a step that an
   editing run continues keeps the moment it began. The temporary history files hold only images.
-  An [XISF project](project-format.md) stores the applied steps and their recorded times in
+  An [XISF project](formats/project.md) stores the applied steps and their recorded times in
   the archive. Reopening starts a new undo history at the saved state. Each live step keeps the
   state after it, including the document's size, but the states share every layer and image that
   the step did not change, so a step costs only the images it replaced (a whole-image step
@@ -10472,7 +10472,7 @@ In the engine, `Document::target` gives the target by this rule from the active 
 with an explicit `Target` is the pinned form.
 
 A process window can also act on all layers (the chooser in its target line, see
-[ui-principles.md](ui-principles.md)): `Document::apply_to_all_layers` applies the process to the
+[ui-principles.md](developer/ui-principles.md)): `Document::apply_to_all_layers` applies the process to the
 pixels of every pixel layer, bottom up, as one step of the history (`ProcessStep::all_layers`, so
 that a replay acts on every pixel layer again). Each layer is computed as `apply` with that layer
 as the target would compute it: groups are walked through, adjustment layers skipped, hidden
@@ -11341,7 +11341,7 @@ engine has no Qt dependency.
   (one submenu per group of the tool panel, from the same table in `process_catalogue.cpp`, in the
   same order and under the same names and with the same symbols, also for a group of one process,
   the commands on channels included), Selection (below), Layer (below), Device and Help
-  (including [Tutorials](ui-principles.md#easy-to-learn)). Under the menus
+  (including [Tutorials](developer/ui-principles.md#easy-to-learn)). Under the menus
   is one row: the four tool bars, and after them the options of the active tool in a bar of their
   own; with the labelled buttons on (an option, below) the first bar is the main tool bar in a row
   of its own above it. At the bottom one status line (`status_line.{h,cpp}`, the window's
@@ -11567,7 +11567,7 @@ engine has no Qt dependency.
   in `workspace_logo_star_colour()`, and below it, while no image window is open (asked again
   whenever a window joins or leaves the workspace, once the event loop is back, as a window is
   added before it holds its contents), the line about opening images in the muted text grey
-  (docs/ui-principles.md, The workspace). Lock-up and line are drawn once per size, pixel ratio,
+  (docs/developer/ui-principles.md, The workspace). Lock-up and line are drawn once per size, pixel ratio,
   accent scheme and font, with and without the line, into a pixmap that each paint copies onto whole
   device pixels. The choice Logo or Plain is a setting (`appearance/workspace_background`) that,
   like the accent scheme, applies to every workspace at once (`set_workspace_background`). Below
@@ -12000,7 +12000,7 @@ engine has no Qt dependency.
   when the image was opened or last saved. A change prompts the user to replace the file,
   save elsewhere or cancel. For an existing destination, `ImageSession::save_as` serialises
   the final check, rename and capture of the new identity across sessions in the application.
-  A new destination requires exclusive creation. The [project format](project-format.md)
+  A new destination requires exclusive creation. The [project format](formats/project.md)
   describes the remaining race with external writers.
 - **Copies.** Dragging the name tab (`QDrag` with Starbench's own data type, the name as the
   picture) onto the empty workspace opens a copy of the image where it is dropped, with its name
@@ -12827,7 +12827,7 @@ engine has no Qt dependency.
   workspace are kept in place of the file's (`keep_icons_as_set`, which `main.cpp` uses): written
   within a moment when there are any, and the file is not read into the workspace; an empty
   workspace leaves the file as it is until the first change. Switched off, the file stays as it
-  is. The format is described in [Process icon files](process-icon-format.md);
+  is. The format is described in [Process icon files](formats/process-icon.md);
   reading never runs a process. Tests give the icons files of their own, and only `main.cpp` uses
   the data location.
 - **Process icons of commands** (`app/src/command_icons.{h,cpp}`). A `ProcessIcon` holds either an
@@ -13053,7 +13053,7 @@ engine has no Qt dependency.
   kept the settings each process had the last time (`process_windows/last_settings/<process>`)
   and a switch for opening with them (`process_windows/open_with_last_settings`); `Settings`
   removes both keys when it is made, so that nothing unread stays in the store. Why not: see
-  docs/ui-principles.md, "Windows and panels".
+  docs/developer/ui-principles.md, "Windows and panels".
 - **The window of Image Header.** A process declared `header_only` shows a `HeaderEditor`
   (`app/src/header_editor.{h,cpp}`) in the place of its settings, which stay hidden: a tab
   Keywords with the header as a table (#, Name, Value, Comment, Status) over a model that builds
@@ -14279,7 +14279,7 @@ the console name the reference "M31 (open image)". The MCP tool `register_frames
 take files as before. A registration record written onto an open image names no file of it, as
 that file goes when the run ends (`RegistrationOutput::reference_image`): its reference has the
 path `null`, the image's name (`open_image`) and its header keywords as the run took them, with
-the astrometric solution (`header`, docs/registration-record-format.md). A drizzle integration of
+the astrometric solution (`header`, docs/formats/registration-record.md). A drizzle integration of
 such a record takes that header for its result and says so in a warning that names the image.
 
 When a run starts, on the interface's thread, `IntermediateFiles::add` takes each chosen image as

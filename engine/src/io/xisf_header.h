@@ -201,7 +201,7 @@ enum class EqualSubblocks {
     /// decodes to exactly its size, taken as stored otherwise.
     tried,
     /// Taken as stored, never decoded: the rule of a writer that stores every such subblock as
-    /// it is (project files, docs/project-format.md).
+    /// it is (project files, docs/formats/project.md).
     stored,
 };
 

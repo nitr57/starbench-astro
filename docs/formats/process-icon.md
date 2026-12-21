@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # Process icon files
 
 A process icon is a process with settings, kept on the workspace of the graphical program under a

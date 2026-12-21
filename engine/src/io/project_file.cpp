@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Project files (starbench/project_file.h): the writer and the reader. The layout is described in
-// docs/project-format.md. The header and data blocks are read by the code the XISF image reader
+// docs/formats/project.md. The header and data blocks are read by the code the XISF image reader
 // uses (io/xisf_header.h); the writer is this file's own, since libXISF can neither write
 // elements of another namespace nor stream blocks to a file.
 //

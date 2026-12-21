@@ -158,7 +158,7 @@ constexpr ThemeTones light_tones{
 constexpr double workspace_logo_star_share = 0.08;
 
 // The accent schemes. Contrast ratios on the greys above, checked by app/tests/style_test.cpp and
-// app/tests/accent_scheme_test.cpp (docs/ui-principles.md lists them all).
+// app/tests/accent_scheme_test.cpp (docs/developer/ui-principles.md lists them all).
 //
 // Teal: the accent is a mid teal, too bright for white text (2.5:1), so text on it is a teal
 // almost black: 7.3:1 on the accent, 9.6:1 under the pointer and 5.0:1 pressed. Under the

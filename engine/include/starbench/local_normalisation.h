@@ -17,7 +17,7 @@
 //
 // The reference is an integration of the frames of the highest star signal (default), the frame
 // of the highest star signal, or a file. The maps are kept in small files beside the frames or in
-// a folder (docs/local-normalisation-format.md), which integrate_frames applies for the rejection,
+// a folder (docs/formats/local-normalisation.md), which integrate_frames applies for the rejection,
 // the result or both. docs/architecture.md, section "Normalising frames locally", gives the
 // method, every parameter and the sources, and which steps rest on public descriptions of the
 // method rather than on a published algorithm.
@@ -163,7 +163,7 @@ struct LocalNormalisationData {
 local_normalisation_path(const std::filesystem::path& frame,
                          const std::filesystem::path& folder = {});
 
-/// Writes the data as a file of the format of docs/local-normalisation-format.md, under a
+/// Writes the data as a file of the format of docs/formats/local-normalisation.md, under a
 /// temporary name renamed at the end. Throws ProcessError, leaving a file at path as it was, for
 /// data that load_local_normalisation would refuse (sizes that do not fit, numbers that are not
 /// finite, k not above 0 everywhere in the frame) and if it cannot be written.

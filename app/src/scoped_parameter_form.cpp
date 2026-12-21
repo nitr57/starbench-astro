@@ -32,7 +32,7 @@ constexpr int mark_size = spacing::step_2;
 /// The mark of an own setting: a small filled diamond in the text colour (the colour of a
 /// disabled text while its row is disabled), so that the mark is told by its form; the accent
 /// marks only the active tool, the selection, previews, the focus and the primary button
-/// (docs/ui-principles.md, "Look").
+/// (docs/developer/ui-principles.md, "Look").
 class OwnMark : public QWidget {
   public:
     explicit OwnMark(QWidget* parent) : QWidget(parent) {

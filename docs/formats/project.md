@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
 # Project files
 
 A Starbench project stores one image with its layers, masks and their switches, groups, clipping,
