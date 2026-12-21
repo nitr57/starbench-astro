@@ -21,7 +21,7 @@
 namespace starbench::test {
 
 /// A star of the truth sky.
-struct TruthStar {
+struct MosaicStar {
     SkyPosition position;
     /// The peak above the emission.
     double peak = 0.0;
@@ -33,7 +33,7 @@ struct TruthSky {
     double level = 0.05;
     /// The full width at half maximum of every star, arcseconds.
     double fwhm = 10.0;
-    std::vector<TruthStar> stars;
+    std::vector<MosaicStar> stars;
     /// The blobs of emission: centre, peak and width (sigma) in arcseconds.
     struct Blob {
         SkyPosition centre;

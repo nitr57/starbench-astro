@@ -436,6 +436,9 @@ class RawFile {
         }
         image_ = image;
         if (selectors_[image] != 0) {
+            // Close the first stream while LibRaw still owns it. open_file clears its
+            // ownership flag before open_datastream recycles the decoder.
+            raw_->recycle();
             open(selectors_[image]);
         }
     }
