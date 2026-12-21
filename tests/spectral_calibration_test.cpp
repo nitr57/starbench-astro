@@ -20,6 +20,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -304,6 +305,15 @@ TEST_CASE("The fit gives the gains back exactly without noise", "[spectral_calib
         camera.sensor);
     const std::vector<double> w = photometry.curve_signals(white);
     const ColourFitResult fit = starbench::fit_colour(stars, {w[0], w[1], w[2]});
+    // The full response is inside the grid. The original, unrestricted integral gives
+    // exactly the same factors.
+    std::array<double, 3> limited{};
+    for (std::size_t c = 0; c < 3; ++c) {
+        limited[c] =
+            starbench::synthetic_signal(white, camera.channels[c], camera.sensor, camera.detector,
+                                        photometry.grid().front(), photometry.grid().back());
+    }
+    CHECK(fit.factors == starbench::fit_colour(stars, limited).factors);
     REQUIRE(!fit.refusal);
     check_factors(fit.factors, truth, 1e-9);
     CHECK(fit.lines[0].slope == Catch::Approx(1.0).epsilon(1e-9));
@@ -528,6 +538,26 @@ TEST_CASE("The calibration of an image gives its channel gains back", "[spectral
             starbench::calibrate_colour_from_spectra(scene.image, starbench::gaia_xp_wavelengths(),
                                                      spectral_stars(scene, 2e-19), camera, white);
         check_factors(scaled.fit.factors, report.fit.factors, 1e-9);
+    }
+}
+
+TEST_CASE("A band beyond the spectra counts the same light for white", "[spectral_calibration]") {
+    const auto camera = overlapping_camera();
+    const Curve white = *starbench::find_curve("flat_energy");
+    const Scene scene = render(camera, SceneSettings{});
+    const starbench::SpectrumGrid grid{450.0, 550.0, 650.0};
+    const auto report =
+        starbench::calibrate_colour_from_spectra(scene.image, grid, {}, camera, white);
+    const starbench::SyntheticPhotometry bands(
+        grid, {camera.channels.begin(), camera.channels.end()}, camera.sensor);
+    const auto signal = bands.signals(
+        std::array{white.value_at(450.0), white.value_at(550.0), white.value_at(650.0)});
+    CHECK(report.uncovered_share[2] > 0.1);
+    CHECK(std::ranges::any_of(report.fit.warnings, [](const auto& text) {
+        return text.find("outside 450 to 650 nm") != std::string::npos;
+    }));
+    for (std::size_t c = 0; c < 3; ++c) {
+        CHECK(report.white_expected[c] == Catch::Approx(signal[c]).epsilon(1e-12));
     }
 }
 

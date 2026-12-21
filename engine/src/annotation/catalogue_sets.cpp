@@ -76,9 +76,10 @@
 //    gives, the Sharpless number of OpenNGC's identifiers, or the name of a galaxy of Arp's
 //    atlas) and their sizes, where both are known, differ by less than a factor of three; or
 // 2. both are of the same family (bright nebulae; dark nebulae; galaxies; groups and clusters
-//    of galaxies; planetary nebulae), their centres lie within the larger of the set's
-//    precision and a quarter of the smaller size, and their sizes differ by less than a factor
-//    of two and a half (if either size is unknown, within the precision only).
+//    of galaxies; planetary nebulae). When both sizes are known they must differ by less than
+//    a factor of two and a half. The centres must lie within the set's precision or a quarter
+//    of the smallest known size, whichever is larger. With neither size known, only the
+//    precision applies.
 // Then the set's designation becomes another designation of the object, and what the object
 // lacks (size, position angle, magnitude) is taken from the set; else the object is added. The
 // labels show the designation; the others only where the user asks for them.
@@ -960,10 +961,12 @@ void cross_identify(std::vector<SkyObject>& objects, std::vector<SkyObject> addi
     // A match cannot be further away in declination than its angular reach, even across
     // zero right ascension or at a pole.
     std::multimap<double, std::size_t> by_declination;
+    double largest = 0.0;
     for (std::size_t i = 0; i < objects.size(); ++i) {
         index(i);
         if (objects[i].kind != SkyObjectKind::star) {
             by_declination.emplace(objects[i].position.dec, i);
+            largest = std::fmax(largest, size_of(objects[i]));
         }
     }
     // The stars stay last.
@@ -989,8 +992,9 @@ void cross_identify(std::vector<SkyObject>& objects, std::vector<SkyObject> addi
             const auto u = unit(addition.position);
             double best = std::numeric_limits<double>::infinity();
             const double size = size_of(addition);
+            // Without a size the addition can reach a quarter of the largest object's size.
             const double radius =
-                std::max(precision, std::isfinite(size) ? 0.25 * size : 0.0) / 60.0;
+                std::max(precision, 0.25 * (std::isfinite(size) ? size : largest)) / 60.0;
             const auto end = by_declination.upper_bound(addition.position.dec + radius);
             for (auto it = by_declination.lower_bound(addition.position.dec - radius); it != end;
                  ++it) {
@@ -1005,9 +1009,8 @@ void cross_identify(std::vector<SkyObject>& objects, std::vector<SkyObject> addi
                 const double separation =
                     std::acos(cosine) * 180.0 / std::numbers::pi * 60.0; // arcminutes
                 const double other = size_of(object);
-                const double reach = std::isfinite(size) && std::isfinite(other)
-                                         ? std::max(precision, 0.25 * std::min(size, other))
-                                         : precision;
+                // fmin takes the known size when the other is NaN.
+                const double reach = std::fmax(precision, 0.25 * std::fmin(size, other));
                 if (separation <= reach && separation < best) {
                     best = separation;
                     match = i;
@@ -1016,6 +1019,7 @@ void cross_identify(std::vector<SkyObject>& objects, std::vector<SkyObject> addi
         }
         if (match) {
             take_what_is_missing(objects[*match], addition);
+            largest = std::fmax(largest, size_of(objects[*match]));
             for (const std::string& name : names) {
                 by_designation.emplace(name, *match);
             }

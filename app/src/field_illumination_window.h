@@ -188,6 +188,7 @@ class FieldIlluminationWindow : public QWidget {
   signals:
     /// The user asked for an image made from the measurement, named after the image measured.
     void new_image_requested(const Image& image, const QString& name, const QString& english);
+    void caution(const QString& text);
 
   protected:
     void showEvent(QShowEvent* event) override;

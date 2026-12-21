@@ -928,7 +928,7 @@ FrameReviewWindow::FrameReviewWindow(QSettings* store, QWidget* parent)
     formula_field_->setPlaceholderText(tr("Default weight"));
     formula_field_->setToolTip(
         tr("Changes the weight plot and rules. Use fwhm, eccentricity, "
-           "stars, background, noise, exposure (seconds), psf_signal or snr. "
+           "stars (detected candidates), background, noise, exposure (seconds), psf_signal or snr. "
            "Missing values leave gaps. Example: stars / max(fwhm, 0.1)"));
     auto* formula_label = new QLabel(tr("Weight formula"), this);
     formula_label->setBuddy(formula_field_);

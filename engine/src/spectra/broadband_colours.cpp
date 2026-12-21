@@ -189,7 +189,8 @@ TargetColours::TargetColours(const CameraResponse& target, const Curve& white)
       bodies_(channel_list(target), target.sensor, target.detector, {},
               gaia_xp_wavelengths().front(), gaia_xp_wavelengths().back()) {
     for (std::size_t c = 0; c < 3; ++c) {
-        white_[c] = synthetic_signal(white, target.channels[c], target.sensor, target.detector);
+        white_[c] = synthetic_signal(white, target.channels[c], target.sensor, target.detector,
+                                     spectra_.grid().front(), spectra_.grid().back());
         if (!(white_[c] > 0.0)) {
             throw CurveError("the white reference gives no signal in the channel '" +
                              target.channels[c].name + "'");
@@ -246,8 +247,9 @@ LogColour ChannelTemperature::spectrum(std::span<const double> fluxes) const {
 LogColour ChannelTemperature::white(const Curve& white_reference) const {
     std::array<double, 3> s{};
     for (std::size_t c = 0; c < 3; ++c) {
-        s[c] = synthetic_signal(white_reference, channels_.channels[c], channels_.sensor,
-                                channels_.detector);
+        s[c] =
+            synthetic_signal(white_reference, channels_.channels[c], channels_.sensor,
+                             channels_.detector, spectra_.grid().front(), spectra_.grid().back());
     }
     return log_colour(s[0], s[1], s[2]);
 }

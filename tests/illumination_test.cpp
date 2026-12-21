@@ -8,9 +8,12 @@
 // or with a flat that cannot tell an error. The figures must come out within their stated errors,
 // and a right correction must give no finding of an error.
 
+#include "illumination/illumination_fit.h"
+#include "processes/flexible_surface.h"
 #include "test_random.h"
 
 #include <starbench/illumination.h>
+#include <starbench/statistics.h>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -23,6 +26,7 @@
 #include <cstdint>
 #include <functional>
 #include <limits>
+#include <numbers>
 #include <string>
 #include <variant>
 #include <vector>
@@ -546,7 +550,78 @@ TEST_CASE("the correction test says when it cannot judge", "[illumination]") {
     }
 }
 
-TEST_CASE("Flattening needs a positive finite background", "[illumination]") {
+TEST_CASE("The map estimates the error where the centre has no measurement", "[illumination]") {
+    for (const std::size_t across : {16U, 17U}) {
+        CAPTURE(across);
+        const Image image = make_image(
+            [&](double x, double y) {
+                if (across == 17 && std::abs(x - 136) < 24 && std::abs(y - 136) < 24) {
+                    return std::numeric_limits<double>::quiet_NaN();
+                }
+                return 0.5 + x * 0.0001;
+            },
+            0.005, 7, 272, 272);
+        starbench::IlluminationOptions options;
+        options.cells = across;
+        options.tolerance = 10.0;
+        options.dust = false;
+        const auto report = inspect(image, options);
+        REQUIRE(report.map.columns == across);
+        REQUIRE(report.map.rows == across);
+        if (across == 17) {
+            CHECK_FALSE(std::isfinite(report.overall.cells[144]));
+        }
+        CHECK(report.map.scatter > 0.0);
+        CHECK(report.map.scatter < (report.map.maximum - report.map.minimum) / 10.0);
+
+        // Independent check by fitting one unit impulse per measurement in the forward
+        // direction. The even grid has four equally weighted nodes at the centre.
+        const auto& part = report.overall;
+        starbench::detail::SurfaceGrid grid;
+        for (std::size_t k = 0; k < across; ++k) {
+            grid.x.push_back(static_cast<double>(k) + 0.5);
+        }
+        grid.y = grid.x;
+        const double lambda =
+            std::pow(0.25 * static_cast<double>(across) / (2 * std::numbers::pi), 4);
+        const auto centre = [across](const auto& values) {
+            if (across == 17) {
+                return values[144];
+            }
+            return 0.25 * (values[119] + values[120] + values[135] + values[136]);
+        };
+        std::vector<double> weights(part.cells.size());
+        std::vector<double> residuals;
+        for (std::size_t i = 0; i < weights.size(); ++i) {
+            if (std::isfinite(part.cells[i])) {
+                weights[i] = part.objects[i] ? 0.001 : 1.0;
+                if (!part.objects[i]) {
+                    residuals.push_back(part.cells[i] - part.background[i]);
+                }
+            }
+        }
+        const double middle = starbench::detail::median_value(residuals);
+        for (double& value : residuals) {
+            value = std::abs(value - middle);
+        }
+        const double scatter =
+            starbench::mad_to_standard_deviation * starbench::detail::median_value(residuals);
+        std::vector<double> impulse(weights.size());
+        double variance = 0;
+        for (std::size_t i = 0; i < weights.size(); ++i) {
+            impulse[i] = 1.0;
+            const auto response = starbench::detail::smooth_surface(impulse, weights, grid, lambda);
+            REQUIRE(response);
+            variance += std::pow(centre(*response), 2);
+            impulse[i] = 0.0;
+        }
+        CHECK(report.map.scatter ==
+              Catch::Approx(100.0 * scatter * std::sqrt(variance) / centre(part.background))
+                  .epsilon(1e-10));
+    }
+}
+
+TEST_CASE("Flattening needs a positive finite background at the centre", "[illumination]") {
     const Image image(3, 3, 1);
     IlluminationReport report;
     report.width = report.height = 3;
@@ -558,8 +633,42 @@ TEST_CASE("Flattening needs a positive finite background", "[illumination]") {
         CHECK_THROWS_AS(starbench::illumination_flattened(image, report), starbench::ProcessError);
         report.overall.background.assign(9, 1.0);
         report.overall.background.front() = value;
-        CHECK_THROWS_AS(starbench::illumination_flattened(image, report), starbench::ProcessError);
+        std::string warning;
+        starbench::ExecutionContext context;
+        context.cautions = [&](std::string_view text) { warning = text; };
+        const auto result = starbench::illumination_flattened(image, report, nullptr, context);
+        CHECK(std::isnan(result.plane(0).front()));
+        CHECK_FALSE(warning.empty());
         CHECK_NOTHROW(starbench::illumination_background(report));
+    }
+}
+
+TEST_CASE("Flattening counts affected pixels once across channels", "[illumination]") {
+    Image image(4, 4, 3);
+    std::fill(image.samples().begin(), image.samples().end(), 2.0F);
+    IlluminationReport report;
+    report.width = report.height = 4;
+    report.grid.columns = report.grid.rows = 4;
+    report.grid.x = report.grid.y = {0.5, 1.5, 2.5, 3.5};
+    report.parts.resize(3);
+    for (auto& part : report.parts) {
+        part.background.assign(16, 1.0);
+    }
+    report.parts[0].background[0] = report.parts[1].background[0] = -1.0;
+    report.parts[0].background[1] = report.parts[1].background[4] = -1.0;
+    std::string warning;
+    starbench::ExecutionContext context;
+    context.cautions = [&](std::string_view text) { warning = text; };
+    const auto result = starbench::illumination_flattened(image, report, nullptr, context);
+    CHECK(warning.find("3 pixels") != std::string::npos);
+    for (std::size_t c = 0; c < 3; ++c) {
+        for (std::size_t i = 0; i < 16; ++i) {
+            if (report.parts[c].background[i] < 0) {
+                CHECK(std::isnan(result.plane(c)[i]));
+            } else {
+                CHECK(result.plane(c)[i] == 2.0F);
+            }
+        }
     }
 }
 

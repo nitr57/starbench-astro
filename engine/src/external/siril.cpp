@@ -265,9 +265,8 @@ class SirilUnclipStars final : public SirilBridge {
             "Siril's unclipstars command finds stars whose cores are clipped (flat at the "
             "brightest value) and fills their cores with a fitted profile, then scales the "
             "whole image so that every sample is at most 1. It has no parameters.");
-        // It leaves what a sample unit stands for, so a flux calibration in the header holds
-        // on.
-        declaration.keeps_flux_scale = true;
+        // Scaling the whole image changes the flux represented by one sample unit.
+        declaration.keeps_flux_scale = false;
         return declaration;
     }
 

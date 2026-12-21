@@ -2438,6 +2438,7 @@ FieldIlluminationWindow* MainWindow::open_field_illumination_window() {
         window->set_active_session(image != nullptr ? &image->session() : nullptr);
     });
     connect(this, &MainWindow::image_opened, window, [window] { window->refresh_images(); });
+    connect(window, &FieldIlluminationWindow::caution, log_, &Log::warning);
     connect(window, &FieldIlluminationWindow::new_image_requested, this,
             [this](const Image& made, const QString& name, const QString& english) {
                 open_made_image(make_rendered_document(made), name, {name, english});

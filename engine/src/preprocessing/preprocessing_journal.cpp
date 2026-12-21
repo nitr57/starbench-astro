@@ -1514,7 +1514,8 @@ std::optional<std::string> inconsistent_step(const Plan& plan,
                 if (frame.status == RegisteredFrame::Status::registered) {
                     if (!pairs.contains(input) || pairs.at(input) != output ||
                         !outputs.contains(output) || !entry.measures.contains(output) ||
-                        entry.measures.at(output).stars != static_cast<double>(frame.stars)) {
+                        entry.measures.at(output).stars !=
+                            static_cast<double>(frame.candidates.value_or(frame.stars))) {
                         return step.title;
                     }
                     registered.emplace(output, &entry.measures.at(output));

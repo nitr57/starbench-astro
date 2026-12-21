@@ -224,6 +224,11 @@ TEST_CASE("Black bodies relative to a white reference") {
     CHECK(relative[0] / relative[1] == Catch::Approx(1.0).epsilon(1e-4));
     CHECK(relative[2] / relative[1] == Catch::Approx(1.0).epsilon(1e-4));
     CHECK(photometry.white_signals().size() == 3);
+    const BlackBodyPhotometry limited(ideal_channels(), flat_quantum_efficiency(),
+                                      Detector::photon_counting, black_body(5800.0), 450.0, 650.0);
+    const auto ratios = limited.relative_signals(5800.0);
+    CHECK(ratios[0] / ratios[1] == Catch::Approx(1.0).epsilon(1e-4));
+    CHECK(ratios[2] / ratios[1] == Catch::Approx(1.0).epsilon(1e-4));
     CHECK_THROWS_AS(BlackBodyPhotometry({}, flat_quantum_efficiency()), CurveError);
     CHECK_THROWS_AS(BlackBodyPhotometry(ideal_channels(), flat_quantum_efficiency(),
                                         Detector::photon_counting, Curve(), 1100.0, 1200.0),

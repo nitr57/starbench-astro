@@ -92,7 +92,7 @@ SpectrumGrid gaia_xp_wavelengths() {
 }
 
 double synthetic_signal(const Curve& spectrum, const ChannelResponse& channel, const Curve& sensor,
-                        Detector detector) {
+                        Detector detector, double shortest, double longest) {
     if (spectrum.empty()) {
         throw CurveError("an empty spectrum has no signal");
     }
@@ -100,7 +100,8 @@ double synthetic_signal(const Curve& spectrum, const ChannelResponse& channel, c
     curves.push_back(&spectrum);
     const auto [lower, upper] = common_range(curves);
     const bool photons = detector == Detector::photon_counting;
-    const double integral = integrate(curves, lower, upper, photons);
+    const double integral =
+        integrate(curves, std::max(lower, shortest), std::min(upper, longest), photons);
     return photons ? integral / photon_energy_nm : integral;
 }
 

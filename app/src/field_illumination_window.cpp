@@ -1936,9 +1936,11 @@ void FieldIlluminationWindow::make_image(bool flattened) {
     const QString name = session()->name();
     try {
         QApplication::setOverrideCursor(Qt::WaitCursor);
+        ExecutionContext context;
+        context.cautions = [this](std::string_view text) { emit caution(to_qstring(text)); };
         const Image made =
             flattened ? illumination_flattened(*shown_->request.image, shown_->result.report,
-                                               shown_->request.offset.get())
+                                               shown_->request.offset.get(), context)
                       : illumination_background(shown_->result.report);
         QApplication::restoreOverrideCursor();
         emit new_image_requested(

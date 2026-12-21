@@ -377,7 +377,8 @@ void add_integration_weights_and_outputs(std::vector<ParameterDeclaration>& p) {
     expression.examples = {"psf_signal / max(fwhm, 0.1)", "stars * (1 - eccentricity)", "exposure"};
     auto formula = command_parameter(
         "weight_formula", "Weight formula",
-        "A non-negative weight per channel. Use fwhm, eccentricity, stars, background, noise, "
+        "A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), "
+        "background, noise, "
         "exposure (seconds), psf_signal and snr (PSF signal to noise). Zero excludes the frame. "
         "Try the formula in Frame Review.",
         std::move(expression), weights_group);

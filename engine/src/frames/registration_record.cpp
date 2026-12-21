@@ -494,6 +494,7 @@ RegistrationRecord registration_record(const RegistrationReport& report) {
         entry.error = frame.error;
         entry.is_reference = frame.is_reference;
         if (frame.measured) {
+            entry.candidates = frame.stars.candidates;
             entry.width = frame.stars.width;
             entry.height = frame.stars.height;
             entry.median_fwhm = frame.stars.median_fwhm;
@@ -584,6 +585,11 @@ std::string registration_record_text(const RegistrationRecord& record) {
         w.raw(",\n      ");
         w.key("stars");
         w.count(frame.stars);
+        if (frame.candidates) {
+            w.raw(", ");
+            w.key("candidates");
+            w.count(*frame.candidates);
+        }
         w.raw(", ");
         w.key("median_fwhm");
         w.number(frame.median_fwhm);
@@ -699,6 +705,9 @@ RegistrationRecord parse_registration_record(std::string_view text) {
         }
         if (const JsonValue* stars = value.member("stars")) {
             frame.stars = count_of(*stars, "stars");
+        }
+        if (const JsonValue* candidates = value.member("candidates")) {
+            frame.candidates = count_of(*candidates, "candidates");
         }
         if (const JsonValue* fwhm = value.member("median_fwhm")) {
             frame.median_fwhm = number_of(*fwhm, "median_fwhm");

@@ -1993,6 +1993,36 @@ TEST_CASE("Preprocessing never adopts a file from an intention to write",
     }
 }
 
+TEST_CASE("Preprocessing resumes registrations made before candidate counts were stored",
+          "[preprocessing][preprocessing_journal]") {
+    using namespace starbench::preprocessing;
+    const auto root = starbench::test::fresh_directory("journal_fitted_count");
+    starbench::test::write_synthetic_nights(root / "frames", small_nights({"L"}, 3));
+    const auto plan = plan_of(arrangement_of(root / "frames", root / "out"));
+    const auto i = step_index(plan, StepKind::registration);
+    {
+        const CrashAt stop(plan, StepKind::registration, detail::RunPoint::recorded);
+        REQUIRE(run_to_crash(plan));
+    }
+    auto journal = read_journal(plan.output_folder).journal;
+    auto& step = journal.steps.at(step_digests(plan)[i].key);
+    auto record = starbench::parse_registration_record(step.record);
+    REQUIRE_FALSE(record.frames.empty());
+    for (auto& frame : record.frames) {
+        REQUIRE(frame.candidates);
+        CHECK(step.measures.at(frame.output).stars == static_cast<double>(*frame.candidates));
+        frame.candidates.reset();
+        step.measures.at(frame.output).stars = static_cast<double>(frame.stars);
+    }
+    step.record = starbench::registration_record_text(record);
+    starbench::test::write_file(journal_path(plan.output_folder),
+                                journal_json(journal, plan.output_folder));
+    REQUIRE(plan_reuse(plan).trust == JournalTrust::trusted);
+    const auto resumed = run(plan);
+    require_done(plan, resumed);
+    CHECK_FALSE(resumed.steps.at(i).taken.empty());
+}
+
 TEST_CASE("Preprocessing refuses a foreign kept light",
           "[preprocessing][preprocessing_journal][record_basis]") {
     using namespace starbench::preprocessing;

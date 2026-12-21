@@ -33,8 +33,12 @@
 #include "test_support.h"
 
 #include <starbench/frame_review_rules.h>
+#include <starbench/image_io.h>
 #include <starbench/preprocessing_journal.h>
 #include <starbench/preprocessing_report.h>
+#include <starbench/registration_record.h>
+
+#include <catch2/catch_approx.hpp>
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -430,6 +434,86 @@ TEST_CASE("preprocessing window: the findings are at their places, and lead ther
         CHECK(pipeline::has_finding_text(form));
     }
     CHECK(pipeline::finding_text_count() == forms);
+}
+
+TEST_CASE("Integration, Frame Review and preprocessing weight the same candidates",
+          "[app][preprocessing_window][frame_review]") {
+    namespace review = starbench::app::review;
+    TestSettings settings(QStringLiteral("candidate_weights"));
+    write_night(settings.directory / "night");
+    // A compact spot in one frame is detected but too sharp for the fitted list.
+    const auto path = settings.directory / "night" / "lights" / "M31_L_0_0.fits";
+    auto light = starbench::load_image(path);
+    for (std::size_t y = 7; y <= 9; ++y) {
+        for (std::size_t x = 7; x <= 9; ++x) {
+            light.at(x, y) += 0.02F;
+        }
+    }
+    light.at(8, 8) += 0.2F;
+    starbench::save_image(light, path);
+    QThreadPool pool;
+    Log log;
+    PipelineWindow window(pool, log, &settings.store);
+    add_and_read(window, {text_of(settings.directory / "night")});
+    keep_short(window);
+    window.set_process_on(pre::ProcessId::cosmetic_correction, false);
+    window.set_output_folder(text_of(settings.directory / "out"));
+    auto run = window.arrangement().run;
+    run.intermediates = pre::Intermediates::keep_all;
+    window.set_run_settings(run);
+    window.edit_settings([](pre::Settings& choices) {
+        auto& integration = choices.of(pre::ProcessId::integration).all;
+        integration.set_from_text("weights", "formula");
+        integration.set_from_text("weight_formula", "stars");
+        integration.set_from_text("weighted_copies", "true");
+    });
+    const auto& plan = window.plan();
+    REQUIRE(plan.runnable());
+    const auto done = pre::run_plan(plan);
+    REQUIRE_FALSE(done.cancelled);
+    starbench::RegistrationRecord record;
+    std::map<std::filesystem::path, std::filesystem::path> copies;
+    for (const auto& step : plan.steps) {
+        if (!step.record.empty()) {
+            record = starbench::read_registration_record(step.record);
+        }
+        if (step.kind == pre::StepKind::integration) {
+            copies = step.weighted_copies;
+        }
+    }
+    // Both standalone tools see the pixels that registration measured, before resampling.
+    REQUIRE(record.frames.size() == 4);
+    std::vector<std::filesystem::path> inputs;
+    std::vector<review::ReviewFrame> frames;
+    std::vector<double> automatic;
+    bool different = false;
+    for (const auto& frame : record.frames) {
+        inputs.push_back(frame.input);
+        auto& row = frames.emplace_back();
+        row.numbers = review::measure_frame(text_of(frame.input), false, 2);
+        CHECK(frame.candidates == row.numbers->stars);
+        different |= row.numbers->stars != frame.stars;
+        REQUIRE(copies.contains(frame.output));
+        const auto image = starbench::load_image(copies.at(frame.output));
+        const auto weights = starbench::image_weights(image.metadata(), 1);
+        REQUIRE(weights.size() == 1);
+        automatic.push_back(weights.front());
+    }
+    REQUIRE(different);
+    review::FrameModel model(frames);
+    model.set_weight_formula(starbench::WeightFormula("stars"));
+    model.find_best_weight();
+    starbench::IntegrationOptions options;
+    options.weighting = starbench::IntegrationWeighting::formula;
+    options.weight_formula = "stars";
+    options.reference_highest_weight = true;
+    const auto standalone = starbench::integrate_frames(inputs, options);
+    const double best = *std::max_element(automatic.begin(), automatic.end());
+    for (std::size_t i = 0; i < inputs.size(); ++i) {
+        const double weight = standalone.report.frames.at(i).weight.at(0);
+        CHECK(model.relative_weight(static_cast<int>(i)) == Catch::Approx(weight));
+        CHECK(automatic[i] / best == Catch::Approx(weight));
+    }
 }
 
 TEST_CASE("preprocessing window: a run makes stacks, with progress and a report",

@@ -8,6 +8,7 @@
 // independence of the number of threads, and the writing of the solution. No test uses the
 // network. Each field is small, so the solver tests together take seconds.
 
+#include "astrometry/plate_fit.h"
 #include "catalogue_test_support.h"
 #include "plate_test_support.h"
 #include "test_support.h"
@@ -901,4 +902,30 @@ TEST_CASE("The pixel scale of optics and the status identifiers", "[plate_solver
     CHECK(starbench::plate_solve_status_identifier(PlateSolveStatus::out_of_time) == "out_of_time");
     CHECK(starbench::plate_solve_status_identifier(PlateSolveStatus::no_catalogue) ==
           "no_catalogue");
+}
+
+TEST_CASE("A wide plate must converge before its constant terms are dropped", "[plate_solver]") {
+    for (double scale : {30.0, 120.0, 600.0, 650.0}) {
+        CAPTURE(scale);
+        std::vector<starbench::detail::FitPair> pairs;
+        for (int y = -4; y <= 4; ++y) {
+            for (int x = -5; x <= 5; ++x) {
+                pairs.push_back(
+                    {{500.0 + 100 * x, 400.0 + 100 * y},
+                     starbench::detail::from_tangent_coordinates(
+                         {30.0, 15.0}, x * 100.0 * scale / 3600.0, y * 100.0 * scale / 3600.0)});
+            }
+        }
+        std::string problem;
+        const auto fit =
+            starbench::detail::fit_plate(pairs, {500, 400}, {31, 16}, 0, 1000, 800, &problem);
+        if (scale == 650.0) {
+            CHECK_FALSE(fit);
+            CHECK_THAT(problem, ContainsSubstring("did not converge"));
+        } else {
+            REQUIRE(fit);
+            CHECK(std::abs(fit->coordinates.reference.ra - 30.0) < 1e-12);
+            CHECK(std::abs(fit->coordinates.reference.dec - 15.0) < 1e-12);
+        }
+    }
 }

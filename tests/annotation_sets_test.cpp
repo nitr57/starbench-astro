@@ -437,14 +437,30 @@ TEST_CASE("an object listed in several catalogues is drawn once", "[annotation]"
     CHECK(has_other(sizeless[0], "UGC 99"));
 }
 
-TEST_CASE("a positional match needs both sizes to go beyond the precision", "[annotation]") {
+TEST_CASE("a positional match uses a quarter of the one known size", "[annotation]") {
     for (bool missing_first : {false, true}) {
         const SkyObject a = object(SkyObjectKind::nebula, "A", 10.0, 0.0, 60.0);
         const SkyObject b = object(SkyObjectKind::nebula, "B", 10.1, 0.0);
         std::vector<SkyObject> objects{missing_first ? b : a};
         cross_identify(objects, {missing_first ? a : b}, 1.0);
-        CHECK(objects.size() == 2);
+        REQUIRE(objects.size() == 1);
+        CHECK(has_other(objects.front(), missing_first ? "A" : "B"));
     }
+}
+
+TEST_CASE("a size learned in a match extends the search for a sizeless addition", "[annotation]") {
+    std::vector<SkyObject> objects{object(SkyObjectKind::nebula, "A", 10.0, 0.0)};
+    const auto near = object(SkyObjectKind::nebula, "B", 10.0, 0.2);
+    auto unknown = objects;
+    cross_identify(unknown, {near}, 1.0);
+    CHECK(unknown.size() == 2);
+    cross_identify(objects,
+                   {object(SkyObjectKind::nebula, "C", 10.0, 0.0, 60.0), near,
+                    object(SkyObjectKind::nebula, "D", 10.0, 0.3)},
+                   1.0);
+    REQUIRE(objects.size() == 2);
+    CHECK(has_other(objects.front(), "B"));
+    CHECK(objects.back().designation == "D");
 }
 
 TEST_CASE("cross-identification reaches across the full extent of large objects", "[annotation]") {

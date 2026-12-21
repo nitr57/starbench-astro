@@ -38,7 +38,7 @@ struct RecordedFrame {
     std::size_t height = 0;
     /// The transformation from the reference to the frame, for registered frames.
     FrameTransform transform;
-    /// The stars found, and their median FWHM (pixels) and elongation; NaN if not measured.
+    /// The fitted stars, and their median FWHM (pixels) and elongation; NaN if not measured.
     std::size_t stars = 0;
     double median_fwhm = std::numeric_limits<double>::quiet_NaN();
     double median_elongation = std::numeric_limits<double>::quiet_NaN();
@@ -49,6 +49,8 @@ struct RecordedFrame {
     /// against the transformation (RegisteredFrame::channels); the transformation of channel c
     /// is channel_transform(transform, channels[c], width, height). Empty otherwise.
     std::vector<ChannelAlignment> channels;
+    /// Detected candidates for weight formulas. Older records have only the fitted count.
+    std::optional<std::size_t> candidates = std::nullopt;
 };
 
 struct RegistrationRecord {

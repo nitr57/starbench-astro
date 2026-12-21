@@ -194,8 +194,11 @@ SpectralColourReport calibrate_colour_from_spectra(const Image& image, const Spe
     }
     report.white_expected = {nan, nan, nan};
     if (!white_reference.empty()) {
-        const std::vector<double> white = photometry.curve_signals(white_reference);
-        report.white_expected = {white[0], white[1], white[2]};
+        for (std::size_t c = 0; c < 3; ++c) {
+            report.white_expected[c] =
+                synthetic_signal(white_reference, camera.channels[c], camera.sensor,
+                                 camera.detector, grid.front(), grid.back());
+        }
     }
 
     std::vector<StarPosition> positions;

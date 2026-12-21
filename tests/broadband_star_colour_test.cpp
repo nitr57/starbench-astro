@@ -20,6 +20,7 @@
 
 #include "catalogue_test_support.h"
 #include "plate_test_support.h"
+#include "spectra/broadband_colours.h"
 #include "test_support.h"
 
 #include <starbench/broadband_star_colour.h>
@@ -602,6 +603,22 @@ double luminance(const Image& image, std::size_t at) {
 }
 
 } // namespace
+
+TEST_CASE("Broadband white and stars stop at the same wavelengths", "[star_colour]") {
+    starbench::CameraResponse camera;
+    const auto bands = ideal_bands();
+    camera.channels = {bands[0], bands[1], bands[2]};
+    camera.channels[0].filters = {starbench::narrowband_filter(1020.0, 10.0)};
+    const auto white = curve("flat_energy");
+    const auto grid = starbench::gaia_xp_wavelengths();
+    const std::vector<double> flat(grid.size(), white.value_at(500.0));
+    const starbench::detail::TargetColours target(camera, white);
+    const starbench::detail::ChannelTemperature channels(camera);
+    for (std::size_t c = 0; c < 2; ++c) {
+        CHECK(std::abs(target.spectrum(flat)[c]) < 1e-12);
+        CHECK(std::abs(channels.spectrum(flat)[c] - channels.white(white)[c]) < 1e-12);
+    }
+}
 
 TEST_CASE("the stars take the colours of their spectra and colour indices", "[star_colour]") {
     SceneSpec spec;

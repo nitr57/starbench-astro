@@ -100,9 +100,8 @@ class BlackBodyPhotometry {
   public:
     /// The channels' filters, the sensor (an empty curve counts as a quantum efficiency of 1),
     /// the detector, and the white reference whose signals relative_signals divides by (empty:
-    /// none; its signals are those of synthetic_signal, over the whole curves). The black bodies
-    /// are integrated from shortest to longest nm: light of a channel outside is not counted, as
-    /// SyntheticPhotometry does not count it for spectra sampled on a grid that ends there.
+    /// none). Both black bodies and the white reference are integrated from shortest to longest
+    /// nm, so they count the same light as spectra sampled on a grid that ends there.
     /// Throws CurveError for no channels, an empty filter, a channel without response in that
     /// range, and a white reference that gives no signal in a channel.
     BlackBodyPhotometry(std::vector<ChannelResponse> channels, Curve sensor,

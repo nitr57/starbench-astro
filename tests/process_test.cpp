@@ -915,7 +915,6 @@ TEST_CASE("a flux calibration in the header stays only where the process keeps t
         "resample",
         "rotate",
         "siril_denoise",
-        "siril_unclip_stars",
         "sky_grid_reprojection",
         "starnet_star_removal",
         "unsharp_mask",

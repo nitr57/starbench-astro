@@ -22,7 +22,10 @@ constexpr double rayleigh_median = 1.1774100225154747;
 /// Rounds of rejection and refitting.
 constexpr int rejection_rounds = 8;
 /// Fits around a moved reference point until its move is below this (degrees).
-constexpr int recentring_rounds = 6;
+/// Synthetic 11 by 9 fields, 100 pixels between stars, starting one degree off in each
+/// coordinate, needed 10, 39 and 171 fits at 120, 450 and 600 arcsec/pixel. Allow half as
+/// many again for the last (111 degrees across), bounding the work near divergence.
+constexpr int recentring_rounds = 256;
 constexpr double recentred = 1e-12;
 /// The grid on which the inverse polynomials are fitted.
 constexpr std::size_t inverse_grid = 24;
@@ -155,7 +158,8 @@ double normalisation(std::size_t width, std::size_t height) {
 /// constant terms vanish. Fills the solution and the residuals of all pairs in arcseconds.
 bool fit_once(std::span<const FitPair> pairs, const std::vector<std::size_t>& kept,
               const PixelPosition& reference_pixel, SkyPosition& reference, int order, double scale,
-              std::vector<double>& xi_coefficients, std::vector<double>& eta_coefficients) {
+              std::vector<double>& xi_coefficients, std::vector<double>& eta_coefficients,
+              std::string* recentring_problem) {
     std::vector<std::array<double, 4>> samples;
     samples.reserve(kept.size());
     for (int round = 0; round < recentring_rounds; ++round) {
@@ -174,12 +178,16 @@ bool fit_once(std::span<const FitPair> pairs, const std::vector<std::size_t>& ke
         }
         const double xi0 = xi_coefficients[0];
         const double eta0 = eta_coefficients[0];
-        if (std::hypot(xi0, eta0) < recentred || round + 1 == recentring_rounds) {
-            break;
+        if (std::hypot(xi0, eta0) < recentred) {
+            return true;
         }
         reference = from_tangent_coordinates(reference, xi0, eta0);
     }
-    return true;
+    if (recentring_problem != nullptr) {
+        *recentring_problem = "the plate fit did not converge after " +
+                              std::to_string(recentring_rounds) + " rounds of recentring";
+    }
+    return false;
 }
 
 } // namespace
@@ -220,7 +228,8 @@ int carried_order(std::size_t pairs, int order) noexcept {
 
 std::optional<PlateFit> fit_plate(std::span<const FitPair> pairs,
                                   const PixelPosition& reference_pixel, const SkyPosition& start,
-                                  int order, std::size_t width, std::size_t height) {
+                                  int order, std::size_t width, std::size_t height,
+                                  std::string* recentring_problem) {
     const double scale = normalisation(width, height);
     std::vector<std::size_t> kept(pairs.size());
     for (std::size_t i = 0; i < kept.size(); ++i) {
@@ -237,7 +246,7 @@ std::optional<PlateFit> fit_plate(std::span<const FitPair> pairs,
         }
         const int fitted = std::max(used, 1);
         if (!fit_once(pairs, kept, reference_pixel, reference, fitted, scale, xi_coefficients,
-                      eta_coefficients)) {
+                      eta_coefficients, recentring_problem)) {
             return std::nullopt;
         }
         if (round == rejection_rounds) {

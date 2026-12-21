@@ -137,7 +137,8 @@ std::optional<std::vector<double>> smooth_surface(std::span<const double> values
 
 std::optional<std::vector<std::vector<double>>>
 smooth_surfaces(std::span<const std::span<const double>> values_list,
-                std::span<const double> weights, const SurfaceGrid& grid, double lambda) {
+                std::span<const double> weights, const SurfaceGrid& grid, double lambda,
+                bool transpose) {
     const std::span<const double> xs(grid.x);
     const std::span<const double> ys(grid.y);
     const std::size_t columns = xs.size();
@@ -213,7 +214,9 @@ smooth_surfaces(std::span<const std::span<const double>> values_list,
         for (std::size_t y = 0; y < rows; ++y) {
             for (std::size_t x = 0; x < columns; ++x) {
                 const double w = weights[y * columns + x];
-                if (w > 0.0) {
+                if (transpose) {
+                    right[index(x, y)] = values[y * columns + x];
+                } else if (w > 0.0) {
                     right[index(x, y)] = w * values[y * columns + x];
                 }
             }
@@ -223,6 +226,9 @@ smooth_surfaces(std::span<const std::span<const double>> values_list,
         for (std::size_t y = 0; y < rows; ++y) {
             for (std::size_t x = 0; x < columns; ++x) {
                 surface[y * columns + x] = right[index(x, y)];
+                if (transpose) {
+                    surface[y * columns + x] *= weights[y * columns + x];
+                }
             }
         }
         surfaces.push_back(std::move(surface));

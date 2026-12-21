@@ -19,8 +19,8 @@
 //    gives the map (as per cent of its value at the image centre), the reference level of the
 //    profiles, and the background New Image opens. The error of its value at the centre is the
 //    scatter of the cells about it times the square root of the centre's own weight in the
-//    smoothed value (the diagonal of the smoother's hat matrix there), which the contour lines
-//    of the map are spaced by.
+//    smoothed value where measured. Else propagate the scatter through the smoothing and
+//    interpolation. The error sets a lower limit on the spacing of the map's contour lines.
 //
 // 3. Falloff. The model of illumination/illumination_fit.h fitted to the cells that are not
 //    objects, with rejection; the figures and their standard errors follow from it.
@@ -71,6 +71,7 @@
 #include <starbench/statistics.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -265,13 +266,31 @@ std::vector<double> combined_cells(const std::vector<std::vector<double>>& level
     return combined;
 }
 
+/// The two nodes and the fraction between them for bilinear interpolation.
+void locate(const std::vector<double>& centres, double t, std::size_t& index, double& weight) {
+    if (centres.size() == 1 || t <= centres.front()) {
+        index = 0;
+        weight = 0.0;
+        return;
+    }
+    if (t >= centres.back()) {
+        index = centres.size() - 2;
+        weight = 1.0;
+        return;
+    }
+    index = static_cast<std::size_t>(std::upper_bound(centres.begin(), centres.end(), t) -
+                                     centres.begin()) -
+            1;
+    weight = (t - centres[index]) / (centres[index + 1] - centres[index]);
+}
+
 /// The smooth background through the cells (step 2 at the top of this file).
 struct SmoothBackground {
     std::vector<double> surface;
     std::vector<char> objects;
     /// The scatter of the cells of weight 1 about the surface.
     double scatter = nan;
-    /// The weight of the centre cell in the surface's value there.
+    /// Variance at the centre in units of the cell variance.
     double centre_weight = nan;
 };
 
@@ -304,6 +323,17 @@ SmoothBackground smooth_background(const detail::CellGrid& grid, const std::vect
     const double cell =
         static_cast<double>(std::max(width, height)) / static_cast<double>(longer_cells);
     detail::SurfaceGrid shape{.x = cell_centres(grid.x_edges), .y = cell_centres(grid.y_edges)};
+    const std::size_t centre = (rows / 2) * columns + columns / 2;
+    const double x_mid = 0.5 * static_cast<double>(width);
+    const double y_mid = 0.5 * static_cast<double>(height);
+    const bool measured =
+        usable[centre] != 0 && shape.x[columns / 2] == x_mid && shape.y[rows / 2] == y_mid;
+    std::size_t c = 0;
+    std::size_t r = 0;
+    double tx = 0.0;
+    double ty = 0.0;
+    locate(shape.x, x_mid, c, tx);
+    locate(shape.y, y_mid, r, ty);
     for (double& position : shape.x) {
         position /= cell;
     }
@@ -324,6 +354,7 @@ SmoothBackground smooth_background(const detail::CellGrid& grid, const std::vect
     std::vector<double> window;
     std::vector<double> below;
     double scatter = floor;
+    std::vector<double> last_weights;
     for (int round = 0; round < most_background_rounds; ++round) {
         std::optional<std::vector<double>> solved =
             detail::smooth_surface(values, weights, shape, lambda);
@@ -392,6 +423,10 @@ SmoothBackground smooth_background(const detail::CellGrid& grid, const std::vect
         if (next == weights) {
             break;
         }
+        if (!measured && round + 1 == most_background_rounds) {
+            // The final classification may differ from the weights used in the last solve.
+            last_weights = weights;
+        }
         weights = std::move(next);
     }
     result.surface = surface;
@@ -409,11 +444,32 @@ SmoothBackground smooth_background(const detail::CellGrid& grid, const std::vect
     result.scatter = mad_to_standard_deviation * median_value(spread);
     // The weight of the centre cell in the surface there: the surface through a single 1 at that
     // cell, with the same weights.
-    const std::size_t centre = (rows / 2) * columns + columns / 2;
     std::vector<double> impulse(n, 0.0);
-    impulse[centre] = 1.0;
-    if (const auto response = detail::smooth_surface(impulse, weights, shape, lambda)) {
-        result.centre_weight = std::clamp((*response)[centre] * weights[centre], 0.0, 1.0);
+    if (measured) {
+        impulse[centre] = 1.0;
+        if (const auto response = detail::smooth_surface(impulse, weights, shape, lambda)) {
+            result.centre_weight = std::clamp((*response)[centre] * weights[centre], 0.0, 1.0);
+        }
+    } else {
+        // Starbench's derivation. Hold the final fit weights fixed. For the bilinear
+        // coefficients b of surface_at and cell levels v, the centre is b^T S v, where
+        // S = (W + lambda P)^-1 W. Thus independent cell errors of common variance
+        // scatter^2 give centre variance scatter^2 times the sum of squares of S^T b.
+        // Multiplication by W last gives missing cells no influence even in a central gap.
+        const std::size_t i = r * columns + c;
+        impulse[i] = (1.0 - ty) * (1.0 - tx);
+        impulse[i + 1] = (1.0 - ty) * tx;
+        impulse[i + columns] = ty * (1.0 - tx);
+        impulse[i + columns + 1] = ty * tx;
+        const std::span<const double> list[] = {impulse};
+        const auto& fitted = last_weights.empty() ? weights : last_weights;
+        if (const auto influence = detail::smooth_surfaces(list, fitted, shape, lambda, true)) {
+            double sum = 0.0;
+            for (double coefficient : influence->front()) {
+                sum += coefficient * coefficient;
+            }
+            result.centre_weight = sum;
+        }
     }
     return result;
 }
@@ -425,23 +481,6 @@ double surface_at(const std::vector<double>& surface, const IlluminationGrid& gr
     if (surface.empty() || grid.columns == 0 || grid.rows == 0) {
         return nan;
     }
-    const auto locate = [](const std::vector<double>& centres, double t, std::size_t& index,
-                           double& weight) {
-        if (centres.size() == 1 || t <= centres.front()) {
-            index = 0;
-            weight = 0.0;
-            return;
-        }
-        if (t >= centres.back()) {
-            index = centres.size() - 2;
-            weight = 1.0;
-            return;
-        }
-        index = static_cast<std::size_t>(std::upper_bound(centres.begin(), centres.end(), t) -
-                                         centres.begin()) -
-                1;
-        weight = (t - centres[index]) / (centres[index + 1] - centres[index]);
-    };
     std::size_t c0 = 0;
     std::size_t r0 = 0;
     double tx = 0.0;
@@ -1245,8 +1284,11 @@ Image background_image(const IlluminationReport& report, const Image* image, con
     if (image != nullptr) {
         result.metadata() = image->metadata();
     }
+    std::atomic<std::size_t> affected{0};
     detail::parallel_for(height, 16, context, [&](std::size_t begin, std::size_t end) {
         std::vector<double> values;
+        std::vector<std::size_t> counted(width, height);
+        std::size_t count = 0;
         for (std::size_t y = begin; y < end; ++y) {
             for (std::size_t p = 0; p < parts.size(); ++p) {
                 surfaces[p].row(y, values);
@@ -1266,14 +1308,25 @@ Image background_image(const IlluminationReport& report, const Image* image, con
                     }
                     const double divisor = values[x] / centres[p];
                     if (!std::isfinite(divisor) || divisor <= 0.0) {
-                        throw ProcessError("Field Illumination: flattening needs a positive finite "
-                                           "background at every pixel");
+                        target[x] = std::numeric_limits<float>::quiet_NaN();
+                        if (counted[x] != y) {
+                            counted[x] = y;
+                            ++count;
+                        }
+                        continue;
                     }
                     target[x] = static_cast<float>(sample / divisor);
                 }
             }
         }
+        affected += count;
     });
+    if (affected != 0) {
+        context.report_caution("Field Illumination set samples to NaN at " +
+                               std::to_string(affected.load()) +
+                               (affected == 1 ? " pixel" : " pixels") +
+                               " because the divisor was not positive and finite.");
+    }
     return result;
 }
 

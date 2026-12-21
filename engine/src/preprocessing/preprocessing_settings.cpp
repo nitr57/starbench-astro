@@ -78,7 +78,8 @@ ProcessDeclaration make_frame_review_declaration() {
     declaration.parameters.push_back(ParameterDeclaration{
         "weight_formula", "Weight formula",
         "Leave blank for the usual weight. Rules on weight use this formula relative to the "
-        "largest value in the stack. Use fwhm, stars, eccentricity, background, noise, "
+        "largest value in the stack. Use fwhm, stars (detected candidates), eccentricity, "
+        "background, noise, "
         "exposure (seconds), psf_signal and snr (from the header).",
         std::move(formula), false, std::nullopt, group});
     TextParameter rules;

@@ -8,9 +8,11 @@
 // when each measurement ends instead of relying on timing.
 
 #include "app_test_support.h"
+#include "field_contours.h"
 #include "field_illumination_window.h"
 #include "image_session.h"
 #include "image_window.h"
+#include "log.h"
 #include "main_window.h"
 #include "numbers.h"
 #include "process_catalogue.h"
@@ -160,6 +162,12 @@ TEST_CASE("field illumination: a flat, its figures, map and new images",
     const starbench::IlluminationReport expected =
         starbench::inspect_illumination(before, flat->session().document().metadata());
     CHECK(result->report.situation == starbench::IlluminationSituation::flat);
+    const auto& map = result->report.map;
+    const auto levels = starbench::app::contour_levels(map.minimum, map.maximum, map.scatter);
+    CHECK(map.scatter > 0.0);
+    CHECK_FALSE(levels.flat);
+    CHECK(levels.step >= map.scatter);
+    CHECK(levels.levels.size() <= starbench::app::most_contour_lines);
     CHECK(result->report.overall.fit.falloff == expected.overall.fit.falloff);
     CHECK(window.figure_text(IlluminationFigure::falloff)
               .startsWith(starbench::app::number_locale().toString(
@@ -201,6 +209,33 @@ TEST_CASE("field illumination: a flat, its figures, map and new images",
     settle(window);
     CHECK(window.result()->report.situation == starbench::IlluminationSituation::light);
     CHECK(window.verdict_text().startsWith(QStringLiteral("Measured as a light frame")));
+}
+
+TEST_CASE("field illumination: a corner without a divisor leaves a caution",
+          "[app][field_illumination]") {
+    Shown shown("corner");
+    Image ramp(256, 256, 1);
+    for (std::size_t y = 0; y < 256; ++y) {
+        for (std::size_t x = 0; x < 256; ++x) {
+            ramp.at(x, y) = (static_cast<float>(x + y) - 2.5F) / 512.0F;
+        }
+    }
+    const auto path = shown.settings.directory / "corner.fits";
+    starbench::save_image(ramp, path);
+    shown.open(path);
+    auto& window = shown.illumination();
+    settle(window);
+    window.flattened_button()->click();
+    REQUIRE(shown.window.image_windows().size() == 2);
+    CHECK(std::isnan(shown.window.active_image_window()->session().image()->at(0, 0)));
+    bool warned = false;
+    for (const auto& entry : shown.window.log().entries()) {
+        if (entry.level == starbench::app::LogLevel::warning &&
+            entry.text.contains(QStringLiteral("6 pixels"))) {
+            warned = true;
+        }
+    }
+    CHECK(warned);
 }
 
 TEST_CASE("field illumination: the flat the header names tests the correction",

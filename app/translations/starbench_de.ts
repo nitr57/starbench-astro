@@ -10006,8 +10006,8 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Standardgewicht</translation>
     </message>
     <message>
-        <source>Changes the weight plot and rules. Use fwhm, eccentricity, stars, background, noise, exposure (seconds), psf_signal or snr. Missing values leave gaps. Example: stars / max(fwhm, 0.1)</source>
-        <translation>Ändert das Gewichtsdiagramm und die Regeln. Verwenden Sie fwhm, eccentricity, stars, background, noise, exposure (Sekunden), psf_signal oder snr. Fehlende Werte lassen Lücken. Beispiel: stars / max(fwhm, 0.1)</translation>
+        <source>Changes the weight plot and rules. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal or snr. Missing values leave gaps. Example: stars / max(fwhm, 0.1)</source>
+        <translation>Ändert das Gewichtsdiagramm und die Regeln. Verwenden Sie fwhm, eccentricity, stars (Anzahl der erkannten Sternkandidaten), background, noise, exposure (Sekunden), psf_signal oder snr. Fehlende Werte lassen Lücken. Beispiel: stars / max(fwhm, 0.1)</translation>
     </message>
     <message>
         <source>Weight formula</source>
@@ -33123,8 +33123,8 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Gewichtungsformel</translation>
     </message>
     <message>
-        <source>Leave blank for the usual weight. Rules on weight use this formula relative to the largest value in the stack. Use fwhm, stars, eccentricity, background, noise, exposure (seconds), psf_signal and snr (from the header).</source>
-        <translation>Für das übliche Gewicht leer lassen. Regeln zum Gewicht verwenden diese Formel relativ zum höchsten Wert im Stapel. Verwenden Sie fwhm, stars, eccentricity, background, noise, exposure (Sekunden), psf_signal und snr (aus dem Header).</translation>
+        <source>Leave blank for the usual weight. Rules on weight use this formula relative to the largest value in the stack. Use fwhm, stars (detected candidates), eccentricity, background, noise, exposure (seconds), psf_signal and snr (from the header).</source>
+        <translation>Für das übliche Gewicht leer lassen. Regeln zum Gewicht verwenden diese Formel relativ zum höchsten Wert im Stapel. Verwenden Sie fwhm, stars (Anzahl der erkannten Sternkandidaten), eccentricity, background, noise, exposure (Sekunden), psf_signal und snr (aus dem Header).</translation>
     </message>
     <message>
         <source>Rules</source>
@@ -34964,8 +34964,8 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Gewichtungsformel</translation>
     </message>
     <message>
-        <source>A non-negative weight per channel. Use fwhm, eccentricity, stars, background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). Zero excludes the frame. Try the formula in Frame Review.</source>
-        <translation>Ein nicht negatives Gewicht je Kanal. Verwenden Sie fwhm, eccentricity, stars, background, noise, exposure (Sekunden), psf_signal und snr (PSF-Signal-Rausch-Verhältnis). Null schließt das Bild aus. Probieren Sie die Formel in der Bildsichtung aus.</translation>
+        <source>A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). Zero excludes the frame. Try the formula in Frame Review.</source>
+        <translation>Ein nicht negatives Gewicht je Kanal. Verwenden Sie fwhm, eccentricity, stars (Anzahl der erkannten Sternkandidaten), background, noise, exposure (Sekunden), psf_signal und snr (PSF-Signal-Rausch-Verhältnis). Null schließt das Bild aus. Probieren Sie die Formel in der Bildsichtung aus.</translation>
     </message>
     <message>
         <source>Least weight</source>

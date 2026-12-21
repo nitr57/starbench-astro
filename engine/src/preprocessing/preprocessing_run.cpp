@@ -1447,7 +1447,7 @@ class Runner {
             if (frame.status == RegisteredFrame::Status::registered) {
                 written(frame.output);
                 Measured measures;
-                measures.stars = static_cast<double>(frame.star_count);
+                measures.stars = static_cast<double>(frame.stars.candidates);
                 measures.fwhm = frame.stars.median_fwhm;
                 measures.eccentricity = frame.stars.median_eccentricity;
                 measures.background = frame.stars.background;
