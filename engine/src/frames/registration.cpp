@@ -14,6 +14,7 @@
 #include "frames/acquisition.h"
 #include "frames/drizzle_geometry.h"
 #include "header/pixel_keywords.h"
+#include "frames/thread_shares.h"
 #include "process/parallel.h"
 #include "sampling/clamped_light.h"
 #include "sampling/interpolation.h"
@@ -772,9 +773,13 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
     const unsigned threads = context.thread_count();
     const std::size_t at_once = std::clamp<std::size_t>(
         output.memory_budget / std::max<std::size_t>(frame_bytes, 1), 1, threads);
-    ExecutionContext inner;
-    inner.cancel = context.cancel;
-    inner.thread_limit = std::max(1U, threads / static_cast<unsigned>(at_once));
+    // The context of a step on one image, with that many of the threads.
+    const auto on_threads = [&](unsigned limit) {
+        ExecutionContext inner;
+        inner.cancel = context.cancel;
+        inner.thread_limit = limit;
+        return inner;
+    };
     std::atomic<bool> stop{false};
 
     // The measurement of each frame, with its list of stars cut to the brightest kept_stars, and
@@ -833,20 +838,22 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
         }
         return report;
     };
-    // Runs work on each frame that has not failed or been left out, several at once, with the
-    // failures of single frames recorded in their entries.
+    // Runs work on each frame that has not failed or been left out, several at once, each on its
+    // share of the threads, with the failures of single frames recorded in their entries.
     const auto for_each_frame = [&](const ExecutionContext& part, const auto& work) {
         ExecutionContext outer = part;
         outer.thread_limit = static_cast<unsigned>(at_once);
+        detail::ThreadShares shares(threads, frames.size(), at_once);
         detail::parallel_for(frames.size(), 1, outer, [&](std::size_t begin, std::size_t end) {
             for (std::size_t i = begin; i < end; ++i) {
                 RegisteredFrame& frame = report.frames[i];
+                detail::ThreadShares::Place place(shares);
                 if (stop.load() || frame.status == RegisteredFrame::Status::failed ||
                     frame.status == RegisteredFrame::Status::rejected) {
                     continue;
                 }
                 try {
-                    work(i, frame);
+                    work(i, frame, place);
                 } catch (const ProcessCancelled&) {
                     throw;
                 } catch (const FrameRejected& rejection) {
@@ -882,8 +889,7 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
         }
         report.reference_reason = "given";
         Image storage;
-        ExecutionContext all = inner;
-        all.thread_limit = threads;
+        const ExecutionContext all = on_threads(threads);
         const Image& image = io.read(*options.reference, storage, all);
         reference_stars = measure_stars(image, options.detection, all);
         report.reference_star_count = reference_stars.stars.size();
@@ -908,7 +914,9 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
         // Every frame is measured first, and the reference chosen from the measurements.
         registration_start = 0.4;
         for_each_frame(context.part(0.0, registration_start),
-                       [&](std::size_t i, RegisteredFrame& frame) {
+                       [&](std::size_t i, RegisteredFrame& frame,
+                           detail::ThreadShares::Place& place) {
+                           const ExecutionContext inner = on_threads(place.renew());
                            Image storage;
                            measure(i, io.read(frame.input, storage, inner), inner);
                        });
@@ -960,8 +968,7 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
     bool target_is_green = false;
     if (options.align_channels) {
         Image storage;
-        ExecutionContext all = inner;
-        all.thread_limit = threads;
+        const ExecutionContext all = on_threads(threads);
         const Image& image = io.read(report.reference, storage, all);
         const std::optional<CfaPattern> mosaic = mosaic_pattern(image, report.reference);
         target_is_green = image.channels() == colour_channels || mosaic.has_value();
@@ -975,7 +982,8 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
     }
     // The channels of a colour frame or a colour mosaic against its transformation, measured
     // and fitted; the reference's green is the target itself.
-    const auto align_channels_of = [&](const Image& image, RegisteredFrame& frame) {
+    const auto align_channels_of = [&](const Image& image, RegisteredFrame& frame,
+                                       const ExecutionContext& inner) {
         if (!options.align_channels) {
             return;
         }
@@ -1056,11 +1064,13 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
     std::atomic<bool> resampled{false};
     std::atomic<bool> mosaics{false};
     for_each_frame(context.part(registration_start, 1.0), [&](std::size_t i,
-                                                              RegisteredFrame& frame) {
+                                                              RegisteredFrame& frame,
+                                                              detail::ThreadShares::Place& place) {
         if (write && !output.overwrite && std::filesystem::exists(frame.output)) {
             throw ProcessError("the result " + detail::path_text(frame.output) +
                                " exists already; allow overwriting to replace it");
         }
+        ExecutionContext inner = on_threads(place.renew());
         // Without results to write, a frame measured already is not read again.
         Image storage;
         const Image& image = make_images || !frame.measured || options.align_channels
@@ -1078,7 +1088,8 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
             frame.transform = FrameTransform::identity(options.matching.model);
             frame.summary = summarise_transform(frame.transform, reference_width, reference_height);
             frame.pairs = frame.star_count;
-            align_channels_of(image, frame);
+            inner.thread_limit = place.renew();
+            align_channels_of(image, frame, inner);
             if (frame.channels.empty() || image.channels() != frame.channels.size()) {
                 // A colour mosaic keeps its channels' shifts and scales for drizzle only.
                 history.emplace_back("the reference itself, written as it is");
@@ -1147,7 +1158,9 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
                                     " px) is above the largest " +
                                     detail::number_text(acceptance.maximum_rms_residual) + " px");
             }
-            align_channels_of(image, frame);
+            // Threads may have become free since the measurement.
+            inner.thread_limit = place.renew();
+            align_channels_of(image, frame, inner);
             if (make_images) {
                 // A colour mosaic is resampled as a whole; its channels' shifts and scales are
                 // for drizzle, which drops each colour by itself.

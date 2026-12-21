@@ -8,6 +8,7 @@
 // reference, and independence of the threads and the memory budget.
 
 #include "frame_test_support.h"
+#include "frames/thread_shares.h"
 #include "star_field_support.h"
 #include "test_support.h"
 
@@ -29,6 +30,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <limits>
 #include <memory>
@@ -728,6 +730,73 @@ TEST_CASE("register_frames registers files onto the chosen reference", "[registr
                      original.plane(0).begin()));
 }
 
+TEST_CASE("The frames worked on at once share all threads and no more", "[registration]") {
+    using starbench::detail::ThreadShares;
+    const auto [threads, frames, at_once] = GENERATE(table<unsigned, std::size_t, std::size_t>({
+        {32, 36, 17}, // no multiple of the places
+        {32, 2, 17},  // fewer frames than places
+        {32, 12, 32},
+        {32, 40, 32},
+        {8, 20, 8},
+        {5, 7, 3},
+        {4, 9, 1},
+        {1, 3, 1},
+        {std::numeric_limits<unsigned>::max(), 4, 2},
+    }));
+    CAPTURE(threads, frames, at_once);
+    ThreadShares shares(threads, frames, at_once);
+    struct Working {
+        std::unique_ptr<ThreadShares::Place> place;
+        unsigned threads = 0;
+    };
+    std::vector<Working> working;
+    std::size_t started = 0;
+    const auto start = [&] {
+        while (started < frames && working.size() < at_once) {
+            working.push_back({std::make_unique<ThreadShares::Place>(shares), 0});
+            ++started;
+            working.back().threads = working.back().place->renew();
+        }
+    };
+    const auto together = [&] {
+        std::uint64_t sum = 0;
+        for (const Working& frame : working) {
+            CHECK(frame.threads >= 1);
+            sum += frame.threads;
+        }
+        return sum;
+    };
+    start();
+    // The first frames have every thread, shared out evenly.
+    CHECK(together() == threads);
+    const auto [least, most] =
+        std::minmax_element(working.begin(), working.end(), [](const Working& a, const Working& b) {
+            return a.threads < b.threads;
+        });
+    CHECK(most->threads - least->threads <= 1);
+    // Frames end in a mixed order, others take their places, and the rest take new shares: never
+    // more than the threads there are, and all of them once every frame has renewed its share.
+    for (std::size_t step = 0; !working.empty(); ++step) {
+        working.erase(working.begin() + static_cast<std::ptrdiff_t>((step * 7) % working.size()));
+        if (step % 3 == 0 && started < frames) {
+            // A frame left out before it takes a share.
+            const ThreadShares::Place left_out(shares);
+            ++started;
+        }
+        start();
+        CHECK(together() <= threads);
+        for (Working& frame : working) {
+            frame.threads = frame.place->renew();
+            CHECK(together() <= threads);
+            CHECK(frame.threads <= 1 + (threads - 1) / working.size());
+        }
+        if (!working.empty()) {
+            CHECK(together() == threads);
+        }
+    }
+    CHECK(started == frames);
+}
+
 TEST_CASE("register_frames is the same for every thread count and budget", "[registration]") {
     const auto directory = starbench::test::fresh_directory("registration_determinism");
     const FrameFiles files = write_frames(directory);
@@ -738,7 +807,11 @@ TEST_CASE("register_frames is the same for every thread count and budget", "[reg
     REQUIRE(first.registered == 4);
     std::size_t run_index = 0;
     for (const auto& [threads, budget] : std::vector<std::pair<unsigned, std::size_t>>{
-             {3, std::size_t{1} << 30U}, {0, 1}, {5, 3'000'000}}) {
+             {2, std::size_t{1} << 30U},
+             {3, std::size_t{1} << 30U},
+             {7, std::size_t{1} << 30U},
+             {0, 1},
+             {5, 3'000'000}}) {
         const auto out = directory / ("b" + std::to_string(run_index++));
         const starbench::RegistrationReport other = run(files, out, threads, budget, options);
         REQUIRE(other.registered == 4);

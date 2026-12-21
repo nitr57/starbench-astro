@@ -180,6 +180,7 @@ add_library(starbench_engine STATIC
     src/frames/registration_record.cpp
     src/frames/star_matching.cpp
     src/frames/superbias.cpp
+    src/frames/thread_shares.h
     # Frames, groups and masters, settings, plan, run and report of preprocessing.
     include/starbench/frame_review_rules.h
     include/starbench/preprocessing_arrangement.h
