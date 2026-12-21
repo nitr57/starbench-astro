@@ -424,6 +424,10 @@ target_compile_definitions(starbench_app_core PUBLIC
     QT_NO_URL_CAST_FROM_STRING
 )
 starbench_target_warnings(starbench_app_core)
+if(MSVC)
+    # The MCP tool definitions can exceed the standard COFF section limit in Release builds.
+    set_property(SOURCE src/mcp_tools.cpp APPEND PROPERTY COMPILE_OPTIONS /bigobj)
+endif()
 # The interface font comes with the program, as a resource (fonts/LICENSE.txt is its licence).
 qt_add_resources(starbench_app_core "program_font"
     PREFIX "/fonts"
