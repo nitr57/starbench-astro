@@ -152,8 +152,8 @@ reject submissions that lack sufficient transparency, understanding or verificat
 
 ## Branches
 
-- `develop`: ongoing work. Pull requests go here.
-- `main`: released versions. It will be created with the first release.
+- `develop` is the development branch. Target it when opening a pull request.
+- `main` is the default branch and holds the code for releases.
 
 A release is made from a version tag `v<version>` by the workflow `release.yml`, which creates a
 draft release for the maintainer to check and publish; see "Releases" in

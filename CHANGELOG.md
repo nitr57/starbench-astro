@@ -5,6 +5,13 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [0.2.0] - 2026-12-21
+
+### Changed
+
+- Development builds now show 0.2.0 in Help › About Starbench, on the command line and in
+  package filenames.
+
 ## [0.1.28] - 2026-12-21
 
 ### Added

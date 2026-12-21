@@ -106,9 +106,9 @@ Artifacts (sign-in required). Avoid builds from unreviewed pull requests.
 For example, in the directory containing the downloaded AppImage (adjust the version):
 
 ```sh
-chmod +x starbench-0.1.28-linux-x86_64.AppImage
-./starbench-0.1.28-linux-x86_64.AppImage
-./starbench-0.1.28-linux-x86_64.AppImage --cli --version
+chmod +x starbench-0.2.0-linux-x86_64.AppImage
+./starbench-0.2.0-linux-x86_64.AppImage
+./starbench-0.2.0-linux-x86_64.AppImage --cli --version
 ```
 
 If FUSE is unavailable, add `--appimage-extract-and-run` as the first argument. To keep
