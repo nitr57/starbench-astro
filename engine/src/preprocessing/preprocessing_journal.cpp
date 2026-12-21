@@ -2520,6 +2520,8 @@ ReusePlan plan_reuse(const Plan& plan, const StarCatalogue* catalogue, RunStop s
             reading.journal = Journal{};
         } else if (auto step = inconsistent_step(plan, reuse.digests, reading.journal,
                                                  reuse.fitted_stars)) {
+            // If the check found registrations without candidate counts before the mismatch,
+            // their fitted counts remain in the plan. No step is taken from a damaged journal.
             reading.trust = JournalTrust::damaged;
             set_reason(
                 reading,

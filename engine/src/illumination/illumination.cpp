@@ -292,7 +292,8 @@ struct SmoothBackground {
     std::vector<char> objects;
     /// The scatter of the cells of weight 1 about the surface.
     double scatter = nan;
-    /// Variance at the centre in units of the cell variance.
+    /// The middle cell's own weight in its smoothed value, or, if missing, the variance
+    /// at the image centre in units of the cell variance.
     double centre_weight = nan;
 };
 
@@ -443,10 +444,9 @@ SmoothBackground smooth_background(const detail::CellGrid& grid, const std::vect
         value = std::abs(value - middle);
     }
     result.scatter = mad_to_standard_deviation * median_value(spread);
-    // The weight of the centre cell in the surface there: the surface through a single 1 at that
-    // cell, with the same weights.
     std::vector<double> impulse(n, 0.0);
     if (measured) {
+        // The middle cell's own weight in the surface there, from a single 1 at that cell.
         impulse[centre] = 1.0;
         if (const auto response = detail::smooth_surface(impulse, weights, shape, lambda)) {
             result.centre_weight = std::clamp((*response)[centre] * weights[centre], 0.0, 1.0);

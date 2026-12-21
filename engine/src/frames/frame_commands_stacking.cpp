@@ -378,9 +378,9 @@ void add_integration_weights_and_outputs(std::vector<ParameterDeclaration>& p) {
     auto formula = command_parameter(
         "weight_formula", "Weight formula",
         "A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), "
-        "background, noise, "
-        "exposure (seconds), psf_signal and snr (PSF signal to noise). Zero excludes the frame. "
-        "Try the formula in Frame Review.",
+        "background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). "
+        "When a resumed stack lacks candidate counts for any light, stars counts fitted stars "
+        "throughout that stack. Zero excludes the frame. Try the formula in Frame Review.",
         std::move(expression), weights_group);
     formula.used_when = command_condition("weights", {"formula"});
     p.push_back(std::move(formula));

@@ -34960,8 +34960,8 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Gewichtungsformel</translation>
     </message>
     <message>
-        <source>A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). Zero excludes the frame. Try the formula in Frame Review.</source>
-        <translation>Ein nicht negatives Gewicht je Kanal. Verwenden Sie fwhm, eccentricity, stars (Anzahl der erkannten Sternkandidaten), background, noise, exposure (Sekunden), psf_signal und snr (PSF-Signal-Rausch-Verhältnis). Null schließt das Bild aus. Probieren Sie die Formel in der Bildsichtung aus.</translation>
+        <source>A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review.</source>
+        <translation>Ein nicht negatives Gewicht je Kanal. Verwenden Sie fwhm, eccentricity, stars (Anzahl der erkannten Sternkandidaten), background, noise, exposure (Sekunden), psf_signal und snr (PSF-Signal-Rausch-Verhältnis). Fehlt beim Fortsetzen für ein Light die Anzahl der Kandidaten, zählt stars im gesamten Stapel die Sterne mit angepasstem Profil. Null schließt das Bild aus. Probieren Sie die Formel in der Bildsichtung aus.</translation>
     </message>
     <message>
         <source>Least weight</source>

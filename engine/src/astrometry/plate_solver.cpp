@@ -597,7 +597,6 @@ std::size_t Solver::needed_pairs(std::size_t catalogue_inside, double radius) co
 }
 
 std::optional<PlateSolution> Solver::try_field(const SkyPosition& centre, const ScaleTrial& trial) {
-    recentring_problem_.clear();
     const UnitVector axis = unit_of(centre);
     const double cos_radius = std::cos(trial.cone_radius * degree);
     const std::size_t most = 2 * options_.reference_stars;
@@ -1140,6 +1139,7 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
 }
 
 PlateSolveResult Solver::run() {
+    recentring_problem_.clear();
     PlateSolveResult result;
     result.detected_stars = stars_.stars.size();
     if (!hint_.centre) {

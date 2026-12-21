@@ -3055,7 +3055,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "the number in the header keyword named below."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "every frame counts the same."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Weight formula"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::integration", "A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). Zero excludes the frame. Try the formula in Frame Review."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::integration", "A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Least weight"),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Frames whose weight is below this share of the highest are left out."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Overshooting weights"),

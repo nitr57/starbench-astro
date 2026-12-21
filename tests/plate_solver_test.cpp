@@ -953,6 +953,43 @@ TEST_CASE("A wide plate must converge before its constant terms are dropped", "[
     }
 }
 
+TEST_CASE("A failed recentring is reported if later fields give no match", "[plate_solver]") {
+    const bool later_match = GENERATE(false, true);
+    starbench::StarMeasurement stars;
+    stars.width = stars.height = 1000;
+    PlateSolveHint hint;
+    hint.centre = SkyPosition{30.0, 15.0};
+    hint.pixel_scale = 500.0;
+    hint.scale_factors = {0.1};
+    std::vector<starbench::CatalogueSource> sky;
+    // Two strips far from the centre of a wide field, with a small pointing error.
+    for (int i = 1; i <= 20; ++i) {
+        const double x = (i % 2 ? 414.0 : -414.0) + 4.0 * std::sin(3.2 * i);
+        const double y = 300.0 * std::cos(5.4 * i);
+        starbench::MeasuredStar star;
+        star.x = 500.0 + x;
+        star.y = 500.0 + y;
+        stars.stars.push_back(star);
+        const auto position = starbench::detail::from_tangent_coordinates(
+            {30.02, 15.0}, x * 500.0 / 3600.0, y * 500.0 / 3600.0);
+        sky.push_back(starbench::test::make_source(position, 4.0F, i));
+        if (later_match) {
+            const auto inner = starbench::detail::from_tangent_coordinates(
+                *hint.centre, x * 50.0 / 3600.0, y * 50.0 / 3600.0);
+            sky.push_back(starbench::test::make_source(inner, 5.0F, 20 + i));
+        }
+    }
+    const auto result = starbench::solve_plate(stars, hint, MemoryCatalogue(sky));
+    CHECK(result.fields_tried == 2);
+    if (later_match) {
+        CHECK(result.solved());
+        CHECK_THAT(result.message, !ContainsSubstring("did not converge"));
+    } else {
+        CHECK(result.status == PlateSolveStatus::no_match);
+        CHECK_THAT(result.message, ContainsSubstring("did not converge"));
+    }
+}
+
 TEST_CASE("Rounding in a high-order fit need not prevent recentring", "[plate_solver]") {
     // All the stars lie to one side of the reference. The constant is an extrapolation.
     for (double scale : {30.0, 120.0, 450.0, 600.0}) {

@@ -403,8 +403,8 @@ void register_illumination(py::module_& m) {
           "'kind', 'size', 'error', 'direction', 'detail', 'sentence') and 'verdict' (plain "
           "English). With images, also 'background' (the smooth background) and 'flattened' "
           "(the image divided by it over its value at the centre) as starbench.Image, and "
-          "'cautions' (a list of sentences reporting how many pixels had samples set to NaN "
-          "for invalid divisors, empty if none).\n\n"
+          "'cautions' (a list of cautions from making the images, including how many pixels "
+          "had samples set to NaN for invalid divisors, empty if none).\n\n"
           "Raises ParameterError and ImageIoError. Releases the GIL; progress and Ctrl-C work "
           "as for processes.");
 }

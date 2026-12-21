@@ -29,6 +29,7 @@
 #include <limits>
 #include <numbers>
 #include <string>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -553,8 +554,8 @@ TEST_CASE("the correction test says when it cannot judge", "[illumination]") {
 
 TEST_CASE("The map estimates the error with and without a measured centre cell", "[illumination]") {
     const bool missing = GENERATE(false, true);
-    for (const std::size_t across : {16U, 17U}) {
-        CAPTURE(across, missing);
+    for (const auto& [across, side] : {std::pair{16U, 272U}, {17U, 272U}, {17U, 273U}}) {
+        CAPTURE(across, side, missing);
         const Image image = make_image(
             [&](double x, double y) {
                 if (missing && std::abs(x - 136) < 24 && std::abs(y - 136) < 24) {
@@ -562,7 +563,7 @@ TEST_CASE("The map estimates the error with and without a measured centre cell",
                 }
                 return 0.5 + x * 0.0001;
             },
-            0.005, 7, 272, 272);
+            0.005, 7, side, side);
         starbench::IlluminationOptions options;
         options.cells = across;
         options.tolerance = 10.0;
@@ -579,13 +580,19 @@ TEST_CASE("The map estimates the error with and without a measured centre cell",
         // direction. The even grid has four equally weighted nodes at the centre.
         const auto& part = report.overall;
         starbench::detail::SurfaceGrid grid;
-        for (std::size_t k = 0; k < across; ++k) {
-            grid.x.push_back(static_cast<double>(k) + 0.5);
+        for (double x : report.grid.x) {
+            grid.x.push_back(x / (static_cast<double>(side) / across));
         }
         grid.y = grid.x;
         const double root = 0.25 * static_cast<double>(across) / (2 * std::numbers::pi);
         const double lambda = root * root * root * root;
-        const auto centre = [across](const auto& values) {
+        const auto centre = [across, side](const auto& values) {
+            if (side == 273) {
+                // The image centre is half a pixel past the middle node on both axes.
+                constexpr double t = 0.5 / 16.0;
+                return (1.0 - t) * ((1.0 - t) * values[144] + t * values[145]) +
+                       t * ((1.0 - t) * values[161] + t * values[162]);
+            }
             if (across == 17) {
                 return values[144];
             }
