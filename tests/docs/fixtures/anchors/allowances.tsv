@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+kind	check	file	text	until	reason
+allow	anchors	README.md	docs/page.md#later	-	a section still to be written
+allow	anchors	README.md	docs/page.md#never	-	no longer there

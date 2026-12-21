@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+kind	check	file	text	until	reason
+allow	source_references	engine/example.cpp	docs/elsewhere.md	-	a file of another program
+allow	source_references	engine/example.cpp	docs/never.md	-	no longer there

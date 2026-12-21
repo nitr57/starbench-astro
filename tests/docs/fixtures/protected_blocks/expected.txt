@@ -1,0 +1,7 @@
+docs/gone.md:1: X-9: the file of this protected text does not exist
+docs/notes.md:1: X-8: this document may change only with the project owner's word, and with its sha256 in tests/docs/protected-blocks.tsv
+docs/page.md:1: X-7 (gone): the protected text "A statement that is gone. ..." is changed or gone
+docs/page.md:9: X-2 (words changed): the protected text "The service gets the centre ..." is changed or gone
+docs/page.md:11: X-3: its links lead to docs/other.md instead of docs/notes.md
+docs/page.md:13: X-4 (stands twice): the protected text "This statement stands twice. ..." stands here 2 times instead of 1
+docs/page.md:15: X-6 (line break changed): the protected text "  This one stands ..." is changed or gone

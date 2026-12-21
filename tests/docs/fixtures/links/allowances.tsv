@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+kind	check	file	text	until	reason
+exempt	links	docs/old.md	-	-	an old page
+allow	links	README.md	docs/later.md	-	a page still to be written
+allow	links	README.md	docs/never.md	-	no longer there
+exempt	links	docs/lost.md	-	-	no longer there

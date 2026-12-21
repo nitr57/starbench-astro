@@ -1,0 +1,14 @@
+README.md:5: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+README.md:7: "other programs" (other programs) may compare with another program
+allowances.tsv:6: allows "A line that is gone." in docs/old.md, which is not there
+allowances.tsv:7: allows "A line that is gone." in README.md, which is not there
+docs/processes/README.md:7: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/processes/example.md:5: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/processes/example.md:13: "deep sky colors" is not named in the documentation
+docs/processes/example.md:18: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/provenance.md:5: "startools" is not named in the documentation
+docs/user/page.md:5: "Example-style" (<name>-style) may compare with another program
+docs/user/page.md:5: "as Siril does" (as <program> does) may compare with another program
+docs/user/page.md:5: "like Example" (like <Name>) may compare with another program
+docs/user/page.md:5: "unlike" (unlike) may compare with another program
+docs/user/page.md:10: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)

@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# What the checks of the documentation (check_docs.py) let pass, each with its reason; an entry
+# that has nothing to allow any more is reported. Columns, separated by tabs:
+#   kind    exempt: the check leaves the file out (the name may hold *); allow: one place in it
+#   check   links, anchors, source_references or checker
+#   file    path from the root of the repository
+#   text    for allow: the target of the link, the document named, or the whole line of text
+#           (white space at its ends and between words does not count); - for exempt
+#   until   the step of the documentation overhaul that removes the entry; - if it stays
+#   reason
+kind	check	file	text	until	reason
+exempt	links	CHANGELOG.md	-	-	old entries are not edited when a file moves
+exempt	anchors	CHANGELOG.md	-	-	old entries are not edited when a file moves
+exempt	checker	README.md	-	step 8: the new README	its text is distributed over the new pages, names and comparisons with it
+exempt	checker	docs/architecture.md	-	step 9: the short page	its text is distributed over the new pages, names and comparisons with it
+exempt	checker	docs/preprocessing.md	-	step 7: the file is distributed	its text is distributed over the new pages, names and comparisons with it
+exempt	checker	docs/ui-principles.md	-	step 3: the file moves to docs/developer/	its text is distributed over the new pages, names and comparisons with it
+allow	checker	CHANGELOG.md	- Annotation marked the middle of the Pleiades as an emission nebula: the catalogue lists the	-	the star cluster, not the company
+allow	checker	docs/licensing.md	| LibRaw | camera raw files | `LGPL-2.1-only OR CDDL-1.0`, used under `LGPL-2.1-only`; DCB and FBDD in it `BSD-3-Clause`, pieces of the Adobe DNG SDK `MIT` | <https://github.com/LibRaw/LibRaw> |	-	the name of a licensed work whose code is in LibRaw
+allow	checker	docs/provenance.md	"Compositing and Blending Level 1" and ISO 32000-1 with the Adobe Supplement of 2009. For linear	-	the title of the published supplement to the PDF specification
+allow	checker	docs/local-normalisation-format.md	replaced. Files of other programs are neither read nor written.	-	says which files Starbench reads; no comparison
+allow	checker	docs/architecture.md	and burn already give 0 for b = 0 and 1 for b = 1, as the Adobe Supplement to ISO 32000 of 2009	step 7: moves to docs/methods/blend-modes.md, Sources	citation of the specification of the blend modes, which names its publisher; the project owner decides whether it stays
+allow	checker	docs/architecture.md	and 137, in the copy Adobe publishes,	step 7: moves to docs/methods/blend-modes.md, Sources	citation of the specification of the blend modes, which names its publisher; the project owner decides whether it stays
+allow	checker	docs/architecture.md	https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf, and Adobe,	step 7: moves to docs/methods/blend-modes.md, Sources	citation of the specification of the blend modes, which names its publisher; the project owner decides whether it stays
+allow	checker	docs/architecture.md	"Adobe Supplement to ISO 32000, BaseVersion 1.7, ExtensionLevel 5", June 2009, section 3.1,	step 7: moves to docs/methods/blend-modes.md, Sources	citation of the specification of the blend modes, which names its publisher; the project owner decides whether it stays
+allow	checker	docs/architecture.md	https://www.adobe.com/content/dam/cc1/en/devnet/pdf/pdfs/adobe_supplement_iso32000_1.pdf.	step 7: moves to docs/methods/blend-modes.md, Sources	citation of the specification of the blend modes, which names its publisher; the project owner decides whether it stays
+exempt	source_references	packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt	-	-	the notices of third parties in Qt, which name files of their own projects
+exempt	source_references	tests/docs/*	-	-	this check and its data
+allow	source_references	.github/workflows/release.yml	release/notes.md	-	made by the release run
+allow	source_references	app/src/whats_new.cpp	changelog/CHANGELOG.md	-	path of the resource CHANGELOG.md is compiled in as
+allow	source_references	cmake/StarbenchZstd.cmake	lib/README.md	-	a file of zstd
+allow	source_references	engine/include/starbench/blind_solver.h	docs/CLI.md	-	a document of skyshot-solver
+allow	source_references	engine/src/annotation/catalogue_sets.cpp	data/readme.md	-	a file of d3-celestial
+allow	source_references	packaging/test_compliance.py	docs/extra.json	-	a file made up inside the test
+allow	source_references	packaging/test_compliance.py	docs/reference.bin	-	a file made up inside the test
+allow	source_references	packaging/test_compliance.py	instructions.md	-	a file made up inside the test
+allow	source_references	packaging/test_compliance.py	docs/citations.md	-	a file made up inside the test
+allow	source_references	tests/CMakeLists.txt	release_notes.md	-	written by the test into the build tree
