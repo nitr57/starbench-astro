@@ -26,3 +26,5 @@
 - [Process page template](templates/process.md)
 - [Method page template](templates/method.md)
 - [Bridge page template](templates/bridge.md)
+- [User page template](templates/user.md)
+- [Format page template](templates/format.md)

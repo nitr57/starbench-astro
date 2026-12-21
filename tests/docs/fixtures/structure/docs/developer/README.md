@@ -3,4 +3,7 @@
 # Developer documentation
 
 - [Process page template](templates/process.md)
-- [Quoting](quoting.md)
+- [Method page template](templates/method.md)
+- [User page template](templates/user.md)
+- [Format page template](templates/format.md)
+- [Quoting the line](quoting.md)

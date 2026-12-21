@@ -2,6 +2,8 @@
 
 # Flux Calibration
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `flux_calibration` · Menu: Colour · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

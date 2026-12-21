@@ -2,6 +2,8 @@
 
 # Background Extraction (GraXpert)
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `graxpert_background_extraction` · Menu: External Tools · Needs: not written yet
 
 ## In the program

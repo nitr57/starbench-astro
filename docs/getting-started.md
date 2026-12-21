@@ -2,6 +2,8 @@
 
 # Getting started
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Downloads
 
 <!-- MOVED FROM README.md 83-104 -->

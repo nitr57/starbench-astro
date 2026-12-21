@@ -2,6 +2,8 @@
 
 # Command line
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM README.md 2077-2135 -->
 
 `starbench-cli devices` lists the GPU devices Starbench can use and marks the one it chooses when

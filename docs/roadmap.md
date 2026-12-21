@@ -2,6 +2,8 @@
 
 # Roadmap
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Planned
 
 <!-- MOVED FROM README.md 60-62 segment 2 -->

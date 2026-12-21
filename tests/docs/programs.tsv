@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Names of other programs, scripts and libraries, for docs.checker (check_docs.py): wording that
+# compares counts beside one of them. A name that is not here is not seen, so a page that names
+# another program brings its name along. Columns, separated by tabs:
+#   name
+#   spellings   further ones, separated by "; "; - none. Upper and lower case do not matter, but for
+#               a spelling with "=" before it, which counts as it is written
+#   class       restricted: may stand in citations of sources only, or nowhere; the names are those
+#               of restricted_names in tests/credits_test.cpp, and only their spellings are decided
+#               here
+#               started: Starbench starts it, and names it on the page of its bridge
+#               other: any other program, script or library
+name	spellings	class
+PixInsight	Pix Insight; Pix-Insight	restricted
+Pleiades	-	restricted
+DSPX	-	restricted
+PCL::	=PCL	restricted
+Deep Sky Colors	Deep-Sky Colors	restricted
+DeepSkyColors	-	restricted
+Photoshop	Photo Shop	restricted
+Adobe	-	restricted
+Astro Pixel Processor	AstroPixelProcessor; Astro-Pixel-Processor	restricted
+StarTools	=Star Tools	restricted
+Siril	-	started
+GraXpert	-	started
+StarNet	StarNet2; StarNet++	started
+DeepSNR	-	started
+RC-Astro	RC Astro	started
+BlurXTerminator	BlurX; =BXT	started
+NoiseXTerminator	NoiseX; =NXT	started
+StarXTerminator	StarX; =SXT	started
+Seti Astro Suite Pro	Seti Astro Suite; SetiAstroSuite; SASpro	other
+VeraLux	-	other
+StarComposer	-	other
+DeepSkyStacker	-	other
+ASTAP	-	other
+Astrometry.net	-	other
+Montage	-	other
+SWarp	-	other
+SExtractor	-	other
+IRAF	-	other
+DrizzlePac	-	other
+AstroDrizzle	-	other
+MultiDrizzle	-	other
+N.I.N.A.	=NINA	other
+INDI	-	other
+ASCOM	-	other
+d3-celestial	-	other
+Stellarium	-	other
+skyshot-solver	-	other
+GIMP	-	other
+Krita	-	other
+darktable	-	other
+RawTherapee	-	other
+Inkscape	-	other
+dcraw	-	other
+ImageIntegration	-	other
+ImageCalibration	-	other
+StarAlignment	-	other
+WBPP	-	other
+AnnotateImage	-	other
+PhotometricMosaic	-	other
+MosaicByCoordinates	-	other
+SpectrophotometricFluxCalibration	-	other
+MultiscaleGradientCorrection	-	other
+MultiscaleAdaptiveStretch	-	other
+MaskedStretch	-	other
+JoLo	NBColourMapper	other
+LibRaw	-	other
+librtprocess	-	other
+Lensfun	-	other
+libtiff	-	other
+libXISF	-	other
+zstd	-	other
+astropy	-	other
+CCDProc	-	other
+NumPy	-	other
+SciPy	-	other
+OpenCV	-	other
+VkFFT	-	other
+ONNX Runtime	-	other
+TensorFlow	-	other
+Qt	-	other

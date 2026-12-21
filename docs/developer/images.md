@@ -2,6 +2,8 @@
 
 # Images
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM docs/architecture.md 1444-1461 -->
 
 An image in memory (`starbench::Image`) holds 32-bit floating-point samples, stored planar: one

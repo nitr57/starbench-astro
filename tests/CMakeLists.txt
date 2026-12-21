@@ -3541,12 +3541,12 @@ add_custom_target(update_documentation
     VERBATIM)
 
 # The documentation (tests/docs/check_docs.py): links and their anchors, documents named in the
-# sources, the names of other programs, the statements that stay word for word, the structure of
-# the pages, and the program itself on small examples. It runs in the Python of the Python
-# interface and needs nothing else.
+# sources, code and sources named on the pages, the names of other programs, the statements that stay
+# word for word, the structure of the pages, and the program itself on small examples. It runs in the
+# Python of the Python interface and needs nothing else.
 if(STARBENCH_WITH_PYTHON)
-    foreach(_check IN ITEMS links anchors source_references checker protected_blocks structure
-            checker_selftest)
+    foreach(_check IN ITEMS links anchors source_references code_references checker
+            protected_blocks structure checker_selftest)
         add_test(NAME docs.${_check}
             COMMAND "${Python_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/docs/check_docs.py"
                 ${_check})

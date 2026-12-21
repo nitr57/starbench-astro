@@ -2,6 +2,8 @@
 
 # Export
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Export to PNG and JPEG
 
 <!-- MOVED FROM docs/architecture.md 11246-11297 -->

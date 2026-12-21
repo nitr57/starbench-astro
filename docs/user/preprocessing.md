@@ -2,6 +2,8 @@
 
 # Preprocessing
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM docs/architecture.md 13753-13827 -->
 
 File › Preprocessing opens one floating window of the workspace (`pipeline_window.{h,cpp}`, its

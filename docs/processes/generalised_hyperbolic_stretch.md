@@ -2,6 +2,8 @@
 
 # Generalised Hyperbolic Stretch
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `generalised_hyperbolic_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

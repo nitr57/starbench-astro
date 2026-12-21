@@ -2,7 +2,9 @@
 
 # Documentation
 
-Some pages have no text yet and say so under their title.
+A page says under its title how far it is: "This page is not written yet." when it has no text,
+"This page holds text moved from the former documentation and is not rewritten yet." when its text
+comes from the documents this folder replaces, and nothing when it is written.
 
 | Area | For whom |
 |---|---|

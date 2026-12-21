@@ -2,6 +2,8 @@
 
 # Statistical Stretch
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `statistical_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

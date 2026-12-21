@@ -2,6 +2,8 @@
 
 # Image windows
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Name tab, duplicates and zoom
 
 <!-- MOVED FROM README.md 463-483 -->

@@ -2,6 +2,8 @@
 
 # History and variants
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## History
 
 <!-- MOVED FROM README.md 342-368 segment 6 -->

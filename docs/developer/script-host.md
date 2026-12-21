@@ -2,6 +2,8 @@
 
 # Script host
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Scripts
 
 <!-- MOVED FROM docs/architecture.md 11195-11213 -->

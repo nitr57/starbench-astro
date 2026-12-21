@@ -3,3 +3,6 @@
 # A page in a folder without an index
 
 Text.
+
+<What it is for,
+and where it is.>

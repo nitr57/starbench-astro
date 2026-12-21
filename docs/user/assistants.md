@@ -2,6 +2,8 @@
 
 # Assistants
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## What an assistant can do
 
 <!-- MOVED FROM README.md 1129-1164 -->

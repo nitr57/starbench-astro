@@ -1,0 +1,45 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+
+# Lines on code and sources
+
+Right:
+
+Code: `engine/src/blur.cpp`, function `blur_row`.
+Source: [S1].
+
+1. A step.
+
+   Code: `engine/src/blur.cpp`, functions `blur_row()` and
+   `Blur::run`; `engine/src/other.cpp`, function `other`.
+   Source: [S1], through the blur.
+
+Code: `engine/src/blur.{h,cpp}`, type `Blur`.
+Starbench's choice: it is short.
+
+```text
+Code: `engine/src/gone.cpp`, function `gone`.
+```
+
+Wrong:
+
+Code: `engine/src/gone.cpp`, function `blur_row`.
+Source: [S7].
+
+Code: `engine/src/blur.cpp`, function `gone`.
+Source: a book.
+
+- Code: `engine/src/blur.cpp`, function `blur`.
+
+Code: `engine/src/blur.cpp`, function `blur_row`; `engine/src/other.cpp`, function `blur_row`.
+
+Code: `engine/src/blur.cpp`.
+
+Code: `engine/src/blur.cpp`; `engine/src/other.cpp`, function `other`.
+
+Code: function `blur_row`.
+
+## Sources
+
+- [S1] A book. Used for: the blur.
+- [S2] Another book. Used for: nothing.
+- [S1] The same number again.

@@ -2,6 +2,8 @@
 
 # Annotation data
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Annotation
 
 <!-- MOVED FROM docs/architecture.md 8881-8983 -->

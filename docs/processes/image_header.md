@@ -2,6 +2,8 @@
 
 # Image Header
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `image_header` · Menu: Information · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

@@ -2,6 +2,8 @@
 
 # File browser
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM README.md 1050-1068 -->
 
 File › Browse Files (Ctrl+Shift+O) opens the File Browser: the FITS, XISF, TIFF and camera raw files

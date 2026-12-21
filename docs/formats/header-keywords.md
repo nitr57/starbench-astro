@@ -2,6 +2,8 @@
 
 # Header keywords
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Header
 
 <!-- MOVED FROM docs/architecture.md 1815-1819 -->

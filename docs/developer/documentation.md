@@ -2,6 +2,8 @@
 
 # Writing the documentation
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 For everyone who writes or changes a page under `docs/`. The documentation is plain Markdown in
 English, read in the repository as it is; no generator turns it into a site.
 
@@ -31,8 +33,10 @@ change. A subject is described in one place, and other pages link to it.
   [process page template](templates/process.md#formulas-and-their-two-lines) gives the exact form.
 - **Names of outside programs** appear only under a heading `Sources`, and never on pages for users.
   Programs that Starbench itself starts are the exception: they are named as Starbench names them,
-  on the pages of their bridges, which are called `<task> (<program>)`, and where a text of
-  Starbench on another page names them, such as the help of a parameter in a generated table.
+  on the pages of their bridges, which are called `<task> (<program>)`, on
+  [External tools](../user/external-tools.md) and the [index of the user pages](../user/README.md),
+  and where a text of Starbench on another page names them, such as the help of a parameter in a
+  generated table.
 - **No comparisons** with another program or library, neither of results nor of behaviour.
 - **Protected statements** on licences, data, services and consent are moved word for word, never
   reworded. A change to one needs the word of the project owner.
@@ -48,16 +52,24 @@ change. A subject is described in one place, and other pages link to it.
 - [Process page](templates/process.md), with the variant for a preprocessing command
 - [Method page](templates/method.md)
 - [Bridge page](templates/bridge.md)
+- [User page](templates/user.md) and [format page](templates/format.md), of whose sections a page
+  takes those it needs
 
-A page that has no text yet consists of the title, the headings of its template and, directly under
-the title, this line:
+## The state of a page
 
-```text
-This page is not written yet.
-```
+A page is in one of three states, and `docs.structure` checks that it says which:
 
-In the header line under it, `not written yet` marks what is still to be filled in. The line under
-the title goes when the first text arrives. Generated blocks do not count as text.
+| State | Line directly under the title | What it holds |
+|---|---|---|
+| Not written | `This page is not written yet.` | The headings of its template. Generated blocks do not count as text |
+| Moved text | `This page holds text moved from the former documentation and is not rewritten yet.` | Text of the former documents, each piece under its origin mark, `<!-- MOVED FROM <file> <lines> -->` |
+| Written | neither | Text of its own |
+
+In the header line and the line `Used by:`, `not written yet` marks what is still to be filled in.
+Whoever writes a page takes each origin mark away with the text under it, and the line under the
+title with the last one. A written page then has nothing left of its skeleton: no origin mark, no
+`not written yet`, no section without text (a generated block is enough for `Parameters` and `GPU`)
+and none of the places in angle brackets of its template.
 
 ## Generated blocks
 
@@ -116,16 +128,27 @@ One of the checks written in Python runs without a build too, for example
 | `docs.links` | Relative links and images lead to files, and every reference link has a definition that is used |
 | `docs.anchors` | The `#fragment` of a link names a heading of its target |
 | `docs.source_references` | Documents named in the code, the build files and the texts of the program exist, and a section named beside `docs/architecture.md` is a row of its table of former sections |
-| `docs.checker` | Names of outside programs stand only where they may, and no wording compares with them |
-| `docs.protected_blocks` | Protected statements stand unchanged where they belong |
-| `docs.structure` | First line, title, headings of the template and markers of a page, its entry in the index, and the line for pages without text |
+| `docs.code_references` | The file of a line `Code:` exists and has the functions and types the line names; the sources a page uses and those it lists are the same; paths of the repository in backticks exist |
+| `docs.checker` | The names of `restricted_names` in `tests/credits_test.cpp` stand in citations only, or nowhere; and wording that compares, such as "like", "as in" or "faster than", is reported beside the name of another program. It does not check where outside programs are named |
+| `docs.protected_blocks` | Protected statements stand unchanged where they belong, visible to the reader, as whole sentences and with the same links |
+| `docs.structure` | The state of a page; its first line, title, headings of the template and markers; its entry in the index, with its title and, for a process, its group of the menu |
 | `docs.parameters` | The generated blocks say what the declarations in the code say |
 | `docs.process_coverage` | Every process and every preprocessing command has its page with its title and markers, linked from the index, and no page stands for a process or a command that does not exist |
 | `docs.checker_selftest` | The checks written in Python find what is wrong in the small examples of `tests/docs/fixtures` |
 
-`docs.checker` takes the names from the list in `tests/credits_test.cpp`. An exception to a check is
-an entry with its reason in `tests/docs/allowances.tsv`; an entry that is no longer needed is
-reported too. The protected statements are listed in `tests/docs/protected-blocks.tsv`.
+Three tables hold what the checks have to know. Whoever writes a page edits only the files of its
+folder:
+
+- `tests/docs/allowances/<folder>.tsv`: the exceptions, each with its reason ([how an entry
+  looks](../../tests/docs/allowances/README.md)). An entry that is no longer needed is reported too.
+  `check_docs.py --entries checker` prints the entries the reported wording would need.
+- `tests/docs/protected/<folder>.tsv`: the protected statements ([what the columns
+  mean](../../tests/docs/protected/README.md)). The rows of class B are a list for reading, which no
+  test enforces.
+- `tests/docs/programs.tsv`: the names of outside programs, scripts and libraries that
+  `docs.checker` knows. A page that names one for the first time adds it there.
+
+For the documents directly in `docs/` and at the top of the repository, the file is `documents.tsv`.
 
 ## The graphical program
 

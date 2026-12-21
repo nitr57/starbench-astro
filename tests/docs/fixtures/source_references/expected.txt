@@ -1,4 +1,4 @@
-allowances.tsv:4: allows "docs/never.md" in engine/example.cpp, which is not there
+allowances/code.tsv:4: allows "docs/never.md" in engine/example.cpp, which is not there
 engine/example.cpp:4: names docs/gone.md, which does not exist
 engine/example.cpp:4: names docs/scripts/gone.py, which does not exist
 engine/example.cpp:5: names docs/gone-too.md, which does not exist

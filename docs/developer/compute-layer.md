@@ -2,6 +2,8 @@
 
 # Compute layer
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM docs/architecture.md 10485-10505 -->
 
 - Every process has a CPU implementation first. It is the reference.

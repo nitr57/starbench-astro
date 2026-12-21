@@ -2,6 +2,8 @@
 
 # Pixel Math
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `pixel_math` · Menu: Mathematics · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

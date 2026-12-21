@@ -2,6 +2,8 @@
 
 # Wavelet Noise Reduction
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `wavelet_noise_reduction` · Menu: Noise and Detail · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

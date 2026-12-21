@@ -2,6 +2,8 @@
 
 # Star catalogue services
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Star catalogue
 
 <!-- MOVED FROM docs/architecture.md 9281-9442 -->

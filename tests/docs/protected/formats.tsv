@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Protected texts in the pages in docs/formats/; README.md here explains the
+# columns. Class A is enforced. Class B is a list for reading, which no test enforces.
+id	class	file	compare	times	length	sha256	links	references	first words	kind
+P-A70	A	docs/formats/image-files.md	words	1	135	0abbe2caa0f483087c9b76455d69499fffd92e5d2ace0fad07170e4b2b5d147b	-	-	FITS, XISF and TIFF, and the raw files	code origin
+P-A71	A	docs/formats/export.md	words	1	213	8c118ecb74f70bcc093d979ba464b332262ba21681c2484e41205f0bbc8a2e64	-	-	No header keyword, ICC profile of the image	privacy
+P-A160	A	docs/formats/star-catalogue.md	words	1	2129	4cc34447a2c5ee2fe508de0666a237fb79deb4c90fafb54939599055eab8677c	-	-	**The catalogue format, version 1.** The local catalogue	service

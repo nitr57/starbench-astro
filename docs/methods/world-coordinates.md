@@ -2,6 +2,8 @@
 
 # World coordinates
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 Used by: not written yet
 
 <!-- MOVED FROM docs/architecture.md 8181-8276 -->

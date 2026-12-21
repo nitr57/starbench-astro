@@ -2,6 +2,8 @@
 
 # Star catalogue files
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Star catalogue
 
 <!-- MOVED FROM docs/architecture.md 9537-9569 -->

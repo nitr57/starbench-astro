@@ -2,6 +2,8 @@
 
 # Process windows
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Rows, target line and help
 
 <!-- MOVED FROM README.md 342-368 segments 2, 4, 5 -->

@@ -8,6 +8,10 @@
 
 ## Uses
 
+<!--
+## In a comment
+-->
+
 ```text
 ## Another page
 ```

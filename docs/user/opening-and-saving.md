@@ -2,6 +2,8 @@
 
 # Opening and saving
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Export
 
 <!-- MOVED FROM README.md 485-501 -->

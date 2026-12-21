@@ -2,6 +2,8 @@
 
 # Building
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Options of the build
 
 <!-- MOVED FROM README.md 190-230 -->

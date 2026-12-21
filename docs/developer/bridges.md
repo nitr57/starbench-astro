@@ -2,6 +2,8 @@
 
 # Bridges
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM docs/architecture.md 10959-10963 -->
 
 Other tools (GraXpert, StarNet, DeepSNR, Siril, RC-Astro) are run as separate programs that the

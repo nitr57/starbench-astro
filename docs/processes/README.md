@@ -2,6 +2,8 @@
 
 # Processes
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Preprocessing
 
 - [Line Pattern Removal](line_pattern_removal.md)

@@ -2,6 +2,8 @@
 
 # Spectrophotometric Colour Calibration
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `spectrophotometric_colour_calibration` · Menu: Colour · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

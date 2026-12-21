@@ -2,6 +2,8 @@
 
 # Layers and masks
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Mask images
 
 <!-- MOVED FROM README.md 714-720 -->

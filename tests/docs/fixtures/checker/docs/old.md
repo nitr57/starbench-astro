@@ -2,4 +2,5 @@
 
 # Exempt
 
-Photoshop, and unlike the rest.
+Photoshop, and like
+Siril.

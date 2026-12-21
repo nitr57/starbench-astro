@@ -2,6 +2,8 @@
 
 # Compensated clamp
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 Used by: not written yet
 
 ## Symbols

@@ -2,6 +2,8 @@
 
 # Using the program
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 - [Concepts](concepts.md)
 - [Workspace](workspace.md)
 - [Image windows](image-windows.md)

@@ -2,6 +2,8 @@
 
 # Reproject to Sky Grid
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `sky_grid_reprojection` · Menu: Mosaic · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

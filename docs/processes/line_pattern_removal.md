@@ -2,6 +2,8 @@
 
 # Line Pattern Removal
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `line_pattern_removal` · Menu: Preprocessing · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

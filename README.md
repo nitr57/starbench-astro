@@ -67,9 +67,9 @@ starbench.save_image(image, "stretched.tif", samples="u16")
 
 ## Building
 
-Requirements: CMake 3.24 or newer, a C compiler and a C++20 compiler, Ninja for the `dev` preset,
-for the graphical program Qt 6.4 or newer (`qt6-base-dev`, `qt6-tools-dev` and `qt6-l10n-tools` on
-Debian and Ubuntu), and for the
+Requirements: CMake 3.24 or newer, a C compiler and a C++20 compiler, Ninja for the `dev` and
+`release` presets, for the graphical program Qt 6.4 or newer (`qt6-base-dev`, `qt6-tools-dev` and
+`qt6-l10n-tools` on Debian and Ubuntu), and for the
 Python interface Python 3.10 or newer with its development files (`python3-dev` on Debian and
 Ubuntu).
 

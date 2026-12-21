@@ -2,6 +2,8 @@
 
 # Settings
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Numbers and history
 
 <!-- MOVED FROM README.md 383-461 segments 4, 6 -->

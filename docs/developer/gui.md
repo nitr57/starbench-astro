@@ -2,6 +2,8 @@
 
 # GUI
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Windows
 
 <!-- MOVED FROM docs/architecture.md 11301-11308 -->

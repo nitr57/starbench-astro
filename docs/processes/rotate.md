@@ -2,6 +2,8 @@
 
 # Rotate
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `rotate` · Menu: Geometry · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

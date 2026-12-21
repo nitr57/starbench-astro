@@ -2,6 +2,8 @@
 
 # Noise Reduction (DeepSNR)
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `deepsnr_noise_reduction` · Menu: External Tools · Needs: not written yet
 
 ## In the program

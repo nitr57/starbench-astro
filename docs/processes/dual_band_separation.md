@@ -2,6 +2,8 @@
 
 # Dual-Band Separation
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `dual_band_separation` · Menu: Channels · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

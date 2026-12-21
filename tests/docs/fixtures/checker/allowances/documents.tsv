@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+kind	check	file	text	until	reason
+exempt	checker	docs/old.md	-	-	an old page
+allow	checker	README.md	This one is allowed: {{other programs}}.	-	says which files are read
+allow	checker	docs/old.md	{{Photoshop}}, and like	-	stays when the page is no longer exempt
+allow	checker	docs/old.md	A {{line}} that is gone.	-	no longer there
+allow	checker	README.md	A {{line}} that is gone.	-	no longer there
+allow	checker	README.md	other programs	-	does not say which words it allows

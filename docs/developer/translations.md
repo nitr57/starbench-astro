@@ -2,6 +2,8 @@
 
 # Translations
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## The graphical program
 
 <!-- MOVED FROM docs/architecture.md 11593-11650 -->

@@ -2,6 +2,8 @@
 
 # Curves
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `curves` · Menu: Tone · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

@@ -1,5 +1,7 @@
 # Your own processes as Python scripts
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 A Python script in your script folder becomes a process of Starbench: it is listed in the tool
 panel under **Scripts** and in the menu **Scripts**, opens a process window made from what it
 declares, shows its progress, can be cancelled and previewed, and its result is one step of the

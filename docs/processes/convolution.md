@@ -2,6 +2,8 @@
 
 # Convolution
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `convolution` · Menu: Noise and Detail · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

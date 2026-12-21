@@ -2,6 +2,8 @@
 
 # Star catalogue
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM docs/architecture.md 9526-9535 -->
 
 **Consent.** Nothing is sent unless a query needs stars that neither the local catalogue nor the

@@ -2,6 +2,8 @@
 
 # Concepts
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## What a process acts on
 
 <!-- MOVED FROM docs/architecture.md 10444-10481 -->

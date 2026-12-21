@@ -2,6 +2,8 @@
 
 # SCNR
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `green_cast_removal` · Menu: Colour · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

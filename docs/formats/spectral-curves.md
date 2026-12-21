@@ -2,6 +2,8 @@
 
 # Spectral curve files
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Curve files
 
 <!-- MOVED FROM README.md 2411-2432 -->

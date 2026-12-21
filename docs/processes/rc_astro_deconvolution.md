@@ -2,6 +2,8 @@
 
 # Deconvolution (BlurXTerminator)
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `rc_astro_deconvolution` · Menu: External Tools · Needs: not written yet
 
 ## In the program

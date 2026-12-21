@@ -2,6 +2,8 @@
 
 # Python
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM README.md 2517-2559 -->
 
 The build directory contains the package `starbench`, ready to import: put `<build>/python` on

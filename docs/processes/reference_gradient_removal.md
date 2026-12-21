@@ -2,6 +2,8 @@
 
 # Gradient Removal by Reference
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `reference_gradient_removal` · Menu: Background · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

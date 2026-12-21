@@ -2,6 +2,8 @@
 
 # Workspace
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Start view
 
 <!-- MOVED FROM README.md 383-461 segment 5 -->

@@ -2,6 +2,8 @@
 
 # GPU
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Combining frames
 
 <!-- MOVED FROM docs/architecture.md 2221-2239 -->

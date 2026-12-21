@@ -2,6 +2,8 @@
 
 # Packaging
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Packages
 
 <!-- MOVED FROM README.md 232-250 -->

@@ -2,6 +2,8 @@
 
 # LRGB Combination
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `lrgb_combination` · Menu: Channels · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

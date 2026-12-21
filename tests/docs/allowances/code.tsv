@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What the checks let pass in everything that is no documentation page; README.md here says how.
+kind	check	file	text	until	reason
+exempt	source_references	packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt	-	-	the notices of third parties in Qt, which name files of their own projects
+exempt	source_references	tests/docs/*	-	-	this check and its data
+allow	source_references	.github/workflows/release.yml	release/notes.md	-	made by the release run
+allow	source_references	app/src/whats_new.cpp	changelog/CHANGELOG.md	-	path of the resource CHANGELOG.md is compiled in as
+allow	source_references	cmake/StarbenchZstd.cmake	lib/README.md	-	a file of zstd
+allow	source_references	engine/include/starbench/blind_solver.h	docs/CLI.md	-	a document of skyshot-solver
+allow	source_references	engine/src/annotation/catalogue_sets.cpp	data/readme.md	-	a file of d3-celestial
+allow	source_references	packaging/test_compliance.py	docs/extra.json	-	a file made up inside the test
+allow	source_references	packaging/test_compliance.py	docs/reference.bin	-	a file made up inside the test
+allow	source_references	packaging/test_compliance.py	instructions.md	-	a file made up inside the test
+allow	source_references	packaging/test_compliance.py	docs/citations.md	-	a file made up inside the test
+allow	source_references	tests/CMakeLists.txt	release_notes.md	-	written by the test into the build tree

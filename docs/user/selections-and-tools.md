@@ -2,6 +2,8 @@
 
 # Selections and tools
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Selections
 
 <!-- MOVED FROM README.md 696-712 -->

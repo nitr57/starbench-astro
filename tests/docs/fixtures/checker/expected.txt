@@ -1,14 +1,39 @@
 README.md:5: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
-README.md:7: "other programs" (other programs) may compare with another program
-allowances.tsv:6: allows "A line that is gone." in docs/old.md, which is not there
-allowances.tsv:7: allows "A line that is gone." in README.md, which is not there
+README.md:7: "other programs" may compare with another program
+allowances/documents.tsv:6: allows "A {{line}} that is gone." in docs/old.md, which is not there
+allowances/documents.tsv:7: allows "A {{line}} that is gone." in README.md, which is not there
+allowances/documents.tsv:8: the text of an entry has the wording it allows in {{ }}
+allowances/user.tsv:4: the text of an entry has the wording it allows in {{ }}
 docs/processes/README.md:7: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
 docs/processes/example.md:5: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
 docs/processes/example.md:13: "deep sky colors" is not named in the documentation
 docs/processes/example.md:18: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
 docs/provenance.md:5: "startools" is not named in the documentation
-docs/user/page.md:5: "Example-style" (<name>-style) may compare with another program
-docs/user/page.md:5: "as Siril does" (as <program> does) may compare with another program
-docs/user/page.md:5: "like Example" (like <Name>) may compare with another program
-docs/user/page.md:5: "unlike" (unlike) may compare with another program
-docs/user/page.md:10: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/user/allowed.md:7: "other programs" may compare with another program
+docs/user/names.md:5: "astro pixel processor" is not named in the documentation
+docs/user/names.md:5: "pcl::" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/user/names.md:5: "pixinsight" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/user/names.md:5: "startools" is not named in the documentation
+docs/user/names.md:7: "astro pixel processor" is not named in the documentation
+docs/user/names.md:8: "deep sky colors" is not named in the documentation
+docs/user/page.md:5: "as in Siril" (as in <program>) may compare with another program
+docs/user/page.md:5: "as in [Siril](page.md)" (as in <program>) may compare with another program
+docs/user/page.md:5: "like Siril" (like <program>) may compare with another program
+docs/user/page.md:5: "unlike the Siril" (like <program>) may compare with another program
+docs/user/page.md:6: "as OpenCV does" (as <program> does) may compare with another program
+docs/user/page.md:6: "compared with Siril" (compared with <program>) may compare with another program
+docs/user/page.md:6: "contrast to Siril" (compared with <program>) may compare with another program
+docs/user/page.md:6: "matches Siril" (matches <program>) may compare with another program
+docs/user/page.md:6: "similar to Siril" (similar to <program>) may compare with another program
+docs/user/page.md:7: "better than Siril" (than <program>) may compare with another program
+docs/user/page.md:7: "faster by far than GraXpert" (than <program>) may compare with another program
+docs/user/page.md:7: "same result as **GraXpert**" (the same as <program>) may compare with another program
+docs/user/page.md:8: "GraXpert-style" (<program>-style) may compare with another program
+docs/user/page.md:8: "Seti Astro Suite Pro counts in a narrower" (<program> ... faster) may compare with another program
+docs/user/page.md:8: "differs from the ASTAP" (differs from <program>) may compare with another program
+docs/user/page.md:9: "as in other software" (as in <program>) may compare with another program
+docs/user/page.md:9: "better than other tools" (than <program>) may compare with another program
+docs/user/page.md:9: "like another program" (like <program>) may compare with another program
+docs/user/page.md:11: "another implementation" may compare with another program
+docs/user/page.md:11: "other software" may compare with another program
+docs/user/page.md:22: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)

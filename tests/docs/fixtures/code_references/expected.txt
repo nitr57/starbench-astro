@@ -1,0 +1,17 @@
+allowances/processes.tsv:4: allows "data/never.json" in docs/processes/paths.md, which is not there
+docs/processes/lines.md:25: "Code:" names engine/src/gone.cpp, which does not exist
+docs/processes/lines.md:26: [S7] is not listed under "Sources"
+docs/processes/lines.md:28: "Code:" names gone, which engine/src/blur.cpp does not have
+docs/processes/lines.md:29: "Source:" names no source such as [S1]
+docs/processes/lines.md:31: "Code:" names blur, which engine/src/blur.cpp does not have
+docs/processes/lines.md:33: "Code:" names blur_row, which engine/src/other.cpp does not have
+docs/processes/lines.md:35: "Code:" names no function or type of engine/src/blur.cpp
+docs/processes/lines.md:37: "Code:" names no function or type of engine/src/blur.cpp
+docs/processes/lines.md:39: "Code:" is followed by a file of the repository in backticks
+docs/processes/lines.md:44: the source [S2] is not used on the page
+docs/processes/lines.md:45: the source [S1] is listed twice
+docs/processes/paths.md:9: names app/src/*.cpp, which does not exist
+docs/processes/paths.md:9: names docs/nowhere.md, which does not exist
+docs/processes/paths.md:9: names engine/src/blur.{h,c}, which does not exist
+docs/processes/paths.md:9: names engine/src/gone.cpp, which does not exist
+docs/processes/paths.md:10: names docs/nowhere-else.md, which does not exist

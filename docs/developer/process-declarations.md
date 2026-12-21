@@ -2,6 +2,8 @@
 
 # Process declarations
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Processes are declared as data
 
 <!-- MOVED FROM docs/architecture.md 21-292 -->

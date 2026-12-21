@@ -2,6 +2,8 @@
 
 # Mosaics
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM README.md 1644-1647 -->
 
 A mosaic joins several plate-solved images of neighbouring parts of the sky, its **fields**, into

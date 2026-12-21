@@ -8,6 +8,14 @@ README.md:22: [nowhere] has no definition
 README.md:26: [page] is defined twice
 README.md:27: the definition [unused] is not used
 README.md:28: docs/gone-as-well.md: there is no file docs/gone-as-well.md
-allowances.tsv:5: allows "docs/never.md" in README.md, which is not there
-allowances.tsv:6: exempts docs/lost.md, which does not exist
+allowances/documents.tsv:5: allows "docs/never.md" in README.md, which is not there
+allowances/documents.tsv:6: exempts docs/lost.md, which does not exist
+docs/forms.md:9: (missing page.md) is no link: a target with a space stands in < >
+docs/forms.md:9: gone-1.md: there is no file docs/gone-1.md
+docs/forms.md:9: gone-2.md: there is no file docs/gone-2.md
+docs/forms.md:10: [gone] has no definition
+docs/forms.md:10: gone-3.md: there is no file docs/gone-3.md
+docs/forms.md:10: gone-4.md: there is no file docs/gone-4.md
+docs/forms.md:11: [^2] has no footnote
+docs/forms.md:11: gone-5.svg: there is no file docs/gone-5.svg
 docs/page.md:5: neighbour.md: there is no file docs/neighbour.md

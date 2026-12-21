@@ -2,6 +2,8 @@
 
 # Preview and histogram
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Preview
 
 <!-- MOVED FROM README.md 342-368 segment 3 -->

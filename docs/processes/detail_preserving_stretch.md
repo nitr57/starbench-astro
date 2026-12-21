@@ -2,6 +2,8 @@
 
 # Detail-Preserving Stretch
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `detail_preserving_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

@@ -2,6 +2,8 @@
 
 # Testing
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Generic process tests
 
 <!-- MOVED FROM docs/architecture.md 1438-1440 -->

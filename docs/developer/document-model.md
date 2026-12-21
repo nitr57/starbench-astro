@@ -2,6 +2,8 @@
 
 # Document model
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM docs/architecture.md 9824-9944 -->
 
 - Every image is internally a stack of layers. A plain image is a stack with one layer.

@@ -16,7 +16,6 @@ name sections this document no longer has.
 | Python interface | The package `starbench`: bindings to the engine (pybind11) and the functions generated from the process declarations. Built together with the engine, because the tests use it. |
 | MCP server | Lets an AI assistant drive the running application, so it comes with the application (`app/`) and not with the engine alone. Off unless the user switches it on; see "MCP server" below. |
 | Script host | A separate process in which user scripts run. |
-| Inference helper | A separate process in which vendor AI runtimes run. |
 
 Where they are described:
 
@@ -32,7 +31,9 @@ Where they are described:
 - **Python interface:** [Python](python.md)
 - **MCP server:** [MCP server](developer/mcp-server.md)
 - **Script host:** [Script host](developer/script-host.md)
-- **Inference helper:** planned, see the [Roadmap](roadmap.md)
+
+An inference helper, a separate process in which vendor AI runtimes run, is planned; see the
+[Roadmap](roadmap.md).
 
 ## Former sections and their new pages
 
@@ -58,6 +59,7 @@ where a list of tests or a comparison in it has no new place.
 | Combining frames | [Masters](procedures/masters.md); [Preprocessing](developer/preprocessing.md) (for developers); [GPU](developer/gpu.md); [Pixel rejection](methods/pixel-rejection.md) |
 | Integrating frames | [Integration](procedures/integration.md); [Frame weights](methods/frame-weights.md) |
 | Integration (in comments, for "Integrating frames") | [Integration](procedures/integration.md); [Frame weights](methods/frame-weights.md) |
+| Rejection (in "Integrating frames") | [Pixel rejection](methods/pixel-rejection.md) |
 | Weighting frames by their PSF signal | [Frame weights](methods/frame-weights.md); [Pixel rejection](methods/pixel-rejection.md); [Integration](procedures/integration.md); [Preprocessing](developer/preprocessing.md) (for developers); [GPU](developer/gpu.md) (Integration on a device) |
 | Normalising frames locally | [Local Normalisation](procedures/local_normalisation.md); [Frame weights](methods/frame-weights.md); [Preprocessing](developer/preprocessing.md) (for developers) |
 | Calibrating frames | [Calibration](procedures/calibration.md); [Preprocessing](developer/preprocessing.md) (for developers); [Preprocessing](procedures/preprocess.md) (procedure); a part: Not carried over (comparison); a part: Not carried over (list of tests) |

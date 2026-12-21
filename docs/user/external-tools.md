@@ -2,6 +2,8 @@
 
 # External tools
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM docs/architecture.md 11004-11063 -->
 
 **Finding a tool** (`starbench/external_tools.h`). For each tool the first of these decides: the

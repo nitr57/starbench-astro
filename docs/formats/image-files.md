@@ -2,6 +2,8 @@
 
 # Image files
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Images
 
 <!-- MOVED FROM docs/architecture.md 1463-1497 -->

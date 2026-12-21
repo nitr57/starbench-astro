@@ -2,6 +2,8 @@
 
 # Add Narrowband
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 `add_narrowband` · Menu: Channels · Linear data: not written yet · GPU: not written yet
 
 ## When to use it

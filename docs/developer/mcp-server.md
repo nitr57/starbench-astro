@@ -2,6 +2,8 @@
 
 # MCP server
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 <!-- MOVED FROM docs/architecture.md 14882-14914 -->
 
 **Layers.** Three layers in separate files, each tested alone:

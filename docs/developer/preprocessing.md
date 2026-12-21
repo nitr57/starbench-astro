@@ -2,6 +2,8 @@
 
 # Preprocessing
 
+This page holds text moved from the former documentation and is not rewritten yet.
+
 ## Reading rows
 
 <!-- MOVED FROM docs/architecture.md 1965-1978 -->

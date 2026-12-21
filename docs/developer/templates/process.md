@@ -126,6 +126,12 @@ and the MCP server.>
   `` Code: `<file>`, function `<name>`. ``
 
   The file is a path from the root of the repository. Line numbers go out of date and are left out.
+  Every name in backticks after a file is a function or type that stands in this file, so other
+  words stay without them. A second file follows after a semicolon, with its own names:
+
+  `` Code: `<file>`, functions `<name>` and `<name>`; `<file>`, type `<name>`. ``
+
+  The test `docs.code_references` checks both, and that the sources used and listed are the same.
 - The next line says where the formula comes from, in one of three forms:
   - `Source: [S1]`: the code cites the source at this place.
   - `Source: [S1], through <building block>`: a building block the process uses cites it.
