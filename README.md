@@ -7,39 +7,63 @@
 
 Open-source astrophotography image processing for deep-sky images: GPU-accelerated and scriptable in Python.
 
-> **Status: early development.** The engine reads and writes FITS, XISF and TIFF images, reads
-> the raw files of cameras, exports PNG and JPEG files for sharing, measures their statistics and
-> has a first set of processes:
-> crop, rotate, resample, gradient removal, removal of the halo around a bright star, background
-> neutralisation, linear fit (the levels of an image matched to a reference image), colour
-> balance, SCNR (removal of a green or other colour cast), saturation, colour ranges (hue,
-> saturation and lightness of eight ranges of hues and a free one),
-> multiscale noise reduction and
-> sharpening, multiscale detail (each scale from 1 to 128 pixels strengthened, weakened,
-> removed or denoised on its own), deepening of dark structures (dust lanes, dark nebulae),
-> unsharp mask,
-> Gaussian blur, convolution with a kernel of a shape, a matrix or another image,
-> stretches (among them an automatic stretch for linear
-> images, a statistical stretch that can keep the colours, a detail-preserving stretch that
-> takes a linear image to finished tones in one step without burning out cores and stars, a
-> masked stretch that keeps the stars small, a stretch for the stars alone and a generalised
-> hyperbolic stretch), Faint Stars to lift faint stars after a stretch,
-> curves, dynamic range compression of bright
-> galaxy and nebula cores, invert and pixel math, selections (masks) of the stars or of a
-> range of brightness, colour or saturation that limit where the other processes act, and an
-> editor of the header keywords. A graphical
-> program, `starbench`, opens images and applies the processes with a live preview; a
-> command-line program and a Python package give access to all of it.
+Starbench Astro takes images of the deep sky from the camera's frames to the finished picture. One
+engine does the computing for the graphical program `starbench`, the command-line program
+`starbench-cli` and the Python package `starbench`. Two lists say what it can do:
+[Processes](docs/processes/README.md) are applied to an image, and
+[Procedures](docs/procedures/README.md) are the rest, from calibrating and stacking frames to plate
+solving and measuring.
+
+> **Status: early development.** Parts of the [documentation](docs/README.md) are still being
+> written. The [roadmap](docs/roadmap.md) says what is planned.
 
 See [Privacy and support](docs/privacy.md) for what Starbench stores, what online queries
 send and how to share a bug report.
-
-How to use the program, each process and the methods are described in [the documentation](docs/README.md).
 
 ## Platforms
 
 Linux first. Continuous integration also builds and tests Starbench on Windows and macOS.
 On macOS Starbench runs on the CPU only.
+
+## Downloads
+
+There are no releases yet. Until the first one, continuous integration makes packages for Linux
+(AppImage and tar.gz), Windows (zip) and macOS (dmg) and keeps them for up to 30 days. In Actions,
+choose a successful CI run for a push to `develop` in this repository and download the files under
+Artifacts (sign-in required). Avoid builds from unreviewed pull requests.
+
+The packages are not signed, so Windows and macOS warn before the first start.
+[Getting started](docs/getting-started.md#installing) says how to install each package,
+[what it needs from the system](docs/getting-started.md#package-contents-and-requirements) and how
+Starbench [checks for updates](docs/getting-started.md#downloads).
+
+## Getting started
+
+Start `starbench`. To open an image, choose **File › Open**, double-click the empty workspace or
+drop a file on the window; `starbench <file>...` opens files at the start. Starbench reads FITS,
+XISF and TIFF images and the raw files of cameras.
+
+Without an image of your own, choose **Help › Tutorials**: the
+[tutorials](docs/getting-started.md#tutorials) use simulated images and go from moving around in an
+image to stacking frames. [Using the program](docs/user/README.md) describes the windows, layers,
+selections and settings.
+
+On the command line, `starbench-cli processes` lists the processes and `starbench-cli describe
+<process>` explains one with its parameters. This stretches a linear stacked image:
+
+```sh
+starbench-cli apply auto_stretch stacked.fits stretched.tif --samples u16
+```
+
+The same in Python, with the package of the build folder on `PYTHONPATH` ([Python](docs/python.md)):
+
+```python
+import starbench
+
+image = starbench.load_image("stacked.fits")
+starbench.auto_stretch(image)
+starbench.save_image(image, "stretched.tif", samples="u16")
+```
 
 ## Building
 
@@ -59,6 +83,36 @@ The `dev` preset is a build for working on the code, without optimisation: the p
 several times slower in it. To use the program, build the `release` preset (`cmake --preset
 release`, `cmake --build --preset release`), or configure a folder of your own without a preset
 (`cmake -S . -B <folder>`), which builds optimised unless `CMAKE_BUILD_TYPE` says otherwise.
+
+With these presets, `build/<preset>` holds the graphical program in `app`, `starbench-cli` in `cli`
+and the Python package in `python`. [Building](docs/developer/building.md) describes the options,
+among them `STARBENCH_FETCH_*`, which build libraries from source even when they are installed.
+[Packaging](docs/developer/packaging.md) says how packages are made.
+
+## Documentation
+
+| Area | What stands there |
+|---|---|
+| [Getting started](docs/getting-started.md) | Installing, updates, tutorials |
+| [Using the program](docs/user/README.md) | Windows, layers, selections, settings, assistants |
+| [Processes](docs/processes/README.md) | One page per process, with its parameters |
+| [Procedures](docs/procedures/README.md) | Preprocessing, plate solving, measuring, channels |
+| [Methods](docs/methods/README.md) | The mathematics that several processes share |
+| [Command line](docs/cli.md) | `starbench-cli` |
+| [Python](docs/python.md) | The package `starbench` |
+| [Scripts](docs/scripts.md) | Your own processes as Python scripts |
+| [Formats](docs/formats/README.md) | The files Starbench reads and writes |
+| [Developer documentation](docs/developer/README.md) | For those who change the program |
+| [Star catalogue](docs/user/star-catalogue.md) | Downloading the stars for use without a network |
+
+The legal documents:
+
+| Document | What it says |
+|---|---|
+| [Licensing](docs/licensing.md) | What the GPL means for scripts, extensions, bridges and models |
+| [Data rights](docs/data-licences.md) | Where the bundled data come from and under which licences |
+| [Provenance](docs/provenance.md) | Where code and algorithms may come from |
+| [Privacy and support](docs/privacy.md) | What is stored and sent, and how to share a bug report |
 
 ### Star catalogue
 
@@ -106,18 +160,6 @@ centre, size and orientation of the image's field.
 The Gaia data you download stay on your computer for your own use: their licence, CC BY-NC 3.0
 IGO, asks for credit in work that uses them and excludes commercial use, and Starbench never
 passes them on or ships them (see Gaia data below).
-
-## Documentation
-
-- [Architecture](docs/architecture.md): engine, user interface, document model, compute layer
-- [User interface principles](docs/developer/ui-principles.md)
-- [Preprocessing](docs/procedures/preprocess.md): preprocessing from the command line, from Python and
-  through the MCP server, with arrangement files and their scopes
-- [Process icon files](docs/formats/process-icon.md): the file format of process icons
-- [Scripts](docs/scripts.md): your own processes as Python scripts, also scripts written for
-  Siril, and a walk through the sample script Finishing
-- [Licensing](docs/licensing.md): what the GPL means for scripts, extensions, bridges and models
-- [Provenance](docs/provenance.md): where code and algorithms may come from
 
 ## Contributing
 

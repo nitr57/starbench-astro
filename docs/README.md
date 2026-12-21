@@ -2,8 +2,7 @@
 
 # Documentation
 
-Many pages have no text yet and say so under their title. Until it arrives, the program is described
-in the [README](../README.md) and in [Architecture](architecture.md).
+Some pages have no text yet and say so under their title.
 
 | Area | For whom |
 |---|---|
