@@ -26,6 +26,8 @@
 #       each source in its folder, and leaves out git's files. Says "skipped" without GNU tar
 #       and xz.
 
+cmake_minimum_required(VERSION 3.24)
+
 if(MODE STREQUAL "qt_licences")
     set(_file "${SOURCE_DIR}/packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt")
     file(STRINGS "${_file}" _version LIMIT_COUNT 1 REGEX "^Qt version: ")

@@ -23,6 +23,9 @@
 # archives record the user's name and the modes of the build machine, so GNU tar (tar or gtar)
 # and xz do the work; both are needed.
 
+# Script mode starts without the project's policies for empty list fields and IN_LIST.
+cmake_minimum_required(VERSION 3.24)
+
 foreach(_variable IN ITEMS LIST NAME OUTPUT)
     if(NOT ${_variable})
         message(FATAL_ERROR "StarbenchThirdPartySources.cmake needs -D${_variable}=...")

@@ -28,6 +28,10 @@
 # binaries. The bundle is therefore signed ad hoc (no identity, so it is not "from an identified
 # developer", see README.md), nested code first, as codesign --deep does.
 
+# The install script runs separately from the project configuration.
+cmake_policy(PUSH)
+cmake_policy(VERSION 3.24)
+
 set(_prefix "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
 
 if(STARBENCH_MSVC_PACKAGE)
@@ -282,3 +286,5 @@ if(STARBENCH_QT_MODULES)
     endforeach()
     file(WRITE "${STARBENCH_PACKAGE_WORK_DIR}/qt-files.txt" "${_inventory}")
 endif()
+
+cmake_policy(POP)

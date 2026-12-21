@@ -17,6 +17,10 @@
 # of Windows itself (KERNEL32.dll, msvcrt.dll, ...), which every Windows has; a Qt or MinGW DLL
 # among them stops the installation, since the package would not start without it.
 
+# The install script runs separately from the project configuration.
+cmake_policy(PUSH)
+cmake_policy(VERSION 3.24)
+
 set(_prefix "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
 
 set(_plugins "")
@@ -98,3 +102,5 @@ endwhile()
 list(SORT _copied CASE INSENSITIVE)
 list(JOIN _copied ", " _copied)
 message(STATUS "Copied into the package: ${_copied}")
+
+cmake_policy(POP)
