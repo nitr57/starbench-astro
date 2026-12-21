@@ -86,6 +86,7 @@
 #include "title_bar_contents.h"
 #include "tool_panel.h"
 #include "transform_window.h"
+#include "update_checker.h"
 #include "window_edge_grip.h"
 #include "window_snap.h"
 #include "workflow_panel.h"
@@ -388,6 +389,7 @@ SettingsDialog* MainWindow::open_settings() {
     if (settings_dialog_ == nullptr) {
         settings_dialog_ = new SettingsDialog(settings_, this);
         settings_dialog_->setAttribute(Qt::WA_DeleteOnClose);
+        updates_->extend(*settings_dialog_);
         mcp_server_->extend(*settings_dialog_);
         auto* catalogue = new CatalogueSettingsPanel(settings_.store(), catalogue_cache_folder(),
                                                      settings_dialog_);
@@ -1100,6 +1102,7 @@ void MainWindow::build_menus() {
     acknowledgements->setStatusTip(
         tr("Shows the data sources of Starbench with the credit their terms ask for."));
     help_menu_->addSeparator();
+    updates_ = new UpdateChecker(*this, *help_menu_, settings_.store());
     auto* tutorials = help_menu_->addAction(tr("&Tutorials"), this, &MainWindow::open_tutorial);
     tutorials->setObjectName(QStringLiteral("tutorials"));
     tutorials->setMenuRole(QAction::NoRole);

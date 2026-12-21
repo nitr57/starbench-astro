@@ -80,6 +80,26 @@ data. Use `--offline` or `online=False` for the corresponding CLI or Python oper
 The desktop setting does not control separately requested downloads, other programs or
 custom transports. A connected assistant can start processing that uses your catalogue settings.
 
+### Update checks
+
+On the first normal desktop start without a saved choice, Starbench asks once before
+contacting GitHub for updates. Choose **Stable** (preselected) or **Nightly**.
+**Check Daily** starts the first check on that channel. **Only Manually** or closing the
+prompt saves the channel without enabling automatic checks. Starting with `--mcp`
+defers the question until a normal start. Choose **Help › Check for Updates** to check once.
+In **Edit › Settings › Updates** you can select a channel and enable or disable daily checks
+at any time. The channel, automatic setting, last check times and last update pages shown
+are saved locally. Changing channels does not install software.
+
+Checks contact `api.github.com` over HTTPS. Stable requests the latest release. Nightly
+requests the latest successful CI push to `develop` and, for a newer run, its list of
+artifacts. GitHub receives the IP address, time, requested path and the name Starbench.
+The app compares versions locally and sends no images, installed version, device identifier,
+cookies or account credentials. Opening the download page starts a separate browser session
+with GitHub, where downloading CI artifacts requires signing in. See the
+[GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+for how GitHub handles requests and international transfers.
+
 ### Built-in online services
 
 These requests use HTTPS. Providers can see the network address, request time and requested

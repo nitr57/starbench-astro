@@ -26098,6 +26098,129 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     </message>
 </context>
 <context>
+    <name>starbench::app::UpdateChecker</name>
+    <message>
+        <source>GitHub receives your IP address, the time and the requested channel. Starbench sends no images, device identifiers or installed version. You choose whether to download and install an update.</source>
+        <translation>GitHub erhält Ihre IP-Adresse, den Zeitpunkt und den gewählten Kanal. Starbench sendet keine Bilder, Gerätekennungen oder Angaben zur installierten Version. Sie entscheiden, ob Sie das Update herunterladen und installieren.</translation>
+    </message>
+    <message>
+        <source>Check for &amp;Updates...</source>
+        <translation>Nach &amp;Updates suchen...</translation>
+    </message>
+    <message>
+        <source>Checks GitHub for updates on the channel selected in Settings.</source>
+        <translation>Sucht auf GitHub im gewählten Update-Kanal nach neuen Versionen.</translation>
+    </message>
+    <message>
+        <source>Updates</source>
+        <translation>Updates</translation>
+    </message>
+    <message>
+        <source>Check GitHub for Nightly builds?</source>
+        <translation>Auf GitHub nach Nightly-Builds suchen?</translation>
+    </message>
+    <message>
+        <source>Check GitHub for Stable releases?</source>
+        <translation>Auf GitHub nach stabilen Versionen suchen?</translation>
+    </message>
+    <message>
+        <source>Check Once</source>
+        <translation>Einmal prüfen</translation>
+    </message>
+    <message>
+        <source>Should Starbench check GitHub for updates once a day?</source>
+        <translation>Soll Starbench einmal täglich auf GitHub nach Updates suchen?</translation>
+    </message>
+    <message>
+        <source>You can change this choice and the update channel at any time under Edit &gt; Settings &gt; Updates.</source>
+        <translation>Sie können diese Auswahl und den Update-Kanal jederzeit unter Bearbeiten &gt; Einstellungen &gt; Updates ändern.</translation>
+    </message>
+    <message>
+        <source>Check Daily</source>
+        <translation>Täglich prüfen</translation>
+    </message>
+    <message>
+        <source>Only Manually</source>
+        <translation>Nur manuell</translation>
+    </message>
+    <message>
+        <source>Software Updates</source>
+        <translation>Software-Updates</translation>
+    </message>
+    <message>
+        <source>Stable (GitHub Releases)</source>
+        <translation>Stable (GitHub Releases)</translation>
+    </message>
+    <message>
+        <source>Nightly (GitHub Actions)</source>
+        <translation>Nightly (GitHub Actions)</translation>
+    </message>
+    <message>
+        <source>Channel:</source>
+        <translation>Kanal:</translation>
+    </message>
+    <message>
+        <source>Nightly builds come from successful CI runs on develop. They may be unstable. Downloading them requires a GitHub account.</source>
+        <translation>Nightly-Builds stammen aus erfolgreichen CI-Läufen auf dem Zweig develop. Sie können instabil sein. Zum Herunterladen benötigen Sie ein GitHub-Konto.</translation>
+    </message>
+    <message>
+        <source>Check automatically once a day</source>
+        <translation>Einmal täglich automatisch prüfen</translation>
+    </message>
+    <message>
+        <source>Turn this off here at any time. To check manually, choose Help &gt; Check for Updates...</source>
+        <translation>Sie können die automatische Prüfung hier jederzeit abschalten. Für eine manuelle Prüfung wählen Sie Hilfe &gt; Nach Updates suchen...</translation>
+    </message>
+    <message>
+        <source>No Stable release was found on GitHub.</source>
+        <translation>Auf GitHub wurde keine stabile Version gefunden.</translation>
+    </message>
+    <message>
+        <source>Could not check for updates on GitHub. Please try again later.</source>
+        <translation>Die Update-Prüfung auf GitHub ist fehlgeschlagen. Versuchen Sie es später erneut.</translation>
+    </message>
+    <message>
+        <source>Unexpected response from GitHub.</source>
+        <translation>Unerwartete Antwort von GitHub.</translation>
+    </message>
+    <message>
+        <source>Starbench %1 is available on Stable.</source>
+        <translation>Starbench %1 ist im Kanal Stable verfügbar.</translation>
+    </message>
+    <message>
+        <source>No newer Stable release is available.</source>
+        <translation>Es ist keine neuere stabile Version verfügbar.</translation>
+    </message>
+    <message>
+        <source>No successful Nightly build was found.</source>
+        <translation>Es wurde kein erfolgreicher Nightly-Build gefunden.</translation>
+    </message>
+    <message>
+        <source>No newer Nightly build is available.</source>
+        <translation>Es ist kein neuerer Nightly-Build verfügbar.</translation>
+    </message>
+    <message>
+        <source>Starbench %1 Nightly #%2 is available. Sign in to GitHub to download the package under Artifacts.</source>
+        <translation>Starbench %1 Nightly #%2 ist verfügbar. Melden Sie sich auf GitHub an, um das Paket unter Artifacts herunterzuladen.</translation>
+    </message>
+    <message>
+        <source>The latest Nightly has no available package for this system.</source>
+        <translation>Für dieses System ist kein Paket des neuesten Nightly-Builds verfügbar.</translation>
+    </message>
+    <message>
+        <source>Installed: Starbench %1 Nightly #%2</source>
+        <translation>Installiert: Starbench %1 Nightly #%2</translation>
+    </message>
+    <message>
+        <source>Installed: Starbench %1</source>
+        <translation>Installiert: Starbench %1</translation>
+    </message>
+    <message>
+        <source>Open on GitHub</source>
+        <translation>Auf GitHub öffnen</translation>
+    </message>
+</context>
+<context>
     <name>starbench::app::VariantsDialog</name>
     <message>
         <source>Name</source>

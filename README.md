@@ -90,6 +90,19 @@ are available for up to 30 days and expire before their sources. In Actions, cho
 successful CI run for a push to `develop` in this repository and download the files under
 Artifacts (sign-in required). Avoid builds from unreviewed pull requests.
 
+Use **Help › Check for Updates** for a one-time check. In **Edit › Settings › Updates**,
+choose **Stable** (the default, published GitHub releases) or **Nightly** (the latest
+successful CI push to `develop`). Nightlies follow pushes, with no fixed nightly schedule.
+Two builds can share a version number, so Nightly packages also compare CI run numbers.
+Other builds use the build date when checking for Nightlies.
+
+On first start, choose the channel (**Stable** is preselected) and whether to
+[check automatically](docs/privacy.md#update-checks). **Only Manually** or closing the
+dialog saves the channel and leaves automatic checks off. When enabled, Starbench checks
+once a day while running or at the next start and shows each new update once.
+The popup opens the release or CI run in your browser on request. Download and install
+the package yourself using the instructions below.
+
 - `starbench-<version>-linux-x86_64.AppImage` is a single executable file. Make it executable
   and start it as shown below. Add `--cli` before any command-line arguments to run the CLI.
 - `starbench-<version>-linux-x86_64.tar.gz`: unpack it anywhere and start `bin/starbench`, or

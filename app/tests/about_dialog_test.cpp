@@ -177,7 +177,8 @@ TEST_CASE(
     }
     CHECK(entries == QStringList{QStringLiteral("&About Starbench"), QStringLiteral("&What's New"),
                                  QStringLiteral("&Licences"), QStringLiteral("A&cknowledgements"),
-                                 QString(), QStringLiteral("&Tutorials"),
+                                 QString(), QStringLiteral("Check for &Updates..."),
+                                 QStringLiteral("&Tutorials"),
                                  QStringLiteral("Show &Program Log")});
     // On macOS the About entry lands in the application menu.
     CHECK(window.help_menu()->actions().front()->menuRole() == QAction::AboutRole);

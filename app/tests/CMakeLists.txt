@@ -17,6 +17,7 @@ set(STARBENCH_APP_TEST_OUTPUT_DIR "${CMAKE_CURRENT_BINARY_DIR}/output")
 
 add_executable(starbench_app_tests
     about_dialog_test.cpp
+    update_checker_test.cpp
     accent_scheme_test.cpp
     add_narrowband_window_test.cpp
     observation_tools_test.cpp
