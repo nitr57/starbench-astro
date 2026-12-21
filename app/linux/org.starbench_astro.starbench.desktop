@@ -6,7 +6,6 @@
 # application name that main.cpp sets.
 [Desktop Entry]
 Type=Application
-Version=1.5
 Name=Starbench
 GenericName=Astrophotography Image Processing
 Comment=Process deep-sky images, from the linear stack to the finished picture
