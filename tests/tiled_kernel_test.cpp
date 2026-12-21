@@ -569,8 +569,13 @@ TEST_CASE("a process whose device refuses memory runs on the CPU", "[gpu][tiles]
             context.messages = [&messages](std::string_view message) {
                 messages.emplace_back(message);
             };
+            // Where the CPU takes over, its progress goes on from what the device reported.
+            std::vector<double> fractions;
+            context.progress = [&fractions](double fraction) { fractions.push_back(fraction); };
             Image result = image;
             process->apply(result, parameters, context);
+            CHECK(std::is_sorted(fractions.begin(), fractions.end()));
+            CHECK((!fractions.empty() && fractions.back() == 1.0));
             return result;
         };
         // The driver refuses a buffer after the process asked what is free.
