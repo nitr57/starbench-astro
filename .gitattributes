@@ -1,0 +1,3 @@
+# The catalogue tests edit these responses byte for byte, including the line breaks.
+tests/data/catalogue/*.csv text eol=lf
+tests/data/catalogue/*.tsv text eol=lf

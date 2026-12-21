@@ -335,6 +335,21 @@ int play_starnet(const std::vector<std::string>& arguments, const Options& optio
     return 0;
 }
 
+std::string json_text(std::string_view text) {
+    std::string result = "\"";
+    for (const char c : text) {
+        if (c == '"' || c == '\\') {
+            result += '\\';
+        }
+        if (c == '\n') {
+            result += "\\n";
+        } else {
+            result += c;
+        }
+    }
+    return result + "\"";
+}
+
 /// A progress event of DeepSNR's --machine-progress, in its form.
 void deepsnr_event(const char* event, int current, int total) {
     std::cerr << "{\"schema\":\"starnetastro.cli.progress.v1\",\"event\":\"" << event
@@ -351,14 +366,14 @@ void deepsnr_event(const char* event, int current, int total) {
 /// of an error event (or as plain lines without --machine-progress), and the exit code 255 (or
 /// the one asked for).
 int deepsnr_error(bool machine, std::string_view message, int code = 255) {
+    const std::string detail = std::string(message) + "\nExecutable='" + text_of(self_path) +
+                               "'; Model context: backend=fake";
     if (machine) {
         std::cerr << "{\"schema\":\"starnetastro.cli.progress.v1\",\"event\":\"error\","
-                     "\"stage\":\"processing\",\"ok\":false,\"message\":\""
-                  << message << "\\nExecutable='" << text_of(self_path)
-                  << "'; Model context: backend=fake\"}\n";
+                     "\"stage\":\"processing\",\"ok\":false,\"message\":"
+                  << json_text(detail) << "}\n";
     } else {
-        std::cerr << message << "\nExecutable='" << text_of(self_path)
-                  << "'; Model context: backend=fake\n";
+        std::cerr << detail << '\n';
     }
     return code;
 }
@@ -471,17 +486,6 @@ int play_siril(const std::vector<std::string>& arguments, const Options& options
     write_result(path_of(*directory) / "input.fits", path_of(*directory) / "result.fit", 0.25F,
                  options);
     return 0;
-}
-
-std::string json_text(std::string_view text) {
-    std::string result = "\"";
-    for (const char c : text) {
-        if (c == '"' || c == '\\') {
-            result += '\\';
-        }
-        result += c;
-    }
-    return result + "\"";
 }
 
 /// The model versions the licence of the fake covers per product, newest first, as its

@@ -177,6 +177,7 @@ add_executable(starbench_tests
     superbias_test.cpp
     survey_test_support.cpp
     survey_test_support.h
+    test_random.h
     test_support.cpp
     test_support.h
     tile_plan_test.cpp
@@ -2275,7 +2276,7 @@ set_tests_properties(cli.info_registered PROPERTIES FIXTURES_REQUIRED cli_regist
 # A frame that fails does not stop the others; the exit code says that not all were registered.
 # The line names the frame once.
 string(CONCAT _register_failed_output
-    "\nfailed +[^\n:]*blank\\.fits: too few stars: [^\n]*\n"
+    "\nfailed +([A-Za-z]:)?[^\n:]*blank\\.fits: too few stars: [^\n]*\n"
     "2 of 3 frames registered\n$")
 starbench_cli_test(register_failed_frame EXIT_CODE 3
     ARGS register "${_star_dir}/registered_mixed" "${_star_dir}/light_2.fits"
