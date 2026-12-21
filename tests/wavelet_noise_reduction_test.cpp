@@ -67,7 +67,8 @@ std::vector<double> expected_result(const std::vector<double>& plane, Size size,
     const auto planes = starbench::test::starlet_planes(plane, size, layers, {});
     const double sigma = starbench::test::reference_support_noise(plane, size, {});
     const bool hard = set.choice("shrinkage") == "hard";
-    const double amount = 1.0 - std::min(1.0, (1.0 - set.real("amount")) / factor);
+    const double amount =
+        factor < 1.0 ? set.real("amount") * factor : 1.0 - (1.0 - set.real("amount")) / factor;
     std::vector<double> result = plane;
     for (std::size_t j = 0; j < layers; ++j) {
         const double noise_width = sigma * starbench::test::reference_noise_factor(j);
@@ -251,6 +252,32 @@ TEST_CASE("wavelet_noise_reduction matches the reference computation",
     }
 }
 
+TEST_CASE("wavelet_noise_reduction scales Amount below, at and above colour strength one",
+          "[wavelet_noise_reduction]") {
+    const Size size{37, 29};
+    const auto noise = starbench::test::with_noise(std::vector<double>(size.count(), 0.1), 0.02, 7);
+    Image original(size.width, size.height, 3);
+    for (std::size_t i = 0; i < size.count(); ++i) {
+        // I2 = (R - B) / 2 is the noisy plane.
+        original.plane(0)[i] = 2.0F * noise[i];
+        original.plane(1)[i] = noise[i];
+        original.plane(2)[i] = 0.0F;
+    }
+    for (const double factor : {0.5, 1.0, 1.5}) {
+        CAPTURE(factor);
+        ParameterSet set = reduction().default_parameters();
+        set.set("amount", 0.2);
+        set.set("colour_strength", factor);
+        Image image = original;
+        reduction().apply(image, set);
+        const auto expected = expected_result(as_double(noise), size, set, factor);
+        for (std::size_t i = 0; i < size.count(); ++i) {
+            const double actual = (image.plane(0)[i] - image.plane(2)[i]) / 2.0;
+            REQUIRE_THAT(actual, WithinAbs(expected[i], 2e-6));
+        }
+    }
+}
+
 TEST_CASE("wavelet_noise_reduction lowers the background noise and keeps the stars",
           "[wavelet_noise_reduction]") {
     for (const double sigma : {0.002, 0.02}) {
@@ -392,13 +419,6 @@ TEST_CASE("wavelet_noise_reduction treats brightness and colour separately",
     CHECK(colour_noise(alike) < 0.4 * before);
     // Colour strength 1.5 removes more of the colour noise.
     CHECK(colour_noise(separate) < 0.8 * colour_noise(alike));
-    // At low Amount and Colour strength the colour planes keep all their noise.
-    ParameterSet weak = reduction().default_parameters();
-    weak.set("amount", 0.2);
-    weak.set("colour_strength", 0.5);
-    Image mild = original;
-    reduction().apply(mild, weak);
-    CHECK_THAT(colour_noise(mild), WithinAbs(before, 1e-7));
 
     // The brightness noise drops in both modes.
     for (const Image* image : {&separate, &alike}) {

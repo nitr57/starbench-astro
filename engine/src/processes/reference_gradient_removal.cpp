@@ -2360,8 +2360,8 @@ class ReferenceGradientRemoval final : public Process {
                                            static_cast<double>(coverage_points)};
                 const auto there = reference_solution.sky_to_pixel(image_solution.pixel_to_sky(at));
                 if (there && there->x >= 0.0 && there->y >= 0.0 &&
-                    there->x <= static_cast<double>(reference->width()) &&
-                    there->y <= static_cast<double>(reference->height())) {
+                    there->x < static_cast<double>(reference->width()) &&
+                    there->y < static_cast<double>(reference->height())) {
                     ++inside;
                 }
             }

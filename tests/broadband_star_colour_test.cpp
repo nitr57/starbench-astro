@@ -1207,6 +1207,10 @@ class ImportedCurves {
         write(identifier, kind, [&](int nm) { return nm >= low && nm <= high ? 0.95 : 0.02; });
     }
 
+    void faint_filter(const std::string& identifier) {
+        write(identifier, starbench::CurveKind::filter, [](int) { return 1e-310; });
+    }
+
     /// Imports (or imports again) under the identifier a white reference that rises linearly by
     /// the slope per 100 nm from the given level at 550 nm.
     void white(const std::string& identifier, double slope, double level = 1.0) {
@@ -1281,6 +1285,45 @@ starbench::HistorySettings recomputing_history(const Image& image, std::string_v
 const Process& invert() { return *starbench::find_process("invert"); }
 
 } // namespace
+
+TEST_CASE("a non-finite white reference cannot anchor the measured colours", "[star_colour]") {
+    ImportedCurves curves("star-colour-anchor");
+    curves.white("bright_white", 0.0, 1e300);
+    Scene scene = small_scene();
+    starbench::remember_calibration(
+        scene.image.metadata(),
+        starbench::RememberedCalibration{
+            .white_reference = "bright_white",
+            .sensor = "flat_qe",
+            .front_filter = "none",
+            .channels = {"line 656.28 7", "line 500.68 7", "line 500.68 7"}});
+    ParameterSet parameters = defaults();
+    parameters.set("colour_sources", std::string("measured"));
+    parameters.set("white_reference", std::string(starbench::default_white_reference));
+    parameters.set("other_stars", std::string("white"));
+    const Run result = run(scene.image, parameters, nullptr);
+    CHECK(result.found->anchor == starbench::ChannelAnchor::none);
+    REQUIRE_FALSE(result.found->warnings.empty());
+    CHECK_THAT(result.found->warnings.back(), ContainsSubstring("white reference"));
+    CHECK(result.found->counts[static_cast<std::size_t>(StarColourSource::white)] ==
+          result.found->stars.size());
+}
+
+TEST_CASE("a typical star without a finite colour gives a caution", "[star_colour]") {
+    ImportedCurves curves("star-colour-typical");
+    // All three signals are positive but the ratios to green overflow.
+    curves.faint_filter("faint_green");
+    const Scene scene = make_scene(SceneSpec{.width = 240, .height = 180, .stars = 80});
+    ParameterSet parameters = defaults();
+    parameters.set("colour_sources", std::string("measured"));
+    parameters.set("channels", std::string("curves"));
+    parameters.set("green_channel", std::string("faint_green"));
+    parameters.set("lowest_signal_to_noise", 5.0);
+    const Run result = run(scene.image, parameters, nullptr);
+    CHECK(result.found->anchor == starbench::ChannelAnchor::none);
+    REQUIRE_FALSE(result.found->warnings.empty());
+    CHECK_THAT(result.found->warnings.back(), ContainsSubstring("typical star"));
+}
 
 TEST_CASE("a black body without a finite colour falls back to Other stars", "[star_colour]") {
     ImportedCurves curves("star-colour-overflow");

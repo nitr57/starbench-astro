@@ -256,13 +256,20 @@ std::string expected_values(const ParameterDeclaration& parameter) {
     return "one of the strings " + options;
 }
 
-/// " <minimum> to <maximum>" for a numeric parameter, as the engine writes ranges.
+/// The allowed range of a numeric parameter, including a separate off setting.
 std::string allowed_range(const ParameterDeclaration& parameter) {
     return std::visit(
         [&](const auto& kind) -> std::string {
             using Kind = std::decay_t<decltype(kind)>;
             if constexpr (std::is_same_v<Kind, IntegerParameter> ||
                           std::is_same_v<Kind, RealParameter>) {
+                if constexpr (std::is_same_v<Kind, RealParameter>) {
+                    if (kind.minimum_positive > 0.0) {
+                        return " 0 or a real number from " +
+                               parameter_value_text(parameter, kind.minimum_positive) + " to " +
+                               parameter_value_text(parameter, kind.maximum);
+                    }
+                }
                 return " " + parameter_value_text(parameter, ParameterValue(kind.minimum)) +
                        " to " + parameter_value_text(parameter, ParameterValue(kind.maximum));
             } else {

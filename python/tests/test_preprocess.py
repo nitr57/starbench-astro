@@ -246,8 +246,14 @@ def test_preprocess_is_cancelled_by_an_exception_of_progress(night, tmp_path):
 
 
 def test_the_parameters_of_a_process():
-    identifiers = [p.identifier for p in starbench.preprocessing_parameters("integration")]
-    assert "sigma_high" in identifiers
+    parameters = {p.identifier: p for p in starbench.preprocessing_parameters("integration")}
+    assert parameters["sigma_high"].minimum_positive == 0
+    cutoff = parameters["winsorisation_cutoff"]
+    assert cutoff.minimum_positive == 1
+    text = " ".join(starbench._processes._parameter_text(cutoff).split())
+    assert "0 or a real number from 1 σ to 50 σ" in text
+    with pytest.raises(starbench.ParameterError, match="0 or a real number from 1 to 50"):
+        starbench.Arrangement().set("integration", cutoff.identifier, 51)
     with pytest.raises(ValueError, match="unknown process"):
         starbench.preprocessing_parameters("stretch")
 

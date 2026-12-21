@@ -236,6 +236,14 @@ void validate(const ParameterDeclaration& parameter, const ParameterValue& value
                 }
             } else if constexpr (std::is_same_v<Kind, RealParameter>) {
                 const auto number = std::get<double>(value);
+                if (details.minimum_positive > 0.0 &&
+                    (!std::isfinite(number) || number < details.minimum ||
+                     number > details.maximum)) {
+                    throw ParameterError(parameter.identifier,
+                                         "the value must be 0 or a real number from " +
+                                             detail::shortest_real_text(details.minimum_positive) +
+                                             " to " + detail::shortest_real_text(details.maximum));
+                }
                 if (!std::isfinite(number)) {
                     throw ParameterError(parameter.identifier,
                                          "the value must be a finite number, between " +

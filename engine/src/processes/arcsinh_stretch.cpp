@@ -678,7 +678,8 @@ ArcsinhSettings settings_for(const Image& input, const ParameterSet& parameters,
                            detail::shortest_real_text(settings.black_point) +
                            "), so no strength can bring it to the target. " +
                            (find_black
-                                ? "Choose \"Given value\" and set a lower black point."
+                                ? "Choose \"Given value\" for \"Black point from\" and set a "
+                                  "lower black point."
                                 : "Lower the black point, or take it from the sky background."));
     }
     settings.strength =

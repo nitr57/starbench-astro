@@ -44,6 +44,12 @@ class WaveletMeasurementRun {
     std::size_t height_;
 };
 
+/// The fraction removed on a plane, shared by the reference and the fast kernel's table.
+/// Below 1, scaling the amount itself is Starbench's own choice.
+[[nodiscard]] constexpr double wavelet_amount(double amount, double factor) {
+    return factor < 1.0 ? amount * factor : 1.0 - (1.0 - amount) / factor;
+}
+
 /// The settings of wavelet_noise_reduction (see wavelet_noise_reduction.cpp).
 struct FastNoiseReduction {
     double strength = 0.0;

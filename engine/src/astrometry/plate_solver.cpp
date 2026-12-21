@@ -1102,8 +1102,9 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
         match.catalogue_star = *catalogue;
         const PixelPosition at{match.image_star.x, match.image_star.y};
         // Both fits keep only pairs that project back through the fitted solution.
-        const auto pixel = coordinates.sky_to_pixel(match.catalogue_star.position).value();
-        match.residual_pixels = std::hypot(pixel.x - at.x, pixel.y - at.y);
+        const auto pixel = coordinates.sky_to_pixel(match.catalogue_star.position);
+        match.residual_pixels = pixel ? std::hypot(pixel->x - at.x, pixel->y - at.y)
+                                      : std::numeric_limits<double>::quiet_NaN();
         match.residual_arcsec =
             angular_distance(coordinates.pixel_to_sky(at), match.catalogue_star.position) * 3600.0;
         sum_pixels += match.residual_pixels * match.residual_pixels;

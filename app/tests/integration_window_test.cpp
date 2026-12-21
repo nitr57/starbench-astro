@@ -195,7 +195,12 @@ TEST_CASE("integration window: the list of frames and the options the choices en
     CHECK(control(window, "winsorisation_cutoff")->isEnabled());
     auto* cutoff = window.form().findChild<QDoubleSpinBox*>(QStringLiteral("winsorisation_cutoff"));
     REQUIRE(cutoff != nullptr);
-    cutoff->setValue(1.0);
+    CHECK(cutoff->property("starbench_help")
+              .toString()
+              .contains(QStringLiteral("0 or a real number from 1 σ to 50 σ")));
+    cutoff->setValue(1.2);
+    cutoff->stepDown();
+    CHECK(window.options().winsorisation_cutoff == 1.0);
     cutoff->stepDown();
     CHECK(window.options().winsorisation_cutoff == 0.0);
     cutoff->stepUp();

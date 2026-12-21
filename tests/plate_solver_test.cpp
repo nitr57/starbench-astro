@@ -701,7 +701,10 @@ TEST_CASE("The pixel RMS counts only pairs that project back into pixels", "[pla
     CHECK(std::isfinite(result.solution->rms_pixels));
     double sum = 0.0;
     for (const auto& match : result.solution->matches) {
-        REQUIRE(result.solution->coordinates.sky_to_pixel(match.catalogue_star.position));
+        const auto pixel = result.solution->coordinates.sky_to_pixel(match.catalogue_star.position);
+        REQUIRE(pixel);
+        CHECK(match.residual_pixels == Catch::Approx(std::hypot(pixel->x - match.image_star.x,
+                                                                pixel->y - match.image_star.y)));
         sum += match.residual_pixels * match.residual_pixels;
     }
     CHECK(result.solution->rms_pixels ==

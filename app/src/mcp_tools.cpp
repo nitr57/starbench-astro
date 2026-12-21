@@ -242,8 +242,8 @@ class Arguments {
         return value.toBool();
     }
 
-    double number(const char* name, std::optional<double> fallback, double minimum,
-                  double maximum) {
+    double number(const char* name, std::optional<double> fallback, double minimum, double maximum,
+                  double minimum_positive = 0.0) {
         const QJsonValue value = arguments_.value(QLatin1String(name));
         if (value.isUndefined()) {
             if (!fallback) {
@@ -253,10 +253,14 @@ class Arguments {
             return *fallback;
         }
         const double number = value.toDouble();
-        if (!value.isDouble() || !std::isfinite(number) || number < minimum || number > maximum) {
-            fail(QStringLiteral("\"%1\" must be a number from %2 to %3, not %4.")
-                     .arg(QLatin1String(name))
-                     .arg(minimum)
+        if (!value.isDouble() || !std::isfinite(number) || number < minimum || number > maximum ||
+            (number > 0.0 && number < minimum_positive)) {
+            const QString message =
+                minimum_positive > 0.0
+                    ? QStringLiteral("\"%1\" must be 0 or a real number from %2 to %3, not %4.")
+                    : QStringLiteral("\"%1\" must be a number from %2 to %3, not %4.");
+            fail(message.arg(QLatin1String(name))
+                     .arg(minimum_positive > 0.0 ? minimum_positive : minimum)
                      .arg(maximum)
                      .arg(json_text(value)));
             return 0.0;
@@ -5545,6 +5549,13 @@ QJsonArray make_definitions() {
             {QStringLiteral("description"), description}};
     };
     const IntegrationOptions defaults;
+    QJsonObject cutoff = mcp_parameter_schema(
+        *starbench::integration_declaration().find_parameter("winsorisation_cutoff"));
+    cutoff.remove(QStringLiteral("title"));
+    cutoff.insert(QStringLiteral("description"),
+                  QStringLiteral("Samples more than this many standard deviations from the "
+                                 "median are left out first, for winsorised_sigma_clipping. "
+                                 "Use 0 for none, otherwise at least 1."));
     QJsonObject integrate_annotations =
         annotations(QStringLiteral("Integrate registered frames"), false);
     definitions.append(tool(
@@ -5697,9 +5708,7 @@ QJsonArray make_definitions() {
               real(1.0, 4294967295.0, defaults.sensor_full_scale,
                    QStringLiteral("Data numbers of a sample of 1 (65535 for 16 bits), for "
                                   "sensor_noise_clipping."))},
-             {QStringLiteral("winsorisation_cutoff"),
-              mcp_parameter_schema(
-                  *starbench::integration_declaration().find_parameter("winsorisation_cutoff"))},
+             {QStringLiteral("winsorisation_cutoff"), cutoff},
              {QStringLiteral("linear_fit_low"),
               real(0.1, 20.0, defaults.linear_fit_low,
                    QStringLiteral("Low limit in spreads below the fitted line, for "
@@ -11875,8 +11884,11 @@ void McpTools::integrate_frames(Call& call) {
         arguments.number("sensor_scale_noise", options.sensor_scale_noise, 0.0, 1.0);
     options.sensor_full_scale =
         arguments.number("sensor_full_scale", options.sensor_full_scale, 1.0, 4294967295.0);
+    const auto& cutoff = std::get<RealParameter>(
+        starbench::integration_declaration().find_parameter("winsorisation_cutoff")->kind);
     options.winsorisation_cutoff =
-        arguments.number("winsorisation_cutoff", options.winsorisation_cutoff, 0.0, 50.0);
+        arguments.number("winsorisation_cutoff", cutoff.default_value, cutoff.minimum,
+                         cutoff.maximum, cutoff.minimum_positive);
     options.linear_fit_low = arguments.number("linear_fit_low", options.linear_fit_low, 0.1, 20.0);
     options.linear_fit_high =
         arguments.number("linear_fit_high", options.linear_fit_high, 0.1, 20.0);
@@ -12301,10 +12313,6 @@ void McpTools::register_frames(Call& call) {
         return;
     }
     ParameterSet parameters = std::get<ParameterSet>(std::move(parsed));
-    if (const QString problem = star_alignment_problem(parameters); !problem.isEmpty()) {
-        refuse(call, problem);
-        return;
-    }
     Arguments arguments(call.arguments);
     const QString folder = arguments.string("folder", std::nullopt);
     const QString suffix = arguments.string("suffix", QStringLiteral("_registered"));

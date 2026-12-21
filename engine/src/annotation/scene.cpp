@@ -4481,8 +4481,8 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
         for (const Shown& item : chosen) {
             if (!item.too_large) {
                 kinds.insert(chart ? chart_kind(item.object->kind) : item.object->kind);
-                // A joint marker may split if its label finds no place. Allow room for
-                // the separate kinds, then list only the markers actually drawn.
+                // Without a caption, reserve room for separate kinds in case a joint
+                // marker splits when its label finds no place.
                 if (reserve) {
                     for (const SkyObject* joined : item.joined_objects) {
                         kinds.insert(chart ? chart_kind(joined->kind) : joined->kind);
@@ -4512,7 +4512,8 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
         }
         return std::string(sky_object_kind_label(kind));
     };
-    collect_legend(true);
+    const bool caption = settings.caption != CaptionPlace::off;
+    collect_legend(!caption);
     const double legend_size = 0.75 * em;
     const double legend_symbol_width = 1.4 * em;
     const double legend_gap = 0.4 * em;
@@ -4525,7 +4526,6 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
     }
     legend_column_width += 0.8 * em;
 
-    const bool caption = settings.caption != CaptionPlace::off;
     const double pad = 0.6 * em;
     std::size_t legend_rows = 0;
     std::size_t legend_columns = 0;

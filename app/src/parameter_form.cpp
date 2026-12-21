@@ -198,7 +198,7 @@ class RealSpinBox final : public DecimalSpinBox {
                 return;
             }
             if (steps < 0 && value() + steps * singleStep() < minimum_positive) {
-                setValue(0.0);
+                setValue(value() > minimum_positive ? minimum_positive : 0.0);
                 return;
             }
         }
@@ -2202,6 +2202,14 @@ QString ParameterForm::help_text(const ParameterDeclaration& parameter) {
                           "is wrong.");
             } else {
                 const QString unit = unit_suffix(kind.unit);
+                if constexpr (std::is_same_v<Kind, RealParameter>) {
+                    if (kind.minimum_positive > 0.0) {
+                        return start + QLatin1Char(' ') +
+                               tr("0 or a real number from %1 to %2, default %3.")
+                                   .arg(text(kind.minimum_positive) + unit,
+                                        text(kind.maximum) + unit, text(kind.default_value) + unit);
+                    }
+                }
                 return start + QLatin1Char(' ') +
                        tr("From %1 to %2, default %3.")
                            .arg(text(kind.minimum) + unit, text(kind.maximum) + unit,

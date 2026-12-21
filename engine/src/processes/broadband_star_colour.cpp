@@ -1241,6 +1241,11 @@ void StarColouring::measured_colours(const detail::TargetColours& target,
             // The calibration made the white reference neutral: a measured colour is the
             // channels' colour less the white's.
             const LogColour w = channels->white(*white);
+            if (!std::isfinite(w[0]) || !std::isfinite(w[1])) {
+                warn("The white reference of the calibration has no finite colour in the image's "
+                     "channels, so no colour was measured in the image.");
+                return;
+            }
             gains = {-w[0], -w[1]};
             gain_scatter = {black_body_uncertainty, black_body_uncertainty};
             found_.anchor = ChannelAnchor::calibration;
@@ -1256,6 +1261,8 @@ void StarColouring::measured_colours(const detail::TargetColours& target,
             if (!reds.empty()) {
                 const LogColour typical = channels->colour(typical_temperature);
                 if (!std::isfinite(typical[0]) || !std::isfinite(typical[1])) {
+                    warn("The typical star has no finite colour in the image's channels, so no "
+                         "colour was measured in the image.");
                     return;
                 }
                 gains = {median(reds) - typical[0], median(blues) - typical[1]};

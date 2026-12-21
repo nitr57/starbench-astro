@@ -307,6 +307,9 @@ QJsonObject compact_parameter(const ParameterDeclaration& parameter) {
     } else if (const auto* real = std::get_if<RealParameter>(&parameter.kind)) {
         entry.insert(QStringLiteral("minimum"), mcp_number(real->minimum));
         entry.insert(QStringLiteral("maximum"), mcp_number(real->maximum));
+        if (real->minimum_positive > 0.0) {
+            entry.insert(QStringLiteral("minimum_positive"), mcp_number(real->minimum_positive));
+        }
         unit(real->unit);
     } else if (const auto* choice = std::get_if<ChoiceParameter>(&parameter.kind)) {
         const std::vector<ChoiceOption> options = offered_options(*choice);
@@ -448,6 +451,10 @@ QJsonObject mcp_process_description(const ProcessDeclaration& declaration) {
         } else if (const auto* real = std::get_if<RealParameter>(&parameter.kind)) {
             entry.insert(QStringLiteral("minimum"), mcp_number(real->minimum));
             entry.insert(QStringLiteral("maximum"), mcp_number(real->maximum));
+            if (real->minimum_positive > 0.0) {
+                entry.insert(QStringLiteral("minimum_positive"),
+                             mcp_number(real->minimum_positive));
+            }
             entry.insert(QStringLiteral("step"), mcp_number(real->step));
             entry.insert(QStringLiteral("scale"), scale_name(real->scale));
             entry.insert(QStringLiteral("unit"), to_qstring(real->unit));

@@ -694,6 +694,25 @@ TEST_CASE("the legend gains two kinds when a joint label does not fit", "[annota
     CHECK(outcome.legend.size() == 2);
 }
 
+TEST_CASE("a joint nebula marker takes one row in the caption legend", "[annotation]") {
+    Image image = sky(1200, 800);
+    const auto solution = WorldCoordinates::from_pointing({10.0, 0.0}, 1200, 800, 6.0, 0.0, false);
+    const std::vector<SkyObject> objects{
+        object(SkyObjectKind::reflection_nebula, "A", 10.0, -0.025, 6.0),
+        object(SkyObjectKind::emission_nebula, "B", 10.0, 0.025, 6.0),
+        object(SkyObjectKind::galaxy, "C", 10.4, 0.0, 3.0)};
+    Settings settings;
+    settings.grid = false;
+    settings.legend = true;
+    settings.caption_centre = settings.caption_field = settings.caption_orientation = false;
+    settings.credit_line = false;
+    const Outcome outcome = draw(image, solution, objects, settings);
+    REQUIRE(outcome.markers.size() == 2);
+    REQUIRE(outcome.legend.size() == 2);
+    // Two rows of 1.15 em and 0.45 em of padding on either side.
+    CHECK(outcome.caption_box[3] - outcome.caption_box[1] == Approx(3.2 * outcome.em));
+}
+
 TEST_CASE("the legend shows only what the picture shows, and only more than one kind",
           "[annotation]") {
     const SkyPosition centre{150.0, 20.0};

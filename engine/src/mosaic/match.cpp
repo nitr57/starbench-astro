@@ -40,7 +40,8 @@
 // lie at |u| <= 1/3 as well; the cross term where both slopes are free. Held terms are 0. Free
 // slopes have a prior of 10 times the field's noise, curvature (the regularisation of the second
 // degree) one of 3 times its noise, the constant one of 10^6 times: data that pin a term outweigh
-// it. Three Tukey solves here. The reference keeps 0. With the mean gauge the surface common to
+// it. Reweight as for the gains, with one plain solve and two Huber solves, followed here by
+// three Tukey solves. The reference keeps 0. With the mean gauge the surface common to
 // all fields of a group that the overlaps cannot see (constant, and the slopes and square terms
 // every field of the group has free) is chosen so that the corrections, sampled on a 5 x 5 lattice
 // of every box, have the least sum of squares.

@@ -820,7 +820,8 @@ TEST_CASE("arcsinh_stretch says where the target cannot be reached", "[arcsinh_s
     ParameterSet automatic = set;
     automatic.set("black_point_from", std::string("sky"));
     CHECK_THROWS_WITH(starbench::arcsinh_stretch_settings(flat, automatic),
-                      Catch::Matchers::ContainsSubstring("Given value"));
+                      Catch::Matchers::ContainsSubstring("Black point from") &&
+                          Catch::Matchers::ContainsSubstring("Given value"));
     // A background above the target: the smallest strength.
     set.set("black_point", 0.0);
     set.set("background_target", 0.01);

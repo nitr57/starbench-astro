@@ -1626,14 +1626,6 @@
         <translation>Geöffnetes Bild</translation>
     </message>
     <message>
-        <source>The widest stars are a ratio to the reference&apos;s: 0 for no limit, else 1 or more.</source>
-        <translation>Die breitesten Sterne sind ein Verhältnis zu denen der Referenz: 0 für keine Grenze, sonst 1 oder mehr.</translation>
-    </message>
-    <message>
-        <source>The most elongated stars are a ratio of their axes: 0 for no limit, else 1 or more.</source>
-        <translation>Die am stärksten gestreckten Sterne sind ein Verhältnis ihrer Achsen: 0 für keine Grenze, sonst 1 oder mehr.</translation>
-    </message>
-    <message>
         <source>Registered %1 of %2 frame(s) in %3 s onto %4</source>
         <translation>%1 von %2 Aufnahme(n) in %3 s auf %4 registriert</translation>
     </message>
@@ -18767,6 +18759,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Fehler werden beim Tippen unterstrichen, und die Zeile darunter sagt, was falsch ist.</translation>
     </message>
     <message>
+        <source>0 or a real number from %1 to %2, default %3.</source>
+        <translation>0 oder eine reelle Zahl von %1 bis %2, Standard %3.</translation>
+    </message>
+    <message>
         <source>From %1 to %2, default %3.</source>
         <translation>Von %1 bis %2, Standard %3.</translation>
     </message>
@@ -26970,8 +26966,8 @@ Ohne Quelle bleibt das Bild, wie es ist. Ein Kanal, dem die Farbe nichts gibt, b
         <translation>Stärke</translation>
     </message>
     <message>
-        <source>The weight of the strongest channel of the source&apos;s colour, from 0 to 4. 1, the default, adds the source as it is. 2 adds it twice as bright.</source>
-        <translation>Das Gewicht des stärksten Kanals der Quellfarbe, von 0 bis 4. Bei 1, dem Standardwert, wird die Quelle unverändert addiert, bei 2 doppelt so hell.</translation>
+        <source>How strongly the source goes in, from 0 to 4: the weight of the strongest channel of its colour. 1, the default, adds it as it is; 2 twice as bright.</source>
+        <translation>Wie stark die Quelle eingeht, von 0 bis 4: das Gewicht des stärksten Kanals ihrer Farbe. 1, der Standard, addiert sie, wie sie ist; 2 doppelt so hell.</translation>
     </message>
     <message>
         <source>Blend</source>
@@ -33072,8 +33068,8 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Aperturkorrektur</translation>
     </message>
     <message>
-        <source>When on, the light outside the aperture is measured on the brightest single stars with twice the aperture radius, up to 5 FWHM, and added. When off, the light in the aperture counts as all of it.</source>
-        <translation>Bei eingeschalteter Korrektur wird das Licht außerhalb der Apertur an den hellsten Einzelsternen mit dem doppelten Aperturradius (höchstens 5 FWHM) gemessen und hinzugefügt. Bei ausgeschalteter Korrektur zählt das Licht in der Apertur als das gesamte Licht des Sterns.</translation>
+        <source>On: the light outside the aperture is measured on the brightest single stars with twice the aperture radius, up to 5 FWHM, and added. Off: the light in the aperture counts as all of it.</source>
+        <translation>Ein: Das Licht außerhalb der Apertur wird an den hellsten Einzelsternen mit dem doppelten Aperturradius (höchstens 5 FWHM) gemessen und hinzugefügt. Aus: Das Licht in der Apertur zählt als das gesamte Licht des Sterns.</translation>
     </message>
     <message>
         <source>Saturation level</source>
@@ -39299,7 +39295,7 @@ Zuschneiden lässt ein Feld auf seinem Raster; Drehen und Neu abtasten nehmen es
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>Spectrophotometric colour calibration (SPCC) finds three factors for red, green and blue that make the colours of a linear image right: it asks the star catalogue (Gaia DR3) for the stars of the image&apos;s field and their measured spectra, finds them in the image through its astrometric solution, measures their light in each channel, and compares it with what each spectrum gives through the camera&apos;s curves. Where the curves describe the camera, the measured colours of the stars follow the expected ones up to a factor per channel; a robust fit finds those factors and rejects stars that do not agree. The factors make the white reference neutral. By default the green factor is 1. With ‘Largest is 1’, all three factors are divided by the largest so that no channel becomes brighter. Then the background is made grey, if asked.
+        <source>Spectrophotometric colour calibration (SPCC) finds three factors for red, green and blue that make the colours of a linear image right: it asks the star catalogue (Gaia DR3) for the stars of the image&apos;s field and their measured spectra, finds them in the image through its astrometric solution, measures their light in each channel, and compares it with what each spectrum gives through the camera&apos;s curves. Where the curves describe the camera, the measured colours of the stars follow the expected ones up to a factor per channel; a robust fit finds those factors and rejects stars that do not agree. The factors make the white reference neutral. By default the green factor is 1. With &quot;Largest is 1&quot;, all three factors are divided by the largest so that no channel becomes brighter. Then the background is made grey, if asked.
 
 Stars without a spectrum take part too (Use stars without a spectrum): their Gaia colour BP - RP gives a temperature, and they count as black bodies of it, corrected by what the field&apos;s stars with a spectrum show where there are enough of them. They count less than stars with a spectrum, and the result says how many of each kind it used. Stars whose BP and RP disagree with their G (a neighbour or nebula in Gaia&apos;s window) are left out.
 
@@ -40472,24 +40468,24 @@ Das Rauschen wird als überall im Bild gleich und von Pixel zu Pixel unabhängig
         <translation>Menge</translation>
     </message>
     <message>
-        <source>How much of the noise found is removed: 1 removes all of it, which can look plastic; less, such as 0.7 (the default), leaves some fine grain for a natural look.</source>
-        <translation>Wie viel des gefundenen Rauschens entfernt wird: 1 entfernt alles, was künstlich wirken kann; weniger, etwa 0.7 (der Standard), lässt etwas feines Korn für ein natürliches Aussehen.</translation>
+        <source>How much of the noise found is removed. 1 removes all of it, which can look plastic. Less, such as 0.7 (the default), leaves some fine grain for a natural look. Colour strength adjusts this amount for colour noise.</source>
+        <translation>Wie viel des gefundenen Rauschens entfernt wird. 1 entfernt alles, was künstlich wirken kann. Weniger, etwa 0.7 (der Standard), lässt etwas feines Korn für ein natürliches Aussehen. Die Farbstärke passt diese Menge für das Farbrauschen an.</translation>
     </message>
     <message>
         <source>Colour</source>
         <translation>Farbe</translation>
     </message>
     <message>
-        <source>How a colour image is treated. Brightness and colour (the default) reduces the noise of the brightness and of the colour separately and the colour noise more strongly; Each channel treats red, green and blue alike. Mono images and images with other than three channels are always treated channel by channel.</source>
-        <translation>Wie ein Farbbild behandelt wird. Helligkeit und Farbe (der Standard) mindert das Rauschen der Helligkeit und der Farbe getrennt und das Farbrauschen stärker; Jeder Kanal behandelt Rot, Grün und Blau gleich. Monobilder und Bilder mit anderen als drei Kanälen werden immer kanalweise behandelt.</translation>
+        <source>How a colour image is treated. Brightness and colour (the default) reduces the noise of the brightness and of the colour separately, by default more strongly for colour. Each channel treats red, green and blue alike. Mono images and images with other than three channels are always treated channel by channel.</source>
+        <translation>Wie ein Farbbild behandelt wird. Helligkeit und Farbe (der Standard) mindert das Helligkeits- und das Farbrauschen getrennt, standardmäßig das Farbrauschen stärker. Jeder Kanal behandelt Rot, Grün und Blau gleich. Monobilder und Bilder mit anderen als drei Kanälen werden immer kanalweise behandelt.</translation>
     </message>
     <message>
         <source>Brightness and colour</source>
         <translation>Helligkeit und Farbe</translation>
     </message>
     <message>
-        <source>Treats brightness and colour separately; colour noise is reduced Colour strength times more strongly.</source>
-        <translation>Behandelt Helligkeit und Farbe getrennt; Farbrauschen wird Farbstärke-mal stärker gemindert.</translation>
+        <source>Treats brightness and colour separately. Colour strength sets how strongly colour noise is reduced.</source>
+        <translation>Behandelt Helligkeit und Farbe getrennt. Die Farbstärke bestimmt, wie stark das Farbrauschen gemindert wird.</translation>
     </message>
     <message>
         <source>Each channel</source>
@@ -40512,8 +40508,8 @@ Das Rauschen wird als überall im Bild gleich und von Pixel zu Pixel unabhängig
         <translation>Farbstärke</translation>
     </message>
     <message>
-        <source>With Brightness and colour: how many times stronger the thresholds for the colour are than those for the brightness.</source>
-        <translation>Bei Helligkeit und Farbe: wie viel stärker die Schwellen für die Farbe sind als die für die Helligkeit.</translation>
+        <source>With Brightness and colour, this factor multiplies the thresholds for colour noise. Below 1 it also multiplies Amount for colour. Above 1 it divides the share of colour noise left over.</source>
+        <translation>Bei Helligkeit und Farbe multipliziert dieser Faktor die Schwellen für das Farbrauschen. Unter 1 multipliziert er auch die Menge für die Farbe. Über 1 teilt er den verbleibenden Anteil des Farbrauschens.</translation>
     </message>
     <message>
         <source>Shrinkage</source>

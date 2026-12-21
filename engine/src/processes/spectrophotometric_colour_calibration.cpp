@@ -90,7 +90,7 @@ ProcessDeclaration calibration_declaration() {
         "the camera, the measured colours of the stars follow the expected ones up to a factor "
         "per channel; a robust fit finds those factors and rejects stars that do not agree. The "
         "factors make the white reference neutral. By default the green factor is 1. With "
-        "‘Largest is 1’, all three factors are divided by the largest so that no channel becomes "
+        "\"Largest is 1\", all three factors are divided by the largest so that no channel becomes "
         "brighter. Then the background is made grey, if asked.\n"
         "\n"
         "Stars without a spectrum take part too (Use stars without a spectrum): their Gaia "

@@ -202,6 +202,16 @@ void register_declarations(py::module_& m) {
             },
             "The smallest allowed value (inclusive) of an integer or real parameter.")
         .def_property_readonly(
+            "minimum_positive",
+            [](const ParameterDeclaration& parameter) -> py::object {
+                if (const auto* real = std::get_if<RealParameter>(&parameter.kind)) {
+                    return py::float_(real->minimum_positive);
+                }
+                return py::none();
+            },
+            "For a real parameter where 0 switches a limit off, the smallest positive setting. "
+            "0 for other real parameters, None for other types.")
+        .def_property_readonly(
             "maximum",
             [](const ParameterDeclaration& parameter) {
                 return numeric_field(parameter, [](const auto& kind) {

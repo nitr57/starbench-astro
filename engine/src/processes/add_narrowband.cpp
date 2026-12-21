@@ -187,8 +187,8 @@ ProcessDeclaration add_narrowband_declaration() {
         ParameterDeclaration{
             .identifier = "strength",
             .label = "Strength",
-            .help = "The weight of the strongest channel of the source's colour, from 0 to 4. "
-                    "1, the default, adds the source as it is. 2 adds it twice as bright.",
+            .help = "How strongly the source goes in, from 0 to 4: the weight of the strongest "
+                    "channel of its colour. 1, the default, adds it as it is; 2 twice as bright.",
             .kind = RealParameter{.default_value = 1.0,
                                   .minimum = 0.0,
                                   .maximum = channel_colour_strength_maximum,

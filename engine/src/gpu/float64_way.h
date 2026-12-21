@@ -16,6 +16,8 @@
 //   divide take it without the fused multiply-add (native_without_division), so also on a device
 //   without VK_KHR_shader_fma.
 //
+// There is no third way. The native prelude contains no emulated arithmetic.
+//
 // Five kernels also use native double operations of their own, even with the emulated prelude.
 // They are arcsinh_stretch, star_stretch, dynamic_range_compression,
 // dynamic_range_compression_image and integration. Each requires native doubles with rounding

@@ -131,7 +131,11 @@ def _parameter_text(parameter):
     text = f"{parameter.label}. {parameter.help}"
     if parameter.type in ("integer", "real"):
         unit = f" {parameter.unit}" if parameter.unit else ""
-        text += (f" Allowed: {parameter.minimum!r} to {parameter.maximum!r}{unit}.")
+        if parameter.minimum_positive:
+            text += (f" Allowed: 0 or a real number from {parameter.minimum_positive:g}{unit}"
+                     f" to {parameter.maximum:g}{unit}.")
+        else:
+            text += f" Allowed: {parameter.minimum!r} to {parameter.maximum!r}{unit}."
     elif parameter.type == "point_list":
         text += (f" Allowed: {parameter.minimum_count} to {parameter.maximum_count} points (x, y),"
                  f" x from {parameter.x_range[0]!r} to {parameter.x_range[1]!r} and increasing"
