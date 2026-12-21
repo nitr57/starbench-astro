@@ -3513,10 +3513,11 @@ set_tests_properties(packaging.release_check_not_a_version PROPERTIES
     PASS_REGULAR_EXPRESSION "is not a version tag")
 
 # The documentation (tests/docs/check_docs.py): links and their anchors, documents named in the
-# sources, the names of other programs, the statements that stay word for word, and the program
-# itself on small examples. It runs in the Python of the Python interface and needs nothing else.
+# sources, the names of other programs, the statements that stay word for word, the structure of
+# the pages, and the program itself on small examples. It runs in the Python of the Python
+# interface and needs nothing else.
 if(STARBENCH_WITH_PYTHON)
-    foreach(_check IN ITEMS links anchors source_references checker protected_blocks
+    foreach(_check IN ITEMS links anchors source_references checker protected_blocks structure
             checker_selftest)
         add_test(NAME docs.${_check}
             COMMAND "${Python_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/docs/check_docs.py"

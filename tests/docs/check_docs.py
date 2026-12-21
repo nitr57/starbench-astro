@@ -9,6 +9,7 @@ Checks (each is the ctest docs.<check>, see tests/CMakeLists.txt):
   source_references  documents named in code, build files and texts of the program exist
   checker            names of other programs, and wording that compares with them
   protected_blocks   statements on licences, data, services and consent stand unchanged
+  structure          first line, title, headings and markers of a page, its entry in an index
   checker_selftest   this program finds what is wrong in tests/docs/fixtures
 
 Problems are printed as "file:line: message", sorted, with their number; the exit status is then 1.
@@ -556,9 +557,153 @@ def check_protected_blocks(repository):
     return problems, summary + [f"class B, not an error: {n}:{l}: {m}" for n, l, m in sorted(notes)]
 
 
+# --- The structure of the pages (docs.structure) ------------------------------------------------
+
+FOLDERS = ("docs/user/", "docs/processes/", "docs/procedures/", "docs/methods/", "docs/formats/",
+           "docs/developer/")
+ENTRIES = {"docs/README.md", "docs/getting-started.md", "docs/cli.md", "docs/python.md",
+           "docs/roadmap.md"}
+# The identifiers of frame_command_declarations() in engine/src/frames/frame_commands.cpp; the
+# other pages of docs/procedures/ have no declaration.
+FRAME_COMMANDS = {"calibration", "cosmetic_correction", "debayer", "star_alignment",
+                  "local_normalisation", "integration", "drizzle_integration", "plate_solve",
+                  "masters"}
+SPDX = "<!-- SPDX-License-Identifier: GPL-3.0-or-later -->"
+NOT_WRITTEN = "This page is not written yet."
+MARKER = re.compile(r"<!-- (BEGIN|END) GENERATED (\w+) (\S+) -->")
+GENERATED = {"PARAMETERS": "Parameters", "GPU": "GPU"}  # block: the section it stands in
+
+
+def template_headings(repository, name, block):
+    """The second-level headings of a block of a template, those with a placeholder left out."""
+    path = f"docs/developer/templates/{name}.md"
+    blocks = []
+    if path in repository.files:
+        blocks = re.findall(r"^````markdown\n(.*?)^````$", repository.text(path),
+                            re.DOTALL | re.MULTILINE)
+    if len(blocks) <= block:
+        return None
+    return re.findall(r"^## ([^<\n]+)$", blocks[block], re.MULTILINE)
+
+
+def template_of(name, page):
+    """(template, block in it) a page follows to the letter, or None."""
+    folder, file = posixpath.split(name)
+    if file == "README.md":
+        return None
+    if folder == "docs/processes":
+        bridge = re.search(r"^`\w+` · Menu: External Tools · ", page.visible, re.MULTILINE)
+        return ("bridge", 0) if bridge else ("process", 0)
+    if folder == "docs/procedures" and file.removesuffix(".md") in FRAME_COMMANDS:
+        return ("process", 1)
+    return None
+
+
+def own_text(page):
+    """Whether a page has text beyond its skeleton: headings, the header line, comments and the
+    generated blocks are none, and neither is the line that says the page is not written."""
+    text = re.sub(r"<!-- BEGIN GENERATED (\w+ \S+) -->.*?<!-- END GENERATED \1 -->", "", page.text,
+                  flags=re.DOTALL)
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    text = re.sub(r"^(?:#{1,6} .*|`\w+` · Menu: .*|Used by: .*)$", "", text, flags=re.MULTILINE)
+    return any(line.strip() not in {"", NOT_WRITTEN} for line in text.split("\n"))
+
+
+def check_template(repository, name, page):
+    """(line, message) for the headings, the header line and the markers of a page."""
+    problems = []
+    template = template_of(name, page)
+    identifier = posixpath.basename(name).removesuffix(".md")
+    if template:
+        headings = template_headings(repository, *template)
+        if headings is None:
+            return [(1, f"docs/developer/templates/{template[0]}.md has no block for this page")]
+        lines = [(line, text) for line, level, text in page.headings if level == 2]
+        last = 0
+        for heading in headings:
+            places = [line for line, text in lines if text == heading]
+            if len(places) != 1:
+                problems.append((places[1] if places else 1, f"the section \"{heading}\" of the "
+                                 f"template stands here {len(places)} times instead of once"))
+            elif places[0] < last:
+                problems.append((places[0], f"the section \"{heading}\" stands in another place "
+                                            "than in the template"))
+            else:
+                last = places[0]
+        if not re.search(rf"^`{identifier}` · Menu: ", page.visible, re.MULTILINE):
+            problems.append((1, f"the header line \"`{identifier}` · Menu: ...\" is missing"))
+    found = [(page.line(m.start()), *m.groups()) for m in MARKER.finditer(page.visible)]
+    wanted = [(kind, block, identifier) for block in GENERATED for kind in ("BEGIN", "END")]
+    if [marker[1:] for marker in found] != (wanted if template else []):
+        problems.append((found[0][0] if found else 1, "the markers of the generated blocks are not "
+                         + ("one pair for PARAMETERS and one for GPU with the identifier "
+                            f"{identifier}" if template else "allowed on this page")))
+    elif template:
+        for line, _, block, _ in found:
+            if line not in page.section_lines(GENERATED[block]):
+                problems.append((line, f"the markers for {block} stand outside the section "
+                                       f"\"{GENERATED[block]}\""))
+    return problems
+
+
+def check_structure(repository):
+    problems = []
+    linked = {}  # index: the pages it links to
+    for name in repository.markdown("structure"):
+        if not name.startswith("docs/"):
+            continue
+        page = repository.page(name)
+        lines = page.text.split("\n")
+        if name.startswith(FOLDERS) or name in ENTRIES:
+            titles = [line for line, level, _ in page.headings if level == 1]
+            if lines[0] != SPDX:
+                problems.append((name, 1, f"the first line is not {SPDX}"))
+            if len(titles) != 1:
+                problems.append((name, titles[1] if titles else 1,
+                                 f"{len(titles)} headings of the first level instead of one"))
+            elif any(line.strip() for line in lines[1:titles[0] - 1]):
+                problems.append((name, titles[0], "the title does not follow the first line"))
+        problems += [(name, line, message)
+                     for line, message in check_template(repository, name, page)]
+        says = [number for number, line in enumerate(page.visible.split("\n"), 1)
+                if line == NOT_WRITTEN]
+        title = page.headings[0][0] if page.headings else 0
+        if not own_text(page):
+            if not says:
+                problems.append((name, 1, f"has no text and does not say \"{NOT_WRITTEN}\""))
+            elif len(says) > 1 or any(line.strip() for line in lines[title:says[0] - 1]):
+                problems.append((name, says[-1], f"\"{NOT_WRITTEN}\" stands once, directly under "
+                                                 "the title"))
+        elif says:
+            problems.append((name, says[0], f"has text and still says \"{NOT_WRITTEN}\""))
+        if posixpath.basename(name) == "README.md":
+            linked[name] = set()
+            for line, target in page.links()[0]:
+                if EXTERNAL.match(target):
+                    continue
+                path, _ = resolve(name, target)
+                linked[name].add(path)
+                if path.endswith(".md") and path not in repository.files:
+                    problems.append((name, line, f"the index names {path}, which does not exist"))
+    anywhere = set().union(*linked.values())
+    for name in repository.markdown("structure"):
+        folder = next((f for f in ("docs/", *FOLDERS) if name.startswith(f) and
+                       (f != "docs/" or posixpath.dirname(name) == "docs")), None)
+        if not folder or name == "docs/README.md":
+            continue
+        # The index of a folder is an entry of docs/README.md. A page directly in docs/ may be an
+        # entry of another index, as the documents are that are to move into a folder.
+        index = "docs/README.md" if name == folder + "README.md" else folder + "README.md"
+        if index not in linked:
+            problems.append((name, 1, f"has no index: there is no {index}"))
+        elif name not in (anywhere if folder == "docs/" else linked[index]):
+            problems.append((name, 1, f"is not linked from {index}"))
+    return problems + repository.stale("structure"), []
+
+
 CHECKS = {"links": check_links, "anchors": check_anchors,
           "source_references": check_source_references, "checker": check_checker,
-          "protected_blocks": check_protected_blocks}
+          "protected_blocks": check_protected_blocks, "structure": check_structure}
 
 
 def report(problems):

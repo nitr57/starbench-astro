@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+kind	check	file	text	until	reason
+exempt	structure	docs/old.md	-	-	an old page that stands in no index
+exempt	structure	docs/gone.md	-	-	no longer there

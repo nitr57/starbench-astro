@@ -3,7 +3,7 @@
 # What the checks of the documentation (check_docs.py) let pass, each with its reason; an entry
 # that has nothing to allow any more is reported. Columns, separated by tabs:
 #   kind    exempt: the check leaves the file out (the name may hold *); allow: one place in it
-#   check   links, anchors, source_references or checker
+#   check   links, anchors, source_references, checker or structure
 #   file    path from the root of the repository
 #   text    for allow: the target of the link, the document named, or the whole line of text
 #           (white space at its ends and between words does not count); - for exempt

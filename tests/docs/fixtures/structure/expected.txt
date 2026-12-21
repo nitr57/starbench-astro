@@ -1,0 +1,22 @@
+allowances.tsv:4: exempts docs/gone.md, which does not exist
+docs/alone.md:1: is not linked from docs/README.md
+docs/methods/empty.md:1: has no text and does not say "This page is not written yet."
+docs/methods/first-line.md:1: the first line is not <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+docs/methods/late.md:5: the title does not follow the first line
+docs/methods/lonely.md:1: is not linked from docs/methods/README.md
+docs/methods/marked.md:7: the markers of the generated blocks are not allowed on this page
+docs/methods/place.md:7: "This page is not written yet." stands once, directly under the title
+docs/methods/README.md:14: the index names docs/methods/not-there.md, which does not exist
+docs/methods/titles.md:7: 2 headings of the first level instead of one
+docs/methods/written.md:5: has text and still says "This page is not written yet."
+docs/procedures/calibration.md:1: the section "Frames and files" of the template stands here 0 times instead of once
+docs/processes/bridge.md:1: docs/developer/templates/bridge.md has no block for this page
+docs/processes/header.md:1: the header line "`header` · Menu: ..." is missing
+docs/processes/markers.md:11: the markers of the generated blocks are not one pair for PARAMETERS and one for GPU with the identifier markers
+docs/processes/order.md:9: the section "Method" stands in another place than in the template
+docs/processes/outside.md:14: the markers for GPU stand outside the section "GPU"
+docs/processes/outside.md:15: the markers for GPU stand outside the section "GPU"
+docs/processes/sections.md:16: the section "GPU" of the template stands here 2 times instead of once
+docs/processes/sections.md:1: the section "Method" of the template stands here 0 times instead of once
+docs/README.md:9: the index names docs/gone.md, which does not exist
+docs/user/page.md:1: has no index: there is no docs/user/README.md
