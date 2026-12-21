@@ -19,6 +19,7 @@
 // test_support.h).
 
 #include "adaptive_histogram_equalisation_reference.h"
+#include "test_random.h"
 #include "test_support.h"
 
 #include "gpu/gpu_common.h"
@@ -43,8 +44,8 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <numeric>
 #include <optional>
-#include <random>
 #include <span>
 #include <sstream>
 #include <string>
@@ -62,6 +63,7 @@ using starbench::ParameterSet;
 using starbench::Process;
 using starbench::test::on_each_device;
 using starbench::test::on_each_float64_way;
+using starbench::test::TestRandom;
 namespace reference = starbench::test::equalisation_reference;
 
 namespace {
@@ -228,16 +230,97 @@ void add_neighbours(std::vector<float>& samples, double value, int count) {
     }
 }
 
+/// A sample from low to high, scaled and rounded as libstdc++ does for a uniform float, so
+/// that the images measured before stay.
+float uniform(TestRandom& random, float low, float high) {
+    return random.unit_float() * (high - low) + low;
+}
+
+/// The special bit patterns of the probe values. The first six are one of each class that the
+/// smallest images need most: a quiet NaN, 1, +inf, the least positive subnormal, -inf and -0.
+/// Then a negative quiet NaN with a payload, two positive signalling NaNs, +0, the largest
+/// positive and the least negative subnormal, the least normal, the largest finite floats of
+/// either sign, the neighbours of 1, and -1.
+constexpr std::array<std::uint32_t, 18> special_bits{
+    0x7FC00000U, 0x3F800000U, 0x7F800000U, 1U,          0xFF800000U, 0x80000000U,
+    0xFFC00001U, 0x7F800001U, 0x7FBFFFFFU, 0U,          0x007FFFFFU, 0x80000001U,
+    0x00800000U, 0x7F7FFFFFU, 0xFF7FFFFFU, 0x3F7FFFFFU, 0x3F800001U, 0xBF800000U};
+
+/// The number of classes at the front of special_bits.
+constexpr std::size_t special_classes = 6;
+
+/// Whether the float of these bits belongs to class k of special_bits.
+bool in_special_class(std::uint32_t bits, std::size_t k) {
+    const float value = std::bit_cast<float>(bits);
+    switch (k) {
+    case 0:
+        return std::isnan(value);
+    case 1:
+        return value == 1.0F;
+    case 2:
+        return value == std::numeric_limits<float>::infinity();
+    case 3:
+        return value > 0.0F && value < std::numeric_limits<float>::min();
+    case 4:
+        return value == -std::numeric_limits<float>::infinity();
+    default:
+        return bits == 0x80000000U;
+    }
+}
+
+/// Requires a value of each of the first count classes among bits.
+void require_classes(const std::vector<std::uint32_t>& bits, std::size_t count) {
+    for (std::size_t k = 0; k < count; ++k) {
+        CAPTURE(k);
+        REQUIRE(std::any_of(bits.begin(), bits.end(),
+                            [k](std::uint32_t b) { return in_special_class(b, k); }));
+    }
+}
+
+/// Requires what the used probe places of one plane, whose bits these are, must hold. It does
+/// not ask probe_values, so that no change there loses a value unseen. The least that a plane
+/// holds, more by chance:
+/// - from 36 places on: all 18 special patterns. That is every image of the tests but those of
+///   7 x 5, 2 x 2 and 1 x 1 pixels; the smallest are 19 x 7 with 4 planes (45 places a plane),
+///   41 x 19 with 2 planes (260) and the colour image of 29 x 37 (1073).
+/// - from 12 places on, 7 x 5 pixels: each of the six classes.
+/// - 4 places, 2 x 2 pixels as mono and colour image: a NaN and 1. The planes of probe_planes
+///   have 2 places there and one class each, which probe_planes checks over all planes.
+/// - 1 place, 1 x 1 pixel: an ordinary value inside 0..1 and nothing special, for a pixel that
+///   keeps its value would leave nothing to compute.
+void require_specials(const std::vector<std::uint32_t>& bits, std::size_t used) {
+    CAPTURE(used);
+    if (used >= 36) {
+        for (const std::uint32_t special : special_bits) {
+            CAPTURE(special);
+            REQUIRE(std::find(bits.begin(), bits.end(), special) != bits.end());
+        }
+    } else if (used >= 12) {
+        require_classes(bits, special_classes);
+    } else if (used >= 4) {
+        require_classes(bits, 2);
+    } else if (used == 1) {
+        const float value = std::bit_cast<float>(bits.at(0));
+        REQUIRE(value >= std::numeric_limits<float>::min());
+        REQUIRE(value < 1.0F);
+    }
+}
+
 /// Values that probe the bins and the special cases: special bits, the ends of 0..1 and the
 /// floats next to them, the boundaries k / n of the bins of every bin count (the first and last
 /// ones, the middle and others at random) with their neighbours, and random values, evenly and
 /// logarithmically towards 0 and 1, in an order that depends on seed.
-std::vector<float> probe_values(unsigned seed) {
+///
+/// An image takes only the first used of them, so some have fixed places there. The places are
+/// cut into 18 runs of equal length, or used / 2 where there are fewer than 36. Each run holds
+/// one special pattern, and every other one a boundary k / 256, which is one of every bin count.
+/// Each further plane starts one pattern further on in the list and has them one place later in
+/// their runs, so that one plane is special where another is not. In a coloured image a pattern
+/// keeps off the places p with p % 7 == 3, where probe_colour changes one channel.
+std::vector<float> probe_values(unsigned seed, std::size_t used, std::size_t plane = 0,
+                                bool coloured = false) {
     std::vector<float> values;
-    for (const std::uint32_t bits :
-         {0x7FC00000U, 0xFFC00001U, 0x7F800001U, 0x7FBFFFFFU, 0x7F800000U, 0xFF800000U, 0U,
-          0x80000000U, 1U, 0x007FFFFFU, 0x80000001U, 0x00800000U, 0x7F7FFFFFU, 0xFF7FFFFFU,
-          0x3F800000U, 0x3F7FFFFFU, 0x3F800001U, 0xBF800000U}) {
+    for (const std::uint32_t bits : special_bits) {
         values.push_back(std::bit_cast<float>(bits));
     }
     for (const float value : {-1.0F, 2.0F, 1e-45F, 1e-38F, 1e-20F, 1e-7F, 0.5F}) {
@@ -245,55 +328,120 @@ std::vector<float> probe_values(unsigned seed) {
     }
     add_neighbours(values, 0.0, 4);
     add_neighbours(values, 1.0, 4);
-    std::mt19937 generator(seed);
+    TestRandom random(seed);
+    std::vector<std::size_t> boundaries;
     for (const std::uint32_t bins : {256U, 512U, 1024U, 2048U, 4096U}) {
-        std::uniform_int_distribution<std::uint32_t> boundary(1, bins - 1);
         std::vector<std::uint32_t> chosen{1, 2, bins / 2, bins - 2, bins - 1};
         for (int i = 0; i < 24; ++i) {
-            chosen.push_back(boundary(generator));
+            chosen.push_back(1U + static_cast<std::uint32_t>(random.index(bins - 1)));
         }
         for (const std::uint32_t k : chosen) {
+            if (bins == 256) {
+                boundaries.push_back(values.size());
+            }
             add_neighbours(values, static_cast<double>(k) / bins, 2);
         }
     }
-    std::uniform_real_distribution<double> uniform(0.0, 1.0);
     for (int i = 0; i < 600; ++i) {
-        values.push_back(static_cast<float>(uniform(generator)));
-        const double fraction = std::pow(10.0, -9.0 * uniform(generator));
+        values.push_back(static_cast<float>(random.unit()));
+        const double fraction = std::pow(10.0, -9.0 * random.unit());
         values.push_back(static_cast<float>(fraction));
         values.push_back(static_cast<float>(1.0 - fraction));
     }
-    std::shuffle(values.begin(), values.end(), generator);
-    return values;
+    // Fisher-Yates from the back, by draws the same in every standard library, of the places
+    // of the values; then some values go to their fixed places.
+    std::vector<std::size_t> order(values.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    for (std::size_t i = order.size(); i > 1; --i) {
+        std::swap(order[i - 1], order[random.index(i)]);
+    }
+    const auto put = [&order](std::size_t value, std::size_t place) {
+        std::swap(*std::find(order.begin(), order.end(), value), order[place]);
+    };
+    used = std::min(used, values.size());
+    const std::size_t runs = std::min(special_bits.size(), used / 2);
+    for (std::size_t run = 0; run < runs; ++run) {
+        const std::size_t start = run * used / runs;
+        const std::size_t length = used / runs; // at least 2
+        std::size_t place = plane % length;
+        if (coloured && (start + place) % 7 == 3) {
+            place = (place + 1) % length;
+        }
+        put((run + plane) % std::max(runs, special_classes), start + place);
+        if (run % 2 == 0) {
+            // The boundaries chosen at random come first, others in each plane.
+            put(boundaries.at(boundaries.size() - 1 - run / 2), start + (place + 1) % length);
+        }
+    }
+    std::vector<float> shuffled;
+    shuffled.reserve(order.size());
+    for (const std::size_t index : order) {
+        shuffled.push_back(values[index]);
+    }
+    return shuffled;
+}
+
+/// The number of pixels finite in one channel and not in another, where a validity taken from
+/// the wrong channel shows.
+std::size_t mixed_pixels(const Image& image) {
+    std::size_t mixed = 0;
+    for (std::size_t i = 0; i < image.width() * image.height(); ++i) {
+        std::size_t finite = 0;
+        for (std::size_t c = 0; c < image.channels(); ++c) {
+            finite += std::isfinite(image.plane(c)[i]) ? 1U : 0U;
+        }
+        mixed += finite > 0 && finite < image.channels() ? 1U : 0U;
+    }
+    return mixed;
 }
 
 /// A mono image of the probe values, repeated, in an order that depends on seed.
 Image probe_mono(std::size_t width, std::size_t height, unsigned seed) {
-    const std::vector<float> values = probe_values(seed);
+    const std::vector<float> values = probe_values(seed, width * height);
     Image image(width, height, 1);
+    std::vector<std::uint32_t> bits;
     for (std::size_t i = 0; i < image.sample_count(); ++i) {
         image.samples()[i] = values[i % values.size()];
+        bits.push_back(std::bit_cast<std::uint32_t>(image.samples()[i]));
     }
+    require_specials(bits, width * height);
     return image;
 }
 
-/// A colour image of grey pixels of the probe values (whose I is the value) and pixels with one
-/// special sample among finite ones.
+/// A colour image of grey pixels of the probe values (whose I is the value) and coloured pixels,
+/// with a finite sample in one channel; every seventh of these has a NaN or an infinity in the
+/// other two.
 Image probe_colour(std::size_t width, std::size_t height, unsigned seed) {
-    const std::vector<float> values = probe_values(seed);
+    const std::vector<float> values = probe_values(seed, width * height, 0, true);
     Image image(width, height, 3);
-    std::mt19937 generator(seed + 1);
-    std::uniform_real_distribution<float> uniform(0.02F, 0.98F);
+    TestRandom random(seed + 1);
     const std::size_t pixels = width * height;
     for (std::size_t i = 0; i < pixels; ++i) {
-        const float value = values[i % values.size()];
+        float value = values[i % values.size()];
+        if (i % 49 == 24) {
+            // NaN, +inf and -inf in turn, on a pixel coloured below.
+            value = std::bit_cast<float>(special_bits.at(2 * ((i / 49) % 3)));
+        }
         for (std::size_t c = 0; c < 3; ++c) {
             image.plane(c)[i] = value;
         }
         if (i % 7 == 3) {
-            // A coloured pixel with this value in one channel.
-            image.plane((i / 7) % 3)[i] = uniform(generator);
+            // A coloured pixel: this value stays in two channels.
+            image.plane((i / 7) % 3)[i] = uniform(random, 0.02F, 0.98F);
         }
+    }
+    // The special patterns in grey pixels, in all three channels.
+    std::vector<std::uint32_t> bits;
+    for (std::size_t i = 0; i < pixels; ++i) {
+        const auto red = std::bit_cast<std::uint32_t>(image.plane(0)[i]);
+        if (red == std::bit_cast<std::uint32_t>(image.plane(1)[i]) &&
+            red == std::bit_cast<std::uint32_t>(image.plane(2)[i])) {
+            bits.push_back(red);
+        }
+    }
+    require_specials(bits, pixels);
+    if (pixels >= 25) {
+        REQUIRE(mixed_pixels(image) > 0);
     }
     return image;
 }
@@ -304,8 +452,7 @@ Image probe_colour(std::size_t width, std::size_t height, unsigned seed) {
 /// of I), and some pixels below 0.
 Image dark_sky(std::size_t width, std::size_t height, unsigned seed) {
     Image image(width, height, 3);
-    std::mt19937 generator(seed);
-    std::normal_distribution<double> noise(0.0, 0.003);
+    TestRandom random(seed);
     for (std::size_t y = 0; y < height; ++y) {
         for (std::size_t x = 0; x < width; ++x) {
             const double fx = static_cast<double>(x) / static_cast<double>(width);
@@ -315,16 +462,14 @@ Image dark_sky(std::size_t width, std::size_t height, unsigned seed) {
             const std::size_t i = y * width + x;
             const std::array<double, 3> cast{1.1, 1.0, 0.85};
             for (std::size_t c = 0; c < 3; ++c) {
-                image.plane(c)[i] = static_cast<float>(sky * cast[c] + noise(generator));
+                image.plane(c)[i] = static_cast<float>(sky * cast[c] + 0.003 * random.normal());
             }
         }
     }
     // Stars of a few pixels, some saturated.
-    std::uniform_int_distribution<std::size_t> column(0, width - 1);
-    std::uniform_int_distribution<std::size_t> row(0, height - 1);
     for (int star = 0; star < 12; ++star) {
-        const std::size_t cx = column(generator);
-        const std::size_t cy = row(generator);
+        const std::size_t cx = random.index(width);
+        const std::size_t cy = random.index(height);
         const double peak = star % 3 == 0 ? 1.2 : 0.6;
         for (std::size_t y = cy > 2 ? cy - 2 : 0; y < std::min(height, cy + 3); ++y) {
             for (std::size_t x = cx > 2 ? cx - 2 : 0; x < std::min(width, cx + 3); ++x) {
@@ -346,8 +491,7 @@ Image dark_sky(std::size_t width, std::size_t height, unsigned seed) {
 /// rise reaches exactly white.
 Image colour_limits(std::size_t width, std::size_t height, unsigned seed) {
     Image image(width, height, 3);
-    std::mt19937 generator(seed);
-    std::uniform_real_distribution<float> uniform(0.0F, 1.0F);
+    TestRandom random(seed);
     const float below_one = std::nextafter(1.0F, 0.0F);
     const std::array<std::array<float, 3>, 10> kinds{{
         {1.0F, 0.2F, 0.1F},
@@ -365,7 +509,7 @@ Image colour_limits(std::size_t width, std::size_t height, unsigned seed) {
         const auto& kind = kinds[i % kinds.size()];
         for (std::size_t c = 0; c < 3; ++c) {
             // Exact values for half the pixels, varied ones for the others.
-            const float varied = kind[c] * (0.9F + 0.2F * uniform(generator));
+            const float varied = kind[c] * (0.9F + 0.2F * random.unit_float());
             image.plane(c)[i] = (i / kinds.size()) % 2 == 0 ? kind[c] : varied;
         }
     }
@@ -376,15 +520,33 @@ Image colour_limits(std::size_t width, std::size_t height, unsigned seed) {
 /// plane has tables of its own.
 Image probe_planes(std::size_t width, std::size_t height, std::size_t channels, unsigned seed) {
     Image image(width, height, channels);
+    // Every third sample is a probe place; they take the probe values one after another.
+    const std::size_t used = (width * height + 2) / 3;
+    std::vector<std::uint32_t> all;
     for (std::size_t c = 0; c < channels; ++c) {
-        const std::vector<float> values = probe_values(seed + static_cast<unsigned>(c));
+        const std::vector<float> values = probe_values(seed + static_cast<unsigned>(c), used, c);
         // A gradient across the plane, steeper in each further plane, beside the probe values.
         const auto plane = image.plane(c);
+        std::vector<std::uint32_t> bits;
         for (std::size_t i = 0; i < plane.size(); ++i) {
             const double x = static_cast<double>(i % width) / static_cast<double>(width);
-            plane[i] = i % 3 == 0 ? values[i % values.size()]
-                                  : static_cast<float>(std::pow(x, 1.0 + static_cast<double>(c)));
+            if (i % 3 == 0) {
+                plane[i] = values[(i / 3) % values.size()];
+                bits.push_back(std::bit_cast<std::uint32_t>(plane[i]));
+            } else {
+                plane[i] = static_cast<float>(std::pow(x, 1.0 + static_cast<double>(c)));
+            }
         }
+        CAPTURE(c);
+        require_specials(bits, used);
+        all.insert(all.end(), bits.begin(), bits.end());
+    }
+    if (used >= 2) {
+        // Each plane of 2 x 2 pixels has a class of its own: NaN, 1, +inf, a subnormal.
+        require_classes(all, std::min(channels, special_classes));
+    }
+    if (used >= 36 && channels >= 2) {
+        REQUIRE(mixed_pixels(image) > 0);
     }
     return image;
 }

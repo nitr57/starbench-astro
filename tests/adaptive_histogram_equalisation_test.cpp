@@ -17,6 +17,7 @@
 #include "multiscale/neighbour_noise.h"
 #include "multiscale_reference.h"
 #include "processes/adaptive_histogram_equalisation.h"
+#include "test_random.h"
 #include "test_support.h"
 
 #include <starbench/flux_scale.h>
@@ -34,7 +35,6 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
-#include <random>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -47,6 +47,7 @@ using starbench::Image;
 using starbench::ParameterSet;
 using starbench::Process;
 using starbench::test::identical;
+using starbench::test::TestRandom;
 namespace reference = starbench::test::equalisation_reference;
 
 namespace {
@@ -100,14 +101,19 @@ Image reference_image(std::string_view name) {
     return {};
 }
 
+/// A sample from low to high, scaled and rounded as libstdc++ does for a uniform float, so
+/// that the images the limits were measured on stay.
+float uniform(TestRandom& random, float low, float high) {
+    return random.unit_float() * (high - low) + low;
+}
+
 /// A mono or colour image of random samples from low to high.
 Image random_image(std::size_t width, std::size_t height, std::size_t channels, unsigned seed,
                    float low = 0.05F, float high = 0.95F) {
-    std::mt19937 generator(seed);
-    std::uniform_real_distribution<float> uniform(low, high);
+    TestRandom random(seed);
     Image image(width, height, channels);
     for (float& sample : image.samples()) {
-        sample = uniform(generator);
+        sample = uniform(random, low, high);
     }
     return image;
 }
@@ -474,10 +480,9 @@ TEST_CASE("adaptive_histogram_equalisation moves with the image by a node spacin
     constexpr std::size_t height = 150;
     constexpr std::size_t step = 16;
     Image image = smooth_scene(width, height);
-    std::mt19937 generator(8);
-    std::uniform_real_distribution<float> noise(-0.01F, 0.01F);
+    TestRandom random(8);
     for (float& sample : image.samples()) {
-        sample += noise(generator);
+        sample += uniform(random, -0.01F, 0.01F);
     }
     Image moved(width - step, height - step, 1);
     for (std::size_t y = 0; y < moved.height(); ++y) {
@@ -648,11 +653,11 @@ TEST_CASE("adaptive_histogram_equalisation raises no channel above 1 with Bright
     // Bright colours, some channels near or above 1, on a varied background: brightening them
     // by the ratio would take a channel above 1, which the common factor prevents.
     Image image = random_image(90, 80, 3, 17, 0.1F, 0.6F);
-    std::mt19937 generator(18);
-    std::uniform_real_distribution<float> bright(0.9F, 1.08F);
-    std::uniform_int_distribution<std::size_t> channel(0, 2);
+    TestRandom random(18);
     for (std::size_t i = 0; i < image.width() * image.height(); i += 3) {
-        image.plane(channel(generator))[i] = bright(generator);
+        // The value is drawn before the channel, as in the image the limit was measured on.
+        const float value = uniform(random, 0.9F, 1.08F);
+        image.plane(random.index(3))[i] = value;
     }
     const Image result = applied(
         image, parameters_with({{"region_size", "64"}, {"contrast_limit", "4"}, {"amount", "1"}}));
@@ -676,10 +681,9 @@ TEST_CASE("adaptive_histogram_equalisation applies the colour rule to I, not to 
     constexpr std::size_t width = 200;
     constexpr std::size_t height = 60;
     Image image(width, height, 3);
-    std::mt19937 generator(19);
-    std::uniform_real_distribution<float> noise(-0.002F, 0.002F);
+    TestRandom random(19);
     for (float& sample : image.samples()) {
-        sample = 0.8F + noise(generator);
+        sample = 0.8F + uniform(random, -0.002F, 0.002F);
     }
     const auto put = [&](std::size_t x, std::array<float, 3> rgb) {
         for (std::size_t c = 0; c < 3; ++c) {
@@ -763,14 +767,14 @@ TEST_CASE("adaptive_histogram_equalisation follows with_brightness near black",
     constexpr std::size_t width = 160;
     constexpr std::size_t height = 120;
     Image image(width, height, 3);
-    std::mt19937 generator(20);
-    std::normal_distribution<float> noise(0.0F, 0.003F);
+    TestRandom random(20);
     for (std::size_t y = 0; y < height; ++y) {
         for (std::size_t x = 0; x < width; ++x) {
             const float level = 0.0005F + 0.03F * static_cast<float>(x) / static_cast<float>(width);
             const std::array<float, 3> colour{level + 0.004F, level, level - 0.004F};
             for (std::size_t c = 0; c < 3; ++c) {
-                image.plane(c)[y * width + x] = colour[c] + noise(generator);
+                image.plane(c)[y * width + x] =
+                    colour[c] + static_cast<float>(0.003 * random.normal());
             }
         }
     }
@@ -1008,10 +1012,9 @@ TEST_CASE("adaptive_histogram_equalisation limits the channels together near bla
     constexpr std::size_t width = 128;
     constexpr std::size_t height = 96;
     Image image(width, height, 3);
-    std::mt19937 generator(23);
-    std::normal_distribution<float> noise(0.0F, 0.003F);
+    TestRandom random(23);
     for (float& sample : image.samples()) {
-        sample = 0.0005F + noise(generator);
+        sample = 0.0005F + static_cast<float>(0.003 * random.normal());
     }
     Image twin = image;
     // I = 2^-9 from (1 - 2^-12, -4071 / 8192, -4071 / 8192), I = 2^-7 from (1 + 2^-10,
