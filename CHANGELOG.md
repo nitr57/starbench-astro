@@ -13,7 +13,8 @@ Help › What's New.
   stretched image: every place gets a tone curve from the histogram of the region around it, with
   the steepness limited by Contrast Limit (contrast-limited adaptive histogram equalisation,
   also found by searching for "CLAHE"). Region sets the size of the surroundings, Amount mixes the
-  result with the image, and in a colour image Brightness keeps the colours.
+  result with the image, and in a colour image Brightness keeps the colours. It also runs on a GPU
+  device and gives the processor's result bit for bit.
 
 ### Changed
 

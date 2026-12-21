@@ -104,20 +104,27 @@ rules apply to maintainers, contributors and to any tools used to write code.
   peak heights and the sharing of light between channels and overlapping sources are Starbench's
   own construction, tested on made-up star fields. No outside code was used.
 - Adaptive Histogram Equalisation (`engine/src/processes/adaptive_histogram_equalisation.cpp`,
-  `adaptive_histogram_equalisation.comp`) is written from the published description in S. M. Pizer,
-  E. P. Amburn, J. D. Austin, R. Cromartie, A. Geselowitz, T. Greer, B. ter Haar Romeny, J. B.
-  Zimmerman and K. Zuiderveld, "Adaptive histogram equalization and its variations", Computer
-  Vision, Graphics, and Image Processing 39 (1987), 355-368, DOI 10.1016/S0734-189X(87)80186-X: the
-  equalisation by the histogram of the region around each place and, in section 4.2, the limit on
-  the slope of the curve with the excess of the cut bins spread over all bins. The name CLAHE comes
-  from K. Zuiderveld, "Contrast Limited Adaptive Histogram Equalization", Graphics Gems IV, Academic
-  Press (1994), 474-485, and is cited for the name only: that chapter and its code were not used. No
-  code was taken from any source. The grid of overlapping regions with uniform cubic B-spline
-  weights between 4 x 4 nodes, the distribution function linear within a bin, the closed solution of
-  the cut level over groups of equal counts in descending order (in place of a search) and the
-  colour rule that keeps every channel from rising above 1 are Starbench's own, as is the GPU
-  kernel. The expected results of the reference cases of
-  `tests/adaptive_histogram_equalisation_test.cpp` and of the GPU test come from
+  `adaptive_histogram_equalisation_device.cpp` and the kernels
+  `adaptive_histogram_equalisation.comp`, `equalisation_places.comp`, `equalisation_blocks.comp`,
+  `equalisation_nodes.comp`, `equalisation_sums.comp`, `equalisation_tables.comp`) is written from
+  the published description in S. M. Pizer, E. P. Amburn, J. D. Austin, R. Cromartie, A. Geselowitz,
+  T. Greer, B. ter Haar Romeny, J. B. Zimmerman and K. Zuiderveld, "Adaptive histogram equalization
+  and its variations", Computer Vision, Graphics, and Image Processing 39 (1987), 355-368, DOI
+  10.1016/S0734-189X(87)80186-X: the equalisation by the histogram of the region around each place
+  and, in section 4.2, the limit on the slope of the curve with the excess of the cut bins spread
+  over all bins. The name CLAHE comes from K. Zuiderveld, "Contrast Limited Adaptive Histogram
+  Equalization", Graphics Gems IV, Academic Press (1994), 474-485, and is cited for the name only:
+  that chapter and its code were not used. No code was taken from any source. The grid of
+  overlapping regions with uniform cubic B-spline weights between 4 x 4 nodes, the distribution
+  function linear within a bin, on the CPU the closed solution of the cut level over groups of equal
+  counts in descending order, in place of Pizer's search, and the colour rule that keeps every
+  channel from rising above 1 are Starbench's own, as are the kernels of the GPU device. On the
+  device the cut level is found by the search that Pizer describes, a bisection, but over whole
+  heights with exact integer comparisons, and the last subtraction and division take the same
+  operands as on the CPU, so that the same double results; that arrangement, and the tables and
+  thresholds that equal the CPU's bit for bit, are Starbench's own. The expected results of the
+  reference cases of `tests/adaptive_histogram_equalisation_test.cpp` and of
+  `tests/adaptive_histogram_equalisation_gpu_test.cpp` come from
   `tests/make_adaptive_histogram_equalisation_reference.py`, an independent NumPy implementation of
   the rule written for Starbench, which writes them into
   `tests/adaptive_histogram_equalisation_reference.h`.
