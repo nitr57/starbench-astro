@@ -50,8 +50,9 @@
 // most three such distances and 3 x), so no result
 // is subnormal and the device's handling of subnormal numbers does not matter. NaN never enters
 // the arithmetic (the samples that take no part are recognised by their bits). The sums J are
-// therefore the CPU's bit for bit, and so is everything the CPU computes from them: the
-// tolerance of the process on the GPU is 0.
+// therefore the CPU's bit for bit. For the whole process the GPU tolerance is 2e-7.
+// See dynamic_range_compression.cpp for the settings that also give bit equality in the
+// image kernel.
 
 #version 450
 

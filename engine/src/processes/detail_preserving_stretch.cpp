@@ -36,7 +36,8 @@
 // 2. The brightness Y of each pixel from the samples v_k - o_k: the sample (one channel), the
 //    BT.709 luminance (three), the mean (others), in double precision rounded to float.
 // 3. The sky of Y (processes/sky_measure.h): its median m, its noise width w from the darker half,
-//    the black point b = max(darkest sample, m - k w) with k Shadow clipping. After the black point
+//    the black point b = max(darkest sample, m - k w) with k Shadow clipping for positive w,
+//    or b = 0 if w is not positive. After the black point
 //    x = (Y - b) / (1 - b); the sky lies at x_s = (m - b) / (1 - b) and the noise at
 //    s_n = w / (1 - b). A sky at or above 1 is refused (the image is not scaled to 0..1); a sky
 //    after the black point at or above Background target t leaves the image as it is, with a

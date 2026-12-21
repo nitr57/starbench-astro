@@ -41,11 +41,10 @@
 //   (TileKernel::constants), which holds them as 32-bit words from sample 0 for every tile. A
 //   kernel declares exactly the buffers it asks for.
 // - The prelude also defines the 64-bit floating-point arithmetic (gpu/float64_bits.glsl, then
-//   gpu/float64.glsl or gpu/float64_native.glsl) for the exact kernels, whose results must equal
-//   those of the CPU reference bit for bit: in 32-bit integers (the emulation) or in the device's
-//   own 64-bit floating point (the native way), as gpu/float64_way.h chooses per device from what
-//   the kernel declares (float64_arithmetic). After it come the value, the weight and the mix of
-//   the limit by tone of process/tone_range.glsl, which a pointwise kernel can use to limit
+//   gpu/float64.glsl or gpu/float64_native.glsl) in 32-bit integers (the emulation) or in the
+//   device's own 64-bit floating point (the native way), as gpu/float64_way.h chooses per device
+//   from what the kernel declares (float64_arithmetic). After it come the value, the weight and the
+//   mix of the limit by tone of process/tone_range.glsl, which a pointwise kernel can use to limit
 //   itself to a range of values (the Range of Curves).
 // - A kernel that needs neighbours declares a margin: the padded rectangle then holds every pixel
 //   of the image within the margin of the core. At the edges of the image the padded rectangle is
@@ -170,15 +169,15 @@ class PointwiseAdjustment : public Process {
 [[nodiscard]] std::string tile_kernel_source(std::string_view source,
                                              Float64Way way = Float64Way::emulation);
 
-/// A kernel's declaration of what it uses of the 64-bit arithmetic of the prelude.
+/// A kernel's requirements for the native prelude.
 struct Float64Declaration {
     std::string_view kernel;
     Float64Arithmetic arithmetic;
 };
 
-/// The declarations of the exact kernels the engine ships (their file names without extension),
-/// in alphabetical order: whether each divides, f64_div and f64_div_by_three counting, also
-/// through process/tone_range.glsl. Every other kernel uses none of it.
+/// Kernels eligible for the native prelude, in alphabetical order by file name without extension.
+/// Division includes f64_div and f64_div_by_three, also through process/tone_range.glsl.
+/// Unlisted kernels take the emulation, including curves_fast for its tone range.
 [[nodiscard]] std::span<const Float64Declaration> float64_declarations() noexcept;
 
 /// The declaration of the kernel of that name; Float64Arithmetic::none for a kernel without one.

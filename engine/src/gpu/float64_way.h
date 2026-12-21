@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The two ways in which the exact kernels compute doubles, and the choice between them per device.
+// The two ways the prelude computes doubles, and the choice between them per device.
 //
-// The exact kernels repeat the CPU's operations on doubles in the same order, each correctly
-// rounded, so that their results are the CPU's bit for bit (tolerance 0). They call the functions
-// of the prelude (f64_add, f64_div and the others), which have two definitions:
+// The table in gpu/tiled_kernel.cpp says which kernels can use the native prelude and whether
+// they need division. The tolerance belongs to the process. Some kernels reproduce the CPU's
+// result bit for bit, others have an error bound. The functions of the prelude (f64_add,
+// f64_div and the others) have two definitions:
 //
 // - the emulation (gpu/float64.glsl): the arithmetic in 32-bit integers, which every device
 //   computes exactly; the device needs no 64-bit floating point at all;
@@ -15,13 +16,15 @@
 //   divide take it without the fused multiply-add (native_without_division), so also on a device
 //   without VK_KHR_shader_fma.
 //
-// There is no third way: a native kernel contains no emulated arithmetic.
+// Five kernels also use native double operations of their own, even with the emulated prelude.
+// They are arcsinh_stretch, star_stretch, dynamic_range_compression,
+// dynamic_range_compression_image and integration. Each requires native doubles with rounding
+// to nearest and requests RoundingModeRTE for 64 bits in its source.
 //
-// The choice. A kernel declares what it uses (Float64Arithmetic; the exact kernels' declarations
-// are in gpu/tiled_kernel.cpp). On a device it takes the native way if the device offers what
+// The choice. A listed kernel takes the native way if the device offers what
 // that way needs (GpuDeviceInfo::float64, float64_float_controls, and for a kernel that divides
 // float64_fma) and passes the self-test of that way, else the emulation. The self-test runs at the
-// first use of an exact kernel on a device, once per process for each kind of kernel (with and
+// first use of a listed kernel on a device, once per process for each kind of kernel (with and
 // without division): a kernel computes every operation of the prelude on pairs of doubles of
 // eleven classes (random bits, nearby exponents, values of images, operands and results near the
 // subnormal range and near overflow, special values, floats near their subnormal range and their
@@ -43,10 +46,9 @@
 
 namespace starbench::detail {
 
-/// What a kernel uses of the 64-bit arithmetic of the prelude.
+/// What a kernel needs to use the native prelude.
 enum class Float64Arithmetic {
-    /// Nothing: the kernels in 32-bit floating point, which take the emulation's prelude
-    /// unchanged and no float controls.
+    /// Always take the emulated prelude, including for the tone range in curves_fast.
     none,
     /// The f64_* functions, without f64_div and f64_div_by_three.
     without_division,
@@ -54,7 +56,7 @@ enum class Float64Arithmetic {
     with_division,
 };
 
-/// How a kernel computes its doubles.
+/// How the prelude computes its doubles.
 enum class Float64Way {
     /// gpu/float64.glsl, in 32-bit integers.
     emulation,

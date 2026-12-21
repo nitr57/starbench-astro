@@ -676,8 +676,10 @@ ArcsinhSettings settings_for(const Image& input, const ParameterSet& parameters,
         throw ProcessError("Arcsinh Stretch: the median brightness of the image is at or below "
                            "the black point (" +
                            detail::shortest_real_text(settings.black_point) +
-                           "), so no strength can bring it to the target. Lower the black "
-                           "point, or take it from the sky background.");
+                           "), so no strength can bring it to the target. " +
+                           (find_black
+                                ? "Choose \"Given value\" and set a lower black point."
+                                : "Lower the black point, or take it from the sky background."));
     }
     settings.strength =
         strength_for(median, parameters.real("background_target"), parameters, settings.notes);

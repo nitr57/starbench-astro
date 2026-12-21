@@ -23,7 +23,7 @@
 //    (1995), 613-627), or hard thresholding, w -> w if |w| > t, else 0 (Donoho and Johnstone
 //    1994). Of the part a threshold takes away, the fraction amount is removed. For the two
 //    colour planes of the colour mode the thresholds are multiplied by colour_strength and the
-//    part of the noise that is left, 1 - amount, is divided by it.
+//    part of the noise that is left, 1 - amount, is divided by it and capped at 1.
 //
 // 4. Structure is kept with its surroundings (Starbench's own rule on the multiresolution
 //    support of J.-L. Starck, F. Murtagh and A. Bijaoui, "Multiresolution support applied to
@@ -323,7 +323,7 @@ double smooth_step(double u) {
 
 /// Removes noise from one plane: accumulates the removed part into removed (which must not be
 /// the plane). factor multiplies the thresholds and divides the part of the noise that is left,
-/// 1 - amount. keep receives, or (if compute_keep is false)
+/// 1 - amount, up to 1. keep receives, or (if compute_keep is false)
 /// holds, the fraction of the removed part that may go at each sample; empty when there is no
 /// protection.
 void reduce_plane(std::span<const float> plane, detail::PlaneSize size,
@@ -412,8 +412,8 @@ void reduce_plane(std::span<const float> plane, detail::PlaneSize size,
                                  denominators, work.part(0.45, 0.8));
 
             const bool hard = settings.hard;
-            // The colour planes (factor above 1) keep factor times less of the noise.
-            const double amount = 1.0 - (1.0 - settings.amount) / factor;
+            // A factor below 1 can leave all the noise, but must never add any.
+            const double amount = std::max(0.0, 1.0 - (1.0 - settings.amount) / factor);
             detail::parallel_for(
                 size.count(), samples_per_block, work.part(0.8, 1.0),
                 [&](std::size_t begin, std::size_t end) {

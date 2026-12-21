@@ -236,8 +236,8 @@ NearestPixels nearest_set_pixels(std::span<const std::uint8_t> set, PlaneSize si
     check_index_range(size);
     const std::size_t width = size.width;
     const std::size_t height = size.height;
-    // Along the columns: the squared distance to the nearest pixel of the set in the same
-    // column, and its row.
+    // Keep the distance in rows until the row pass. It fits in a pixel index even when
+    // its square does not.
     std::vector<std::uint32_t> column_distance(size.count());
     std::vector<std::uint32_t> column_row(size.count());
     const std::size_t column_blocks = (width + columns_per_block - 1) / columns_per_block;
@@ -258,10 +258,8 @@ NearestPixels nearest_set_pixels(std::span<const std::uint8_t> set, PlaneSize si
                             column_distance[i] = no_distance;
                             column_row[i] = 0;
                         } else {
-                            const auto d =
-                                static_cast<std::uint64_t>(static_cast<std::int64_t>(y) - row);
-                            column_distance[i] = static_cast<std::uint32_t>(
-                                std::min<std::uint64_t>(d * d, no_distance - 1));
+                            column_distance[i] =
+                                static_cast<std::uint32_t>(static_cast<std::int64_t>(y) - row);
                             column_row[i] = static_cast<std::uint32_t>(row);
                         }
                     }
@@ -278,11 +276,9 @@ NearestPixels nearest_set_pixels(std::span<const std::uint8_t> set, PlaneSize si
                             continue;
                         }
                         const auto d =
-                            static_cast<std::uint64_t>(row - static_cast<std::int64_t>(y));
-                        const auto squared = static_cast<std::uint32_t>(
-                            std::min<std::uint64_t>(d * d, no_distance - 1));
-                        if (squared < column_distance[i]) {
-                            column_distance[i] = squared;
+                            static_cast<std::uint32_t>(row - static_cast<std::int64_t>(y));
+                        if (d < column_distance[i]) {
+                            column_distance[i] = d;
                             column_row[i] = static_cast<std::uint32_t>(row);
                         }
                     }
@@ -302,7 +298,8 @@ NearestPixels nearest_set_pixels(std::span<const std::uint8_t> set, PlaneSize si
             for (std::size_t y = begin; y < end; ++y) {
                 const std::size_t offset = y * width;
                 const auto f = [&](std::size_t q) {
-                    return static_cast<double>(column_distance[offset + q]);
+                    const auto dy = static_cast<double>(column_distance[offset + q]);
+                    return dy * dy;
                 };
                 std::size_t count = 0;
                 for (std::size_t q = 0; q < width; ++q) {

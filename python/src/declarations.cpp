@@ -431,9 +431,9 @@ void register_declarations(py::module_& m) {
                 }
                 return std::nullopt;
             },
-            "For a process with a GPU implementation, the largest difference between a sample of "
-            "its result on a GPU device and on the CPU; None for a process that runs on the CPU "
-            "only.")
+            "The largest difference per sample between the reference GPU result and the CPU "
+            "result. None if the reference runs only on the CPU. See fast_gpu_tolerance for "
+            "the fast variant.")
         .def_property_readonly(
             "fast_gpu_tolerance",
             [](const ProcessDeclaration& declaration) -> std::optional<double> {

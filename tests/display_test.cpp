@@ -506,6 +506,10 @@ TEST_CASE("display: suggested transfers for images that need no stretch", "[disp
     const DisplayTransfer identity{};
     for (const bool linked : {true, false}) {
         const DisplayStretchSettings settings{.link_channels = linked};
+        // With the median itself at black, no midtone can bring it to the target.
+        const DisplayStretchSettings zero{.shadow_clipping = 0.0, .link_channels = linked};
+        CHECK(starbench::suggest_display_transfers(std::vector{channel(0.1, 0.01)}, zero) ==
+              std::vector{identity});
         // Already stretched: background at or above the target.
         CHECK(starbench::suggest_display_transfers(std::vector{channel(0.3, 0.01)}, settings) ==
               std::vector{identity});

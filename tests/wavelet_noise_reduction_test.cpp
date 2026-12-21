@@ -67,7 +67,7 @@ std::vector<double> expected_result(const std::vector<double>& plane, Size size,
     const auto planes = starbench::test::starlet_planes(plane, size, layers, {});
     const double sigma = starbench::test::reference_support_noise(plane, size, {});
     const bool hard = set.choice("shrinkage") == "hard";
-    const double amount = 1.0 - (1.0 - set.real("amount")) / factor;
+    const double amount = 1.0 - std::min(1.0, (1.0 - set.real("amount")) / factor);
     std::vector<double> result = plane;
     for (std::size_t j = 0; j < layers; ++j) {
         const double noise_width = sigma * starbench::test::reference_noise_factor(j);
@@ -392,6 +392,14 @@ TEST_CASE("wavelet_noise_reduction treats brightness and colour separately",
     CHECK(colour_noise(alike) < 0.4 * before);
     // Colour strength 1.5 removes more of the colour noise.
     CHECK(colour_noise(separate) < 0.8 * colour_noise(alike));
+    // At low Amount and Colour strength the colour planes keep all their noise.
+    ParameterSet weak = reduction().default_parameters();
+    weak.set("amount", 0.2);
+    weak.set("colour_strength", 0.5);
+    Image mild = original;
+    reduction().apply(mild, weak);
+    CHECK_THAT(colour_noise(mild), WithinAbs(before, 1e-7));
+
     // The brightness noise drops in both modes.
     for (const Image* image : {&separate, &alike}) {
         double before_sum = 0.0;

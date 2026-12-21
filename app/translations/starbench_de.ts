@@ -36436,8 +36436,8 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Mittelton</translation>
     </message>
     <message>
-        <source>Brightness that becomes middle grey. Values below 0.5 brighten the image, values above 0.5 darken it, and 0.5 leaves it unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move.</source>
-        <translation>Helligkeit, die mittleres Grau wird. Werte unter 0.5 hellen das Bild auf, Werte über 0.5 dunkeln es ab, und 0.5 lässt es unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht.</translation>
+        <source>The fraction of the way from the black point to the white point that becomes middle grey. Values below 0.5 brighten the midtones, values above 0.5 darken them, and 0.5 leaves them unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move.</source>
+        <translation>Der Anteil des Weges vom Schwarzpunkt zum Weißpunkt, bei dem ein Wert zu mittlerem Grau wird. Werte unter 0.5 hellen die Mitteltöne auf, Werte über 0.5 dunkeln sie ab, und 0.5 lässt sie unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht.</translation>
     </message>
     <message>
         <source>White point</source>
@@ -36452,14 +36452,14 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Jeder Kanal für sich</translation>
     </message>
     <message>
-        <source>Changes the brightness of every pixel in two steps. First the black point and the white point choose the range of brightness to keep: values at or below the black point become black, values at or above the white point become white, and the values between them are spread over the whole range from black to white. Then a smooth curve brightens or darkens everything between black and white: the brightness given as midtone becomes middle grey, while black stays black and white stays white.
+        <source>Changes the brightness of every pixel in two steps. First the black point and the white point choose the range of brightness to keep: values at or below the black point become black, values at or above the white point become white, and the values between them are spread over the whole range from black to white. Then a smooth curve brightens or darkens everything between black and white. Midtone sets how far from the black point towards the white point a value must lie to become middle grey. Black stays black and white stays white.
 
 This is the classic way to make a linear image, as it comes from stacking, visible. A small midtone value brightens the faint parts strongly; a black point slightly below the sky background darkens the background without cutting into faint detail. Pixels without a value stay without a value.
 
 Every colour channel is stretched with the same settings. Red, green and blue can each have a stretch of their own as well, with their own black point, midtone and white point: these act first, each on its channel, and the stretch of all channels then acts on what they give, as the curves of the single channels come before the curve of every channel in Curves. A channel whose own points are at their defaults (0, 0.5 and 1) has no stretch of its own, and an image of fewer than three channels has none; with more, the further channels have only the stretch of all channels. Each channel by itself is the earlier way of giving the channels their own points, kept so that settings stored with it keep their meaning.
 
 With the default settings the image is not changed, except that values below black or above white are clipped.</source>
-        <translation>Ändert die Helligkeit jedes Pixels in zwei Schritten. Zuerst wählen Schwarzpunkt und Weißpunkt den Helligkeitsbereich, der erhalten bleibt: Werte bei oder unter dem Schwarzpunkt werden schwarz, Werte bei oder über dem Weißpunkt werden weiß, und die Werte dazwischen werden über den ganzen Bereich von Schwarz bis Weiß gespreizt. Dann hellt eine glatte Kurve alles zwischen Schwarz und Weiß auf oder ab: Die als Mittelton angegebene Helligkeit wird mittleres Grau, während Schwarz schwarz und Weiß weiß bleibt.
+        <translation>Ändert die Helligkeit jedes Pixels in zwei Schritten. Zuerst wählen Schwarzpunkt und Weißpunkt den Helligkeitsbereich, der erhalten bleibt: Werte bei oder unter dem Schwarzpunkt werden schwarz, Werte bei oder über dem Weißpunkt werden weiß, und die Werte dazwischen werden über den ganzen Bereich von Schwarz bis Weiß gespreizt. Dann hellt eine glatte Kurve die Werte zwischen Schwarz und Weiß auf oder dunkelt sie ab. Mittelton gibt an, wie weit ein Wert vom Schwarzpunkt in Richtung Weißpunkt liegen muss, damit er zu mittlerem Grau wird. Schwarz bleibt schwarz und Weiß bleibt weiß.
 
 Das ist der klassische Weg, ein lineares Bild, wie es aus dem Stacking kommt, sichtbar zu machen. Ein kleiner Mitteltonwert hellt die schwachen Teile stark auf; ein Schwarzpunkt knapp unter dem Himmelshintergrund dunkelt den Hintergrund ab, ohne in schwaches Detail zu schneiden. Pixel ohne Wert bleiben ohne Wert.
 
@@ -36484,8 +36484,8 @@ Mit den Standardeinstellungen wird das Bild nicht verändert, außer dass Werte 
         <translation>Mittelton (Grün)</translation>
     </message>
     <message>
-        <source>Brightness that becomes middle grey. Values below 0.5 brighten the image, values above 0.5 darken it, and 0.5 leaves it unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move. This one is for the green channel, with Each channel by itself.</source>
-        <translation>Helligkeit, die mittleres Grau wird. Werte unter 0.5 hellen das Bild auf, Werte über 0.5 dunkeln es ab, und 0.5 lässt es unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht. Dieser gilt für den grünen Kanal, bei Jeder Kanal für sich.</translation>
+        <source>The fraction of the way from the black point to the white point that becomes middle grey. Values below 0.5 brighten the midtones, values above 0.5 darken them, and 0.5 leaves them unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move. This one is for the green channel, with Each channel by itself.</source>
+        <translation>Der Anteil des Weges vom Schwarzpunkt zum Weißpunkt, bei dem ein Wert zu mittlerem Grau wird. Werte unter 0.5 hellen die Mitteltöne auf, Werte über 0.5 dunkeln sie ab, und 0.5 lässt sie unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht. Dieser gilt für den grünen Kanal, bei Jeder Kanal für sich.</translation>
     </message>
     <message>
         <source>White point (green)</source>
@@ -36508,8 +36508,8 @@ Mit den Standardeinstellungen wird das Bild nicht verändert, außer dass Werte 
         <translation>Mittelton (Blau)</translation>
     </message>
     <message>
-        <source>Brightness that becomes middle grey. Values below 0.5 brighten the image, values above 0.5 darken it, and 0.5 leaves it unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move. This one is for the blue channel, with Each channel by itself.</source>
-        <translation>Helligkeit, die mittleres Grau wird. Werte unter 0.5 hellen das Bild auf, Werte über 0.5 dunkeln es ab, und 0.5 lässt es unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht. Dieser gilt für den blauen Kanal, bei Jeder Kanal für sich.</translation>
+        <source>The fraction of the way from the black point to the white point that becomes middle grey. Values below 0.5 brighten the midtones, values above 0.5 darken them, and 0.5 leaves them unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move. This one is for the blue channel, with Each channel by itself.</source>
+        <translation>Der Anteil des Weges vom Schwarzpunkt zum Weißpunkt, bei dem ein Wert zu mittlerem Grau wird. Werte unter 0.5 hellen die Mitteltöne auf, Werte über 0.5 dunkeln sie ab, und 0.5 lässt sie unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht. Dieser gilt für den blauen Kanal, bei Jeder Kanal für sich.</translation>
     </message>
     <message>
         <source>White point (blue)</source>
@@ -37839,7 +37839,7 @@ Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro
 
 How it works: both images are brought onto one coarse grid through their astrometric solutions, their stars are removed, and the reference is scaled to the image by the structures both show, nebulae and dust, at sizes between the stars and Gradient scale. A smooth surface then takes up what differs; it is the gradient, and only this surface is subtracted. Nothing of the reference, neither its noise nor its detail, comes into the image.
 
-Gradient scale is the size of the smallest structure taken for a gradient, in per cent of the image&apos;s longer side. A nebula larger than that stays as long as the reference shows it. The reference&apos;s own gradient is small over the image when the image is a small part of it: its field should be at least three times as wide. Reference gradient flattens the reference over its whole field first, which Automatic does from that ratio up; where bright nebulae fill much of the reference, a surface fitted to it takes part of their slope for a gradient, so choose As it is for a reference known to be flat. The console says the share of the image the reference covers, the ratio of the fields, the scale and level fitted in each channel, the largest correction and how well the two agree before and after it.
+Gradient scale is the size of the smallest structure taken for a gradient, in per cent of the image&apos;s longer side. A nebula larger than that stays as long as the reference shows it. The reference&apos;s own gradient is small over the image when the image is a small part of it: its field should be at least three times as wide. Reference gradient flattens the reference over its whole field first. Automatic does this from that ratio up for an open image and leaves a survey map as it is. Where bright nebulae fill much of the reference, a surface fitted to it takes part of their slope for a gradient, so choose As it is for a reference known to be flat. The console says the share of the image the reference covers, the ratio of the fields, the scale and level fitted in each channel, the largest correction and how well the two agree before and after it.
 
 The filter matters: the scale is fitted per channel, which matches a reference through another filter only where the nebulae have one colour. A grey reference for a colour image is used for every channel. Vignetting part also fits a scale that varies smoothly over the image, for flat frames that left a dimmer edge; the correction then subtracts and divides and cannot be kept as one layer.
 
@@ -37850,7 +37850,7 @@ Reference: H-alpha all-sky map takes the map of D. P. Finkbeiner (2003) instead 
 
 So arbeitet es: Beide Bilder werden über ihre astrometrischen Lösungen auf ein gemeinsames grobes Raster gebracht, ihre Sterne werden entfernt, und das Referenzbild wird über die Strukturen, die beide zeigen, Nebel und Staub, in Größen zwischen den Sternen und Gradientenskala auf das Bild skaliert. Eine glatte Fläche nimmt dann auf, was sich unterscheidet; sie ist der Gradient, und nur diese Fläche wird abgezogen. Nichts vom Referenzbild, weder sein Rauschen noch sein Detail, gelangt ins Bild.
 
-Gradientenskala ist die Größe der kleinsten Struktur, die als Gradient gilt, in Prozent der längeren Seite des Bildes. Ein größerer Nebel bleibt, solange das Referenzbild ihn zeigt. Der eigene Gradient des Referenzbildes ist über dem Bild klein, wenn das Bild ein kleiner Teil davon ist: Sein Feld sollte mindestens dreimal so breit sein. Referenzgradient ebnet das Referenzbild zuerst über sein ganzes Feld, was Automatisch ab diesem Verhältnis tut; wo helle Nebel einen großen Teil des Referenzbildes füllen, hält eine daran angepasste Fläche einen Teil ihres Gefälles für einen Gradienten, wählen Sie daher Wie es ist für ein Referenzbild, das bekanntermaßen eben ist. Die Konsole nennt den Anteil des Bildes, den das Referenzbild abdeckt, das Verhältnis der Felder, Maßstab und Niveau, die in jedem Kanal angepasst wurden, die größte Korrektur und wie gut die beiden vor und nach ihr übereinstimmen.
+Gradientenskala ist die Größe der kleinsten Struktur, die als Gradient gilt, in Prozent der längeren Seite des Bildes. Ein größerer Nebel bleibt, solange das Referenzbild ihn zeigt. Der eigene Gradient des Referenzbildes ist über dem Bild klein, wenn das Bild ein kleiner Teil davon ist: Sein Feld sollte mindestens dreimal so breit sein. Referenzgradient ebnet das Referenzbild zuerst über sein ganzes Feld. Automatisch tut dies bei einem geöffneten Bild ab diesem Verhältnis und lässt die Karte einer Durchmusterung unverändert. Wo helle Nebel einen großen Teil des Referenzbildes füllen, hält eine daran angepasste Fläche einen Teil ihres Gefälles für einen Gradienten, wählen Sie daher Wie es ist für ein Referenzbild, das bekanntermaßen eben ist. Die Konsole nennt den Anteil des Bildes, den das Referenzbild abdeckt, das Verhältnis der Felder, Maßstab und Niveau, die in jedem Kanal angepasst wurden, die größte Korrektur und wie gut die beiden vor und nach ihr übereinstimmen.
 
 Der Filter zählt: Der Maßstab wird je Kanal angepasst, was ein Referenzbild durch einen anderen Filter nur dort trifft, wo die Nebel eine einzige Farbe haben. Ein graues Referenzbild für ein Farbbild wird für jeden Kanal verwendet. Vignettierungsanteil passt zusätzlich einen Maßstab an, der sich glatt über das Bild ändert, für Flats, die einen dunkleren Rand hinterlassen haben; die Korrektur zieht dann ab und teilt und kann nicht als eine Ebene behalten werden.
 
@@ -37955,16 +37955,16 @@ Referenz: H-alpha-Himmelskarte nimmt statt eines geöffneten Bildes die Karte vo
         <translation>Referenzgradient</translation>
     </message>
     <message>
-        <source>What is done first with the reference&apos;s own gradient, over the whole reference: Automatic removes a plane where the reference is at least three times as wide as the image and leaves it otherwise.</source>
-        <translation>Was zuerst mit dem eigenen Gradienten des Referenzbildes geschieht, über das ganze Referenzbild: Automatisch entfernt eine Ebene, wo das Referenzbild mindestens dreimal so breit ist wie das Bild, und lässt ihn sonst.</translation>
+        <source>How to treat the reference&apos;s own gradient over its whole field. Automatic removes a plane from an open reference at least three times as wide as the image. It leaves narrower references and survey maps as they are.</source>
+        <translation>Wie der eigene Gradient des Referenzbildes über das ganze Feld behandelt wird. Automatisch entfernt eine Ebene aus einem geöffneten Referenzbild, das mindestens dreimal so breit ist wie das Bild. Schmalere Referenzbilder und Karten von Durchmusterungen bleiben unverändert.</translation>
     </message>
     <message>
         <source>Automatic</source>
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>A plane where the reference is wide enough, otherwise as it is.</source>
-        <translation>Eine Ebene, wo das Referenzbild breit genug ist, sonst wie es ist.</translation>
+        <source>Removes a plane only from a wide enough open image. Leaves survey maps as they are.</source>
+        <translation>Entfernt eine Ebene nur aus einem ausreichend breiten geöffneten Bild. Karten von Durchmusterungen bleiben unverändert.</translation>
     </message>
     <message>
         <source>As it is</source>

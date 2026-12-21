@@ -459,7 +459,8 @@ Image fast_wavelet_noise_reduction_on_gpu(const Image& input, const FastNoiseRed
         }
         table[entry_background] = static_cast<float>(noise.background);
         table[entry_full] = static_cast<float>(settings.protection * noise.sigma);
-        table[entry_amount] = static_cast<float>(1.0 - (1.0 - settings.amount) / factor);
+        table[entry_amount] =
+            static_cast<float>(std::max(0.0, 1.0 - (1.0 - settings.amount) / factor));
     }
     measuring.report_progress(1.0);
 

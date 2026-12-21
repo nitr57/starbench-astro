@@ -207,7 +207,8 @@ TEST_CASE("the exact kernels declare whether they divide, and compile in every w
         INFO(kernel.name);
         const Float64Arithmetic arithmetic = float64_arithmetic(kernel.name);
         if (arithmetic == Float64Arithmetic::none) {
-            // The self-test takes both preludes itself; no other kernel uses the arithmetic.
+            // Only the self-test calls f64_* directly here. curves_fast uses the emulated
+            // arithmetic through the tone range.
             if (kernel.name != "float64_check") {
                 CHECK(kernel.source.find("f64_") == std::string_view::npos);
             }

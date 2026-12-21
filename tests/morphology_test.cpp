@@ -302,6 +302,23 @@ TEST_CASE("the nearest pixels of a set equal brute force", "[morphology]") {
     }
 }
 
+TEST_CASE("the nearest pixel can be more than 65535 rows away", "[morphology]") {
+    const PlaneSize size{.width = 1, .height = 131074};
+    std::vector<std::uint8_t> set(size.count(), 0);
+    set.front() = set.back() = 1;
+    const auto nearest = starbench::detail::nearest_set_pixels(set, size, ExecutionContext{});
+    // Both squared distances exceed the range of a 32-bit index.
+    CHECK(nearest.nearest[65537] == size.count() - 1);
+    CHECK(nearest.squared_distance[65537] == 65536.0F * 65536.0F);
+
+    const PlaneSize pair{.width = 2, .height = 65539};
+    set.assign(pair.count(), 0);
+    set[0] = set[3] = 1;
+    const auto across = starbench::detail::nearest_set_pixels(set, pair, ExecutionContext{});
+    CHECK(across.nearest[pair.count() - 2] == 3);
+    CHECK(across.squared_distance.back() == 65537.0F * 65537.0F);
+}
+
 TEST_CASE("morphological_filter declares its parameters", "[morphological_filter]") {
     const auto& declaration = morphological_filter().declaration();
     CHECK(declaration.label == "Morphological Filter");

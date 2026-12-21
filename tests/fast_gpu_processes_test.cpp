@@ -260,6 +260,7 @@ parameter_variants(std::string_view identifier) {
         sets.push_back({{"radius", "50"}, {"deringing", "1"}});
         sets.push_back({{"amount", "5"}, {"deringing", "1"}, {"star_protection", "1"}});
     } else if (identifier == "wavelet_noise_reduction") {
+        sets.push_back({{"amount", "0.2"}, {"colour_strength", "0.5"}});
         sets.push_back({{"colour", "each_channel"}});
         sets.push_back({{"shrinkage", "hard"}, {"protection", "50"}});
         sets.push_back({{"colour", "each_channel"}, {"protection", "10"}, {"scales", "2"}});

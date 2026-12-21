@@ -53,7 +53,7 @@ double black_point(const ChannelStatistics& statistics, double shadow_clipping) 
 /// median that cannot or need not be brought there; white is 1, or data_number_full_scale for an
 /// image in data numbers.
 DisplayTransfer transfer_for(double median, double black, double target, double white) {
-    if (!(median > 0.0 && median < white) || median >= target * white) {
+    if (!(median > 0.0 && median < white) || median >= target * white || black >= median) {
         return identity;
     }
     const double x = (median - black) / (white - black);

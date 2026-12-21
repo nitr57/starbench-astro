@@ -859,6 +859,11 @@ TEST_CASE("reference_gradient_removal divides out vignetting with the vignetting
     CHECK(flat_least > 0.93);
     CHECK(flat_most < 1.05);
     CHECK(flat_most - flat_least < 0.1);
+
+    // A structured reference can give a solvable fit with every scale coefficient zero.
+    Image dark = rendered;
+    std::fill(dark.samples().begin(), dark.samples().end(), 0.0F);
+    CHECK_THROWS_WITH(removal().settle(dark, set, flat.context()), ContainsSubstring("mean scale"));
 }
 
 TEST_CASE("reference_gradient_removal fits colour images and grey references for them",
