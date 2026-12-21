@@ -16,7 +16,7 @@ Some pages have no text yet and say so under their title.
 | [Your own processes as Python scripts](scripts.md) | Users who write a process of their own |
 | [Formats](formats/README.md) | Authors of programs that read or write files of Starbench |
 | [Developer documentation](developer/README.md) | Contributors to the code and the documentation |
-| [Architecture](architecture.md) | Contributors to the code |
+| [Architecture](architecture.md) | Contributors who look for the parts of the program and where each is described |
 | [Roadmap](roadmap.md) | Everyone who wants to know what is planned |
 
 ## Legal documents

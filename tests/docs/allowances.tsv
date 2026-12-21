@@ -12,7 +12,6 @@
 kind	check	file	text	until	reason
 exempt	links	CHANGELOG.md	-	-	old entries are not edited when a file moves
 exempt	anchors	CHANGELOG.md	-	-	old entries are not edited when a file moves
-exempt	checker	docs/architecture.md	-	step 9: the short page	its text is distributed over the new pages, names and comparisons with it
 allow	checker	CHANGELOG.md	- Annotation marked the middle of the Pleiades as an emission nebula: the catalogue lists the	-	the star cluster, not the company
 allow	checker	README.md	The names of other programs, products and their makers in the program and its documentation say	-	the sentence on the names of other programs, which packaging.names_notice asks for word for word
 allow	checker	docs/licensing.md	| LibRaw | camera raw files | `LGPL-2.1-only OR CDDL-1.0`, used under `LGPL-2.1-only`; DCB and FBDD in it `BSD-3-Clause`, pieces of the Adobe DNG SDK `MIT` | <https://github.com/LibRaw/LibRaw> |	-	the name of a licensed work whose code is in LibRaw
