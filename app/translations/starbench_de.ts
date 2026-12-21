@@ -27421,6 +27421,101 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     </message>
 </context>
 <context>
+    <name>starbench::app::processes::adaptive_histogram_equalisation</name>
+    <message>
+        <source>Adaptive Histogram Equalisation</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Brings out local contrast by contrast-limited adaptive histogram equalisation (CLAHE): every place gets a tone curve from the histogram of its surroundings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Gives every place of a stretched image a tone curve of its own, made from the histogram of the square region around it: the tones that are common there spread over a wider range, so faint structure in a nebula or in the arms of a galaxy gains contrast against its surroundings, in bright and dark parts of the image alike. This is contrast-limited adaptive histogram equalisation (CLAHE). Contrast Limit caps how steep a curve may become, so that smooth areas are not torn apart. Region Size sets the size of the surroundings: structures up to about that size gain contrast, larger ones gain little. The curves of neighbouring regions blend smoothly, without visible tiles.
+
+Use it on a stretched image, after noise reduction: on a linear image almost everything lies in the darkest tones. It has no noise threshold, so with Amount 1 the noise of the sky grows by about the contrast limit, as faint detail does. Around bright extended objects the sky can become darker over about the region size, and local peaks such as the cores of galaxies can be raised towards white. Where stars or the sky should stay as they are, protect them with a selection. Amount mixes the result with the image. With a Contrast Limit above 1 and an Amount above 0 the result no longer counts as linear data and a flux calibration in the header is removed; Contrast Limit 1 or Amount 0 change nothing.
+
+In a colour image Brightness equalises the mean of red, green and blue and keeps the colours; no channel is raised above 1 (white). Each channel equalises red, green and blue on their own and can shift the colour balance locally. Values at or below 0 and at or above 1 keep their values (with Brightness: pixels whose mean is there); they count in the histograms as 0 and 1. A sample without a value (NaN) or with an infinite value keeps it and does not count; with Each channel the other channels of its pixel are equalised as usual, with Brightness the whole pixel keeps its values and does not count. Previews are computed on the whole image.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Region</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How the size of the regions is set. Fixed (the default) takes Region Size. Automatic takes one eighth of the shorter side of the image, rounded to a multiple of 4 pixels and kept within 64 to 4096 pixels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fixed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Region Size gives the size.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>One eighth of the shorter side of the image, from 64 to 4096 pixels.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Region Size</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The side of the square region whose histogram sets the tone curve at each place, in pixels, a multiple of 4: structures up to about this size gain contrast against their surroundings, larger ones gain little. Used with Region Fixed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>px</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Contrast Limit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The steepest a tone curve may become, as a factor on the contrast. On the sky, whose tones are the most common in their region, the noise grows by about this factor with Amount 1, as faint structure does. 1 changes nothing, 2 (the default) is moderate, 4 and more are strong.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Amount</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How much of the equalised result replaces the image: 1 all of it, 0.5 (the default) half, 0 nothing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Colour</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How a colour image is equalised. Brightness (the default) equalises the mean of red, green and blue and keeps the colour: in bright pixels the ratios of the channels, near black their differences, so that colour noise does not grow; no channel is raised above 1. Each channel equalises red, green and blue on their own, which can shift the colour balance locally. Mono images and images with other than three channels are always equalised channel by channel.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Brightness</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Equalises the mean of red, green and blue and keeps the colours.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Each channel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Equalises red, green and blue each on its own.</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>starbench::app::processes::add_narrowband</name>
     <message>
         <source>Add Narrowband</source>

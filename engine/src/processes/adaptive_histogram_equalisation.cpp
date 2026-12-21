@@ -1,0 +1,800 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// adaptive_histogram_equalisation: brings out local contrast in a stretched image by
+// contrast-limited adaptive histogram equalisation. Every place gets a tone curve of its own, the
+// distribution function of the histogram of the square region around it with the height of each
+// bin limited, so that the tones common there spread over a wider range, by at most the contrast
+// limit.
+//
+// Sources. Adaptive histogram equalisation and its contrast limiting: S. M. Pizer, E. P. Amburn,
+// J. D. Austin, R. Cromartie, A. Geselowitz, T. Greer, B. ter Haar Romeny, J. B. Zimmerman and
+// K. Zuiderveld, "Adaptive histogram equalization and its variations", Computer Vision, Graphics,
+// and Image Processing 39 (1987) 355-368, DOI 10.1016/S0734-189X(87)80186-X, section 4.2: the
+// limit on the slope of the curve as a multiple of the mean bin content (C = S N / n below), the
+// height of each bin cut at a level P and the excess spread evenly over all bins, with P chosen
+// so that the cut bins end at C after the spreading (P + L(P) = C, L(P) the excess per bin),
+// found there by binary search. The name CLAHE comes from K. Zuiderveld, "Contrast Limited
+// Adaptive Histogram Equalization", Graphics Gems IV, Academic Press (1994) 474-485, cited here
+// for the name only. No code was taken from anywhere. Starbench's own parts: the closed solution
+// for P over the sorted counts in place of the search, the grid of overlapping regions with
+// uniform cubic B-spline weights between 4 x 4 nodes, the distribution function linear within a
+// bin and the colour rule below.
+//
+// The full rule, with the order of every operation, is the docstring of
+// tests/make_adaptive_histogram_equalisation_reference.py, an independent NumPy implementation
+// that wrote the tests' expected results; this file gives them bit for bit. In short, with the
+// region size W (a multiple of 4, 64 to 4096), the contrast limit S (1 to 10) and the amount a:
+//
+//     n     = the greatest power of two <= W^2 / 16, kept within 256 .. 4096  (bins)
+//     D     = W / 4                                    (the spacing of the nodes)
+//     node (i, j) at the corner (i D, j D) between pixels, i = -1 .. ceil(width / D) + 1, j alike;
+//           its region the pixels in [i D - W/2, i D + W/2) x [j D - W/2, j D + W/2) that lie in
+//           the image (no padding or reflection), whose valid samples count in its histogram h
+//     c     = clamp(v, 0, 1),  b = min(n - 1, floor(c n)),  f = c n - b   (bin and fraction)
+//     C     = S N / n  (N = sum h);  h' = h if max h <= C, else min(h, P) + (C - P) with the P
+//             for which no bin exceeds C (Pizer's limit, solved exactly over the sorted counts)
+//     m[k]  = (h'[0] + ... + h'[k-1]) / N, m[0] = 0, m[n] = 1, rounded to float (k / n for N = 0)
+//     M     = sum over the 4 x 4 nodes around the pixel of w_i v_j (m[b] + f (m[b+1] - m[b])),
+//             w and v the uniform cubic B-spline weights of the pixel's place between the nodes
+//     J     = v + a (M - v), for 0 < v < 1; every other sample keeps its value bit for bit
+//
+// Each node's curve rises with a slope of at most S and at least 0, and the weights are positive,
+// so the result rises with v within a bin at a slope of at most 1 + a (S - 1) (up to the rounding
+// of the tables to float, n 2^-24 at most), and it is continuous: the weights have continuous
+// first and second derivatives across the lines of the nodes, so no tile edges appear. Across a
+// bin boundary a sample's own count moves to the next bin, which can lower its curve by about
+// 1 / N. The noise of the sky grows by about 1 + a (S - 1), S where a = 1, since its tones are
+// those most common in their regions; there is no noise threshold. A region of W pixels around a
+// bright extended object holds much of the object, so the sky there becomes darker, and local
+// maxima (cores of galaxies) can be raised towards white; an area larger than the region gains
+// little contrast but can shift in brightness (a bright square larger than the region on a dark
+// sky can become darker inside). S = 1 or a = 0 returns the image bit for bit, without computing
+// anything, and keeps a linear image linear and a flux calibration in the header; with every
+// other setting the result counts as stretched and the calibration is removed
+// (changes_linearity_with, changes_flux_scale_with).
+//
+// Region Automatic takes W = one eighth of the shorter side of the image, rounded to the nearest
+// multiple of 4 (halves upwards) and kept within 64 .. 4096. A Region Size that is not a multiple
+// of 4 is refused by the check, as Convolution refuses a kernel without a middle: D must be a whole
+// number of pixels, and rounding the size silently would compute with another size than the one
+// given.
+//
+// Colour. Each channel, mono images and images with other than three channels treat each plane
+// on its own, with its own histograms. Brightness on three channels treats I = (R + G + B) / 3
+// (multiscale/opponent_colour.h), valid where all three channels are finite; where I is changed
+// with_brightness gives the channels their new values, with the limits 2 sigma and 6 sigma from
+// brightness_noise (multiscale/neighbour_noise.h) of the image: the ratios of the channels from
+// six widths of the sky noise of I above black, their differences up to two widths, a smooth
+// step between. Then Starbench's own rule keeps every channel from rising above 1 through the
+// process: with delta_c the proposed change of channel c, the common factor
+//     L = min(1, min over delta_c > 0 of (max(1, c) - c) / delta_c)
+// scales all three changes (c + L delta_c; the proposed values where L = 1, the input where
+// L = 0), capped at max(1, c) against rounding, so that the colour of a bright pixel stays and
+// a channel that is above 1 already does not rise further. There is no lower clip. The tests on
+// 0 and 1 apply to I, not to single channels: a pixel with a channel above 1 or below 0 is
+// changed where its I lies in (0, 1), and kept whole where its I does not change.
+//
+// The tables of all nodes are made on the CPU first; equalised() then computes each sample from
+// them alone, in a fixed order of double operations without fused multiply-adds (the project
+// builds with -ffp-contract=off), which a GPU kernel can repeat bit for bit. Samples that are NaN
+// or infinite (with Brightness, pixels with such a sample in any channel) count in no histogram
+// and keep their values; samples at or below 0 and at or above 1 count at 0 and 1 and keep their
+// values.
+//
+// Memory, besides the input and the result: the bin of each sample (2 bytes per pixel), freed as
+// soon as the tables are made, and the tables, (ceil(width / D) + 3) (ceil(height / D) + 3)
+// nodes of (n + 1) floats with n <= D^2. On an image much larger than the region that is about
+// one node per D^2 pixels, 4 bytes per pixel at most (W = 64, 128, 256), 1 byte from W = 512 on.
+// The three extra rows and columns of nodes weigh where a side is short: an image less than D
+// high has four rows of nodes per column of blocks, 16 (n + 1) / (D height) bytes per pixel, about
+// 100 bytes at W = 256 and a height of 10 pixels and 1 KB at a height of 1 (the width alike).
+// While the tables are made, each thread holds the histograms of the blocks of one row of blocks,
+// ceil(width / D) n counts of 4 bytes, whatever the height (16 KB per D pixels of width at
+// W = 256). With Brightness, the noise measurement (brightness_noise) runs after the tables are
+// made and needs up to about 14 bytes per pixel on images with large constant or invalid areas.
+// The sizes of the tables and of the histograms of the threads are checked before they are
+// allocated, after the bins (and, channel by channel, the result) already are: a size that
+// cannot be addressed throws std::bad_alloc, as an allocation that fails does, and the program
+// reports both as a lack of memory. There is no limit set in advance. Planes of Each channel are
+// treated one after another.
+// Results do not depend on the number of threads. The previews are computed on the whole image
+// (ReducedPreview::full): the region is a length in pixels that a reduced copy would not show.
+
+#include "multiscale/neighbour_noise.h"
+#include "multiscale/opponent_colour.h"
+#include "process/float_result.h"
+#include "process/parallel.h"
+#include "processes/adaptive_histogram_equalisation.h"
+
+#include <starbench/image.h>
+#include <starbench/process.h>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <new>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace starbench::processes {
+
+namespace {
+
+namespace options {
+constexpr const char* fixed = "fixed";
+constexpr const char* automatic = "automatic";
+constexpr const char* brightness = "brightness";
+constexpr const char* each_channel = "each_channel";
+} // namespace options
+
+/// The range of the region size in pixels; its steps of four keep the node spacing whole.
+constexpr std::int64_t least_region = 64;
+constexpr std::int64_t largest_region = 4096;
+constexpr std::int64_t region_step = 4;
+static_assert(detail::automatic_equalisation_region(0) == std::size_t{least_region} &&
+              detail::automatic_equalisation_region(std::size_t{1} << 20U) ==
+                  std::size_t{largest_region});
+
+/// The fewest and most bins of a histogram.
+constexpr std::size_t fewest_bins = 256;
+constexpr std::size_t most_bins = 4096;
+
+/// The bin of a sample that counts in no histogram (NaN or infinite).
+constexpr std::uint16_t no_bin = 0xFFFF;
+static_assert(most_bins <= no_bin);
+
+/// Samples per block of the loops over whole planes.
+constexpr std::size_t samples_per_block = 1 << 16;
+
+ProcessDeclaration adaptive_histogram_equalisation_declaration() {
+    ProcessDeclaration declaration;
+    declaration.identifier = "adaptive_histogram_equalisation";
+    declaration.label = "Adaptive Histogram Equalisation";
+    declaration.summary = "Brings out local contrast by contrast-limited adaptive histogram "
+                          "equalisation (CLAHE): every place gets a tone curve from the histogram "
+                          "of its surroundings.";
+    declaration.description =
+        "Gives every place of a stretched image a tone curve of its own, made from the histogram "
+        "of the square region around it: the tones that are common there spread over a wider "
+        "range, so faint structure in a nebula or in the arms of a galaxy gains contrast "
+        "against its surroundings, in bright and dark parts of the image alike. This is "
+        "contrast-limited adaptive histogram equalisation (CLAHE). Contrast Limit caps how "
+        "steep a curve may become, so that smooth areas are not torn apart. Region Size sets "
+        "the size of the surroundings: structures up to about that size gain contrast, larger "
+        "ones gain little. The curves of neighbouring regions blend smoothly, without visible "
+        "tiles.\n"
+        "\n"
+        "Use it on a stretched image, after noise reduction: on a linear image almost "
+        "everything lies in the darkest tones. It has no noise threshold, so with Amount 1 the "
+        "noise of the sky grows by about the contrast limit, as faint detail does. Around "
+        "bright extended objects the sky can become darker over about the region size, and "
+        "local peaks such as the cores of galaxies can be raised towards white. Where stars or "
+        "the sky should stay as they are, protect them with a selection. Amount mixes the "
+        "result with the image. With a Contrast Limit above 1 and an Amount above 0 the result "
+        "no longer counts as linear data and a flux calibration in the header is removed; "
+        "Contrast Limit 1 or Amount 0 change nothing.\n"
+        "\n"
+        "In a colour image Brightness equalises the mean of red, green and blue and keeps the "
+        "colours; no channel is raised above 1 (white). Each channel equalises red, green and "
+        "blue on their own and can shift the colour balance locally. Values at or below 0 and "
+        "at or above 1 keep their values (with Brightness: pixels whose mean is there); they "
+        "count in the histograms as 0 and 1. A sample without a value (NaN) or with an "
+        "infinite value keeps it and does not count; with Each channel the other channels of "
+        "its pixel are equalised as usual, with Brightness the whole pixel keeps its values and "
+        "does not count. Previews are computed on the whole image.";
+    declaration.keeps_size = true;
+    // A tone curve of its own at every place: a linear image does not stay linear, and one unit
+    // of the samples no longer stands for the same light. Only the neutral settings, which
+    // return the image as it is, keep both, with the header keywords of a flux calibration.
+    declaration.keeps_linearity = true;
+    declaration.keeps_flux_scale = true;
+    declaration.changes_linearity_with = [](const ParameterSet& parameters) {
+        return parameters.real("contrast_limit") != 1.0 && parameters.real("amount") != 0.0;
+    };
+    declaration.changes_flux_scale_with = declaration.changes_linearity_with;
+    // Values from 0 to 1 with 1 white: the histograms span that range.
+    declaration.assumes_unit_range = true;
+    // The region is a length in pixels with a floor of 64 and steps of four, and the histograms
+    // judge single samples; a reduced copy would show another result (top of this file).
+    declaration.reduced_preview = ReducedPreview::full;
+    const ParameterCondition when_fixed{.parameter = "region", .options = {options::fixed}};
+    declaration.parameters = {
+        ParameterDeclaration{
+            .identifier = "region",
+            .label = "Region",
+            .help = "How the size of the regions is set. Fixed (the default) takes Region Size. "
+                    "Automatic takes one eighth of the shorter side of the image, rounded to a "
+                    "multiple of 4 pixels and kept within 64 to 4096 pixels.",
+            .kind = ChoiceParameter{.options =
+                                        {
+                                            ChoiceOption{.identifier = options::fixed,
+                                                         .label = "Fixed",
+                                                         .help = "Region Size gives the size."},
+                                            ChoiceOption{.identifier = options::automatic,
+                                                         .label = "Automatic",
+                                                         .help = "One eighth of the shorter side "
+                                                                 "of the image, from 64 to 4096 "
+                                                                 "pixels."},
+                                        },
+                                    .default_value = options::fixed},
+            .advanced = false,
+        },
+        ParameterDeclaration{
+            .identifier = "region_size",
+            .label = "Region Size",
+            .help = "The side of the square region whose histogram sets the tone curve at each "
+                    "place, in pixels, a multiple of 4: structures up to about this size gain "
+                    "contrast against their surroundings, larger ones gain little. Used with "
+                    "Region Fixed.",
+            .kind = IntegerParameter{.default_value = 256,
+                                     .minimum = least_region,
+                                     .maximum = largest_region,
+                                     .step = region_step,
+                                     .scale = ControlScale::logarithmic,
+                                     .unit = "px"},
+            .advanced = false,
+            .used_when = when_fixed,
+        },
+        ParameterDeclaration{
+            .identifier = "contrast_limit",
+            .label = "Contrast Limit",
+            .help = "The steepest a tone curve may become, as a factor on the contrast. On the "
+                    "sky, whose tones are the most common in their region, the noise grows by "
+                    "about this factor with Amount 1, as faint structure does. 1 changes "
+                    "nothing, 2 (the default) is moderate, 4 and more are strong.",
+            .kind = RealParameter{.default_value = 2.0,
+                                  .minimum = 1.0,
+                                  .maximum = 10.0,
+                                  .step = 0.1,
+                                  .scale = ControlScale::linear,
+                                  .unit = "",
+                                  .decimals = 1},
+            .advanced = false,
+        },
+        ParameterDeclaration{
+            .identifier = "amount",
+            .label = "Amount",
+            .help = "How much of the equalised result replaces the image: 1 all of it, 0.5 (the "
+                    "default) half, 0 nothing.",
+            .kind = RealParameter{.default_value = 0.5,
+                                  .minimum = 0.0,
+                                  .maximum = 1.0,
+                                  .step = 0.01,
+                                  .scale = ControlScale::linear,
+                                  .unit = "",
+                                  .decimals = 2},
+            .advanced = true,
+        },
+        ParameterDeclaration{
+            .identifier = "colour",
+            .label = "Colour",
+            .help = "How a colour image is equalised. Brightness (the default) equalises the "
+                    "mean of red, green and blue and keeps the colour: in bright pixels the "
+                    "ratios of the channels, near black their differences, so that colour noise "
+                    "does not grow; no channel is raised above 1. Each channel equalises red, "
+                    "green and blue on their own, which can shift the colour balance locally. "
+                    "Mono images and images with other than three channels are always "
+                    "equalised channel by channel.",
+            .kind = ChoiceParameter{.options =
+                                        {
+                                            ChoiceOption{.identifier = options::brightness,
+                                                         .label = "Brightness",
+                                                         .help = "Equalises the mean of red, "
+                                                                 "green and blue and keeps the "
+                                                                 "colours."},
+                                            ChoiceOption{.identifier = options::each_channel,
+                                                         .label = "Each channel",
+                                                         .help = "Equalises red, green and blue "
+                                                                 "each on its own."},
+                                        },
+                                    .default_value = options::brightness},
+            .advanced = true,
+        },
+    };
+    return declaration;
+}
+
+/// The settings of a run.
+struct Settings {
+    /// The region size W and the spacing of the nodes D = W / 4, in pixels.
+    std::size_t region = 0;
+    std::size_t step = 0;
+    /// The number of bins n.
+    std::size_t bins = 0;
+    /// The contrast limit S and the amount a.
+    double limit = 1.0;
+    double amount = 0.0;
+    bool brightness = true;
+};
+
+/// The number of bins n for the region size W: the greatest power of two <= W^2 / 16, kept within
+/// fewest_bins .. most_bins.
+std::size_t bin_count(std::size_t region) {
+    const std::size_t target = region * region / 16;
+    std::size_t bins = 1;
+    while (bins * 2 <= target) {
+        bins *= 2;
+    }
+    return std::clamp(bins, fewest_bins, most_bins);
+}
+
+/// The extent of the image and of the grid of nodes.
+struct Grid {
+    std::size_t width = 0;
+    std::size_t height = 0;
+    /// D and n of the settings.
+    std::size_t step = 0;
+    std::size_t bins = 0;
+    /// Blocks of D x D pixels from the origin, the last ones cut short at the edges:
+    /// ceil(width / D) and ceil(height / D).
+    std::size_t blocks_x = 0;
+    std::size_t blocks_y = 0;
+    /// Nodes -1 .. blocks + 1 in each direction; array index k stands for node k - 1.
+    std::size_t nodes_x = 0;
+    std::size_t nodes_y = 0;
+
+    Grid(std::size_t image_width, std::size_t image_height, const Settings& settings)
+        : width(image_width), height(image_height), step(settings.step), bins(settings.bins),
+          blocks_x((image_width + settings.step - 1) / settings.step),
+          blocks_y((image_height + settings.step - 1) / settings.step), nodes_x(blocks_x + 3),
+          nodes_y(blocks_y + 3) {}
+
+    /// The floats of the table of one node, n + 1.
+    [[nodiscard]] std::size_t stride() const { return bins + 1; }
+};
+
+/// The bin b and the fraction f within it of a valid sample value v (top of this file):
+/// c = clamp(v, 0, 1), b = min(n - 1, floor(c n)), f = c n - b. c n is exact (n is a power of
+/// two), and so is f, which is 1 at c = 1.
+struct BinPlace {
+    std::size_t bin = 0;
+    double fraction = 0.0;
+};
+
+BinPlace bin_place(double value, std::size_t bins) {
+    const double clamped = std::min(std::max(value, 0.0), 1.0);
+    const double scaled = clamped * static_cast<double>(bins);
+    const std::size_t bin = std::min(static_cast<std::size_t>(scaled), bins - 1);
+    return {.bin = bin, .fraction = scaled - static_cast<double>(bin)};
+}
+
+/// The place of a pixel column (or row) between the nodes: the array index of the first of its
+/// four nodes and their uniform cubic B-spline weights, from u = (x + 0.5) / D, i = floor(u),
+/// t = u - i (nodes i - 1 .. i + 2, array indices i .. i + 3).
+struct AxisPlace {
+    std::size_t first = 0;
+    std::array<double, 4> weights{};
+};
+
+std::vector<AxisPlace> axis_places(std::size_t length, std::size_t step) {
+    std::vector<AxisPlace> places(length);
+    for (std::size_t x = 0; x < length; ++x) {
+        const double u = (static_cast<double>(x) + 0.5) / static_cast<double>(step);
+        const double whole = std::floor(u);
+        const double t = u - whole;
+        const double s = 1.0 - t;
+        const double t2 = t * t;
+        const double t3 = t2 * t;
+        places[x].first = static_cast<std::size_t>(whole);
+        places[x].weights = {((s * s) * s) / 6.0, (((3.0 * t3) - (6.0 * t2)) + 4.0) / 6.0,
+                             ((((-3.0 * t3) + (3.0 * t2)) + (3.0 * t)) + 1.0) / 6.0, t3 / 6.0};
+    }
+    return places;
+}
+
+/// The number of elements of a buffer of count x per elements of size bytes each, which an
+/// allocation can address; std::bad_alloc, as for an allocation that fails, where it cannot.
+/// Checked before the buffer is allocated, so that no product wraps around.
+std::size_t buffer_elements(std::size_t count, std::size_t per, std::size_t size) {
+    constexpr auto most_bytes =
+        static_cast<std::size_t>(std::numeric_limits<std::ptrdiff_t>::max());
+    if (count != 0 && per > most_bytes / size / count) {
+        throw std::bad_alloc();
+    }
+    return count * per;
+}
+
+/// The node tables and what equalised() needs besides them.
+struct Tables {
+    std::vector<float> values;
+    std::size_t nodes_x = 0;
+    std::size_t bins = 0;
+};
+
+/// The equalised value J of a valid sample value v with 0 < v < 1 at the place (column, row),
+/// from the node tables, with the amount a (top of this file). Every operation is written out in
+/// the order of the rule, so that a kernel that repeats them gets the same result bit for bit.
+double equalised(double value, double amount, const Tables& tables, const AxisPlace& column,
+                 const AxisPlace& row) {
+    const BinPlace place = bin_place(value, tables.bins);
+    const std::size_t stride = tables.bins + 1;
+    const auto node_value = [&](std::size_t node_row, std::size_t node_column) {
+        const float* table =
+            tables.values.data() + ((node_row * tables.nodes_x) + node_column) * stride;
+        const auto left = static_cast<double>(table[place.bin]);
+        const auto right = static_cast<double>(table[place.bin + 1]);
+        return left + (place.fraction * (right - left));
+    };
+    const auto row_sum = [&](std::size_t node_row) {
+        const std::array<double, 4>& w = column.weights;
+        const std::size_t i = column.first;
+        return (((w[0] * node_value(node_row, i)) + (w[1] * node_value(node_row, i + 1))) +
+                (w[2] * node_value(node_row, i + 2))) +
+               (w[3] * node_value(node_row, i + 3));
+    };
+    const std::array<double, 4>& v = row.weights;
+    const std::size_t j = row.first;
+    const double mapped = (((v[0] * row_sum(j)) + (v[1] * row_sum(j + 1))) +
+                           (v[2] * row_sum(j + 2))) +
+                          (v[3] * row_sum(j + 3));
+    return value + (amount * (mapped - value));
+}
+
+/// Working memory of a thread while it makes tables.
+struct TableScratch {
+    /// The histograms of the blocks of a row of blocks over the rows of a row of regions, n per
+    /// block, and their totals.
+    std::vector<std::int32_t> strips;
+    std::vector<std::int64_t> strip_totals;
+    /// The histogram of the region of a node.
+    std::vector<std::int32_t> window;
+    /// Its non-zero counts in descending order.
+    std::vector<std::int32_t> sorted;
+};
+
+/// The table m[0 .. n] of a node from the histogram counts of its region, total their sum,
+/// rounded to float into table (top of this file; Pizer's limit, section 4.2).
+void node_table(std::span<const std::int32_t> counts, std::int64_t total, double limit,
+                std::span<float> table, std::vector<std::int32_t>& sorted) {
+    const std::size_t n = counts.size();
+    const auto bins = static_cast<double>(n);
+    if (total == 0) {
+        // No valid sample: the identity. It cannot affect any result, since every valid pixel
+        // lies in all 16 regions used for it.
+        for (std::size_t k = 0; k <= n; ++k) {
+            table[k] = static_cast<float>(static_cast<double>(k) / bins);
+        }
+        return;
+    }
+    const auto count = static_cast<double>(total);
+    const double scaled_total = limit * count;
+    const double cap = scaled_total / bins;
+    const std::int32_t largest = *std::max_element(counts.begin(), counts.end());
+    table[0] = 0.0F;
+    if (static_cast<double>(largest) <= cap) {
+        // No bin above the limit: full equalisation. The sums of whole counts are exact.
+        std::int64_t sum = 0;
+        for (std::size_t k = 0; k < n; ++k) {
+            sum += counts[k];
+            table[k + 1] = static_cast<float>(static_cast<double>(sum) / count);
+        }
+        table[n] = 1.0F;
+        return;
+    }
+    // Solve sum max(h - P, 0) = n (C - P) over the counts d sorted in descending order: the
+    // first k = 1 .. n - 1 with d[k] <= P_k = (S N - sum d[:k]) / (n - k). P_k >= 0 since S >= 1,
+    // so a zero count always ends the search, and only the non-zero counts need sorting; with
+    // every bin occupied k = n - 1 holds at the latest, as P_(n-1) >= d[n - 1].
+    sorted.clear();
+    for (const std::int32_t h : counts) {
+        if (h > 0) {
+            sorted.push_back(h);
+        }
+    }
+    std::sort(sorted.begin(), sorted.end(), std::greater<>());
+    double threshold = 0.0;
+    std::int64_t prefix = 0;
+    for (std::size_t k = 1; k < n; ++k) {
+        prefix += sorted[k - 1];
+        threshold = (scaled_total - static_cast<double>(prefix)) / static_cast<double>(n - k);
+        const std::int32_t next = k < sorted.size() ? sorted[k] : 0;
+        if (static_cast<double>(next) <= threshold) {
+            break;
+        }
+    }
+    const double clip = std::min(cap, std::max(0.0, threshold));
+    const double raise = cap - clip;
+    double sum = 0.0;
+    for (std::size_t k = 0; k < n; ++k) {
+        sum += std::min(static_cast<double>(counts[k]), clip) + raise;
+        table[k + 1] = static_cast<float>(sum / count);
+    }
+    table[n] = 1.0F;
+}
+
+/// The tables of all nodes for the plane of bins (no_bin where a sample counts in none): for each
+/// row of nodes, the histograms of its rows of blocks per column of blocks, summed over the four
+/// columns of blocks of each node's region as the row is crossed.
+Tables node_tables(std::span<const std::uint16_t> bins, const Grid& grid, double limit,
+                   const ExecutionContext& context) {
+    const std::size_t n = grid.bins;
+    const std::size_t stride = grid.stride();
+    const std::size_t table_floats = buffer_elements(
+        buffer_elements(grid.nodes_x, grid.nodes_y, sizeof(float)), stride, sizeof(float));
+    const std::size_t strip_counts = buffer_elements(grid.blocks_x, n, sizeof(std::int32_t));
+    Tables tables;
+    tables.values.resize(table_floats);
+    tables.nodes_x = grid.nodes_x;
+    tables.bins = n;
+    std::vector<TableScratch> scratch(detail::parallel_slot_count(grid.nodes_y, 1, context));
+    detail::parallel_for_slots(
+        grid.nodes_y, 1, context, [&](std::size_t slot, std::size_t begin, std::size_t end) {
+            TableScratch& s = scratch[slot];
+            s.strips.resize(strip_counts);
+            s.strip_totals.resize(grid.blocks_x);
+            s.window.resize(n);
+            s.sorted.reserve(n);
+            for (std::size_t node_row = begin; node_row < end; ++node_row) {
+                // Node j = node_row - 1 counts the rows [(j - 2) D, (j + 2) D) in the image.
+                const std::size_t y_begin = node_row >= 3 ? (node_row - 3) * grid.step : 0;
+                const std::size_t y_end = std::min(grid.height, (node_row + 1) * grid.step);
+                std::fill(s.strips.begin(), s.strips.end(), 0);
+                std::fill(s.strip_totals.begin(), s.strip_totals.end(), 0);
+                for (std::size_t y = y_begin; y < y_end; ++y) {
+                    const std::uint16_t* line = bins.data() + y * grid.width;
+                    for (std::size_t block = 0; block < grid.blocks_x; ++block) {
+                        std::int32_t* strip = s.strips.data() + block * n;
+                        const std::size_t x_end = std::min(grid.width, (block + 1) * grid.step);
+                        std::int64_t counted = 0;
+                        for (std::size_t x = block * grid.step; x < x_end; ++x) {
+                            if (line[x] != no_bin) {
+                                ++strip[line[x]];
+                                ++counted;
+                            }
+                        }
+                        s.strip_totals[block] += counted;
+                    }
+                }
+                // Node i = node_column - 1 sums the columns of blocks max(0, i - 2) ..
+                // min(blocks - 1, i + 1): moving to the next node adds the block node_column
+                // and drops the block node_column - 4.
+                std::fill(s.window.begin(), s.window.end(), 0);
+                std::int64_t total = 0;
+                for (std::size_t node_column = 0; node_column < grid.nodes_x; ++node_column) {
+                    if (node_column < grid.blocks_x) {
+                        const std::int32_t* strip = s.strips.data() + node_column * n;
+                        for (std::size_t k = 0; k < n; ++k) {
+                            s.window[k] += strip[k];
+                        }
+                        total += s.strip_totals[node_column];
+                    }
+                    if (node_column >= 4 && node_column - 4 < grid.blocks_x) {
+                        const std::int32_t* strip = s.strips.data() + (node_column - 4) * n;
+                        for (std::size_t k = 0; k < n; ++k) {
+                            s.window[k] -= strip[k];
+                        }
+                        total -= s.strip_totals[node_column - 4];
+                    }
+                    const std::span<float> table(
+                        tables.values.data() + (node_row * grid.nodes_x + node_column) * stride,
+                        stride);
+                    node_table(s.window, total, limit, table, s.sorted);
+                }
+            }
+        });
+    return tables;
+}
+
+/// The bin of each sample of a plane given by value_of(i), which gives the value of sample i or
+/// nothing where it counts in no histogram.
+template <typename ValueOf>
+std::vector<std::uint16_t> bins_of(std::size_t count, std::size_t bin_total,
+                                   const ValueOf& value_of, const ExecutionContext& context) {
+    std::vector<std::uint16_t> bins(count);
+    detail::parallel_for(count, samples_per_block, context,
+                         [&](std::size_t begin, std::size_t end) {
+                             for (std::size_t i = begin; i < end; ++i) {
+                                 const std::optional<double> value = value_of(i);
+                                 bins[i] = value ? static_cast<std::uint16_t>(
+                                                       bin_place(*value, bin_total).bin)
+                                                 : no_bin;
+                             }
+                         });
+    return bins;
+}
+
+/// The rows per block of the loops over the rows of a plane of this width.
+std::size_t rows_per_block(std::size_t width) {
+    return std::max<std::size_t>(1, samples_per_block / std::max<std::size_t>(1, width));
+}
+
+/// Channels of a pixel after Starbench's colour rule (top of this file): the proposed values
+/// scaled back towards the input by one factor so that no channel rises above max(1, input).
+detail::Rgb kept_below_white(const std::array<double, 3>& original,
+                             const std::array<double, 3>& proposed) {
+    std::array<double, 3> delta{};
+    double factor = 1.0;
+    for (std::size_t c = 0; c < 3; ++c) {
+        delta[c] = proposed[c] - original[c];
+        if (delta[c] > 0.0) {
+            factor = std::min(factor, (std::max(1.0, original[c]) - original[c]) / delta[c]);
+        }
+    }
+    std::array<double, 3> result{};
+    for (std::size_t c = 0; c < 3; ++c) {
+        double value = original[c];
+        if (factor == 1.0) {
+            value = proposed[c];
+        } else if (factor > 0.0) {
+            value = original[c] + (factor * delta[c]);
+        }
+        result[c] = std::min(value, std::max(1.0, original[c]));
+    }
+    return detail::Rgb{.r = result[0], .g = result[1], .b = result[2]};
+}
+
+class AdaptiveHistogramEqualisation final : public Process {
+  public:
+    AdaptiveHistogramEqualisation() : Process(adaptive_histogram_equalisation_declaration()) {}
+
+  protected:
+    [[nodiscard]] std::optional<std::string>
+    check_combination(const ParameterSet& parameters) const override {
+        if (parameters.choice("region") == options::fixed) {
+            const std::int64_t size = parameters.integer("region_size");
+            if (size % region_step != 0) {
+                const std::int64_t below = size - size % region_step;
+                return "Region Size (" + std::to_string(size) +
+                       " px) must be a multiple of 4, such as " + std::to_string(below) + " or " +
+                       std::to_string(below + region_step) + " px.";
+            }
+        }
+        return std::nullopt;
+    }
+
+    [[nodiscard]] Image compute(const Image& input, const ParameterSet& parameters,
+                                const ExecutionContext& context) const override {
+        const Settings settings = settings_of(parameters, input);
+        if (settings.limit == 1.0 || settings.amount == 0.0) {
+            // Neutral: the image bit for bit, nothing computed.
+            context.report_progress(1.0);
+            return input;
+        }
+        if (settings.brightness && input.channels() == 3) {
+            return brightness_result(input, settings, context);
+        }
+        Image output = Image::uninitialized(input.width(), input.height(), input.channels());
+        output.metadata() = input.metadata();
+        const double share = 1.0 / static_cast<double>(input.channels());
+        for (std::size_t c = 0; c < input.channels(); ++c) {
+            equalise_plane(input.plane(c), output.plane(c), input.width(), input.height(),
+                           settings,
+                           context.part(share * static_cast<double>(c),
+                                        share * static_cast<double>(c + 1)));
+        }
+        return output;
+    }
+
+  private:
+    static Settings settings_of(const ParameterSet& parameters, const Image& input) {
+        Settings settings;
+        settings.region =
+            parameters.choice("region") == options::automatic
+                ? detail::automatic_equalisation_region(std::min(input.width(), input.height()))
+                : static_cast<std::size_t>(parameters.integer("region_size"));
+        settings.step = settings.region / 4;
+        settings.bins = bin_count(settings.region);
+        settings.limit = parameters.real("contrast_limit");
+        settings.amount = parameters.real("amount");
+        settings.brightness = parameters.choice("colour") == options::brightness;
+        return settings;
+    }
+
+    /// One plane on its own, into target.
+    static void equalise_plane(std::span<const float> plane, std::span<float> target,
+                               std::size_t width, std::size_t height, const Settings& settings,
+                               const ExecutionContext& context) {
+        const Grid grid(width, height, settings);
+        // The bins are freed as soon as the tables are made.
+        const Tables tables = [&] {
+            const std::vector<std::uint16_t> bins = bins_of(
+                plane.size(), grid.bins,
+                [&](std::size_t i) -> std::optional<double> {
+                    const float value = plane[i];
+                    return std::isfinite(value) ? std::optional<double>(value) : std::nullopt;
+                },
+                context.part(0.0, 0.05));
+            return node_tables(bins, grid, settings.limit, context.part(0.05, 0.6));
+        }();
+        const std::vector<AxisPlace> columns = axis_places(width, grid.step);
+        const std::vector<AxisPlace> rows = axis_places(height, grid.step);
+        detail::parallel_for(height, rows_per_block(width), context.part(0.6, 1.0),
+                             [&](std::size_t begin, std::size_t end) {
+                                 for (std::size_t y = begin; y < end; ++y) {
+                                     for (std::size_t x = 0; x < width; ++x) {
+                                         const std::size_t i = y * width + x;
+                                         const float value = plane[i];
+                                         // Outside (0, 1), NaN and infinities included.
+                                         if (!(value > 0.0F && value < 1.0F)) {
+                                             target[i] = value;
+                                             continue;
+                                         }
+                                         target[i] = detail::float_result(
+                                             equalised(value, settings.amount, tables,
+                                                       columns[x], rows[y]));
+                                     }
+                                 }
+                             });
+    }
+
+    /// Brightness on three channels (top of this file).
+    static Image brightness_result(const Image& input, const Settings& settings,
+                                   const ExecutionContext& context) {
+        const std::size_t width = input.width();
+        const std::size_t height = input.height();
+        const auto r = input.plane(0);
+        const auto g = input.plane(1);
+        const auto b = input.plane(2);
+        // I of a pixel whose three channels are finite, else nothing.
+        const auto brightness_of = [&](std::size_t i) -> std::optional<double> {
+            if (!std::isfinite(r[i]) || !std::isfinite(g[i]) || !std::isfinite(b[i])) {
+                return std::nullopt;
+            }
+            return detail::to_opponent(r[i], g[i], b[i]).i1;
+        };
+        const Grid grid(width, height, settings);
+        // The bins are freed as soon as the tables are made, before the noise is measured.
+        const Tables tables = [&] {
+            const std::vector<std::uint16_t> bins =
+                bins_of(r.size(), grid.bins, brightness_of, context.part(0.0, 0.05));
+            return node_tables(bins, grid, settings.limit, context.part(0.05, 0.55));
+        }();
+        const detail::BrightnessGuard guard(
+            detail::brightness_noise(input, context.part(0.55, 0.6)));
+        const std::vector<AxisPlace> columns = axis_places(width, grid.step);
+        const std::vector<AxisPlace> rows = axis_places(height, grid.step);
+        Image output = Image::uninitialized(width, height, 3);
+        output.metadata() = input.metadata();
+        const auto o0 = output.plane(0);
+        const auto o1 = output.plane(1);
+        const auto o2 = output.plane(2);
+        detail::parallel_for(
+            height, rows_per_block(width), context.part(0.6, 1.0),
+            [&](std::size_t begin, std::size_t end) {
+                for (std::size_t y = begin; y < end; ++y) {
+                    for (std::size_t x = 0; x < width; ++x) {
+                        const std::size_t i = y * width + x;
+                        o0[i] = r[i];
+                        o1[i] = g[i];
+                        o2[i] = b[i];
+                        const std::optional<double> brightness = brightness_of(i);
+                        // The tests on 0 and 1 apply to I; the whole pixel stays where I is
+                        // outside (0, 1) or does not change.
+                        if (!brightness || !(*brightness > 0.0 && *brightness < 1.0)) {
+                            continue;
+                        }
+                        const double changed = equalised(*brightness, settings.amount, tables,
+                                                         columns[x], rows[y]);
+                        if (changed == *brightness) {
+                            continue;
+                        }
+                        const detail::Rgb proposed =
+                            detail::with_brightness(r[i], g[i], b[i], *brightness, changed, guard);
+                        const detail::Rgb kept = kept_below_white(
+                            {static_cast<double>(r[i]), static_cast<double>(g[i]),
+                             static_cast<double>(b[i])},
+                            {proposed.r, proposed.g, proposed.b});
+                        o0[i] = detail::float_result(kept.r);
+                        o1[i] = detail::float_result(kept.g);
+                        o2[i] = detail::float_result(kept.b);
+                    }
+                }
+            });
+        return output;
+    }
+};
+
+} // namespace
+
+std::unique_ptr<Process> make_adaptive_histogram_equalisation() {
+    return std::make_unique<AdaptiveHistogramEqualisation>();
+}
+
+} // namespace starbench::processes

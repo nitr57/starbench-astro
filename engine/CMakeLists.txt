@@ -316,6 +316,8 @@ add_library(starbench::engine ALIAS starbench_engine)
 
 # The processes: one source file each, and one line in the list in src/processes/registry.cpp.
 target_sources(starbench_engine PRIVATE
+    src/processes/adaptive_histogram_equalisation.cpp
+    src/processes/adaptive_histogram_equalisation.h
     src/processes/add_narrowband.cpp
     src/processes/annotate.cpp
     src/processes/arcsinh_stretch.cpp

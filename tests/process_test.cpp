@@ -726,8 +726,10 @@ TEST_CASE("processes say whether a linear image stays linear", "[process]") {
     // because its effect depends on the expression. Crops and corrections by offsets, factors
     // and smooth surfaces keep it linear, and so do the colour corrections that keep the
     // luminance of every pixel or scale with the light. Local maxima and minima are not linear in
-    // the samples, and selections are weights, not image data.
+    // the samples, and selections are weights, not image data. Some keep it with their neutral
+    // settings only, as the adaptive histogram equalisation (changes_linearity_with).
     const std::vector<std::pair<std::string, bool>> known{
+        {"adaptive_histogram_equalisation", true},
         {"annotate", false},
         {"arcsinh_stretch", false},
         {"auto_stretch", false},
@@ -896,6 +898,7 @@ TEST_CASE("a flux calibration in the header stays only where the process keeps t
     }
     std::sort(keeping.begin(), keeping.end());
     const std::vector<std::string> expected = {
+        "adaptive_histogram_equalisation",
         "convolution",
         "crop",
         "deepsnr_noise_reduction",

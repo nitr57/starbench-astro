@@ -534,6 +534,17 @@ void dynamic_range_compression(Pen& p) {
     p.head(p.at(8, 4.5), QPointF(0, 1), 2.0);
 }
 
+/// Adaptive Histogram Equalisation: the bars of a histogram on their base line, the two tallest
+/// cut flat at the contrast limit, which runs on to either side in a dash.
+void adaptive_histogram_equalisation(Pen& p) {
+    p.line(p.at(2, 13.5), p.at(14, 13.5));
+    p.polyline({p.at(2.5, 13.5), p.at(2.5, 10.5), p.at(5.0, 10.5), p.at(5.0, 5.5),
+                p.at(10.0, 5.5), p.at(10.0, 8.5), p.at(12.5, 8.5), p.at(12.5, 13.5)});
+    p.line(p.at(7.5, 5.5), p.at(7.5, 13.5));
+    p.line(p.at(2.0, 5.5), p.at(3.5, 5.5));
+    p.line(p.at(11.5, 5.5), p.at(14.0, 5.5));
+}
+
 /// Invert: a dark square and a light one under an arrow that points both ways, as black and
 /// white trade places.
 void invert(Pen& p) {
@@ -1025,6 +1036,7 @@ constexpr std::array symbols{
     Symbol{"faint_stars", faint_stars, false},
     Symbol{"curves", curves, false},
     Symbol{"dynamic_range_compression", dynamic_range_compression, false},
+    Symbol{"adaptive_histogram_equalisation", adaptive_histogram_equalisation, false},
     Symbol{"invert", invert, false},
     Symbol{"wavelet_noise_reduction", wavelet_noise_reduction, false},
     Symbol{"wavelet_sharpening", wavelet_sharpening, false},

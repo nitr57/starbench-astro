@@ -890,7 +890,8 @@ def test_document_apply_warns_as_apply_does():
 # --- Point lists, texts and linearity --------------------------------------------------------
 
 def test_processes_say_whether_a_linear_image_stays_linear():
-    expected = {"annotate": False, "arcsinh_stretch": False, "auto_stretch": False,
+    expected = {"adaptive_histogram_equalisation": True, "annotate": False,
+                "arcsinh_stretch": False, "auto_stretch": False,
                 "balanced_stretch": False, "brightness_selection": False,
                 "colour_balance": True, "convolution": True, "crop": True, "curves": False,
                 "dark_structure_enhancement": False, "detail_preserving_stretch": False,
@@ -904,8 +905,10 @@ def test_processes_say_whether_a_linear_image_stays_linear():
                 "star_stretch": False, "statistical_stretch": False}
     for identifier, linear in expected.items():
         assert starbench.process(identifier).keeps_linearity is linear
-    # Faint Stars keeps linearity only at Amount 1 with Image.
+    # Faint Stars keeps linearity only at Amount 1 with Image, the adaptive histogram
+    # equalisation only with the neutral Contrast Limit 1 or Amount 0.
     assert starbench.process("faint_stars").linearity_depends_on_settings
+    assert starbench.process("adaptive_histogram_equalisation").linearity_depends_on_settings
     # Convolution keeps linearity except with Absolute and Rescaled: its docstring does not say
     # that a linear image stays linear without that exception.
     assert starbench.process("convolution").linearity_depends_on_settings

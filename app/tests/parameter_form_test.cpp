@@ -44,8 +44,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <variant>
@@ -1187,4 +1189,96 @@ TEST_CASE("parameter form: the Gaussian blur reaches a radius of 5000 pixels", "
     spin->selectAll();
     QTest::keyClicks(spin, QStringLiteral("5001"));
     CHECK(form.problems().size() == 1);
+}
+
+TEST_CASE("parameter form: a slider of whole numbers keeps to the steps of the parameter",
+          "[app][form]") {
+    // The region of the adaptive histogram equalisation is a multiple of 4 on a logarithmic
+    // slider: every position of the slider gives a size that the process accepts.
+    const auto& process = starbench::app::test::process("adaptive_histogram_equalisation");
+    ParameterForm form(process.declaration());
+    form.show();
+    auto* spin = form.findChild<QSpinBox*>(QStringLiteral("region_size"));
+    auto* slider = form.findChild<QSlider*>(QStringLiteral("region_size_slider"));
+    REQUIRE(spin != nullptr);
+    REQUIRE(slider != nullptr);
+    std::vector<int> sizes;
+    for (int position = slider->minimum(); position <= slider->maximum(); ++position) {
+        slider->setValue(position);
+        const starbench::ParameterSet set = form.parameters();
+        const auto size = set.integer("region_size");
+        INFO("position " << position << ", size " << size);
+        CHECK(size % 4 == 0);
+        CHECK_FALSE(process.check(set).has_value());
+        sizes.push_back(static_cast<int>(size));
+    }
+    CHECK(sizes.front() == 64);
+    CHECK(sizes.back() == 4096);
+    CHECK(std::is_sorted(sizes.begin(), sizes.end()));
+    // Declared freely, as a script may: a grid that stops short of the maximum, a step wider
+    // than the range, and bounds far beyond those of the spin box. The first position gives the
+    // least value the spin box holds, the last the largest, every other one a value on the grid.
+    const auto whole = [](std::string identifier, std::int64_t minimum, std::int64_t maximum,
+                          std::int64_t step) {
+        return starbench::ParameterDeclaration{
+            .identifier = std::move(identifier),
+            .label = "Whole",
+            .help = "A whole number.",
+            .kind = starbench::IntegerParameter{.default_value = minimum,
+                                                .minimum = minimum,
+                                                .maximum = maximum,
+                                                .step = step,
+                                                .scale = starbench::ControlScale::linear,
+                                                .unit = ""}};
+    };
+    starbench::ProcessDeclaration free_declaration;
+    free_declaration.identifier = "whole_numbers_test";
+    free_declaration.label = "Whole numbers";
+    free_declaration.summary = "A test.";
+    free_declaration.description = "A test.";
+    free_declaration.parameters = {
+        whole("short_grid", 0, 10, 4), whole("wide_step", 0, 10, 50),
+        whole("huge", -5000000000000000000, 5000000000000000000, 2)};
+    ParameterForm free_form(free_declaration);
+    for (const char* identifier : {"short_grid", "wide_step", "huge"}) {
+        auto* free_spin = free_form.findChild<QSpinBox*>(QString::fromLatin1(identifier));
+        auto* free_slider = free_form.findChild<QSlider*>(QString::fromLatin1(identifier) +
+                                                          QStringLiteral("_slider"));
+        REQUIRE(free_spin != nullptr);
+        REQUIRE(free_slider != nullptr);
+        const std::int64_t step = std::string_view(identifier) == "huge" ? 2 : 4;
+        std::int64_t previous = free_spin->minimum();
+        for (int position = free_slider->minimum(); position <= free_slider->maximum();
+             ++position) {
+            free_slider->setValue(position);
+            const std::int64_t value = free_spin->value();
+            INFO(identifier << ": position " << position << ", value " << value);
+            CHECK(value >= previous);
+            CHECK(((value - free_spin->minimum()) % step == 0 || value == free_spin->maximum()));
+            previous = value;
+        }
+        free_slider->setValue(free_slider->minimum());
+        CHECK(free_spin->value() == free_spin->minimum());
+        free_slider->setValue(free_slider->maximum());
+        CHECK(free_spin->value() == free_spin->maximum());
+    }
+    CHECK(free_form.findChild<QSpinBox*>(QStringLiteral("short_grid"))->maximum() == 10);
+    // The other whole numbers with steps beyond 1 on a logarithmic slider: the most stars
+    // measured or asked for, in steps of 10 from their least value.
+    for (const char* identifier :
+         {"continuum_subtraction", "flux_calibration", "spectrophotometric_colour_calibration"}) {
+        const auto& stars = starbench::app::test::process(identifier);
+        ParameterForm stars_form(stars.declaration());
+        auto* stars_spin = stars_form.findChild<QSpinBox*>(QStringLiteral("most_stars"));
+        auto* stars_slider = stars_form.findChild<QSlider*>(QStringLiteral("most_stars_slider"));
+        REQUIRE(stars_spin != nullptr);
+        REQUIRE(stars_slider != nullptr);
+        for (int position = stars_slider->minimum(); position <= stars_slider->maximum();
+             ++position) {
+            stars_slider->setValue(position);
+            INFO(identifier << ": position " << position << ", value " << stars_spin->value());
+            CHECK((stars_spin->value() - stars_spin->minimum()) % 10 == 0);
+        }
+        CHECK(stars_spin->value() == stars_spin->maximum());
+    }
 }
