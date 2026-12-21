@@ -692,6 +692,13 @@ TEST_CASE("the legend gains two kinds when a joint label does not fit", "[annota
     const Outcome outcome = draw(image, solution, objects, settings);
     CHECK(outcome.markers.size() == 2);
     CHECK(outcome.legend.size() == 2);
+
+    // The caption reserved no rows for the single kind before the joint marker split.
+    image = sky(240, 500);
+    settings.caption = CaptionPlace::band;
+    const Outcome captioned = draw(image, solution, objects, settings);
+    CHECK(captioned.markers.size() == 2);
+    CHECK(captioned.legend.empty());
 }
 
 TEST_CASE("a joint nebula marker takes one row in the caption legend", "[annotation]") {

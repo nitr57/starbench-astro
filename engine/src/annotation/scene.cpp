@@ -5440,9 +5440,6 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
     outcome.labelled = outcome.labels.size();
     // The legend shows what is left.
     fit_legend();
-    for (const auto& kind : legend_kinds) {
-        outcome.legend.push_back(legend_label(kind));
-    }
 
     // --- Caption and legend ----------------------------------------------------------------------
     std::string title = settings.caption_title;
@@ -5488,7 +5485,8 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
                     ink.stroke(piece, false, std::max(0.8, 0.055 * em), border_colour, false);
                 }
             }
-            TextLine line = lay_out(legend_label(legend_kinds[i]), Face::regular, legend_size);
+            outcome.legend.push_back(legend_label(legend_kinds[i]));
+            TextLine line = lay_out(outcome.legend.back(), Face::regular, legend_size);
             ink.text(line,
                      {x + legend_symbol_width + legend_gap,
                       y + legend_row / 2.0 + line.cap_height / 2.0},

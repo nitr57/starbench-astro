@@ -211,7 +211,8 @@ struct PlateMatch {
     /// The catalogue star at the epoch of the observation.
     CatalogueStar catalogue_star;
     /// The distance between the star's position and its catalogue position through the solution,
-    /// in pixels and in arcseconds.
+    /// in pixels and in arcseconds. If the catalogue position cannot be projected back into
+    /// pixels, residual_pixels is NaN and the pair is left out of both RMS values.
     double residual_pixels = 0.0;
     double residual_arcsec = 0.0;
 };

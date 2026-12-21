@@ -265,13 +265,14 @@ std::string allowed_range(const ParameterDeclaration& parameter) {
                           std::is_same_v<Kind, RealParameter>) {
                 if constexpr (std::is_same_v<Kind, RealParameter>) {
                     if (kind.minimum_positive > 0.0) {
-                        return " 0 or a real number from " +
+                        return " is not allowed (use 0 or a real number from " +
                                parameter_value_text(parameter, kind.minimum_positive) + " to " +
-                               parameter_value_text(parameter, kind.maximum);
+                               parameter_value_text(parameter, kind.maximum) + ")";
                     }
                 }
-                return " " + parameter_value_text(parameter, ParameterValue(kind.minimum)) +
-                       " to " + parameter_value_text(parameter, ParameterValue(kind.maximum));
+                return " is outside the allowed range " +
+                       parameter_value_text(parameter, ParameterValue(kind.minimum)) + " to " +
+                       parameter_value_text(parameter, ParameterValue(kind.maximum));
             } else {
                 return "";
             }
@@ -363,7 +364,6 @@ ParameterValue parameter_value(const ParameterDeclaration& parameter, const py::
             const long long number = PyLong_AsLongLongAndOverflow(index.ptr(), &overflow);
             if (overflow != 0) {
                 throw ParameterError(parameter.identifier, py::repr(value).cast<std::string>() +
-                                                               " is outside the allowed range" +
                                                                allowed_range(parameter));
             }
             if (number == -1 && PyErr_Occurred() != nullptr) {
@@ -382,7 +382,6 @@ ParameterValue parameter_value(const ParameterDeclaration& parameter, const py::
                 // An int too large for a double.
                 PyErr_Clear();
                 throw ParameterError(parameter.identifier, py::repr(value).cast<std::string>() +
-                                                               " is outside the allowed range" +
                                                                allowed_range(parameter));
             }
             return number;

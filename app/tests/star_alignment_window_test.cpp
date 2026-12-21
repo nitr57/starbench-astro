@@ -277,7 +277,8 @@ TEST_CASE("star alignment window: the list of frames and the options the choices
     ratio->selectAll();
     QTest::keyClicks(ratio, QStringLiteral("0.5"));
     CHECK_FALSE(window.run_button()->isEnabled());
-    CHECK(window.message_label()->text().contains(QStringLiteral("must be 0 or at least 1")));
+    CHECK(window.message_label()->text().contains(
+        QStringLiteral("0.5 is not allowed (use 0 or a real number from 1 to 10)")));
     set_value(window, "maximum_fwhm_ratio", 1.5);
     CHECK(window.run_button()->isEnabled());
     CHECK(window.options().acceptance.maximum_fwhm_ratio == 1.5);
@@ -641,7 +642,7 @@ TEST_CASE("star alignment tool: register_frames writes the results and reports e
     };
     refused({{QStringLiteral("ringing_limit"), 2.0}}, QStringLiteral("ringing_limit"));
     refused({{QStringLiteral("maximum_elongation"), 0.5}},
-            QStringLiteral("must be 0 or at least 1"));
+            QStringLiteral("0.5 is not allowed (use 0 or a real number from 1 to 10)"));
     refused({{QStringLiteral("colour"), true}}, QStringLiteral("colour"));
     refused({{QStringLiteral("folder"), QStringLiteral("relative")}}, QStringLiteral("absolute"));
     refused({{QStringLiteral("frames"), QJsonArray{text_of(settings.directory / "none.fits")}}},

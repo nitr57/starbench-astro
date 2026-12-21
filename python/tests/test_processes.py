@@ -103,6 +103,7 @@ def test_declaration_fields(declaration):
         numeric = parameter.type in ("integer", "real")
         for field in ("minimum", "maximum", "step", "scale", "unit"):
             assert (getattr(parameter, field) is not None) == numeric
+        assert (parameter.minimum_positive is not None) == (parameter.type == "real")
         if numeric:
             assert parameter.minimum <= parameter.default <= parameter.maximum
             assert parameter.scale in ("linear", "logarithmic")

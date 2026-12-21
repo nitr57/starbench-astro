@@ -700,15 +700,18 @@ TEST_CASE("The pixel RMS counts only pairs that project back into pixels", "[pla
     REQUIRE(result.solved());
     CHECK(std::isfinite(result.solution->rms_pixels));
     double sum = 0.0;
+    double sum_arcsec = 0.0;
     for (const auto& match : result.solution->matches) {
         const auto pixel = result.solution->coordinates.sky_to_pixel(match.catalogue_star.position);
         REQUIRE(pixel);
         CHECK(match.residual_pixels == Catch::Approx(std::hypot(pixel->x - match.image_star.x,
                                                                 pixel->y - match.image_star.y)));
         sum += match.residual_pixels * match.residual_pixels;
+        sum_arcsec += match.residual_arcsec * match.residual_arcsec;
     }
-    CHECK(result.solution->rms_pixels ==
-          Catch::Approx(std::sqrt(sum / static_cast<double>(result.solution->matches.size()))));
+    const auto count = static_cast<double>(result.solution->matches.size());
+    CHECK(result.solution->rms_pixels == Catch::Approx(std::sqrt(sum / count)));
+    CHECK(result.solution->rms_arcsec == Catch::Approx(std::sqrt(sum_arcsec / count)));
 }
 
 TEST_CASE("A failed deepening at the catalogue limit keeps the previous depth for the rings",

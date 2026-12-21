@@ -1097,6 +1097,7 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
     solution.fit_stars = fit_stars;
     double sum_pixels = 0.0;
     double sum_arcsec = 0.0;
+    std::size_t projected = 0;
     for (const auto& [catalogue, image] : matched) {
         PlateMatch match;
         match.image_star = stars_.stars[image];
@@ -1108,11 +1109,17 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
                                       : std::numeric_limits<double>::quiet_NaN();
         match.residual_arcsec =
             angular_distance(coordinates.pixel_to_sky(at), match.catalogue_star.position) * 3600.0;
-        sum_pixels += match.residual_pixels * match.residual_pixels;
-        sum_arcsec += match.residual_arcsec * match.residual_arcsec;
+        if (pixel) {
+            sum_pixels += match.residual_pixels * match.residual_pixels;
+            sum_arcsec += match.residual_arcsec * match.residual_arcsec;
+            ++projected;
+        }
         solution.matches.push_back(std::move(match));
     }
-    const auto count = static_cast<double>(solution.matches.size());
+    if (projected == 0) {
+        throw SearchEnd{PlateSolveStatus::no_match, "no matched star projects back into pixels"};
+    }
+    const auto count = static_cast<double>(projected);
     solution.rms_pixels = std::sqrt(sum_pixels / count);
     solution.rms_arcsec = std::sqrt(sum_arcsec / count);
     say("The solution is fitted to " + std::to_string(solution.matches.size()) +
