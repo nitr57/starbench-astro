@@ -441,10 +441,10 @@ std::vector<double> multiscale_median_background(std::span<const double> values,
 }
 
 std::vector<double> offset_nodes(std::span<const double> reference, std::span<const double> frame,
-                                 std::span<const double> scales) {
+                                 std::span<const double> node_scales) {
     std::vector<double> offsets(reference.size());
     for (std::size_t i = 0; i < reference.size(); ++i) {
-        offsets[i] = reference[i] - scales[i] * frame[i];
+        offsets[i] = reference[i] - node_scales[i] * frame[i];
     }
     return offsets;
 }

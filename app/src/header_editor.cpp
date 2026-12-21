@@ -952,17 +952,24 @@ std::vector<std::pair<QWidget*, QString>> HeaderEditor::helped_parts() const { r
 void HeaderEditor::update_buttons() {
     const std::vector<std::size_t> chosen = selected_rows();
     const bool header = base_.has_value();
+    const bool ordered = in_file_order();
     bool records = false;
+    bool can_move_up = false;
+    bool can_move_down = false;
     for (const std::size_t row : chosen) {
-        records = records || record_index(row).has_value();
+        if (const auto index = record_index(row)) {
+            records = true;
+            if (chosen.size() == 1 && ordered) {
+                can_move_up = *index > 0;
+                can_move_down = *index + 1 < result_.keywords.size();
+            }
+            break;
+        }
     }
     add_->setEnabled(header);
     remove_->setEnabled(header && records);
-    const std::optional<std::size_t> one =
-        chosen.size() == 1 ? record_index(chosen.front()) : std::nullopt;
-    const bool ordered = in_file_order();
-    up_->setEnabled(header && ordered && one && *one > 0);
-    down_->setEnabled(header && ordered && one && *one + 1 < result_.keywords.size());
+    up_->setEnabled(header && can_move_up);
+    down_->setEnabled(header && can_move_down);
     const QString order_tip =
         ordered ? QString()
                 : tr("Records move in the order of the file: sort by # and clear the search.");
