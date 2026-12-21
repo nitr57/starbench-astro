@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// adaptive_histogram_equalisation on a GPU device against the CPU reference. The host makes the
-// node tables with the CPU's code and the kernel (processes/adaptive_histogram_equalisation.comp)
-// repeats the computation of each sample with the CPU's operations in the CPU's order, so the
+// adaptive_histogram_equalisation on a GPU device against the CPU reference. The kernels
+// compute the tables and repeat the CPU's operations for each sample in its order, so the
 // result must have the CPU's bits, every NaN's payload included (against the expected results of
 // the NumPy reference, which do not keep payloads, any NaN for NaN), in both ways of the 64-bit
 // arithmetic of the prelude: the declared tolerance is 0. The tests run every case of the NumPy
@@ -24,6 +23,7 @@
 
 #include "gpu/gpu_common.h"
 #include "gpu/tiled_kernel.h"
+#include "kernels/equalisation_sums.comp.h"
 #include "processes/adaptive_histogram_equalisation_device.h"
 
 #include <starbench/gpu.h>
@@ -36,13 +36,16 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <optional>
 #include <random>
+#include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -183,12 +186,25 @@ ExecutionContext device_context(GpuDevice& device, std::vector<std::string>* mes
     return context;
 }
 
+enum class Path { device, host_tables, processor };
+
 Image on_gpu(const Image& input, const ParameterSet& parameters, GpuDevice& device,
              std::vector<std::string>* messages = nullptr, std::size_t max_tile_pixels = 0,
-             starbench::GpuUse* use = nullptr) {
+             starbench::GpuUse* use = nullptr, Path expected = Path::device) {
     Image result = input;
+    starbench::GpuUse local;
+    std::vector<std::string> log;
+    auto& where = use ? *use : local;
+    auto& notes = messages ? *messages : log;
+    starbench::detail::EqualisationProfile profile;
     equalisation().apply(result, parameters,
-                         device_context(device, messages, max_tile_pixels, use));
+                         device_context(device, &notes, max_tile_pixels, &where));
+    const bool neutral = !equalisation().computes_on_gpu(parameters);
+    const bool processor = neutral || expected == Path::processor;
+    CHECK(where.device.load() == !processor);
+    CHECK(where.processor.load() == processor);
+    CHECK(notes.empty() == (neutral || !processor));
+    CHECK((profile.batches != 0) == (!neutral && expected == Path::device));
     return result;
 }
 
@@ -517,7 +533,7 @@ TEST_CASE("adaptive_histogram_equalisation on the GPU matches the CPU on small a
 TEST_CASE("adaptive_histogram_equalisation on the GPU keeps special values and neutral settings "
           "as the CPU does",
           "[adaptive_histogram_equalisation][gpu]") {
-    on_each_device([](GpuDevice& device) {
+    on_each_float64_way([](GpuDevice& device) {
         for (const std::size_t channels : {std::size_t{1}, std::size_t{3}}) {
             Image image = starbench::test::varied_image(57, 41, channels, 3);
             starbench::test::add_special_values(image, 4);
@@ -681,12 +697,20 @@ TEST_CASE("adaptive_histogram_equalisation fills all planes across GPU transfer 
         CHECK(use.device.load());
         CHECK_FALSE(use.processor.load());
         CHECK(compare(cpu, gpu).differing == 0);
+        // Keep exercising the transfer of host tables across staging blocks as well.
+        const auto plan = starbench::detail::equalisation_plan(769, 575, 3, 3, 256, 100000);
+        auto allowance = starbench::detail::gpu_memory_allowance(device);
+        allowance.bytes = plan.least - 1;
+        starbench::detail::fix_gpu_memory_allowance(device, allowance);
+        const auto hybrid = on_gpu(image, set, device, nullptr, 100000, nullptr, Path::host_tables);
+        starbench::detail::fix_gpu_memory_allowance(device, std::nullopt);
+        CHECK(compare(cpu, hybrid).differing == 0);
     });
 }
 
 TEST_CASE("adaptive_histogram_equalisation on the GPU does not depend on the tile size",
           "[adaptive_histogram_equalisation][gpu]") {
-    on_each_device([](GpuDevice& device) {
+    on_each_float64_way([](GpuDevice& device) {
         for (const auto& [width, height, limits] :
              {std::tuple{97, 61,
                          std::vector<std::size_t>{97 * 61 / 3, 40 * 30, 13 * 11, 50,
@@ -841,7 +865,7 @@ TEST_CASE("adaptive_histogram_equalisation runs on the CPU where the device has 
             device, starbench::detail::gpu_memory_allowance(device.info().device_local_memory, 0));
         std::vector<std::string> full;
         starbench::GpuUse use;
-        const Image on_full = on_gpu(image, set, device, &full, 0, &use);
+        const Image on_full = on_gpu(image, set, device, &full, 0, &use, Path::processor);
         fix_gpu_memory_allowance(device, std::nullopt);
         CHECK(compare(cpu, on_full).differing == 0);
         REQUIRE(full.size() == 1);
@@ -855,7 +879,7 @@ TEST_CASE("adaptive_histogram_equalisation runs on the CPU where the device has 
         CHECK(device.compiled_kernel_count() == 0);
         // Enough free when it decides, but the driver refuses the buffers afterwards (another
         // program took the memory meanwhile): it runs on the CPU all the same.
-        // The progress goes on from where the device left it (it had reported the tables), never
+        // The progress goes on from the end of device preparation, never
         // back, up to 1: the reports before the message of the refusal reach 0.6, and the CPU
         // reports at least one fraction between that and 1.
         fail_gpu_buffer_allocations(device, true);
@@ -917,7 +941,7 @@ TEST_CASE("adaptive_histogram_equalisation runs on the CPU where its tables do n
         const ParameterSet set = parameters_of(
             Settings{.region = 64, .limit = 2.0, .amount = 1.0, .colour = "each_channel"});
         std::vector<std::string> messages;
-        const Image result = on_gpu(image, set, device, &messages);
+        const Image result = on_gpu(image, set, device, &messages, 0, nullptr, Path::processor);
         CHECK(compare(on_cpu(image, set), result).differing == 0);
         REQUIRE(messages.size() == 1);
         CHECK_THAT(messages.front(), ContainsSubstring("ran on the processor"));
@@ -929,5 +953,415 @@ TEST_CASE("adaptive_histogram_equalisation runs on the CPU where its tables do n
         CHECK(compare(on_cpu(image, brightness), on_gpu(image, brightness, device, &none))
                   .differing == 0);
         CHECK(none.empty());
+    });
+}
+
+TEST_CASE("adaptive_histogram_equalisation plans all device buffers and bounds each submission",
+          "[adaptive_histogram_equalisation]") {
+    using starbench::detail::equalisation_plan;
+    constexpr std::size_t gib = 1U << 30U;
+    GpuDeviceInfo device;
+    device.max_buffer_size = 4 * gib;
+    auto allowance = starbench::detail::gpu_memory_allowance(20 * gib, std::nullopt);
+    for (const std::size_t region : {64U, 124U, 128U, 200U, 256U, 1024U, 4096U}) {
+        const auto plan = equalisation_plan(15000, 10000, 3, 3, region, 0);
+        const auto d = region / 4;
+        const auto n = std::min<std::size_t>(4096, std::bit_floor(d * d));
+        const auto bx = (15000 + d - 1) / d;
+        const auto by = (10000 + d - 1) / d;
+        CHECK(plan.fits(device, allowance));
+        CHECK(plan.image == 1800000000U);
+        CHECK(plan.blocks == 12 * bx * by * n);
+        CHECK(plan.tables == 4 * (9 * 25000 + 3 * (bx + 3) * (by + 3) * (n + 1)));
+        CHECK(plan.scratch == 4 * (n + 4) * std::min(plan.node_batch, 3 * (bx + 3) * (by + 3)));
+        CHECK(plan.least == plan.image + plan.tables + plan.blocks + plan.scratch);
+        CHECK(plan.wanted == plan.image + plan.tables +
+                                 std::max<std::uint64_t>(plan.blocks + plan.scratch, 12U << 24U));
+        CHECK(plan.node_batch * n <= (1U << 22U));
+        CHECK(plan.block_batch * d * d <= (1U << 22U));
+        CHECK(plan.block_batch > 0);
+        CHECK(plan.node_batch > 0);
+        CHECK(plan.place_batch == (1U << 18U));
+        auto exact = allowance;
+        exact.bytes = plan.least;
+        CHECK(plan.fits(device, exact));
+        --exact.bytes;
+        CHECK_FALSE(plan.fits(device, exact));
+    }
+    const auto bright = equalisation_plan(6000, 4000, 3, 1, 256, 7);
+    REQUIRE(bright.image > bright.tables);
+    device.max_buffer_size = bright.image;
+    CHECK(bright.fits(device, allowance));
+    device.max_buffer_size -= 4;
+    CHECK_FALSE(bright.fits(device, allowance));
+    constexpr auto huge = std::numeric_limits<std::size_t>::max();
+    const auto saturated = equalisation_plan(huge, huge, huge, huge, 64, huge);
+    CHECK(saturated.least == std::numeric_limits<std::uint64_t>::max());
+    CHECK(saturated.wanted == saturated.least);
+    CHECK_FALSE(saturated.fits(device, allowance));
+}
+
+TEST_CASE("adaptive_histogram_equalisation matches every device table word and clipping level",
+          "[adaptive_histogram_equalisation][gpu]") {
+    on_each_float64_way([](GpuDevice& device) {
+        std::size_t compared = 0;
+        const auto check = [&](const Image& image, const Settings& settings,
+                               std::optional<double> clip = {}, bool several = false) {
+            CAPTURE(settings_text(settings), image.width(), image.height(), image.channels());
+            const auto region = static_cast<std::size_t>(settings.region);
+            const auto expected = starbench::detail::equalisation_cpu_tables(
+                image, region, settings.limit, settings.colour == "brightness");
+            const auto set = parameters_of(settings);
+            Image gpu = image;
+            starbench::GpuUse use;
+            std::vector<std::string> messages;
+            starbench::detail::EqualisationProfile profile(true);
+            equalisation().apply(gpu, set, device_context(device, &messages, 0, &use));
+            REQUIRE(use.device.load());
+            REQUIRE_FALSE(use.processor.load());
+            REQUIRE(messages.empty());
+            REQUIRE(profile.batches >= (several ? 2U : 1U));
+            REQUIRE(profile.words.size() == expected.size());
+            const auto mismatch =
+                std::mismatch(expected.begin(), expected.end(), profile.words.begin());
+            if (mismatch.first != expected.end()) {
+                FAIL("word " << mismatch.first - expected.begin() << ": CPU " << std::hex
+                             << *mismatch.first << ", device " << *mismatch.second);
+            }
+            compared += expected.size();
+            if (clip) {
+                REQUIRE(profile.clips.size() == 16);
+                for (double actual : profile.clips) {
+                    CHECK(std::bit_cast<std::uint64_t>(actual) ==
+                          std::bit_cast<std::uint64_t>(*clip));
+                }
+            }
+            CHECK(compare(on_cpu(image, set), gpu).differing == 0);
+        };
+
+        // One block, hence the same histogram at all 16 nodes. At S = 556 / 256 the two
+        // peaks of 16 and sixteen counts of 3 leave exactly 2. Just below that, forty more
+        // bins must go. Compare the double itself against the sorted, one-at-a-time rule.
+        Image tied(16, 16, 1);
+        std::array<int, 256> heights{};
+        std::size_t pixel = 0;
+        for (std::size_t i = 0; i < 154; ++i) {
+            heights[i] = i < 2 ? 16 : i < 18 ? 3 : i < 58 ? 2 : 1;
+            for (int j = 0; j < heights[i]; ++j) {
+                tied.samples()[pixel++] = static_cast<float>((i * 73 + 19) % 256) / 256.0F;
+            }
+        }
+        REQUIRE(pixel == tied.sample_count());
+        constexpr double tie = 556.0 / 256.0;
+        for (double s : {std::nextafter(1.0, 2.0), 1.0000001, std::nextafter(tie, 1.0), tie,
+                         std::nextafter(tie, 3.0), 10.0}) {
+            double level = s;
+            int prefix = 0;
+            for (std::size_t k = 0; heights[k] > level; ++k) {
+                prefix += heights[k];
+                level = (s * 256.0 - prefix) / static_cast<double>(255 - k);
+            }
+            check(tied, {.region = 64, .limit = s}, level);
+        }
+        // C just below the maximum bin. Removing it can leave a rounded P equal to C.
+        Image peak(16, 16, 1);
+        for (std::size_t i = 0; i < 256; ++i) {
+            peak.samples()[i] = static_cast<float>(std::max<std::size_t>(1, i)) / 256.0F;
+        }
+        for (double s : {std::nextafter(2.0, 1.0), 2.0, std::nextafter(2.0, 3.0)}) {
+            check(peak, {.region = 64, .limit = s}, s);
+        }
+        Image full(31, 31, 1);
+        for (std::size_t i = 0; i < full.sample_count(); ++i) {
+            full.samples()[i] = static_cast<float>(i % 512) / 512.0F;
+        }
+        check(full, {.region = 124, .limit = 1.0000001});
+        check(full, {.region = 124, .limit = 10.0});
+        check(probe_planes(69, 33, 2, 1), {.region = 128, .limit = 3.25});
+        check(probe_planes(19, 7, 4, 2), {.region = 200, .limit = 2.1});
+        check(probe_colour(81, 67, 13), {.region = 256, .limit = 1.0000001});
+        check(probe_colour(97, 61, 11), {.region = 1024, .limit = 10.0});
+        Image holes = probe_planes(193, 81, 3, 33);
+        std::fill_n(holes.plane(1).begin(), 193 * 35, std::bit_cast<float>(0x7F800123U));
+        check(holes, {.region = 64, .limit = 1.75});
+        check(holes, {.region = 64, .limit = 2.0, .colour = "each_channel"});
+        // One occupied bin. The central window counts exactly 2^24, the maximum total.
+        Image single(4096, 4096, 1);
+        std::fill(single.samples().begin(), single.samples().end(), 0.25F);
+        check(single, {.region = 4096, .limit = 10.0});
+        // Cross both submission bounds and reuse the partial sums across plane boundaries.
+        check(starbench::test::varied_image(1537, 945, 3, 19),
+              {.region = 256, .limit = 2.0, .colour = "each_channel"}, {}, true);
+        using starbench::detail::Float64Arithmetic;
+        const auto way = [&](Float64Arithmetic arithmetic) {
+            return starbench::detail::float64_way_name(
+                starbench::detail::float64_way(device, arithmetic));
+        };
+        // float64_way_name says "native" or "native without division" itself.
+        WARN("Compared " << compared << " table words on " << device.info().name
+                         << " (kernels that divide: " << way(Float64Arithmetic::with_division)
+                         << "; the sums: " << way(Float64Arithmetic::without_division) << ")");
+    });
+}
+
+TEST_CASE("adaptive_histogram_equalisation stops between device passes and releases the buffers",
+          "[adaptive_histogram_equalisation][gpu]") {
+    const auto input = probe_planes(131, 79, 2, 7);
+    const auto set = parameters_of({.region = 128});
+    on_each_device([&](GpuDevice& device) {
+        const auto plan = starbench::detail::equalisation_plan(131, 79, 2, 2, 128, 0);
+        auto allowance = starbench::detail::gpu_memory_allowance(device);
+        allowance.bytes = plan.least;
+        starbench::detail::fix_gpu_memory_allowance(device, allowance);
+        // Upload, weights, blocks, nodes, sums, tables. Each boundary must give cancellation
+        // a chance before the next submission. Reuse exactly the same reservation each time.
+        for (std::size_t stop = 1; stop <= 6; ++stop) {
+            CAPTURE(stop);
+            auto image = input;
+            std::atomic<bool> cancel = false;
+            std::vector<double> fractions;
+            std::vector<std::string> messages;
+            auto context = device_context(device, &messages);
+            context.cancel = &cancel;
+            context.progress = [&](double f) {
+                if (f > 0) {
+                    fractions.push_back(f);
+                    cancel = fractions.size() >= stop;
+                }
+            };
+            starbench::detail::EqualisationProfile profile;
+            CHECK_THROWS_AS(equalisation().apply(image, set, context), starbench::ProcessCancelled);
+            CHECK(fractions.size() == stop);
+            CHECK(std::is_sorted(fractions.begin(), fractions.end()));
+            CHECK(messages.empty());
+            CHECK(starbench::test::identical(image, input));
+            CHECK(profile.batches == (stop == 6 ? 1U : 0U));
+        }
+        CHECK(compare(on_cpu(input, set), on_gpu(input, set, device)).differing == 0);
+    });
+}
+
+TEST_CASE("adaptive_histogram_equalisation shrinks output tiles before leaving the device",
+          "[adaptive_histogram_equalisation][gpu]") {
+    const auto input = dark_sky(771, 389, 21);
+    const auto set = parameters_of({.region = 1024});
+    const auto cpu = on_cpu(input, set);
+    const auto plan = starbench::detail::equalisation_plan(771, 389, 3, 1, 1024, 0);
+    REQUIRE(plan.least < plan.wanted);
+    on_each_float64_way([&](GpuDevice& device) {
+        auto allowance = starbench::detail::gpu_memory_allowance(device);
+        allowance.bytes = plan.least;
+        starbench::detail::fix_gpu_memory_allowance(device, allowance);
+        for (const bool refuse_output : {false, true}) {
+            CAPTURE(refuse_output);
+            auto result = input;
+            std::vector<std::string> messages;
+            starbench::GpuUse use;
+            auto context = device_context(device, &messages, 0, &use);
+            std::vector<double> fractions;
+            context.progress = [&](double f) {
+                fractions.push_back(f);
+                if (refuse_output && f >= 0.6) {
+                    starbench::detail::fail_gpu_buffer_allocations(device, true);
+                }
+            };
+            starbench::detail::EqualisationProfile profile;
+            equalisation().apply(result, set, context);
+            starbench::detail::fail_gpu_buffer_allocations(device, false);
+            CHECK(profile.batches == 1);
+            CHECK(use.device.load() == !refuse_output);
+            CHECK(use.processor.load() == refuse_output);
+            CHECK(messages.size() == (refuse_output ? 1U : 0U));
+            CHECK(std::is_sorted(fractions.begin(), fractions.end()));
+            REQUIRE_FALSE(fractions.empty());
+            CHECK(fractions.back() == 1.0);
+            CHECK(std::any_of(fractions.begin(), fractions.end(),
+                              [](double f) { return f > 0.6 && f < 1.0; }));
+            CHECK(compare(cpu, result).differing == 0);
+        }
+        // One byte less: the device can still compute the samples with the host's tables.
+        --allowance.bytes;
+        starbench::detail::fix_gpu_memory_allowance(device, allowance);
+        const auto mixed = on_gpu(input, set, device, nullptr, 0, nullptr, Path::host_tables);
+        CHECK(compare(cpu, mixed).differing == 0);
+        starbench::detail::fix_gpu_memory_allowance(device, std::nullopt);
+    });
+}
+
+TEST_CASE("adaptive_histogram_equalisation builds every constant word in submissions of any size",
+          "[adaptive_histogram_equalisation][gpu]") {
+    // Submissions start at column, row, block and node offsets other than 0 only on large images
+    // (2^18 columns and rows, 2^22 / D^2 blocks, 2^22 / n nodes per submission). Lowered batch
+    // sizes split small images the same way. Every word of the constant buffer, the places of the
+    // columns and rows included, must be the CPU's.
+    struct Case {
+        Image image;
+        Settings settings;
+    };
+    const std::vector<Case> cases{
+        {probe_planes(41, 19, 2, 5), {.region = 64, .limit = 2.5, .colour = "each_channel"}},
+        {probe_colour(29, 37, 7), {.region = 128, .limit = 3.0}},
+    };
+    on_each_float64_way([&](GpuDevice& device) {
+        for (const auto& [image, settings] : cases) {
+            CAPTURE(settings_text(settings), image.channels());
+            const auto region = static_cast<std::size_t>(settings.region);
+            const bool brightness = settings.colour == "brightness";
+            const std::size_t planes = brightness && image.channels() == 3 ? 1 : image.channels();
+            const std::size_t bins =
+                std::clamp<std::size_t>(std::bit_floor(region * region / 16), 256, 4096);
+            const std::size_t step = region / 4;
+            const std::size_t nodes = ((image.width() + step - 1) / step + 3) *
+                                      ((image.height() + step - 1) / step + 3) * planes;
+            auto plan = starbench::detail::equalisation_plan(
+                image.width(), image.height(), image.channels(), planes, region, 0);
+            plan.place_batch = 5;
+            plan.block_batch = 2;
+            plan.node_batch = 3;
+            const auto expected = starbench::detail::equalisation_cpu_constants(
+                image, region, settings.limit, brightness);
+            REQUIRE(expected.size() * sizeof(float) == plan.tables);
+            // As the process does: the plan fits, and the reservation is held until the buffers
+            // are read and gone (declared first, destroyed last).
+            const ExecutionContext context = device_context(device);
+            REQUIRE(plan.fits(device.info(), starbench::detail::gpu_memory_allowance(device)));
+            const starbench::detail::GpuMemoryReservation memory =
+                starbench::detail::reserve_gpu_memory(context, plan.least, plan.wanted);
+            REQUIRE(memory.granted());
+            starbench::detail::EqualisationProfile profile;
+            const auto buffers = starbench::detail::equalisation_buffers(
+                image, plan, planes, step, bins, settings.limit,
+                9 * (image.width() + image.height()), context);
+            CHECK(profile.batches == (nodes + 2) / 3);
+            std::vector<std::uint32_t> words(expected.size());
+            starbench::detail::read_buffer(
+                buffers.tables, 0, words.size(),
+                [&](std::size_t first, std::span<const float> part) {
+                    std::memcpy(words.data() + first, part.data(), part.size_bytes());
+                });
+            const auto mismatch = std::mismatch(expected.begin(), expected.end(), words.begin());
+            if (mismatch.first != expected.end()) {
+                FAIL("word " << mismatch.first - expected.begin() << " of " << expected.size()
+                             << ": CPU " << std::hex << *mismatch.first << ", device "
+                             << *mismatch.second);
+            }
+        }
+    });
+}
+
+TEST_CASE("equalisation_sums leaves the tables and scratch beyond its batch alone",
+          "[adaptive_histogram_equalisation][gpu]") {
+    // Two nodes, so 62 of the 64 invocations of the group have no node. Tables and scratch hold
+    // 64 nodes; the words of the two nodes that the kernel writes, and all words of the others,
+    // start as a pattern that any write changes (the others' flags would select full
+    // equalisation, their sums would be written).
+    constexpr std::uint32_t bins = 256;
+    constexpr std::uint32_t stride = bins + 1;
+    constexpr std::uint32_t state = bins + 4;
+    constexpr std::uint32_t nodes = 64;
+    constexpr std::uint32_t pattern = 0x5A5A5A5AU;
+    std::vector<std::uint32_t> tables(nodes * stride, pattern);
+    std::vector<std::uint32_t> scratch(nodes * state, pattern);
+    const auto put_double = [&](std::uint32_t node, std::uint32_t word, double value) {
+        const auto bits = std::bit_cast<std::uint64_t>(value);
+        scratch[node * state + word] = static_cast<std::uint32_t>(bits);
+        scratch[node * state + word + 1] = static_cast<std::uint32_t>(bits >> 32U);
+    };
+    // Node 0: a count in every bin, full equalisation (flags = N without the limit bit). Its
+    // heights stand in words 1 .. n of the table (the last is not read), its sums go into the
+    // table (high words) and into the scratch after its five words of state (low words).
+    std::vector<std::int32_t> full(bins, 1);
+    tables[0] = 0;
+    std::copy(full.begin(), full.end(), tables.begin() + 1);
+    scratch[0] = bins;
+    put_double(0, 1, 2.0);
+    put_double(0, 3, 0.0);
+    // Node 1: limited, with a clipping level and a raise that are no whole numbers (the kernel
+    // takes them as given), so that every prefix is fractional from the first bin on.
+    std::vector<std::int32_t> limited(bins);
+    for (std::uint32_t k = 0; k < bins; ++k) {
+        limited[k] = static_cast<std::int32_t>((k * 37U) % 11U) + (k % 50U == 3U ? 400 : 0);
+    }
+    std::int64_t total = 0;
+    for (const std::int32_t h : limited) {
+        total += h;
+    }
+    const double limit = 2.3;
+    const double cap = limit * static_cast<double>(total) / static_cast<double>(bins);
+    const double clip = 7.0 / 3.0;
+    const double raise = cap - clip;
+    REQUIRE(clip != std::floor(clip));
+    REQUIRE(raise != std::floor(raise));
+    tables[stride] = 0;
+    std::copy(limited.begin(), limited.end(), tables.begin() + stride + 1);
+    scratch[state] = static_cast<std::uint32_t>(total) | 0x80000000U;
+    put_double(1, 1, clip);
+    put_double(1, 3, raise);
+    // The CPU's sums: in the order of the bins, both additions rounded (node_table).
+    const auto expected = [&](const std::vector<std::int32_t>& counts, bool limited_branch,
+                              double level, double added) {
+        std::vector<double> sums(bins);
+        double sum = 0.0;
+        std::int64_t whole = 0;
+        for (std::uint32_t k = 0; k < bins; ++k) {
+            if (limited_branch) {
+                sum += std::min(static_cast<double>(counts[k]), level) + added;
+                sums[k] = sum;
+            } else {
+                whole += counts[k];
+                sums[k] = static_cast<double>(whole);
+            }
+        }
+        return sums;
+    };
+    const auto put = [](starbench::GpuBuffer& buffer, const std::vector<std::uint32_t>& words) {
+        starbench::detail::write_buffer(buffer, 0, words.size(),
+                                        [&](std::size_t first, std::span<float> part) {
+                                            std::memcpy(part.data(), words.data() + first,
+                                                        part.size_bytes());
+                                        });
+    };
+    const auto get = [](const starbench::GpuBuffer& buffer, std::size_t count) {
+        std::vector<std::uint32_t> words(count);
+        starbench::detail::read_buffer(buffer, 0, count,
+                                       [&](std::size_t first, std::span<const float> part) {
+                                           std::memcpy(words.data() + first, part.data(),
+                                                       part.size_bytes());
+                                       });
+        return words;
+    };
+    const std::array<std::vector<double>, 2> sums{expected(full, false, 0.0, 0.0),
+                                                  expected(limited, true, clip, raise)};
+    on_each_float64_way([&](GpuDevice& device) {
+        const starbench::GpuKernel kernel = starbench::detail::create_tile_kernel(
+            device, "equalisation_sums", starbench::kernels::equalisation_sums);
+        starbench::GpuBuffer table_buffer = device.create_buffer(tables.size());
+        starbench::GpuBuffer scratch_buffer = device.create_buffer(scratch.size());
+        put(table_buffer, tables);
+        put(scratch_buffer, scratch);
+        const std::array<std::uint32_t, 4> parameters{0, bins, 0, 2};
+        kernel.run({&table_buffer, &scratch_buffer}, starbench::gpu_parameter_bytes(parameters),
+                   {starbench::gpu_group_count(2, 64)});
+        const auto table_words = get(table_buffer, tables.size());
+        const auto scratch_words = get(scratch_buffer, scratch.size());
+        for (std::uint32_t node = 0; node < 2; ++node) {
+            CAPTURE(node);
+            const std::uint32_t* table = table_words.data() + node * stride;
+            const std::uint32_t* work = scratch_words.data() + node * state;
+            // The sum of the first k bins as a double: high word in the table, low word after
+            // the state; m[0] stays, m[n] is 1.
+            CHECK(table[0] == 0U);
+            for (std::uint32_t k = 1; k < bins; ++k) {
+                CAPTURE(k);
+                const auto bits = std::bit_cast<std::uint64_t>(sums[node][k - 1]);
+                CHECK(table[k] == static_cast<std::uint32_t>(bits >> 32U));
+                CHECK(work[4 + k] == static_cast<std::uint32_t>(bits));
+            }
+            CHECK(table[bins] == 0x3F800000U);
+        }
+        CHECK(std::all_of(table_words.begin() + 2 * stride, table_words.end(),
+                          [](std::uint32_t word) { return word == pattern; }));
+        CHECK(std::all_of(scratch_words.begin() + 2 * state, scratch_words.end(),
+                          [](std::uint32_t word) { return word == pattern; }));
     });
 }

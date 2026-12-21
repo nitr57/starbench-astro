@@ -290,6 +290,21 @@ TEST_CASE("every kernel the engine ships compiles on every device", "[gpu][tiles
                 CHECK(compiled.local_size()[2] == 1);
                 const auto local = compiled.local_size();
                 CHECK(local[0] * local[1] <= 128);
+                // Equalisation prepares the whole grid before tiling. Check its five distinct
+                // interfaces explicitly, including the sizes of their push constants.
+                if (kernel.name == "equalisation_blocks" || kernel.name == "equalisation_nodes") {
+                    CHECK(compiled.buffer_count() ==
+                          (kernel.name == "equalisation_blocks" ? 2 : 3));
+                    CHECK(compiled.parameter_size() == 8 * sizeof(std::uint32_t));
+                    continue;
+                }
+                if (kernel.name == "equalisation_places" || kernel.name == "equalisation_sums" ||
+                    kernel.name == "equalisation_tables") {
+                    CHECK(compiled.buffer_count() ==
+                          (kernel.name == "equalisation_places" ? 1 : 2));
+                    CHECK(compiled.parameter_size() == 4 * sizeof(std::uint32_t));
+                    continue;
+                }
                 if (whole_planes(kernel.name)) {
                     continue;
                 }

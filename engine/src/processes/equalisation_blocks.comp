@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Block histograms for adaptive_histogram_equalisation.cpp (Pizer et al., 1987, section 4.2).
+// One group owns a block. All additions are exact in any order (at most D^2 <= 2^20 samples).
+// For a single channel, scaling by n is exact, even if a subnormal is flushed (its bin is 0).
+// For Brightness repeat the sample kernel's correctly rounded double operations, including / 3.
+// (The guess sum * fl(1/3) alone would give the same bins, as each 3 k / n is a double, but not
+// always the same I.) The high word then contains all the integer bits of the scaled value.
+// Tolerance 0.
+
+#version 450
+
+layout(local_size_x = 128) in;
+layout(std430, binding = 0) readonly buffer Input { uint pixels[]; };
+layout(std430, binding = 1) writeonly buffer Blocks { uint counts[]; };
+
+layout(push_constant) uniform Parameters {
+    uint first;
+    uint width;
+    uint height;
+    uint step_size;
+    uint bins;
+    uint blocks_x;
+    uint plane_blocks;
+    uint brightness;
+} p;
+
+shared uint histogram[4096];
+
+bool finite_bits(uint bits) { return (bits & 0x7F800000u) != 0x7F800000u; }
+
+// n is the sentinel for a sample that counts in no bin.
+uint bin_at(uint i, uint plane, uint area) {
+    uint r = pixels[plane * area + i];
+    if (!finite_bits(r)) {
+        return p.bins;
+    }
+    if (p.brightness == 0u) {
+        if ((r >> 31u) != 0u) {
+            return 0u;
+        }
+        if (r >= 0x3F800000u) {
+            return p.bins - 1u;
+        }
+        precise float scaled = uintBitsToFloat(r) * float(p.bins);
+        return uint(scaled);
+    }
+    uint g = pixels[area + i];
+    uint b = pixels[2u * area + i];
+    if (!finite_bits(g) || !finite_bits(b)) {
+        return p.bins;
+    }
+    uvec2 sum = f64_add(f64_add_floats(r, g), f64_from_float(b));
+    uvec2 value = f64_div_by_three(sum, f64_mul(sum, f64_third));
+    if ((value.y >> 31u) != 0u) {
+        return 0u;
+    }
+    if (value.y >= 0x3FF00000u) {
+        return p.bins - 1u;
+    }
+    uint high = f64_mul(value, f64_from_float(floatBitsToUint(float(p.bins)))).y;
+    uint e = high >> 20u;
+    return e < 1023u ? 0u : (0x100000u | (high & 0xFFFFFu)) >> (1043u - e);
+}
+
+void main() {
+    uint block = p.first + gl_WorkGroupID.x;
+    uint index = block % p.plane_blocks;
+    uint left = (index % p.blocks_x) * p.step_size;
+    uint top = (index / p.blocks_x) * p.step_size;
+    uint w = min(p.width - left, p.step_size);
+    uint h = min(p.height - top, p.step_size);
+    uint lane = gl_LocalInvocationID.x;
+    for (uint k = lane; k < p.bins; k += 128u) {
+        histogram[k] = 0u;
+    }
+    barrier();
+    for (uint j = lane; j < w * h; j += 128u) {
+        uint i = (top + j / w) * p.width + left + j % w;
+        uint bin = bin_at(i, block / p.plane_blocks, p.width * p.height);
+        if (bin < p.bins) {
+            atomicAdd(histogram[bin], 1u);
+        }
+    }
+    barrier();
+    for (uint k = lane; k < p.bins; k += 128u) {
+        counts[block * p.bins + k] = histogram[k];
+    }
+}

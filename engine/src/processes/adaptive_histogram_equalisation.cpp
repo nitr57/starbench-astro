@@ -15,10 +15,11 @@
 // so that the cut bins end at C after the spreading (P + L(P) = C, L(P) the excess per bin),
 // found there by binary search. The name CLAHE comes from K. Zuiderveld, "Contrast Limited
 // Adaptive Histogram Equalization", Graphics Gems IV, Academic Press (1994) 474-485, cited here
-// for the name only. No code was taken from anywhere. Starbench's own parts: the closed solution
-// for P over groups of equal counts in place of the search, the grid of overlapping regions with
-// uniform cubic B-spline weights between 4 x 4 nodes, the distribution function linear within a
-// bin and the colour rule below.
+// for the name only. No code was taken from anywhere. Starbench's own parts: the way P is found
+// exactly in doubles (on the CPU in closed form over groups of equal counts in descending order;
+// on a device by bisection over whole heights and then one division, which gives the same double,
+// equalisation_nodes.comp), the grid of overlapping regions with uniform cubic B-spline weights
+// between 4 x 4 nodes, the distribution function linear within a bin and the colour rule below.
 //
 // The full rule, with the order of every operation, is the docstring of
 // tests/make_adaptive_histogram_equalisation_reference.py, an independent NumPy implementation
@@ -32,7 +33,7 @@
 //           the image (no padding or reflection), whose valid samples count in its histogram h
 //     c     = clamp(v, 0, 1),  b = min(n - 1, floor(c n)),  f = c n - b   (bin and fraction)
 //     C     = S N / n  (N = sum h);  h' = h if max h <= C, else min(h, P) + (C - P) with the P
-//             for which no bin exceeds C (Pizer's limit, solved over descending counts)
+//             for which no bin exceeds C (Pizer's limit, node_table)
 //     m[k]  = (h'[0] + ... + h'[k-1]) / N, m[0] = 0, m[n] = 1, rounded to float (k / n for N = 0)
 //     M     = sum over the 4 x 4 nodes around the pixel of w_i v_j (m[b] + f (m[b+1] - m[b])),
 //             w and v the uniform cubic B-spline weights of the pixel's place between the nodes
@@ -74,45 +75,41 @@
 // 0 and 1 apply to I, not to single channels: a pixel with a channel above 1 or below 0 is
 // changed where its I lies in (0, 1), and kept whole where its I does not change.
 //
-// The tables of all nodes are made on the CPU first; equalised() then computes each sample from
-// them alone, in a fixed order of double operations without fused multiply-adds (the project
-// builds with -ffp-contract=off), which a GPU kernel can repeat bit for bit. Samples that are NaN
-// or infinite (with Brightness, pixels with such a sample in any channel) count in no histogram
-// and keep their values; samples at or below 0 and at or above 1 count at 0 and 1 and keep their
-// values. The order of the sums of equalised() and of the colour rule is part of the rule: a
-// vectorised loop must keep it for each sample (vectorise over pixels, never over the nodes of
-// one pixel), or the GPU result would no longer be the CPU's.
+// The tables are complete before equalised() reads them. Its double operations and the colour
+// rule have a fixed order, without fused multiply-adds (-ffp-contract=off), and so has the sum of
+// each table, in the order of the bins. That order is part of the rule: a vectorised loop must
+// keep it for each sample and each table (vectorise over pixels or nodes, never over the nodes
+// of one pixel or the bins of one table), or the device's results would no longer be the CPU's.
+// Non-finite samples (whole pixels for Brightness) keep their bits and count in no histogram.
+// Values outside (0, 1) keep their bits but count at the nearer end.
 //
-// On a GPU device (compute_on_gpu) the tables are made on the CPU as above, by the same code, for
-// every plane at once (with Brightness the one plane of I, and the noise of I is measured as
-// above), and adaptive_histogram_equalisation.comp computes every sample from them in a tile
-// kernel with margin 0 and one pass: the tables and the places of the columns and rows among the
-// nodes (axis_places, their first node and four weights as doubles, so that the kernel divides
-// nothing there) go to the device bit for bit in its constant buffer, and the kernel repeats
-// equalised() and the colour rule with the 64-bit arithmetic of the prelude, so the result is the
-// CPU's bit for bit (tolerance 0). The device gains only the computation of each sample, about
-// 70 operations on doubles and 32 reads of the tables; the tables cost the CPU the same as on the
-// CPU path. Where the constant buffer, about 4 bytes per pixel and plane for W up to 256
-// (adaptive_histogram_equalisation_device_bytes), does not fit the device's largest buffer (128
-// MiB on lavapipe), or does not fit with the smallest tile into what a process may take of the
-// device's memory, the process runs on the CPU and says so in a message
-// (adaptive_histogram_equalisation_on_processor); where the device refuses the memory later, as
-// any tiled run does, Process::apply computes it on the CPU. The host writes the tables of all
-// planes directly into one array of words, with the bins of just one plane at a time. The tile
-// loop copies those words straight into the transfer blocks. The device holds the constant
-// buffer and the input and output buffers of the tiles. One submission equalises at most
-// 3 x 2^24 samples (adaptive_histogram_equalisation_tile_limit): a tile limit of the context
-// above 3 x 2^24 / planes pixels is lowered to that, a smaller one stays, and the device's own
-// choice, at most 2^24 pixels, is lowered only for four planes or more. Measured on an RX 7900
-// XT, 2^24 pixels of three planes take about 35 ms with their copies, about 55 ms with the
-// emulation of doubles, far below the seconds after which a driver may reset the device
-// (convolution_gpu.cpp). Neutral settings run on the CPU (on_gpu_with), which returns the image
-// as it is. Measured on the same card against a CPU of 32 threads, on images of 61 and 150
-// megapixels with W from 64 to 1024: with all 32 threads the device takes between 13 % more and
-// 12 % less time than the CPU, with 8 threads between 28 % and 45 % less; its time depends on
-// the threads because the bins and the tables are made on the CPU.
+// On the device, equalisation_buffers builds the same tables from the whole input, and the
+// column and row weights. The blocks and nodes belong to the image, never to an output tile.
+// Only brightness_noise stays on the CPU. The four stages after the weights count D x D blocks,
+// sum up to 16 per node and solve for P, accumulate in bin order, then divide and round in
+// parallel. The last two stages share the two words of each sum between the table and a batch
+// of scratch space. The device keeps the image and tables for adaptive_histogram_equalisation.comp
+// to read in the tile loop. All kernels repeat the CPU's rounding (gpu/float64_way.h).
 //
-// Memory, besides the input and the result: the bin of each sample (2 bytes per pixel), freed as
+// Where the whole input or the extra working memory does not fit (equalisation_plan), the host
+// can still prepare the same constants and upload them for the same sample kernel with tiled
+// input. Where even this does not fit (adaptive_histogram_equalisation_on_processor), or the
+// device refuses an allocation, the CPU computes the result and the process reports why.
+// Neutral settings return the input on the CPU.
+//
+// Measured on an RX 7900 XT with the tables made on the device (native doubles) against a CPU of
+// 32 threads, on images of 61 and 150 megapixels with W from 64 to 1024 (S = 2, a = 0.5): mono
+// and Each channel take 28 to 41 % less time on the device than on the CPU with 32 threads and
+// 67 to 72 % less with 8; Brightness takes between 6 % less and 9 % more with 32 threads and 49
+// to 54 % less with 8, as brightness_noise stays on the CPU. Besides that, the CPU checks the
+// image and the settings, plans the device memory and the submissions, and copies the image and
+// the result. Of the steps of the device's way measured one by one, these copies take the most:
+// 264 to 286 ms of the 379 to 645 ms of those steps on 150 megapixels of three channels. The
+// memory in use on the device rose by 2.0 to 4.3 times as much as with the tables made on the
+// CPU (2.4 to 4.3 times on 150 megapixels), by at most 5.3 GiB (150 megapixels of three channels,
+// Each channel, W = 256; the plan, equalisation_plan, gives 5.13 GiB of buffers there).
+//
+// CPU memory beyond input and result: the bin of each sample (2 bytes per pixel), freed as
 // soon as the tables are made, and the tables, (ceil(width / D) + 3) (ceil(height / D) + 3)
 // nodes of (n + 1) floats with n <= D^2. On an image much larger than the region that is about
 // one node per D^2 pixels, 4 bytes per pixel at most (W = 64, 128, 256), 1 byte from W = 512 on.
@@ -440,8 +437,7 @@ std::size_t buffer_elements(std::size_t count, std::size_t per, std::size_t size
     return count * per;
 }
 
-/// The CPU keeps one plane of tables. Both paths store the bits of the same floats, so the
-/// GPU path can write the tables straight into its constant buffer.
+/// The CPU keeps one plane of tables. Both paths store the bits of the same floats.
 struct Tables {
     std::size_t nodes_x;
     std::size_t bins;
@@ -756,6 +752,24 @@ void put_places(std::span<std::uint32_t> words, std::size_t first,
     }
 }
 
+/// The low-memory device path and the word comparisons use the CPU's node_tables.
+void host_tables(const Image& input, const Grid& grid, double limit, bool brightness,
+                 std::span<std::uint32_t> words, const ExecutionContext& context) {
+    if (brightness) {
+        brightness_tables(input, grid, limit, words, context.part(0.0, 0.1),
+                          context.part(0.1, 1.0));
+        return;
+    }
+    const auto plane_words = constant_layout(grid).plane_words;
+    const auto planes = static_cast<double>(input.channels());
+    for (std::size_t c = 0; c < input.channels(); ++c) {
+        const auto plane =
+            context.part(static_cast<double>(c) / planes, static_cast<double>(c + 1) / planes);
+        plane_tables(input.plane(c), grid, limit, words.subspan(c * plane_words, plane_words),
+                     plane.part(0.0, 0.1), plane.part(0.1, 1.0));
+    }
+}
+
 /// The kernel's own parameters, member for member as in adaptive_histogram_equalisation.comp.
 struct KernelParameters {
     std::uint32_t brightness = 0;
@@ -827,15 +841,26 @@ class AdaptiveHistogramEqualisation final : public Process {
         const Settings settings = settings_of(parameters, input);
         const GpuDevice& device = *context.gpu.device;
         const std::size_t planes = on_brightness(settings, input) ? 1 : input.channels();
+        const auto allowance = detail::gpu_memory_allowance(device);
         if (const std::optional<std::string> message =
                 detail::adaptive_histogram_equalisation_on_processor(
-                    device.info(), detail::gpu_memory_allowance(device), input.width(),
-                    input.height(), input.channels(), planes, settings.region)) {
+                    device.info(), allowance, input.width(), input.height(), input.channels(),
+                    planes, settings.region)) {
             context.report_caution(*message);
             context.report_processor();
             return compute(input, parameters, context);
         }
-        return on_device(input, settings, context);
+        ExecutionContext running = context;
+        running.gpu.max_tile_pixels =
+            detail::adaptive_histogram_equalisation_tile_limit(planes, context.gpu.max_tile_pixels);
+        const auto plan =
+            detail::equalisation_plan(input.width(), input.height(), input.channels(), planes,
+                                      settings.region, running.gpu.max_tile_pixels);
+        detail::GpuMemoryReservation memory;
+        if (plan.fits(device.info(), allowance)) {
+            memory = detail::reserve_gpu_memory(running, plan.least, plan.wanted);
+        }
+        return on_device(input, settings, running, plan, memory);
     }
 
   private:
@@ -852,19 +877,14 @@ class AdaptiveHistogramEqualisation final : public Process {
         return settings.brightness && input.channels() == 3;
     }
 
-    /// The result on context.gpu.device (top of this file): the tables of every plane on the CPU,
-    /// in 0.6 of the progress, each sample on the device.
+    /// Both ways feed the same sample kernel. Preparation takes 0.6 of the progress.
     static Image on_device(const Image& input, const Settings& settings,
-                           const ExecutionContext& context) {
+                           const ExecutionContext& context, const detail::EqualisationPlan& plan,
+                           const detail::GpuMemoryReservation& memory) {
         const bool brightness = on_brightness(settings, input);
         const std::size_t planes = brightness ? 1 : input.channels();
         const Grid grid(input.width(), input.height(), settings);
         const ConstantLayout layout = constant_layout(grid);
-        const std::size_t count = layout.tables_offset + planes * layout.plane_words;
-        auto storage = std::make_unique_for_overwrite<std::uint32_t[]>(count);
-        const std::span<std::uint32_t> words(storage.get(), count);
-        put_places(words, 0, axis_places(grid.width, grid.step));
-        put_places(words, layout.rows_offset, axis_places(grid.height, grid.step));
         constexpr double tables_end = 0.6;
         // compute_on_gpu checked that the words fit one buffer, which is below 2^32 bytes (the
         // range of a storage buffer is a 32-bit limit), so every index into them fits 32 bits.
@@ -878,37 +898,42 @@ class AdaptiveHistogramEqualisation final : public Process {
                              .amount = detail::float64_words(settings.amount),
                              .guard_low = detail::float64_words(0.0),
                              .guard_high = detail::float64_words(0.0)};
+        detail::TileKernel kernel{.name = kernel_name,
+                                  .source = kernels::adaptive_histogram_equalisation};
+        std::optional<detail::EqualisationBuffers> buffers;
+        std::optional<detail::ResidentTileInput> resident;
+        std::unique_ptr<std::uint32_t[]> storage;
+        const double prepared = brightness ? 0.55 : tables_end;
+        if (memory.granted()) {
+            try {
+                buffers.emplace(detail::equalisation_buffers(
+                    input, plan, planes, grid.step, grid.bins, settings.limit, layout.tables_offset,
+                    context.part(0.0, prepared)));
+            } catch (const GpuMemoryError&) {
+                // Preparation has ended. Process::apply uses the rest for the CPU retry.
+                context.report_progress(tables_end);
+                throw;
+            }
+            resident.emplace(buffers->image, buffers->tables, memory);
+        } else {
+            const std::size_t count = layout.tables_offset + planes * layout.plane_words;
+            storage = std::make_unique_for_overwrite<std::uint32_t[]>(count);
+            const std::span<std::uint32_t> words(storage.get(), count);
+            put_places(words, 0, axis_places(grid.width, grid.step));
+            put_places(words, layout.rows_offset, axis_places(grid.height, grid.step));
+            host_tables(input, grid, settings.limit, brightness,
+                        words.subspan(layout.tables_offset), context.part(0.0, prepared));
+            kernel.constants = words;
+        }
         if (brightness) {
-            // The bins are freed as soon as the tables are made, before the noise is measured.
-            brightness_tables(input, grid, settings.limit, words.subspan(layout.tables_offset),
-                              context.part(0.0, 0.05), context.part(0.05, 0.55));
             const detail::BrightnessGuard guard(
-                detail::brightness_noise(input, context.part(0.55, tables_end)));
+                detail::brightness_noise(input, context.part(prepared, tables_end)));
             own.guard_low = detail::float64_words(guard.low);
             own.guard_high = detail::float64_words(guard.high);
-        } else {
-            const double share = tables_end / static_cast<double>(planes);
-            for (std::size_t c = 0; c < planes; ++c) {
-                const double begin = share * static_cast<double>(c);
-                const double end = share * static_cast<double>(c + 1);
-                const double middle = begin + share * 0.1;
-                const auto plane = words.subspan(layout.tables_offset + c * layout.plane_words,
-                                                 layout.plane_words);
-                plane_tables(input.plane(c), grid, settings.limit, plane,
-                             context.part(begin, middle), context.part(middle, end));
-            }
         }
-        const detail::TileKernel kernel{.name = kernel_name,
-                                        .source = kernels::adaptive_histogram_equalisation,
-                                        .margin = 0,
-                                        .passes = 1,
-                                        .scratch_planes = 0,
-                                        .constants = words};
         const std::vector<std::vector<std::byte>> blocks{detail::tile_parameters(own)};
-        ExecutionContext running = context.part(tables_end, 1.0);
-        running.gpu.max_tile_pixels =
-            detail::adaptive_histogram_equalisation_tile_limit(planes, running.gpu.max_tile_pixels);
-        return detail::run_tile_kernel(input, kernel, blocks, running);
+        return detail::run_tile_kernel(input, kernel, blocks, context.part(tables_end, 1.0),
+                                       {.resident = resident ? &*resident : nullptr});
     }
 
     static Settings settings_of(const ParameterSet& parameters, const Image& input) {
@@ -1057,12 +1082,82 @@ std::uint64_t adaptive_histogram_equalisation_device_bytes(std::size_t width, st
     return saturated_product(saturated_sum(places, tables), sizeof(std::uint32_t));
 }
 
-std::optional<std::string>
-adaptive_histogram_equalisation_on_processor(const GpuDeviceInfo& info,
-                                             const GpuMemoryAllowance& allowance,
-                                             std::size_t width, std::size_t height,
-                                             std::size_t channels, std::size_t planes,
-                                             std::size_t region) {
+std::vector<std::uint32_t> equalisation_cpu_tables(const Image& input, std::size_t region,
+                                                   double limit, bool brightness) {
+    const processes::Settings settings{
+        .region = region, .step = region / 4, .bins = processes::bin_count(region)};
+    const processes::Grid grid(input.width(), input.height(), settings);
+    const bool intensity = brightness && input.channels() == 3;
+    const std::size_t planes = intensity ? 1 : input.channels();
+    std::vector<std::uint32_t> words(processes::constant_layout(grid).plane_words * planes);
+    processes::host_tables(input, grid, limit, intensity, words, {});
+    return words;
+}
+
+std::vector<std::uint32_t> equalisation_cpu_constants(const Image& input, std::size_t region,
+                                                      double limit, bool brightness) {
+    const processes::Settings settings{
+        .region = region, .step = region / 4, .bins = processes::bin_count(region)};
+    const processes::Grid grid(input.width(), input.height(), settings);
+    const bool intensity = brightness && input.channels() == 3;
+    const std::size_t planes = intensity ? 1 : input.channels();
+    const processes::ConstantLayout layout = processes::constant_layout(grid);
+    std::vector<std::uint32_t> words(layout.tables_offset + layout.plane_words * planes);
+    const std::span<std::uint32_t> all(words);
+    processes::put_places(all, 0, processes::axis_places(grid.width, grid.step));
+    processes::put_places(all, layout.rows_offset, processes::axis_places(grid.height, grid.step));
+    processes::host_tables(input, grid, limit, intensity, all.subspan(layout.tables_offset), {});
+    return words;
+}
+
+EqualisationPlan equalisation_plan(std::size_t width, std::size_t height, std::size_t channels,
+                                   std::size_t planes, std::size_t region, std::size_t tile_limit) {
+    const auto step = region / 4;
+    const auto bins = processes::bin_count(region);
+    const auto nx = nodes_along(width, step);
+    const auto ny = nodes_along(height, step);
+    const auto nodes = saturated_product(saturated_product(nx, ny), planes);
+    const auto blocks = saturated_product(saturated_product(nx - 3, ny - 3), planes);
+    // Even a constant block, where all atomics contend, has at most 2^20 samples. Bound the
+    // total at 2^22 samples per submission. A node batch has at most 2^22 bins, hence at most
+    // 2^26 block reads or bisection terms, and at most 2^22 emulated divisions in the last pass.
+    // The columns and rows go 2^18 per submission, each about 25 operations on doubles. All
+    // three group counts are below the guaranteed 65535.
+    constexpr std::size_t work = 1U << 22U;
+    const auto block_batch = work / (step * step);
+    const auto node_batch = work / bins;
+    constexpr std::size_t place_batch = 1U << 18U;
+    const auto pixel = saturated_product(channels, sizeof(float));
+    const auto pixels = saturated_product(width, height);
+    const auto image = saturated_product(pixels, pixel);
+    const auto tables = adaptive_histogram_equalisation_device_bytes(width, height, planes, region);
+    const auto counts = saturated_product(blocks, bins * sizeof(float));
+    const auto scratch =
+        saturated_product(std::min<std::uint64_t>(nodes, node_batch), (bins + 4) * sizeof(float));
+    const auto fixed = saturated_sum(image, tables);
+    const auto temporary = saturated_sum(counts, scratch);
+    const auto limit = tile_limit == 0 ? preferred_tile_pixels : tile_limit;
+    const auto output = saturated_product(std::min<std::uint64_t>(pixels, limit), pixel);
+    return {image,
+            tables,
+            counts,
+            scratch,
+            saturated_sum(fixed, std::max(temporary, pixel)),
+            saturated_sum(fixed, std::max(temporary, output)),
+            block_batch,
+            node_batch,
+            place_batch};
+}
+
+bool EqualisationPlan::fits(const GpuDeviceInfo& device,
+                            const GpuMemoryAllowance& allowance) const {
+    return std::max({image, tables, blocks, scratch}) <= device.max_buffer_size &&
+           least != std::numeric_limits<std::uint64_t>::max() && least <= allowance.bytes;
+}
+
+std::optional<std::string> adaptive_histogram_equalisation_on_processor(
+    const GpuDeviceInfo& info, const GpuMemoryAllowance& allowance, std::size_t width,
+    std::size_t height, std::size_t channels, std::size_t planes, std::size_t region) {
     const std::uint64_t bytes =
         adaptive_histogram_equalisation_device_bytes(width, height, planes, region);
     const std::string start =
@@ -1075,7 +1170,8 @@ adaptive_histogram_equalisation_on_processor(const GpuDeviceInfo& info,
                tables + byte_size_text(bytes) + ".";
     }
     // The buffers of a tile of one pixel, in and out: what the tile loop needs at the least.
-    const std::uint64_t least = bytes + 2 * std::uint64_t{channels} * sizeof(float);
+    const std::uint64_t least =
+        saturated_sum(bytes, saturated_product(channels, 2 * sizeof(float)));
     if (least > allowance.bytes) {
         return start + " " + gpu_memory_allowance_text(allowance) + tables +
                byte_size_text(bytes) + ".";
