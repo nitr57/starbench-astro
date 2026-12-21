@@ -2,3 +2,4 @@
 kind	check	file	text	until	reason
 allow	source_references	engine/example.cpp	docs/elsewhere.md	-	a file of another program
 allow	source_references	engine/example.cpp	docs/never.md	-	no longer there
+allow	source_references	engine/sections.cpp	Tenth	-	a section left to a later step

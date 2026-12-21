@@ -6,7 +6,8 @@ Usage: check_docs.py [--root <folder>] [--list] <check>
 Checks (each is the ctest docs.<check>, see tests/CMakeLists.txt):
   links              relative links and images of the Markdown files lead to files
   anchors            the #fragment of such a link names a heading or anchor of its target
-  source_references  documents named in code, build files and texts of the program exist
+  source_references  documents named in code, build files and texts of the program exist, and so
+                     do the sections of docs/architecture.md, in its table of former sections
   checker            names of other programs, and wording that compares with them
   protected_blocks   statements on licences, data, services and consent stand unchanged
   structure          first line, title, headings and markers of a page, its entry in an index
@@ -382,13 +383,20 @@ def check_anchors(repository):
 
 DOCUMENT = re.compile(r"(?<![\w/.<>*-])((?:\$\{\w+\}/|:?/)?)"
                       r"((?:[\w.-]+/)*[\w-][\w.-]*\.md\b|docs/[\w-]+(?:[/.][\w-]+)*)")
-SECTION = re.compile(r"[)`]*(?:,?\s+(?:section\s+)?[\"“]([^\"”]{2,90})[\"”]|,\s+section\s+"
-                     r"([\w ]{2,60})|\s*\(([A-Z][^()]{2,60})\)|(#[\w-]+))")
+QUOTED = r"[\"“]([^\"”]{2,90})[\"”]"
+# What follows a document: "A", section "A", (section "A", "B"), (sections "A" and "B"), ("A", B),
+# (A), ", section A", ", a)", under "A", #a. And what stands before it: "A" in, the A section of.
+SECTION = re.compile(rf"[)`]*(?:,?\s*\(?(?:(?:sections?|under)\s+)?{QUOTED}"
+                     rf"(?:(?:,?\s+and|,)\s+{QUOTED}|,\s+([A-Z][\w ]{{1,60}})\))?"
+                     r"|,\s+section\s+([\w ]{2,60})|\s*\(([A-Z][^()]{2,60})\)"
+                     r"|,\s+([\w ]{2,60})\)|(#[\w-]+))")
+SECTION_BEFORE = re.compile(rf"(?:{QUOTED}|\bthe\s+([\w -]{{2,60}}?)\s+section)"
+                            r"\s+(?:in|of)\s+[(`]*$")
 COMMENT_MARK = re.compile(r"\n[ \t]*(?:///?|\*|#|--)?[ \t]*")
 
 
 def source_references(repository):
-    """(file, line, document as written, path or None, section or "") of every mention."""
+    """(file, line, document as written, path or None, [section]) of every mention."""
     by_name = {}
     for name in repository.files:
         by_name.setdefault(posixpath.basename(name), []).append(name)
@@ -407,21 +415,48 @@ def source_references(repository):
                 tried += ["docs/" + written, *sorted(by_name.get(written, []))]
             path = next((p for p in tried if p in repository.files or p in repository.folders),
                         None)
-            after = COMMENT_MARK.sub(" ", text[match.end():match.end() + 200])
-            section = SECTION.match(after)
+            # Within a text of the program, quotes stand behind a backslash.
+            before, after = (COMMENT_MARK.sub(" ", part).replace('\\"', '"') for part in
+                             (text[max(0, match.start() - 200):match.start()],
+                              text[match.end():match.end() + 200]))
+            section = SECTION.match(after) or SECTION_BEFORE.search(before)
             yield (name, text.count("\n", 0, match.start()) + 1, written, path,
-                   next(filter(None, section.groups()), "") if section else "")
+                   [group for group in section.groups() if group] if section else [])
+
+
+# Comments name sections of this document by the headings it had before its text was distributed;
+# the table under this heading says where each went.
+FORMER = "docs/architecture.md"
+FORMER_HEADING = "Former sections and their new pages"
+
+
+def former_sections(repository):
+    """The names in the first column of the table, a note in brackets behind them left out."""
+    page = repository.page(FORMER)
+    lines = page.section_lines(FORMER_HEADING)
+    rows = [row[1] for number, line in enumerate(page.visible.split("\n"), 1)
+            if number in lines and (row := re.match(r"\|\s*([^|]+?)\s*\|", line))]
+    return {label(re.sub(r" \([^()]*\)$", "", row).strip("`")) for row in rows[2:]}
 
 
 def check_source_references(repository):
     problems = []
     found = list(source_references(repository))
-    for name, line, written, path, _ in found:
+    former = former_sections(repository) if FORMER in repository.files else set()
+    for name, line, written, path, sections in found:
         if path is None and not repository.allowed("source_references", name, written):
             problems.append((name, line, f"names {written}, which does not exist"))
+        if path != FORMER:
+            continue
+        for section in sections:
+            right = (section[1:] in map(slug, former) if section.startswith("#")
+                     else label(section) in former)
+            if not right and not repository.allowed("source_references", name, section):
+                problems.append((name, line, f"names the section \"{section}\" of {FORMER}, which "
+                                             "its table of former sections does not have"))
     named = sum(1 for reference in found if reference[4])
     notes = [f"{len(found)} references in {len({r[0] for r in found})} files, {named} of them "
-             "to a section (--list shows them; whether the section exists is not checked)"]
+             f"to a section (--list shows them; that it exists is checked for {FORMER} only)"]
     return problems + repository.stale("source_references"), notes
 
 
@@ -773,7 +808,7 @@ def main():
         repository = Repository(root, root / "tests/docs", root / "tests/credits_test.cpp")
         if options.list and options.check == "source_references":
             for name, line, written, path, section in source_references(repository):
-                print(f"{name}:{line}\t{path or written + ' (missing)'}\t{section}")
+                print(f"{name}:{line}\t{path or written + ' (missing)'}\t{' | '.join(section)}")
         problems, notes = CHECKS[options.check](repository)
     for note in notes:
         print(note)

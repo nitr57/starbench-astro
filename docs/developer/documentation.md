@@ -99,7 +99,7 @@ One of the checks written in Python runs without a build too, for example
 |---|---|
 | `docs.links` | Relative links and images lead to files, and every reference link has a definition that is used |
 | `docs.anchors` | The `#fragment` of a link names a heading of its target |
-| `docs.source_references` | Documents named in the code, the build files and the texts of the program exist |
+| `docs.source_references` | Documents named in the code, the build files and the texts of the program exist, and a section named beside `docs/architecture.md` is a row of its table of former sections |
 | `docs.checker` | Names of outside programs stand only where they may, and no wording compares with them |
 | `docs.protected_blocks` | Protected statements stand unchanged where they belong |
 | `docs.structure` | First line, title, headings of the template and markers of a page, its entry in the index, and the line for pages without text |
