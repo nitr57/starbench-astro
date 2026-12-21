@@ -31,10 +31,11 @@ std::FILE* open_export(const std::filesystem::path& path) {
 }
 
 // No object with a destructor here: libpng leaves by longjmp on an error.
-bool png_read_whole(std::FILE* file, png_structp png, png_infop info) {
 #ifdef _MSC_VER
-#pragma warning(suppress : 4611) // No destructors to bypass in this frame.
+#pragma warning(push)
+#pragma warning(disable : 4611)
 #endif
+bool png_read_whole(std::FILE* file, png_structp png, png_infop info) {
     if (setjmp(png_jmpbuf(png)) != 0) {
         return false;
     }
@@ -42,6 +43,9 @@ bool png_read_whole(std::FILE* file, png_structp png, png_infop info) {
     png_read_png(png, info, PNG_TRANSFORM_IDENTITY, nullptr);
     return true;
 }
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 } // namespace
 
@@ -124,12 +128,13 @@ struct JpegReader {
 };
 
 // No object with a destructor in these two: libjpeg leaves by longjmp on an error.
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4611)
+#endif
 bool jpeg_read_start(JpegReader& reader) {
     reader.info.err = jpeg_std_error(&reader.error.manager);
     reader.error.manager.error_exit = &jpeg_test_error;
-#ifdef _MSC_VER
-#pragma warning(suppress : 4611) // No destructors to bypass in this frame.
-#endif
     if (setjmp(reader.error.jump) != 0) {
         return false;
     }
@@ -144,9 +149,6 @@ bool jpeg_read_start(JpegReader& reader) {
 }
 
 bool jpeg_read_rows(JpegReader& reader, JSAMPARRAY rows) {
-#ifdef _MSC_VER
-#pragma warning(suppress : 4611) // No destructors to bypass in this frame.
-#endif
     if (setjmp(reader.error.jump) != 0) {
         return false;
     }
@@ -157,6 +159,9 @@ bool jpeg_read_rows(JpegReader& reader, JSAMPARRAY rows) {
     jpeg_finish_decompress(&reader.info);
     return true;
 }
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 } // namespace
 

@@ -123,6 +123,10 @@ struct PngJob {
 };
 
 // Holds no object with a destructor: libpng leaves it by longjmp on an error.
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4611)
+#endif
 bool encode_png(PngSink& sink, const PngJob& job) {
     png_structp png =
         png_create_write_struct(PNG_LIBPNG_VER_STRING, &sink, &png_fail, &png_ignore_warning);
@@ -137,9 +141,6 @@ bool encode_png(PngSink& sink, const PngJob& job) {
         std::snprintf(sink.message.data(), sink.message.size(), "%s", "not enough memory");
         return false;
     }
-#ifdef _MSC_VER
-#pragma warning(suppress : 4611) // No destructors to bypass in this frame.
-#endif
     if (setjmp(png_jmpbuf(png)) != 0) {
         png_destroy_write_struct(&png, &info);
         return false;
@@ -162,6 +163,9 @@ bool encode_png(PngSink& sink, const PngJob& job) {
     png_destroy_write_struct(&png, &info);
     return true;
 }
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 std::vector<unsigned char> png_bytes(const Image& pixels, int bits, SampleRangeCount& limited) {
     std::vector<unsigned char> samples = interleaved(pixels, bits, limited);
@@ -290,6 +294,10 @@ struct JpegState {
 };
 
 // Holds no object with a destructor: libjpeg leaves it by longjmp on an error.
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4611)
+#endif
 bool encode_jpeg(JpegState& state, const JpegJob& job) {
     JpegError& error = state.error;
     JpegSink& sink = state.sink;
@@ -297,9 +305,6 @@ bool encode_jpeg(JpegState& state, const JpegJob& job) {
     info.err = jpeg_std_error(&error.manager);
     error.manager.error_exit = &jpeg_fail;
     error.manager.output_message = &jpeg_ignore_message;
-#ifdef _MSC_VER
-#pragma warning(suppress : 4611) // No destructors to bypass in this frame.
-#endif
     if (setjmp(error.jump) != 0) {
         jpeg_destroy_compress(&info);
         return false;
@@ -340,6 +345,9 @@ bool encode_jpeg(JpegState& state, const JpegJob& job) {
     jpeg_destroy_compress(&info);
     return true;
 }
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 // The APP2 markers that carry an ICC profile (ICC.1:2001-04, annex B.4).
 std::vector<std::vector<unsigned char>> icc_markers(const std::vector<std::byte>& profile) {
