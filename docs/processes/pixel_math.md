@@ -152,7 +152,7 @@ green, `b` blue). Statistics take both: `median(image("Ha"))`, `median(image("Ha
 | Task | Expression |
 |---|---|
 | Subtract 0.01 and brighten by a fifth | `max(0, v - 0.01) * 1.2` |
-| Scale the brightest sample to 1 | `v / highest(v)` |
+| Scale the brightest sample of each channel to 1, which shifts the colours of a colour image | `v / highest(v)` |
 | Stretch with the inverse hyperbolic sine | `asinh(50 * v) / asinh(50)` |
 | Replace missing and infinite samples with 0 | `if(finite(v), v, 0)` |
 | Two-colour palette from two grey images, as a new image | `by_channel(image("Ha"), (image("Ha") + image("OIII")) / 2, image("OIII"))` |
