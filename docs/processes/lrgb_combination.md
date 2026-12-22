@@ -342,10 +342,10 @@ solution](../methods/world-coordinates.md). A `HISTORY` entry names the images a
 - [S5] Recommendation ITU-R BT.709-6 (2015), item 3.2. Used for: the weights of the luminance.
 - [S6] U.-L. Pen (1999), <https://arxiv.org/abs/astro-ph/9904170>, p. 2. Used for: three noise
   widths as an example of a wavelet threshold.
-- [S7] The documentation of two open-source programs on RGB composition and luminance recombination.
-  Used for: the luminance ratio and the matching of the luminance by the ratio of medians. The
-  luminance ratio and the median match follow published ideas of two open-source programs (GPL-3.0);
-  no code of theirs is used.
+- [S7] Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+  https://github.com/setiastro/setiastrosuitepro), its documentation of luminance recombination.
+  Used for: the luminance ratio and the matching of the luminance by the ratio of medians, which
+  are as in that program; no code of it is used.
 
 Other sources include:
 

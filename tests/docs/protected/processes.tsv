@@ -30,7 +30,7 @@ P-A29	A	docs/processes/reference_gradient_removal.md	words	1	2907	ae8799d6cf37ee
 P-A30	A	docs/processes/reference_gradient_removal.md	words	1	388	45e51e6cbafc61df5e7053f3b7010577457448e48115f3f541971ef34dc8db11	-	-	**What the step does with it.** The access	service
 P-A31	A	docs/processes/reference_gradient_removal.md	words	1	800	bf7d0d63c7fd215563928467f49de16522584b3282810bc2fde28a9551552508	-	-	The step settles like any other: the history,	service
 P-A32	A	docs/processes/reference_gradient_removal.md	words	1	851	46e893480cd273690ea7e8364b6489ec8efe0b02d8db6f067b7430c74f1e43ae	-	-	**Sources.** The idea of comparing an image with	code origin
-P-A36	A	docs/processes/lrgb_combination.md	words	1	129	4c927b06dc2dd1acb6b4e313d71021e92aa81c7f723b59fcb291c6d36de86427	-	-	The luminance ratio and the median match follow	code origin
+P-A36	A	docs/processes/lrgb_combination.md	words	1	288	d6029e9fa81281b977038e07b69d4b3082ff2a9697a87f2215db8a3776768b58	-	-	[S7] Seti Astro Suite Pro (Franklin Marek, GPL-3.0,	code origin
 P-A37a	A	docs/processes/add_narrowband.md	words	1	57	d61a5585962ac14cb904ac1f5317fc10b1ebe0f24da4832da7593317ac009743	-	-	Read (sources above, under Channels): Siril's composition	code origin
 P-A37b	A	docs/processes/add_narrowband.md	words	1	45	d126d1f27be6e323cd0ca01533171efa1f0f8318aafd01c247801da3507f4dc4	-	-	Seti Astro Suite Pro's narrowband integration	code origin
 P-A37	A	docs/processes/add_narrowband.md	words	1	353	34bea90aa8ed29da1d43383b57bd7c3ffdb82deeb83c83131c41575473ceff85	-	-	(`narrowbandintegration.py`, its `_screen` of `a + b -	code origin
