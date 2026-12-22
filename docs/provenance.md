@@ -440,6 +440,11 @@ any tools used to write code.
   32 (2005), and the incomplete gamma function from the NIST Digital Library of Mathematical
   Functions (sections 8.7 and 8.9). The matrix templates are the standard kernels of these
   textbooks. No implementation of another program was read for it, and no code was taken.
+- Images in data numbers (`engine/src/data_numbers.cpp`). Siril (GPL-3.0-or-later,
+  `src/io/image_format_fits.c`) and Seti Astro Suite Pro (GPL-3.0) were read for how they scale
+  floating-point files that hold counts. The fixed factor of 65535 is the same as Siril's; the
+  rule that decides by the share of samples above 1 is Starbench's own. No code was taken from
+  either.
 
 ## File formats
 
