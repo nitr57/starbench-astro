@@ -120,8 +120,15 @@ and the MCP server.>
 
 - `$…$` within a sentence, `$$…$$` as a paragraph of its own with an empty line before and after.
   No macros, no numbering, and no formulas in headings.
-- Every page with mathematics has a symbol table. MAD is the median absolute deviation.
-- Under each formula stands where the code computes it:
+- In a formula, a backslash stands only before a command made of letters. Markdown can take a
+  backslash before another character away before the formula is drawn: write `\thinspace` for a
+  small space, `\lbrace` and `\rbrace` for braces, `\lvert` and `\rvert` for bars, and `\cr` at
+  the end of a row of `cases`. The test `docs.structure` reports the other forms.
+- Every page with mathematics has a symbol table. A page that describes several methods may add a
+  small table to a section for the symbols used only there; a symbol never means two things on one
+  page. MAD is the median absolute deviation.
+- Under each formula stands where the code computes it. Formulas that follow one another and are
+  computed by the same function may share the two lines, which then stand under the last of them:
 
   `` Code: `<file>`, function `<name>`. ``
 
@@ -132,11 +139,17 @@ and the MCP server.>
   `` Code: `<file>`, functions `<name>` and `<name>`; `<file>`, type `<name>`. ``
 
   The test `docs.code_references` checks both, and that the sources used and listed are the same.
-- The next line says where the formula comes from, in one of three forms:
+- The next line says where the formula comes from, in one of four forms:
   - `Source: [S1]`: the code cites the source at this place.
-  - `Source: [S1], through <building block>`: a building block the process uses cites it.
+  - `Source: [S1], through <building block>`: a building block the process uses cites it. The
+    building block named is the place in the code that cites the source.
+  - `Starbench's derivation: <from which formula, by which step>`: the formula follows by algebra
+    from one on the page or from a cited one, and the page or the code shows the step.
   - `Starbench's choice: <reason>`: no source was found, and this is why it is done so. That no
     source is cited does not prove that Starbench derived it; do not claim that.
+
+  Where a source gives only a part of a formula, the line says which:
+  `Source: [S1] for <part>; <the rest> is Starbench's choice: <reason>`.
 
 ## Variant for a preprocessing command
 

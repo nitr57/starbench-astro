@@ -7,6 +7,7 @@
 - [The title comes late](late.md)
 - [Empty and silent about it](empty.md)
 - [Written](written.md)
+- [Formulas](formulas.md)
 - [The line stands too low](place.md)
 - [Markers where none belong](marked.md)
 - [A comment is no text](mark.md)

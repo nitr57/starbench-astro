@@ -16,6 +16,9 @@ Source: [S1].
 Code: `engine/src/blur.{h,cpp}`, type `Blur`.
 Starbench's choice: it is short.
 
+Code: `engine/src/blur.cpp`, function `blur_row`.
+Starbench's derivation: from the formula above, solved for `gone`.
+
 ```text
 Code: `engine/src/gone.cpp`, function `gone`.
 ```

@@ -684,6 +684,26 @@ def check_checker(repository):
     return problems + repository.stale("checker"), []
 
 
+# A formula between dollar signs, and in it a backslash before anything but a letter. Markdown reads
+# such a pair as an escaped character and can take the backslash away before the formula is drawn.
+FENCE_OR_SPAN = re.compile(r"^[ \t]*(```|~~~).*?^[ \t]*\1[ \t]*$|`[^`\n]*`",
+                           re.MULTILINE | re.DOTALL)
+FORMULA = re.compile(r"\$\$(.+?)\$\$|(?<![$\\])\$(?!\$)([^$\n]+?)\$", re.DOTALL)
+ESCAPED = re.compile(r"\\[^A-Za-z\s]")
+
+
+def escaped_in_formulas(text):
+    """The places where a formula has a backslash before a character that is no letter."""
+    plain = FENCE_OR_SPAN.sub(lambda found: re.sub(r"[^\n]", " ", found[0]), text)
+    problems = []
+    for formula in FORMULA.finditer(plain):
+        for found in ESCAPED.finditer(formula[0]):
+            line = plain.count("\n", 0, formula.start() + found.start()) + 1
+            problems.append((line, f"the formula has {found[0]}, which Markdown can change; "
+                                   "use a command made of letters"))
+    return problems
+
+
 # --- What the pages say about the code (docs.code_references) ------------------------------------
 
 # A path of this repository; {h,cpp} and * stand for several files.
@@ -692,7 +712,8 @@ PATH_IN_CODE = re.compile(rf"(?<![\w./<>*$}}{{@-])({PATH})(<)?")
 PATH_IN_TEXT = re.compile(r"(?<![\w./<>*$}{@-])(?<!\]\()(docs/[\w./-]+\.[a-z]+)\b")
 # From "Code:" at the start of a line to the end of its paragraph or the line on its source.
 CODE_LINE = re.compile(r"^[ \t>]*(?:[-*+][ \t]+)?"
-                       r"(Code:(?:(?!\n[ \t]*(?:\n|Code:|Source:|Starbench's choice:)).)*)",
+                       r"(Code:(?:(?!\n[ \t]*(?:\n|Code:|Source:|Starbench's choice:"
+                       r"|Starbench's derivation:)).)*)",
                        re.MULTILINE | re.DOTALL)
 SOURCE_LINE = re.compile(r"^[ \t>]*(?:[-*+][ \t]+)?Source:(.*)$", re.MULTILINE)
 SOURCE_ITEM = re.compile(r"^[ \t]*[-*+][ \t]+\[(S\d+)\]", re.MULTILINE)
@@ -1093,8 +1114,10 @@ def check_state(repository, page, template):
     flow = Flow(page.read)
     for place in sorted(parts[2]) if parts else ():
         for match in re.finditer(re.escape(place), flow.text):
-            problems.append((page.line(flow.place(match.start())),
-                             f"{place} is left from the template"))
+            line = page.line(flow.place(match.start()))
+            if line not in generated:
+                problems.append((line, f"{place} is left from the template"))
+    problems += escaped_in_formulas(page.text)
     return state, problems
 
 

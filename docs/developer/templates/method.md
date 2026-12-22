@@ -51,9 +51,11 @@ Source: [S1].
 ## The sections
 
 - **Used by.** Every page that relies on the method, found by looking for the callers in the code.
-- **Symbols.** One table for the whole page. A symbol means the same in every section.
+- **Symbols.** One table for the symbols the sections share. A section may add a small table for
+  the symbols used only there. A symbol means the same in every section.
 - **The parts.** Words first, then the formula with its two lines, `Code:` and one of
-  `Source: [S1]`, `Source: [S1], through <building block>` and `Starbench's choice: <reason>`. The
+  `Source: [S1]`, `Source: [S1], through <building block>`, `Starbench's derivation: <step>` and
+  `Starbench's choice: <reason>`. The
   [process page template](process.md#formulas-and-their-two-lines) explains them and the notation.
   Where the code holds the same method in more than one form, each form is described with its place
   in the code. MAD is the median absolute deviation.

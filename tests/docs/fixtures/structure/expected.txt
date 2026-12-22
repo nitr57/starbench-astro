@@ -2,9 +2,13 @@ allowances/documents.tsv:4: exempts docs/gone.md, which does not exist
 allowances/methods.tsv:3: belongs into documents.tsv: that is the table for docs/old.md
 docs/README.md:10: the index names docs/gone.md, which does not exist
 docs/alone.md:1: is not linked from docs/README.md
-docs/formats/README.md:14: the index names docs/formats/not-there.md, which does not exist
+docs/formats/README.md:15: the index names docs/formats/not-there.md, which does not exist
 docs/formats/empty.md:1: has no text and does not say "This page is not written yet."
 docs/formats/first-line.md:1: the first line is not <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+docs/formats/formulas.md:15: the formula has \,, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:15: the formula has \{, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:15: the formula has \}, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:18: the formula has \\, which Markdown can change; use a command made of letters
 docs/formats/late.md:5: the title does not follow the first line
 docs/formats/lonely.md:1: is not linked from docs/formats/README.md
 docs/formats/mark.md:11: <!-- a mark --> is neither an origin mark (<!-- MOVED FROM <file> <lines> -->) nor a marker of a generated block
