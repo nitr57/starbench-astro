@@ -165,6 +165,11 @@ CarriedSolution carried_solution(std::span<const MetadataSource> sources, std::s
     double largest = 0.0;
     bool apart = false;
     for (std::size_t k = 1; k < solved.size(); ++k) {
+        // The same solution agrees with itself, also where a distortion that has no inverse at a
+        // corner lets it not come back to the same pixel.
+        if (solutions[k] == solutions.front()) {
+            continue;
+        }
         const double pixels = solution_difference(solutions.front(), solutions[k], width, height);
         if (pixels <= solution_agreement_pixels) {
             continue;
@@ -218,7 +223,7 @@ ResultMetadata result_metadata(std::span<const MetadataSource> sources, std::siz
     // World coordinate keywords that read_world_coordinates cannot use (another projection)
     // still fit a result of the same size if every source has exactly the same ones.
     const bool same_unread_keywords =
-        !carried.source && carried.notes.empty() &&
+        !carried.source && result.notes.empty() &&
         std::all_of(sources.begin(), sources.end(), [&](const MetadataSource& source) {
             return source.width == width && source.height == height &&
                    world_coordinate_keywords(*source.metadata) == world_coordinate_keywords(first);

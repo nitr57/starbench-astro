@@ -237,6 +237,25 @@ TEST_CASE("result metadata: solutions that differ are not carried over, and the 
     CHECK(difference < 2.0);
 }
 
+TEST_CASE("result metadata: the same solution is carried where its distortion has no inverse",
+          "[result_metadata]") {
+    // The distortion folds the plane over inside the image: the corners do not come back from the
+    // sky to where they were.
+    WorldCoordinates folded = solution();
+    SipPolynomial a(2);
+    a.set_coefficient(2, 0, 5.0e-3);
+    folded.distortion.a = a;
+    CHECK(starbench::solution_difference(folded, folded, width, height) > 5.0);
+    const ImageMetadata red = header("R", "2026-02-01T21:00:00", folded);
+    const ImageMetadata green = header("G", "2026-02-02T21:00:00", folded);
+    const std::vector<MetadataSource> sources{{&red, "M81_R", width, height},
+                                              {&green, "M81_G", width, height}};
+    const starbench::ResultMetadata made = starbench::result_metadata(sources, width, height, true);
+    CHECK(made.solution_source == std::optional<std::size_t>(0));
+    CHECK(made.notes.empty());
+    CHECK(solution_of(made.metadata) == solution_of(red));
+}
+
 TEST_CASE("result metadata: channels solved one by one carry the first solution",
           "[result_metadata]") {
     // Registered channels, each solved on its own: the solutions differ by a pixel or two.

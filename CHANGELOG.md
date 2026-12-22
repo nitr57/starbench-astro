@@ -101,6 +101,7 @@ Help › What's New.
 - An astrometric solution at the celestial pole without `LONPOLE` is no longer read turned by 180°.
 - Plate Solve no longer fails when focal length and pixel size of the header give an impossible
   scale.
+- Images combined from channels with the same strongly distorted solution keep it without a warning.
 
 ## [0.2.1] - 2026-12-22
 
