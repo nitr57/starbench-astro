@@ -72,8 +72,9 @@ be written, the frame fails and the files written before stay.
 - A file of a single channel has the noise and the PSF signal of this channel, with the number 00.
 - A weight that was stored for the frame is stored for each of the three channels.
 - HISTORY names the method, the pattern and where the pattern came from.
-- With `superpixel` the pixel sizes XPIXSZ, YPIXSZ, PIXSIZE1 and PIXSIZE2 are doubled. An astrometric
-  solution is removed with a warning, because it does not fit the new pixels.
+- With `superpixel` the pixel sizes XPIXSZ, YPIXSZ, PIXSIZE1 and PIXSIZE2 and the pixel scales PIXSCALE and
+  SCALE are doubled. An astrometric solution is removed with a warning, because it does not fit the new
+  pixels.
 
 ## Parameters
 

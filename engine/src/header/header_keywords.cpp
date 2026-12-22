@@ -1187,6 +1187,8 @@ constexpr std::array use_table{
     UseEntry{"YPIXSZ", debayer, "the pixel size, doubled by superpixel debayering"},
     UseEntry{"PIXSIZE1", debayer, "the pixel size, doubled by superpixel debayering"},
     UseEntry{"PIXSIZE2", debayer, "the pixel size, doubled by superpixel debayering"},
+    UseEntry{"PIXSCALE", debayer, "the pixel scale, doubled by superpixel debayering"},
+    UseEntry{"SCALE", debayer, "the pixel scale, doubled by superpixel debayering"},
     UseEntry{"PIXSCALE", plate_solve, "the pixel scale in arcseconds"},
     UseEntry{"SCALE", plate_solve, "the pixel scale in arcseconds"},
     UseEntry{"XBINNING", plate_solve, "the binning, for the pixel scale"},

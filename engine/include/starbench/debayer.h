@@ -111,7 +111,8 @@ debayer_pattern(const Image& mosaic, const std::optional<CfaPattern>& given,
 /// The result keeps the metadata and ICC profile of the mosaic, without BAYERPAT, XBAYROFF,
 /// YBAYROFF and the old noise keywords; it gets HISTORY entries that name the method and the
 /// pattern, and NOISE00 to NOISE02 with measure_noise. Superpixel doubles XPIXSZ, YPIXSZ,
-/// PIXSIZE1 and PIXSIZE2 and removes the astrometric solution, which no longer fits the pixels.
+/// PIXSIZE1, PIXSIZE2, PIXSCALE and SCALE and removes the astrometric solution, which no longer
+/// fits the pixels.
 /// Throws ProcessError for an image of more than one channel or smaller than 2 x 2 pixels, and
 /// ProcessCancelled, in which case nothing is returned. The result is the same with any number of
 /// threads.

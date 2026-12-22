@@ -842,11 +842,11 @@ std::string two_digits(std::size_t value) {
     return (value < 10 ? "0" : "") + std::to_string(value);
 }
 
-/// Doubles the pixel sizes of the header, if it records them as numbers.
+/// Doubles the pixel sizes and the pixel scales of the header, if it records them as numbers.
 void double_pixel_size(ImageMetadata& metadata) {
     for (HeaderKeyword& keyword : metadata.keywords) {
         if (keyword.name != "XPIXSZ" && keyword.name != "YPIXSZ" && keyword.name != "PIXSIZE1" &&
-            keyword.name != "PIXSIZE2") {
+            keyword.name != "PIXSIZE2" && keyword.name != "PIXSCALE" && keyword.name != "SCALE") {
             continue;
         }
         if (auto* real = std::get_if<double>(&keyword.value)) {

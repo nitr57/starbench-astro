@@ -496,6 +496,23 @@ TEST_CASE("Debayering records the noise of each colour, the method and the patte
     CHECK(quiet.noise.empty());
 }
 
+TEST_CASE("Superpixel doubles the pixel size and the pixel scale", "[debayer]") {
+    const CfaPattern pattern = pattern_of("RGGB");
+    Image mosaic(32, 24, 1);
+    for (const char* name : {"XPIXSZ", "YPIXSZ", "PIXSIZE1", "PIXSIZE2", "PIXSCALE", "SCALE"}) {
+        starbench::test::set_keyword(mosaic, name, 1.5);
+    }
+    const Image half = debayer(mosaic, pattern, DebayerMethod::superpixel);
+    const Image full = debayer(mosaic, pattern, DebayerMethod::bilinear);
+    for (const char* name : {"XPIXSZ", "YPIXSZ", "PIXSIZE1", "PIXSIZE2", "PIXSCALE", "SCALE"}) {
+        CAPTURE(name);
+        CHECK(keyword_number(half, name) == 3.0);
+        CHECK(keyword_number(full, name) == 1.5);
+    }
+    // The scale Plate Solve starts from.
+    CHECK(starbench::find_pixel_scale(half.metadata())->arcsec_per_pixel == 3.0);
+}
+
 TEST_CASE("Debayering gives each colour the stored weight of the mosaic", "[debayer]") {
     const CfaPattern pattern = pattern_of("RGGB");
     Image mosaic(32, 24, 1);

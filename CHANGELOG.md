@@ -81,6 +81,7 @@ Help › What's New.
 - Integration leaves out frames marked invalid also when Global where missing takes effect.
 - A process icon of Integration without an output folder leaves the folder of the window as it is.
 - Debayer: files of one channel carry the PSF signal of their own channel, not that of red.
+- Superpixel debayering doubles the pixel scale in PIXSCALE and SCALE too.
 
 ## [0.2.1] - 2026-12-22
 
