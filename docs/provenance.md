@@ -13,6 +13,11 @@ any tools used to write code.
   corresponding function here.
 - Code taken from projects with a GPL-compatible licence is welcome. Keep its copyright notices and
   say where it comes from.
+- The generator of fixed sequences of numbers (`engine/src/gpu/float64_way.cpp`,
+  `engine/src/processes/reference_gradient_removal.cpp`,
+  `engine/src/processes/halo_removal.cpp`, `app/src/start_picture.cpp`) is splitmix64 as
+  S. Vigna published it (public domain, https://prng.di.unimi.it/splitmix64.c); its finaliser
+  is that of Steele, Lea and Flood 2014.
 
 ## Algorithms
 
