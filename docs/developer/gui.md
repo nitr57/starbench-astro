@@ -812,8 +812,9 @@ new strokes.
 - **Arrow keys** move the layer while Move is the tool. An event filter of `MoveTools` catches them
   anywhere in the main window except in widgets that use arrows themselves.
 - **The selection overlay** is converted by the engine at the zoom of the view, so its cost depends
-  on the view only. `Shown::mask` says what it shows: the selection, or without one the mask of the
-  active layer.
+  on the view only. It shows the selection (`Shown::selection`). `Shown::mask` is set where it shows
+  the mask of the active layer instead: without a selection, or while the mask is the target of the
+  editing. The preview of a new selection goes before both.
 
 The healing brushes find or fit their source in the engine (`engine/src/document/brush.cpp`). While
 a worker looks for the source, a tint marks the stroke.
