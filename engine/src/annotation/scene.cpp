@@ -64,8 +64,6 @@ namespace {
 using glyphs::Face;
 
 constexpr double degree = std::numbers::pi / 180.0;
-/// The distance of a label's second line below its first, in em.
-constexpr double second_line = 1.0;
 
 constexpr Colour label_colour{0.95, 0.95, 0.95};
 constexpr Colour minor_label_colour{0.90, 0.90, 0.90};

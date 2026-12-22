@@ -658,12 +658,18 @@ py::dict fit_to_reference(const py::handle& image_object, const py::handle& refe
             fit = *result;
         }
     };
+    const auto require_fit = [&fit] {
+        if (!fit) {
+            throw std::runtime_error("Linear Fit did not report its fitted functions");
+        }
+    };
     std::optional<ParameterSet> settled;
     run_on_image(image, bridge, [&] {
         if (process.needs_images(set)) {
             // Settled on the image as it is: the lines given, as a document's history records
             // them, and applied without the reference.
             settled = process.settle(*image.storage, set, context).parameters;
+            require_fit();
             if (apply) {
                 ExecutionContext quiet = context;
                 quiet.messages = {};
@@ -680,6 +686,7 @@ py::dict fit_to_reference(const py::handle& image_object, const py::handle& refe
             // A fit to a channel of the image itself fits and applies at once.
             Image work = *image.storage;
             process.apply(work, set, context);
+            require_fit();
             settled = set;
             settled->set("functions", std::string("given"));
             settled->set("given_functions", linear_functions_text(fit->channels));

@@ -52,6 +52,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <numbers>
 #include <sstream>
@@ -98,9 +99,17 @@ const std::vector<ObjectCatalogueFile>& files() {
 
 #if defined(_WIN32)
 std::filesystem::path environment_path(const wchar_t* name) {
+#if defined(__MINGW32__)
     const wchar_t* found = _wgetenv(name);
-    return found != nullptr && *found != L'\0' ? std::filesystem::path(found)
-                                               : std::filesystem::path();
+#else
+    wchar_t* found = nullptr;
+    std::size_t size = 0;
+    if (_wdupenv_s(&found, &size, name) != 0) {
+        return {};
+    }
+    const std::unique_ptr<wchar_t, decltype(&std::free)> owner(found, &std::free);
+#endif
+    return found != nullptr ? std::filesystem::path(found) : std::filesystem::path();
 }
 #else
 std::filesystem::path environment_path(const char* name) {

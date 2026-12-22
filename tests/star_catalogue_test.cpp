@@ -1747,6 +1747,7 @@ TEST_CASE("The command-line transport runs curl", "[catalogue]") {
     CHECK_THROWS_AS(transport->post(slow, &cancel), starbench::CatalogueCancelled);
     canceller.join();
 
-    CHECK_THROWS_WITH(starbench::curl_transport("/no/such/curl")->post(echo, nullptr),
+    const auto missing = starbench::test::fresh_directory("missing_curl") / "curl.exe";
+    CHECK_THROWS_WITH(starbench::curl_transport(missing)->post(echo, nullptr),
                       ContainsSubstring("cannot run curl"));
 }

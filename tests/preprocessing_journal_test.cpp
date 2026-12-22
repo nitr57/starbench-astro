@@ -12,6 +12,7 @@
 #include "io/format.h"
 #include "plate_test_support.h"
 #include "preprocessing/preprocessing_journal_detail.h"
+#include "preprocessing/preprocessing_json.h"
 #include "preprocessing_test_frames.h"
 #include "preprocessing_test_sky.h"
 #include "test_support.h"
@@ -46,6 +47,7 @@
 using Catch::Matchers::ContainsSubstring;
 using starbench::preprocessing::ArrangedFrame;
 using starbench::preprocessing::Arrangement;
+using starbench::preprocessing::detail::json_string;
 using starbench::preprocessing::Finding;
 using starbench::preprocessing::Intermediates;
 using starbench::preprocessing::JournalTrust;
@@ -911,8 +913,9 @@ TEST_CASE("One run of preprocessing at a time writes into an output folder",
         CHECK(starbench::preprocessing::output_folder_in_use(out));
         const auto findings = starbench::preprocessing::system_findings(plan);
         CHECK(count_form(findings, form) == 1);
-        CHECK_THROWS_WITH(starbench::preprocessing::run_plan(plan),
-                          starbench::preprocessing::message_text(form, {text_of(out)}));
+        const auto message =
+            starbench::preprocessing::message_text(form, {text_of(plan.output_folder)});
+        CHECK_THROWS_WITH(starbench::preprocessing::run_plan(plan), message);
         CHECK_FALSE(fs::exists(starbench::preprocessing::journal_path(out)));
     }
     // From before the record is read until the end: a run that starts while one runs is refused,
@@ -1155,7 +1158,9 @@ TEST_CASE("A relative output folder of preprocessing is made absolute, and steps
     arrangement.run.intermediates = Intermediates::keep_all;
     const Plan first = plan_of(arrangement);
     CHECK(first.output_folder == folder / "out");
-    CHECK(starbench::preprocessing::output_folder_text("out/") == text_of(folder / "out"));
+    const auto expected = (folder / "out").generic_u8string();
+    CHECK(starbench::preprocessing::output_folder_text("out/") ==
+          std::string(expected.begin(), expected.end()));
     require_done(first, run(first));
     // Star Alignment changed: its steps are made of the calibrated lights taken.
     arrangement.settings.of(ProcessId::star_alignment)
@@ -1310,7 +1315,7 @@ TEST_CASE("A record of preprocessing that lists a file its plan does not make is
         const std::size_t at = text.find("\"writing\": [");
         REQUIRE(at != std::string::npos);
         text.insert(at + std::string("\"writing\": [").size(),
-                    "\"" + (each.outside ? text_of(file) : std::string("notes.txt")) + "\", ");
+                    json_string(each.outside ? text_of(file) : "notes.txt") + ", ");
         starbench::test::write_file(journal, text);
         if (each.changed) {
             arrangement.settings.of(ProcessId::calibration)
@@ -1618,7 +1623,8 @@ TEST_CASE("Each list of a record of preprocessing holds files its plan makes, ea
         const auto& digest = digests[static_cast<std::size_t>(calibration - plan.steps.begin())];
         // A file of the record, under the calibration's key and its present digest or another.
         const auto file_entry = [&](const std::string& path, const std::string& step_digest) {
-            return "{\"path\": \"" + path + "\", \"size\": 4, \"time\": \"1\", \"step\": \"" +
+            return "{\"path\": " + json_string(path) +
+                   ", \"size\": 4, \"time\": \"1\", \"step\": \"" +
                    digest.key + "\", \"digest\": \"" + step_digest + "\", \"generation\": \"" +
                    (each.name == "found" ? "" : "0123456789abcdef") + "\"}";
         };

@@ -604,7 +604,7 @@ double fast_unsharp_mask_bound(const UnsharpRules& rules, std::size_t reach, std
     const double iota = brightness ? 7.5 * u : 0.0;
     const double iota_share = brightness || joint_share ? 7.5 * u : 0.0;
     // (3) to (5) c, the openings, s and sp.
-    const auto compact_error = [u](double input_error) {
+    const auto compact_error = [](double input_error) {
         const double smoothed = 18.0 * u + input_error;
         return smoothed + input_error + 3.0 * u;
     };

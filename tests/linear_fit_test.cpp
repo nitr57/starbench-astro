@@ -32,6 +32,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <numbers>
 #include <random>
 #include <string>
 #include <thread>
@@ -215,7 +216,8 @@ TEST_CASE("linear_fit brings the image back to the reference's levels", "[linear
         CHECK_THAT(line.scale, WithinAbs(scales[c], 1e-3 * scales[c]));
         CHECK_THAT(line.offset, WithinAbs(offsets[c], 1e-4));
         // The mean absolute deviation of Gaussian noise is sqrt(2 / pi) sigma.
-        CHECK_THAT(line.deviation, WithinAbs(std::sqrt(2.0 / M_PI) * noise, 0.05 * noise));
+        CHECK_THAT(line.deviation,
+                   WithinAbs(std::sqrt(2.0 / std::numbers::pi) * noise, 0.05 * noise));
         CHECK(line.pixels == 160 * 120);
         CHECK(line.pairs > line.pixels * 9 / 10);
     }

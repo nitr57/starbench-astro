@@ -303,6 +303,7 @@ add_library(starbench_engine STATIC
     src/radix_selection.h
     src/statistics.cpp
     src/statistics_range.h
+    src/test_environment.h
     src/text/number_text.cpp
     src/text/number_text.h
     src/tiling/tile_plan.cpp

@@ -5,6 +5,7 @@
 
 #include "test_support.h"
 
+#include "io/binary_file.h"
 #include "io/format.h"
 
 #include <starbench/image.h>
@@ -21,6 +22,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -122,6 +124,22 @@ TEST_CASE("saving replaces an existing file", "[image_io]") {
     starbench::save_image(small_image(0.25F), path);
     starbench::save_image(small_image(0.75F), path);
     CHECK(starbench::load_image(path).at(0, 0) == 0.75F);
+    CHECK(starbench::test::directory_entries(directory) == std::vector<std::string>{"image.fits"});
+}
+
+TEST_CASE("a retained reader keeps the old contents across a save", "[image_io]") {
+    const auto directory = starbench::test::fresh_directory("io_retained");
+    const auto path = directory / "image.fits";
+    starbench::save_image(small_image(0.25F), path);
+    const std::string before = starbench::test::read_file(path);
+    {
+        auto reader = starbench::detail::InputFile::retained(path);
+        starbench::save_image(small_image(0.75F), path);
+        CHECK(starbench::load_image(path).at(0, 0) == 0.75F);
+        std::string contents(before.size(), '\0');
+        reader.read_at(0, std::as_writable_bytes(std::span(contents)));
+        CHECK(contents == before);
+    }
     CHECK(starbench::test::directory_entries(directory) == std::vector<std::string>{"image.fits"});
 }
 

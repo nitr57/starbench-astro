@@ -183,7 +183,7 @@ std::vector<KeptCurve> read_kept_curves(std::string_view text) {
                        .channel = std::nullopt,
                        .curve = {}};
         if (words.size() == 3) {
-            const auto* found = std::find(channel_names.begin(), channel_names.end(), words[2]);
+            const auto found = std::find(channel_names.begin(), channel_names.end(), words[2]);
             if (found == channel_names.end()) {
                 throw CurveError("'# kept for:" + std::string(header) +
                                  "' names a channel other than red, green and blue");

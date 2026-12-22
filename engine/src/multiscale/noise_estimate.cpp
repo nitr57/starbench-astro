@@ -115,7 +115,7 @@ struct Gathered {
 
 /// One row pass of the B3 filter with spacing s over rows samples: out (width out_width) from in
 /// (row stride in_stride, out_width + 4 s samples used per row).
-void row_pass(const float* __restrict__ in, std::size_t in_stride, float* __restrict__ out,
+void row_pass(const float* __restrict in, std::size_t in_stride, float* __restrict out,
               std::size_t out_width, std::size_t rows, std::size_t s) {
     for (std::size_t y = 0; y < rows; ++y) {
         const float* a = in + y * in_stride;
@@ -128,7 +128,7 @@ void row_pass(const float* __restrict__ in, std::size_t in_stride, float* __rest
 
 /// One column pass of the B3 filter with spacing s: rows_out rows of width from in (rows_out +
 /// 4 s rows of the same width).
-void column_pass(const float* __restrict__ in, float* __restrict__ out, std::size_t width,
+void column_pass(const float* __restrict in, float* __restrict out, std::size_t width,
                  std::size_t rows_out, std::size_t s) {
     for (std::size_t y = 0; y < rows_out; ++y) {
         const float* r0 = in + y * width;
@@ -145,8 +145,8 @@ void column_pass(const float* __restrict__ in, float* __restrict__ out, std::siz
 
 /// The column pass of a normalised convolution: the sums of the values over the sums of the
 /// weights, 0 where no weight is in reach.
-void column_pass_normalised(const float* __restrict__ values, const float* __restrict__ weights,
-                            float* __restrict__ out, std::size_t width, std::size_t rows_out,
+void column_pass_normalised(const float* __restrict values, const float* __restrict weights,
+                            float* __restrict out, std::size_t width, std::size_t rows_out,
                             std::size_t s) {
     for (std::size_t y = 0; y < rows_out; ++y) {
         float* o = out + y * width;
@@ -165,7 +165,7 @@ void column_pass_normalised(const float* __restrict__ values, const float* __res
 }
 
 /// out = a * b.
-void multiply(const float* __restrict__ a, const float* __restrict__ b, float* __restrict__ out,
+void multiply(const float* __restrict a, const float* __restrict b, float* __restrict out,
               std::size_t count) {
     for (std::size_t i = 0; i < count; ++i) {
         out[i] = a[i] * b[i];
@@ -173,8 +173,8 @@ void multiply(const float* __restrict__ a, const float* __restrict__ b, float* _
 }
 
 /// x = w_1 / e_0 and m = |x| for a row of the first layer.
-void first_detail(const float* __restrict__ c, const float* __restrict__ n, float* __restrict__ x,
-                  float* __restrict__ m, std::size_t width, float inverse) {
+void first_detail(const float* __restrict c, const float* __restrict n, float* __restrict x,
+                  float* __restrict m, std::size_t width, float inverse) {
     for (std::size_t i = 0; i < width; ++i) {
         x[i] = (c[i] - n[i]) * inverse;
         m[i] = std::abs(x[i]);
@@ -182,8 +182,8 @@ void first_detail(const float* __restrict__ c, const float* __restrict__ n, floa
 }
 
 /// m = max(m, |w_j| / e_j) and t = m / sigma_0 for a row of a further layer.
-void next_detail(const float* __restrict__ c, const float* __restrict__ n, float* __restrict__ m,
-                 float* __restrict__ t, std::size_t width, float inverse, float seed) {
+void next_detail(const float* __restrict c, const float* __restrict n, float* __restrict m,
+                 float* __restrict t, std::size_t width, float inverse, float seed) {
     for (std::size_t i = 0; i < width; ++i) {
         const float w = std::abs(c[i] - n[i]) * inverse;
         m[i] = m[i] < w ? w : m[i];
@@ -192,7 +192,7 @@ void next_detail(const float* __restrict__ c, const float* __restrict__ n, float
 }
 
 /// The same for the last layer, whose t replaces m.
-void last_detail(const float* __restrict__ c, const float* __restrict__ n, float* __restrict__ m,
+void last_detail(const float* __restrict c, const float* __restrict n, float* __restrict m,
                  std::size_t width, float inverse, float seed) {
     for (std::size_t i = 0; i < width; ++i) {
         const float w = std::abs(c[i] - n[i]) * inverse;

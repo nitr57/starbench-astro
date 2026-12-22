@@ -3812,6 +3812,7 @@ void calibrate_row(CalibrationLanes path, const CalibrationRow& row, Calibration
         calibrate_row_avx2(head, counts);
         break;
 #endif
+    case CalibrationLanes::scalar:
     default:
         head.count = 0; // a path this build lacks: the scalar row
         break;
@@ -3842,6 +3843,7 @@ void count_block(CalibrationLanes path, const CountedSamples& samples, SampleCou
         count_block_avx2(head, counts);
         break;
 #endif
+    case CalibrationLanes::scalar:
     default:
         head.count = 0;
         break;

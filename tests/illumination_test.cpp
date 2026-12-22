@@ -8,6 +8,8 @@
 // or with a flat that cannot tell an error. The figures must come out within their stated errors,
 // and a right correction must give no finding of an error.
 
+#include "test_random.h"
+
 #include <starbench/illumination.h>
 
 #include <catch2/catch_approx.hpp>
@@ -20,7 +22,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
-#include <random>
 #include <string>
 #include <variant>
 #include <vector>
@@ -88,13 +89,11 @@ struct Star {
 };
 
 std::vector<Star> stars(unsigned seed) {
-    std::mt19937 random(seed);
-    std::uniform_real_distribution<double> x(0.0, width);
-    std::uniform_real_distribution<double> y(0.0, height);
-    std::lognormal_distribution<double> flux(-4.0, 1.0);
+    starbench::test::TestRandom random(seed);
     std::vector<Star> list;
     for (int k = 0; k < 250; ++k) {
-        list.push_back({x(random), y(random), flux(random)});
+        list.push_back({random.unit() * width, random.unit() * height,
+                        std::exp(-4.0 + random.normal())});
     }
     return list;
 }
@@ -103,13 +102,13 @@ std::vector<Star> stars(unsigned seed) {
 Image make_image(const std::function<double(double, double)>& value, double noise,
                  unsigned seed = 7, std::size_t w = width, std::size_t h = height) {
     Image image(w, h, 1);
-    std::mt19937 random(seed);
-    std::normal_distribution<double> normal(0.0, noise);
+    starbench::test::TestRandom random(seed);
     auto samples = image.plane(0);
     for (std::size_t y = 0; y < h; ++y) {
         for (std::size_t x = 0; x < w; ++x) {
             samples[y * w + x] = static_cast<float>(
-                value(static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5) + normal(random));
+                value(static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5) +
+                noise * random.normal());
         }
     }
     return image;

@@ -398,6 +398,8 @@ add_library(starbench_app_core STATIC
     src/transform_preview.h
     src/transform_window.cpp
     src/transform_window.h
+    src/update_checker.cpp
+    src/update_checker.h
     src/whats_new.cpp
     src/whats_new.h
     src/window_arrangement.cpp
@@ -422,6 +424,10 @@ target_compile_definitions(starbench_app_core PUBLIC
     QT_NO_URL_CAST_FROM_STRING
 )
 starbench_target_warnings(starbench_app_core)
+if(MSVC)
+    # The MCP tool definitions can exceed the standard COFF section limit in Release builds.
+    set_property(SOURCE src/mcp_tools.cpp APPEND PROPERTY COMPILE_OPTIONS /bigobj)
+endif()
 # The interface font comes with the program, as a resource (fonts/LICENSE.txt is its licence).
 qt_add_resources(starbench_app_core "program_font"
     PREFIX "/fonts"
@@ -492,6 +498,20 @@ endif()
 set_property(SOURCE src/about_dialog.cpp APPEND PROPERTY COMPILE_DEFINITIONS
     "STARBENCH_BUILD_TYPE=\"$<CONFIG>\"" "STARBENCH_PACKAGE_BUILD=${_starbench_package_build}")
 unset(_starbench_package_build)
+
+# CI packages from develop share a version until the next bump. Only their workflow
+# run numbers are comparable. For other builds compare the run date with the build date.
+set(_starbench_nightly 0)
+if(STARBENCH_PACKAGE AND "$ENV{GITHUB_EVENT_NAME}" STREQUAL "push"
+   AND "$ENV{GITHUB_REF}" STREQUAL "refs/heads/develop"
+   AND "$ENV{GITHUB_RUN_NUMBER}" MATCHES "^[1-9][0-9]*$")
+    set(_starbench_nightly "$ENV{GITHUB_RUN_NUMBER}")
+endif()
+string(TIMESTAMP _starbench_built "%s" UTC)
+set_property(SOURCE src/update_checker.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+    "STARBENCH_NIGHTLY=${_starbench_nightly}" "STARBENCH_BUILT=${_starbench_built}")
+unset(_starbench_nightly)
+unset(_starbench_built)
 starbench_target_exact_arithmetic(starbench_app_core)
 
 add_executable(starbench src/main.cpp)

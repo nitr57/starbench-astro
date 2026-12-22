@@ -51,7 +51,7 @@ struct Prepared {
     double sigma2 = 0.0;
 
     explicit Prepared(const TruthSky& truth) : sky(&truth) {
-        for (const TruthStar& star : truth.stars) {
+        for (const MosaicStar& star : truth.stars) {
             stars.push_back(unit(star.position));
         }
         for (const TruthSky::Blob& blob : truth.blobs) {
@@ -128,11 +128,11 @@ TruthSky truth_sky(const SkyPosition& centre, double radius, std::size_t star_co
         const SkyPosition position =
             offset_position(centre, angle, std::acos(std::clamp(cosine, -1.0, 1.0)) / degree);
         const bool crowded =
-            std::any_of(sky.stars.begin(), sky.stars.end(), [&](const TruthStar& star) {
+            std::any_of(sky.stars.begin(), sky.stars.end(), [&](const MosaicStar& star) {
                 return angular_distance(star.position, position) < apart;
             });
         if (!crowded) {
-            sky.stars.push_back(TruthStar{position, peak});
+            sky.stars.push_back(MosaicStar{position, peak});
         }
     }
     for (int blob = 0; blob < 4; ++blob) {

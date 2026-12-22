@@ -14,6 +14,7 @@
 #include "settings.h"
 #include "start_picture.h"
 #include "style.h"
+#include "update_checker.h"
 
 #include <starbench/external_tool_licences.h>
 #include <starbench/memory_allocator.h>
@@ -198,7 +199,9 @@ int main(int argc, char* argv[]) {
         start.before_show();
         window.show();
         start.done(window);
-        if (command_line.mcp) {
+        if (!command_line.mcp) {
+            window.update_checker().on_startup();
+        } else {
             // Said on the terminal too, which is where --mcp was typed.
             starbench::app::McpServer& server = window.mcp_server();
             if (server.switch_on_for_this_run(command_line.mcp_port)) {

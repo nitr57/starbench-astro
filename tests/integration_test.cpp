@@ -9,6 +9,7 @@
 // combine_frames.
 
 #include "frame_test_support.h"
+#include "test_random.h"
 #include "test_support.h"
 
 #include "frames/acquisition.h"
@@ -35,6 +36,7 @@
 #include <filesystem>
 #include <functional>
 #include <limits>
+#include <numeric>
 #include <optional>
 #include <random>
 #include <string>
@@ -878,10 +880,7 @@ TEST_CASE("Scale estimators give the hand-computed values", "[integration]") {
 
 TEST_CASE("Each rejection method agrees with its plain reference on random stacks",
           "[integration]") {
-    std::mt19937 random(11);
-    std::normal_distribution<double> normal(0.0, 1.0);
-    std::uniform_int_distribution<int> sizes(1, 30);
-    std::uniform_real_distribution<double> uniform(0.0, 1.0);
+    starbench::test::TestRandom random(11);
     Settings settings;
     settings.sigma_low = 2.5;
     settings.sigma_high = 2.0;
@@ -892,18 +891,18 @@ TEST_CASE("Each rejection method agrees with its plain reference on random stack
     std::size_t rejected_averaged = 0;
     std::size_t ambiguous = 0;
     for (int trial = 0; trial < 3000; ++trial) {
-        const auto n = static_cast<std::size_t>(sizes(random));
+        const auto n = 1 + random.index(30);
         std::vector<double> x(n);
         for (double& v : x) {
-            v = 0.5 + 0.02 * normal(random);
+            v = 0.5 + 0.02 * random.normal();
             if (trial % 3 == 0) {
                 v = std::round(v * 100.0) / 100.0; // ties
             }
-            const double u = uniform(random);
+            const double u = random.unit();
             if (u < 0.08) {
-                v += 0.5 * uniform(random); // highs
+                v += 0.5 * random.unit(); // highs
             } else if (u < 0.12) {
-                v -= 0.4 * uniform(random); // lows
+                v -= 0.4 * random.unit(); // lows
             }
         }
         settings.clip_low = trial % 7 != 0;
@@ -1895,11 +1894,30 @@ TEST_CASE("Clipping on a stack with Poisson noise removes the outliers", "[integ
     const std::size_t count = 15;
     // Photon counts with a mean of 2000 electrons at gain 1, read as data numbers over 10000.
     std::mt19937 random(31);
+    // Invert the Poisson CDF so each library draws the same counts. Start at the mode
+    // with relative weight 1 because exp(-mean) underflows at these photon levels.
+    std::array<std::vector<double>, width> cumulative;
+    for (std::size_t x = 0; x < width; ++x) {
+        const std::size_t mean = 2000 + 10 * x;
+        auto& weights = cumulative[x];
+        weights.resize(mean + 1);
+        weights[mean] = 1.0;
+        for (std::size_t i = mean; i > 0; --i) {
+            weights[i - 1] = weights[i] * static_cast<double>(i) / static_cast<double>(mean);
+        }
+        while (weights.back() > 1e-18) {
+            weights.push_back(weights.back() * static_cast<double>(mean) /
+                              static_cast<double>(weights.size()));
+        }
+        std::partial_sum(weights.begin(), weights.end(), weights.begin());
+    }
     std::vector<Image> images;
     for (std::size_t k = 0; k < count; ++k) {
         images.push_back(frame_of(width, height, 1, [&](std::size_t, std::size_t x, std::size_t y) {
-            std::poisson_distribution<int> photons(2000.0 + 10.0 * static_cast<double>(x));
-            double v = static_cast<double>(photons(random)) / 10000.0;
+            const auto& cdf = cumulative[x];
+            const double u = (static_cast<double>(random()) + 0.5) * 0x1p-32;
+            const auto at = std::upper_bound(cdf.begin(), cdf.end(), u * cdf.back());
+            double v = static_cast<double>(at - cdf.begin()) / 10000.0;
             if ((x + y * 3 + k * 7) % 29 == 0) {
                 v += 0.1;
             }

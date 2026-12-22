@@ -28,6 +28,7 @@
 #include "catalogue/service_chain.h"
 #include "catalogue/tile_store.h"
 #include "catalogue/vizier.h"
+#include "test_environment.h"
 #include "text/number_text.h"
 
 #include <starbench/star_catalogue.h>
@@ -39,7 +40,6 @@
 #include <atomic>
 #include <bit>
 #include <cmath>
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -783,7 +783,7 @@ TEST_CASE("Reading Gaia's files stops when the query is cancelled", "[catalogue]
 }
 
 TEST_CASE("Gaia's files give the archive's stars and spectra today", "[catalogue][live]") {
-    if (std::getenv("STARBENCH_LIVE_CATALOGUE_TESTS") == nullptr) {
+    if (!starbench::detail::test_variable_set("STARBENCH_LIVE_CATALOGUE_TESTS")) {
         SKIP("reads real files; set STARBENCH_LIVE_CATALOGUE_TESTS to run it");
     }
     // The first megabytes of the first file of each table (no more: the files are large), and

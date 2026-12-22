@@ -222,7 +222,7 @@ inline constexpr double plane_fit_clip = 3.0;
 /// Step 7: the offset at each node, reference - scale x frame, with the scale at each node.
 [[nodiscard]] std::vector<double> offset_nodes(std::span<const double> reference,
                                                std::span<const double> frame,
-                                               std::span<const double> scales);
+                                               std::span<const double> node_scales);
 
 /// The position of pixel column (or row) i from the middle of a plane of size pixels,
 /// i + 0.5 - size / 2: where the brightness scale of local normalisation is evaluated. Exact in

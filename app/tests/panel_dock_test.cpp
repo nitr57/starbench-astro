@@ -1178,6 +1178,7 @@ TEST_CASE("panels: the arrangement is stored by one window and restored by the n
     second.set_confirm_discard(false);
     second.resize(600, 400);
     REQUIRE(second.restore_arrangement());
+    CHECK_FALSE(second.findChild<QAction*>(QStringLiteral("show_layers"))->isChecked());
     second.show();
     settle();
     // The size exactly; the place within what the offscreen platform counts for a frame, which

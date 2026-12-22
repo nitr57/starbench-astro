@@ -439,17 +439,17 @@ TEST_CASE("Debayering records the noise of each colour, the method and the patte
     const std::size_t width = 200;
     const std::size_t height = 160;
     const CfaPattern pattern = pattern_of("RGGB");
-    std::vector<double> samples(width * height);
+    Image mosaic(width, height, 1);
+    auto samples = mosaic.plane(0);
     const std::vector<float> noise =
         starbench::test::with_noise(std::vector<double>(width * height, 0.0), 1.0, 7);
     for (std::size_t y = 0; y < height; ++y) {
         for (std::size_t x = 0; x < width; ++x) {
             const std::size_t c = pattern.colour_index(CfaPattern::place(x, y));
-            samples[y * width + x] = 0.2 + 0.01 * static_cast<double>(c + 1) * noise[y * width + x];
+            const std::size_t i = y * width + x;
+            samples[i] = static_cast<float>(0.2 + 0.01 * static_cast<double>(c + 1) * noise[i]);
         }
     }
-    Image mosaic(width, height, 1);
-    std::copy(samples.begin(), samples.end(), mosaic.plane(0).begin());
     set_text(mosaic, "BAYERPAT", "RGGB");
     starbench::test::set_keyword(mosaic, "XBAYROFF", 0);
     starbench::test::set_keyword(mosaic, "NOISE00", 0.5);

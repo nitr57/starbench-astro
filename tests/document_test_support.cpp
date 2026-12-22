@@ -217,7 +217,9 @@ float reference_blend(BlendMode mode, float below, float layer) {
             const double value = std::isinf(t) ? 1.0 - (1.0 - b) / t : (b - (1.0 - t)) / t;
             return keep(value, lo, hi);
         }
-        return b < 1.0 ? lo : b;
+        // At the burn pole, both +0 and -0 below give +0. On ARM64 the
+        // floating-point minimum above can retain the sign of negative zero.
+        return b < 0.0 || b >= 1.0 ? b : 0.0;
     };
     double result = 0.0;
     switch (mode) {

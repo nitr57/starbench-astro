@@ -129,6 +129,7 @@ class SettingsDialog;
 class StatusLine;
 class StepActivity;
 class ToolPanel;
+class UpdateChecker;
 class WorkspacePreview;
 
 class MainWindow : public QMainWindow {
@@ -441,6 +442,7 @@ class MainWindow : public QMainWindow {
     [[nodiscard]] QAction* redo_action() const noexcept { return redo_action_; }
     [[nodiscard]] QAction* settings_action() const noexcept { return settings_action_; }
     [[nodiscard]] Settings& settings() const noexcept { return settings_; }
+    [[nodiscard]] UpdateChecker& update_checker() const noexcept { return *updates_; }
     /// The memory budget of the render caches of all open images (Edit › Settings › History).
     [[nodiscard]] RenderCacheBudget& render_cache_budget() const noexcept {
         return *render_cache_budget_;
@@ -695,6 +697,7 @@ class MainWindow : public QMainWindow {
 
     QMenu* edit_menu_ = nullptr;
     QMenu* device_menu_ = nullptr;
+    UpdateChecker* updates_ = nullptr;
     QMenu* help_menu_ = nullptr;
     QMenu* process_menu_ = nullptr;
     QMenu* layer_menu_ = nullptr;

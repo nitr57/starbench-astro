@@ -555,7 +555,7 @@ TEST_CASE("Skyshot: its command line, the stars it is given and its position",
     CHECK(arguments[0] == "solve");
     CHECK(arguments[1].ends_with("stars.json"));
     CHECK(arguments[2] == "--index");
-    CHECK(arguments[3] == index.string());
+    CHECK(std::filesystem::path(arguments[3]) == index);
     CHECK(arguments[4] == "--deadline-ms");
     CHECK(arguments[5] == "2500");
     CHECK(arguments[6] == "--min-fov");

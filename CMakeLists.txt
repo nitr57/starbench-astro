@@ -117,6 +117,11 @@ if(STARBENCH_BUILD_TESTS)
     # in a cross build through the emulator (Wine) as add_test does. '|' separates its arguments,
     # since a list cannot be passed whole with -D.
     string(REPLACE ";" "|" STARBENCH_TEST_EMULATOR "${CMAKE_CROSSCOMPILING_EMULATOR}")
+    if(STARBENCH_WITH_PYTHON)
+        # Both test binaries embed the interpreter path as a C++ string literal.
+        # Windows backslashes would be read as escape sequences.
+        file(TO_CMAKE_PATH "${Python_EXECUTABLE}" STARBENCH_TEST_PYTHON)
+    endif()
     add_subdirectory(tests)
 endif()
 

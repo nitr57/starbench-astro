@@ -313,6 +313,7 @@ void masked_steps_pixels(const MaskedChain& chain, const Image& input, Image& ou
     const std::size_t plane = input.plane_size();
     const std::span<const float> source = input.samples();
     const std::span<float> target = output.samples();
+#if STARBENCH_MASKED_STEPS_LANES2 || STARBENCH_MASKED_STEPS_AVX2 || STARBENCH_MASKED_STEPS_AVX512
     if (path != MaskedStepsPath::scalar && channels <= masked_steps_vector_channels) {
         const MaskedStepsBlock block{.black = chain.black,
                                      .scale = chain.scale,
@@ -349,6 +350,9 @@ void masked_steps_pixels(const MaskedChain& chain, const Image& input, Image& ou
             break; // a path this build lacks: the scalar steps
         }
     }
+#else
+    static_cast<void>(path);
+#endif
     std::vector<double> values(channels);
     for (std::size_t i = begin; i < end; ++i) {
         bool any = false;

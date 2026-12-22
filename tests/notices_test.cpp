@@ -19,7 +19,8 @@
 namespace {
 
 std::string read_file(const char* path) {
-    std::ifstream file(path, std::ios::binary);
+    // Match the LF text CMake reads from both LF and CRLF files.
+    std::ifstream file(path);
     REQUIRE(file.good());
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }

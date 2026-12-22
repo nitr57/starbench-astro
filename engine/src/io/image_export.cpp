@@ -123,6 +123,10 @@ struct PngJob {
 };
 
 // Holds no object with a destructor: libpng leaves it by longjmp on an error.
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4611)
+#endif
 bool encode_png(PngSink& sink, const PngJob& job) {
     png_structp png =
         png_create_write_struct(PNG_LIBPNG_VER_STRING, &sink, &png_fail, &png_ignore_warning);
@@ -159,6 +163,9 @@ bool encode_png(PngSink& sink, const PngJob& job) {
     png_destroy_write_struct(&png, &info);
     return true;
 }
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 std::vector<unsigned char> png_bytes(const Image& pixels, int bits, SampleRangeCount& limited) {
     std::vector<unsigned char> samples = interleaved(pixels, bits, limited);
@@ -193,12 +200,19 @@ std::vector<unsigned char> png_bytes(const Image& pixels, int bits, SampleRangeC
 
 // --- JPEG ---------------------------------------------------------------------------------------
 
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4324) // jmp_buf needs its alignment. The manager must stay first.
+#endif
 struct JpegError {
     jpeg_error_mgr manager{};
     std::jmp_buf jump{};
     std::array<char, JMSG_LENGTH_MAX> message{};
     bool out_of_memory = false;
 };
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 [[noreturn]] void jpeg_fail(j_common_ptr info) {
     auto* error = reinterpret_cast<JpegError*>(info->err);
@@ -280,6 +294,10 @@ struct JpegState {
 };
 
 // Holds no object with a destructor: libjpeg leaves it by longjmp on an error.
+#ifdef _MSC_VER
+#pragma warning(push)
+#pragma warning(disable : 4611)
+#endif
 bool encode_jpeg(JpegState& state, const JpegJob& job) {
     JpegError& error = state.error;
     JpegSink& sink = state.sink;
@@ -327,6 +345,9 @@ bool encode_jpeg(JpegState& state, const JpegJob& job) {
     jpeg_destroy_compress(&info);
     return true;
 }
+#ifdef _MSC_VER
+#pragma warning(pop)
+#endif
 
 // The APP2 markers that carry an ICC profile (ICC.1:2001-04, annex B.4).
 std::vector<std::vector<unsigned char>> icc_markers(const std::vector<std::byte>& profile) {

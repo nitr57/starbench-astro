@@ -191,6 +191,7 @@ const std::vector<FieldStar>& field(std::size_t count) {
     return count > 100 ? many : few;
 }
 
+#if defined(__linux__) && defined(__x86_64__)
 /// FNV-1a over the bits of every sample.
 std::uint64_t hash_of(const Image& image) {
     std::uint64_t hash = 14695981039346656037ULL;
@@ -206,6 +207,7 @@ std::uint64_t hash_of(const Image& image) {
     }
     return hash;
 }
+#endif
 
 bool same_bits(const Image& a, const Image& b) {
     if (a.width() != b.width() || a.height() != b.height() || a.channels() != b.channels()) {

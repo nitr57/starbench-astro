@@ -993,13 +993,20 @@ TEST_CASE("masked_stretch computes the pixels one by one where a table does not 
     using starbench::detail::StretchProtection;
     const MaskedChain chain = MaskedChain::make(0.004, 0.45, 100, StretchProtection::mean);
     const auto path = starbench::detail::masked_steps_path();
-    // Floats with nearly every pixel distinct: the sample refuses the table, and the output stays.
-    const Image floats = quantised_sky(400, 200, 0.0, true, 8);
+    // Distinct samples: even on the scalar path, no repeated values can pay for a table.
+    Image floats(400, 200, 1);
+    for (std::size_t i = 0; i < floats.plane_size(); ++i) {
+        floats.samples()[i] = static_cast<float>(i) / static_cast<float>(floats.plane_size());
+    }
     Image result(400, 200, 1);
     const Image before = result;
-    CHECK_FALSE(starbench::detail::masked_steps_by_value(chain, floats, result, path, {}));
-    CHECK(starbench::detail::last_masked_table_choice() == MaskedTableChoice::sample_refused);
-    CHECK(identical(result, before));
+    for (const auto steps_path : starbench::detail::masked_steps_paths()) {
+        CAPTURE(starbench::detail::masked_steps_path_name(steps_path));
+        CHECK_FALSE(
+            starbench::detail::masked_steps_by_value(chain, floats, result, steps_path, {}));
+        CHECK(starbench::detail::last_masked_table_choice() == MaskedTableChoice::sample_refused);
+        CHECK(identical(result, before));
+    }
     // Few distinct values in the sample, more than the table holds in the image: the pixels of
     // the patterns that did not fit are computed one by one, with the same bits.
     Image mixed = quantised_sky(400, 200, 255.0, true, 9);

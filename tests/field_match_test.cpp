@@ -592,7 +592,7 @@ TEST_CASE("match fields: a field without stars in its overlaps keeps a gain of 1
     // fields may hold too few.
     const auto solution = sky_grid.solution();
     const GridBox& third = layout[2].box;
-    std::erase_if(sky.stars, [&](const starbench::test::TruthStar& star) {
+    std::erase_if(sky.stars, [&](const starbench::test::MosaicStar& star) {
         const auto at = solution.sky_to_pixel(star.position);
         return at && at->x > static_cast<double>(third.left) - 20.0;
     });

@@ -2789,8 +2789,11 @@ std::vector<Outlier> add_outliers(StarSeries& series, unsigned seed) {
     std::vector<Outlier> outliers;
     std::vector<std::pair<std::size_t, double>> hot;
     for (int n = 0; n < 60; ++n) {
-        hot.emplace_back((generator() % series_side) * series_side + generator() % series_side,
-                         noise_times(5.0, 250.0));
+        // Draw in a fixed order, independent of function argument evaluation order.
+        const double value = noise_times(5.0, 250.0);
+        const auto y = generator() % series_side;
+        const auto x = generator() % series_side;
+        hot.emplace_back(y * series_side + x, value);
     }
     for (std::size_t k = 0; k < series.frames.size(); ++k) {
         auto plane = series.frames[k].plane(0);

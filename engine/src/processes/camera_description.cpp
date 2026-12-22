@@ -132,8 +132,8 @@ std::vector<ColourSensorModel> colour_sensor_models() {
             if (entry->type != CollectionCurveType::colour_sensor) {
                 return;
             }
-            const auto* name = std::find(channel_names.begin(), channel_names.end(),
-                                         std::string_view(entry->channel));
+            const auto name = std::find(channel_names.begin(), channel_names.end(),
+                                        std::string_view(entry->channel));
             const std::size_t dot = curve.identifier().rfind('.');
             if (name == channel_names.end() || dot == std::string::npos) {
                 return;

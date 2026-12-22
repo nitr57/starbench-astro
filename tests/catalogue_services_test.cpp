@@ -29,6 +29,7 @@
 #include "catalogue/service_chain.h"
 #include "catalogue/tile_store.h"
 #include "catalogue/vizier.h"
+#include "test_environment.h"
 #include "text/number_text.h"
 
 #include <starbench/star_catalogue.h>
@@ -39,7 +40,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -442,7 +442,7 @@ TEST_CASE("The tile store keeps where tiles and spectra came from", "[catalogue]
 
 TEST_CASE("The services of the chain answer today with the same data",
           "[catalogue][vizier][live]") {
-    if (std::getenv("STARBENCH_LIVE_CATALOGUE_TESTS") == nullptr) {
+    if (!starbench::detail::test_variable_set("STARBENCH_LIVE_CATALOGUE_TESTS")) {
         SKIP("asks the real services; set STARBENCH_LIVE_CATALOGUE_TESTS to run it");
     }
     // A sky tile of the Pleiades down to G = 9 from every service, and the spectrum of one of its

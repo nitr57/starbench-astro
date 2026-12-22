@@ -1110,7 +1110,7 @@ DefectMap make_defect_map(const Image& dark, const DefectMapOptions& options,
         // The difference of each pixel from its neighbours in units of the local noise.
         std::vector<float> scores(dark.plane_size(), std::numeric_limits<float>::quiet_NaN());
         std::vector<std::uint8_t> kinds(dark.plane_size(), kind_good);
-        std::vector<double> plane_noise;
+        std::vector<float> plane_noise;
         std::uint64_t hot_columns = 0;
         std::uint64_t cold_columns = 0;
         for (std::size_t v = 0; v < views.size(); ++v) {
@@ -1235,7 +1235,7 @@ DefectMap make_defect_map(const Image& dark, const DefectMapOptions& options,
             }
 
             const NoiseMap noise(differences, view.width, view.height, quiet);
-            plane_noise.push_back(noise.whole());
+            plane_noise.push_back(static_cast<float>(noise.whole()));
             detail::parallel_for(
                 view.height, rows_per_block, quiet, [&](std::size_t begin, std::size_t end) {
                     for (std::size_t y = begin; y < end; ++y) {
@@ -1313,8 +1313,7 @@ DefectMap make_defect_map(const Image& dark, const DefectMapOptions& options,
                 ++cold;
             }
         }
-        std::vector<float> noise_values(plane_noise.begin(), plane_noise.end());
-        report.noise.push_back(median_in_place(noise_values));
+        report.noise.push_back(median_in_place(plane_noise));
         report.hot.push_back(hot);
         report.cold.push_back(cold);
         report.hot_columns.push_back(hot_columns);

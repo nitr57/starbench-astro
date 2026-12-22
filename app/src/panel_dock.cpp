@@ -847,6 +847,9 @@ QAction* PanelArrangement::view_action(PanelDock& dock, const QString& text, con
         sync();
     });
     connect(&dock, &PanelDock::folded_changed, action, sync);
+    // Qt 6.4 can restore a hidden dock before the window is shown without emitting
+    // visibilityChanged. Read its final hidden state even then.
+    connect(this, &PanelArrangement::arrangement_restored, action, sync);
     connect(action, &QAction::triggered, this,
             [this, &dock](bool checked) { show_panel(dock, checked); });
     sync();
@@ -1064,6 +1067,7 @@ bool PanelArrangement::restore() {
     const bool restored = restore_places();
     // Locked last, so that restoring moved what it had to; stored before the lock: unlocked.
     set_locked(store_.value(QString::fromLatin1(locked_key), false).toBool());
+    emit arrangement_restored();
     return restored;
 }
 

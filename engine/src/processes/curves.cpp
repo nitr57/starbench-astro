@@ -1736,19 +1736,30 @@ std::vector<Stage> stages_of(const ParameterSet& parameters, PointCurve shape) {
     return stages;
 }
 
+/// Map a sample independently. A round trip through double can quiet a signalling NaN,
+/// depending on which conversions the compiler elides. Keep its bits in both paths.
+float curve_sample(const ToneCurve& curve, float sample, Mode mode) {
+    if (std::isnan(sample)) {
+        return sample;
+    }
+    const auto v = static_cast<double>(sample);
+    return detail::float_result(mode == Mode::lightness ? grey_lightness_sample(curve, v)
+                                                         : curve(v));
+}
+
 /// A pixel of three channels after one curve, rounded to floats, as a step of that curve alone
 /// gives it.
 std::array<float, 3> stage_pixel(const Stage& stage, const std::array<float, 3>& in,
                                  bool approximate) {
     std::array<float, 3> out = in;
     if (const std::optional<std::size_t> channel = single_channel(stage.mode)) {
-        out[*channel] = detail::float_result(stage.curve(static_cast<double>(in[*channel])));
+        out[*channel] = curve_sample(stage.curve, in[*channel], stage.mode);
         return out;
     }
     const PixelFunction pixel = pixel_function(stage.mode);
     if (pixel == nullptr) {
         for (float& value : out) {
-            value = detail::float_result(stage.curve(static_cast<double>(value)));
+            value = curve_sample(stage.curve, value, stage.mode);
         }
         return out;
     }
@@ -1769,9 +1780,7 @@ float stage_sample(const Stage& stage, std::size_t c, std::size_t channels, floa
         channel && channels >= 3 && c != *channel) {
         return in;
     }
-    const auto v = static_cast<double>(in);
-    return detail::float_result(
-        stage.mode == Mode::lightness ? grey_lightness_sample(stage.curve, v) : stage.curve(v));
+    return curve_sample(stage.curve, in, stage.mode);
 }
 
 /// The range of a step and the value it reads (see the top of this file).
@@ -2057,7 +2066,7 @@ class Curves final : public Process {
                     };
                     copy(begin, from);
                     for (std::size_t i = from; i < to; ++i) {
-                        target[i] = detail::float_result(curve(static_cast<double>(source[i])));
+                        target[i] = curve_sample(curve, source[i], mode);
                     }
                     copy(to, end);
                 });
@@ -2079,21 +2088,10 @@ class Curves final : public Process {
                 });
             return output;
         }
-        if (mode == Mode::lightness) {
-            detail::parallel_for(
-                source.size(), block_size, context, [&](std::size_t begin, std::size_t end) {
-                    for (std::size_t i = begin; i < end; ++i) {
-                        target[i] = detail::float_result(
-                            grey_lightness_sample(curve, static_cast<double>(source[i])));
-                    }
-                });
-            return output;
-        }
-
         detail::parallel_for(
             source.size(), block_size, context, [&](std::size_t begin, std::size_t end) {
                 for (std::size_t i = begin; i < end; ++i) {
-                    target[i] = detail::float_result(curve(static_cast<double>(source[i])));
+                    target[i] = curve_sample(curve, source[i], mode);
                 }
             });
         return output;

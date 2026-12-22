@@ -67,6 +67,14 @@ std::string text_of(const fs::path& path) {
     return std::string(text.begin(), text.end());
 }
 
+// Compare path components in UTF-8 without depending on the native separator.
+std::string with_slashes(std::string path) {
+#ifdef _WIN32
+    std::replace(path.begin(), path.end(), '\\', '/');
+#endif
+    return path;
+}
+
 /// The entries directly in a folder whose names begin with the prefix.
 std::vector<std::string> entries_beginning(const fs::path& folder, std::string_view prefix) {
     std::vector<std::string> found;
@@ -109,7 +117,7 @@ std::vector<std::string> files_below(const fs::path& folder) {
     }
     for (const auto& entry : fs::recursive_directory_iterator(folder)) {
         if (entry.is_regular_file()) {
-            files.push_back(text_of(fs::relative(entry.path(), folder)));
+            files.push_back(with_slashes(text_of(fs::relative(entry.path(), folder))));
         }
     }
     std::sort(files.begin(), files.end());
@@ -630,7 +638,7 @@ TEST_CASE("The checks of preprocessing find each problem and warning once",
                                                    dark);
         }
         std::erase_if(arrangement.frames, [](const ArrangedFrame& frame) {
-            return frame.path.find("/darks/") != std::string::npos;
+            return with_slashes(frame.path).find("/darks/") != std::string::npos;
         });
         for (unsigned i = 0; i < 3; ++i) {
             arrangement.frames.push_back({text_of(warm / ("dark_" + std::to_string(i) + ".fits")),
@@ -648,7 +656,7 @@ TEST_CASE("The checks of preprocessing find each problem and warning once",
         // Lights alone have no master at all.
         Arrangement lights = base;
         std::erase_if(lights.frames, [](const ArrangedFrame& frame) {
-            return frame.path.find("/lights/") == std::string::npos;
+            return with_slashes(frame.path).find("/lights/") == std::string::npos;
         });
         const Plan alone = plan_of(lights);
         CHECK(count_form(alone.findings, "{1}: no master to calibrate them with.") == 2);
@@ -1378,7 +1386,7 @@ TEST_CASE("Existing results of preprocessing are skipped, refused or replaced",
             CHECK(std::any_of(system.begin(), system.end(), [&](const Finding& finding) {
                 return finding.form == "{1} exists already; choose Replace for existing results "
                                        "or another output folder." &&
-                       finding.values.front().find(kind) != std::string::npos;
+                       with_slashes(finding.values.front()).find(kind) != std::string::npos;
             }));
         }
     }
@@ -1752,7 +1760,7 @@ std::vector<ArrangedFrame> write_darks(const fs::path& folder, double exposure, 
 /// The arrangement with other darks in place of the nights' own.
 void replace_darks(Arrangement& arrangement, const std::vector<ArrangedFrame>& darks) {
     std::erase_if(arrangement.frames, [](const ArrangedFrame& frame) {
-        return frame.path.find("/darks/") != std::string::npos;
+        return with_slashes(frame.path).find("/darks/") != std::string::npos;
     });
     arrangement.frames.insert(arrangement.frames.end(), darks.begin(), darks.end());
 }
@@ -1944,7 +1952,7 @@ TEST_CASE("Each switch of preprocessing has its effect for all and for each scop
         }
         for (const Step& step : plan.steps) {
             for (const fs::path& file : step.remove_after) {
-                CHECK(text_of(file).find("/frames/") == std::string::npos);
+                CHECK(with_slashes(text_of(file)).find("/frames/") == std::string::npos);
             }
         }
         const std::string light =

@@ -541,6 +541,7 @@ TEST_CASE("the dodge and burn family stays finite beyond 0 to 1 and at its poles
         // sample above 1 brightens towards 1 by the formula.
         {burn, 1.0F, 0.0F, 1.0F},
         {burn, 1.0F, -2.0F, 1.0F},
+        {burn, -0.0F, 0.0F, 0.0F},
         {burn, 0.5F, 0.0F, 0.0F},
         {burn, 0.5F, -1.0F, 0.0F},
         {burn, -0.5F, 0.0F, -0.5F},
@@ -552,6 +553,7 @@ TEST_CASE("the dodge and burn family stays finite beyond 0 to 1 and at its poles
         {burn, -0.5F, 1.0F, -0.5F},
         {burn, 0.25F, 1.0F, 0.25F},
         // Vivid light: the poles of its halves at 0 and 1 and beyond them; 1/2 leaves any sample.
+        {vivid, -0.0F, -1.0F, 0.0F},
         {vivid, 0.5F, 0.0F, 0.0F},
         {vivid, 0.5F, 1.0F, 1.0F},
         {vivid, 0.5F, -1.0F, 0.0F},

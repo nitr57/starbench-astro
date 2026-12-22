@@ -11,6 +11,7 @@
 #include "external/json.h"
 #include "spcc_database.h"
 #include "spectra_folders_config.h"
+#include "test_environment.h"
 #include "text/number_text.h"
 
 #include <algorithm>
@@ -19,7 +20,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -828,7 +828,7 @@ const std::vector<Curve>& collection_curves(std::vector<std::string>* problems) 
     const std::vector<Curve>* extra = &empty;
     if (!custom) {
 #ifdef STARBENCH_TEST_CURVES
-        if (std::getenv("STARBENCH_SYNTHETIC_CURVES")) {
+        if (detail::test_variable_set("STARBENCH_SYNTHETIC_CURVES")) {
             static const auto fixture = read_curve_collections(path_of(STARBENCH_TEST_CURVES));
             extra = &fixture;
         } else

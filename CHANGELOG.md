@@ -7,6 +7,11 @@ Help › What's New.
 
 ## [0.2.0] - 2026-12-21
 
+### Added
+
+- On first start, choose Stable (the default) or Nightly and whether to check GitHub at startup.
+  Change these choices under Edit › Settings › Updates or check once with Help › Check for Updates.
+
 ### Changed
 
 - Development builds now show 0.2.0 in Help › About Starbench, on the command line and in

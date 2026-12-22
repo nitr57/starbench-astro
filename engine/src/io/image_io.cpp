@@ -18,6 +18,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <exception>
 #include <memory>
 #include <new>
@@ -758,6 +759,50 @@ void rename_without_replacing(const std::filesystem::path& temporary,
 #endif
 }
 
+#if defined(_WIN32)
+// A deferred project still reads the old file through a handle opened with FILE_SHARE_DELETE.
+// The ordinary Windows rename can refuse to replace it even then. POSIX rename semantics
+// keep that handle on the old contents while new readers see the completed temporary file.
+static bool replace_open_file(const std::filesystem::path& temporary,
+                              const std::filesystem::path& target) {
+#if defined(FILE_RENAME_FLAG_POSIX_SEMANTICS)
+    auto destination = std::filesystem::absolute(target);
+    destination.make_preferred();
+    const std::size_t bytes = destination.native().size() * sizeof(wchar_t);
+    const std::size_t size = sizeof(FILE_RENAME_INFO) + bytes;
+    auto storage = std::make_unique<std::byte[]>(size);
+    auto* info = new (storage.get()) FILE_RENAME_INFO{};
+    info->Flags = FILE_RENAME_FLAG_REPLACE_IF_EXISTS | FILE_RENAME_FLAG_POSIX_SEMANTICS;
+    info->FileNameLength = static_cast<DWORD>(bytes);
+    std::memcpy(info->FileName, destination.c_str(), bytes);
+    HANDLE file = CreateFileW(temporary.c_str(), DELETE,
+                              FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+    const BOOL replaced =
+        SetFileInformationByHandle(file, FileRenameInfoEx, info, static_cast<DWORD>(size));
+    CloseHandle(file);
+    if (replaced) {
+        return true;
+    }
+#endif
+    // Older systems and Wine may not implement FileRenameInfoEx. Ask for a backup:
+    // without one, a failed ReplaceFile can leave neither file at the original path.
+    const auto backup = temporary_path_for(target);
+    if (ReplaceFileW(target.c_str(), temporary.c_str(), backup.c_str(), 0, nullptr, nullptr)) {
+        DeleteFileW(backup.c_str());
+        return true;
+    }
+    if (GetLastError() == ERROR_UNABLE_TO_MOVE_REPLACEMENT_2 &&
+        !MoveFileW(backup.c_str(), target.c_str())) {
+        throw FormatError("cannot replace the file; the original is at " + path_text(backup));
+    }
+    return false;
+}
+#endif
+
 void save_through_temporary_file(const std::filesystem::path& target,
                                  const std::function<void(const std::filesystem::path&)>& write,
                                  bool replace) {
@@ -772,6 +817,13 @@ void save_through_temporary_file(const std::filesystem::path& target,
             }
             std::error_code error;
             std::filesystem::rename(temporary, target, error);
+#if defined(_WIN32)
+            if ((error == std::errc::permission_denied ||
+                 error.value() == ERROR_SHARING_VIOLATION) &&
+                replace_open_file(temporary, target)) {
+                return;
+            }
+#endif
             if (error) {
                 throw FormatError("cannot replace the file: " + error.message());
             }

@@ -26,6 +26,8 @@
 #       each source in its folder, and leaves out git's files. Says "skipped" without GNU tar
 #       and xz.
 
+cmake_minimum_required(VERSION 3.24)
+
 if(MODE STREQUAL "qt_licences")
     set(_file "${SOURCE_DIR}/packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt")
     file(STRINGS "${_file}" _version LIMIT_COUNT 1 REGEX "^Qt version: ")
@@ -229,15 +231,23 @@ elseif(MODE STREQUAL "qt_modules")
     set(_qml_library_expected "does not know")
     set(_input_method_expected "does not know")
     set(_image_formats_expected "but the package holds")
-    foreach(_case IN ITEMS runtime nested installer)
+    # Keep the mock system separate from the "windows" case on case-insensitive volumes.
+    set(_system_root "${WORK_DIR}/mock-system")
+    file(WRITE "${_system_root}/System32/icuuc.dll" "system ICU")
+    set(_system_icu_modules ${_windows_modules})
+    set(_system_icu ${_windows} icuuc.dll)
+    set(_system_icu_expected ok)
+    foreach(_case IN ITEMS runtime nested installer other_icu nested_icu)
         set(_${_case}_modules ${_windows_modules})
         set(_${_case}_expected "Unexpected Windows binary")
     endforeach()
     set(_runtime ${_windows} MSVCP140.dll)
     set(_nested ${_windows} plugins/platforms/vcruntime140_1.DLL)
     set(_installer ${_windows} vc_redist.x64.exe)
+    set(_other_icu ${_windows} icuuc.dll)
+    set(_nested_icu ${_windows} plugins/platforms/icuuc.dll)
     foreach(_name IN ITEMS linux windows qml_plugin qml_library input_method image_formats
-                           runtime nested installer)
+                           runtime nested installer system_icu other_icu nested_icu)
         set(_root "${WORK_DIR}/${_name}")
         set(_msvc OFF)
         if(_${_name}_modules STREQUAL _windows_modules)
@@ -246,7 +256,13 @@ elseif(MODE STREQUAL "qt_modules")
         foreach(_file IN LISTS _${_name} ITEMS licenses/qt/THIRD-PARTY-CODE-IN-QT.txt)
             file(WRITE "${_root}/${_file}" "")
         endforeach()
+        if(_name STREQUAL "system_icu")
+            file(WRITE "${_root}/icuuc.dll" "system ICU")
+        elseif(_name STREQUAL "nested_icu")
+            file(WRITE "${_root}/plugins/platforms/icuuc.dll" "system ICU")
+        endif()
         file(WRITE "${WORK_DIR}/${_name}.cmake"
+            "set(ENV{SystemRoot} \"${_system_root}\")\n"
             "set(STARBENCH_NOTICES_FILES .)\n"
             "set(STARBENCH_MSVC_PACKAGE ${_msvc})\n"
             "set(STARBENCH_QT_MODULES \"${_${_name}_modules}\")\n"
@@ -263,6 +279,10 @@ elseif(MODE STREQUAL "qt_modules")
         if(_expected STREQUAL "ok")
             if(NOT _result EQUAL 0)
                 message(FATAL_ERROR "${_name}: the finish step failed: ${_output}")
+            endif()
+            if(_name STREQUAL "system_icu" AND
+               (EXISTS "${_root}/icuuc.dll" OR NOT EXISTS "${_system_root}/System32/icuuc.dll"))
+                message(FATAL_ERROR "${_name}: only the staged copy of system ICU should be removed")
             endif()
         elseif(_result EQUAL 0)
             message(FATAL_ERROR "${_name}: the finish step accepted the package")

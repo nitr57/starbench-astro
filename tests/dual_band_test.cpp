@@ -13,6 +13,8 @@
 // Noise comes from the tests' own generator: splitmix64 (S. Vigna, a fixed public-domain
 // sequence) turned into Gaussian deviates by the Box-Muller transform.
 
+#include "test_support.h"
+
 #include <starbench/dual_band.h>
 #include <starbench/image.h>
 #include <starbench/process.h>
@@ -31,7 +33,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <functional>
 #include <iostream>
 #include <limits>
@@ -310,8 +311,7 @@ ParameterSet coefficients(const DualBandMatrix& matrix) {
 }
 
 bool printing() {
-    const char* value = std::getenv("STARBENCH_PRINT_DUAL_BAND");
-    return value != nullptr && std::string(value) == "1";
+    return starbench::test::environment("STARBENCH_PRINT_DUAL_BAND") == "1";
 }
 
 } // namespace

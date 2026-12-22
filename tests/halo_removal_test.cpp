@@ -1955,6 +1955,7 @@ ParameterSet all_stars(const Scene& scene, double reach = 0.0) {
     return set;
 }
 
+#if defined(__x86_64__) && defined(__GLIBC__)
 /// A digest of the bits of every sample (FNV-1a over 32-bit words).
 std::uint64_t digest(const Image& image) {
     std::uint64_t hash = 14695981039346656037ULL;
@@ -1966,6 +1967,7 @@ std::uint64_t digest(const Image& image) {
     }
     return hash;
 }
+#endif
 
 /// A frame of 768 by 768 pixels with saturated stars on faint clouds.
 SceneOptions field_scene() {

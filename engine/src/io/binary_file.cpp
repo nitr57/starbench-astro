@@ -24,6 +24,7 @@
 #endif
 #include <fcntl.h>
 #include <io.h>
+#include <share.h>
 #include <windows.h>
 #else
 #include <fcntl.h>
@@ -162,6 +163,17 @@ namespace {
     throw FormatError("cannot write the file to the disk (is the disk full?)");
 }
 
+#ifdef _WIN32
+int open_for_flush(const std::filesystem::path& path) noexcept {
+    int handle = -1;
+    // The output stream can still have this file open while pieces are being flushed.
+    if (_wsopen_s(&handle, path.c_str(), _O_RDWR | _O_BINARY, _SH_DENYNO, 0) != 0) {
+        return -1;
+    }
+    return handle;
+}
+#endif
+
 int system_flush(int handle) noexcept {
 #ifdef _WIN32
     return _commit(handle) == 0 ? 0 : errno;
@@ -241,7 +253,7 @@ bool not_here(int error) noexcept {
 
 void flush_to_disk(const std::filesystem::path& path) {
 #ifdef _WIN32
-    const int handle = _wopen(path.c_str(), _O_RDWR | _O_BINARY);
+    const int handle = open_for_flush(path);
     const bool flushed = handle >= 0 && _commit(handle) == 0;
     if (handle >= 0) {
         _close(handle);
@@ -268,7 +280,7 @@ DiskCalls& disk_calls() noexcept {
 
 DiskPieces::DiskPieces(const std::filesystem::path& path) : calls_(disk_calls()) {
 #ifdef _WIN32
-    handle_ = _wopen(path.c_str(), _O_RDWR | _O_BINARY);
+    handle_ = open_for_flush(path);
 #else
     handle_ = ::open(path.c_str(), O_WRONLY | O_CLOEXEC);
 #endif

@@ -1092,8 +1092,8 @@ TEST_CASE("faint stars: the result is continuous in Limit, Amount and Detection 
         // The windows share samples: with Limit at twice the brighter star's height both gain,
         // and on a shared sample the gains blend, so the light added there changes with Amount
         // otherwise than at the fainter star's centre.
-        const auto* bright =
-            finding(with_findings(image, process().default_parameters()).second, 32 * 96 + 30);
+        const auto found = with_findings(image, process().default_parameters()).second;
+        const auto* bright = finding(found, 32 * 96 + 30);
         REQUIRE(bright != nullptr);
         const double height = bright->height;
         auto parameters = process().default_parameters();
