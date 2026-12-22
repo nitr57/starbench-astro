@@ -421,10 +421,12 @@ to their end, and `main` waits for them, but an error is no longer reported. An 
 changes counts as changed until the end of its save arrives, so closing it before that still asks.
 
 **Saving.** Saving and exporting write the render that is shown and do not render again, because
-after a change of the device a new render could differ. `save_as` checks the target against the
-identity of the file recorded at the last opening or saving. `propose_save_file` and
-`with_save_extension` choose the name and the format. A layered image is saved as a project or, on
-request, as its composite.
+after a change of the device a new render could differ. `MainWindow::save_image_file` checks the
+target against the identity of the file recorded at the last opening or saving.
+`ImageSession::save_as` checks nothing by itself: `MainWindow::save_checked_image` gives it a
+`SaveOptions::before_publish` that refuses a target changed during the saving. `propose_save_file`
+and `with_save_extension` choose the name and the format. A layered image is saved as a project or,
+on request, as its composite.
 
 **Opening.** `load_in_background` reads a file on the pool. `MainWindow::open_files` calls it for
 each file. A project gets the whole budget of the render cache for its first render; see
