@@ -55,3 +55,5 @@ P-A141	A	docs/processes/reference_gradient_removal.md	words	1	906	be6d6e5bea1e3a
 P-A142	A	docs/processes/reference_gradient_removal.md	words	1	494	b31b2478d1b2807262e4e1b7216d14b24ba115b68457b89b0f4b44b6c6a10332	-	-	For the survey: D. P. Finkbeiner, "A Full-Sky	data origin
 P-A143	A	docs/processes/field_match.md	words	1	431	59c4ad63ffe2fca18a6c8264a1e8d5cd65c568b3f8e8c64b309d85e7a1408f6c	-	-	With Reference "catalogue" the stars of the star	data origin
 P-A154	A	docs/processes/annotate.md	words	1	1069	69b7e6e260a905eb4b385042c5b87ab654b0491f922607adade737d7df264580	-	-	`compute` reads the solution from the header; without	data origin
+P-A188	A	docs/processes/graxpert_background_extraction.md	words	1	149	9d4570c6a60b27d4536e3d432812360acc31ffe5cb93a0c4ebc9d886d71e4946	-	-	A tool that downloads models on its first run does so	service
+P-A189	A	docs/processes/graxpert_denoising.md	words	1	149	9d4570c6a60b27d4536e3d432812360acc31ffe5cb93a0c4ebc9d886d71e4946	-	-	A tool that downloads models on its first run does so	service
