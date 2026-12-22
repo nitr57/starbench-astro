@@ -68,7 +68,8 @@ $$
 Code: `engine/src/frames/integration_pixel.cpp`, function `combine_kept`.
 Source: [S1], chapter 4.
 
-The sums run over the samples that the [rejection](pixel-rejection.md) keeps. In Integration weights
+The sums run over the samples that the [rejection](pixel-rejection.md) keeps. If all of these have
+the weight 0, the pixel becomes NaN. In Integration weights
 count only with the combination `average`. The rejection does not use them, and neither do the
 median, the minimum and the maximum. Drizzle Integration multiplies each weight by the share that
 the drop of the sample has in the output pixel (`engine/src/frames/drizzle.cpp`, function
@@ -197,6 +198,7 @@ Source: [S2]; $b$ from the medians of cells is Starbench's choice: the code give
 the background that Local Normalisation uses.
 
 For a calm sky $M^*$ is 0.67 times the noise. Structure in the background makes it larger.
+If no sample lies between 0 and $b$, $M^*$ is 0, and so is the weight `psf_signal`.
 
 A second measure of the same distances, $N^*$, is 2.48308 times their
 [MAD](robust-statistics.md#median-absolute-deviation). It enters no weight.
@@ -385,7 +387,8 @@ They are read in this order:
 2. `SBWGT00` and so on. If one is there, all channels need one.
 3. `SSWEIGHT` alone, for every channel.
 
-Code: `engine/src/frames/frame_weight.cpp`, functions `set_image_weights` and `image_weights`.
+Code: `engine/src/frames/frame_weight.cpp`, functions `set_image_weights` and `image_weights`;
+`engine/src/io/xisf_format.cpp`, functions `metadata_of` and `weight_element`.
 Starbench's choice: the code gives no reason for the order. A weight for each channel says more than
 their mean.
 
@@ -449,7 +452,8 @@ used. Nothing is changed. Look at that frame for clouds, a gradient or a wrong n
 - **No frame with a PSF signal.** If no frame weighs more than 0 in a channel, `psf_signal` and
   `psf_snr` stop with an error.
 - **Noise or spread of 0.** `noise` and `snr` stop at a noise of 0, `snr` also at a spread of 0,
-  with an error that names the frame. The PSF weights and the star signal are 0 at a noise of 0.
+  with an error that names the frame. The PSF weights and the star signal are 0 at a noise of 0. The
+  star signal is also 0 in a channel where $\sum F$ is not above 0.
 - **No star used.** The star weight is not a number and is shown as missing.
 - **NaN and infinity.** Such samples do not count in the light of a star, in $M^*$ or in $\bar{b}$.
 - **Colour mosaics.** In Drizzle Integration the PSF signal needs frames of one colour or debayered
