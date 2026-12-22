@@ -406,7 +406,8 @@ with deeper stars brought the largest error from 0.54 to 0.12 pixels; on eight s
   detection](../methods/star-detection.md).
 - **Few stars.** With fewer than 8 stars in the image the run ends before it asks the catalogue.
 - **Mirrored images** need no setting. The result says that the image is mirrored.
-- **Wrong centre.** A centre that is off by more than the search radius finds nothing. Widen the
+- **Wrong centre.** The search finds nothing if the centre is off by clearly more than the search
+  radius. A blind solver, if there is one, is then asked unless Blind solve is off. Or widen the
   radius, up to 90 degrees; the number of trial fields grows with its square.
 - **Wrong scale.** A scale that is off by clearly more than 15 % finds nothing. Choose Unknown.
 - **Very wide fields.** One plane that touches the sky fits them badly with a low order of distortion.
