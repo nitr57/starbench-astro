@@ -207,11 +207,11 @@ arcseconds, the order fitted, scale, rotation, mirroring, centre, field size, ho
 off and the epoch, and with `fit_stars` how deep the catalogue stars of the last fit went, how deep
 the search's went, and the sky tiles they came from (`plate_fit_source_text` puts that into words:
 "the local catalogue", "the cache and the online services"). A failure has a status and a sentence:
-`no_hint` (no centre), `too_few_stars` (fewer than 8), `no_catalogue` (the catalogue's own message,
+`no_hint` (no centre), `too_few_stars` (fewer than 9), `no_catalogue` (the catalogue's own message,
 such as online queries being off), `no_match` (naming the radius and the scales tried),
 `out_of_time`, `cancelled`.
 
-Distortion beyond SIP order 5, fewer than 8 stars, or a sky the
+Distortion beyond SIP order 5, fewer than 9 stars, or a sky the
 catalogue does not cover (no local tiles and no online queries) fail with a message. No real image
 is part of the tests: they use synthetic fields (`tests/plate_test_support.*`) made from a synthetic
 sky with a realistic density of stars by magnitude, with noise, hot pixels, gradients, missing and
