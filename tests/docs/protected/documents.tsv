@@ -3,8 +3,8 @@
 # columns. Class A is enforced. Class B is a list for reading, which no test enforces.
 id	class	file	compare	times	length	sha256	links	references	first words	kind
 P-R01	A	README.md	bytes	1	192	dae562efd13b4d21cd4f119f3edc20e3c97b6714ad4af488acc8fbbd3915583f	-	-	<picture>	byte for byte: logo
-P-R03	A	docs/getting-started.md	words	1	769	690199c1310086e4f33b337da474ebb54262d62bb09bbe2e21f92e8645962901	docs/licensing.md#sources	-	## Downloads There are no releases yet. A	shipped
-P-R04	A	docs/getting-started.md	words	1	836	e7570a9743c915bb6b833a176c28b4badffdceefd271430645f577c880b176ab	docs/privacy.md#update-checks	-	Use **Help › Check for Updates** for a	service
+P-R03	A	docs/getting-started.md	words	1	795	84b11fd25b1e3ccfeb2623b35e738bda71a8fcb5418d1f965ef25c80946a7d0c	docs/licensing.md#sources	-	## Downloads There are no releases yet. A	shipped
+P-R04	A	docs/getting-started.md	words	1	840	547555c66fe364b015e5d631dfa7010e55c514269835d4f15a9856971f4df47a	docs/privacy.md#update-checks	-	Use **Help › Check for Updates** for a	service
 P-R05	A	docs/getting-started.md	words	1	681	aad81c8eee5088b48c46ad984854d974fdd2d55e1e40941fd5df4e3d0af8c36d	-	-	A package holds the programs, the Qt libraries	shipped
 P-R20	A	README.md	words	1	1920	05814b2c84a0d7a0800d7c25d838c0f875f4beae17c774bb1b7204798fe5bdda	docs/user/star-catalogue.md#downloading-the-catalogue	-	Plate solving and colour calibration use stars of	data terms
 P-R21	A	README.md	words	1	930	dcbd1018b446cd3bcb4c62bee118a46d4a103bec0778fc163b13e2d55cf368cc	-	-	What is sent, and when: a request goes	service
@@ -35,7 +35,7 @@ P-P04	B	docs/python.md	words	1	487	ba00e34d18430e5f553c3a444b9f374d2a6f2d69d142c
 P-A63	A	docs/roadmap.md	words	1	390	c9f76584af87b31f5b90130f80db07112fe64cfa244b3520e93b5b7c72d75df0	-	-	## AI inference - One ONNX Runtime core	shipped
 P-A121	A	docs/architecture.md	words	1	197	57fdf5dae089d5028884f59f4360b80d12f53c68b07c876ad353aea7fe4fac3c	docs/developer/mcp-server.md	-	| MCP server | Lets an AI assistant	shipped
 P-A170	A	docs/scripts.md	words	1	1186	97bf6b836dddcfcead9074ea894ea48cd6494dfc13494c554ac611dc19440254	-	-	- **Trust.** A script runs only after the	consent
-P-L01	A	docs/licensing.md	file	1	51546	bee427628dba834b9aa1e1332c5793030e310fbd94cf34acedc313d82f41eb55	-	-	# Licensing Starbench is licensed under the GNU	legal document
+P-L01	A	docs/licensing.md	file	1	51565	ea3fb8ed2ceed6bde87fbba582cafa062e02ce3c6a5faba107bf72a23fcafe83	-	-	# Licensing Starbench is licensed under the GNU	legal document
 P-L02	A	docs/data-licences.md	file	1	12571	da0c2c5f28615664c474497037dedcbf8bef30552462149e7c54d5ece7d66c33	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Distribution review of	legal document
 P-L03	A	docs/provenance.md	file	1	80503	238440febd159250a825960f085fc9d0c37eeaf89c0760996bac6bf86377493c	-	-	# Provenance Starbench is written from scratch. Everything	legal document
 P-L04	A	docs/privacy.md	file	1	9961	fea84d1e5c484010e15955a1e73dae4ca5a499c0c2a6d448dc91ee34d645aabf	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document

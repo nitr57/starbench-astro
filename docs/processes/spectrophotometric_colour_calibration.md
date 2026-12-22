@@ -65,7 +65,12 @@ it to. It cannot be an adjustment layer.
 
 ### The camera
 
-Starbench offers 16 collection curves alongside its built-in curves and your own imports.
+Starbench offers 14 collection profiles alongside its built-in curves and your own imports.
+
+The IMX455 mono profile uses a [QHY600M Pro measurement](../../data/curves/starbench/README.md).
+The IMX411, IMX461, IMX533 and IMX571 mono profiles use that same curve as an approximation.
+Saved settings keep their profile names, so recalibrating an image can change its colours.
+For the removed IMX174 and IMX462 mono profiles, choose another response or import your own.
 
 The factors are as good as the curves. **Kind of camera** chooses between ideal bands (**Not
 known**, a rough start), the sensor of a colour camera, and the sensor and three filters of a mono
@@ -76,7 +81,7 @@ shows only the rows of the camera that belong to your choice. In the lists you c
 first and then the model. Curves that do not belong to the role of a list stand under **Others**.
 
 The window reads the image's header and says in a line each what it suggests: a colour camera from
-the mosaic pattern (BAYERPAT), the sensor of the camera INSTRUME names (from a table of about 160
+the mosaic pattern (BAYERPAT), the sensor of the camera INSTRUME names (from a table of about 150
 astronomy cameras that comes with Starbench, and your own `cameras.tsv` in the folder of imported
 curves), the filter in front from FILTER, and for an RGB image combined from mono channels the
 filters of its channels, which Combine Channels records as FILTER_R, FILTER_G and FILTER_B. Take

@@ -128,7 +128,7 @@ the Python interface's), a package ships:
   kept in `packaging/licenses/ICU-73.2.txt`. Local builds with other ICU versions still fetch
   the notice for that major release. Review its exact version and terms before distribution.
 - **Curves of cameras and filters**, the folder `data/curves/` of the repository: the Siril SPCC
-  subset and Starbench's own curves, each folder with its README on origin and licence (see
+  subset and the Starbench mono profiles, each folder with its README on origin and licence (see
   "Curves of cameras and filters" below).
 
 `THIRD-PARTY-NOTICES.txt` in every package lists each of these with version, licence and source,
@@ -677,9 +677,9 @@ elsewhere. Before sharing an editable project check the records stored in annota
 
 The colour calibration uses two folders under `data/curves/`.
 
-- **[Siril SPCC subset](../data/curves/siril-spcc-database/README.md)** contains seven profiles
-  and supporting documentation. The collection is GPL-3.0-only. The CIE D50 and D65 data and
-  Raspberry Pi graph underlying the IMX477 curves retain CC BY-SA 4.0. The folder's README
+- **[Siril SPCC subset](../data/curves/siril-spcc-database/README.md)** contains seven files with
+  nine curves and supporting documentation. The collection is GPL-3.0-only. The CIE D50 and D65 data
+  and Raspberry Pi graph underlying the IMX477 curves retain CC BY-SA 4.0. The folder's README
   records the revision, changes and credits. Its `LICENSE.md` is the upstream licence.
 - **[Optional Siril database](https://gitlab.com/free-astro/siril-spcc-database)** comes directly
   from GitLab after confirmation. The RIT measurements are subject to CC BY-NC-SA 4.0.

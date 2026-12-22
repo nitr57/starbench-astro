@@ -11,16 +11,17 @@ in detail.
 There are no releases yet. A release will be on the repository's Releases page with the packages
 of the three systems, `SHA256SUMS` with their checksums, and the sources of the libraries
 compiled into the programs and of the Qt modules in the packages
-([details](licensing.md#sources)). Until then, and between releases, continuous integration
-publishes the `starbench-sources` artifact first. It contains the exact Starbench source,
-the sources of the libraries compiled into it, the Qt archives and their checksums. Packages
+([details](licensing.md#sources)). Between releases, CI creates artifacts only when
+the project version in `CMakeLists.txt` changes. It publishes `starbench-sources` first.
+It contains the exact Starbench source, the sources of the libraries compiled into it,
+the Qt archives and their checksums. Packages
 are available for up to 30 days and expire before their sources. In Actions, choose a
-successful CI run for a push to `develop` in this repository and download the files under
+successful CI run that changed the version on `develop` and download the files under
 Artifacts (sign-in required). Avoid builds from unreviewed pull requests.
 
 Use **Help › Check for Updates** for a one-time check. In **Edit › Settings › Updates**,
 choose **Stable** (the default, published GitHub releases) or **Nightly** (the latest
-successful CI push to `develop`). Nightlies follow pushes, with no fixed nightly schedule.
+available package from a successful CI push to `develop`). There is no fixed nightly schedule.
 Two builds can share a version number, so Nightly packages also compare CI run numbers.
 Other builds use the build date when checking for Nightlies.
 

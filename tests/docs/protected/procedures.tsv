@@ -3,7 +3,7 @@
 # columns. Class A is enforced. Class B is a list for reading, which no test enforces.
 id	class	file	compare	times	length	sha256	links	references	first words	kind
 P-R13	A	docs/procedures/plate_solve.md	words	1	1124	93b6c5cb24dc50917f448ecc50d072c7e5edc43f41fa3a34852a86de7cf08f53	-	-	**Blind solving.** Starbench's solver needs a centre to	service
-P-R16	A	docs/procedures/spectral_curves.md	words	1	1111	2bec1205032ed74aa54cb478547a75a7ad17f9d76d816d0242b0da64065ee928	-	-	To get the full set of 414 collection	data terms
+P-R16	A	docs/procedures/spectral_curves.md	words	1	1113	f47034a7bae7306685281cf210e596b4296c6b8e42e059d4bb1bec876291aa54	-	-	To get the full set of 412 collection	data terms
 P-R43	B	docs/procedures/plate_solve.md	words	1	129	5e5b3c9ea2959081c1273ffded3cf041455983525ef4466cb937708998501f3f	-	-	Process › Astrometry › Plate Solve finds where	catalogue mention
 P-R44	A	docs/procedures/plate_solve.md	words	1	1108	11ed66cb66cbd90c729991f9f89b78a1a64c353000fcce4c118be3974ed3cc07	-	-	Run searches around the centre with Cancel. Below	service
 P-P01	B	docs/procedures/preprocess.md	words	1	183	1c378b5ba682bc3884b7d6d09f96995ec11f2725c87c6d1525b701cd19e05165	-	-	Plate Solve solves the results against the star	catalogue mention
@@ -17,7 +17,7 @@ P-A19	A	docs/procedures/field_illumination.md	words	1	1091	0bed5b489f914b0a99d54
 P-A20	A	docs/procedures/spectral_curves.md	words	1	131	c648f606f3e2959c7bf0f9992f75816e5710d0f519e71eea9453775741e964d6	-	-	**Built-in curves.** The built-in curves are computed from	data terms
 P-A21	A	docs/procedures/spectral_curves.md	words	1	1683	ca5728e9962eaaf211a1fdd26b2d9c0206eca689b998526fdadd581783e75c74	-	-	*Measured white references.* The solar spectrum and the	data terms
 P-A22	A	docs/procedures/spectral_curves.md	words	1	349	58438224d11cb2cf6500b8af231689007110a31d034b2f9c959c99652d77aa99	-	-	Other tabulated curves are not bundled. The passbands	shipped
-P-A23	A	docs/procedures/spectral_curves.md	words	1	806	274d59ce1436e49b52b7f88435855e7c4cc9c4a07b59a71ad0ea7865022b7d55	-	-	**Collections of curves.** The two collections in `data/curves/`	data terms
+P-A23	A	docs/procedures/spectral_curves.md	words	1	1356	78ac50dc2862cf4aa765740b8f6ac456138d8c404eb6164c97e9571ffd506547	-	-	**Collections of curves.** The two collections in `data/curves/`	data terms
 P-A24	A	docs/procedures/spectral_curves.md	words	1	477	f9f6afcd1ea7bc7d35e031bb18bc9e00480d3534f9e0063700a38634ac0d16cc	-	-	The folder is found once: first relative to	shipped
 P-A25	A	docs/procedures/spectral_curves.md	words	1	252	c3dd685489e152a0927e4e1d24501af343eda7d2e54977a17b5f7b9a384a17e5	-	-	**The camera table.** `data/curves/starbench/cameras.tsv` names, per camera, its	data terms
 P-A34	A	docs/procedures/channels.md	words	1	107	ab9b6f056de05700520ffd8c3aa74309e06feb272690fb4d40bee45d44843912	-	-	Starbench names its own choices (hue in degrees,	code origin

@@ -35,8 +35,9 @@ belong to this part.
 | Filter of a one-channel image in Flux Calibration, broadband filter of Continuum Subtraction | the ideal bands | all mono filters |
 | White reference | the built-in white references; before them, in Broadband Star Colour, As the image's calibration | the other white references |
 
-Curves that you imported stand in every list of their kind. Curves that only repeat another one are not
-offered.
+Curves that you imported stand in every list of their kind. Three curves of the Siril database that
+another choice stands for are not offered. The five Starbench mono profiles share one curve, and all
+five are offered; the names of four say that they are an approximation.
 
 Code: `engine/src/processes/curve_choices.cpp`, functions `place` and `curve_choice`;
 `engine/src/processes/camera_description.cpp`, function `colour_sensor_models`.
@@ -97,19 +98,24 @@ A file holds one curve or a list of them. Its type says what the curve is:
   averaged, and where points were sorted.
 - A file that breaks the format is left out, and the other files are read. `starbench-cli curves` names
   the file and the reason.
+- In the Starbench collection a file with one mono sensor can name other models in
+  [`proxyFor`](../formats/spectral-curves.md#files-of-a-collection). Each of them becomes a sensor of
+  its own with the same points. Its name says which sensor was measured, as in "Sony IMX533 (mono)
+  [approximation from Sony IMX455 (mono)]".
 
 The identifier is `spcc.` or `starbench.` and the name of the file in lower case, with one `_` for each
 run of characters other than letters, digits, `-` and `.`. If a file holds several curves, the channel
 or the name of the curve follows after a point, so there can be more curves than files. If two curves
-of a file would get the same identifier, the later ones end in `-2`, `-3` and so on. A curve whose
-identifier a built-in curve or another file has already is left out.
+of a file would get the same identifier, the later ones end in `-2`, `-3` and so on. A model from
+`proxyFor` has its own name there in place of that of the file: `starbench.sony_imx533_mono`. A
+curve whose identifier a built-in curve or another file has already is left out.
 
-Code: `engine/src/spectra/curve_collection.cpp`, functions `read_collection_file` and
-`read_curve_collections`.
+Code: `engine/src/spectra/curve_collection.cpp`, functions `read_collection_file`, `add_mono_proxies`
+and `read_curve_collections`.
 
 ## Siril curve database
 
-To get the full set of 414 collection curves, choose **Import Curve › Download Siril SPCC
+To get the full set of 412 collection profiles, choose **Import Curve › Download Siril SPCC
 Database…** in the calibration or Dual-Band Separation window, or open **Edit › Settings ›
 Star Catalogue**. Confirm the download from
 [GitLab](https://gitlab.com/free-astro/siril-spcc-database) (about 2 MB). GitLab receives
@@ -172,14 +178,22 @@ passbands (M. S. Bessell, PASP 102, 1990; Bessell and Murphy 2012) and the SDSS 
 published without a licence that clearly allows redistribution.
 
 **Collections of curves.** The two collections in `data/curves/` use the Siril SPCC JSON
-format. The shipped data contain seven Siril profiles and seven mono sensor profiles.
+format. The shipped data contain nine Siril curves in seven files and five Starbench
+mono profiles in one file. When loading the bundled collections, the reader ignores
+obsolete per-model files left by an earlier installation.
 `spcc_database.cpp` fetches a fixed archive directly from the Siril project on GitLab after
 explicit consent. The transport caps the transfer at 4 MiB. The reader bounds the inflated
 size and checks the SHA-256 of the entire tar stream before reading JSON in memory. It never
 extracts paths or runs upstream scripts. The verified archive is saved atomically in
 `spcc/<revision>.tar.gz` under the user's data directory and checked again on loading.
 Published collections remain valid across installation. New lookups use the complete set of
-407 Siril curves and seven Starbench curves. A failed transfer leaves existing data intact.
+407 Siril curves and five Starbench profiles. A failed transfer leaves existing data intact.
+
+The Starbench mono file `Sony_IMX455_mono.json` holds one QHY600M Pro measurement.
+The Starbench-only `proxyFor` array names the mono models that use it as an approximation.
+Each keeps its own model for camera matching and its identifier derived from that model,
+for example `starbench.sony_imx533_mono`. The display names identify the approximation.
+The optional Siril database cannot declare such aliases.
 
 Each curve keeps a `CollectionEntry` in its `CurveInfo`: the collection and file, the type, the
 maker (`N/A` and empty become `Generic`), model, channel in words, quality marker (1 to 5, shown

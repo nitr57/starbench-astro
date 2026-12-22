@@ -125,7 +125,8 @@ brings a curve with the identifier of an imported one, the imported curve is lef
 ## Files of a collection
 
 A collection is a folder with JSON files. A file holds one object or a list of
-them, and each object is one curve. Files whose name ends in `schema.json` are not read as curves.
+them, and each object is one curve, which `proxyFor` can give to further models. Files whose name
+ends in `schema.json` are not read as curves.
 
 | Member | Type | Meaning | Can be missing |
 |---|---|---|---|
@@ -140,6 +141,7 @@ them, and each object is one curve. Files whose name ends in `schema.json` are n
 | `comment` | text | remark | yes |
 | `wavelength` | object | `units` (`nm`, `micrometer`, `angstrom` or `m`) and `value`, a list of numbers | no |
 | `values` | object | `range` (1 or 100: the value that stands for the whole light) and `value`, a list of as many numbers | no |
+| `proxyFor` | list of texts | only in the Starbench collection: other models of mono sensors that use this curve as an approximation | yes |
 
 ```json
 {
@@ -156,9 +158,17 @@ them, and each object is one curve. Files whose name ends in `schema.json` are n
 }
 ```
 
-Members that are not in the table are ignored. A file with an object that breaks the format is left out as
-a whole. What the types mean, how values are read that contradict their `range`, and how the identifiers are
-formed stands under
+Members that are not in the table are ignored, and so is `proxyFor` in the Siril database. In the
+Starbench collection it is allowed only in a file with a single object of the type `MONO_SENSOR`,
+and the name of each model must give an identifier that differs from those of the file and of the
+other models:
+
+```json
+"proxyFor": ["Example sensor B (mono)", "Example sensor C (mono)"]
+```
+
+A file with an object that breaks the format is left out as a whole. What the types mean, how values
+are read that contradict their `range`, and how the identifiers are formed stands under
 [How a file of a collection is read](../procedures/spectral_curves.md#how-a-file-of-a-collection-is-read).
 
 ## The table of cameras

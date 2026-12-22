@@ -17,7 +17,7 @@ of the sources of a package and the steps of a release are described in
 | `cmake/StarbenchNotices.cmake` | the list of the software and data of other authors, and the files made from it |
 | `cmake/StarbenchDeployQt.cmake` | copies Qt into the package with Qt's deployment support |
 | `cmake/StarbenchDeployQtCross.cmake` | copies Qt and MinGW's run-time libraries into a Windows package made on Linux, where `windeployqt` does not run |
-| `cmake/StarbenchPackageFinish.cmake` | the last install step: checks the files, adds ICU to the notices, signs the bundle on macOS |
+| `cmake/StarbenchPackageFinish.cmake` | the last install step: removes the system's ICU from an MSVC package, checks the files, adds ICU to the notices, signs the bundle on macOS |
 | `cmake/StarbenchPackageSource.cmake` | the sentences in the notices that say where the sources of the package are |
 | `cmake/StarbenchThirdPartySources.cmake` | makes the archive of the sources of the libraries that the build downloaded and compiled into the programs |
 | `cmake/StarbenchQtCredits.cmake` | makes the acknowledgements of two libraries in Qt, after a check that the notices of the code in Qt list both |
@@ -60,9 +60,10 @@ that a copy whose Qt Core was replaced starts. Continuous integration builds the
 source for packages (the `STARBENCH_FETCH_*` options), so that a package does not depend on
 libraries of the machine that made it.
 
-With `STARBENCH_PACKAGE=ON` the install rules and CPack make a package of both programs; continuous
-integration makes one per system after the tests have passed, and on Linux an AppImage from it as
-well. It smoke-tests each (`packaging/smoke-test.sh`) and keeps it as an artifact of the run. A
+With `STARBENCH_PACKAGE=ON` the install rules and CPack make a package of both programs; when the
+project version has changed, continuous integration makes one per system after the tests have
+passed, and on Linux an AppImage from it as well. It smoke-tests each
+(`packaging/smoke-test.sh`) and keeps it as an artifact of the run. A
 release makes the packages anew. The packages are not signed (macOS: an ad-hoc signature only) and
 are not installers.
 
@@ -83,8 +84,8 @@ What a package holds:
   holds `LICENSE.txt`,
   `AUTHORS.txt`, `THIRD-PARTY-NOTICES.txt` and `licenses/`.
 - **Curves.** Every package holds the folder `data/curves/` of the repository, that is the basic
-  subset of the Siril SPCC database and Starbench's own curves: in `share/starbench/curves/`, on
-  macOS in `Contents/Resources/curves/` of the bundle, see
+  subset of the Siril SPCC database, the Starbench mono profiles and the table of cameras: in
+  `share/starbench/curves/`, on macOS in `Contents/Resources/curves/` of the bundle, see
   [Licensing](../licensing.md#curves-of-cameras-and-filters).
 - **Qt.** `cmake/StarbenchDeployQt.cmake` uses Qt's deployment support
   (`qt_generate_deploy_script`): the generic tool on Linux, which copies only Qt's and ICU's
@@ -138,7 +139,9 @@ package is made when
 - a Qt library or plugin belongs to a module the step does not know, or the modules found are not the
   ones the notices name;
 - a package made with MSVC holds a DLL whose name does not begin with `q`, or an installer, or a
-  program other than the two of Starbench;
+  program other than the two of Starbench. An `icuuc.dll` beside the programs that is the same file
+  as the one in the System32 folder of the build machine is removed before this check, since
+  `windeployqt` can copy it from there;
 - on Linux, the licence text for the ICU in the package fails its check: for ICU 73.2 the copy in
   `packaging/licenses/ICU-73.2.txt` has another SHA-256 sum than the step expects, for any other
   version the text of its major release cannot be downloaded, is too short or does not name
@@ -302,11 +305,15 @@ is installed.
 
 | Workflow | When it runs | What it does |
 |---|---|---|
-| `.github/workflows/ci.yml` | a push to `develop` or `main`, a pull request | builds and tests on Ubuntu 24.04, Windows and macOS, then calls the package workflow; builds everything as Release |
+| `.github/workflows/ci.yml` | a push to `develop` or `main`, a pull request | builds and tests on Ubuntu 24.04, Windows and macOS, then calls the package workflow if the project version has changed; builds everything as Release |
 | `.github/workflows/package.yml` | called by the other two | gathers the sources, then makes and smoke-tests one package for each system, and the AppImage |
 | `.github/workflows/release.yml` | a tag `v<major>.<minor>.<patch>` | checks the tag, waits for a passed run of `ci.yml` on the commit, makes the packages anew and drafts the release |
 
-A package is made for each system whose tests passed.
+CI creates artifacts only when the project version in `CMakeLists.txt` changes. A job of its own
+compares the version before and after the push; for a new pull request it compares the commit where
+the branch left its base with the last commit of the branch. A reopened pull request and a new
+branch count as unchanged. If the version has changed, a package is made for each system whose tests
+passed, and the log of failed tests is kept for 7 days. Otherwise a run only builds and tests.
 
 Linux first. Windows and macOS are built and tested in continuous integration, and macOS is built
 CPU-only. The tests there build RelWithDebInfo (the `ci` preset) with warnings as errors; a

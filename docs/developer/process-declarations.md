@@ -143,8 +143,9 @@ The choices of spectral curves come from one place, `engine/src/processes/curve_
 `CurveList` names the purpose: `sensor`, `front_filter`, `glass`, `red`, `green`, `blue`, `broadband`
 or `white_reference`. The function `place` in `engine/src/processes/curve_choices.cpp` decides for
 each curve of the kind whether the list offers it at once. Imported curves are always listed, every
-other curve of the kind stays valid under "Others", and `hidden_curve` names the duplicates. What each
-list offers a user is on the page [Spectral curves](../procedures/spectral_curves.md).
+other curve of the kind stays valid under "Others", and `hidden_curve` names the three that no list
+offers. What each list offers a user is on the page
+[Spectral curves](../procedures/spectral_curves.md).
 
 ### Point lists
 
