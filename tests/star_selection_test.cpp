@@ -331,6 +331,28 @@ TEST_CASE("star_selection gives weights from 0 to 1 for special values", "[star_
     }
 }
 
+TEST_CASE("star_selection gives a star whose core has no values its halo", "[star_selection]") {
+    Image image = sky(200, 200, 17);
+    add_gaussian(image, 100.0, 100.0, 0.7, 5.0, 5.0);
+    add_gaussian(image, 100.0, 100.0, 0.1, 30.0, 30.0);
+    ParameterSet parameters = stars().default_parameters();
+    parameters.set("growth", 0.0);
+    parameters.set("softness", 0.0);
+    const auto selected = [](const std::vector<float>& weights) {
+        return std::count(weights.begin(), weights.end(), 1.0F);
+    };
+    const auto whole = selected(selection_of(image, parameters));
+    for (std::size_t y = 98; y <= 102; ++y) {
+        for (std::size_t x = 98; x <= 102; ++x) {
+            image.plane(0)[y * 200 + x] = std::numeric_limits<float>::quiet_NaN();
+        }
+    }
+    const std::vector<float> weights = selection_of(image, parameters);
+    CAPTURE(whole, selected(weights));
+    CHECK(weight_at(weights, 200, 100.0, 100.0) == 1.0F);
+    CHECK(static_cast<double>(selected(weights)) > 0.8 * static_cast<double>(whole));
+}
+
 TEST_CASE("star_selection finds the same bright stars in linear and stretched fields",
           "[star_selection]") {
     Image linear = sky(300, 300, 9);

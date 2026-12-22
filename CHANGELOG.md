@@ -120,6 +120,7 @@ Help › What's New.
 - The record of a run on the GPU names the processor where a stretch was computed on it.
 - Gradient Removal by Reference no longer advises a given scale that its vignetting part refuses.
 - Stars taken out in the screened form are 1, not NaN, where the starless image is minus infinity.
+- Star Selection gives a star its halo also when the core of the star has no values.
 
 ## [0.2.1] - 2026-12-22
 

@@ -137,8 +137,8 @@ $$
 Code: `engine/src/processes/star_selection.cpp`, type `StarSelection`, function `compute`.
 Starbench's derivation: from the area $\pi \rho^2$ of a circle.
 
-For each whole distance $i$ from 1 to $2^K$, 16 points lie on evenly spread rays around the centroid.
-The point on ray $k$ is rounded to a pixel $x_k(i)$:
+For each whole distance $i$ from $\lceil \rho \rceil$ to $2^K$, 16 points lie on evenly spread rays
+around the centroid. The point on ray $k$ is rounded to a pixel $x_k(i)$:
 
 $$
 m(i) = \operatorname{median}_k c_0(x_k(i)), \qquad n(i) = \operatorname{median}_k \sigma(x_k(i))
@@ -149,9 +149,9 @@ Starbench's choice: the median ignores diffraction spikes and neighbouring stars
 the rays.
 
 Points outside the image and samples without a finite value are left out. The profile ends at
-$i_{\text{end}}$, the distance before the first one at which fewer than 8 points remain. It is empty,
-with $i_{\text{end}} = 0$, if that is so at the distance 1 already, as in a star whose centre has no
-values. Of an even number of values the median is the [upper of the two middle
+$i_{\text{end}}$, the distance before the first one at which fewer than 8 points remain. It starts at
+the edge of the region, so a star whose core has no values has a halo too. Of an even number of
+values the median is the [upper of the two middle
 ones](../methods/robust-statistics.md#median-one-of-the-two-middle-values).
 
 The halo ends at the first distance $i \ge \lceil \rho \rceil$ from which the brightness falls no

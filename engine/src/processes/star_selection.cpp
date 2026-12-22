@@ -116,17 +116,17 @@
 //    longer axis (a spike points at its star).
 //
 // 7. Halos. A bright star's halo is larger than its region and lies in E, not D. For each star
-//    the profile m(r) is the median of b over 16 rays at the whole radii r from its centroid out
-//    to 2^K pixels, and n(r) the median of sigma over the same pixels (the median ignores spikes
-//    and neighbours on a few rays). From the radius of its region on, the halo ends at the
-//    first radius r at which the profile no longer falls by more than t n(r') out to
-//    r' = min(2 r, 2^K): so it ends at a flat sky as well as on the slowly changing light of a
-//    galaxy on which the star stands. t is the footprint level times the ratio of the noise of
-//    a difference of two such medians to that of D for white noise (sqrt(2) x 1.2533 / sqrt(16)
-//    for the median of 16 samples, divided by the noise factor of D,
-//    starlet_noise_factor). The extent of the star is that radius, at least the radius
-//    sqrt(area / pi) of its region and at most three times it. A spike piece taken with a star
-//    has no halo of its own: its extent is the radius of its region.
+//    the profile m(r) is the median of b over 16 rays at the whole radii r about its centroid,
+//    from the radius of its region (so a core without values does not matter) out to 2^K pixels,
+//    and n(r) the median of sigma over the same pixels (the median ignores spikes and neighbours
+//    on a few rays). From the radius of its region on, the halo ends at the first radius r at which
+//    the profile no longer falls by more than t n(r') out to r' = min(2 r, 2^K): so it ends at a
+//    flat sky as well as on the slowly changing light of a galaxy on which the star stands. t is
+//    the footprint level times the ratio of the noise of a difference of two such medians to that
+//    of D for white noise (sqrt(2) x 1.2533 / sqrt(16) for the median of 16 samples, divided by the
+//    noise factor of D, starlet_noise_factor). The extent of the star is that radius, at least the
+//    radius sqrt(area / pi) of its region and at most three times it. A spike piece taken with a
+//    star has no halo of its own: its extent is the radius of its region.
 //
 // 8. Edges. The selected core is every star's region, and for a star whose halo reaches
 //    farther, the disk of its extent, grown by growth x extent (a disk of that radius around each
@@ -318,15 +318,15 @@ struct HaloScratch {
 };
 
 /// The radius of the halo of a star centred at (cx, cy). The profile m(r) is the median of the
-/// plane over the rays at the whole radii r from 1 to outer (the samples at distance r in the
+/// plane over the rays at the whole radii r from first to outer (the samples at distance r in the
 /// directions, rounded to pixels; a radius at which fewer than half of the rays reach usable
 /// pixels ends the profile), and n(r) the median of the noise plane over the same pixels. The
 /// halo ends at the first radius r from first on at which the profile no longer falls by more
-/// than
-/// factor x n(r') out to r' = min(2 r, outer): m(r) - m(r') <= factor n(r'); first if the profile
-/// ends before. So it ends where the star meets a flat sky as well as where it meets the slowly
-/// changing light of a galaxy or nebula on which it stands. Starting at first, the radius of the
-/// star's footprint, the flat top of a star that is clipped at the white point does not end it.
+/// than factor x n(r') out to r' = min(2 r, last), last the end of the profile: m(r) - m(r') <=
+/// factor n(r'); without such a radius at last, or at first if the profile ends before it. So it
+/// ends where the star meets a flat sky as well as where it meets the slowly changing light of a
+/// galaxy or nebula on which it stands. Starting at first, the radius of the star's footprint,
+/// the flat top of a star that is clipped at the white point does not end it.
 double halo_radius(std::span<const float> plane, std::span<const float> noise,
                    std::span<const std::uint8_t> usable, detail::PlaneSize size, double cx,
                    double cy, double factor, std::size_t first, std::size_t outer,
@@ -334,6 +334,12 @@ double halo_radius(std::span<const float> plane, std::span<const float> noise,
     scratch.profile.clear();
     scratch.profile_noise.clear();
     for (std::size_t radius = 1; radius <= outer; ++radius) {
+        if (radius < first) {
+            // Not looked at below: a star whose core has no values still has a halo.
+            scratch.profile.push_back(0.0);
+            scratch.profile_noise.push_back(0.0);
+            continue;
+        }
         scratch.ring.clear();
         scratch.ring_noise.clear();
         for (const auto& [dx, dy] : directions) {
