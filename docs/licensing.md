@@ -546,8 +546,9 @@ external tools above run in separate processes and manage their own models and d
 
 Plate solving and colour calibration use the Gaia catalogue (Data Release 3), which Starbench
 fetches from ESA's Gaia archive when the user's work needs it (or, where the archive does not
-answer, from VizieR at the CDS in Strasbourg or one of its mirrors, which serve the same data), or
-reads from a local catalogue the user built. The data are © ESA/Gaia/DPAC under the Creative
+answer, from the files of Gaia DR3 that ESA publishes for bulk download, or from VizieR at the CDS
+in Strasbourg or one of its mirrors, which serve the same data), or reads from a local catalogue
+the user built. The data are © ESA/Gaia/DPAC under the Creative
 Commons licence CC BY-NC 3.0 IGO (<https://www.cosmos.esa.int/web/gaia-users/license>), which asks
 for credit and excludes commercial use of the data.
 

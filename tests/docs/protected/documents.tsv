@@ -35,7 +35,7 @@ P-P04	B	docs/python.md	words	1	487	ba00e34d18430e5f553c3a444b9f374d2a6f2d69d142c
 P-A63	A	docs/roadmap.md	words	1	390	c9f76584af87b31f5b90130f80db07112fe64cfa244b3520e93b5b7c72d75df0	-	-	## AI inference - One ONNX Runtime core	shipped
 P-A121	A	docs/architecture.md	words	1	197	57fdf5dae089d5028884f59f4360b80d12f53c68b07c876ad353aea7fe4fac3c	docs/developer/mcp-server.md	-	| MCP server | Lets an AI assistant	shipped
 P-A170	A	docs/scripts.md	words	1	1186	97bf6b836dddcfcead9074ea894ea48cd6494dfc13494c554ac611dc19440254	-	-	- **Trust.** A script runs only after the	consent
-P-L01	A	docs/licensing.md	file	1	51701	9a525f41ec36338d05b6a7dd82e91dbf389851f7f0520dab35479a005224ad0f	-	-	# Licensing Starbench is licensed under the GNU	legal document
+P-L01	A	docs/licensing.md	file	1	51769	0c5d25f6576ba1327b450ac0ec7a7716de70cde0fb55740a272d112ec76eac7c	-	-	# Licensing Starbench is licensed under the GNU	legal document
 P-L02	A	docs/data-licences.md	file	1	12571	da0c2c5f28615664c474497037dedcbf8bef30552462149e7c54d5ece7d66c33	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Distribution review of	legal document
 P-L03	A	docs/provenance.md	file	1	80682	8cb6e2ba5be2d54dfcca752738b6f76cf48b6c13969e9e999bf4d4ef7220119e	-	-	# Provenance Starbench is written from scratch. Everything	legal document
 P-L04	A	docs/privacy.md	file	1	9961	fea84d1e5c484010e15955a1e73dae4ca5a499c0c2a6d448dc91ee34d645aabf	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document
