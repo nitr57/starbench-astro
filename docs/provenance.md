@@ -150,6 +150,16 @@ any tools used to write code.
   `tests/psf_signal_test.cpp` checks the effect of nearby stars, gradients and changing noise
   on synthetic fields. The equations and keyword mapping are in [Architecture](architecture.md),
   under “Weighting frames by their PSF signal”.
+- Local Normalisation (`engine/src/frames/local_normalisation.cpp`,
+  `engine/src/frames/normalisation_model.cpp`) follows the published description of the kind of
+  local normalisation that image integration uses in amateur astronomy: a per-pixel linear map
+  with a constant scale from star photometry and an offset surface from multiscale median
+  backgrounds, interpolated by a cubic B-spline, with robust Chauvenet rejection of the star
+  ratios. The form of the map is that of the class reference of LocalNormalizationData in the
+  PCL documentation of PixInsight (Pleiades Astrophoto,
+  https://pixinsight.com/developer/pcl/doc/html/classpcl_1_1LocalNormalizationData.html;
+  descriptive text only). The controls, the defaults and the steps the description leaves
+  open are Starbench's own. No code was taken.
 - The method of Superbias (`engine/src/frames/superbias.cpp`) follows two forum posts
   by J. Conejero (Pleiades Astrophoto): "New Tool: Superbias", PixInsight Forum,
   5 July 2014, https://pixinsight.com/forum/index.php?threads/new-tool-superbias.7022/, and
