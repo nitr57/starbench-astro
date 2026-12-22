@@ -424,6 +424,13 @@ TEST_CASE("saving losses: the layers of another project are named before it is r
     REQUIRE_FALSE(asked.isEmpty());
     CHECK_FALSE(asked.front().contains(QStringLiteral("is a Starbench project")));
 
+    // Other permissions make no other file of it.
+    std::filesystem::permissions(path, std::filesystem::perms::others_all,
+                                 std::filesystem::perm_options::remove);
+    asked = fixture.save({}, save_as);
+    REQUIRE_FALSE(asked.isEmpty());
+    CHECK_FALSE(asked.front().contains(QStringLiteral("is a Starbench project")));
+
     // Another project in its place is not the image's own any more.
     write_project(directory / "newer.xisf");
     std::filesystem::rename(directory / "newer.xisf", path);

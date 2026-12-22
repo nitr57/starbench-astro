@@ -5,6 +5,8 @@
 #include "file_io.h"
 #include "image_session.h"
 
+#include <starbench/preprocessing_journal.h>
+
 #include <QCoreApplication>
 #include <QFileInfo>
 
@@ -239,11 +241,16 @@ QString replacing_text(const ImageSession& session, const QString& file_path, bo
             layers = layers || part.kind == LeftOutKind::layers;
         }
         // The layers of the image's own project are in the program, unless another file took its
-        // place, or are named above.
-        const bool own_project = session.is_own_file(file_path) &&
-                                 (session.file_contents() == FileContents::unread_project ||
-                                  (session.file_contents() == FileContents::project &&
-                                   file_identity(to_path(file_path)) == session.saved_identity()));
+        // place, or are named above. A mere change of its permissions makes no other file.
+        const auto same_file = [&] {
+            const auto now = file_identity(to_path(file_path));
+            return now && session.saved_identity() &&
+                   preprocessing::same_frame_revision(*now, *session.saved_identity());
+        };
+        const bool own_project =
+            session.is_own_file(file_path) &&
+            (session.file_contents() == FileContents::unread_project ||
+             (session.file_contents() == FileContents::project && same_file()));
         if (layers && !own_project) {
             texts
                 << Texts::tr("%1 is a Starbench project. Saving here loses its layers.").arg(file);
