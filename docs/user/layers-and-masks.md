@@ -90,7 +90,10 @@ Adjustment Layer** too.
 | Merge Group | | joins the layers of a group into one |
 | Clip to Layer Below, Release from Layer Below | Ctrl+Alt+G | the layer shows only where the layer below does |
 
-Merging and flattening work opacity and masks into the pixels, where they can no longer be edited. A
+Merging and flattening work the opacity and the mask of a layer into the pixels, where they can no
+longer be edited. Merge Group keeps those of the group on the merged layer, and Merge Down those of a
+base layer that a clipped layer is merged into. If the lower of two unclipped layers lets something
+show through, Merge Down gives the merged layer an opacity or a mask made from both. A
 mask that is switched off counts as no mask and is dropped. Merge Group and Flatten Image drop
 hidden layers. Flatten Adjustment Layer can merge several layers below into one.
 
