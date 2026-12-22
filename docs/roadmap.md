@@ -8,7 +8,8 @@ entry has a date, and none is a promise.
 
 ## Planned
 
-An open interface for ONNX models is planned.
+An open interface for ONNX models is planned. None of it is built yet; the list says how it is meant
+to be.
 
 ### AI inference
 

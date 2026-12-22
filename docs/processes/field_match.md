@@ -50,10 +50,10 @@ with a spectrum say how bright each field's stars should be (through the star ga
 photometry of the Spectrophotometric Colour Calibration), which measures every gain once more. Gains
 the overlaps cannot pin are then found, and fields that no overlap ties share one brightness; the
 mean gain stays 1 and the backgrounds are 0 on average. Each field needs at least 10 catalogue stars
-with a spectrum that it shows unsaturated. A field taken through a narrowband filter is refused, and
-so is every field when the catalogue cannot give its stars (offline, without them stored); the
-fields are then not matched another way: choose another reference. The catalogue gives no sky
-background, so a gradient all fields share stays.
+with a spectrum that it shows unsaturated. A field whose header names a narrowband filter is
+refused, and so is every field when the catalogue cannot give its stars (offline, without them
+stored); the fields are then not matched another way: choose another reference. The catalogue gives
+no sky background, so a gradient all fields share stays.
 
 | Reference | When |
 |---|---|

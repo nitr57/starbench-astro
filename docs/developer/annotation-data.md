@@ -39,10 +39,10 @@ A `SkyObject` has a kind, a designation, further designations, a common name, a 
 `SkyObjectListError` with its line and offset, and the form marks the place.
 
 The catalogue is read from four files that are downloaded, never shipped: OpenNGC's `NGC.csv` and
-`addendum.csv` (by the names of their header columns; `Dup` and `NonEx` rows left out, single and
-double stars only with a Messier number or a name; designations normalised to "NGC 224", "IC 434",
-"M 31", "C 30"; common names without a leading "the" and with Greek letters for the Bayer
-abbreviations; three entries corrected by a table that gives each reason), `IAU-CSN.txt` (by its
+`addendum.csv` (by the names of their header columns; `Dup`, `NonEx` and `Nova` rows left out,
+single and double stars only with a Messier number or a name; designations normalised to "NGC 224",
+"IC 434", "M 31", "C 30"; common names without a leading "the" and with Greek letters for the Bayer
+abbreviations; five entries corrected by a table that gives each reason), `IAU-CSN.txt` (by its
 tokens read back from the date column, so that names with spaces stay whole) and `ybsc5.gz` (fixed
 columns; Bayer letters in Greek with the index raised, Flamsteed numbers; the IAU's name joins the
 star of its HR number).

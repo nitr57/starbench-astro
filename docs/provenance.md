@@ -911,11 +911,12 @@ rules apply to maintainers, contributors and to any tools used to write code.
   of those whose contrast with the halo over a bright core would fall below 4.5, at the same hue,
   and checks their distances under simulated colour-vision deficiencies (G. M. Machado, M. M.
   Oliveira and L. A. F. Fernandes, IEEE TVCG 15 (2009), 1291).
-- Annotation corrects three entries of OpenNGC in a table with a reason per entry (`corrections`
-  in `engine/src/annotation/object_catalogue.cpp`): IC 434 loses the name "Flame Nebula", which
-  atlases give to NGC 2024, and NGC 2024 receives it; IC 349 is given 0.5′ instead of the 25.7′
-  of the Merope Nebula around it. Common names lose a leading "the" and have the Bright Star
-  Catalogue's abbreviations of Bayer letters replaced by the Greek letter.
+- Annotation corrects five entries of OpenNGC in a table with a reason per entry (`corrections` in
+  `engine/src/annotation/object_catalogue.cpp`): IC 434 loses the name "Flame Nebula", which atlases
+  give to NGC 2024, and NGC 2024 receives it; IC 349 is given 0.5′ instead of the 25.7′ of the
+  Merope Nebula around it; NGC 1432, listed as an HII region, and NGC 1435, listed without a kind,
+  become reflection nebulae. Common names lose a leading "the" and have the Bright Star Catalogue's
+  abbreviations of Bayer letters replaced by the Greek letter.
 - The H-alpha all-sky map that Gradient Removal by Reference may take as its reference (D. P.
   Finkbeiner, ApJS 146 (2003), 407, from the surveys VTSS, SHASSA and WHAM) is not bundled. The
   programs fetch a cutout for the image's field at the user's request from hips2fits, the cutout

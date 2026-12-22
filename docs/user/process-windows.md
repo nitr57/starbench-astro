@@ -58,8 +58,9 @@ The "?" button beside Reset, or F1, opens the help of the process below its sett
 description and what each setting does, as text to read and copy. The button or Escape closes
 it. Help in the context menu of the tool panel (or F1 there) opens a window with it open.
 
-A process that takes up the method, an idea or code of another free program names it in a quiet line above its settings ("Method: Star Stretch of Seti Astro Suite Pro,
-Franklin Marek"); Help › About Starbench lists them all under Acknowledgements.
+A process that takes up the method or code of another free program names it in a quiet line above
+its settings ("Method: Star Stretch of Seti Astro Suite Pro, Franklin Marek"); Help › About
+Starbench lists them all, also those that take up an idea or defaults, under Acknowledgements.
 
 - **Credit line and help view** (`app/src/process_help.{h,cpp}`). A process whose method or
   code comes from another program, or which works with data of others (`line_credits` of

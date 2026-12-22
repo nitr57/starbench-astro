@@ -219,8 +219,8 @@ one step asks once.
 ago removed beyond 256 MB), its switch for online queries and its question. A second run for the
 same field asks nothing.
 
-The step settles like any other: the history, undo, redo, replay and process icons keep the model
-and need neither the network nor the cache. The window offers no live preview.
+The step settles like any other: the history, undo, redo, replay and a process icon made of the step
+keep the model and need neither the network nor the cache. The window offers no live preview.
 
 **Usage.** In the window, Reference: H-alpha all-sky map.
 `starbench-cli apply reference_gradient_removal <in> <out> --reference-source halpha_survey` (with

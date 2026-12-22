@@ -70,15 +70,15 @@ A tool name that is not in the list gives `invalid_params`.
 
 ## Security
 
-**Security.** The server listens on the loopback interface only. Every request must name a
-loopback host with the server's port in `Host` (against DNS rebinding), must have no `Origin` or
-a loopback one, and must carry `Authorization: Bearer <key>` with the
-access key, compared in constant time. The key is 256 random bits from the system's
-cryptographic generator. Settings hides it in both the key and client setup fields until the
-user asks to see it. Both Copy buttons include the full key. It is renewed on request and stored
-in QSettings. For file-backed settings the application requests owner-only access. The HTTP
-transport reports refused host, origin and key checks by reason only. The console logs at most
-one such warning a minute. Neither the rejected header values nor the key enter this signal.
+**Security.** The server listens on the loopback interface only. Every request must name a loopback
+host in `Host`, with the server's port if it names a port (against DNS rebinding), must have no
+`Origin` or a loopback one, and must carry `Authorization: Bearer <key>` with the access key,
+compared in constant time. The key is 256 random bits from the system's cryptographic generator.
+Settings hides it in both the key and client setup fields until the user asks to see it. Both Copy
+buttons include the full key. It is renewed on request and stored in QSettings. For file-backed
+settings the application requests owner-only access. The HTTP transport reports refused host, origin
+and key checks by reason only. The console logs at most one such warning a minute. Neither the
+rejected header values nor the key enter this signal.
 
 ## The checks of a request
 

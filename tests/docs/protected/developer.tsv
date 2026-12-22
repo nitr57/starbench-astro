@@ -11,7 +11,7 @@ P-U01	A	docs/developer/ui-principles.md	words	1	928	1e28e89ba5ec4f18ffcaea8ab2f3
 P-U02	A	docs/developer/ui-principles.md	words	1	343	85bf87ab398c672c7b638f54e050c659d58610362e59a1dcd57db941d4f8af49	-	-	- Text that informs rather than controls, such	privacy
 P-U03	B	docs/developer/ui-principles.md	words	1	474	a87a78caf499dd5c9679fd6696ae9bb0d0cf4f64e0739ffebaaaeea60fd1f3f4	-	-	"Label" never means a text of the user	catalogue mention
 P-U04	A	docs/developer/ui-principles.md	words	1	862	88bcdf3e326f5cc28e14859965366a5b1b5c656c208dd45dfc4e15dd2729221e	-	-	Its setting **Reference** (German: "Referenz") chooses between **Image**	service
-P-A45	A	docs/developer/annotation-data.md	words	1	703	9f3bee2200b6b73587871ff088e21ad4f9173d289178629677a8567ed8c1dad0	-	-	The catalogue is read from four files that	shipped
+P-A45	A	docs/developer/annotation-data.md	words	1	710	92b68f737a78ab53a2ab49b38fb906fda8cf2e6ec0315a231508f0e59e68bea0	-	-	The catalogue is read from four files that	shipped
 P-A46	A	docs/developer/annotation-data.md	words	1	702	0f73b8184d9366fe4f561007d26f971562075da7d34deb51e70776a3693b2c7a	-	-	- **Optional sets** (`catalogue_sets.*`, `sky_frames.*`). Further catalogues, each	data terms
 P-A47	A	docs/developer/annotation-data.md	words	1	1059	3b97e9d8637d2bf199641a09269c8898ab205b288dc6d2623182799a4c908858	-	-	- **Figure lines** (`constellations.*`, the set `constellation_lines` of	data terms
 P-A48	A	docs/developer/annotation-data.md	words	1	313	ebd3af1ecd4203f22d570d96d5e7452fdb0b7f40fd9e4ba13170171293bdaa9f	-	-	- **Letters** (`glyph_table.cpp`, `text.*`). The outlines, advances and	licence
@@ -26,7 +26,7 @@ P-A59	A	docs/developer/star-catalogue-services.md	words	1	210	b8a2eade0b3620958e
 P-A64	A	docs/developer/bridges.md	words	1	220	897d0ca0edda79835a451af8a485f7f8e9617d504f9cb2cbee3782a795cb51c2	-	-	Other tools (GraXpert, StarNet, DeepSNR, Siril, RC-Astro) are	shipped
 P-A68	A	docs/developer/script-host.md	words	1	125	fdc952d9a9d187141d6a8bb25d97d0e1f4d222019657c571d7043d9337836a05	-	-	Starbench installs nothing and reaches no network for	shipped
 P-A69	A	docs/developer/script-host.md	words	1	376	306451c9b7d5ad2f27abdd53914ae76286cba0d8beb7aef0cd28c30416770af9	-	-	- **Siril's Python module.** A file that imports	code origin
-P-A77	A	docs/developer/mcp-server.md	words	1	811	a9dfe27925ed31870b3127dca8e8c16a19819c606eab14239b39de4f003b2a6b	-	-	**Security.** The server listens on the loopback interface	privacy
+P-A77	A	docs/developer/mcp-server.md	words	1	831	fe496e924df26b81e43f2e6d2b2a3386b41c4c0a0b43309d885e5d42f7ab2194	-	-	**Security.** The server listens on the loopback interface	privacy
 P-A78	A	docs/developer/packaging.md	words	1	330	e8008b38f87afd77effbd9eeafea588ec8bf80adc140ca9615cb67edd7479d8a	-	-	With `STARBENCH_PACKAGE=ON` the install rules and CPack make	shipped
 P-A79	A	docs/developer/packaging.md	words	1	892	58a17f63e718b9c81140366e8988d9f6b544c6f4ff39cc151646457e7cc91dd6	-	-	With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`)	shipped
 P-A80	A	docs/developer/packaging.md	words	1	92	b77cb63efe00ddd7a9963d07f6d2ea4e78b28f7ddb4c3ec309c04e3bef302cbd	-	-	Every package holds `LICENSE.txt`, `AUTHORS.txt`, `THIRD-PARTY-NOTICES.txt` and `licenses/`.	shipped
@@ -38,7 +38,7 @@ P-A113	A	docs/developer/star-catalogue-services.md	words	1	79	c64770f586cf53e94f
 P-A114	A	docs/developer/star-catalogue-services.md	words	1	412	793df052eece40fc025bb92feb104896dbd7764f20697566c3bdcabff4a3f954	-	-	VizieR's reader is checked against answers in the	data origin
 P-A119	A	docs/developer/star-catalogue-services.md	words	1	512	c2ab4e9c387015e3ebfdd903e453e6585f836c137938b363e2451f762028336a	-	-	The tests read made-up files in the exact	data origin
 P-A120	A	docs/developer/annotation-data.md	words	1	86	c6d25fe81d2c8f8d64c05e97b0ec8f353520316ba1895a8b9b982c6f3356d4f1	-	sky-lines=https://github.com/ofrohn/d3-celestial/blob/master/readme.md	The [d3-celestial data inventory][sky-lines] lists the constellation lines	data origin
-P-A122	A	docs/developer/process-declarations.md	words	1	1384	6ca99a84369f902c59fcc301ee21aaae122cb3c343a5224dcfc924eecfb5baf2	-	-	- **Credits.** `ProcessDeclaration::credits` (`starbench/credit.h`) names what a process	code origin
+P-A122	A	docs/developer/process-declarations.md	words	1	1493	593dcd400cb028cc235f506eab93c29d33d1a682f86ec8b1145292c3c4f0d53f	-	-	- **Credits.** `ProcessDeclaration::credits` (`starbench/credit.h`) names what a process	code origin
 P-A123	A	docs/developer/process-declarations.md	words	1	1334	ac17f05f1bbb923aabbfe08e2f8e7417ca687aa05fe30cd95d82bcabf3ac878f	-	-	- **Processes that ask the star catalogue.** `ProcessDeclaration::uses_catalogue`	consent
 P-A124	A	docs/developer/process-declarations.md	words	1	644	89081d2b7865d14f7a73fc6dc1fc242b1cee6728d9d4fbaf491167a259f721c7	-	-	Dual-Band Separation and Broadband Star Colour are such	shipped
 P-A150	A	docs/developer/annotation-data.md	words	1	436	04e407d3fdf448d1b41d3ac9256a669454a3b473ee789353b04f1033d41067de	-	-	Each file is pinned by length and SHA-256	service

@@ -9,11 +9,11 @@ P-R17	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	849	8ec7
 P-R19	A	docs/processes/broadband_star_colour.md	words	2	170	40c1450b5b01e947528281bf1523079d7cea601d4529c2b92170ceced0971bc3	-	-	The idea of mapping narrowband star colours through	code origin
 P-R45	A	docs/processes/annotate.md	words	1	1009	730290f658ee521b3e8ecb1b7664331b60bf90914357cf7cc1c8dffea2a8abd0	-	-	Process › Astrometry › Annotation draws into a	data terms
 P-R46	A	docs/processes/annotate.md	words	1	171	50055c3edc9bf386a88f5b5d7e36c4c372398595bca13b9db9f8126236b30db0	-	-	The caption never says where a picture was	privacy
-P-R47	B	docs/processes/field_match.md	words	1	924	6695135f8451d74ef3b9e6944051c21396492d50599cfede01bbb0b14f3374ba	-	-	Reference names the field that keeps its values	catalogue mention
+P-R47	B	docs/processes/field_match.md	words	1	929	f90299216f2ced0bd030e7807c392ef38986d4882d9562f6689d891ccdeb03e4	-	-	Reference names the field that keeps its values	catalogue mention
 P-R48	B	docs/processes/spectrophotometric_colour_calibration.md	words	1	486	4d8bf3ca81b5f393d62b9442636221ca7076a9b6f858b458b1f5ae96df8fe419	-	-	Process › Colour › Spectrophotometric Colour Calibration (search	catalogue mention
 P-R49	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	89	0ba03ff0f25a01b1e32bc5afb9f3d58672404e668ab78f7b5aeba2c6a65e00b7	-	-	Starbench offers 16 collection curves alongside its built-in	shipped
 P-R50	B	docs/processes/spectrophotometric_colour_calibration.md	words	1	518	30b72df3dec7e4f84e9226f2cd3d8fd9737abb4feb5fafa62c755046d24620b5	-	-	Stars without a spectrum take part too ("Use	catalogue mention
-P-R51	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	1664	78b91bf459ad1cf1a0ebab8ef93db66c513a2c0285c52837fc5b4633c2ee622b	-	-	It asks the catalogue for no more than	service
+P-R51	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	1744	56f785e6c43125cf70b253688b099320bba4c57ae96011f2cc93ddb7be87e6af	-	-	It asks the catalogue for no more than	service
 P-R52	A	docs/processes/broadband_star_colour.md	words	1	459	aff4dfa8907f56ecdf358b736b3b5f2dabf536b9da60ec022a2a5187e6a87277	-	-	Each star takes its colour from its Gaia	catalogue mention
 P-R53	A	docs/processes/broadband_star_colour.md	words	1	169	ce306b474da24831d733b6330de30d942affc96ab036894cb4400c5efee36794	-	-	The window shows how many stars took their	service
 P-R54	A	docs/processes/flux_calibration.md	words	1	757	3320034676aed6ff6e073a29fe97cf5f7dbe44e2460db4f4f4c03f53307d1d3d	-	-	It takes the same stars as Spectrophotometric Colour	catalogue mention
@@ -28,15 +28,15 @@ P-A26	A	docs/processes/broadband_star_colour.md	words	2	170	40c1450b5b01e9475282
 P-A28	A	docs/processes/reference_gradient_removal.md	words	1	166	45c2af94220319822a10357972a214446266e4f6b58481cd1ac00a73917bf0a1	-	-	None stops with "does not overlap the image",	code origin
 P-A29	A	docs/processes/reference_gradient_removal.md	words	1	2907	ae8799d6cf37ee27b6b9df08149ed9491672c2e125c8b1859523b1c44c1e414d	-	-	Reference: H-alpha all-sky map takes, in place of	data terms
 P-A30	A	docs/processes/reference_gradient_removal.md	words	1	388	45e51e6cbafc61df5e7053f3b7010577457448e48115f3f541971ef34dc8db11	-	-	**What the step does with it.** The access	service
-P-A31	A	docs/processes/reference_gradient_removal.md	words	1	800	bf7d0d63c7fd215563928467f49de16522584b3282810bc2fde28a9551552508	-	-	The step settles like any other: the history,	service
+P-A31	A	docs/processes/reference_gradient_removal.md	words	1	818	944fb17150fe068bad6bb484f2d6f60a99b718264c83c2afa4948ef6914c772e	-	-	The step settles like any other: the history,	service
 P-A32	A	docs/processes/reference_gradient_removal.md	words	1	992	1d3c35ba2218f8249a8e1cb0e9e956971dca9ee73c635c10adc06363825dc934	-	-	**Sources.** The idea of comparing an image with a	code origin
 P-A36	A	docs/processes/lrgb_combination.md	words	1	288	d6029e9fa81281b977038e07b69d4b3082ff2a9697a87f2215db8a3776768b58	-	-	[S7] Seti Astro Suite Pro (Franklin Marek, GPL-3.0,	code origin
 P-A37	A	docs/processes/add_narrowband.md	words	1	759	7b330b23b7946a4c8e1f0165eaf0a1541e61ca08b21000040b17c500ca837169	-	-	- [S3] JoLo, PixInsight Forum (Pleiades Astrophoto), thread	code origin
 P-A38	A	docs/processes/pixel_math.md	words	1	51	9679ebc77ace20bdb0cffcba14962d7aed9b2c4838617c0a42e9750ae2397c74	-	-	The syntax and the rules above are Starbench's	code origin
 P-A50	A	docs/processes/annotate.md	words	1	514	d3e686909233a7a60d05509e2673ac47c5abd86ae229cf1fc51d6200508c416d	-	-	Its window has a panel that shows the	consent
 P-A102	A	docs/processes/dual_band_separation.md	words	1	535	87f301123659c50ff2deae0db72891b670ebb206cab68f189567cba69f96d729	-	-	[S6] VeraLux Alchemy (R. Paterniti, GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts, folder	code origin
-P-A128	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	706	e4ae10985cc61977692a2179e62800810d6968b3665ca1bcfd3ee4efdbb38986	-	-	It has two forms, chosen by its parameter	service
-P-A129	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	3572	0c09c4f72509a4b16c291f6c17ed9d75fff10c335516bc538b0845c98f7f8d34	-	-	The result holds the counts of the cone,	service
+P-A128	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	771	ab2eb0fbd6af56dc41d03e587af33672701ecf668826d1aec837dc935b830821	-	-	It has two forms, chosen by its parameter	service
+P-A129	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	3620	46078a7dc6ade0d925f6dc8d6441e42899501eb00de53576bf8db139728b07ab	-	-	The result holds the counts of the cone,	service
 P-A130	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	902	e68b801d3d0c6694e2baf5eb2fac90ef373a41f885a3d29a67912e16bfb1000c	-	-	The graphical program gives a step the catalogue	stored
 P-A131	A	docs/processes/broadband_star_colour.md	words	1	1158	cb79823331c48d289479ac646f5867dac37d690b7fa3685bad75771a93cf8743	-	-	It finds the stars with `measure_stars` and takes	data origin
 P-A132	A	docs/processes/broadband_star_colour.md	words	1	691	95973f7f53cad9ea10645697d3ce2151fff1944af61259983c6be242dac7e03b	-	-	The declaration sets `settles_catalogue` false: `Document::apply` runs the	service
