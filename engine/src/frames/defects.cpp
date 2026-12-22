@@ -35,6 +35,7 @@
 #include "frames/acquisition.h"
 #include "frames/defect_statistics.h"
 #include "frames/frame_set.h"
+#include "io/header_text.h"
 #include "process/parallel.h"
 #include "statistics_range.h"
 
@@ -905,9 +906,20 @@ void check_share(double value, const char* name) {
     }
 }
 
-bool has_bayer_pattern(const Image& image) {
-    return std::any_of(image.metadata().keywords.begin(), image.metadata().keywords.end(),
-                       [](const HeaderKeyword& keyword) { return keyword.name == "BAYERPAT"; });
+/// Whether BAYERPAT names the filters of a 2 x 2 cell, so that the pixels two away are of the same
+/// colour: four letters, each red, green, blue, cyan, magenta, yellow or emerald. The four Bayer
+/// patterns are among them; a value such as "NONE" for a monochrome camera and the 36 letters of a
+/// 6 x 6 cell are not.
+bool names_cfa_cell(const Image& image) {
+    const auto& keywords = image.metadata().keywords;
+    const auto bayer = std::find_if(keywords.begin(), keywords.end(),
+                                    [](const auto& keyword) { return keyword.name == "BAYERPAT"; });
+    const auto* value = bayer == keywords.end() ? nullptr : std::get_if<std::string>(&bayer->value);
+    if (value == nullptr) {
+        return false;
+    }
+    const std::string_view cell = detail::trim(*value);
+    return cell.size() == 4 && cell.find_first_not_of("RGBCMYErgbcmye") == std::string_view::npos;
 }
 
 void check_cfa_fits(const Image& image, DefectNeighbours neighbours, const char* what) {
@@ -1074,8 +1086,8 @@ DefectNeighbours resolve_defect_neighbours(DefectNeighbours neighbours,
     if (neighbours != DefectNeighbours::automatic) {
         return neighbours;
     }
-    return image.channels() == 1 && has_bayer_pattern(image) ? DefectNeighbours::cfa
-                                                             : DefectNeighbours::adjacent;
+    return image.channels() == 1 && names_cfa_cell(image) ? DefectNeighbours::cfa
+                                                          : DefectNeighbours::adjacent;
 }
 
 DefectMap make_defect_map(const Image& dark, const DefectMapOptions& options,

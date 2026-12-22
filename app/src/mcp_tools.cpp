@@ -2271,7 +2271,8 @@ QJsonObject cosmetic_option_properties() {
          schema_choice(neighbours, neighbours.front(),
                        QStringLiteral("adjacent: the eight adjacent pixels; cfa: the eight of the "
                                       "same colour, two pixels away; automatic: cfa for a "
-                                      "one-channel frame with BAYERPAT."))}};
+                                      "one-channel frame whose BAYERPAT names a Bayer "
+                                      "pattern."))}};
 }
 
 QJsonObject debayer_frames_definition() {

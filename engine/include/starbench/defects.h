@@ -25,8 +25,8 @@ namespace starbench {
 
 /// Which samples are the neighbours of a pixel, both for judging it and for replacing it.
 enum class DefectNeighbours {
-    /// cfa for a single-channel image whose header names a colour filter array (BAYERPAT),
-    /// adjacent otherwise.
+    /// cfa for a single-channel image whose header names the filters of a 2 x 2 cell (BAYERPAT with
+    /// four letters of colours), adjacent otherwise.
     automatic,
     /// The eight adjacent pixels of the same channel.
     adjacent,

@@ -329,7 +329,7 @@ struct CalibrationOptions {
     bool detect_defects = false;
     DefectDetectionOptions defect_detection;
     /// Which neighbours judge and replace a defect; automatic chooses those of the same CFA
-    /// colour for a single-channel light whose header has BAYERPAT.
+    /// colour for a single-channel light whose header names the filters of a 2 x 2 cell (BAYERPAT).
     DefectNeighbours defect_neighbours = DefectNeighbours::automatic;
     /// Finds the defects that recur in the series of lights (SeriesDefectFinder, with the limits,
     /// sharpest stars and test across the colours of defect_detection) and replaces them as the

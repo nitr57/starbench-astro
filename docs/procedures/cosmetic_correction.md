@@ -156,7 +156,9 @@ type `SeriesDefectFinder`.
 
 `neighbours` chooses $N$: the eight adjacent pixels, or in raw colour frames the eight pixels of the same
 colour two pixels away. In the second case each of the four places of the Bayer cell is worked on as an
-image of its own, and all distances below count its pixels.
+image of its own, and all distances below count its pixels. `automatic` takes a frame for a raw colour frame
+if BAYERPAT names the colours of a cell of 2 × 2 pixels, such as RGGB. Other values do not count, such as
+NONE for a monochrome camera, or the 36 letters of a cell of 6 × 6.
 
 $$
 d = v - \mathrm{med}(N), \qquad \sigma = 1.4826 \cdot \mathrm{MAD}(d)
