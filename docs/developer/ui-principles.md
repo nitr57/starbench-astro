@@ -551,7 +551,7 @@ told by its size and ring, so the accent is kept there.
   overlap whose pairs still lie apart after the refinement **disagrees** (German: "passt nicht"),
   as in Match Fields. **Keep in place** (German: "Festhalten") chooses what a correction common
   to all fields does; its choices say "the mean of the fields" and "the most connected field",
-  not "gauge", which stays a word of the code and of `docs/architecture.md`. "Refined" was
+  not "gauge", which stays a word of the code and of `docs/methods/mosaic-placement.md`. "Refined" was
   chosen over "aligned" (alignment is the registration of frames of one target) and "adjusted"
   (too vague to say that stars are used).
 - Join Fields' **Seam** (German: "Naht") is **Feathered mean** (German: "Gewichtetes Mittel")
