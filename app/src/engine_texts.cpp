@@ -793,7 +793,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::dark_structure_enhancement", "The smallest structures that are deepened, in pixels: a scale of s pixels holds dark structures up to about s pixels across. Scales double from 1 (2 with Median-wavelet) to 256; a size between two of them takes a share of the larger."),
     QT_TRANSLATE_NOOP("starbench::app::processes::dark_structure_enhancement", "px"),
     QT_TRANSLATE_NOOP("starbench::app::processes::dark_structure_enhancement", "Largest scale"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::dark_structure_enhancement", "The largest structures that are deepened, in pixels, as for Smallest scale; at least Smallest scale. Each doubling about doubles the time."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::dark_structure_enhancement", "The largest structures that are deepened, in pixels, as for Smallest scale; at least Smallest scale. With Median-wavelet 1 changes nothing, since its scales start at 2. Each doubling about doubles the time."),
     QT_TRANSLATE_NOOP("starbench::app::processes::dark_structure_enhancement", "Noise threshold"),
     QT_TRANSLATE_NOOP("starbench::app::processes::dark_structure_enhancement", "How many noise widths of each layer a dark structure must lie below its surroundings before it is deepened; the noise is measured from the image. Lower values deepen fainter structure but also the grain of the sky."),
     QT_TRANSLATE_NOOP("starbench::app::processes::dark_structure_enhancement", "sigma"),

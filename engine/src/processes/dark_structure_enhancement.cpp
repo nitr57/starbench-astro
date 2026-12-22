@@ -271,7 +271,8 @@ ProcessDeclaration dark_structure_enhancement_declaration() {
             .identifier = "largest_scale",
             .label = "Largest scale",
             .help = "The largest structures that are deepened, in pixels, as for Smallest scale; "
-                    "at least Smallest scale. Each doubling about doubles the time.",
+                    "at least Smallest scale. With Median-wavelet 1 changes nothing, since its "
+                    "scales start at 2. Each doubling about doubles the time.",
             .kind = IntegerParameter{.default_value = 64,
                                      .minimum = 1,
                                      .maximum = largest_radius,

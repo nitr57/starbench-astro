@@ -31523,8 +31523,8 @@ Auf ein gestrecktes Bild anwenden, nach der Rauschminderung. Eine Skala von s Pi
         <translation>Größte Skala</translation>
     </message>
     <message>
-        <source>The largest structures that are deepened, in pixels, as for Smallest scale; at least Smallest scale. Each doubling about doubles the time.</source>
-        <translation>Die größten Strukturen, die vertieft werden, in Pixeln, wie bei Kleinste Skala; mindestens Kleinste Skala. Jede Verdopplung verdoppelt etwa die Zeit.</translation>
+        <source>The largest structures that are deepened, in pixels, as for Smallest scale; at least Smallest scale. With Median-wavelet 1 changes nothing, since its scales start at 2. Each doubling about doubles the time.</source>
+        <translation>Die größten Strukturen, die vertieft werden, in Pixeln, wie bei Kleinste Skala; mindestens Kleinste Skala. Bei Median-Wavelet ändert 1 nichts, da dessen Skalen bei 2 beginnen. Jede Verdopplung verdoppelt etwa die Zeit.</translation>
     </message>
     <message>
         <source>Noise threshold</source>
