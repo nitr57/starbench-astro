@@ -260,6 +260,15 @@ CalibrationStars gather_calibration_stars(const Image& image, const StarRequest&
         result.magnitude_limit = depth;
         query.magnitude_limit = depth;
         query.stored_only = true;
+    } else if (depth < limit - 1e-9) {
+        // The archive gives a limited number of rows at once, the brightest. As many of them as
+        // the fit wants are all it would use; fewer leave some out.
+        if (listed < wanted) {
+            ended = "The archive gives a limited number of stars at once, and this field has "
+                    "more: they came only down to G = " +
+                    fixed(depth, 1) + ", not down to G = " + fixed(limit, 1) + ".";
+        }
+        result.magnitude_limit = depth;
     }
 
     // The spectra of the brightest of them, those the fit uses.
@@ -364,7 +373,7 @@ CalibrationStars gather_calibration_stars(const Image& image, const StarRequest&
     if (!ended.empty()) {
         result.warnings.push_back(
             "The calibration used the stars down to G = " + fixed(result.magnitude_limit, 1) +
-            ", where the catalogue ends. " + ended);
+            (query.stored_only ? ", where the catalogue ends. " : ". ") + ended);
     }
     if (stars.size() < fewest) {
         if (colour_index) {

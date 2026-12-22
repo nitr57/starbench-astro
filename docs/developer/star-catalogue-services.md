@@ -407,7 +407,9 @@ by magnitude says the shortfall needs, with a margin of half again and at least 
 to that limit; the tiles of the brighter query stay in the cache, so a step asks only for what the
 tiles lack. A field that the archive's row limit cut short stops the steps. Then a query with
 spectra asks for the brightest `most_stars` stars inside the image that have one, in requests of 50.
-The result's `magnitude_limit` is the last limit. With "Automatic", a catalogue that does not reach
+The result's `magnitude_limit` is the last limit, or in a field that was cut
+short the depth its stars reach; if those are fewer than `most_stars`, a warning says so. With
+"Automatic", a catalogue that does not reach
 the limit asked for (offline, with a local catalogue or a cache that holds the field only down to a
 brighter magnitude; an online query not allowed or failed) gives the stars it holds:
 `query_as_deep_as_stored` (`starbench/star_catalogue.h`) asks the stored tiles alone

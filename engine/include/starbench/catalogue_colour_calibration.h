@@ -110,10 +110,11 @@ struct CatalogueColourCalibration {
     std::optional<WorldCoordinates> solution;
     std::optional<PlateSolution> solved;
     /// The stars asked for: G down to magnitude_limit (the last limit of the queries, see
-    /// fit_colour_to_catalogue), the stars the catalogue gave (only those that fall into the
-    /// image are asked for, so field_stars is the same number), those of the brightest
-    /// most_stars of them with a spectrum whose spectrum came, and (with colour_index_stars)
-    /// the brightest of the others with a colour index that fill up to most_stars.
+    /// fit_colour_to_catalogue, or the depth the catalogue's stars reach where that is less), the
+    /// stars the catalogue gave (only those that fall into the image are asked for, so field_stars
+    /// is the same number), those of the brightest most_stars of them with a spectrum whose
+    /// spectrum came, and (with colour_index_stars) the brightest of the others with a colour index
+    /// that fill up to most_stars.
     double magnitude_limit = 0.0;
     std::size_t catalogue_stars = 0;
     std::size_t field_stars = 0;

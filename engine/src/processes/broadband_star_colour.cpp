@@ -706,6 +706,16 @@ std::optional<Curve> calibration_white(const ImageMetadata& metadata, detail::Cu
                                       CurveKind::white_reference);
 }
 
+/// The white reference that the header names although it is not among the curves; empty if there
+/// is none.
+std::string missing_calibration_white(const ImageMetadata& metadata, detail::CurveLookup& lookup) {
+    const auto remembered = remembered_calibration(metadata);
+    return remembered && remembered->white_reference != "typical_star" &&
+                   !calibration_white(metadata, lookup)
+               ? remembered->white_reference
+               : std::string();
+}
+
 /// The white reference of the settings, and its identifier.
 std::pair<Curve, std::string> white_of(const ParameterSet& parameters,
                                        const ImageMetadata& metadata, detail::CurveLookup& lookup) {
@@ -1006,6 +1016,12 @@ void StarColouring::ask_catalogue(const StarMeasurement& measured) {
         // The spectra too come from what is stored.
         query.magnitude_limit = depth;
         query.stored_only = true;
+    } else if (field->complete_through < limit - 1e-9) {
+        found_.magnitude_limit = field->complete_through;
+        warn("The archive gives a limited number of stars at once, and this image has more: they "
+             "came only down to G = " +
+             fixed(found_.magnitude_limit, 1) + ", not down to G = " + fixed(limit, 1) +
+             "; the fainter stars of the image were not matched to the catalogue.");
     }
     // A match whose G lies far from what the star's flux gives is a wrong one.
     if (std::isfinite(zero_point)) {
@@ -1265,6 +1281,12 @@ void StarColouring::measured_colours(const detail::TargetColours& target,
                          "colour was measured in the image.");
                     return;
                 }
+                if (const std::string gone = missing_calibration_white(image_.metadata(), curves_);
+                    !gone.empty()) {
+                    warn("The white reference " + gone +
+                         " that the header names is not among the curves, so the colours measured "
+                         "in the image rest on the typical star and not on its calibration.");
+                }
                 gains = {median(reds) - typical[0], median(blues) - typical[1]};
                 gain_scatter = {black_body_uncertainty, black_body_uncertainty};
                 found_.anchor = ChannelAnchor::typical_star;
@@ -1318,6 +1340,15 @@ BroadbandStarColours StarColouring::run(Image& output) {
     // The target curves and the white reference: a curve that is gone stops the process.
     auto [white, white_name] = white_of(parameters_, image_.metadata(), curves_);
     found_.white_reference = white_name;
+    if (parameters_.choice("white_reference") == "calibration") {
+        if (const std::string gone = missing_calibration_white(image_.metadata(), curves_);
+            !gone.empty()) {
+            warn("The white reference " + gone +
+                 " that the header names is not among the curves, so the average spiral galaxy "
+                 "is the white of the stars' new colours. Import the curve, or choose a white "
+                 "reference.");
+        }
+    }
     const CameraResponse target_camera = target_camera_of(parameters_, curves_);
     std::optional<detail::TargetColours> target;
     try {

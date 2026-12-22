@@ -69,7 +69,7 @@ P-A168	A	docs/developer/bridges.md	words	1	701	4d29377ae99604aa2e32b26e03c045c3e
 P-A175	A	docs/developer/gui.md	words	1	1561	2c2e6977783c917a46b153b17ea50a4af4664415e506e9609625e017022a71da	-	-	- **Credit line and help view** (`app/src/process_help.{h,cpp}`). A	licence
 P-A50	A	docs/developer/annotation-data.md	words	1	514	d3e686909233a7a60d05509e2673ac47c5abd86ae229cf1fc51d6200508c416d	-	-	Its window has a panel that shows the	consent
 P-A128	A	docs/developer/star-catalogue-services.md	words	1	771	ab2eb0fbd6af56dc41d03e587af33672701ecf668826d1aec837dc935b830821	-	-	It has two forms, chosen by its parameter	service
-P-A129	A	docs/developer/star-catalogue-services.md	words	1	3620	46078a7dc6ade0d925f6dc8d6441e42899501eb00de53576bf8db139728b07ab	-	-	The result holds the counts of the cone,	service
+P-A129	A	docs/developer/star-catalogue-services.md	words	1	3737	1e408483212a7535c27d1a2a8503cbd8cdc312cfcaad695891c4334b96f7ab28	-	-	The result holds the counts of the cone,	service
 P-A130	A	docs/developer/star-catalogue-services.md	words	1	902	e68b801d3d0c6694e2baf5eb2fac90ef373a41f885a3d29a67912e16bfb1000c	-	-	The graphical program gives a step the catalogue	stored
 P-A141	A	docs/developer/star-catalogue-services.md	words	1	906	be6d6e5bea1e3abbb49285efdf8b83d4d021724d5e63bf18afb3310d54579113	-	-	**Tests** (`tests/sky_survey_test.cpp`, the cases tagged `[survey]` in `tests/reference_gradient_removal_test.cpp`,	stored
 P-A154	A	docs/developer/annotation-data.md	words	1	1069	69b7e6e260a905eb4b385042c5b87ab654b0491f922607adade737d7df264580	-	-	`compute` reads the solution from the header; without	data origin

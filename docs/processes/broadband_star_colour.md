@@ -354,7 +354,8 @@ that much.
 The median goes over the matched stars whose fit finds no flat top, and $\Phi_{\text{min}}$ is the
 light of the faintest star found. The limit is rounded up to a tenth. With fewer than 3 stars for
 $Z$ it is the first limit plus 2, again at most 19. The second limit is used only if it lies deeper
-than the first.
+than the first. In a very dense field the archive's limit of rows can cut the answer short; a
+warning then says down to which magnitude the stars came.
 
 A star of the catalogue belongs to the nearest star of the image that is still free, within
 `search_radius`, the brightest first. If its $M$ differs from $Z - 2.5 \log_{10} \Phi$ by more than
@@ -494,7 +495,8 @@ checked too.
 - If a channel curve that the header names is gone, no colour is measured in the image, and a
   warning says so. The same holds if the channels give no signal in the range of the spectra. If the
   white that the header names is gone, **As the image's calibration** takes the average spiral
-  galaxy.
+  galaxy, and colours measured in the image without catalogue stars rest on the typical star; a
+  warning says each.
 - If the image was solved first, the solution is written into the header. The keywords of [Flux
   Calibration](flux_calibration.md) are removed.
 - Selection and mask: the stars are found in the whole image. A selection mixes the result with the

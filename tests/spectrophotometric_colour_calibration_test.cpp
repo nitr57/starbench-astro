@@ -761,6 +761,53 @@ TEST_CASE("the calibration asks a dense field for about the stars it uses", "[sp
     }));
 }
 
+TEST_CASE("a field the archive cuts short gives the depth its stars reach", "[spcc]") {
+    /// The answers of another catalogue, of the stars down to a G only, as an archive that
+    /// limits its rows gives those of a dense field.
+    class CutCatalogue : public starbench::StarCatalogue {
+      public:
+        CutCatalogue(const starbench::StarCatalogue& inner, double depth)
+            : inner_(inner), depth_(depth) {}
+        [[nodiscard]] starbench::ConeResult
+        query(const starbench::ConeQuery& query,
+              const starbench::QueryControl& control = {}) const override {
+            starbench::ConeResult result = inner_.query(query, control);
+            std::erase_if(result.stars, [this](const starbench::CatalogueStar& star) {
+                return star.source.g > depth_;
+            });
+            result.complete_through = std::min(result.complete_through, depth_);
+            return result;
+        }
+
+      private:
+        const starbench::StarCatalogue& inner_;
+        double depth_;
+    };
+    const ColourField field = make_colour_field(ColourFieldSpec{});
+    const MemoryCatalogue whole = catalogue_of(field);
+    const CutCatalogue catalogue(whole, 12.5);
+    const auto says_cut = [](const CatalogueColourCalibration& fit) {
+        return std::any_of(
+            fit.warnings.begin(), fit.warnings.end(), [](const std::string& warning) {
+                return warning.find("only down to G = 12.5, not down to G = ") != warning.npos;
+            });
+    };
+
+    // Fewer stars than the calibration wants: it says so.
+    const CatalogueColourCalibration few =
+        starbench::fit_colour_to_catalogue(field.image, spcc().default_parameters(), catalogue);
+    REQUIRE_FALSE(few.refusal);
+    CHECK(few.magnitude_limit == 12.5);
+    CHECK(says_cut(few));
+
+    // As many as it wants, the brightest: nothing is missing.
+    const CatalogueColourCalibration enough =
+        starbench::fit_colour_to_catalogue(field.image, with_most_stars(40), catalogue);
+    REQUIRE_FALSE(enough.refusal);
+    CHECK(enough.magnitude_limit == 12.5);
+    CHECK_FALSE(says_cut(enough));
+}
+
 TEST_CASE("the calibration goes fainter while too few stars have a spectrum", "[spcc]") {
     ColourFieldSpec spec;
     spec.stars = 600;

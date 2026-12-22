@@ -1019,6 +1019,45 @@ TEST_CASE("the automatic depth takes the stars of a catalogue that ends sooner",
     CHECK(has(refused, "The star catalogue cannot give the stars of the image"));
 }
 
+TEST_CASE("a field the archive cuts short is matched to the depth its stars reach",
+          "[star_colour]") {
+    /// The answers of another catalogue, of the stars down to a G only, as an archive that
+    /// limits its rows gives those of a dense field.
+    class CutCatalogue : public starbench::StarCatalogue {
+      public:
+        CutCatalogue(const starbench::StarCatalogue& inner, double depth)
+            : inner_(inner), depth_(depth) {}
+        [[nodiscard]] starbench::ConeResult
+        query(const starbench::ConeQuery& query,
+              const starbench::QueryControl& control = {}) const override {
+            starbench::ConeResult result = inner_.query(query, control);
+            std::erase_if(result.stars, [this](const starbench::CatalogueStar& star) {
+                return star.source.g > depth_;
+            });
+            result.complete_through = std::min(result.complete_through, depth_);
+            return result;
+        }
+
+      private:
+        const starbench::StarCatalogue& inner_;
+        double depth_;
+    };
+    const Scene scene = make_scene(SceneSpec{});
+    const MemoryCatalogue whole = catalogue_of(scene);
+    const CutCatalogue catalogue(whole, 11.0);
+    ParameterSet parameters = defaults();
+    parameters.set("catalogue_depth", std::string("magnitude"));
+    parameters.set("magnitude_limit", 14.0);
+    const Run cut = run(scene.image, parameters, &catalogue);
+    REQUIRE(cut.found);
+    CHECK(cut.found->matched > 0);
+    CHECK(cut.found->magnitude_limit == 11.0);
+    CHECK(std::any_of(
+        cut.found->warnings.begin(), cut.found->warnings.end(), [](const std::string& warning) {
+            return warning.find("only down to G = 11.0, not down to G = 14.0") != warning.npos;
+        }));
+}
+
 TEST_CASE("the history keeps the result and needs no catalogue to undo", "[star_colour]") {
     const Scene scene = make_scene(SceneSpec{});
     const MemoryCatalogue catalogue = catalogue_of(scene);
@@ -1440,6 +1479,24 @@ TEST_CASE("the curves the header of the image names are kept with the step",
     storage.wait_until_idle();
     CHECK(same_samples(*document.layer_at(0).pixels(), coloured));
     CHECK(same_samples(applied(scene.image, step), coloured));
+
+    // A white of the header that is gone is said; the average spiral galaxy stands in for it.
+    const auto says_white = [](const Run& result) {
+        return std::any_of(result.found->warnings.begin(), result.found->warnings.end(),
+                           [](const std::string& warning) {
+                               return warning.find("The white reference my_white that") == 0;
+                           });
+    };
+    const Run with_white = run(scene.image, parameters, nullptr);
+    REQUIRE(with_white.found);
+    CHECK(with_white.found->white_reference == "my_white");
+    CHECK_FALSE(says_white(with_white));
+    REQUIRE(starbench::remove_imported_curve("my_white"));
+    const Run without_white = run(scene.image, parameters, nullptr);
+    REQUIRE(without_white.found);
+    CHECK(without_white.found->white_reference == starbench::default_white_reference);
+    CHECK(says_white(without_white));
+    curves.white("my_white", 0.3);
 
     // A block stands for its curve while the header names it so: settled again on an image whose
     // calibration names another red channel, the step reads and keeps that one's curve only.

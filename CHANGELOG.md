@@ -68,6 +68,7 @@ Help › What's New.
 - A preview of Annotation reads the objects again after Catalogues changed, as Apply does.
 - Stars and spectra from VizieR and Gaia's files are kept one by one, also after a failure.
 - Python: `starbench.apply` warns when a step removes the flux calibration.
+- Broadband Star Colour warns when the white reference that the header names is missing.
 
 ### Fixed
 
@@ -142,6 +143,7 @@ Help › What's New.
 - Continuum Subtraction no longer warns of badly registered images at a scatter below 0.5 pixels.
 - Continuum Subtraction takes a grey continuum image with all colour channels switched off.
 - Python: `calibrate_colour` writes the curves and the white reference into the header.
+- Colour from the star catalogue gives the depth reached where the archive cuts a dense field short.
 
 ## [0.2.1] - 2026-12-22
 
