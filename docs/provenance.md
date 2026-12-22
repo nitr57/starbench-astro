@@ -369,6 +369,14 @@ any tools used to write code.
   https://siril.readthedocs.io/en/latest/GUI/roi.html; Seti Astro Suite Pro (Franklin Marek,
   GPL-3.0), `src/setiastro/saspro/curve_editor_pro.py`,
   https://github.com/setiastro/setiastrosuitepro.
+- The field evaluation of Star Measurement (`engine/src/stars/star_field.cpp`). As in the analysis
+  of the focal plane of Seti Astro Suite Pro (Franklin Marek, GPL-3.0, address above,
+  `image_peeker_pro.py`, compared on 2026-12-22), the ellipticities are separated into a part all
+  stars share and a part along the radius that grows with r^2, the tilt and the curvature of the
+  FWHM are fitted together, and a finding needs a least size and three standard errors. The
+  defaults of the mosaic of crops (3 x 3 crops of 256 pixels, 4 pixels apart) are the same. The
+  fits differ: there a weighted mean and separate lines, here one robust fit of all terms. No code
+  of it is used.
 - Frame Review (`app/src/frame_review_*.{h,cpp}`) is Starbench's own design: reduced copies by
   area means, its cache, its stretch rule (the display stretch of the image windows) and the star
   measurement of Star Measurement. Read for comparison, at their versions of 2026-12: the

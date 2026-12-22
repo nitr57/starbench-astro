@@ -287,8 +287,9 @@ e_2 &= u_2 + t \thinspace 2 x y + q \thinspace (x^2 - y^2)
 $$
 
 Code: `engine/src/stars/star_field.cpp`, function `evaluate_star_field`.
-Starbench's derivation: $(x^2 - y^2, \thinspace 2xy)$ is $r^2$ times the vector with twice the angle
-of the radius. For $t > 0$ the stars point along the radius, for $t < 0$ across it.
+Source: [S5] for the two parts; the form is Starbench's derivation: $(x^2 - y^2, \thinspace 2xy)$ is
+$r^2$ times the vector with twice the angle of the radius. For $t > 0$ the stars point along the
+radius, for $t < 0$ across it.
 
 The shared elongation is $\sqrt{u_1^2 + u_2^2}$ with the direction
 $\frac{1}{2} \thinspace \mathrm{atan2}(u_2, u_1)$. The windows show elongations as eccentricities:
@@ -405,9 +406,11 @@ Which counts include the rejected spots is under [Counts of stars](#counts-of-st
 - [S4] Free-Astro Team, Siril 1.4.4 documentation, "Image Inspectors", section "Tilt" (2025),
   https://siril.readthedocs.io/en/stable/Image-inspection.html. Used for:
   comparing the FWHM of the corners to judge a tilt, and a tilt above 10 % of the FWHM as a problem.
-
-A comment in `engine/src/stars/star_field.cpp` notes: "Seti Astro Suite Pro (GPL-3.0) decomposes the
-ellipticities of its focal plane analysis into a shared and a radial part the same way."
+- [S5] Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+  https://github.com/setiastro/setiastrosuitepro), its analysis of the focal plane
+  (`image_peeker_pro.py`). Used for: the ellipticities separated into a part all stars share and a
+  part along the radius, which is as in that program; the fit is Starbench's own, and no code of it
+  is used.
 
 ## See also
 
