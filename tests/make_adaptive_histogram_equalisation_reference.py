@@ -60,9 +60,9 @@ Otherwise set J = v + (a * (M - v)). In brightness mode these tests apply to I, 
 components. Copy the whole pixel for unchanged I.
 
 For changed I use with_brightness (multiscale/opponent_colour.h) with positive_plane = true
-and sigma from brightness_noise (multiscale/neighbour_noise.h) on the image being treated,
-including a reduced copy for a reduced preview. Put low = 2 * sigma, high = 6 * sigma and
-change = J - I. For each channel r choose the proposed value z as follows.
+and sigma from brightness_noise (multiscale/neighbour_noise.h) on the image being treated.
+Put low = 2 * sigma, high = 6 * sigma and change = J - I. For each channel r choose the
+proposed value z as follows.
     If (positive_plane && I > low && J > 0) is false, use z = r + change.
     Otherwise, if I < high, set t = (I - low) / (high - low), q = (t * t) * (3 - (2 * t)).
         If q < 1, use z = r + (change * ((1 - q) + ((q * r) / I))).

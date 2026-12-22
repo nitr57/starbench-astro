@@ -1245,7 +1245,7 @@ TEST_CASE("adaptive_histogram_equalisation reports progress and stops when cance
             fractions.push_back(fraction);
             other_thread = other_thread || std::this_thread::get_id() != caller;
         };
-        const Image complete = applied(image, set, context);
+        static_cast<void>(applied(image, set, context));
         CHECK_FALSE(other_thread);
         REQUIRE(fractions.size() >= 3);
         CHECK(fractions.back() == 1.0);

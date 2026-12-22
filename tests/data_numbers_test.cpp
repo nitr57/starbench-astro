@@ -148,7 +148,8 @@ TEST_CASE("an image with a few samples above 1 is left as it is", "[data_numbers
     for (const char* identifier :
          {"arcsinh_stretch", "curves", "generalised_hyperbolic_stretch", "midtone_stretch",
           "masked_stretch", "auto_stretch", "dynamic_range_compression", "star_stretch",
-          "statistical_stretch", "balanced_stretch", "detail_preserving_stretch"}) {
+          "statistical_stretch", "balanced_stretch", "detail_preserving_stretch",
+          "adaptive_histogram_equalisation"}) {
         INFO(identifier);
         Image copy = before;
         CHECK_NOTHROW(process(identifier).apply(copy, process(identifier).default_parameters()));
@@ -161,7 +162,8 @@ TEST_CASE("the processes that assume 0 to 1 refuse an image kept in data numbers
     for (const char* identifier :
          {"arcsinh_stretch", "curves", "generalised_hyperbolic_stretch", "midtone_stretch",
           "masked_stretch", "auto_stretch", "dynamic_range_compression", "star_stretch",
-          "statistical_stretch", "balanced_stretch", "detail_preserving_stretch"}) {
+          "statistical_stretch", "balanced_stretch", "detail_preserving_stretch",
+          "adaptive_histogram_equalisation"}) {
         INFO(identifier);
         const starbench::Process& stretch = process(identifier);
         Image image = counts;
