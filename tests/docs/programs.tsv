@@ -2,7 +2,8 @@
 #
 # Names of other programs, scripts and libraries, for docs.checker (check_docs.py): wording that
 # compares counts beside one of them. A name that is not here is not seen, so a page that names
-# another program brings its name along. Columns, separated by tabs:
+# another program brings its name along; it is asked for where a page gives the address of the program
+# on GitHub or GitLab, and where tests/credits_test.cpp credits its work. Columns, separated by tabs:
 #   name
 #   spellings   further ones, separated by "; "; - none. Upper and lower case do not matter, but for
 #               a spelling with "=" before it, which counts as it is written
@@ -67,12 +68,16 @@ MultiscaleGradientCorrection	-	other
 MultiscaleAdaptiveStretch	-	other
 MaskedStretch	-	other
 JoLo	NBColourMapper	other
+PSCM	Planck Star Color Mapping	other
+EZ Soft Stretch	-	other
+RCD-Demosaicing	-	other
 LibRaw	-	other
 librtprocess	-	other
 Lensfun	-	other
 libtiff	-	other
 libXISF	-	other
 zstd	-	other
+xxHash	-	other
 astropy	-	other
 CCDProc	-	other
 NumPy	-	other

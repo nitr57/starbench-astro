@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+kind	check	file	text	until	reason
+allow	checker	docs/processes/places.md	and `code of {{ASTAP}}` is allowed.	-	an example

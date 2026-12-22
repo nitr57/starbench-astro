@@ -3,3 +3,6 @@
 kind	check	file	text	until	reason
 allow	checker	docs/processes/curves.md	HSV saturation of {{other programs}}.	the project owner decides	compares a setting with what other programs do; a help text of the program, engine/src/processes/curves.cpp; vergleiche-nachtrag.md, D3
 allow	checker	docs/processes/statistical_stretch.md	Statistical Stretch of {{Seti Astro Suite Pro counts in a narrower}} width:	the project owner decides	compares a setting with that of another program; a help text of the program, engine/src/processes/statistical_stretch.cpp; vergleiche-nachtrag.md, part A, own find 1
+allow	checker	docs/processes/annotate.md	the file of {{d3-celestial}} by Olaf Frohn	-	names the author and the licence of the data the user can fetch
+allow	checker	docs/processes/continuum_subtraction.md	and **StarXTerminator** run {{[Star Removal (StarNet)](starnet_star_removal.md)}} or [Star Removal	-	the two processes that the parameter for the star removal runs
+allow	checker	docs/processes/continuum_subtraction.md	Removal (StarNet)](starnet_star_removal.md) or {{[Star Removal (StarXTerminator)](rc_astro_star_removal.md)}} in the same	-	the two processes that the parameter for the star removal runs

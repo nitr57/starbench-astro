@@ -15,3 +15,5 @@ allow	code_references	docs/provenance.md	docs/mosaic_master.html	-	a document of
 allow	code_references	docs/provenance.md	docs/blink.html	-	a document of Seti Astro Suite Pro, not of this repository
 allow	code_references	docs/provenance.md	data/constellations.lines.json	-	a file of d3-celestial, not of this repository
 allow	code_references	docs/provenance.md	data/constellations.csv	-	a file of Siril, not of this repository
+allow	checker	docs/python.md	at once | {{[Star Removal (StarNet)](processes/starnet_star_removal.md)}}, [Star Removal (StarXTerminator)](processes/rc_astro_star_removal.md)	-	the column of the table links the page of each process it speaks of
+allow	checker	docs/python.md	[Star Removal (StarNet)](processes/starnet_star_removal.md), {{[Star Removal (StarXTerminator)](processes/rc_astro_star_removal.md)}} |	-	the column of the table links the page of each process it speaks of

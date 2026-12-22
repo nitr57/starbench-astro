@@ -2,12 +2,20 @@ allowances/code.tsv:4: allows "docs/never.md" in engine/example.cpp, which is no
 engine/example.cpp:4: names docs/gone.md, which does not exist
 engine/example.cpp:4: names docs/scripts/gone.py, which does not exist
 engine/example.cpp:5: names docs/gone-too.md, which does not exist
-engine/sections.cpp:7: names the section "Elsewhere" of docs/architecture.md, which its table of former sections does not have
-engine/sections.cpp:8: names the section "Second" of docs/architecture.md, which its table of former sections does not have
-engine/sections.cpp:9: names the section "Third" of docs/architecture.md, which its table of former sections does not have
-engine/sections.cpp:10: names the section "Not in the table" of docs/architecture.md, which its table of former sections does not have
-engine/sections.cpp:11: names the section "Fifth" of docs/architecture.md, which its table of former sections does not have
-engine/sections.cpp:12: names the section "Sixth" of docs/architecture.md, which its table of former sections does not have
-engine/sections.cpp:13: names the section "Seventh" of docs/architecture.md, which its table of former sections does not have
-engine/sections.cpp:14: names the section "#eighth" of docs/architecture.md, which its table of former sections does not have
-engine/sections.cpp:15: names the section "Ninth" of docs/architecture.md, which its table of former sections does not have
+engine/sections.cpp:8: names the section "Elsewhere" of docs/architecture.md, which its table of former sections does not have
+engine/sections.cpp:9: names the section "Second" of docs/architecture.md, which its table of former sections does not have
+engine/sections.cpp:10: names the section "Third" of docs/architecture.md, which its table of former sections does not have
+engine/sections.cpp:11: names the section "Not in the table" of docs/architecture.md, which its table of former sections does not have
+engine/sections.cpp:12: names the section "Fifth" of docs/architecture.md, which its table of former sections does not have
+engine/sections.cpp:13: names the section "Sixth" of docs/architecture.md, which its table of former sections does not have
+engine/sections.cpp:14: names the section "Seventh" of docs/architecture.md, which its table of former sections does not have
+engine/sections.cpp:15: names the section "#eighth" of docs/architecture.md, which its table of former sections does not have
+engine/sections.cpp:16: names the section "Ninth" of docs/architecture.md, which its table of former sections does not have
+engine/sections.cpp:18: names the section "#gone-too", which docs/page.md does not have
+engine/sections.cpp:18: names the section "Gone", which docs/page.md does not have
+engine/sections.cpp:19: names the section "Third part", which docs/page.md does not have
+engine/sections.cpp:20: names the section "Gone as well", which docs/page.md does not have
+engine/unnamed.cpp:5: names "the README" without its file, so that no check can follow it
+engine/unnamed.cpp:5: names "the architecture document" without its file, so that no check can follow it
+engine/unnamed.cpp:6: names "the README" without its file, so that no check can follow it
+engine/unnamed.cpp:8: names "the README" without its file, so that no check can follow it

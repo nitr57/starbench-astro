@@ -17,6 +17,7 @@ docs/formats/place.md:7: "This page is not written yet." stands once, directly u
 docs/formats/titles.md:7: 2 headings of the first level instead of one
 docs/formats/written.md:5: has text and still says "This page is not written yet."
 docs/methods/README.md:11: the entry "Another name" is called "Written, but not by whom it is used" on its page
+docs/methods/README.md:14: the entry "A second name" is called "A placeholder in a protected text" on its page
 docs/methods/headless.md:1: the line "Used by: ..." is missing
 docs/methods/headless.md:1: the section "Sources" of the template stands here 0 times instead of once
 docs/methods/headless.md:1: the section "Symbols" of the template stands here 0 times instead of once
@@ -25,6 +26,7 @@ docs/methods/malformed.md:9: <!-- MOVED FORM docs/architecture.md 12-14 --> is n
 docs/methods/moved-both.md:7: has text and still says "This page is not written yet."
 docs/methods/moved-done.md:5: has no origin mark and still says "This page holds text moved from the former documentation and is not rewritten yet."
 docs/methods/moved-silent.md:1: has origin marks and does not say "This page holds text moved from the former documentation and is not rewritten yet."
+docs/methods/protected-words.md:10: <file> is left from the template
 docs/methods/protected.md:10: <file> is left from the template
 docs/methods/unfilled.md:5: "not written yet" is left in this line
 docs/methods/unfilled.md:13: <!-- a mark over two lines --> is neither an origin mark (<!-- MOVED FROM <file> <lines> -->) nor a marker of a generated block

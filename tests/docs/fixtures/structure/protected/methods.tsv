@@ -1,3 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 id	class	file	compare	times	length	sha256	links	references	first words	kind
 X-1	A	docs/methods/protected.md	words	1	40	57a15904d50a430e298191f65fe814964cc29a386d67f1a50c2d097ac2099203	-	-	The command `read	holds the words of a placeholder
+X-2	A	docs/methods/protected-words.md	words	1	43	016150edf0f3f1fa476306ea22a5da5a4a3d7da93ff0c967949cbf560c03c61a	-	-	Used by: the	holds the words "not written yet"
+X-3	B	docs/methods/protected-words.md	words	1	41	606a3b66f27c0b70d9f0ecc4c4da485bd555751676e081379dc64ca49df5edce	-	-	The command `send	class B, which counts too
+X-4	B	docs/methods/protected-words.md	words	1	38	7e41f918900786654ea4a07658a8b9ca242efda1f31285a9ca7668fee7efb405	-	-	The command `drop	class B, whose text on the page is another
