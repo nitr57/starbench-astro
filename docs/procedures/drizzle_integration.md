@@ -316,11 +316,8 @@ $$
 
 Code: `engine/src/frames/drizzle.cpp`, function `drop_frame`;
 `engine/src/frames/drizzle_geometry.h`, function `disc_polygon_overlap`.
-Starbench's choice: with this radius the disc covers as much as the square, so the weight map stays
-comparable.
-
-The code names no source for the disc itself. The last paragraph under [Sources](#sources) names a
-documentation that has such a kernel.
+Source: [S3] documents a round drop with a sharp edge, its top-hat kernel; the radius is Starbench's
+choice: with it the disc covers as much as the square, so the weight map stays comparable.
 
 $J$ makes an ellipse of the disc. $a_j$ is the area it shares with the output pixel, computed exactly.
 
@@ -526,7 +523,7 @@ Code: `engine/src/preprocessing/preprocessing_run.cpp`, function `drizzle`;
   Combining Images", The 2002 HST Calibration Workshop, 337. Used for: finding outliers by a first
   result that is mapped back into every frame.
 - [S3] The documentation of AstroDrizzle, Space Telescope Science Institute, its kernels and the step
-  "driz_cr". Used for: a Gaussian as an option, and the form of the limit.
+  "driz_cr". Used for: a Gaussian and a round drop as options, and the form of the limit.
 - [S4] I. E. Sutherland and G. W. Hodgman, "Reentrant polygon clipping", Communications of the ACM 17
   (1974), 32. Used for: the area a drop shares with an output pixel.
 - [S5] Stacking Suite of Seti Astro Suite Pro, Franklin Marek, GPL-3.0,
