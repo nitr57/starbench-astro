@@ -532,22 +532,33 @@ any tools used to write code.
   address above) were read. As in both, raw colour frames are drizzled straight from their mosaic.
   As in Seti Astro Suite Pro, an ordinary integration is run first for the rejection, and each
   frame is drizzled with its own pattern and offsets. No code of either is used.
-- The area all frames cover (`engine/src/frames/common_area.cpp`) is Starbench's own: the
-  footprints from the samples or from the exact outline, the count per pixel and the largest
-  rectangle under a histogram (the textbook method), the share of the frames, the limiting frames,
-  the record CAREAX.. and the search from the samples with its refusal. Read for comparison, no
-  code taken: Siril (GPL-3.0-or-later, Team free-astro, commit 6eda4f8d,
-  `src/registration/applyreg.c` and the documentation of registration, commands, stacking and
-  drizzle at https://siril.readthedocs.io/en/latest/), Seti Astro Suite Pro (GPL-3.0, Franklin
-  Marek, commit f7ae9f47, `src/setiastro/saspro/stacking_suite.py`, whose share of the frames is
-  taken as an idea and credited in the two processes) and DeepSkyStacker (BSD-3-Clause, commit
-  51b86ddb, `DeepSkyStackerKernel/StackingEngine.cpp`). Read as well, nothing taken: Pleiades
-  Astrophoto,
-  "ImageIntegration", generated 2014-02-18, copy of 2024-04-19,
+- The area all frames cover (`engine/src/frames/common_area.cpp`) is Starbench's own: the footprints
+  from the samples or from the exact outline, the count per pixel and the largest rectangle under a
+  histogram (the textbook method), the share of the frames, the limiting frames, the record CAREAX..
+  and the search from the samples with its refusal. Read for comparison, no code taken: Siril
+  (GPL-3.0-or-later, Team free-astro, commit 6eda4f8d of 2026-12-11, `src/registration/applyreg.c`,
+  function `compute_framing`, and the documentation of registration, commands, stacking and drizzle
+  at https://siril.readthedocs.io/en/latest/), Seti Astro Suite Pro (GPL-3.0, Franklin Marek, commit
+  f7ae9f47, `src/setiastro/saspro/stacking_suite.py`, whose share of the frames is taken as an idea
+  and credited in the two processes) and DeepSkyStacker (BSD-3-Clause, commit 51b86ddb,
+  `DeepSkyStackerKernel/StackingEngine.cpp`, function `computeSmallestRectangle`). Read as well,
+  nothing taken: Pleiades Astrophoto, "ImageIntegration", generated 2014-02-18, copy of 2024-04-19,
   https://web.archive.org/web/20240419123811/https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html;
   Pleiades Astrophoto, PixInsight forum, "WBPP 2.5.4 released", 2022-11-21,
-  https://pixinsight.com/forum/index.php?threads/wbpp-2-5-4-released.19604/.
-  See also [The area all frames cover](procedures/common_area.md).
+  https://pixinsight.com/forum/index.php?threads/wbpp-2-5-4-released.19604/. See also [The area all
+  frames cover](procedures/common_area.md).
+- Field Illumination (`engine/src/illumination/`). For stacks and the search (no code taken): IRAF,
+  imcombine (iraf.readthedocs.io; NCOMBINE); Siril (the Free-Astro team, GPL-3.0-or-later,
+  https://gitlab.com/free-astro/siril), `src/io/fits_keywords.c` (STACKCNT),
+  `src/stacking/stacking.c` (the HISTORY of a stack), `src/core/preprocess.c` (the HISTORY of
+  calibration), its documentation, "Path parsing" (siril.readthedocs.io), and its preprocessing
+  scripts (`scripts/*.ssf`: folders biases, flats, darks, lights, process, masters); Seti Astro
+  Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro),
+  `stacking_suite.py` (IMAGETYP, STACKED, NSTACK, the choice of a master flat, the folder
+  Master_Calibration_Files) and `stacking_intake.py` (recognising masters); and the published FITS
+  keyword list of another implementation (SNAPSHOT, CALSTAT). The subfolders looked in are those the
+  scripts and stacking of Siril and Seti Astro Suite Pro write masters to ("masters", "process",
+  "Master_Calibration_Files"), and the usual ones of calibration files.
 - Line Pattern Removal (`engine/src/frames/line_pattern.cpp`) is Starbench's own, written from
   published papers: the additive row offsets of CMOS read-out of L. Shao et al., Research in
   Astronomy and Astrophysics 24 (2024), 025021, doi:10.1088/1674-4527/ad1793; the binary
@@ -577,6 +588,11 @@ any tools used to write code.
   `src/setiastro/saspro/halobgon.py`, which darkens through a mask and models no profile) were
   read; nothing was taken from either. [Halo Removal](processes/halo_removal.md) describes the
   method.
+- Pixel Math (`engine/src/processes/pixel_math.cpp`). Read for the syntax of other images, their
+  channels, new images and other sizes: Siril (Team free-astro, GPL-3.0-or-later,
+  https://gitlab.com/free-astro/siril), `src/pixelMath/pixel_math_runner.c`, and Seti Astro Suite
+  Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro), `pixelmath.py`.
+  No code was taken from either; the syntax and the rules are Starbench's own.
 - Colour Ranges (`engine/src/processes/colour_ranges.cpp`) is Starbench's own, written from the
   colour-science literature and the generally known idea of editing hue and saturation by ranges
   of colours: the chroma plane and hue angle of R. C. Gonzalez and R. E. Woods, "Digital Image
