@@ -439,9 +439,17 @@ QString DrizzleWindow::problem() const {
         if (const QString why = drizzle_output_problem(output_file(), overwrite); !why.isEmpty()) {
             return why;
         }
+        if (const QString why = drizzle_input_problem(output_file(), record_path(), *record_);
+            !why.isEmpty()) {
+            return why;
+        }
         if (parameters.boolean("weight_map")) {
             const QString map = weight_map_file();
             if (const QString why = drizzle_output_problem(map, overwrite); !why.isEmpty()) {
+                return tr("Weight map: %1").arg(why);
+            }
+            if (const QString why = drizzle_input_problem(map, record_path(), *record_);
+                !why.isEmpty()) {
                 return tr("Weight map: %1").arg(why);
             }
             if (QDir::cleanPath(map) == QDir::cleanPath(output_file())) {

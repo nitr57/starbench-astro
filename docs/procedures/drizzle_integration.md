@@ -57,8 +57,8 @@ is written beside the output, with `_weights` added to its name.
 **Where the result goes.** A box chooses:
 
 - **Files**, the setting at first: the result is written to the **Output file**, FITS or XISF, and
-  with `open_result` it is opened as well. An existing file is replaced only with `overwrite`. The
-  window does not check whether that file is one of the frames.
+  with `open_result` it is opened as well. An existing file is replaced only with `overwrite`, and the
+  record and its frames never.
 - **New images:** the result and the weight map open as new, unsaved images.
 - **Files and new images** does both.
 
@@ -488,8 +488,9 @@ Starbench's choice: these are the edges of trails and of cosmic-ray hits.
   `noise` and `snr`, or weights from the PSF signal with a mosaic
 - no frame that reaches the least weight
 
-**The output file.** The command refuses an output or a weight map that is the record or one of the
-frames. The window and the MCP tool do not check this: with `overwrite` they replace the frame.
+**The output file.** The window, the command and the MCP tool refuse an output or a weight map that is
+the record or one of its frames, used or not. They compare the files on the disk, so another name of the
+same file, such as one through a link, is refused too.
 Preprocessing names the file itself, and Python writes none.
 
 ## GPU

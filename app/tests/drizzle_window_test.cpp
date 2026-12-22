@@ -378,6 +378,87 @@ TEST_CASE("drizzle window: opened from the Processes list, a run writes the resu
     CHECK(main.image_windows().size() == images + 1);
 }
 
+TEST_CASE("drizzle window: neither the output nor the weight map may be the record or a frame",
+          "[app][mcp][drizzle_window]") {
+    QThreadPool pool;
+    TestSettings settings(QStringLiteral("drizzle_window_inputs"));
+    const RecordedFrames frames(settings.directory / "frames");
+    MainWindow main(pool, settings.settings);
+    main.show();
+    MainWindowWorkspace workspace(main, pool);
+    McpTools tools(workspace);
+    const McpClient client{QStringLiteral("tester"), QStringLiteral("1.0"),
+                           QStringLiteral("2026-07-28")};
+    const auto light = frames.folder / "light_1.fits";
+    const std::string before = starbench::test::read_file(light);
+    // A record may have any name, that of an image too.
+    const auto record = settings.directory / "record.fits";
+    std::filesystem::copy_file(frames.record, record);
+    const std::string record_before = starbench::test::read_file(record);
+    // The folder of the frames under another name.
+    const auto link = settings.directory / "link";
+    std::filesystem::create_directory_symlink(frames.folder, link);
+    const auto free = settings.directory / "drizzled.fits";
+
+    Log log;
+    DrizzleWindow window(pool, log);
+    window.show();
+    REQUIRE(window.set_record(text_of(record)));
+    set_value(window, "overwrite", true);
+    window.set_output_file(text_of(free));
+    REQUIRE(window.run_button()->isEnabled());
+    // A frame that is not used is still a frame.
+    window.set_used(1, false);
+
+    struct Case {
+        std::filesystem::path file;
+        const char* reason;
+    };
+    for (const Case& given :
+         {Case{light, "is one of the frames"},
+          Case{frames.folder / ".." / "frames" / "light_1.fits", "is one of the frames"},
+          Case{link / "light_1.fits", "is one of the frames"},
+          Case{record, "is the registration record"}}) {
+        for (const bool map : {false, true}) {
+            CAPTURE(given.file.string(), map);
+            const QString output = text_of(map ? free : given.file);
+            const QString weights =
+                map ? text_of(given.file) : text_of(settings.directory / "map.fits");
+            window.set_output_file(output);
+            window.weight_map_field()->setText(weights);
+            CHECK_FALSE(window.run_button()->isEnabled());
+            const QString shown = window.message_label()->text();
+            INFO(shown.toStdString());
+            CHECK(shown.contains(QString::fromLatin1(given.reason)));
+
+            auto result = std::make_shared<std::optional<McpToolResult>>();
+            tools.call(QStringLiteral("drizzle_frames"),
+                       {{QStringLiteral("record"), text_of(record)},
+                        {QStringLiteral("output"), output},
+                        {QStringLiteral("weight_map_file"), weights},
+                        {QStringLiteral("overwrite"), true}},
+                       client, [result](McpToolResult value) { *result = value; });
+            REQUIRE(wait_until([&] { return result->has_value(); }, std::chrono::seconds(120)));
+            CHECK((*result)->error);
+            const QString answer =
+                (*result)->content.last().toObject().value(QStringLiteral("text")).toString();
+            INFO(answer.toStdString());
+            CHECK(answer.startsWith(map ? QStringLiteral("weight_map_file: ")
+                                        : QStringLiteral("output: ")));
+            CHECK(answer.contains(QString::fromLatin1(given.reason)));
+            // Nothing was replaced: compared without printing the file.
+            REQUIRE((starbench::test::read_file(light) == before));
+            REQUIRE((starbench::test::read_file(record) == record_before));
+        }
+    }
+
+    // Another file that exists is replaced as before.
+    starbench::save_image(Image(4, 4, 1), free);
+    window.set_output_file(text_of(free));
+    window.weight_map_field()->clear();
+    CHECK(window.run_button()->isEnabled());
+}
+
 TEST_CASE("drizzle window: Cancel stops the drizzle and writes nothing", "[app][drizzle_window]") {
     TestSettings settings(QStringLiteral("drizzle_window_cancel"));
     const RecordedFrames frames(settings.directory / "frames", false);

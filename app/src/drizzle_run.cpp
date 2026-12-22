@@ -99,6 +99,35 @@ QString drizzle_output_problem(const QString& path, bool overwrite) {
     return {};
 }
 
+QString drizzle_input_problem(const QString& path, const QString& record_file,
+                              const RegistrationRecord& record) {
+    const std::filesystem::path output = to_path(QDir::cleanPath(path));
+    std::error_code error;
+    if (!std::filesystem::exists(output, error)) {
+        return {}; // What the run reads exists.
+    }
+    const auto same = [&output](const std::filesystem::path& input) {
+        std::error_code failed;
+        return std::filesystem::equivalent(output, input, failed) && !failed;
+    };
+    const QString shown = QDir::toNativeSeparators(QDir::cleanPath(path));
+    std::filesystem::path folder;
+    if (!record_file.isEmpty()) {
+        const std::filesystem::path file = to_path(QDir::cleanPath(record_file));
+        if (same(file)) {
+            return Texts::tr("%1 is the registration record; choose another file.").arg(shown);
+        }
+        folder = file.parent_path();
+    }
+    for (const RecordedFrame& frame : record.frames) {
+        const std::filesystem::path found = find_recorded_frame(frame.input, folder);
+        if (!found.empty() && same(found)) {
+            return Texts::tr("%1 is one of the frames; choose another file.").arg(shown);
+        }
+    }
+    return {};
+}
+
 void run_drizzle(QThreadPool& pool, QObject* receiver, DrizzleJob job,
                  std::shared_ptr<std::atomic<bool>> cancel,
                  std::function<void(DrizzleOutcome)> done, std::function<void(double)> progress) {

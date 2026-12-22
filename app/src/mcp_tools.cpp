@@ -12149,6 +12149,18 @@ void McpTools::drizzle_frames(Call& call) {
         refuse(call, QStringLiteral("The record cannot be read: %1").arg(to_qstring(error.what())));
         return;
     }
+    if (const QString why = drizzle_input_problem(output, record_file, job.record);
+        !why.isEmpty()) {
+        refuse(call, QStringLiteral("output: %1").arg(why));
+        return;
+    }
+    if (job.options.weight_map) {
+        if (const QString why = drizzle_input_problem(weight_map, record_file, job.record);
+            !why.isEmpty()) {
+            refuse(call, QStringLiteral("weight_map_file: %1").arg(why));
+            return;
+        }
+    }
     job.record_folder = to_path(QDir::cleanPath(record_file)).parent_path();
     job.output = to_path(QDir::cleanPath(output));
     job.overwrite = overwrite;

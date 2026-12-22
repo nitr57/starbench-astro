@@ -55,6 +55,12 @@ namespace starbench::app {
 /// nothing does.
 [[nodiscard]] QString drizzle_output_problem(const QString& path, bool overwrite);
 
+/// What keeps an output file from being written although it may be replaced, for the user: it is
+/// the registration record or one of its frames, used or not, by whatever name (the same file on
+/// disk). record_file is empty for a record that is no file. Empty if nothing does.
+[[nodiscard]] QString drizzle_input_problem(const QString& path, const QString& record_file,
+                                            const RegistrationRecord& record);
+
 /// What one run does.
 struct DrizzleJob {
     /// The record, with only the frames to drizzle, and the folder its relative paths are

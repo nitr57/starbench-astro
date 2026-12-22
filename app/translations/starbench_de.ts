@@ -314,6 +314,14 @@
         <translation>%1 existiert bereits; erlauben Sie Dateien ersetzen, um es zu ersetzen.</translation>
     </message>
     <message>
+        <source>%1 is the registration record; choose another file.</source>
+        <translation>%1 ist das Registrierungsprotokoll; wählen Sie eine andere Datei.</translation>
+    </message>
+    <message>
+        <source>%1 is one of the frames; choose another file.</source>
+        <translation>%1 ist eine der Aufnahmen; wählen Sie eine andere Datei.</translation>
+    </message>
+    <message>
         <source>Drizzled %1 of %2 frame(s) in %3 s onto %4 × %5 pixels: scale %6, drop shrink %7, drop %8, rejection %9.</source>
         <translation>%1 von %2 Aufnahme(n) in %3 s auf %4 × %5 Pixel gedrizzlet: Skalierung %6, Tropfenverkleinerung %7, Tropfen %8, Verwerfung %9.</translation>
     </message>
