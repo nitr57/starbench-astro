@@ -4,9 +4,9 @@
 
 How the packages of Starbench are made on each system, what the packaging files put into them, and
 what is checked on the way. A normal build needs none of this, see [Building](building.md). What a
-user does with a package is in [Getting started](../getting-started.md). The licences, the sources
-that go with a package and the steps of a release are described in [Licensing](../licensing.md) and
-[Distribution review of bundled data](../data-licences.md).
+user does with a package is in [Getting started](../getting-started.md). The licences, the place
+of the sources of a package and the steps of a release are described in
+[Licensing](../licensing.md) and [Distribution review of bundled data](../data-licences.md).
 
 ## Files
 
@@ -16,19 +16,21 @@ that go with a package and the steps of a release are described in [Licensing](.
 | `cmake/StarbenchPackaging.cmake` | installs the licence texts and the curves; with `STARBENCH_PACKAGE` sets up CPack |
 | `cmake/StarbenchNotices.cmake` | the list of the software and data of other authors, and the files made from it |
 | `cmake/StarbenchDeployQt.cmake` | copies Qt into the package with Qt's deployment support |
-| `cmake/StarbenchDeployQtCross.cmake` | the same for a Windows package made on Linux, where `windeployqt` does not run |
+| `cmake/StarbenchDeployQtCross.cmake` | copies Qt and MinGW's run-time libraries into a Windows package made on Linux, where `windeployqt` does not run |
 | `cmake/StarbenchPackageFinish.cmake` | the last install step: checks the files, adds ICU to the notices, signs the bundle on macOS |
 | `cmake/StarbenchPackageSource.cmake` | the sentences in the notices that say where the sources of the package are |
-| `cmake/StarbenchThirdPartySources.cmake` | the archive of the sources of the libraries that the build downloaded |
+| `cmake/StarbenchThirdPartySources.cmake` | makes the archive of the sources of the libraries that the build downloaded and compiled into the programs |
 | `cmake/StarbenchQtCredits.cmake` | makes the acknowledgements of two libraries in Qt, after a check that the notices of the code in Qt list both |
 | `cmake/StarbenchDebian.cmake` | the Debian package |
 | `cmake/StarbenchReleaseCheck.cmake` | compares a release tag with the version and `CHANGELOG.md` |
 | `packaging/smoke-test.sh` | the test of a finished package |
 | `packaging/make-appimage.sh` | the AppImage, made from the Linux package |
 | `packaging/build-qt-core.sh` | builds a Qt Core from its source, which the smoke test puts into a copy of the package |
-| `packaging/fetch-qt-sources.sh`, `packaging/qt-sources.sha256` | the source archives of the Qt release in the packages, with their check sums |
-| `packaging/compliance.py`, `packaging/verify_release.py`, `packaging/artifact_retention.py` | the checks before publication, see [Licensing](../licensing.md#offline-checks-before-publication) |
-| `packaging/licenses/` | the licence texts of the libraries; `packaging/licenses/qt/` those of the code in Qt |
+| `packaging/fetch-qt-sources.sh`, `packaging/qt-sources.sha256` | the script downloads the source archives of the Qt modules in the packages and compares them with the SHA-256 sums in the list |
+| `packaging/compliance.py` | checks the inventory of the data, the files of the project, the gathered sources, an unpacked package and the files for a draft release, see [Offline checks before publication](../licensing.md#offline-checks-before-publication) and [Releases](../licensing.md#releases) |
+| `packaging/verify_release.py` | checks the files of a release against its tag, see [Verifying downloaded releases](../licensing.md#verifying-downloaded-releases) |
+| `packaging/artifact_retention.py` | limits the days the package workflow keeps a package to those left for its sources, and checks after the upload that the package expires before its sources, see [Sources](../licensing.md#sources) |
+| `packaging/licenses/` | licence texts and notices of software and data of other authors; `packaging/licenses/qt/` those of the code of other authors in Qt |
 | `packaging/icons/` | the drawings of the icon and the images made from them |
 
 ## Packages
@@ -38,6 +40,9 @@ A package like the downloads is made with `STARBENCH_PACKAGE=ON`, which needs Qt
 use Qt's own binaries (from the Qt installer or aqtinstall), as continuous integration does. A
 distribution's Qt also works for a local try with `-DQT_DEPLOY_USE_PATCHELF=ON` and `patchelf`
 installed, but such a package only runs on systems like the one it was made on.
+The configuration stops when Qt is another release than the one the notices of a package are written
+for, unless `STARBENCH_PACKAGE_ANY_QT=ON` is set, see
+[Checks while a package is made](#checks-while-a-package-is-made).
 
 ```sh
 cmake --preset release -DSTARBENCH_PACKAGE=ON -DSTARBENCH_BUILD_TESTS=OFF \
@@ -80,7 +85,8 @@ What a package holds:
   `macdeployqt` on macOS. It needs Qt 6.10 or newer (for the choice of plugins) and a shared Qt;
   the program itself still builds with Qt 6.4. The packages carry Qt's platform plugins for the
   desktop and the offscreen platform, which `--self-test` uses in the smoke test, but no
-  translations of Qt.
+  translations of Qt. Which modules of Qt a package holds is described in
+  [Licensing](../licensing.md#packages).
 - **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of the software and data of
   other authors in a build, made at configure time from what the build used: Qt's version and
   where its source is, the font, every library with its version (and commit, where the build
@@ -127,7 +133,10 @@ package is made when
   ones the notices name;
 - a package made with MSVC holds a DLL whose name does not begin with `q`, or an installer, or a
   program other than the two of Starbench;
-- the licence text of the ICU version in the package cannot be had;
+- on Linux, the licence text for the ICU in the package fails its check: for ICU 73.2 the copy in
+  `packaging/licenses/ICU-73.2.txt` has another SHA-256 sum than the step expects, for any other
+  version the text of its major release cannot be downloaded, is too short or does not name
+  Unicode, Inc. (see [Licensing](../licensing.md#packages));
 - on macOS, `codesign` fails or the signature does not verify.
 
 The step writes the list of the Qt files it found to `package/qt-files.txt` in the build folder.
@@ -142,17 +151,22 @@ on all three systems. Its checks, beside those named under [Packages](#packages)
   `STARBENCH_TEST_CORE`, if that is set; `packaging/build-qt-core.sh` builds one. Without it, and on
   the other systems, the replacement is the same library with other metadata.
 - On macOS, the signature of the bundle verifies.
-- For an AppImage, both programs start through its launcher too.
+- For an AppImage, the source archives of its launcher, which it holds, have the SHA-256 sums listed
+  beside them, the licence text of libfuse, the start script and the icon are there, the desktop
+  file is valid, and both programs start through the launcher too, without FUSE.
 
 The tests `packaging.*` need no package. They check the files that packages and releases are made
 from, see [Testing](testing.md#packaging-and-documentation).
 
 ## Sources and the Qt release
 
-`cmake --build <build folder> --target starbench_third_party_sources` packs the sources of the
-libraries that the build downloaded into one archive. The target exists in a package build that
-downloaded at least one library, and needs GNU tar and xz. The archive is the same byte for byte when
-it is made again from the same sources.
+`cmake --build <build folder> --target starbench_third_party_sources` makes one archive of the
+sources of the libraries that the build downloaded and compiled into the programs. The target
+exists with `STARBENCH_PACKAGE=ON` when the build downloaded at least one of them, and needs GNU tar
+and xz. The files in the archive are dated by the last commit of Starbench, or by
+`SOURCE_DATE_EPOCH` if that is set. Made again from the same sources at the same commit of
+Starbench, and with the same `SOURCE_DATE_EPOCH` if one is set, the archive is the same byte for
+byte.
 
 Three options tell the notices where the sources are: `STARBENCH_PACKAGE_SOURCE`,
 `STARBENCH_PACKAGE_THIRD_PARTY_SOURCE` and `STARBENCH_PACKAGE_QT_SOURCE`. The package workflow sets
@@ -165,8 +179,10 @@ The Qt release of the packages stands in three places: `QT_VERSION` in
 `packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt`, which `packaging/licenses/qt/generate.py` writes.
 The test `packaging.qt_licences` fails when they differ.
 
-The notices of glslang are compared with its pinned release by `packaging/glslang-notices.py`; with
-`--write` the script writes them anew.
+`packaging/glslang-notices.py <source>` collects the copyright lines in a source folder of glslang
+and compares them with `packaging/licenses/glslang/COPYRIGHT.txt`. The package workflow runs it on
+the sources that the build downloaded. With `--write` the script writes the file anew; the steps
+before that are described in [Licensing](../licensing.md#releases).
 
 ## AppImage
 
@@ -235,6 +251,10 @@ cmake --preset windows-mingw-package
 cmake --build --preset windows-mingw-package
 cpack --config build/windows-mingw-package/CPackConfig.cmake -B build/windows-mingw-package/out
 ```
+
+The package also holds run-time libraries of MinGW, and the configuration warns about them. What a
+package made with MinGW is for is described in
+[Licensing](../licensing.md#packages-made-with-mingw).
 
 A package carries the Qt release its notices were written for (`docs/licensing.md`, "Releases"),
 and the configuration stops with another one. To try the program with the Qt that is installed,
