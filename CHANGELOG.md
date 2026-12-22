@@ -113,6 +113,7 @@ Help › What's New.
 - Arcsinh Stretch: the black point from the sky is 0 for an image whose sky has no noise.
 - LRGB Combination: a linear image counts as linear after **Luminance ratio**.
 - Pixel Math: `^` and `pow` give no value where one of the two numbers has none.
+- Display Stretch: **Apply to the Image** is off, with the reason, where Auto Stretch would refuse.
 
 ## [0.2.1] - 2026-12-22
 

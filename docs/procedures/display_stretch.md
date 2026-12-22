@@ -113,12 +113,10 @@ tooltip says why, if the step could not give this picture:
 - The image has several layers: the step would act on one of them, but the picture shows all.
 - The display function of the file widens the range of the picture. Move a point first.
 - A point lies beyond the ranges of Histogram Stretch.
+- With Automatic, Auto Stretch would refuse the image: the median of a channel is 1 or more, as in an
+  image in [data numbers](#edge-cases-nan-and-colour), or, with the channels apart, 0 or less. Bring
+  the image to the range from 0 to 1 first.
 - Another step is running.
-
-One case is not caught by this. With Automatic, the button also works for an image in [data
-numbers](#edge-cases-nan-and-colour) and, with the channels apart, for one where the median of only
-some channels is 1 or more. Auto Stretch then refuses the step. Bring the image to the range from 0
-to 1 first.
 
 ### In XISF files
 

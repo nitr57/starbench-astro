@@ -830,9 +830,27 @@ QString DisplayStretchWindow::apply_problem() const {
         return tr("The image has a selection that is on: the step would stretch only what it "
                   "selects. Switch the selection off first.");
     }
+    const DisplayStretch& stretch = target_->view().document_display_stretch();
     QString problem;
-    if (!display_stretch_step(target_->view().document_display_stretch(), &problem)) {
+    if (!display_stretch_step(stretch, &problem)) {
         return problem;
+    }
+    if (!stretch.by_hand && !stretch.from_file && session.statistics() != nullptr) {
+        // What Auto Stretch refuses in the image itself.
+        for (const ChannelStatistics& channel : *session.statistics()) {
+            if (channel.finite_count == 0) {
+                continue;
+            }
+            if (channel.median >= 1.0) {
+                return tr("The median of a channel is 1 or more, which Auto Stretch refuses. Bring "
+                          "the image to the range 0 to 1 first.");
+            }
+            if (!stretch.settings.link_channels && channel.median <= 0.0) {
+                return tr("The median of a channel is at or below 0, which Auto Stretch refuses "
+                          "with the channels stretched apart. Stretch the channels together, or "
+                          "raise the channel above 0 first.");
+            }
+        }
     }
     return {};
 }

@@ -6793,6 +6793,14 @@ Optionen:
         <translation>Das Bild hat eine eingeschaltete Auswahl: Der Schritt würde nur stretchen, was sie auswählt. Schalten Sie die Auswahl zuerst aus.</translation>
     </message>
     <message>
+        <source>The median of a channel is 1 or more, which Auto Stretch refuses. Bring the image to the range 0 to 1 first.</source>
+        <translation>Der Median eines Kanals ist 1 oder mehr, was Auto Stretch ablehnt. Bringen Sie das Bild zuerst in den Bereich 0 bis 1.</translation>
+    </message>
+    <message>
+        <source>The median of a channel is at or below 0, which Auto Stretch refuses with the channels stretched apart. Stretch the channels together, or raise the channel above 0 first.</source>
+        <translation>Der Median eines Kanals liegt bei 0 oder darunter, was Auto Stretch bei getrennt gestreckten Kanälen ablehnt. Strecken Sie die Kanäle gemeinsam, oder heben Sie den Kanal zuerst über 0.</translation>
+    </message>
+    <message>
         <source>Applying %1 to %2.</source>
         <translation>%1 wird auf %2 angewendet.</translation>
     </message>
