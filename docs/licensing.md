@@ -585,9 +585,10 @@ queries and its question).
 - **Not bundled.** Neither the repository nor a package contains the map; the tests answer with
   an invented one. A cutout reaches the user's cache only through the user's own step, and a
   step's history keeps the fitted model, not the map.
-- **Credit.** The notices of a package (entry `halpha-map`), the About window and the process's
-  credit lines give the acknowledgements of the surveys, the paper and the CDS; work that uses a
-  result should repeat them.
+- **Credit.** The notices of a package (entry `halpha-map`) and the About window give the
+  acknowledgements of the surveys, the paper and the CDS in full; the process's credit lines name
+  the paper, its three surveys and the CDS. Work that uses a result should repeat the
+  acknowledgements of the notices.
 
 ## Object catalogues of Annotation
 

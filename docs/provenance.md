@@ -924,8 +924,9 @@ rules apply to maintainers, contributors and to any tools used to write code.
   doi:10.26093/cds/aladin/3a4t-avb; NASA's SkyView states the map as public domain), keep it in
   the user's cache of the star catalogue, and say what they send (the field's centre, size and
   orientation). The acknowledgements the paper asks to carry on (those of its three surveys) and
-  those of the CDS are in the notices (entry `halpha-map` of `cmake/StarbenchNotices.cmake`), the
-  About window and the process's credit lines. A step keeps its fitted model, not the map. The
+  those of the CDS are in the notices (entry `halpha-map` of `cmake/StarbenchNotices.cmake`) and
+  the About window; the process's credit lines name the paper, its three surveys and the CDS. A
+  step keeps its fitted model, not the map. The
   survey tests answer with an invented map (`tests/survey_test_support.cpp`); no cutout of the
   real map is committed.
 - The star catalogue's tests contain no rows of the Gaia catalogue. Their stars are invented (from a
