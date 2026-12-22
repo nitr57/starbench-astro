@@ -120,8 +120,7 @@ file of Local Normalisation.
 From version 1.5 an icon of a command also holds the files its window works on, as the window
 holds them, in two more fields; each is written only where the window had something, and an
 icon without it (of an earlier version, or kept from an empty window) leaves the window's as it
-is when it is opened. The `output_folder` of Integration is the exception: an icon without it empties the
-field.
+is when it is opened.
 
 - `lists`: an object from keys to arrays of files, in the order of the window's list. Each file
   is an object with `path` (at most 4096 characters) or `image` (below) and, where the list has them, `used`

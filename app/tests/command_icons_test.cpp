@@ -843,6 +843,23 @@ TEST_CASE("command icons: kept from the Integration window, opened again, refuse
     CHECK(kept_icon.parameters == options);
     CHECK(kept_icon.fields.at(QStringLiteral("weight_keyword")) == QStringLiteral("NOISE00"));
     CHECK(fixture.window->integration_window() == window);
+    CHECK(kept_icon.paths.empty());
+
+    // The output folder: an icon with one brings it, one without leaves the window's.
+    auto* output = window->findChild<QLineEdit*>(QStringLiteral("output_folder"));
+    REQUIRE(output != nullptr);
+    const QString folder = path_text(fixture.directory / "out");
+    output->setText(QDir::toNativeSeparators(folder));
+    const ProcessIcon with_folder = window->icon();
+    CHECK(with_folder.paths.at(QStringLiteral("output_folder")) == folder);
+    starbench::app::IconMissing nothing;
+    REQUIRE(window->load_icon(kept_icon, nothing));
+    CHECK(QDir::fromNativeSeparators(output->text()) == folder);
+    output->clear();
+    REQUIRE(window->load_icon(with_folder, nothing));
+    CHECK(QDir::fromNativeSeparators(output->text()) == folder);
+    CHECK(nothing.empty());
+    output->clear();
 
     // Opened onto the open window with other settings: the icon's replace them, the frames stay.
     window->form().set_parameters(ParameterSet(window->form().declaration()));

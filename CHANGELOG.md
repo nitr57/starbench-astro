@@ -79,6 +79,7 @@ Help › What's New.
 - Integration's message about a median or spread of 0 names the reference if that is the cause.
 - Integration gives the right reason for frames left out because their weight is far too high.
 - Integration leaves out frames marked invalid also when Global where missing takes effect.
+- A process icon of Integration without an output folder leaves the folder of the window as it is.
 
 ## [0.2.1] - 2026-12-22
 
