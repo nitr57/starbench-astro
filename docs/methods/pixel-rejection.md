@@ -264,7 +264,7 @@ $$
 $$
 
 Code: `engine/src/frames/integration_pixel.cpp`, functions `averaged_terms` and `factor`.
-Source: [S1] and [S2].
+Source: [S2].
 
 Here $m$ is the median of all judged samples of the pixel. A pixel counts if it has at least three
 samples and $m > 0$. Each pixel is then clipped with the sigma test and
@@ -274,7 +274,7 @@ c = m, \qquad s = \gamma \sqrt{c}
 $$
 
 Code: `engine/src/frames/integration_pixel.cpp`, function `averaged`.
-Source: [S1] and [S2].
+Source: [S2].
 
 The median is taken anew after every pass; $\gamma$ stays. A row with $N < P + 16$ gives no factor,
 and nothing is clipped in it. A pixel whose median is 0 or less is not clipped. With a region,
@@ -668,8 +668,7 @@ What the methods cost and find, as the tests hold it:
 
 - [S1] Pleiades Astrophoto, reference documentation of the tool ImageIntegration of PixInsight,
   section "Pixel Rejection", cited in full below under winsorised sigma clipping. Used for: range
-  rejection, percentile clipping, sigma clipping, winsorised sigma clipping, averaged sigma clipping
-  and linear fit clipping.
+  rejection, percentile clipping, sigma clipping, winsorised sigma clipping and linear fit clipping.
 - [S2] National Optical Astronomy Observatory, IRAF, help text "imcombine" (avsigclip and ccdclip) and
   the procedures `ic_aavsigclip` and `ic_mavsigclip` of `icaclip.gx`, read 2026-12-13 at
   https://github.com/iraf-community/iraf; no code taken. Used for: averaged sigma clipping and the

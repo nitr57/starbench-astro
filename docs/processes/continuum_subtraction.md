@@ -346,7 +346,8 @@ removal program decides for itself what it runs on.
 - [S4] A. E. Beaton and J. W. Tukey (1974). Used for: the biweight.
 - [S5] P. W. Holland and R. E. Welsch (1977). Used for: its constant 4.685.
 - [S6] Seti Astro Suite Pro (Franklin Marek, GPL-3.0), which describes its blend of references. Used
-  for: the weights of a blend of several continuum images, fitted by non-negative least squares.
+  for: the weights of a blend of several continuum images, fitted by non-negative least squares,
+  which is the same as in that program; no code of it is used.
 - [S7] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", A&AS 117 (1996), 393.
   Used for: the sky levels.
 

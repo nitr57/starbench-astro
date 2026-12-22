@@ -215,4 +215,5 @@ numbers and the refusal, and `tests/external_bridge_test.cpp` the limiting for e
 - [S2] FITS Standard, version 4.0 (IAU FITS Working Group, 2018 July 22), section 4.4.2.5, equation
   3. Used for: zero point and scale of integers.
 - [S3] Siril (GPL-3.0-or-later), <https://gitlab.com/free-astro/siril>,
-  `src/io/image_format_fits.c`. Used for: the fixed factor 65535.
+  `src/io/image_format_fits.c`. Used for: the fixed factor 65535, which is the same as in that
+  program.

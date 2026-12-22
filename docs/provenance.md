@@ -126,6 +126,8 @@ any tools used to write code.
   The idea of fitting the scale of the dark to each light frame is from the Siril documentation,
   "Calibration", https://siril.readthedocs.io/en/latest/preprocessing/calibration.html; the
   differences from the neighbours and the start of the fit are Starbench's choice.
+  The overscan correction, an image rectangle and one to four regions whose source median is taken
+  off their target, is as the reference documentation of ImageCalibration describes it.
   The normalisation of the samples that the rejection judges is kept apart from that of the samples
   combined, as the reference documentation of ImageIntegration describes it (section "Image
   Normalization"). The effective noise reduction is the ratio of the reference frame's noise to the
