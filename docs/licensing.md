@@ -40,11 +40,11 @@ The following examples distinguish ported code from methods implemented independ
 
 ## Libraries linked into the engine
 
-No third-party code is vendored. The file format libraries below are linked into the engine when the
-corresponding format is built, and the GPU libraries when GPU support is built (see
-[Building](developer/building.md)). An
-installed copy is used if there is one; otherwise the build downloads a pinned release from the
-upstream location and compiles it.
+No library is vendored; code ported from other projects is named under [Code in this
+repository](#code-in-this-repository). The file format libraries below are linked into the engine
+when the corresponding format is built, and the GPU libraries when GPU support is built (see
+[Building](developer/building.md)). An installed copy is used if there is one; otherwise the build
+downloads a pinned release from the upstream location and compiles it.
 
 | Library | Used for | Licence | Upstream |
 |---|---|---|---|
