@@ -57,7 +57,8 @@
 // distances. For small differences J is about log(c_L / c_0), how much closer to white a pixel is
 // than its large-scale surroundings, measured relative to its own distance from white, so that
 // the same difference counts the more the closer to white it lies. In smooth areas J is about 0,
-// and those areas are all scaled by the same factor -min J / (max J - min J): large-scale
+// and those areas are all scaled by the same factor -min J / (max J - min J), except inside pure
+// white, where every t_j is 1 (see below) and J is L, the largest value it can have: large-scale
 // brightness is not compressed by a tone curve but scaled down as a whole, while structure gains
 // contrast, most of all near white. Since N is scaled by the extremes of J over the whole image,
 // one pixel can change the result everywhere (the declaration is not pointwise, and previews are
@@ -303,11 +304,13 @@ ProcessDeclaration dynamic_range_compression_declaration() {
         "measures how much closer to white the pixel is than its surroundings, relative to its "
         "own distance from white, and adds these measures up. That sum, scaled to the range from "
         "black to white over the whole image, multiplies the image: smooth areas are all scaled "
-        "down alike, while local structure stands out, the more the closer to white it lies. A "
+        "down alike, except pure white ones, which stay the brightest, while local structure "
+        "stands out, the more the closer to white it lies. A "
         "midtones balance then brings the background back to its brightness.\n"
         "\n"
         "The result depends on the whole image: the strongest local structure of the image, "
-        "often a star core, sets the scale, and the automatic midtones balance measures the "
+        "often a star core, or the inside of a pure white area sets the scale, and the automatic "
+        "midtones balance measures the "
         "median of the whole image. A single hot pixel can therefore change the result "
         "everywhere; remove such pixels first. Previews are computed on the whole image.\n"
         "\n"
