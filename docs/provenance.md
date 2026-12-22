@@ -365,36 +365,41 @@ any tools used to write code.
   (`engine/src/channels/channels.cpp`, `engine/src/processes/add_narrowband.cpp`) are written from
   the HSV hexcone of A. R. Smith, "Color gamut transform pairs", SIGGRAPH 1978, and the clipped
   median of E. Bertin and S. Arnouts, A&AS 117 (1996), 393. For comparison the RGB composition of
-  Siril (`src/gui-gtk4/compositing.c`) and the narrowband integration of Seti Astro Suite Pro
-  (`narrowbandintegration.py`) were read (addresses above), and the public descriptions of the
-  NBColourMapper script by Mike Cranfield (PixInsight Forum thread of 19 September 2023,
-  https://pixinsight.com/forum/index.php?threads/new-script-nbcolourmapper.21673/)
-  and a forum post on adding H-alpha to RGB (JoLo, PixInsight Forum, 30 October 2015). The script's
-  code was not read, and its name, options, wording and layout are not taken over. No code was
-  taken from any of them.
+  Siril (`src/gui-gtk4/compositing.c`, read on 2026-12-11) and the narrowband integration of Seti
+  Astro Suite Pro (`narrowbandintegration.py`, version 2.2.3) were read (addresses above), and the
+  public descriptions of the NBColourMapper script by Mike Cranfield (PixInsight Forum, thread "New
+  script: NBColourMapper", from 19 September 2023,
+  https://pixinsight.com/forum/index.php?threads/new-script-nbcolourmapper.21673/) and a forum post
+  on adding H-alpha to RGB (JoLo, PixInsight Forum, thread "Are narrowband and RGB workflows
+  mutually exclusive?", 30 October 2015,
+  https://pixinsight.com/forum/index.php?threads/are-narrowband-and-rgb-workflows-mutually-exclusive.8845/).
+  The script's code was not read, and its name, options, wording and layout are not taken over. No
+  code was taken from any of them.
 - The mosaic (`engine/src/mosaic/`: the sky grid, the reprojection onto it, the join) follows a
-  study of mosaic tools made for Starbench. For it the mosaic code of Siril 1.4
-  (`GPL-3.0-or-later`, Team free-astro, https://gitlab.com/free-astro/siril;
-  `src/registration/astrometric.c`, `applyreg.c`, `src/stacking/blending.c`,
-  `median_and_mean.c`) and of Seti Astro Suite Pro (GPL-3.0, Franklin Marek, address above;
-  `mosaic_master.py`) was read, and the user guide of SWarp (E. Bertin,
-  https://www.astromatic.net/software/swarp). The distance transform of the feather is written
-  from P. F. Felzenszwalb and D. P. Huttenlocher, Theory of Computing 8 (2012), 415-428; the
-  projection from the FITS papers cited on
-  [World coordinates](methods/world-coordinates.md#sources). No code was taken from any of them;
+  study of mosaic tools made for Starbench. For it the mosaic code of Siril 1.4 (`GPL-3.0-or-later`,
+  Team free-astro, https://gitlab.com/free-astro/siril; `src/registration/astrometric.c`,
+  `applyreg.c`, `src/stacking/blending.c`, `median_and_mean.c`) and of Seti Astro Suite Pro
+  (GPL-3.0, Franklin Marek, address above; `mosaic_master.py`) was read, and the user guide of SWarp
+  (E. Bertin, https://www.astromatic.net/software/swarp). The map from the box to the field
+  (`engine/src/mosaic/reprojection.cpp`) is the one of the montage reprojection in Siril 1.4
+  (`src/registration/applyreg.c`) and of SWarp, which go from the output pixel to the input; no code
+  of either is used. The distance transform of the feather is written from P. F. Felzenszwalb and D.
+  P. Huttenlocher, Theory of Computing 8 (2012), 415-428; the projection from the FITS papers cited
+  on [World coordinates](methods/world-coordinates.md#sources). No code was taken from any of them;
   [Join Fields](processes/field_join.md), [Mosaic placement](methods/mosaic-placement.md) and
   [Seams](methods/seams.md) describe the method in Starbench's terms.
-- Match Fields (`engine/src/mosaic/match.cpp`) follows the joint matching of gains and planes
-  over all overlaps: M. Brown and D. G. Lowe, International Journal of Computer Vision 74 (2007),
-  59-73, and Montage's `mBgModel` (California Institute of Technology, BSD-3-Clause,
+- Match Fields (`engine/src/mosaic/match.cpp`) follows the joint matching of gains and planes over
+  all overlaps: M. Brown and D. G. Lowe, International Journal of Computer Vision 74 (2007), 59-73,
+  and Montage's `mBgModel` (California Institute of Technology, BSD-3-Clause,
   http://montage.ipac.caltech.edu). Read for it: `mosaic_master.py` of Seti Astro Suite Pro
   (`solve_global_panel_match`; its rules of holding a gain not pinned to 2 % and a slope without
   overlaps on both sides are taken as ideas and credited in the process) and
   `src/stacking/normalization.c` of Siril 1.4. The author's description of PixInsight's
   PhotometricMosaic script (J. Murphy, PixInsight Forum, thread "PhotometricMosaic 4.0") was read
-  for comparison. No ideas were taken from that description.
-  The robust weights are Huber's (1964) and Tukey's biweight (Beaton and
-  Tukey, 1974). No code was taken from any of them.
+  for comparison. No ideas were taken from that description. The thread is at
+  https://pixinsight.com/forum/index.php?threads/photometricmosiac-4-0.14838/. For Montage see
+  https://irsa.ipac.caltech.edu/Montage/docs/m101tutorial.html. The robust weights are Huber's
+  (1964) and Tukey's biweight (Beaton and Tukey, 1974). No code was taken from any of them.
 - The placement refined from the stars of the overlaps (`engine/src/mosaic/placement.cpp`)
   follows the joint adjustment of Brown and Lowe (above). Read for it, at the versions of
   2026-12: Siril 1.4.5 (`src/registration/astrometric.c`, `applyreg.c`, `distorsion.c`), Seti
@@ -430,11 +435,16 @@ any tools used to write code.
   Machine Intelligence 28 (2006), 673-683 (its use for mosaics). Siril 1.4.5
   (`src/stacking/blending.c`) and Seti Astro Suite Pro 2.2.3 (`mosaic_master.py`), which feather
   only, were read for comparison. Nothing was taken.
-- The catalogue as the gauge of Match Fields (`engine/src/mosaic/anchor.cpp`) uses Starbench's
-  own spectrophotometric colour calibration and star catalogue (Gaia DR3, see Reference data
-  below). The idea of tying the tiles of a mosaic to one flux scale through the catalogue's
-  spectra is that of J. Conejero's description of PixInsight's SpectrophotometricFluxCalibration
-  for mosaics (PixInsight Forum, 2024-12-03; prose only). Nothing else was read for it.
+- The catalogue as the gauge of Match Fields (`engine/src/mosaic/anchor.cpp`) uses Starbench's own
+  spectrophotometric colour calibration and star catalogue (Gaia DR3, see Reference data below). The
+  idea of tying the tiles of a mosaic to one flux scale through the catalogue's spectra is that of
+  J. Conejero's description of PixInsight's SpectrophotometricFluxCalibration for mosaics
+  (PixInsight Forum, 2024-12-03; prose only). The post is in the forum thread "The New
+  MultiscaleGradientCorrection Tool"; no code was read. Nothing else was read for it.
+- Broadband Star Colour (`engine/src/processes/broadband_star_colour.cpp`). The idea of mapping
+  narrowband star colours through black bodies is that of R. Raupach, Planck Star Color Mapping,
+  https://github.com/DrRaupach/PSCM (GPL-3.0); no code used. The colours from the catalogue use the
+  shared core of the colour calibration.
 - Flux Calibration (`engine/src/spectra/flux_scale.cpp`,
   `engine/src/processes/flux_calibration.cpp`) is written from the AB system of J. B. Oke and
   J. E. Gunn (ApJ 266, 1983, 713), its synthetic form in photon counts of M. S. Bessell and
@@ -484,6 +494,10 @@ any tools used to write code.
   Its rejection rules, plots and sample of stars are its own design; the airmass from the
   altitude follows the published formula of G. G. Pickering, "The Southern Limits of the Ancient
   Star Catalogues", DIO 12 (2002), 3-27.
+- Gradient Removal (`engine/src/processes/gradient_removal.cpp`). Applying the method of asymmetric
+  least squares smoothing to the sky background of astronomical images is an idea after VeraLux Nox
+  1.0.1 by Riccardo Paterniti (GPL-3.0-or-later), https://gitlab.com/free-astro/siril-scripts; no
+  code of it was taken.
 - Gradient Removal by Reference (`engine/src/processes/reference_gradient_removal.cpp`) is
   written from published papers: the joint fit of a scale and a smooth background of C. Alard and
   R. H. Lupton, ApJ 503 (1998), 325-331; the scale fitted on band-passed maps of M.-A.
