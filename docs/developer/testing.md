@@ -1601,13 +1601,14 @@ that count are those in the sections above and in the tests.
 **Largest buffer.** From [GPU](../developer/gpu.md), `docs/architecture.md` lines 10551-10664:
 
 > The
-> largest buffer depends on the device: 4 GiB on an RX 7900 XT, 128 MiB on lavapipe.
+> largest buffer depends on the device: 4 GiB on [a desktop graphics card with 20 GB], 128 MiB on
+> lavapipe.
 
 **Transfers to the device.** From [GPU](../developer/gpu.md), `docs/architecture.md` lines 10879-10947:
 
 > For processes that compute little per sample, such as the stretches, the
 > transfers take almost all of the time, and the CPU on all threads is faster than the transfer
-> of the image to the device and back: for a 460 MB image on an RX 7900 XT, the copies take
+> of the image to the device and back: for a 460 MB image on [that graphics card], the copies take
 > 30 ms each way and touching the pages of the result 20 ms, while the CPU stretches it in
 > 25 ms on 64 threads. `tests/engine_benchmark.cpp` measures these steps for any process.
 
