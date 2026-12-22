@@ -217,6 +217,8 @@ std::string kernel_defines(std::size_t channels, Interpolation interpolation) {
     define("INVERSE_ROOT_FIRST", literal(inverse_root_first));
     define("INVERSE_ROOT_SLOPE", literal(inverse_root_slope));
     define("INVERSE_ROOT_STEPS", std::to_string(inverse_root_steps));
+    define("LEAST_WIDENING_SQUARE", literal(least_widening_square));
+    define("MOST_WIDENING_SQUARE", literal(most_widening_square));
     return text;
 }
 

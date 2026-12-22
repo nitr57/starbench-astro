@@ -58,6 +58,7 @@
 #include <numbers>
 #include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -540,6 +541,86 @@ TEST_CASE("the first result is resampled as resample_frame's plain clamp resampl
     std::cout << "drizzle first result: largest difference to resample_frame " << worst
               << " of the value\n";
     // A unit in the last place of a float is 1.2e-7 of the value at most.
+    CHECK(worst <= 2.4e-7);
+}
+
+TEST_CASE("a turned reduction keeps the samples of the kernel and the ringing limit",
+          "[registration][drizzle]") {
+    namespace detail = starbench::detail;
+    const starbench::ResamplingOptions options{starbench::Interpolation::lanczos3, 0.3};
+    // A last row that is not 0, 0, 1 but changes no number: every pixel gets its own widening.
+    constexpr double slightest = 1e-30;
+
+    // A hollow square of 4 x 4 samples about the source point of the pixel (16, 16). The kernel is
+    // widened by 2 along both axes: the ringing limit takes two samples on each side of the
+    // point, the square's rim among them. A widening one unit in the last place below 2 leaves
+    // it the hollow alone, and the pixel gets 0.269.
+    Image hollow(64, 64, 1);
+    for (std::size_t y = 31; y <= 34; ++y) {
+        for (std::size_t x = 31; x <= 34; ++x) {
+            if (x == 31 || x == 34 || y == 31 || y == 34) {
+                hollow.at(x, y, 0) = 1.0F;
+            }
+        }
+    }
+    // Twice the cosine and the sine of 8.15 degrees as numbers, the same with every library; the
+    // root of their squares is 2 within a fifth of a unit in the last place below it.
+    constexpr double a = 1.9798006424765029;
+    constexpr double b = 0.28353027360341293;
+    for (const double tilt : {0.0, slightest}) {
+        CAPTURE(tilt != 0.0);
+        starbench::FrameTransform transform;
+        transform.matrix = {a,   -b,  33.0 - (a - b) * 16.5, b, a, 33.0 - (a + b) * 16.5,
+                            tilt, 0.0, 1.0};
+        const Image plain =
+            detail::resample_frame_plain_clamp(hollow, transform, 32, 32, options);
+        const Image first = detail::resample_first_pass(hollow, std::span(&transform, 1), 32, 32,
+                                                        options.ringing_limit, {});
+        CHECK(std::abs(plain.at(16, 16, 0) - first.at(16, 16, 0)) <= 2.4e-7F);
+        const Image result = starbench::resample_frame(hollow, transform, 32, 32, options);
+        // Only a library that rounds the root to 2 takes the rim; both sides follow it.
+        if (std::hypot(a, b) >= 2.0) {
+            CHECK(std::abs(result.at(16, 16, 0) - 0.4636875689F) <= 2.4e-7F);
+        }
+    }
+
+    // Whole and simple fractional widenings, where taps enter the kernel, over many turns about
+    // the middle of a sample, which gives distances from it that are whole in the source. Under
+    // the slightest perspective only from 2 on, where both take the library's root.
+    Image noise(64, 64, 1);
+    std::mt19937 generator(31);
+    std::uniform_real_distribution<float> level(0.0F, 1.0F);
+    for (float& value : noise.plane(0)) {
+        value = level(generator);
+    }
+    double worst = 0.0;
+    for (const double scale : {1.0, 1.25, 4.0 / 3.0, 1.5, 1.75, 2.0, 2.5, 3.0}) {
+        for (int step = 0; step < 90; ++step) {
+            const double angle = 0.0698 * step;
+            const double c = scale * std::cos(angle);
+            const double s = scale * std::sin(angle);
+            for (const double tilt : {0.0, slightest}) {
+                if (tilt != 0.0 && scale < 2.0) {
+                    continue;
+                }
+                starbench::FrameTransform transform;
+                transform.matrix = {c,   -s,  32.5 - (c - s) * 10.5, s, c, 32.5 - (c + s) * 10.5,
+                                    tilt, 0.0, 1.0};
+                const Image plain =
+                    detail::resample_frame_plain_clamp(noise, transform, 21, 21, options);
+                const Image first = detail::resample_first_pass(
+                    noise, std::span(&transform, 1), 21, 21, options.ringing_limit, {});
+                for (std::size_t i = 0; i < 21 * 21; ++i) {
+                    const float p = plain.plane(0)[i];
+                    const float q = first.plane(0)[i];
+                    REQUIRE(std::isnan(p) == std::isnan(q));
+                    if (!std::isnan(p)) {
+                        worst = std::max(worst, static_cast<double>(std::abs(p - q)));
+                    }
+                }
+            }
+        }
+    }
     CHECK(worst <= 2.4e-7);
 }
 

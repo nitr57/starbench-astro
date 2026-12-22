@@ -33,6 +33,7 @@
 #include <random>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 using Catch::Matchers::ContainsSubstring;
@@ -212,6 +213,44 @@ TEST_CASE("The sine and the root of the resampling kernels agree with the librar
         worst_root = std::max(worst_root, std::abs(resampling_widening(a, 0.3) / expected - 1.0));
     }
     CHECK(worst_root < 1e-15);
+
+    // The root in units in the last place, also at whole and simple fractional widenings. How far
+    // it is off comes from its square less those of a and b, which a fused multiplication and
+    // addition give exactly.
+    double worst_units = 0.0;
+    for (const double scale : {1.0, 1.0001, 1.25, 4.0 / 3.0, 1.5, 1.75, 1.99, 2.0}) {
+        for (int k = 0; k < 20'000; ++k) {
+            const double angle = 3.2e-4 * k;
+            const double a = scale * std::cos(angle);
+            const double b = scale * std::sin(angle);
+            const double root = resampling_widening(a, b);
+            if (root == 1.0 || a * a + b * b >= starbench::detail::most_widening_square) {
+                continue;
+            }
+            const double larger = std::max(std::abs(a), std::abs(b));
+            const double smaller = std::min(std::abs(a), std::abs(b));
+            const double excess =
+                ((root * root - larger * larger) - smaller * smaller) +
+                ((std::fma(root, root, -root * root) - std::fma(larger, larger, -larger * larger)) -
+                 std::fma(smaller, smaller, -smaller * smaller));
+            const double unit = std::numeric_limits<double>::epsilon();
+            worst_units = std::max(worst_units, std::abs(excess) / (2.0 * root) / unit);
+        }
+    }
+    CHECK(worst_units > 0.4);
+    CHECK(worst_units < 1.0);
+    for (const double scale : {1.0001, 1.25, 4.0 / 3.0, 1.5, 1.75, 1.99}) {
+        CHECK(resampling_widening(scale, 0.0) == scale);
+        CHECK(resampling_widening(0.0, -scale) == scale);
+    }
+    // From just below 2 on it is the library's, which drizzle takes.
+    for (const double angle : {0.0052, 0.3, 0.7, 1.1, 1.493}) {
+        for (const double scale : {2.0, 2.5, 3.0}) {
+            const double a = scale * std::cos(angle);
+            const double b = scale * std::sin(angle);
+            CHECK(resampling_widening(a, b) == std::hypot(a, b));
+        }
+    }
     CHECK(resampling_widening(1.0, 0.0) == 1.0);
     CHECK(resampling_widening(0.0, -1.0) == 1.0);
     CHECK(resampling_widening(0.6, 0.7) == 1.0);
@@ -243,6 +282,23 @@ TEST_CASE("The GPU resamples frames as the CPU does, bit for bit", "[registratio
     transforms.back().distortion = distortion(w, h);
     transforms.push_back(transforms[10]);
     transforms.back().distortion = distortion(w, h);
+    // Widenings at which taps enter the kernel, computed by both sides for every pixel, since the
+    // last row is not 0, 0, 1; and just below 2, where the device still takes part. One image.
+    const std::size_t widenings = transforms.size();
+    for (const auto& [degrees, scale] : {std::pair{33.0, 1.0}, std::pair{4.0, 1.25},
+                                         std::pair{-61.0, 1.5}, std::pair{8.15, 1.9999999}}) {
+        transforms.push_back(transform_of(turn(degrees, scale, 0.0, 0.0, w, h)));
+        transforms.back().matrix[6] = 1e-30;
+    }
+    // Twice the cosine and the sine of 8.15 degrees: a widening of 2 but for the rounding, which
+    // is the library's without a perspective; with one the device leaves the frame in any case.
+    const std::size_t reduced = transforms.size();
+    const bool rounds_to_two = std::hypot(1.9798006424765029, 0.28353027360341293) >= 2.0;
+    for (const double tilt : {0.0, 1e-30}) {
+        transforms.push_back(transform_of({1.9798006424765029, -0.28353027360341293, 20.0,
+                                           0.28353027360341293, 1.9798006424765029, -30.0, tilt,
+                                           0.0, 1.0}));
+    }
     Image colour = sky(width, height, 3, 5);
     Image special = sky(width, height, 3, 6);
     add_special_samples(special);
@@ -265,7 +321,8 @@ TEST_CASE("The GPU resamples frames as the CPU does, bit for bit", "[registratio
                     options.interpolation = interpolation;
                     options.ringing_limit = limit;
                     for (const Image* frame : images) {
-                        if (frame == &four && t % 3 != 0) {
+                        if ((frame == &four && t % 3 != 0) ||
+                            (frame != &colour && t >= widenings)) {
                             continue;
                         }
                         CAPTURE(t, limit, static_cast<int>(interpolation), frame->channels(),
@@ -277,9 +334,10 @@ TEST_CASE("The GPU resamples frames as the CPU does, bit for bit", "[registratio
                                                                   height, options)));
                         // The identity needs no pass; the perspective with a horizon widens the
                         // kernel by more than 2 near it.
+                        const bool wide = t == 11 || t > reduced || (t == reduced && rounds_to_two);
                         CHECK(gpu.on.passes == (t == 0 ? 0U : 1U));
-                        CHECK(gpu.on.left == (t == 11 ? 1U : 0U));
-                        CHECK(gpu.note.empty() == (t != 11));
+                        CHECK(gpu.on.left == (wide ? 1U : 0U));
+                        CHECK(gpu.note.empty() == !wide);
                     }
                 }
             }

@@ -400,12 +400,11 @@ Image resample(const Image& frame, const FrameTransform& transform, std::size_t 
     const bool perspective = m[6] != 0.0 || m[7] != 0.0;
     const bool clamp =
         interpolation == Interpolation::bicubic || interpolation == Interpolation::lanczos3;
-    const auto widen = [&](double a, double b) {
-        return interpolation == Interpolation::nearest ? 1.0 : detail::resampling_widening(a, b);
-    };
-    // The derivative of the source point by the pixel; constant without perspective.
-    const double affine_widen_x = widen(m[0], m[1]);
-    const double affine_widen_y = widen(m[3], m[4]);
+    // From the derivative of the source point by the pixel. Without a perspective it is constant,
+    // and the device gets the widening from here; with one both compute it for every pixel.
+    const bool widened = interpolation != Interpolation::nearest;
+    const double affine_widen_x = widened ? detail::library_widening(m[0], m[1]) : 1.0;
+    const double affine_widen_y = widened ? detail::library_widening(m[3], m[4]) : 1.0;
     const auto width_d = static_cast<double>(frame_width);
     const auto height_d = static_cast<double>(frame_height);
     const double limit = options.ringing_limit;
@@ -529,10 +528,12 @@ Image resample(const Image& frame, const FrameTransform& transform, std::size_t 
                     }
                     double widen_x = affine_widen_x;
                     double widen_y = affine_widen_y;
-                    if (perspective) {
+                    if (perspective && widened) {
                         // Only the matrix widens the kernel, before the distortion shifts it.
-                        widen_x = widen((m[0] - matrix_x * m[6]) / w, (m[1] - matrix_x * m[7]) / w);
-                        widen_y = widen((m[3] - matrix_y * m[6]) / w, (m[4] - matrix_y * m[7]) / w);
+                        widen_x = detail::resampling_widening((m[0] - matrix_x * m[6]) / w,
+                                                              (m[1] - matrix_x * m[7]) / w);
+                        widen_y = detail::resampling_widening((m[3] - matrix_y * m[6]) / w,
+                                                              (m[4] - matrix_y * m[7]) / w);
                     }
                     detail::resampling_taps(interpolation, qx, widen_x, frame_width, columns);
                     detail::resampling_taps(interpolation, qy, widen_y, frame_height, rows);

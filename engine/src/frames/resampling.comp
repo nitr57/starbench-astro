@@ -40,6 +40,8 @@ layout(local_size_x = 64) in;
 #define INVERSE_ROOT_FIRST uvec2(0u, 0u)
 #define INVERSE_ROOT_SLOPE uvec2(0u, 0u)
 #define INVERSE_ROOT_STEPS 5
+#define LEAST_WIDENING_SQUARE uvec2(0u, 0u)
+#define MOST_WIDENING_SQUARE uvec2(0u, 0u)
 #endif
 
 layout(std430, set = 0, binding = 0) readonly buffer Samples { uint samples[]; };
@@ -132,13 +134,14 @@ bool finite(uint bits) { return (bits & infinity) != infinity; }
 int order(uint bits) { return int(bits) < 0 ? int(0x80000000u - bits) : int(bits); }
 bool less(uint a, uint b) { return order(a) < order(b); }
 
-/// resampling_widening of frames/resampling_kernel.h for a^2 + b^2 < 4; 2 or more otherwise.
+/// resampling_widening of frames/resampling_kernel.h below MOST_WIDENING_SQUARE; 2 or more from
+/// there on, which leaves the frame to the CPU.
 uvec2 widening(uvec2 a, uvec2 b) {
     uvec2 t = f64_add(f64_mul(a, a), f64_mul(b, b));
-    if (f64_less_equal(t, one)) {
+    if (f64_less_equal(t, LEAST_WIDENING_SQUARE)) {
         return one;
     }
-    if (!f64_less(t, four)) {
+    if (!f64_less(t, MOST_WIDENING_SQUARE)) {
         return four;
     }
     uvec2 y = f64_sub(INVERSE_ROOT_FIRST, f64_mul(INVERSE_ROOT_SLOPE, t));
@@ -147,7 +150,12 @@ uvec2 widening(uvec2 a, uvec2 b) {
         y = f64_mul(y, f64_sub(one_and_half, f64_mul(f64_mul(half_t, y), y)));
     }
     uvec2 root = f64_mul(t, y);
-    return f64_less(root, one) ? one : root;
+    uvec2 longer = f64_max(f64_abs(a), f64_abs(b));
+    uvec2 shorter = f64_min(f64_abs(a), f64_abs(b));
+    uvec2 excess = f64_sub(f64_mul(f64_sub(root, longer), f64_add(root, longer)),
+                           f64_mul(shorter, shorter));
+    uvec2 corrected = f64_sub(root, f64_mul(excess, f64_mul(half_one, y)));
+    return f64_less(corrected, one) ? one : corrected;
 }
 
 #if LANCZOS

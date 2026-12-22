@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The kernels with which registration resamples a frame (resample_frame, starbench/
-// registration.h): those of sampling/interpolation.h, with the sine of the Lanczos-3 kernel and
-// the root of the widening computed by additions, multiplications and divisions alone, in a fixed
-// order. The sine of the C++ library differs between libraries and has no counterpart on a GPU
-// device; these operations are rounded alike everywhere, so that frames/resampling.comp gives
-// the CPU's results bit for bit. docs/architecture.md ("Resampling") says how much they differ
-// from the library's.
+// registration.h): those of sampling/interpolation.h, with the sine of the Lanczos-3 kernel and,
+// under a perspective, the root of the widening computed by additions, multiplications and
+// divisions alone, in a fixed order. The sine of the C++ library differs between libraries and has
+// no counterpart on a GPU device; these operations are rounded alike everywhere, so that
+// frames/resampling.comp gives the CPU's results bit for bit. docs/architecture.md ("Resampling")
+// says how much they differ from the library's.
+//
+// The last place of the widening matters at 2: from there on the ringing limit takes more samples,
+// so a reduction by two whose widening comes out one unit below 2 has visibly different pixels.
+// There, and wherever the CPU computes it for the device, the widening is the library's.
 
 #pragma once
 
@@ -35,6 +39,13 @@ inline constexpr double resampling_third = 1.0 / 3.0;
 inline constexpr double inverse_root_first = 1.066;
 inline constexpr double inverse_root_slope = 0.152;
 inline constexpr int inverse_root_steps = 5;
+
+/// The squares of the widening between which the fixed sequence computes it. Up to the first it is
+/// 1, and from the second on, a little below 2^2, the library's: the device leaves frames that
+/// reach a widening of 2 to the CPU, and at 2 itself the ringing limit's samples change, where
+/// drizzle's first result, which takes the library's root, must have the same.
+inline constexpr double least_widening_square = 1.0 - 0x1p-40;
+inline constexpr double most_widening_square = 4.0 - 0x1p-40;
 
 /// sin(pi r) for |r| <= 1/2, within 4 units in the last place.
 inline double half_turn_sine(double r) {
@@ -72,21 +83,32 @@ inline double resampling_lanczos3(double t) {
 }
 
 /// The widening of the kernel along an axis of the source whose coordinate changes by a and b per
-/// pixel of the result: max(1, sqrt(a^2 + b^2)), the root within 4 units in the last place.
+/// pixel of the result: max(1, sqrt(a^2 + b^2)), by the library.
+inline double library_widening(double a, double b) { return std::max(1.0, std::hypot(a, b)); }
+
+/// library_widening by the fixed sequence, for a map with a perspective, whose widening the device
+/// computes for every pixel itself. The root from Newton's method, within 4 units in the last
+/// place, is corrected by the difference of its square to a^2 + b^2, computed as the product
+/// (root - longer) (root + longer) less the other square, whose first factor is exact. That leaves
+/// less than one unit, and none where a or b is 0 (tests/resampling_gpu_test.cpp).
 inline double resampling_widening(double a, double b) {
     const double t = a * a + b * b;
-    if (t <= 1.0) {
+    if (t <= least_widening_square) {
         return 1.0;
     }
-    if (!(t < 4.0)) {
-        return std::max(1.0, std::sqrt(t));
+    if (!(t < most_widening_square)) {
+        return library_widening(a, b);
     }
     double y = inverse_root_first - inverse_root_slope * t;
     for (int k = 0; k < inverse_root_steps; ++k) {
         y = y * (1.5 - 0.5 * t * y * y);
     }
     const double root = t * y;
-    return root < 1.0 ? 1.0 : root;
+    const double longer = std::max(std::abs(a), std::abs(b));
+    const double shorter = std::min(std::abs(a), std::abs(b));
+    const double excess = (root - longer) * (root + longer) - shorter * shorter;
+    const double corrected = root - excess * (0.5 * y);
+    return corrected < 1.0 ? 1.0 : corrected;
 }
 
 /// axis_taps (sampling/interpolation.h) with resampling_lanczos3 as the Lanczos-3 kernel.
