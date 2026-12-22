@@ -412,8 +412,11 @@ limit has no setting there. The command line can name a folder for one run, whic
 - `copy_of_current_state` makes a document that starts at the current state with no steps.
 - Copying a `Document` takes the whole history. The records are shared, so the copy writes nothing
   and adds nothing to the budgets. Either copy may end first; the other keeps its images.
-- `reduced_copy` gives a smaller document for quick previews. Its render equals that of the original
-  at the pixels it keeps (`tests/reduced_preview_test.cpp`).
+- `reduced_copy` gives a smaller document for quick previews. If the reduction picks the same pixels
+  of every image, its render equals that of the original at those pixels, as long as every layer
+  above the bottom works pixel by pixel. A layer that measures its input needs the measurement of
+  the original for that (`ExecutionContext::measured`; `tests/reduced_preview_test.cpp`). With block
+  means the render is not the same.
 
 ### Replay
 
