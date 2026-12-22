@@ -218,6 +218,10 @@ std::vector<std::size_t> continuum_slots(const ParameterSet& parameters) {
     return slots;
 }
 
+/// What is wrong with a colour continuum image none of whose channels is switched on.
+constexpr std::string_view no_channel_problem =
+    "Continuum Subtraction: switch on at least one channel for a colour continuum image.";
+
 /// The channels of a colour continuum image that are candidates.
 std::vector<std::size_t> colour_channels(const ParameterSet& parameters) {
     std::vector<std::size_t> channels;
@@ -676,11 +680,6 @@ class ContinuumSubtractionProcess final : public Process {
                          "needs the weights measured from the stars. With given weights, give "
                          "the share (Line correction Given).");
         }
-        if (std::none_of(channel_parameters.begin(), channel_parameters.end(),
-                         [&](const char* parameter) { return parameters.boolean(parameter); })) {
-            return plain("Continuum Subtraction: switch on at least one channel for a colour "
-                         "continuum image.");
-        }
         // The curves are read only for the share of the line: a settled step, whose share is
         // given, may name a curve removed since.
         if (parameters.choice("line_correction") == "from_curves") {
@@ -751,12 +750,15 @@ class ContinuumSubtractionProcess final : public Process {
     }
 
     [[nodiscard]] std::optional<std::string>
-    check_read_image(const ParameterSet& /*parameters*/, const NamedImageSize& image,
+    check_read_image(const ParameterSet& parameters, const NamedImageSize& image,
                      const ImageSize& /*size*/) const override {
         if (image.size.channels != 1 && image.size.channels != 3) {
             return "Continuum Subtraction: the image " + image.name + " has " +
                    std::to_string(image.size.channels) +
                    " channels; a continuum image has one, or three (red, green and blue).";
+        }
+        if (image.size.channels == 3 && colour_channels(parameters).empty()) {
+            return std::string(no_channel_problem);
         }
         return std::nullopt;
     }
@@ -998,6 +1000,9 @@ class ContinuumSubtractionProcess final : public Process {
         std::vector<std::shared_ptr<const Image>> images;
         for (const std::string& name : continuum_names(parameters)) {
             images.push_back(read_image(context, name));
+            if (images.back()->channels() == 3 && colour_channels(parameters).empty()) {
+                throw ProcessError(std::string(no_channel_problem));
+            }
         }
         if (images.empty()) {
             throw ProcessError("Continuum Subtraction: choose the continuum image, the broadband "

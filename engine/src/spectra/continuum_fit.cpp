@@ -73,6 +73,10 @@ const double nan = std::numeric_limits<double>::quiet_NaN();
 /// 1 / Phi^-1(3/4): the standard deviation of a Gaussian over its median absolute deviation.
 constexpr double mad_scale = 1.482602218505602;
 
+/// sqrt(2 ln 2): the median of the lengths of vectors whose two parts are Gaussian of standard
+/// deviation 1 (the median of the Rayleigh distribution).
+constexpr double rayleigh_median = 1.1774100225154747;
+
 /// The efficiency of the median relative to the mean for Gaussian data: the standard error of a
 /// median is about this times that of a mean (sqrt(pi / 2)).
 constexpr double median_error_factor = 1.2533141373155003;
@@ -532,7 +536,7 @@ ContinuumReport measure_continuum(const Image& narrowband,
                 distances.push_back(
                     std::hypot(dx[i] - alignment.shift_x, dy[i] - alignment.shift_y));
             }
-            alignment.spread = mad_scale * median_of(std::move(distances));
+            alignment.spread = median_of(std::move(distances)) / rayleigh_median;
         }
         report.alignment.push_back(alignment);
     }

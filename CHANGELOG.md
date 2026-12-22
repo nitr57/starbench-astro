@@ -136,6 +136,8 @@ Help › What's New.
 - Annotation: no warning of a linear picture for one without any finite value.
 - Annotation: van den Bergh nebulae with only a red radius have their size.
 - Cancel ends a star search at once while another one uses the network.
+- Continuum Subtraction no longer warns of badly registered images at a scatter below 0.5 pixels.
+- Continuum Subtraction takes a grey continuum image with all colour channels switched off.
 
 ## [0.2.1] - 2026-12-22
 

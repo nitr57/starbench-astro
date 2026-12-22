@@ -140,8 +140,8 @@ struct ContinuumStar {
 struct ContinuumAlignment {
     std::string image;
     /// Stars of the narrowband image found in it, and the median shift of their centres from
-    /// the narrowband image's to this image's, in pixels, with its robust spread (1.4826 times
-    /// the median distance of the shifts from it).
+    /// the narrowband image's to this image's, in pixels, with the scatter of the shifts along
+    /// one axis (the median of their distances from it over sqrt(2 ln 2)).
     std::size_t matched = 0;
     double shift_x = 0.0;
     double shift_y = 0.0;
