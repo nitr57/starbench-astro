@@ -28,13 +28,12 @@ The command line has `starbench-cli catalogue` for the same work, see
 ## Online queries
 
 **Consent.** Nothing is sent unless a query needs stars that neither the local catalogue nor the
-cache has. In the program the setting is "ask the first time" by default: the question says that
-only a sky position, a radius and a magnitude limit go to the Gaia archive of ESA, or to the
-files of Gaia DR3 and then VizieR and its mirrors where the archive does not answer
-(`OnlineQueryNotice::hosts` lists them all, `bulk_host` the files' host), that a first run in a
-new region can download hundreds of megabytes of the files (sizes per file), and that it asks
-above the limit set; an answer "Allow" is kept
-(Edit › Settings › Star Catalogue: ask, allowed, never). The
+cache has. In the program the setting is "ask the first time" by default. The question names the
+services it can ask and what a request carries;
+[Privacy and support](../privacy.md#built-in-online-services) has the same list. It also says
+that a first run in a new region can download hundreds of megabytes of the files of Gaia DR3
+(sizes per file), and that it asks above the limit set. An answer "Allow" is kept and covers
+star searches and H-alpha cutouts (Edit › Settings › Star Catalogue: ask, allowed, never). The
 command line and Python ask the services because the user ran the query; `--offline` and
 `online=False` send nothing.
 

@@ -688,10 +688,10 @@ after Ctrl-C or a failure asks only for the rest), `build` fetches a region into
 catalogue folder of your choice, `coverage` shows what a catalogue folder (or the cache) holds,
 and `clear-cache` empties the cache, which the command line shares with the program. Queries use
 the local catalogue (`--local`, by default the downloaded catalogue) and the cache first and ask
-the Gaia archive (or VizieR, where it does not answer) with the system's `curl`
-program only for what is missing (`STARBENCH_CURL` names curl if it is not on `PATH`);
-`--offline` sends nothing. `--centre` takes degrees or sexagesimal text with the right ascension
-in hours:
+the Gaia archive (where it does not answer, the files of Gaia DR3 for bulk download and
+then VizieR) with the system's `curl` program only for what is missing (`STARBENCH_CURL` names
+curl if it is not on `PATH`); `--offline` sends nothing. `--centre` takes degrees or sexagesimal
+text with the right ascension in hours:
 
 ```sh
 starbench-cli catalogue download --whole-sky --limit 12 --plan

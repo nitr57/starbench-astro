@@ -59,6 +59,8 @@ The maintainer should handle the request as follows.
 - The desktop application keeps settings, recent paths, caches and, when enabled, undo data
   on disk. A catalogue cache can reveal which parts of the sky you worked on. Preprocessing
   output folders can include file lists, reports and logs. Review them before sharing a folder.
+- A workspace file (`.sbworkspace`) holds paths, settings and preview pictures of the open
+  images. Review it before sharing.
 - The program log keeps up to four files of up to 1 MiB each. Use **Open Log Folder** to find
   them. Clearing the log window leaves the files and the console intact. The log omits local
   paths from the system information at startup. It abbreviates the home folder and masks some
@@ -79,8 +81,9 @@ The maintainer should handle the request as follows.
 The desktop application asks before the first online star catalogue or survey query by default.
 Choose **Never** under **Edit › Settings › Star Catalogue** to limit these queries to local
 data. Use `--offline` or `online=False` for the corresponding CLI or Python operations.
-The desktop setting does not control separately requested downloads, other programs or
-custom transports. A connected assistant can start processing that uses your catalogue settings.
+Under **Never** the catalogue download window downloads nothing either. The desktop setting
+does not control the annotation catalogue downloads, the Siril SPCC database download, other
+programs or custom transports. A connected assistant can start processing that uses your catalogue settings.
 
 ### Update checks
 
@@ -108,6 +111,7 @@ for how GitHub handles requests and international transfers.
 
 These requests use HTTPS. Providers can see the network address, request time and requested
 data. The built-in catalogue and survey requests do not send image pixels.
+Star catalogue and survey requests also name the Starbench version.
 
 - [Gaia searches and spectra](../README.md#star-catalogue) send sky regions, magnitude
   limits or star identifiers to `gea.esac.esa.int`. File and range requests to

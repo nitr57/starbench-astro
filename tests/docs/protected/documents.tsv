@@ -12,7 +12,7 @@ P-R22	A	README.md	words	1	331	8b36e4d8184f0a4d99b5617beef3eff8e6bd5a1653949b9dbb
 P-R25	A	README.md	words	1	239	e7ff8040d26d44b421cb6c71edc96ebb37f8ff873463893e25e1b01902e68735	-	-	The Gaia data you download stay on your	data terms
 P-R26	A	docs/cli.md	words	1	352	2ee556dad56232e91175283613632f2a12f1d96db50a9dab965e22a0273dc56d	-	-	`starbench-cli --version` prints the version. `starbench-cli licences` lists	licence
 P-R27	A	docs/cli.md	words	1	777	2b4c66db0f00b08a9de03af6ce6370b252384131ad202eb80aef59ea56d66d7c	-	-	Five white references are measured spectra: the Sun	data terms
-P-R28	A	docs/cli.md	words	1	1036	0151713c7a717c2a70c8521dc789dd762289046aea71cce6aeddca5d8d590f6c	-	-	`starbench-cli catalogue` gives stars of the Gaia catalogue	service
+P-R28	A	docs/cli.md	words	1	1082	10f699fa1d1cd8a1ba86bfc22173052fbe0dd38b30762b1ac77a20e94f53efbf	-	-	`starbench-cli catalogue` gives stars of the Gaia catalogue	service
 P-R29	A	docs/cli.md	words	1	508	3f19568b17106d9e81d739fe7afdadb45888104728420cbfecdabd6f3e2d3f40	-	-	`starbench-cli objects status` shows whether the object catalogue	service
 P-R30	A	docs/python.md	words	1	905	877524c05b2f139b53bc577e1dd874adde7380c7607be08460f259adfc243c11	-	-	`starbench.read_world_coordinates(image)` gives the astrometric solution in an image's	service
 P-R31	A	docs/python.md	words	1	832	68e39bda363b2d32c2c23d432b06623e65846a02090f79f97ed97b98a19f78f9	-	-	`starbench.download_object_catalogue()` fetches the object catalogue of Annotation (see	service
@@ -38,4 +38,4 @@ P-A170	A	docs/scripts.md	words	1	1186	97bf6b836dddcfcead9074ea894ea48cd6494dfc13
 P-L01	A	docs/licensing.md	file	1	50313	5ae2738e813a0913c529f030a86259b7ebc7854cefc10d59294070ba671d2676	-	-	# Licensing Starbench is licensed under the GNU	legal document
 P-L02	A	docs/data-licences.md	file	1	12428	f369373be4cbc8a06695a7013a28fcf4216c62e0481b57c5025d849c22147e70	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Distribution review of	legal document
 P-L03	A	docs/provenance.md	file	1	52902	69ffd2c082fd071f342c677b0bf787085031d914552c67dc6fae402727610207	-	-	# Provenance Starbench is written from scratch. Everything	legal document
-P-L04	A	docs/privacy.md	file	1	9465	9e98dc74348f833b726dd01dddf447476d1ea42cda40a381ee236fb679fffb6d	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document
+P-L04	A	docs/privacy.md	file	1	9770	308844853c791c59e5efc2eae1fc284334722782f9bd0d14f2cafbc1b39772c4	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document
