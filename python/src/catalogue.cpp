@@ -845,6 +845,7 @@ py::dict calibrate_colour(const py::object& image, const py::dict& values,
                 ExecutionContext without = context;
                 without.messages = {};
                 process.apply(copy, *fit->parameters, without);
+                remember_calibration_settings(copy.metadata(), settings);
             }
             return 0;
         });

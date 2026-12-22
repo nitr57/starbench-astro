@@ -156,6 +156,12 @@ fit_colour_to_catalogue(const Image& image, const ParameterSet& parameters,
 [[nodiscard]] ParameterSet with_fitted_factors(const ParameterSet& settings,
                                                const std::array<double, 3>& factors);
 
+/// Writes into an image's header keywords the curves and the white reference that the settings
+/// of a calibration stand for (remember_calibration of starbench/broadband_star_colour.h), as
+/// the process does when it fits the factors itself: for a program that fits first and applies
+/// the factors after. Throws ParameterError for a set of another process.
+void remember_calibration_settings(ImageMetadata& metadata, const ParameterSet& settings);
+
 /// The sentences that say what a fit found, for a log and the command line: the factors, the
 /// stars used and rejected and the scatter, then how many of the stars used had a spectrum and
 /// how many were calibrated through their colour index (as black bodies or through the field's

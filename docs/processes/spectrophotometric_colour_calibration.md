@@ -450,9 +450,8 @@ exactness](../methods/gpu-exactness.md) gives the general rule.
   fits and applies; see [Command line](../cli.md). The factors and the warnings go to the error
   stream. `starbench-cli curves --search <text>` lists the curves.
 - `starbench.calibrate_colour(image, white_reference="galaxy_sb")` does the same in Python; see
-  [Python](../python.md). It changes the image in place and returns the factors, the stars and the
-  warnings. It does not write the `CAL…` keywords, so [Broadband Star
-  Colour](broadband_star_colour.md) finds neither the curves nor the white in such an image.
+  [Python](../python.md). It changes the image in place, writes the `CAL…` keywords, and returns the
+  factors, the stars and the warnings.
 - `starbench.spectrophotometric_colour_calibration(other, **result["parameters"])` applies the
   factors of such a result to another image, without the catalogue.
 - On the MCP server, `apply_process` gives the fit in `colour_calibration`. For the rectangle, use

@@ -596,7 +596,7 @@ class SpectrophotometricColourCalibration final : public Process {
         if (fit.solved) {
             apply_plate_solution(metadata, *fit.solved);
         }
-        remember_calibration(metadata, remembered_settings(parameters));
+        remember_calibration_settings(metadata, parameters);
         Settlement settled{.parameters = *fit.parameters, .metadata = std::move(metadata)};
         context.report_findings(std::make_shared<const CatalogueColourCalibration>(std::move(fit)));
         return settled;
@@ -758,6 +758,11 @@ ParameterSet with_fitted_factors(const ParameterSet& settings,
     parameters.set("green_factor", factors[1]);
     parameters.set("blue_factor", factors[2]);
     return parameters;
+}
+
+void remember_calibration_settings(ImageMetadata& metadata, const ParameterSet& settings) {
+    check_own(settings);
+    remember_calibration(metadata, remembered_settings(settings));
 }
 
 std::string colour_calibration_summary(const CatalogueColourCalibration& fit) {

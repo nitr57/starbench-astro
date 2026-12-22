@@ -109,6 +109,21 @@ def test_stars_without_a_spectrum_count_as_black_bodies(field_without_spectra):
                                    **catalogue(field_without_spectra))
 
 
+def test_the_header_keeps_the_curves_and_the_white(field):
+    image = starbench.load_image(field / "colour.fits")
+    starbench.calibrate_colour(image, white_reference="sun_measured", camera="mono",
+                               red_filter="ideal_red", **catalogue(field))
+    kept = {entry.name: entry.value for entry in image.keywords if entry.name.startswith("CAL")}
+    assert kept == {"CALWHITE": "sun_measured", "CALSENS": "flat_qe", "CALFRONT": "none",
+                    "CALGLASS": "none", "CALRED": "ideal_red", "CALGREEN": "ideal_green",
+                    "CALBLUE": "ideal_blue"}
+
+    # Only fitting writes nothing.
+    untouched = starbench.load_image(field / "colour.fits")
+    starbench.calibrate_colour(untouched, apply=False, **catalogue(field))
+    assert not any(entry.name.startswith("CAL") for entry in untouched.keywords)
+
+
 def test_only_fitting_leaves_the_image(field):
     image = starbench.load_image(field / "colour.fits")
     before = image.samples.copy()
