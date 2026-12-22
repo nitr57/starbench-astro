@@ -68,11 +68,14 @@ A list that names a pixel outside the frames is refused before any frame is read
 is refused before any frame is read if there is nothing to correct with, if a result would replace a
 frame, or if two frames would give the same file. A cancelled run leaves no partial file.
 
-**Header.** The result keeps the header of the frame. HISTORY gives the number of samples replaced, how many of
-them the sources marked and how many were found in the frame, the kind of neighbours, the width of the
-sharpest stars kept, and what the series and the line pattern gave. It names neither the files of the sources
-nor the limits; Calibration does, if it corrects the defects within its run. After Remove line pattern the
-noise keywords NOISEnn, if the frame has them, are measured again.
+**Header.** The result keeps the header of the frame, with these changes:
+
+- HISTORY gives the number of samples replaced, how many of them the sources marked and how many were found
+  in the frame, the kind of neighbours, the files of the sources, the limits, the width of the sharpest stars
+  kept, and what the series and the line pattern gave.
+- DEFHOT and DEFCOLD count the hot and cold pixels, and DEFNAN those without a valid neighbour, which became
+  NaN. They take the place of the counts of an earlier correction.
+- After Remove line pattern the noise keywords NOISEnn, if the frame has them, are measured again.
 
 ## Parameters
 

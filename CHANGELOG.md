@@ -52,6 +52,7 @@ Help › What's New.
   says so.
 - Frame Review takes the total exposure of a stack in a weight formula, as Integration does.
 - The windows of Debayer and Cosmetic Correction use as much memory as the other frame processes.
+- Cosmetic Correction writes DEFHOT, DEFCOLD, DEFNAN and its sources and limits into the header.
 
 ### Fixed
 

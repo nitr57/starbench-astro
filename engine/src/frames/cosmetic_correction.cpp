@@ -630,11 +630,52 @@ CosmeticCorrection cosmetic_correct_image(Image& image, const Image* map,
         *replaced = std::move(marks);
     }
     const DefectCorrection& d = result.defects;
+    const bool corrected = map != nullptr || options.detect;
+    if (corrected) {
+        std::erase_if(image.metadata().keywords, [](const HeaderKeyword& keyword) {
+            return keyword.name == "DEFHOT" || keyword.name == "DEFCOLD" ||
+                   keyword.name == "DEFNAN";
+        });
+    }
+    const auto add_history = [&image](std::string text) {
+        image.metadata().keywords.push_back({"HISTORY", std::monostate{}, std::move(text)});
+    };
     std::string entry =
         "Starbench cosmetic correction: " + std::to_string(d.replaced + d.without_neighbours) +
         " samples replaced (" + std::to_string(d.from_map) + " marked by the defect sources, " +
         std::to_string(d.found) + " found in the image), " + neighbours_text(result.neighbours);
-    image.metadata().keywords.push_back({"HISTORY", std::monostate{}, std::move(entry)});
+    add_history(std::move(entry));
+    // The sources and the limits, in the words of the correction within a calibration.
+    if (map != nullptr) {
+        if (options.master_dark) {
+            const DefectMapOptions& limits = options.dark;
+            add_history("master dark " + detail::path_text(options.master_dark->filename()));
+            std::string text = "dark limits: hot " + detail::number_text(limits.hot_sigma) +
+                               " sigma, cold " + detail::number_text(limits.cold_sigma) + " sigma";
+            if (limits.hot_share > 0.0 || limits.cold_share > 0.0) {
+                text += ", worst " + detail::number_text(limits.hot_share) + " and " +
+                        detail::number_text(limits.cold_share);
+            }
+            if (options.dark_hot_level) {
+                text += ", above " + detail::number_text(*options.dark_hot_level);
+            }
+            add_history(std::move(text));
+        }
+        if (options.defect_map) {
+            add_history("defect map " + detail::path_text(options.defect_map->filename()));
+        }
+        if (options.defect_list) {
+            add_history("defect list " + detail::path_text(options.defect_list->filename()));
+        }
+    }
+    if (options.detect) {
+        const DefectDetectionOptions& detection = options.detection;
+        add_history("limits in the frame: hot " + detail::number_text(detection.hot_sigma) +
+                    " sigma, cold " + detail::number_text(detection.cold_sigma) + " sigma");
+        if (detection.cfa_star_test && result.neighbours == DefectNeighbours::cfa) {
+            add_history("stars tested across the CFA colours");
+        }
+    }
     if (d.star_width.source != StarWidthSource::none) {
         image.metadata().keywords.push_back(
             {"HISTORY", std::monostate{}, "sharpest stars kept: " + star_width_text(d.star_width)});
@@ -648,6 +689,13 @@ CosmeticCorrection cosmetic_correct_image(Image& image, const Image* map,
         image.metadata().keywords.push_back({"HISTORY", std::monostate{},
                                              std::to_string(d.without_neighbours) +
                                                  " defects without a valid neighbour set to NaN"});
+    }
+    if (corrected) {
+        auto& keywords = image.metadata().keywords;
+        keywords.push_back({"DEFHOT", static_cast<std::int64_t>(d.hot), "hot pixels replaced"});
+        keywords.push_back({"DEFCOLD", static_cast<std::int64_t>(d.cold), "cold pixels replaced"});
+        keywords.push_back({"DEFNAN", static_cast<std::int64_t>(d.without_neighbours),
+                            "defective pixels without neighbours, set to NaN"});
     }
     if (options.line_pattern) {
         result.line_pattern = remove_line_pattern(image, *options.line_pattern, nullptr, context);

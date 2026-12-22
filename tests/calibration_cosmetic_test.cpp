@@ -242,6 +242,15 @@ TEST_CASE("Cosmetic correction in the calibration equals a calibration and the b
         CHECK(has_history(one, "sharpest stars kept: 2 px for raw colour data, not measured"));
         CHECK(has_history(one, "stars tested across the CFA colours"));
         CHECK(has_history(one, "replaced by the median of their same-colour neighbours"));
+        CHECK(integer_keyword(two, "DEFHOT") == static_cast<std::int64_t>(expected.hot));
+        CHECK(integer_keyword(two, "DEFCOLD") == static_cast<std::int64_t>(expected.cold));
+        CHECK(integer_keyword(two, "DEFNAN") ==
+              static_cast<std::int64_t>(expected.without_neighbours));
+        CHECK(has_history(two, "master dark dark.fits"));
+        CHECK_FALSE(has_history(two, "defect map "));
+        CHECK(has_history(two, "dark limits: hot 20 sigma, cold 20 sigma"));
+        CHECK(has_history(two, "limits in the frame: hot 5 sigma, cold 5 sigma"));
+        CHECK(has_history(two, "stars tested across the CFA colours"));
         // The noise is measured after the repair within the calibration; the batch keeps the
         // keywords the calibration wrote before it.
         CHECK(one.metadata() != two.metadata());

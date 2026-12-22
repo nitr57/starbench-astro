@@ -195,8 +195,10 @@ struct CosmeticCorrection {
 };
 
 /// Replaces the defects of an image: those of the map (may be null; see cosmetic_defects) and,
-/// with detection, those found in it. Adds a HISTORY entry with the counts, and where detection or
-/// the map asked for them one with the sharpest stars kept and how they were chosen
+/// with detection, those found in it. Writes the counts of the hot and cold pixels and of those
+/// without neighbours as DEFHOT, DEFCOLD and DEFNAN (not where only the line pattern is removed).
+/// Adds HISTORY entries with the counts, the files of the sources and the limits, and where
+/// detection or the map asked for them one with the sharpest stars kept and how they were chosen
 /// (DefectCorrection::star_width). replaced, if not
 /// null, becomes a map of the image's size and channels that marks the samples that were
 /// replaced: 1 where the new value is lower than the old one or none, 0.5 where it is higher

@@ -180,8 +180,8 @@ change a part of a solution that Starbench reads.
 | Keyword | Type, unit | Meaning | Written by | Read by |
 |---|---|---|---|---|
 | `PEDESTAL` | number, data numbers of 16 bits | value added to every sample | Calibration with an output pedestal | [Calibration](../procedures/calibration.md#inputs), without its sign, unless another keyword is named |
-| `DEFHOT`, `DEFCOLD` | whole number | hot and cold pixels: replaced in a frame, marked in a defect map | Calibration, defect maps | |
-| `DEFNAN` | whole number | defective pixels without a usable neighbour, which became NaN | Calibration | |
+| `DEFHOT`, `DEFCOLD` | whole number | hot and cold pixels: replaced in a frame, marked in a defect map | Calibration, Cosmetic Correction, defect maps | |
+| `DEFNAN` | whole number | defective pixels without a usable neighbour, which became NaN | Calibration, Cosmetic Correction | |
 | `SBOVCNT` | whole number, 1 to 16 | number of the following fields | Make Master with an overscan correction | [Calibration](../procedures/calibration.md#inputs) |
 | `SBOV00`, `SBOV01` … | text, up to 56 characters | the overscan regions, cut into pieces | the same | the same |
 | `BIASMODL` | text | `superbias`: how the master bias was modelled | [superbias](../procedures/masters.md#the-superbias) | replaced by the next superbias |

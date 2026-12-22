@@ -1271,9 +1271,12 @@ constexpr std::array use_table{
     UseEntry{"PEDESTAL", calibration,
              "the pedestal added to the frame, taken off before calibrating (the default input "
              "pedestal keyword); written by Calibration"},
-    UseEntry{"DEFHOT", calibration, "written by Calibration and defect maps: hot pixels"},
-    UseEntry{"DEFCOLD", calibration, "written by Calibration and defect maps: cold pixels"},
-    UseEntry{"DEFNAN", calibration, "written by Calibration: pixels without a value"},
+    UseEntry{"DEFHOT", calibration,
+             "written by Calibration, Cosmetic Correction and defect maps: hot pixels"},
+    UseEntry{"DEFCOLD", calibration,
+             "written by Calibration, Cosmetic Correction and defect maps: cold pixels"},
+    UseEntry{"DEFNAN", calibration,
+             "written by Calibration and Cosmetic Correction: pixels without a value"},
     UseEntry{"BIASMODL", calibration,
              "written by the superbias: how the master bias was modelled; replaced when a "
              "superbias is modelled again"},
