@@ -200,8 +200,8 @@ and minus half of `ha_width` and `oiii_width`. The camera puts in:
 | Curves of each channel | `red_filter`, `green_filter`, `blue_filter` | `sensor` | `glass` |
 
 With **Coefficients** the six numbers `red_ha` to `blue_oiii` are used in place of the $r_c$ sums,
-divided by the largest of them. No table of the responses of particular sensors is part of
-Starbench; such tables were not taken from other programs.
+divided by the largest of them. The curves that ship with Starbench and where they come from are
+listed in [Distribution review of bundled data](../data-licences.md).
 
 ### Background and weights
 

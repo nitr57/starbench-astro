@@ -40,7 +40,6 @@ P-A37a	A	docs/processes/add_narrowband.md	words	1	57	d61a5585962ac14cb904ac1f531
 P-A37b	A	docs/processes/add_narrowband.md	words	1	45	d126d1f27be6e323cd0ca01533171efa1f0f8318aafd01c247801da3507f4dc4	-	-	Seti Astro Suite Pro's narrowband integration	code origin
 P-A37	A	docs/processes/add_narrowband.md	words	1	353	34bea90aa8ed29da1d43383b57bd7c3ffdb82deeb83c83131c41575473ceff85	-	-	(`narrowbandintegration.py`, its `_screen` of `a + b -	code origin
 P-A38	A	docs/processes/pixel_math.md	words	1	805	062d39c8a8b90a635c3844c3c7d7e6715435883a73bc4d69f00b94e149d80c45	-	-	**Sources.** Read for the syntax of other images,	code origin
-P-A39	A	docs/processes/dual_band_separation.md	words	1	117	b2cc6a218e47d34b5dee6ea13ef423db280fdbc68cdc986391310c0e57105104	-	-	No table of the responses of particular sensors	code origin
 P-A40	A	docs/processes/dual_band_separation.md	words	1	232	b0278e90e4de9e3ce8e56bb085387fa7bf75ea60f7858f32f1fcd82ed02910a1	-	-	**Sources.** Other dual-band extractions were studied in their	code origin
 P-A41	A	docs/processes/continuum_subtraction.md	words	1	233	592091e164956864a2431ffd3fea720ec5926a9991dc74f60860d73a25ddbe89	-	-	**Sources.** Besides the papers above, the documentation and	code origin
 P-A50	A	docs/processes/annotate.md	words	1	514	d3e686909233a7a60d05509e2673ac47c5abd86ae229cf1fc51d6200508c416d	-	-	Its window has a panel that shows the	consent
