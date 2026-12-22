@@ -1637,6 +1637,53 @@ TEST_CASE("Each normalisation recovers injected offsets and scales", "[integrati
     }
 }
 
+TEST_CASE("The message of a normalisation names the frame that does not fit, also the reference",
+          "[integration]") {
+    const auto directory = starbench::test::fresh_directory("integration_normalisation_messages");
+    std::mt19937 random(8);
+    std::normal_distribution<double> noise(0.0, 0.01);
+    const auto noisy = [&](double level) {
+        return frame_of(32, 32, 1, [&](std::size_t, std::size_t, std::size_t) {
+            return level + noise(random);
+        });
+    };
+    const Image flat =
+        frame_of(32, 32, 1, [](std::size_t, std::size_t, std::size_t) { return 0.5; });
+    IntegrationOptions options = plain_options(IntegrationRejection::none);
+    options.reference_frame = 1;
+    options.evaluate_noise = false;
+    const auto message = [&](const Paths& paths) {
+        try {
+            (void)starbench::integrate_frames(paths, options);
+        } catch (const starbench::ProcessError& error) {
+            return std::string(error.what());
+        }
+        return std::string("no error");
+    };
+
+    SECTION("a median that is not above 0") {
+        const Paths reference = save_all(directory / "median", {noisy(0.5), noisy(-0.2)});
+        const Paths other = save_all(directory / "other", {noisy(-0.2), noisy(0.5)});
+        for (const auto normalisation : {IntegrationNormalisation::multiplicative,
+                                         IntegrationNormalisation::multiplicative_with_scaling}) {
+            options.output_normalisation = normalisation;
+            CHECK_THAT(message(reference), ContainsSubstring("frame_1.fits has the median -0."));
+            CHECK_THAT(message(other), ContainsSubstring("frame_0.fits has the median -0."));
+        }
+    }
+    SECTION("no spread") {
+        const Paths reference = save_all(directory / "spread", {noisy(0.5), flat});
+        const Paths other = save_all(directory / "flat", {flat, noisy(0.5)});
+        for (const auto normalisation : {IntegrationNormalisation::multiplicative_with_scaling,
+                                         IntegrationNormalisation::additive_with_scaling}) {
+            options.output_normalisation = normalisation;
+            CHECK_THAT(message(reference),
+                       ContainsSubstring("frame_1.fits has no measurable spread"));
+            CHECK_THAT(message(other), ContainsSubstring("frame_0.fits has no measurable spread"));
+        }
+    }
+}
+
 TEST_CASE("Noise weights do not reward a smooth gradient, and follow the transparency",
           "[integration]") {
     // Frames of 256 x 192 pixels: a sky of 0.05, fine structure (a pattern of 16 pixels whose

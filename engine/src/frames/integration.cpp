@@ -702,29 +702,36 @@ void set_normalisation(IntegrationNormalisation normalisation, std::size_t refer
             const double m = frame.location[c];
             const double s = frame.scale[c];
             const std::string where = channel_text(channels, c);
+            // Of the frame and the reference the one that cannot be normalised.
+            const auto no_median = [&] {
+                const IntegratedFrame& wrong = m > 0.0 ? first : frame;
+                return ProcessError("the frame " + detail::path_text(wrong.path) +
+                                    " has the median " + detail::number_text(wrong.location[c]) +
+                                    where +
+                                    ", but multiplicative normalisation needs a median above "
+                                    "0 in every frame");
+            };
+            const auto no_spread = [&] {
+                const IntegratedFrame& wrong = s > 0.0 ? first : frame;
+                return ProcessError("the frame " + detail::path_text(wrong.path) +
+                                    " has no measurable spread" + where +
+                                    ", which normalisation with scaling needs");
+            };
             switch (normalisation) {
             case IntegrationNormalisation::none:
                 break;
             case IntegrationNormalisation::multiplicative:
                 if (!(m > 0.0) || !(first.location[c] > 0.0)) {
-                    throw ProcessError("the frame " + detail::path_text(frame.path) +
-                                       " has the median " + detail::number_text(m) + where +
-                                       ", but multiplicative normalisation needs a median above "
-                                       "0 in every frame");
+                    throw no_median();
                 }
                 scales[c] = first.location[c] / m;
                 break;
             case IntegrationNormalisation::multiplicative_with_scaling:
                 if (!(m > 0.0) || !(first.location[c] > 0.0)) {
-                    throw ProcessError("the frame " + detail::path_text(frame.path) +
-                                       " has the median " + detail::number_text(m) + where +
-                                       ", but multiplicative normalisation needs a median above "
-                                       "0 in every frame");
+                    throw no_median();
                 }
                 if (!(s > 0.0) || !(first.scale[c] > 0.0)) {
-                    throw ProcessError("the frame " + detail::path_text(frame.path) +
-                                       " has no measurable spread" + where +
-                                       ", which normalisation with scaling needs");
+                    throw no_spread();
                 }
                 // k v m_0 / m_i, k = s_0 / s_i, in this order of operations.
                 scales[c] = (first.scale[c] / s) * (first.location[c] / m);
@@ -745,9 +752,7 @@ void set_normalisation(IntegrationNormalisation normalisation, std::size_t refer
                         if (local_given && normalisation == IntegrationNormalisation::local) {
                             break;
                         }
-                        throw ProcessError("the frame " + detail::path_text(frame.path) +
-                                           " has no measurable spread" + where +
-                                           ", which normalisation with scaling needs");
+                        throw no_spread();
                     }
                     scales[c] = first.scale[c] / s;
                 }
