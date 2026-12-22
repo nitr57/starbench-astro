@@ -467,8 +467,8 @@ Starbench's derivation: a sample divided by the area of its pixel is a surface b
 
 Without this calibration, for the luminance of a colour reference and for the survey map, the
 process stops. Give the scale in **Reference scale: Given**, or raise **Gradient scale**. With the
-vignetting part it stops whatever the headers hold. Its message names **Reference scale: Given**
-there too, but that part refuses a given scale: raise **Gradient scale**, or switch the part off.
+vignetting part it stops whatever the headers hold, and that part refuses a given scale: raise
+**Gradient scale**, or switch the part off.
 
 Where the fitted scale is good, the console gives the one from the headers beside it.
 

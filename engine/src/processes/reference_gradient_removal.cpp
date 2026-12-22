@@ -2704,17 +2704,22 @@ class ReferenceGradientRemoval final : public Process {
                 if (matters &&
                     (!(fit.scale > 0.0) || fit.scale_error > pinned_error * std::abs(fit.scale))) {
                     if (!header_ratio || options.vignetting) {
+                        // The vignetting part takes no scale that is the same all over the image.
+                        const char* help =
+                            options.vignetting
+                                ? "with the vignetting part no other scale can take its place: "
+                                  "raise Gradient scale, or switch Vignetting part off."
+                            : survey != nullptr
+                                ? "the map's rayleighs have no flux factor of the image to fall "
+                                  "back on. Give the scale in Reference scale: Given, or raise "
+                                  "Gradient scale."
+                                : "the headers hold no flux factors. Give the scale in Reference "
+                                  "scale: Given, or raise Gradient scale.";
                         throw ProcessError(
                             std::string(label) +
                             ": the structures that both images show do not fix the scale of " +
                             channel + " (" + number_text(fit.scale) + " +- " +
-                            number_text(fit.scale_error, 2) + "), and " +
-                            (survey != nullptr
-                                 ? "the map's rayleighs have no flux factor of the image to "
-                                   "fall back on. "
-                                 : "the headers hold no flux factors. ") +
-                            "Give the scale in Reference scale: Given, or raise Gradient "
-                            "scale.");
+                            number_text(fit.scale_error, 2) + "), and " + help);
                     }
                     context.report_message(
                         capitalised(channel) + ": the structures do not fix the scale (" +

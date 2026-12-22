@@ -118,6 +118,7 @@ Help › What's New.
 - Pixel Math: `^` and `pow` give no value where one of the two numbers has none.
 - Display Stretch: **Apply to the Image** is off, with the reason, where Auto Stretch would refuse.
 - The record of a run on the GPU names the processor where a stretch was computed on it.
+- Gradient Removal by Reference no longer advises a given scale that its vignetting part refuses.
 
 ## [0.2.1] - 2026-12-22
 
