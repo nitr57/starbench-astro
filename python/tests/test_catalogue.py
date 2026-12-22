@@ -12,6 +12,7 @@ import math
 import os
 import pathlib
 import subprocess
+import sys
 import threading
 import time
 
@@ -19,7 +20,7 @@ import numpy as np
 import pytest
 
 import starbench
-from support import built_formats, make_image
+from support import built_formats, make_image, run_cli
 
 FAKE_CURL = os.environ.get("STARBENCH_TEST_FAKE_CURL")
 needs_fake_curl = pytest.mark.skipif(not FAKE_CURL, reason="STARBENCH_TEST_FAKE_CURL is not set")
@@ -460,3 +461,40 @@ def test_the_urllib_transport_reads_parts_of_files(local_server):
     # A server that ignores the range and sends more is stopped.
     with pytest.raises(OSError, match="more than the part"):
         starbench.urllib_transport(local_server + "/whole", None, None, byte_range=(0, 9))
+
+
+# --- Clearing the cache on the command line -----------------------------------------------------
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="sets XDG_DATA_HOME")
+@pytest.mark.parametrize("way", ["plain", "slash", "dots", "link", "linked tiles", "parent",
+                                 "relative"])
+def test_clearing_the_cache_never_deletes_the_downloaded_catalogue(tmp_path, monkeypatch, way):
+    # "parent": a folder whose own tiles hold the folder of the catalogue.
+    data = tmp_path / "outer" / "tiles" if way == "parent" else tmp_path / "data"
+    monkeypatch.setenv("XDG_DATA_HOME", str(data))
+    monkeypatch.chdir(tmp_path)
+    folder = data / "Starbench" / "Starbench" / "catalogue"
+    tile = folder / "tiles" / "6" / "12.stars"
+    tile.parent.mkdir(parents=True)
+    tile.write_bytes(b"made up")
+    link = tmp_path / "link"
+    if way == "link":
+        link.symlink_to(folder, target_is_directory=True)
+    elif way == "linked tiles":
+        link.mkdir()
+        (link / "tiles").symlink_to(folder / "tiles", target_is_directory=True)
+    named = {"plain": folder, "slash": f"{folder}/", "dots": f"{folder}/tiles/..", "link": link,
+             "linked tiles": link, "parent": tmp_path / "outer",
+             "relative": folder.relative_to(tmp_path)}[way]
+    error = run_cli("catalogue", "clear-cache", "--cache", named, exit_code=1)
+    assert "would delete the downloaded catalogue, which clear-cache never does" in error
+    assert tile.read_bytes() == b"made up"
+
+
+def test_clearing_another_folder_deletes_its_tiles(tmp_path):
+    tile = tmp_path / "cache" / "tiles" / "6" / "12.stars"
+    tile.parent.mkdir(parents=True)
+    tile.write_bytes(b"made up")
+    assert "cleared:" in run_cli("catalogue", "clear-cache", "--cache", tmp_path / "cache")
+    assert not tile.exists()

@@ -31,6 +31,7 @@ Help › What's New.
 - An unknown process in a snapshot or variant leaves out only that one, not all layers.
 - A file of process icons that could not be read whole is never overwritten without a copy.
 - Switching on "Keep the process icons between runs" first copies the icons kept before.
+- `catalogue clear-cache --cache` no longer deletes the downloaded catalogue.
 
 ## [0.2.1] - 2026-12-22
 

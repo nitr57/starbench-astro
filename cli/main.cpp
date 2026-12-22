@@ -1451,7 +1451,7 @@ constexpr std::array commands{
             "copied from it.\n"
             "\n"
             "coverage shows what a catalogue folder holds (the cache without <folder>), and\n"
-            "clear-cache deletes the cached stars.",
+            "clear-cache deletes the cached stars, but never the downloaded catalogue.",
             &run_catalogue},
     Command{"objects",
             "objects status|sets|download|install <file>... [--set <names>] [--folder <folder>]",
@@ -7534,6 +7534,28 @@ std::filesystem::path cache_option(const ParsedArguments& parsed) {
     return folder;
 }
 
+/// Whether clear_catalogue on the folder would delete the downloaded catalogue at its standard
+/// place: it deletes the files below the subfolder "tiles". The folders are compared as they lie
+/// on the disk, so that a link, a trailing slash or a relative path names the same one, and a
+/// folder whose tiles hold the catalogue's folder counts too.
+bool clears_local_catalogue(const std::filesystem::path& folder) {
+    const std::filesystem::path local = starbench::standard_local_catalogue_folder();
+    if (local.empty()) {
+        return false;
+    }
+    const auto resolved = [](const std::filesystem::path& path) {
+        return std::filesystem::weakly_canonical(std::filesystem::absolute(path));
+    };
+    const std::filesystem::path cleared = resolved(folder / "tiles");
+    const std::filesystem::path kept = resolved(local / "tiles");
+    std::error_code error;
+    if (resolved(folder) == resolved(local) || std::filesystem::equivalent(cleared, kept, error)) {
+        return true;
+    }
+    return std::mismatch(cleared.begin(), cleared.end(), kept.begin(), kept.end()).first ==
+           cleared.end();
+}
+
 /// --bulk-limit in megabytes, as bytes: the most a request may read of the files of Gaia DR3 for
 /// bulk download.
 std::uint64_t bulk_limit_option(const ParsedArguments& parsed) {
@@ -7984,13 +8006,12 @@ int run_catalogue(Arguments arguments) {
                 throw UsageError("catalogue clear-cache takes no folder; give it with --cache");
             }
             const std::filesystem::path folder = cache_option(parsed);
-            if (!parsed.option("--cache") &&
-                folder == starbench::standard_local_catalogue_folder()) {
-                // Where the cache and the data location are one folder, the cache is the
-                // downloaded catalogue, which clearing the cache must not delete.
-                throw std::runtime_error("the cache folder " + path_text(folder) +
-                                         " is the folder of the downloaded catalogue; it is not "
-                                         "cleared (give a folder with --cache to clear one)");
+            if (clears_local_catalogue(folder)) {
+                throw std::runtime_error("clearing " + path_text(folder) +
+                                         " would delete the downloaded catalogue, which "
+                                         "clear-cache never does; to remove that catalogue, "
+                                         "delete its folder yourself: " +
+                                         path_text(starbench::standard_local_catalogue_folder()));
             }
             const std::uint64_t bytes = starbench::catalogue_size(folder);
             starbench::clear_catalogue(folder);
