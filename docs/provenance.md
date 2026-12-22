@@ -586,8 +586,8 @@ rules apply to maintainers, contributors and to any tools used to write code.
   `src/setiastro/saspro/blink_comparator_pro.py`, `src/setiastro/saspro/gui/main_window.py`,
   `src/setiastro/saspro/stacking_suite.py`).
   Its rejection rules, plots and sample of stars are its own design; the airmass from the
-  altitude follows the published formula of G. G. Pickering, "The Southern Limits of the Ancient
-  Star Catalogues", DIO 12 (2002), 3-27.
+  altitude follows the published formula of K. A. Pickering, "The Southern Limits of the Ancient
+  Star Catalog and the Commentary of Hipparchos", DIO 12 (2002), 3-27.
 - Gradient Removal (`engine/src/processes/gradient_removal.cpp`). Applying the method of asymmetric
   least squares smoothing to the sky background of astronomical images is an idea after VeraLux Nox
   1.0.1 by Riccardo Paterniti (GPL-3.0-or-later), https://gitlab.com/free-astro/siril-scripts; no
