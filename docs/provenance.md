@@ -290,9 +290,10 @@ any tools used to write code.
   `mosaic_master.py`) was read, and the user guide of SWarp (E. Bertin,
   https://www.astromatic.net/software/swarp). The distance transform of the feather is written
   from P. F. Felzenszwalb and D. P. Huttenlocher, Theory of Computing 8 (2012), 415-428; the
-  projection from the FITS papers cited under World coordinates. No code was taken from any of
-  them; [Join Fields](processes/field_join.md), [Mosaic placement](methods/mosaic-placement.md)
-  and [Seams](methods/seams.md) describe the method in Starbench's terms.
+  projection from the FITS papers cited on
+  [World coordinates](methods/world-coordinates.md#sources). No code was taken from any of them;
+  [Join Fields](processes/field_join.md), [Mosaic placement](methods/mosaic-placement.md) and
+  [Seams](methods/seams.md) describe the method in Starbench's terms.
 - Match Fields (`engine/src/mosaic/match.cpp`) follows the joint matching of gains and planes
   over all overlaps: M. Brown and D. G. Lowe, International Journal of Computer Vision 74 (2007),
   59-73, and Montage's `mBgModel` (California Institute of Technology, BSD-3-Clause,
