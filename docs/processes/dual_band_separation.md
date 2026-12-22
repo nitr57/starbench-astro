@@ -390,19 +390,16 @@ Each single line has the header and the plate solution of the colour image, `FIL
 - [S4] P. J. Rousseeuw and C. Croux, JASA 88 (1993). Used for: the MAD as a width of the noise.
 - [S5] R. Gnanadesikan and J. R. Kettenring, Biometrics 28 (1972), 81. Used for: the correlation
   from the spreads of sums and differences.
-- [S6] VeraLux Alchemy, described in the next paragraph. Used for: the idea of removing the
-  crosstalk.
+- [S6] VeraLux Alchemy (R. Paterniti, GPL-3.0-or-later,
+  https://gitlab.com/free-astro/siril-scripts, folder VeraLux). Used for: the idea of removing the
+  crosstalk of the colour filters by solving for the two lines. Alchemy solves red with green and
+  red with blue, each pair with tabulated responses per camera, and takes a weighted average of the
+  two O III values; the matrix from the user's curves, the weighted least squares of all three
+  channels and the measured weights are Starbench's choice, and no code and no table of it is used.
 - [S7] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", A&AS 117 (1996), 393.
   Used for: the background of a channel.
 - [S8] Buades and Duran 2018, arXiv:1812.11207, on demosaicking noisy images.
 - [S9] Guo et al. 2024, arXiv:2408.06684, on joint demosaicking and denoising.
-
-**Sources.** Other dual-band extractions were studied in their published documentation and, for
-open-source ones, their code: Siril's `extract_HaOIII` (`src/algos/extraction.c`, GPL-3.0-or-later,
-https://gitlab.com/free-astro/siril); VeraLux Alchemy (R. Paterniti, GPL-3.0-or-later,
-https://gitlab.com/free-astro/siril-scripts, folder VeraLux) solves a 2 x 2 system from a table of
-sensor responses, which gave the idea of removing the crosstalk but whose table and code were not
-taken; Seti Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro).
 
 ## See also
 

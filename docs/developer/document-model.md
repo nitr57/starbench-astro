@@ -508,13 +508,3 @@ composite would be reused.
 
 `tests/document_render_test.cpp` compares the composite with a straightforward implementation written
 for the test. The cache tests also compare each composite with a render without a cache.
-
-## Sources
-
-  Sources for switching a mask, read 2026-12-12; no code was taken: GIMP (GPL-3.0-or-later),
-  "Disable Layer Masks", https://docs.gimp.org/3.2/en/gimp-layer-mask-disable.html. Pleiades Astrophoto, "Using Masks in PixInsight",
-  https://www.pixinsight.com/doc/legacy/LE/15_masks/using_masks/using_masks.html. Siril
-  (GPL-3.0-or-later), "Image Masks",
-  https://siril.readthedocs.io/en/latest/processing/masks.html; Seti Astro
-  Suite Pro (GPL-3.0), src/setiastro/saspro/layers_dock.py and
-  src/setiastro/saspro/gui/mixins/mask_mixin.py, https://github.com/setiastro/setiastrosuitepro.

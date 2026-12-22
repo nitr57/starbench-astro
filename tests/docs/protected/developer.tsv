@@ -23,7 +23,6 @@ P-A54	A	docs/developer/star-catalogue-services.md	words	1	995	32532daa55347c349c
 P-A55	A	docs/developer/star-catalogue-services.md	words	1	1525	f89d4eb6d3d728d1e50efeae7549164c97e798a4a9631ada00b2a8dc5d3c8414	-	-	**HTTPS.** The engine has no TLS of its	service
 P-A58	A	docs/developer/star-catalogue-services.md	words	1	560	ab03e5d71be01cd5b558488ab1534f357e9b780cf2693f53dec0030a9523b124	-	-	The archive is played by a stand-in (`tests/catalogue_test_support.h`)	data terms
 P-A59	A	docs/developer/star-catalogue-services.md	words	1	210	b8a2eade0b3620958e2d96605c1a78d9518d8e7b980812abc7f943d71880f86f	-	-	One test asks the real services, only when	service
-P-A61	A	docs/developer/document-model.md	words	1	171	a45a6bd2662da57ca2c62caada98406f4ea7fb704e9697f5b8b5f70575a3bd23	-	-	Sources for switching a mask, read 2026-12-12; no	code origin
 P-A64	A	docs/developer/bridges.md	words	1	220	897d0ca0edda79835a451af8a485f7f8e9617d504f9cb2cbee3782a795cb51c2	-	-	Other tools (GraXpert, StarNet, DeepSNR, Siril, RC-Astro) are	shipped
 P-A68	A	docs/developer/script-host.md	words	1	125	fdc952d9a9d187141d6a8bb25d97d0e1f4d222019657c571d7043d9337836a05	-	-	Starbench installs nothing and reaches no network for	shipped
 P-A69	A	docs/developer/script-host.md	words	1	376	306451c9b7d5ad2f27abdd53914ae76286cba0d8beb7aef0cd28c30416770af9	-	-	- **Siril's Python module.** A file that imports	code origin
@@ -37,9 +36,6 @@ P-A85	A	docs/developer/bridges.md	words	1	789	c20c239ed121a31d64ef203d66cd4673f8
 P-A87	A	docs/developer/bridges.md	words	1	276	b16d9cf82281ea340ffc4ca582d5646cf7026a1e32dfaf7ddc83b26c9838f207	-	-	After the wait the program and the acceptance	consent
 P-A113	A	docs/developer/star-catalogue-services.md	words	1	79	c64770f586cf53e94f58ccae9b1bac884782e5247bd6c9797f13986628163afd	-	-	**Tests.** No test uses the network, except one	service
 P-A114	A	docs/developer/star-catalogue-services.md	words	1	412	793df052eece40fc025bb92feb104896dbd7764f20697566c3bdcabff4a3f954	-	-	VizieR's reader is checked against answers in the	data origin
-P-A115	A	docs/developer/document-model.md	words	1	128	bbe0a0ef6521d2f6c07526d4adf8a8e30224d4ed28845af211d9c3e83d13d515	-	-	Pleiades Astrophoto, "Using Masks in PixInsight", https://www.pixinsight.com/doc/legacy/LE/15_masks/using_masks/using_masks.html	code origin
-P-A116	A	docs/developer/document-model.md	words	1	101	12189f70c1f343507a36748f3093df4ce3ddeb5758a3dc4ee493eb0b0a96930c	-	-	Siril (GPL-3.0-or-later), "Image Masks", https://siril.readthedocs.io/en/latest/processing/masks.html	code origin
-P-A117	A	docs/developer/document-model.md	words	1	165	f48cdd22daa731f1eb839e24cbd1440fdc091398b43679d32db9e445541e96c6	-	-	Seti Astro Suite Pro (GPL-3.0), src/setiastro/saspro/layers_dock.py and src/setiastro/saspro/gui/mixins/mask_mixin.py,	code origin
 P-A119	A	docs/developer/star-catalogue-services.md	words	1	512	c2ab4e9c387015e3ebfdd903e453e6585f836c137938b363e2451f762028336a	-	-	The tests read made-up files in the exact	data origin
 P-A120	A	docs/developer/annotation-data.md	words	1	86	c6d25fe81d2c8f8d64c05e97b0ec8f353520316ba1895a8b9b982c6f3356d4f1	-	sky-lines=https://github.com/ofrohn/d3-celestial/blob/master/readme.md	The [d3-celestial data inventory][sky-lines] lists the constellation lines	data origin
 P-A122	A	docs/developer/process-declarations.md	words	1	1384	6ca99a84369f902c59fcc301ee21aaae122cb3c343a5224dcfc924eecfb5baf2	-	-	- **Credits.** `ProcessDeclaration::credits` (`starbench/credit.h`) names what a process	code origin

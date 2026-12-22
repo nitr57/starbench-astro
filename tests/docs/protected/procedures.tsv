@@ -8,7 +8,7 @@ P-R43	B	docs/procedures/plate_solve.md	words	1	129	5e5b3c9ea2959081c1273ffded3cf
 P-R44	A	docs/procedures/plate_solve.md	words	1	1108	11ed66cb66cbd90c729991f9f89b78a1a64c353000fcce4c118be3974ed3cc07	-	-	Run searches around the centre with Cancel. Below	service
 P-P01	B	docs/procedures/preprocess.md	words	1	183	1c378b5ba682bc3884b7d6d09f96995ec11f2725c87c6d1525b701cd19e05165	-	-	Plate Solve solves the results against the star	catalogue mention
 P-P02	A	docs/procedures/preprocess.md	words	1	504	cfa1cce5091b30f1c8e6147ddd479bf2dc467d2e524618e321c584fd2ed90d5b	-	-	The record of a run (`logs/journal.json`) holds, for	stored
-P-A09	A	docs/procedures/cosmetic_correction.md	words	1	196	9fa20fd5fb72049213b535797f9dfc08dfc6961c86df22acecf121ad1cb97bb8	-	-	Judging a candidate by its neighbours of the	code origin
+P-A09	A	docs/procedures/cosmetic_correction.md	words	1	208	5e18bbc45133bbe1a19783ccaa5cea9b3d42baed7d962f8554939c1bdeab85c4	-	-	Judging a candidate by its neighbours of the	code origin
 P-A12	A	docs/procedures/debayer.md	words	1	996	f5254b9e354361b32e5bec54f8c326a6f8f88aa3676551a4b9ef8ef382066116	-	-	- `rcd`, the default: ratio corrected demosaicing by	code origin
 P-A13	A	docs/procedures/debayer.md	words	1	75	986487a879246d86759773b090615428308020882c8a03f646df90cc9ba01f48	-	-	The ports of RCD and VNG were checked	code origin
 P-A16	A	docs/procedures/drizzle_integration.md	words	1	376	924430d663c811e3dad0a89173777e01ec334bea05f2eb826df13efc4d770f85	-	-	No code of either is used here. As	code origin

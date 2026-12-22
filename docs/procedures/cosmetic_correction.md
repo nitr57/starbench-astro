@@ -409,8 +409,8 @@ The MCP server has the tool `cosmetic_correct_frames`; see [Assistants](../user/
   compared with.
 - [S7] Seti Astro Suite Pro, https://github.com/setiastro/setiastrosuitepro, GPL-3.0. Used for: the test of the
   other colours. Judging a candidate by its neighbours of the other colours, on each axis apart,
-  follows the cosmetic correction of Seti Astro Suite Pro (GPL-3.0); the measures, limits and
-  margins are Starbench's.
+  follows the idea of the cosmetic correction of Seti Astro Suite Pro (GPL-3.0); the measures,
+  limits and margins are Starbench's.
 - Siril, https://siril.org, GPL-3.0-or-later, its documentation of cosmetic correction. Used for: joining several
   sources of defects.
 

@@ -33,9 +33,8 @@ P-A32	A	docs/processes/reference_gradient_removal.md	words	1	851	46e893480cd2736
 P-A36	A	docs/processes/lrgb_combination.md	words	1	288	d6029e9fa81281b977038e07b69d4b3082ff2a9697a87f2215db8a3776768b58	-	-	[S7] Seti Astro Suite Pro (Franklin Marek, GPL-3.0,	code origin
 P-A37	A	docs/processes/add_narrowband.md	words	1	292	c6db2d9432421c48abe246b9eafafdbabc00436866d2854a0611cd1bdb1df96d	-	-	Published HaRGB recipes (reference documents above, under	code origin
 P-A38	A	docs/processes/pixel_math.md	words	1	51	9679ebc77ace20bdb0cffcba14962d7aed9b2c4838617c0a42e9750ae2397c74	-	-	The syntax and the rules above are Starbench's	code origin
-P-A40	A	docs/processes/dual_band_separation.md	words	1	232	b0278e90e4de9e3ce8e56bb085387fa7bf75ea60f7858f32f1fcd82ed02910a1	-	-	**Sources.** Other dual-band extractions were studied in their	code origin
 P-A50	A	docs/processes/annotate.md	words	1	514	d3e686909233a7a60d05509e2673ac47c5abd86ae229cf1fc51d6200508c416d	-	-	Its window has a panel that shows the	consent
-P-A102	A	docs/processes/dual_band_separation.md	words	1	329	dcfa29d70cfd1ed47348e12096b9510475882874c116b917b8cc8dbed7dc27f5	-	-	VeraLux Alchemy (R. Paterniti, GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts, folder VeraLux)	code origin
+P-A102	A	docs/processes/dual_band_separation.md	words	1	535	87f301123659c50ff2deae0db72891b670ebb206cab68f189567cba69f96d729	-	-	[S6] VeraLux Alchemy (R. Paterniti, GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts, folder	code origin
 P-A128	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	706	e4ae10985cc61977692a2179e62800810d6968b3665ca1bcfd3ee4efdbb38986	-	-	It has two forms, chosen by its parameter	service
 P-A129	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	3572	0c09c4f72509a4b16c291f6c17ed9d75fff10c335516bc538b0845c98f7f8d34	-	-	The result holds the counts of the cone,	service
 P-A130	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	902	e68b801d3d0c6694e2baf5eb2fac90ef373a41f885a3d29a67912e16bfb1000c	-	-	The graphical program gives a step the catalogue	stored
