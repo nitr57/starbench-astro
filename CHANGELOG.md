@@ -93,6 +93,7 @@ Help › What's New.
 - A click on the crop frame keeps a border set with Margins or Canvas size.
 - Match Fields no longer asks the star catalogue when Gains from stars is off.
 - Match Fields leaves out stars whose surroundings lack data in either of the two fields.
+- The fine placement of mosaics with very wide fields no longer bends the whole mosaic.
 
 ## [0.2.1] - 2026-12-22
 

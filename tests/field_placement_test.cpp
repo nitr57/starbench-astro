@@ -442,6 +442,48 @@ TEST_CASE("Placement: the models, a distortion left out and the reference gauge"
     }
 }
 
+TEST_CASE("Placement: the mean of the curvature stays 0 for fields of 20000 pixels",
+          "[sky_mosaic][placement]") {
+    // Two fields 20000 pixels wide and 120 high, one above the other, with 150 stars along
+    // their overlap; the solution of the first leaves out a distortion.
+    TruthSky wide;
+    wide.centre = sky_centre;
+    wide.fwhm = 6.0;
+    const starbench::WorldCoordinates place = starbench::SkyGrid{sky_centre, 2.0, 0.0}.solution();
+    for (int k = 0; k < 150; ++k) {
+        const double x = -9800.0 + 131.0 * static_cast<double>(k);
+        const double y = static_cast<double>((k * 7) % 11) - 5.0;
+        wide.stars.push_back({place.pixel_to_sky({x, y}), 0.3 + 0.01 * ((k * 13) % 40)});
+    }
+    std::vector<FieldCut> cuts(2);
+    std::vector<Image> fields;
+    for (std::size_t k = 0; k < 2; ++k) {
+        cuts[k].name = "Field " + std::to_string(k + 1);
+        cuts[k].centre = place.pixel_to_sky({0.0, k == 0 ? -25.0 : 25.0});
+        cuts[k].width = 20000;
+        cuts[k].height = 120;
+        cuts[k].noise = 0.002;
+        cuts[k].seed = static_cast<unsigned>(k + 1);
+        cuts[k].distortion = k == 0 ? 3.0 : 0.0;
+        fields.push_back(starbench::test::render_field(wide, cuts[k]));
+    }
+    misplace(fields[0], 0.3, 0.0, 0.0, 1.0, true);
+    PlacementOptions options;
+    options.model = PlacementModel::second_degree;
+    options.gauge = PlacementGauge::mean;
+    const FieldPlacement placement = starbench::refine_placement(
+        field_images(fields, cuts), SkyGrid{sky_centre, 2.0, 0.0}, options);
+    REQUIRE(placement.corrections.size() == 2);
+    CAPTURE(placement.report.fields[0].pairs);
+    const auto& first = placement.corrections[0];
+    const auto& second = placement.corrections[1];
+    CAPTURE(first.x[0], first.x[1], first.x[3], second.x[0], second.x[1], second.x[3]);
+    CHECK(std::abs(first.x[3]) > 0.1);
+    CHECK_THAT(first.x[3] + second.x[3], WithinAbs(0.0, 1e-4));
+    CHECK_THAT(first.x[1] + second.x[1], WithinAbs(0.0, 1e-4));
+    CHECK_THAT(first.x[0] + second.x[0], WithinAbs(0.0, 1e-4));
+}
+
 TEST_CASE("Placement: a chain of eight does not let the errors grow", "[sky_mosaic][placement]") {
     const std::vector<FieldCut> cuts =
         starbench::test::layout(sky_centre, 8, 1, 0.3, 2.0, 0.0, false, 180, 180);

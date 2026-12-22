@@ -550,6 +550,13 @@ FieldPlacement refine_placement(std::span<const FieldImage> given, const SkyGrid
                         }
                     }
                     if (all && !constraint.columns.empty()) {
+                        // Relative to the largest, so that the weight holds for wide fields too:
+                        // the scale of a curvature falls with the square of the width.
+                        const double largest = *std::max_element(constraint.coefficients.begin(),
+                                                                 constraint.coefficients.end());
+                        for (double& coefficient : constraint.coefficients) {
+                            coefficient /= largest;
+                        }
                         constraints.push_back(std::move(constraint));
                     }
                 }
