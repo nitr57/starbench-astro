@@ -140,6 +140,8 @@ as sensitive. Rejected host, origin and key checks log only the reason. Successf
 can record the assistant name and actions. Review log excerpts before sharing them.
 
 Only run software you trust. Scripts and external tools can read local data, produce their
-own logs and make network requests, for example to fetch a model. The same applies to a
+own logs and make network requests, for example to fetch a model. GraXpert contacts a server
+of its project whenever it starts, also when Starbench only asks for its version, and downloads
+a model that is missing without asking. The same applies to a
 program you choose to open a file externally. Network shares and synchronised folders can
 also transfer data independently of Starbench.
