@@ -35,7 +35,7 @@ P-P04	B	docs/python.md	words	1	487	ba00e34d18430e5f553c3a444b9f374d2a6f2d69d142c
 P-A63	A	docs/roadmap.md	words	1	390	c9f76584af87b31f5b90130f80db07112fe64cfa244b3520e93b5b7c72d75df0	-	-	## AI inference - One ONNX Runtime core	shipped
 P-A121	A	docs/architecture.md	words	1	197	57fdf5dae089d5028884f59f4360b80d12f53c68b07c876ad353aea7fe4fac3c	docs/developer/mcp-server.md	-	| MCP server | Lets an AI assistant	shipped
 P-A170	A	docs/scripts.md	words	1	1186	97bf6b836dddcfcead9074ea894ea48cd6494dfc13494c554ac611dc19440254	-	-	- **Trust.** A script runs only after the	consent
-P-L01	A	docs/licensing.md	file	1	51616	f527dfad37cd2da852b0f237152382db54f0beeb3f9c7e9f9007f7f02c6a4ecd	-	-	# Licensing Starbench is licensed under the GNU	legal document
-P-L02	A	docs/data-licences.md	file	1	12428	f369373be4cbc8a06695a7013a28fcf4216c62e0481b57c5025d849c22147e70	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Distribution review of	legal document
-P-L03	A	docs/provenance.md	file	1	80338	9e5c6b42b49e8072f133fb52aea0d2aa9044a5f78c39a92fe657b48b9dd96373	-	-	# Provenance Starbench is written from scratch. Everything	legal document
-P-L04	A	docs/privacy.md	file	1	9933	c9bd572cbea6d18f2bbdab3143c3bc070bb448b543a50d43def16e7bbbb36fee	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document
+P-L01	A	docs/licensing.md	file	1	51546	bee427628dba834b9aa1e1332c5793030e310fbd94cf34acedc313d82f41eb55	-	-	# Licensing Starbench is licensed under the GNU	legal document
+P-L02	A	docs/data-licences.md	file	1	12571	da0c2c5f28615664c474497037dedcbf8bef30552462149e7c54d5ece7d66c33	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Distribution review of	legal document
+P-L03	A	docs/provenance.md	file	1	80503	238440febd159250a825960f085fc9d0c37eeaf89c0760996bac6bf86377493c	-	-	# Provenance Starbench is written from scratch. Everything	legal document
+P-L04	A	docs/privacy.md	file	1	9961	fea84d1e5c484010e15955a1e73dae4ca5a499c0c2a6d448dc91ee34d645aabf	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document

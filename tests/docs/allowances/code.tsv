@@ -13,3 +13,4 @@ allow	source_references	packaging/test_compliance.py	docs/reference.bin	-	a file
 allow	source_references	packaging/test_compliance.py	instructions.md	-	a file made up inside the test
 allow	source_references	packaging/test_compliance.py	docs/citations.md	-	a file made up inside the test
 allow	source_references	tests/CMakeLists.txt	release_notes.md	-	written by the test into the build tree
+allow	source_references	cmake/StarbenchNotices.cmake	curves/starbench/README.md	-	path of the file inside a package
