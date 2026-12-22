@@ -126,6 +126,26 @@ TEST_CASE("removed part: where nothing was taken away, and special samples", "[r
     CHECK(screened.samples()[7] == 0.0F);
 }
 
+TEST_CASE("removed part: minus infinity after the process", "[removed_part]") {
+    const float inf = std::numeric_limits<float>::infinity();
+    Image before(3, 1, 1);
+    Image after(3, 1, 1);
+    const float was[3] = {0.5F, inf, -inf};
+    for (std::size_t index = 0; index < 3; ++index) {
+        before.samples()[index] = was[index];
+        after.samples()[index] = -inf;
+    }
+    const Image added = removed_part(before, after, RemovedPartForm::added);
+    const Image screened = removed_part(before, after, RemovedPartForm::screened);
+    for (std::size_t index = 0; index < 2; ++index) {
+        CHECK(added.samples()[index] == inf);
+        CHECK(screened.samples()[index] == 1.0F);
+    }
+    // Unchanged: nothing.
+    CHECK(added.samples()[2] == 0.0F);
+    CHECK(screened.samples()[2] == 0.0F);
+}
+
 TEST_CASE("removed part: sizes must agree, threads do not matter, cancelling works",
           "[removed_part]") {
     const Pair pair = star_field(900, 700, 3);

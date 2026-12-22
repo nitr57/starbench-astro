@@ -38,6 +38,8 @@ Image removed_part(const Image& before, const Image& after, RemovedPartForm form
                                  if (b > a) { // false for NaN on either side
                                      if (form == RemovedPartForm::added) {
                                          value = b - a;
+                                     } else if (std::isinf(a)) {
+                                         value = 1.0; // a is -inf: the limit of the quotient
                                      } else if (a < 1.0) {
                                          value = std::min((b - a) / (1.0 - a), 1.0);
                                      }

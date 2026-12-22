@@ -107,6 +107,8 @@ Code: `app/src/image_session.cpp`, function `apply_to_document`;
 - Where either sample is NaN, the part is 0.
 - Where the sample before was plus infinity and the one after is finite, the added part is infinite.
   The screened part is 1 if the sample after lies below 1.
+- Where the sample after is minus infinity and the one before is not, the added part is infinite and
+  the screened part is 1.
 - Where the sample after is 1 or more, nothing can be screened onto it, and the screened part is 0.
 - Where the sample before lies above 1 and the one after below 1, the screened part gives back 1 and
   not the sample. The added part gives it back.

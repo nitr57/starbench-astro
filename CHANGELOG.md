@@ -119,6 +119,7 @@ Help › What's New.
 - Display Stretch: **Apply to the Image** is off, with the reason, where Auto Stretch would refuse.
 - The record of a run on the GPU names the processor where a stretch was computed on it.
 - Gradient Removal by Reference no longer advises a given scale that its vignetting part refuses.
+- Stars taken out in the screened form are 1, not NaN, where the starless image is minus infinity.
 
 ## [0.2.1] - 2026-12-22
 
