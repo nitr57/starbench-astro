@@ -7,6 +7,8 @@ Help › What's New.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-22
+
 ### Changed
 
 - `stars` in a weight formula and in the automatic rejection rules of Preprocessing counts the
