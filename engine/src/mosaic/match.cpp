@@ -411,7 +411,8 @@ void measure_overlap(Overlap& overlap, const std::vector<Field>& fields, bool wi
             continue;
         }
         const double offset = std::hypot(first.x - second.x, first.y - second.y);
-        if (offset > limit || disc_lacks_data(overlap, first.x, first.y, reach)) {
+        if (offset > limit || disc_lacks_data(overlap, first.x, first.y, reach) ||
+            disc_lacks_data(overlap, second.x, second.y, reach)) {
             continue;
         }
         StarPair pair;

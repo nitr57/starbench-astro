@@ -584,6 +584,68 @@ TEST_CASE("match fields: a field with overlaps on one side keeps that slope; gro
                                  "fields"));
 }
 
+TEST_CASE("match fields: the report names the held terms of a curved background", "[field_match]") {
+    const TruthSky sky = test_sky(7);
+    std::vector<GridField> layout = starbench::test::grid_layout(2, 1, 200, 150, 60);
+    layout[1].noise = layout[0].noise = 0.002;
+    const Scene scene = render(sky, layout);
+    MatchOptions options;
+    options.background = FieldBackground::curved;
+    const FieldMatch match = starbench::match_fields(field_images(scene), options);
+    // The overlap lies left of the second field's centre over its whole height: only the bend
+    // across y is seen.
+    const auto& terms = match.report.fields[1].background[0];
+    CHECK(terms[3] == 0.0);
+    CHECK(terms[4] == 0.0);
+    CHECK(terms[5] != 0.0);
+    const auto lines = starbench::match_report_lines(match.report);
+    REQUIRE(lines.size() > 2);
+    CHECK_THAT(lines[2], ContainsSubstring("curvature held at 0: x^2 and x y;"));
+    // The reference holds nothing.
+    CHECK_THAT(lines[1], !ContainsSubstring("curvature held"));
+}
+
+TEST_CASE("match fields: a star counts only with a full ring in both fields", "[field_match]") {
+    // The second field shows its stars a pixel further right, within what still pairs. Stars at
+    // growing distances from the right edge of the overlap: the ring of one of them reaches
+    // beyond it in the second field only. The pairs do not depend on which field comes first.
+    TruthSky sky;
+    sky.centre = sky_centre;
+    sky.fwhm = 6.0;
+    const GridBox box{0, 0, 120, 600};
+    const auto solution = sky_grid.solution();
+    for (std::size_t k = 0; k < 14; ++k) {
+        const auto distance = 8.0 + static_cast<double>(k);
+        sky.stars.push_back(
+            {solution.pixel_to_sky({120.0 - distance, 25.0 + 40.0 * static_cast<double>(k)}), 0.5});
+    }
+    Image second = starbench::test::render_on_grid(sky, sky_grid, GridBox{-1, 0, 120, 600});
+    const auto noisy = [](Image image, unsigned seed) {
+        for (std::size_t i = 0; i < image.plane_size(); ++i) {
+            image.plane(0)[i] +=
+                static_cast<float>(0.001 * starbench::test::gaussian_deviate(seed, i));
+        }
+        return image;
+    };
+    // The first field reaches further right, so that the boxes differ and the overlap ends where
+    // the second field does.
+    const Image wide =
+        noisy(starbench::test::render_on_grid(sky, sky_grid, GridBox{0, 0, 121, 600}), 1);
+    second = noisy(second, 2);
+    starbench::write_sky_grid(second.metadata(), sky_grid, box);
+    const FieldImage a{"A", std::make_shared<const Image>(wide), nullptr};
+    const FieldImage b{"B", std::make_shared<const Image>(second), nullptr};
+    const auto pairs = [](const std::vector<FieldImage>& fields) {
+        const FieldMatch match = starbench::match_fields(fields, MatchOptions{});
+        REQUIRE(match.report.overlaps.size() == 1);
+        return match.report.overlaps[0].stars;
+    };
+    const std::size_t forth = pairs({a, b});
+    CHECK(forth > 0);
+    CHECK(forth < sky.stars.size());
+    CHECK(forth == pairs({b, a}));
+}
+
 TEST_CASE("match fields: a field without stars in its overlaps keeps a gain of 1, and says so",
           "[field_match]") {
     TruthSky sky = test_sky(8);
