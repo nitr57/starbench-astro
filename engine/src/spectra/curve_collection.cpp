@@ -524,6 +524,31 @@ ReadCurve read_entry(const JsonValue& object, std::size_t index, std::size_t cou
     return read;
 }
 
+// A Starbench mono measurement may also stand in for other models. Keep their stable
+// identifiers and camera matching names, but show which measurement they actually use.
+void add_mono_proxies(const JsonValue& models, std::vector<Curve>& curves) {
+    if (curves.size() != 1 || curves.front().kind() != CurveKind::sensor || !models.array()) {
+        throw CurveError("proxyFor requires one mono sensor and a list of model names");
+    }
+    curves.reserve(1 + models.array()->size());
+    const CurveInfo& reference = curves.front().info();
+    const auto points = curves.front().points();
+    std::set<std::string> taken{reference.identifier};
+    for (const JsonValue& item : *models.array()) {
+        const std::string model = item.string() ? one_line(*item.string()) : "";
+        const std::string key = slug(model);
+        CurveInfo info = reference;
+        info.identifier = "starbench." + key;
+        if (key.empty() || !taken.insert(info.identifier).second) {
+            throw CurveError("invalid or duplicate proxyFor model: " + model);
+        }
+        info.collection->model = model;
+        info.name = model + " [approximation from " + reference.name + "]";
+        info.source += " Approximation for " + model + ".";
+        curves.emplace_back(std::move(info), std::vector<CurvePoint>(points.begin(), points.end()));
+    }
+}
+
 // --- The folder -------------------------------------------------------------------------------
 
 std::mutex folder_mutex;
@@ -753,6 +778,13 @@ std::vector<Curve> read_collection_file(std::string_view text, std::string_view 
             curve.info.identifier = unique;
             curves.emplace_back(std::move(curve.info), std::move(curve.points));
         }
+        if (collection.prefix == "starbench") {
+            for (const JsonValue* object : objects) {
+                if (const auto* models = object->member("proxyFor")) {
+                    add_mono_proxies(*models, curves);
+                }
+            }
+        }
         return curves;
     } catch (const CurveError& error) {
         throw CurveError(name + ": " + error.what());
@@ -782,9 +814,15 @@ static std::vector<Curve> read_collections(const std::filesystem::path& folder,
         }
         for (const std::filesystem::path& file : collection_files(root, problems)) {
             const std::string relative = path_text(file.lexically_relative(root));
-            if (basic && collection.prefix == "spcc" &&
-                std::find(bundled.begin(), bundled.end(), relative) == bundled.end()) {
-                continue;
+            if (basic) {
+                if (collection.prefix == "spcc" &&
+                    std::find(bundled.begin(), bundled.end(), relative) == bundled.end()) {
+                    continue;
+                }
+                // Ignore older per-model files, even if they sort before the shared profile.
+                if (collection.prefix == "starbench" && relative != "Sony_IMX455_mono.json") {
+                    continue;
+                }
             }
             try {
                 for (Curve& curve :

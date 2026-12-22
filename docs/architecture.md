@@ -5822,16 +5822,25 @@ passbands (M. S. Bessell, PASP 102, 1990; Bessell and Murphy 2012) and the SDSS 
 published without a licence that clearly allows redistribution.
 
 **Collections of curves.** The two collections in `data/curves/` use the Siril SPCC JSON
-format. The shipped data contain seven Siril profiles and seven mono sensor profiles.
+format. The shipped data contain nine Siril curves in seven files and five Starbench
+mono profiles in one file. When loading the bundled collections, the reader ignores
+obsolete per-model files left by an earlier installation.
 `spcc_database.cpp` fetches a fixed archive directly from the Siril project on GitLab after
 explicit consent. The transport caps the transfer at 4 MiB. The reader bounds the inflated
 size and checks the SHA-256 of the entire tar stream before reading JSON in memory. It never
 extracts paths or runs upstream scripts. The verified archive is saved atomically in
 `spcc/<revision>.tar.gz` under the user's data directory and checked again on loading.
 Published collections remain valid across installation. New lookups use the complete set of
-407 Siril curves and seven Starbench curves. A failed transfer leaves existing data intact.
-`curve_collection.cpp` reads them with the JSON parser of
-the engine. A file holds one curve or a list of them; each has a type, which gives the kind:
+407 Siril curves and five Starbench profiles. A failed transfer leaves existing data intact.
+
+The Starbench mono file `Sony_IMX455_mono.json` holds one QHY600M Pro measurement.
+The Starbench-only `proxyFor` array names the mono models that use it as an approximation.
+Each keeps its own model for camera matching and its identifier derived from that model,
+for example `starbench.sony_imx533_mono`. The display names identify the approximation.
+The optional Siril database cannot declare such aliases.
+
+`curve_collection.cpp` reads the files with the JSON parser of the engine. A file holds
+one curve or a list of curves. Each has a type that determines its kind.
 `MONO_SENSOR` a sensor; `OSC_SENSOR` a filter, the response of one channel (`RED`, `GREEN`,
 `BLUE`) of a colour sensor, which includes the sensor's efficiency, so that the sensor is then
 `flat_qe`; `MONO_FILTER` a filter of a mono camera; `OSC_FILTER` and `OSC_LPF` a filter in front

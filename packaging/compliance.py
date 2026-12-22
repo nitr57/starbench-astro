@@ -57,8 +57,8 @@ def check_basic_curves(files):
     prefix = "data/curves/siril-spcc-database/"
     for path in files:
         if path.lower().startswith("data/curves/"):
-            own = re.fullmatch(r"data/curves/starbench/(?:Sony_IMX[0-9]+_mono\.json|cameras\.tsv)",
-                               path)
+            own = path in {"data/curves/starbench/Sony_IMX455_mono.json",
+                           "data/curves/starbench/cameras.tsv"}
             note = path.startswith((prefix, "data/curves/starbench/")) and (
                 PurePosixPath(path).name in {"README.md", "LICENSE.md", "UPSTREAM-README.md"})
             require(note or own or
@@ -478,6 +478,7 @@ def check_notices(folder, system, used):
                    "Rochester Institute of Technology", "gujinwei.org/research/camspec",
                    "Kolari Vision", "Polletta", "Pickles", "10.1086/132749",
                    "10.25039/CIE.DS.hjfjmt59", "10.17909/t9-khb7-4049", "M. Montalto",
+                   "https://arxiv.org/abs/2302.03700v2", "CC-BY-4.0",
                    "user-supplied local table", "E. E. Mamajek", "10.26093/cds/aladin/3a4t-avb",
                    "https://www1.phys.vt.edu/~halpha/ack.html", "CC BY-NC 3.0 IGO", "OpenNGC",
                    "https://opendatacommons.org/licenses/odbl/1-0/",

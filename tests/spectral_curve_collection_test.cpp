@@ -347,6 +347,29 @@ TEST_CASE("A folder of collections reads every good file, whatever the bad ones"
     CHECK(starbench::read_curve_collections(folder / "nothing").empty());
 }
 
+TEST_CASE("Only Starbench mono profiles can name proxy models", "[spectral_curves][collection]") {
+    const auto& own = starbench::curve_collections()[1];
+    const auto profile = [](const std::string& models) {
+        return R"({"proxyFor":)" + models + "," +
+               entry("MONO_SENSOR", "", "Sensor", "400,500", "nm", "0.5,0.6", "1").substr(1);
+    };
+    const auto load = [&](const std::string& text) {
+        return starbench::read_collection_file(text, "Sensor.json", own);
+    };
+    const std::string valid = profile(R"(["Test Model B"])");
+    CHECK(read(valid).size() == 1); // Upstream fields cannot create Starbench identifiers.
+    CHECK(load(valid).size() == 2);
+    CHECK_THROWS_AS(load("[" + valid + "," + valid + "]"), CurveError);
+    CHECK_THROWS_AS(load(profile(R"(["Sensor"])")), CurveError);
+    CHECK_THROWS_AS(load(profile(R"(["B", "b"])")), CurveError);
+    CHECK_THROWS_AS(load(profile(R"([" "])")), CurveError);
+    CHECK_THROWS_AS(load(profile("[5]")), CurveError);
+    CHECK_THROWS_AS(load(profile("false")), CurveError);
+    std::string filter = valid;
+    filter.replace(filter.find("MONO_SENSOR"), 11, "OSC_FILTER");
+    CHECK_THROWS_AS(load(filter), CurveError);
+}
+
 TEST_CASE("Every file of the shipped collections is read", "[spectral_curves][collection]") {
     const std::filesystem::path folder = starbench::shipped_curve_folder();
     REQUIRE_FALSE(folder.empty());
@@ -373,7 +396,7 @@ TEST_CASE("Every file of the shipped collections is read", "[spectral_curves][co
             CHECK_FALSE(curves.empty());
         }
     }
-    CHECK(files == 14);
+    CHECK(files == 8);
 
     // All together: no problems, unique identifiers, every curve described.
     std::vector<std::string> problems;
@@ -382,7 +405,7 @@ TEST_CASE("Every file of the shipped collections is read", "[spectral_curves][co
     for (const std::string& problem : problems) {
         UNSCOPED_INFO(problem);
     }
-    CHECK(curves.size() == 16);
+    CHECK(curves.size() == 14);
     std::set<std::string> identifiers;
     std::map<CollectionCurveType, std::size_t> counts;
     std::map<std::string, std::set<std::string>> colour_channels;
@@ -402,7 +425,7 @@ TEST_CASE("Every file of the shipped collections is read", "[spectral_curves][co
             colour_channels[described.file].insert(described.channel);
         }
     }
-    CHECK(counts[CollectionCurveType::mono_sensor] == 7);
+    CHECK(counts[CollectionCurveType::mono_sensor] == 5);
     CHECK(counts[CollectionCurveType::colour_sensor] == 3);
     CHECK(counts[CollectionCurveType::mono_filter] == 0);
     CHECK(counts[CollectionCurveType::camera_filter] == 2);
@@ -414,19 +437,39 @@ TEST_CASE("Every file of the shipped collections is read", "[spectral_curves][co
         CHECK(channels == std::set<std::string>{"red", "green", "blue"});
     }
 
-    // Starbench's own mono sensors, scanned from the makers' graphs.
-    for (const char* sensor : {"sony_imx174", "sony_imx411", "sony_imx455", "sony_imx461",
-                               "sony_imx462", "sony_imx533", "sony_imx571"}) {
-        CAPTURE(sensor);
-        const auto curve = starbench::find_curve(std::string("starbench.") + sensor + "_mono");
+    // One published measurement, five stable profile identifiers.
+    const auto reference = starbench::find_curve("starbench.sony_imx455_mono");
+    REQUIRE(reference);
+    REQUIRE(reference->points().size() == 31);
+    CHECK(reference->first_wavelength() == 350.0);
+    CHECK(reference->last_wavelength() == 1100.0);
+    CHECK(reference->peak() == 0.8);
+    CHECK(reference->value_at(475.0) == 0.8);
+    CHECK(reference->value_at(700.0) == 0.3654);
+    CHECK(reference->name() == "Sony IMX455 (mono)");
+    for (const char* chip : {"411", "455", "461", "533", "571"}) {
+        const std::string model = std::string("Sony IMX") + chip + " (mono)";
+        CAPTURE(model);
+        const auto curve =
+            starbench::find_curve(std::string("starbench.sony_imx") + chip + "_mono");
         REQUIRE(curve);
+        REQUIRE(curve->info().collection);
         CHECK(curve->kind() == CurveKind::sensor);
-        CHECK(curve->info().collection->quality == 2);
-        CHECK(curve->info().collection->maker == "Sony");
-        CHECK_THAT(curve->info().collection->data_source, StartsWith("https://"));
-        CHECK(curve->peak() > 0.7);
-        CHECK(curve->peak() < 0.95);
+        const auto& entry = *curve->info().collection;
+        CHECK(entry.quality == 2);
+        CHECK(entry.maker == "Sony");
+        CHECK(entry.model == model);
+        CHECK(entry.file == "Sony_IMX455_mono.json");
+        CHECK(entry.data_source == "https://arxiv.org/abs/2302.03700v2");
+        CHECK_THAT(curve->source(), ContainsSubstring("CC BY 4.0"));
+        CHECK(std::ranges::equal(curve->points(), reference->points()));
+        if (curve->identifier() != reference->identifier()) {
+            CHECK_THAT(curve->name(), StartsWith(model));
+            CHECK_THAT(curve->name(), ContainsSubstring("approximation from Sony IMX455"));
+        }
     }
+    CHECK_FALSE(identifiers.contains("starbench.sony_imx174_mono"));
+    CHECK_FALSE(identifiers.contains("starbench.sony_imx462_mono"));
     CHECK(identifiers.contains("spcc.sony_imx477.green"));
     CHECK_FALSE(identifiers.contains("spcc.canon_eos20d.green"));
     CHECK_FALSE(identifiers.contains("spcc.nikon_d90.blue"));

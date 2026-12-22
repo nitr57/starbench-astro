@@ -2701,11 +2701,12 @@ string(CONCAT _curves_collection_output
     "    quality 2: scanned from a plot published by the maker or another reputable source[\r\n]+"
     "    data source: https://[^\r\n]+[\r\n]+"
     "    from the Siril SPCC database \\(osc_sensors/Sony_IMX571\\.json\\)[\r\n]+"
-    ".*starbench\\.sony_imx571_mono  sensor  400-1000 nm  Sony IMX571 \\(mono\\)[\r\n]+"
+    ".*starbench\\.sony_imx571_mono  sensor  350-1100 nm  Sony IMX571 \\(mono\\) "
+    "\\[approximation from Sony IMX455 \\(mono\\)\\][\r\n]+"
     "    maker Sony, model Sony IMX571 \\(mono\\), mono sensor[\r\n]+"
     "    quality 2: [^\r\n]+[\r\n]+"
-    "    data source: https://www\\.zwoastro\\.com/product/asi2600/[\r\n]+"
-    "    from the Starbench curve collection \\(Sony_IMX571_mono\\.json\\)")
+    "    data source: https://arxiv\\.org/abs/2302\\.03700v2[\r\n]+"
+    "    from the Starbench curve collection \\(Sony_IMX455_mono\\.json\\)")
 starbench_cli_test(curves_collections EXIT_CODE 0
     ARGS curves --folder "${_curve_dir}/none" --search IMX571
     OPTIONS "-DSTDOUT_MATCHES=${_curves_collection_output}")

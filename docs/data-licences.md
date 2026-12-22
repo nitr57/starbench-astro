@@ -22,7 +22,7 @@ data source and the terms on adaptations independently of the licence of the sof
 GPL-3.0-only. See its [local record](../data/curves/siril-spcc-database/README.md) for the
 revision, credits and exceptions. Only `cie`, `model` and `raspberry-pi` are bundled
 (seven files, nine curves). The schema and documentation have their own inventory group.
-Seven additional mono curves come from Starbench. The full upstream archive is downloaded
+Starbench adds five mono profiles from a single measurement. The full archive is downloaded
 directly by the user after consent. It supplies all 271 files below, including the seven
 already present. The other 264 profiles add 398 curves. There is no Starbench mirror.
 The following review covers the upstream collection as well as the bundled subset.
@@ -136,9 +136,11 @@ for an independent import with the attribution, DOI and change information requi
 
 ## Other bundled material
 
-- The seven Starbench curves are readings of manufacturer graphs. The camera list records
-  product facts. See [methods and sources](../data/curves/starbench/README.md).
-  The project distributes its contribution under GPL-3.0-or-later.
+- The five Starbench mono profiles share a digitisation of the QHY600M Pro (IMX455)
+  measurement in [Alarcon et al., Fig. 10](https://arxiv.org/abs/2302.03700v2) under
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See the
+  [attribution and changes](../data/curves/starbench/README.md). The camera list
+  records product facts separately under GPL-3.0-or-later.
 - The five measured reference spectra from MAST are covered by CC BY 4.0. The package carries
   the [credits, DOI and transformations](../packaging/licenses/reference-spectra.txt).
 - The `temperature-formula` group covers Starbench code and synthetic tests. The default

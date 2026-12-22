@@ -512,6 +512,20 @@ _starbench_notices_add(reference-spectra "Reference spectra (MAST)" "" "CC-BY-4.
     "${_starbench_notices_licences}/reference-spectra.txt"
     appended "Reference spectra: CC-BY-4.0.txt" "${_starbench_notices_licences}/CC-BY-4.0.txt")
 
+# One camera measurement backs five mono profile identifiers.
+string(CONCAT _starbench_entry
+    "Monochrome sensor response of the QHY600M Pro (Sony IMX455)\n"
+    "  Used for:  the IMX455 and approximations for IMX411, IMX461, IMX533 and IMX571.\n"
+    "             Starbench digitised the open circles in Fig. 10 and converted percentages\n"
+    "             to fractions rounded to four places. See curves/starbench/README.md.\n"
+    "  Licence:   CC-BY-4.0, https://creativecommons.org/licenses/by/4.0/\n"
+    "  Source:    Miguel R. Alarcon, Javier Licandro, Miquel Serra-Ricart, Enrique Joven,\n"
+    "             Vicens Gaitan and Rebeca de Sousa (2023), Scientific CMOS sensors in\n"
+    "             Astronomy: IMX455 and IMX411, https://arxiv.org/abs/2302.03700v2\n")
+_starbench_notices_add(imx455 "Sony IMX455 quantum efficiency" "" "CC-BY-4.0"
+    "${_starbench_entry}" OFF
+    installed "Sensor response: CC-BY-4.0.txt" "${_starbench_notices_licences}/CC-BY-4.0.txt")
+
 # Formula and credit for users who supply their own dwarf sequence. No table is shipped.
 string(CONCAT _starbench_entry
     "Stellar colour temperatures from Gaia BP - RP\n"

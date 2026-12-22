@@ -94,7 +94,7 @@ def test_curves_are_listed_and_found():
 def test_the_collections_curves_are_listed_with_their_descriptions(tmp_path):
     curves = starbench.spectral_curves(folder=tmp_path)
     collected = [curve for curve in curves if curve["collection"] is not None]
-    assert len(collected) == 111  # Basic collection and synthetic CTest responses.
+    assert len(collected) == 109  # Basic collection and synthetic CTest responses.
     assert all(not curve["built_in"] for curve in collected)
     built_in = [curve for curve in curves if curve["built_in"]]
     assert all(curve["maker"] is None and curve["quality"] is None for curve in built_in)
@@ -113,9 +113,15 @@ def test_the_collections_curves_are_listed_with_their_descriptions(tmp_path):
     mono = starbench.spectral_curve("starbench.sony_imx455_mono")
     assert mono["kind"] == "sensor" and mono["type"] == "mono sensor"
     assert mono["collection"] == "Starbench curve collection"
-    assert mono["data_source"] == "https://www.zwoastro.com/product/asi6200/"
-    assert 0.9 < mono["value"].max() < 0.93
-    assert mono["wavelength"][0] == 400.0 and mono["wavelength"][-1] == 1000.0
+    assert mono["data_source"] == "https://arxiv.org/abs/2302.03700v2"
+    assert mono["value"].max() == pytest.approx(0.8)
+    np.testing.assert_array_equal(mono["wavelength"], np.arange(350, 1101, 25))
+    for model in ("411", "461", "533", "571"):
+        proxy = starbench.spectral_curve(f"starbench.sony_imx{model}_mono")
+        assert proxy["model"] == f"Sony IMX{model} (mono)"
+        assert "approximation from Sony IMX455" in proxy["name"]
+        np.testing.assert_array_equal(proxy["wavelength"], mono["wavelength"])
+        np.testing.assert_array_equal(proxy["value"], mono["value"])
     # The curves serve the synthetic photometry like any other.
     signals = starbench.curve_signals(
         "black_body_5772", [curve["identifier"] for curve in imx571], sensor="flat_qe"

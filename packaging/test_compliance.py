@@ -52,7 +52,8 @@ class ComplianceTests(unittest.TestCase):
                 check.privacy(path, b"example")
 
     def test_optional_profiles_cannot_be_bundled(self):
-        for path in ("rit/osc_sensors/Nikon.D3.json", "siril-spcc-database/archive.tar.gz",
+        for path in ("starbench/Sony_IMX411_mono.json", "starbench/Sony_IMX174_mono.json",
+                     "rit/osc_sensors/Nikon.D3.json", "siril-spcc-database/archive.tar.gz",
                      "siril-spcc-database/osc_sensors/Canon_EOS600D.json"):
             with self.assertRaisesRegex(ValueError, "Do not bundle"):
                 check.check_basic_curves(["data/curves/" + path])
@@ -483,6 +484,7 @@ class ComplianceTests(unittest.TestCase):
                 "reverse engineer the program to debug changes to Qt "
                 "LICENSE.txt CC-BY-SA-4.0 10.25039/CIE.DS.etgmuqt5 10.25039/CIE.DS.hjfjmt59 "
                 "10.17909/t9-khb7-4049 M. Montalto user-supplied local table "
+                "https://arxiv.org/abs/2302.03700v2 CC-BY-4.0 "
                 "10.26093/cds/aladin/3a4t-avb https://www1.phys.vt.edu/~halpha/ack.html "
                 "CC BY-NC 3.0 IGO OpenNGC https://opendatacommons.org/licenses/odbl/1-0/ "
                 "E. E. Mamajek /actions/runs/1 qtbase-everywhere-src-1")

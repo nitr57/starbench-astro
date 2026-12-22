@@ -671,11 +671,11 @@ The colour calibration uses two folders under `data/curves/`.
   from GitLab after confirmation. The RIT measurements are subject to CC BY-NC-SA 4.0.
   Redistribution rights for other data and three modified EOS 600D samples remain under review.
   The download grants no additional rights. Check the original terms before reuse.
-- **`data/curves/starbench/`**: quantum-efficiency curves of mono sensors read from graphs that
-  camera makers publish, in the same format, under this repository's `GPL-3.0-or-later`; the
-  folder's `README.md` says how they were made. The graphs themselves are not in the repository.
-  The folder's `cameras.tsv`, the cameras and their sensors from which the calibration suggests
-  a camera's sensor, is facts from the makers' pages under the same licence (`provenance.md`).
+- **[Starbench mono profiles](../data/curves/starbench/README.md)** use one CC BY 4.0
+  quantum efficiency curve digitised from Alarcon et al. (2023), Figure 10, QHY600M Pro.
+  The four other models use the IMX455 measurement as an approximation. The collection
+  README and notices give the attribution and changes. The camera mapping table
+  `cameras.tsv` is separate and licensed under GPL-3.0-or-later.
 
 GPL version 3 is available for both the program and the Siril collection. Starbench's own code
 remains `GPL-3.0-or-later`. The rights in the source data need separate review. In particular,

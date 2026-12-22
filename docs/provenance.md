@@ -472,12 +472,14 @@ any tools used to write code.
   physical constants, so they carry no third-party data, except the measured white references
   below. A compiled data table needs terms that allow redistribution with the GPL program.
   Gaia passbands and spectra (CC BY-NC 3.0 IGO) are not bundled.
-- The program ships seven files of Siril curves and seven Starbench mono sensor profiles.
+- The program ships seven files of Siril curves and five Starbench mono sensor profiles.
   The [optional Siril download](../data/curves/siril-spcc-database/README.md) supplies the
   remaining responses, including Canon and Nikon profiles. The original measurements, file
   names and identifiers are preserved. No profiles are regenerated or resampled on download.
-  The Starbench profiles are readings of
-  manufacturers' graphs. The [distribution review](data-licences.md) lists the evidence and
+  The five Starbench profiles share the monochrome IMX455 measurement in
+  [Alarcon et al., Figure 10](https://arxiv.org/abs/2302.03700v2) under CC BY 4.0.
+  See [digitisation and limitations](../data/curves/starbench/README.md).
+  The [distribution review](data-licences.md) lists the evidence and
   remaining gaps, including the other camera and filter sources. The collection licence does
   not resolve all rights in individual data files.
 - The camera table `data/curves/starbench/cameras.tsv` (which sensor each camera has, and whether
