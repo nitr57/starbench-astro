@@ -2,13 +2,28 @@
 
 # Rotate
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`rotate` · Menu: Geometry · Linear data: either · GPU: CPU only
 
-`rotate` · Menu: Geometry · Linear data: not written yet · GPU: not written yet
+Rotate turns the whole image by any angle or by quarter turns, or mirrors it.
 
 ## When to use it
 
+- The camera was turned, and the picture should have north at the top or the object upright.
+- The image is mirrored, for example by a diagonal mirror.
+- To turn and cut in one step, use the mode Turned rectangle of [Crop](crop.md). The pixels are then
+  interpolated only once.
+- To turn or mirror a single layer, use Layer › Transform; see
+  [Layers and masks](../user/layers-and-masks.md#move-tool-and-layer-transform). There a positive angle
+  turns clockwise, here anticlockwise.
+
 ## In the program
+
+The window has the parameters below; the section Fill starts folded. The line **Result** gives the size
+of the result, the memory that one layer of it takes, and whether the pixels are copied or interpolated.
+The preview computes the whole image.
+
+Quarter turns, the half turn and the mirror images copy every sample. Any other angle computes new pixels
+and softens the image a little, so turn an image once by the whole angle rather than in several steps.
 
 ## Parameters
 
@@ -27,17 +42,87 @@ This page holds text moved from the former documentation and is not rewritten ye
 
 <!-- END GENERATED PARAMETERS rotate -->
 
+- The mirror images do not use `canvas` and the fill.
+- With `canvas` on `keep`, a quarter turn of an image that is not square cuts off two sides and fills the
+  other two.
+- The page [Interpolation](../methods/interpolation.md#which-interpolation-to-take) says which
+  `interpolation` suits what.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 740-742 -->
+1. The angle and the canvas give the size of the result and the map from its pixels to the image.
 
-  - `rotate`: turns the image by any angle (anticlockwise as positive) on an expanded or kept
-    canvas, or by a quarter or half turn, or mirrors it; quarter and half turns and mirror images
-    copy the samples, also when the angle is a multiple of 90 degrees.
+   Code: `engine/src/processes/rotate.cpp`, function `rotate_plan`.
+
+2. Quarter and half turns and mirror images are copied, also when `angle` is a multiple of 90. Any other
+   angle is interpolated. What the turned image does not cover takes the fill.
+
+   Code: `engine/src/processes/geometry.cpp`, functions `finish_plan`, `copy_samples` and
+   `interpolate_samples`.
+
+3. The header follows the pixels as far as it can; see [The header](#the-header) below.
+
+   Code: `engine/src/processes/geometry.cpp`, functions `apply_geometry`, `follow_colour_filter_array`,
+   `move_world_coordinates` and `scale_pixel_keywords`; `engine/src/frames/common_area.cpp`, function
+   `move_common_area`.
 
 ## Mathematics
 
+The turn about the centre and the size of the expanded canvas are on the page
+[Geometric transforms](../methods/geometric-transforms.md#the-maps-of-the-processes). The parameters feed
+its symbols:
+
+| Symbol | Meaning |
+|---|---|
+| $W$, $H$ | width and height of the image in pixels |
+| $W'$, $H'$ | width and height of the result in pixels |
+| $\alpha$ | the angle: `angle` in degrees, or by `operation` 90 for `anticlockwise`, $-90$ for `clockwise` and 180 for `half` |
+| $p$, $q$ | a point of the result and the point of the image it shows |
+
+A positive angle turns the picture anticlockwise, the sense in which position angles count.
+
+An image of 3000 × 2000 pixels turned by 10° on an expanded canvas gives 3302 × 2491 pixels.
+
+The mirror images keep the size:
+
+$$
+q = (W - p_x, p_y) \thinspace \text{left to right}, \qquad q = (p_x, H - p_y) \thinspace \text{top to bottom}
+$$
+
+Code: `engine/src/processes/rotate.cpp`, function `rotate_plan`.
+Starbench's derivation: from the reflection of a point at the middle of the image.
+
 ## Edge cases, NaN and colour
+
+- NaN: is copied like any other sample. Where pixels are interpolated, the rules under
+  [Samples without a value](../methods/interpolation.md#samples-without-a-value) hold.
+- Values outside 0 to 1: stay as they are and are interpolated like any others.
+- Colour, alpha and further channels: every channel is treated alike. With the fill Colour, channels after
+  the third take the value of Blue.
+- Selection and mask: Rotate acts on the whole image, with every layer, every mask and the selection. A
+  selection does not limit it. Masks and the selection get 0 in the empty corners. Rotate cannot be an
+  adjustment layer.
+- Raw data of a colour filter array: an image of one channel with `BAYERPAT` in its header counts as raw.
+  Quarter turns, the half turn and mirror images move the pattern with the pixels, and `BAYERPAT` is
+  rewritten if it changes; `XBAYROFF` and `YBAYROFF` are then removed. Other angles are refused. A pattern
+  other than 2 × 2 is refused at every turn and mirror image.
+- Size: a result with a side above 1,000,000 pixels is refused.
+
+### The header
+
+- **Astrometric solution.** A solution that Starbench can read turns with the pixels, with its distortion.
+  World coordinates it cannot read are removed, also by a quarter turn or a mirror image, and a caution says
+  so; solve the result again. See
+  [When the pixels move](../methods/world-coordinates.md#when-the-pixels-move).
+- **Flux calibration.** Its keywords stay as they are and stay right, because the size of the pixels on the
+  sky does not change.
+- **Pixel size.** A quarter turn exchanges `XPIXSZ` with `YPIXSZ`, and `PIXSIZE1` with `PIXSIZE2`.
+- **The area all frames cover.** Its record moves with quarter turns, the half turn and mirror images. Any
+  other angle removes it without a message.
+
+Code: `engine/src/processes/geometry.cpp`, functions `move_world_coordinates` and `scale_pixel_keywords`;
+`engine/src/spectra/flux_scale.cpp`, function `read_flux_scale`; `engine/src/frames/common_area.cpp`,
+function `move_common_area`.
 
 ## GPU
 
@@ -47,8 +132,22 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU rotate -->
 
+With a GPU device chosen, the CPU computes Rotate all the same. The command line says so in a note.
+
 ## From the command line and Python
+
+- `starbench-cli apply rotate input.xisf output.xisf --angle -12.5`; see [Command line](../cli.md).
+- `starbench.rotate(image, angle=-12.5)`; see [Python](../python.md). The image is changed in place and may
+  have another size afterwards.
 
 ## Sources
 
+The code names no source for the turn and the mirror images. The sources for the way the pixels are
+computed are on the pages [Geometric transforms](../methods/geometric-transforms.md#sources) and
+[Interpolation](../methods/interpolation.md#sources).
+
 ## See also
+
+- [Crop](crop.md) and [Resample](resample.md)
+- [Geometric transforms](../methods/geometric-transforms.md)
+- [Interpolation](../methods/interpolation.md)

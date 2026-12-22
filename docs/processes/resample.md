@@ -2,13 +2,36 @@
 
 # Resample
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`resample` · Menu: Geometry · Linear data: either · GPU: CPU only
 
-`resample` · Menu: Geometry · Linear data: not written yet · GPU: not written yet
+Resample changes the number of pixels of the image. The field of view stays the same.
 
 ## When to use it
 
+- The image has more pixels than the seeing fills. A reduction averages neighbouring pixels, which lowers
+  the noise and makes the image smaller. Reduce it before noise reduction and sharpening.
+- The finished picture needs a certain width or height.
+- An image should be enlarged for display or print. That adds pixels and no detail.
+- To cut away a part or to add a border, use [Crop](crop.md).
+- To bring frames onto each other, use [Star Alignment](../procedures/star_alignment.md).
+
 ## In the program
+
+The window has the parameters below; fields that the choice in **Size by** does not use are switched off. The
+line **Result** gives the size of the result, the memory that one layer of it takes, and how the pixels are
+computed. The preview computes the whole image.
+
+### Which way to take
+
+| Size by | Take it for |
+|---|---|
+| Scale, Width, Height | a size of your choice with the proportions kept |
+| Width and height | a size whose proportions may differ from those of the image; it can distort the picture |
+| Integer reduction | binning by 2, 3 and so on after the exposure |
+| Integer enlargement | looking at single pixels, or a size several times larger without new values |
+
+For an integer reduction, **Average** lowers the noise most. **Median** ignores a single hot pixel or
+cosmic ray in blocks of at least 2 × 2 pixels.
 
 ## Parameters
 
@@ -26,17 +49,96 @@ This page holds text moved from the former documentation and is not rewritten ye
 
 <!-- END GENERATED PARAMETERS resample -->
 
+- The page [Interpolation](../methods/interpolation.md#which-interpolation-to-take) says which
+  `interpolation` suits what.
+- `nearest` takes one pixel for each new one and averages nothing, also in a reduction. It keeps the noise
+  and can skip small stars.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 743-745 -->
+1. The parameters give the size of the result. The edges of the result lie on the edges of the image, because
+   pixels count as areas and not as points.
 
-  - `resample`: changes the number of pixels by a scale, to a width or a height (the proportions
-    kept) or to both, by integer reduction (blocks of n x n pixels combined by their average,
-    median, minimum or maximum) or by integer enlargement (each pixel repeated).
+   Code: `engine/src/processes/resample.cpp`, functions `resample_plan` and `rounded_side`.
+
+2. With Scale, Width, Height or both, the new pixels are interpolated. If the size does not change, the
+   samples are copied. An integer reduction combines blocks of pixels, and an integer enlargement repeats
+   each pixel.
+
+   Code: `engine/src/processes/geometry.cpp`, functions `finish_plan`, `interpolate_samples`,
+   `copy_samples`, `bin_samples` and `replicate_samples`.
+
+3. The header follows the pixels as far as it can; see [The header](#the-header) below.
+
+   Code: `engine/src/processes/geometry.cpp`, functions `apply_geometry`, `move_world_coordinates` and
+   `scale_pixel_keywords`; `engine/src/frames/common_area.cpp`, function `move_common_area`.
 
 ## Mathematics
 
+The map, the size by `scale` and the formulas of the integer reduction and enlargement are on the page
+[Geometric transforms](../methods/geometric-transforms.md): under
+[The maps of the processes](../methods/geometric-transforms.md#the-maps-of-the-processes) and
+[How the pixels are computed](../methods/geometric-transforms.md#how-the-pixels-are-computed).
+
+| Symbol | Meaning |
+|---|---|
+| $W$, $H$ | width and height of the image in pixels |
+| $W'$, $H'$ | width and height of the result in pixels: `width` and `height` where they are used |
+| $z$ | `scale` divided by 100 |
+| $n$ | `factor` |
+| $\operatorname{round}(a)$ | $\lfloor a + 1/2 \rfloor$ |
+
+With **Width** given, the height keeps the proportions:
+
+$$
+H' = \max\left(1, \operatorname{round}\left(\frac{H W'}{W}\right)\right)
+$$
+
+Code: `engine/src/processes/resample.cpp`, functions `resample_plan` and `rounded_side`.
+Starbench's derivation: from equal proportions, $H'/W' = H/W$, rounded to whole pixels.
+
+With **Height** given, $W'$ follows in the same way.
+
+The samples keep their level: apart from an integer reduction with Minimum or Maximum, the brightness of the
+sky and of extended objects stays as it was. The sum of the samples over a star changes with the number of
+pixels it covers.
+
 ## Edge cases, NaN and colour
+
+- NaN: an integer reduction leaves samples without a value out, and a block without any value becomes NaN.
+  An integer enlargement repeats it. For interpolated pixels the rules under
+  [Samples without a value](../methods/interpolation.md#samples-without-a-value) hold.
+- Values outside 0 to 1: stay as they are and are computed like any others.
+- Colour, alpha and further channels: every channel is treated alike.
+- Selection and mask: Resample acts on the whole image, with every layer, every mask and the selection. A
+  selection does not limit it. Resample cannot be an adjustment layer.
+- Raw data of a colour filter array: an image of one channel with `BAYERPAT` in its header counts as raw and
+  is refused. [Debayer](../procedures/debayer.md) it first.
+- Size: columns and rows that do not fill a block of an integer reduction are left out at the right and at
+  the bottom. An image smaller than one block is refused, and so is a result with a side above 1,000,000
+  pixels.
+
+### The header
+
+- **Astrometric solution.** A solution that Starbench can read is scaled with the pixels, with its
+  distortion. World coordinates it cannot read are removed, and a caution says so; solve the result again.
+  See [When the pixels move](../methods/world-coordinates.md#when-the-pixels-move).
+- **Flux calibration.** Its keywords stay as they are. The zero point is then right only together with the
+  astrometric solution, from which Starbench finds the new pixel scale. Without a solution, or where only
+  the keywords of the zero point are read, magnitudes of stars from the sum of their samples are wrong: after
+  a reduction to half the width and height they come out 1.5 magnitudes too faint. See
+  [When the image is resampled](../methods/flux-scale.md#when-the-image-is-resampled).
+- **Pixel size.** `XPIXSZ`, `YPIXSZ`, `PIXSIZE1` and `PIXSIZE2` follow the new pixels.
+- **Pixel scale.** `PIXSCALE` and `SCALE` follow while the pixels stay square. Otherwise they are removed, and
+  a caution says so. This can also happen with the proportions kept, because both sides are rounded to whole
+  pixels.
+- **Binning.** An integer reduction multiplies `XBINNING` and `YBINNING` by `factor`. The other ways leave them
+  as they are.
+- **The area all frames cover.** Its record is scaled with the pixels and rounded inwards to whole pixels.
+
+Code: `engine/src/processes/geometry.cpp`, functions `move_world_coordinates` and `scale_pixel_keywords`;
+`engine/src/spectra/flux_scale.cpp`, function `read_flux_scale`; `engine/src/frames/common_area.cpp`,
+function `move_common_area`.
 
 ## GPU
 
@@ -46,8 +148,25 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU resample -->
 
+With a GPU device chosen, the CPU computes Resample all the same. The command line says so in a note.
+
 ## From the command line and Python
+
+- `starbench-cli apply resample input.xisf output.xisf --size-by integer_reduction --factor 2`; see
+  [Command line](../cli.md).
+- `starbench.resample(image, size_by="integer_reduction", factor=2)`; see [Python](../python.md). The image
+  is changed in place and has the new size afterwards.
 
 ## Sources
 
+The code names no source for the sizes, the blocks and the repeated pixels. The sources for the
+interpolation and its widening in a reduction are on the pages
+[Geometric transforms](../methods/geometric-transforms.md#sources) and
+[Interpolation](../methods/interpolation.md#sources).
+
 ## See also
+
+- [Crop](crop.md) and [Rotate](rotate.md)
+- [Geometric transforms](../methods/geometric-transforms.md)
+- [Interpolation](../methods/interpolation.md)
+- [Drizzle Integration](../procedures/drizzle_integration.md), to gain resolution from many frames
