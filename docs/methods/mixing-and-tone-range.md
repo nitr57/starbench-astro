@@ -152,7 +152,8 @@ Starbench's choice: bright parts are selected more strongly than dark ones witho
 
 Curves (`range_lower`, `range_upper`, `range_softness`) has the switch **Inward softness**
 (`range_inward`), which lays the transitions inside the limits. If the softness is above 0, the
-weight is then 0 at the limits themselves and beyond. The formula above stays; only its numbers are
+weight is then 0 at the limits themselves and beyond. If both limits are equal, that one value gets
+the weight 1. The formula above stays; only its numbers are
 converted first:
 
 $$
@@ -188,7 +189,7 @@ The function `finish_range_mask` in `engine/src/process/tone_range.cpp` does the
 - **Infinities in a mix**, for a weight between 0 and 1: if one sample is infinite, so is the result.
   Two infinities of the same sign stay, two of opposite sign give NaN.
 - **A pixel without a value.** A NaN in a sample the value is made of gives the weight 0. With
-  **Invert** such a pixel gets the weight 1.
+  **Invert** such a pixel gets the weight 1. A blur and brush strokes can change these weights.
 - **Infinite samples.** Curves measures them as they are, and so does Range Selection with **Sample
   values** or where the display stretch changes nothing. The lightness then has no value, nor has the
   saturation of a colour image, and neither has the luminance where one channel is plus infinity and

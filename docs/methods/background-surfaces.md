@@ -119,8 +119,8 @@ halos larger than a cell.
 
 Median and median absolute deviation (MAD) are those of the cells in use. All cells with a level are
 judged, so a cell that was left out can come back. The floor $\varepsilon$ is $1.2 \cdot 10^{-7}$
-times the largest level, the precision of the samples. It keeps an image without noise from losing
-cells at random.
+times the largest absolute level, the precision of the samples. It keeps an image without noise from
+losing cells at random.
 
 At least twice as many cells as coefficients have to stay in use. If a round would leave fewer, the
 last surface is kept.
@@ -318,7 +318,7 @@ for the term with $\sigma_i^2$.
 
 Without the last term $B$ would minimise the sum above as well. But the noise of the reference
 multiplied by itself adds to the denominator and would pull $B$ towards 0; the term takes this off.
-$K_{ii}$ is estimated by smoothing 16 fields of random signs [S11].
+$K_{ii}$ is estimated by smoothing 16 fields of random signs [S11] and held between 0 and 1.
 
 The noise $\sigma_i$ is that of one pixel of the reference divided by the square root of the number
 of its pixels that the cell averages. The noise of a pixel is measured along the rows, away from
@@ -341,8 +341,9 @@ above (function `cell_layout` in the same file). $N$ lies between 16 and 64.
 
 The weights are the same above and below the surface: 1 where the residual $T_i - B R_i - S_i$ lies
 within $k$ robust widths of its median, otherwise 0.001. The fit is repeated until they no longer
-change, or after 20 fits. The least width is 0.002 times the spread of the $T_i$ from their 10th to
-their 90th percentile.
+change, or after 20 fits. If fewer than 8 cells would keep the weight 1, or 12 with the vignetting
+part, the last fit stays. The least width is 0.002 times the spread of the $T_i$ from their 10th to
+their 90th percentile, and not below $1.2 \cdot 10^{-7}$ times the largest $\lvert T_i \rvert$.
 
 $L$ is the median of $S$ over the cells of weight 1. The correction $C = S - L$ is stored at a small
 grid of points, at least 6 and at most 25 along the longer side, and brought to the pixels by the

@@ -226,6 +226,7 @@ Code: `engine/src/catalogue/sky_density.h`, function `relative_sky_density`.
 Source: [S4].
 
 $\mathbf g_x$ points to the galactic centre, $\mathbf g_z$ to the north galactic pole.
+At a galactic pole, where $\cos b$ is 0, $\cos l$ counts as 0.
 
 ### The magnitude limit for a number of stars
 

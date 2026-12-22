@@ -258,10 +258,11 @@ function `f64_round_pack`; `engine/src/gpu/float64_native.glsl`, functions `f64_
 
 A device gets the native form only if it offers what that form needs and passes a self-test. The
 test runs when such a kernel is first used after the start of the program. It computes every
-operation on 45,056 pairs of numbers: 11 kinds, such as random bits, very small and very large
-numbers and ties of the rounding, with 4096 pairs each. Every result must be the one of the CPU. A
-device that fails gets the emulation, and the program's log says so. So the choice changes the
-speed and never the result of a bit-equal process.
+operation that the kernel may use on 45,056 pairs of numbers: 11 kinds, such as random bits, very
+small and very large numbers and ties of the rounding, with 4096 pairs each. Every result must be
+the one of the CPU. Kernels that divide and kernels that do not are judged apart. Where the device
+fails, that kind of kernel gets the emulation, and the program's log says so. So the choice changes
+the speed and never the result of a bit-equal process.
 
 Five kernels need 64-bit floating point of the device in any case: that of Arcsinh Stretch, that of
 Star Stretch with Profile hardness or Colour keeping, the two of Dynamic Range Compression, and that

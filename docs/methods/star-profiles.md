@@ -65,7 +65,8 @@ place.
 ## Which profile to take
 
 **FWHM** is the full width at half maximum: the diameter at which the star has fallen to half its
-height. **The half flux diameter** is the diameter of the circle that holds half its light.
+height. **The half flux diameter** is the diameter of the circle that holds half its light. For an
+elongated star both are those of the round profile that covers the same area.
 
 - **Gaussian**: the default of the measurement. The registration of frames and the plate solver use
   it.
@@ -316,7 +317,8 @@ brightness of the whole image.
 **A sample instead of all stars.** With `sample_stars` above 0 only part of the stars is fitted if
 more are found. The sample is spread over a grid with 8 cells along the longer side of the image and
 over all brightnesses. The brightest stars are fitted besides, until 40 usable ones are found, with
-their neighbours; they are marked `extra` and take no part in the medians. Values below 16 count as
+their neighbours; they are marked `extra` and take no part in the medians, unless no star of the
+sample could be measured. Values below 16 count as
 16.
 
 Code: `engine/src/stars/star_measurement.cpp`, functions `mark_neighbours`, `spread_sample` and

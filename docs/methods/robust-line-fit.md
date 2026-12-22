@@ -110,8 +110,9 @@ Code: `engine/src/spectra/colour_fit.cpp`, function `fit_line`.
 Source: [S2].
 
 A [least-squares line](least-squares.md#straight-line) with the weights $w_i/t_i^2$ gives new
-residuals. From these follow a new $s$ and new weights [S3]. This repeats until $a$ and $b$ no
-longer change within $10^{-12}$, or 100 times. Points whose last weight is 0 are the rejected ones.
+residuals. From these follow a new $s$ and new weights [S3]. This repeats until $b$ changes by at
+most $10^{-12}$ and $a$ by at most $10^{-12}(1 + \lvert a \rvert)$, or 100 times. Points whose last
+weight is 0 are the rejected ones.
 
 $c$ is 4.685 by default. With it the fit is 95 % as efficient as least squares if the errors are
 normally distributed [S3]. A smaller $c$ rejects more.
@@ -226,8 +227,9 @@ neighbours and this start are Starbench's choice: strong dark current decides, a
 pixels with a star on them does not.
 
 The first slope is the [weighted median](robust-statistics.md#weighted-median) of the $b_i$. No
-weight may exceed 5 % of their sum; larger ones are lowered to that share. The intercept is the
-median of $y_i - bx_i$.
+weight may exceed 5 % of their sum; larger ones are lowered to that share. With fewer than 20 slopes
+this is impossible: the weights are then equal, and Calibration does not use the scale. The
+intercept is the median of $y_i - bx_i$.
 
 The limit keeps a single pixel from deciding. `tests/dark_optimisation_test.cpp` has 19 pixels of dark
 current 1 to 19 and one of 1000, on which a star adds another 1000; the true factor is 1. Without the
@@ -242,7 +244,9 @@ pixels of the measured square, without neighbours, start or rejection. $x$ is th
 itself and $y$ the light frame less the bias, so stars and nebulae do count.
 
 The error tells Calibration whether the light frame shows enough dark current to measure the scale
-at all. It is the larger of two. With $d_i = x_i - \bar{x}$, the mean $\bar{x}$ and the sums taken
+at all. If it does not, the dark is subtracted unchanged;
+[Calibration](../procedures/calibration.md#the-factor-of-the-dark) gives the limits. The error is
+the larger of two. With $d_i = x_i - \bar{x}$, the mean $\bar{x}$ and the sums taken
 over the $n$ pixels kept:
 
 $$
@@ -281,7 +285,7 @@ start and in the width that stands for $t_i$:
 
 | Fit | Start | Width |
 |---|---|---|
-| relation between colour index and colour, up to degree 2, in Spectrophotometric Colour Calibration, Flux Calibration and Broadband Star Colour (`fit_polynomial` in `engine/src/spectra/star_colour.cpp`) | repeated median over all points | one for all points: 1.4826… times the median of $\lvert r_i \rvert$; $c$ is the caller's |
+| relation between colour index and colour, up to degree 2, in Spectrophotometric Colour Calibration, Flux Calibration and Broadband Star Colour (`fit_polynomial` in `engine/src/spectra/star_colour.cpp`) | repeated median over all points; for a constant the median of $y_i$ | one for all points: 1.4826… times the median of $\lvert r_i \rvert$, at least $10^{-9}$; $c$ is the caller's |
 | weights of the continuum images in Continuum Subtraction (`fit_weights` in `engine/src/spectra/continuum_fit.cpp`) | the one image with the most constant ratio to the narrowband image | $t_i$ with the intrinsic scatter as above; $c$ is the parameter Rejection |
 | star size and star elongation over the field in Star Measurement (`robust_fit` in `engine/src/stars/star_field.cpp`) | least squares without weights | one for all stars, for size and for elongation: 1.4826 times the median of $\lvert r_i \rvert$ |
 | background plane of Halo Removal (`fit_background` in `engine/src/processes/halo_removal.cpp`) | least squares without weights | one for all points: 1.4826 times the median absolute deviation |
@@ -294,8 +298,9 @@ squares](least-squares.md#reweighting).
 - **Too few points.** The line of least absolute deviations needs three pairs
   whose $x$ are not all equal; Linear Fit refuses otherwise. The other callers have their own least
   number of stars or pixels.
-- **All points rejected, or all $x$ equal among those that count.** The line with errors reports
-  that it could not be fitted, and the process refuses with its reason.
+- **All points rejected, or, with a free slope, all $x$ equal among those that are left.** The line
+  with errors reports that it could not be fitted, and the process refuses with its reason. If the
+  $x$ hardly differ from the start, the slope is held at 1 instead.
 - **Exact points.** If all residuals are 0, $s$ is 0 and the floor of $t_i$ keeps the weights
   finite.
 - **One pixel decides the dark scale alone.** Then its error is not determined, and Calibration

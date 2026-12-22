@@ -235,7 +235,8 @@ Source: [S4] for the comparison of two models by their sums of squares; the limi
 pairs are Starbench's choice: without a perspective such an improvement happens by chance far less
 often than once in a thousand frames.
 
-Otherwise the affine transformation is used, and the result says so. What no matrix can describe,
+If $Q_p$ is 0, it is enough that $Q_a$ is above 0. Otherwise the affine transformation is used, and
+the result says so. What no matrix can describe,
 such as the distortion of a lens, is left to the
 [distortion spline](distortion-spline.md#pairs-matrix-and-spline-in-turns), if it is switched on and
 at least 30 pairs were found.
@@ -255,7 +256,7 @@ own:
 | Mirror images | only with `allow_mirrored` | always tried |
 | Radius of a pair | `match_radius` | 0.4 % of half the diagonal, from 3 to 8 pixels |
 | Second search | 500 stars, 6 neighbours | up to 1500 stars, 8 neighbours |
-| Pairs needed | with $C(E)$, as above | $2 + E + \max(6 \sqrt{E}, 4)$, at least 8, without $C(E)$, in both searches |
+| Pairs needed | with $C(E)$, as above | $2 + E + \max(6 \sqrt{E}, 4)$, at least 8, without $C(E)$ and without the limit of 1 in $E$, in both searches |
 
 Code: `engine/src/astrometry/triangle_match.cpp`, functions `triangles_of`, `neighbour_triangles_of`
 and `propose_similarities`; `engine/src/astrometry/plate_solver.cpp`, functions `needed_pairs` and

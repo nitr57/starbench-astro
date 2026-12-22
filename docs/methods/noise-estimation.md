@@ -137,7 +137,8 @@ code tries $J = 4$, then 3, then 2, and takes the first for which a $\sigma$ exi
 usable samples.
 
 In large images $\sigma_0$ comes from a regular lattice of samples, because it only places the start
-of the search, and the search counts the samples in narrow bins of $m_J$. The [accuracy](#accuracy)
+of the search, and the search counts the samples in narrow bins of $m_J$. In images of any size
+$w_0/e_0$ is rounded to steps of $\sigma_0/1024$ before it is summed. The [accuracy](#accuracy)
 says what the bins cost.
 
 ### Images with a colour filter array
@@ -198,7 +199,8 @@ choice: registration and stacking correlate the noise of neighbouring pixels, an
 cannot tell weaker noise from blurred noise.
 
 $\sigma$ drops out of the ratio $s_1/s_2$. So $b$ is the width on the grid 0, 0.05 … 1.5 pixels
-whose $\sqrt{(1 - \rho_1)/(1 - \rho_2)}$ lies nearest to the measured ratio. With it,
+whose $\sqrt{(1 - \rho_1)/(1 - \rho_2)}$ lies nearest to the measured ratio. If $s_1$ or $s_2$ is 0,
+$b$ is 0. With it,
 
 $$
 \sigma = \frac{s_1}{\sqrt{2\left(1 - \rho_1(b)\right)}}

@@ -18,7 +18,7 @@ strengthened together with a nebula.
 | $j$ | number of a layer of the [starlet transform](starlet-transform.md), counted from 0 for the finest |
 | $w_j$, $c_j$ | detail layers and smoothed planes of $x$ |
 | $\sigma$ | noise of one sample of $x$, as a standard deviation |
-| $\sigma_j$ | noise of layer $j$, $\sigma e_j(b)$ |
+| $\sigma_j$ | noise of layer $j$, $\sigma e_j(b)$, with $b$ the [width of the blur](noise-estimation.md#differences) of the noise in pixels |
 | $F$ | factor for noise that grows with the light, see [Noise estimation](noise-estimation.md#noise-that-grows-with-the-brightness) |
 | $M_j$ | support: 1 where layer $j$ holds significant structure, else 0 |
 | $E$ | estimate of the plane without its noise |
@@ -160,7 +160,8 @@ noise.
 
 ## Accuracy
 
-The planes are stored as 32-bit floats and the sums computed in double precision. On a made-up field
+Each step is computed in double precision and its result stored as 32-bit floats, running sums among
+them. On a made-up field
 of stars over a nebula `tests/multiscale_building_blocks_test.cpp` checks that stars higher than 50
 noise widths keep 85 to 105 per cent of their light in the model, and that the model is below a
 tenth of the noise on average away from the stars.

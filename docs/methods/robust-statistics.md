@@ -116,7 +116,8 @@ Code: `engine/src/statistics.cpp`, functions `image_statistics` and `range_stati
 `engine/src/frames/integration.comp`, function `median_of`.
 Starbench's choice: the mean favours neither of the two middle values.
 
-This is the rule of Starbench, and it holds wherever a page says "median" without more. It is exact:
+This is the rule of Starbench. It holds wherever a page says "median" without more, except at the
+places listed in the next section. It is exact:
 the values are taken from the samples themselves, not from a histogram.
 
 ## Median: one of the two middle values
@@ -182,6 +183,8 @@ Code: `engine/src/multiscale/noise_level.cpp`, function `quantile`;
 `engine/src/spectra/star_colour.cpp`, function `percentile`;
 `engine/src/processes/halo_removal.cpp`, function `sorted_quantile`.
 Starbench's choice: with $q = 1/2$ it gives the median $M$, so both follow one rule.
+
+For $q = 1$ it is the largest value, $x_{(n)}$.
 
 Some places take the value of one rank instead, without interpolating, for example the black point
 of Masked Stretch, the 10 % and 90 % values in Gradient Removal by Reference, and the 68.27 % value

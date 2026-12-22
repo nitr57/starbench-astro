@@ -138,8 +138,8 @@ Source: [S1] for adjusting all images together from the matches of their overlap
 places on the grid is Starbench's choice: the corrections have to bring the two places of a star
 together.
 
-All pairs of all overlaps go into one [least-squares](least-squares.md) solution, which gives the
-terms of every field:
+The pairs of all overlaps with at least 3 pairs go into one [least-squares](least-squares.md)
+solution, which gives the terms of every field:
 
 $$
 \min \left( \sum_i w_i \lvert r_i \rvert^2 + \sum_k \frac{t_k^2}{1000^2} \right), \qquad

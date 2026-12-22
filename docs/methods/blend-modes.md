@@ -310,7 +310,8 @@ The exceptions are pixels that are grey below and pixels that had to be moved in
   negative divisor turns the sign. Keep a layer to divide by away from 0.
 - **NaN.** In the modes that treat each channel alone, a NaN in either sample gives NaN. Normal takes
   the layer's sample whatever lies below. Infinities follow the usual arithmetic; undefined forms
-  such as infinity minus infinity give NaN.
+  such as infinity minus infinity give NaN. In Colour burn a layer sample of plus infinity
+  gives 1 over a finite sample, as $1 - (1 - b)/s$ does.
 - **Hue, Saturation, Colour and Luminosity** give the pixel below, and Luminosity the layer's pixel,
   if one of the six samples is NaN or infinite. They do the same in an image with a number of
   channels other than three.

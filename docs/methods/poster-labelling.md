@@ -197,8 +197,9 @@ Code: `engine/src/annotation/scene.cpp`, functions `shadow_on_edge` and `clearan
 Starbench's derivation: the straight line from $(x_i, y_i)$ through $(p_x, p_y)$, taken at
 $x = x_\mathrm{F}$.
 
-$(p_x, p_y)$ runs over the corners of the marker's box or ring, grown by $0.3e$, as far as it lies
-between the object and the edge.
+$(p_x, p_y)$ runs over the corners of the marker's box, or of a polygon of 16 sides around its ring,
+grown by $0.3e$ and cut to the part between the object and the edge. Where that part reaches
+$p_x = x_i$, the shadow has no end on that side.
 
 If a port lies in a shadow, it is moved just above or just below it, whichever is better, and the
 callout keeps its rank in the order or moves to the rank that fits the new height. The other

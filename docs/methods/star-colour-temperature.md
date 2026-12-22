@@ -248,7 +248,8 @@ The description above is that of Spectrophotometric Colour Calibration. There th
 
 ## Edge cases
 
-- A colour index or a temperature that is not a finite number is refused by the conversions. A star
+- A colour index or a temperature that is not a finite number is refused by the conversions, and so
+  is a temperature of 0 or below. A star
   without one of the three magnitudes has no reliable colour index.
 - A temperature of 10700 K or more gives the colour index −0.12, one of 2570 K or less gives 4.86.
 - The order in which the stars are given does not change the relation.

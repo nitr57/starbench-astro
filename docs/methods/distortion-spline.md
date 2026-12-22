@@ -221,8 +221,8 @@ Code: `engine/src/frames/drizzle_geometry.cpp`, functions `FrameToReference` and
 - **Fewer than 30 pairs:** no spline.
 - **Nodes that all lie on one point, variances that are all 0, or a system without a solution:** no
   spline.
-- **No step of the way back settles within 50 rounds:** there is no inverse, and Drizzle Integration
-  reports an error for the frame.
+- **The way back does not settle within 50 rounds:** at a point of the grid of 16 pixels Drizzle
+  Integration reports an error for the frame. Between these points it takes the interpolated value.
 - **Channels aligned separately:** the correction is scaled with the scale of the channel.
 
 ## Accuracy

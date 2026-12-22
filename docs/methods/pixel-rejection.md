@@ -359,8 +359,8 @@ sample whose spread is not above 0 stays.
 
 **What it needs.** The normalisation has to bring the frames to one level, for the sky and for the
 stars. If the transparency or the exposure changes and the normalisation is `additive_with_scaling`,
-only the sky is at one level, and the cores of stars are rejected. Local normalisation follows the
-stars and avoids this.
+often only the sky is at one level, and the cores of stars can be rejected. Local normalisation
+follows the stars and avoids this.
 
 ## Robust sigma clipping
 

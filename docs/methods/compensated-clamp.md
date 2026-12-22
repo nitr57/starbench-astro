@@ -119,11 +119,12 @@ cut from a peak goes back into the core. The sum of each channel is that of the 
 limit. Because this holds in every channel, the ratios of the colours stay as well.
 
 The result never falls below a floor. A pixel that gives light away ends at or above the lowest
-bound $b_P$ among the pixels that take light from it, or at its own $c_Q$ if that is lower. This
-floor can lie a little below the pixel's own bound, on the flank of a star next to a ring. On a real
-frame, a pixel near the level of the sky ended at most 1.1 times the noise below its own bound, one on
-the flank of a star 3.2 times. Next to stars of 500 times the noise with a FWHM of 1 to 2 pixels it was at
-most 0.17 times (`engine/include/starbench/registration.h`).
+bound $b_P$ among the pixels that take light from it, or at its own $c_Q$ if that is lower. Light
+that the floor keeps in a pixel is not taken elsewhere, and the sum is then higher by it. This floor
+can lie a little below the pixel's own bound, on the flank of a star next to a ring. On a real
+frame, a pixel near the level of the sky ended at most 1.1 times the noise below its own bound, one
+on the flank of a star 3.2 times. Next to stars of 500 times the noise with a FWHM of 1 to 2 pixels
+it was at most 0.17 times (`engine/include/starbench/registration.h`).
 
 **The weights** $g_Q$ are 1 with one exception. If the bottom layer of a document has no mask, a
 layer transform mixes it with black by the share of each pixel that the moved layer covers. There

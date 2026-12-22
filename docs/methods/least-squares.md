@@ -268,10 +268,10 @@ Source: [S6]; [S7]; [S8], section 3.2, for Field Illumination.
 A large $\lambda$ makes the step short and safe, a small one makes it fast near the solution. It
 starts at $10^{-3}$. A step that makes the sum of squares smaller is taken and $\lambda$ divided by
 10, down to $10^{-12}$; otherwise $\lambda$ is multiplied by 10 and the step tried again. Halo
-Removal divides by 3 and multiplies by 4. It also gives each residual the weight
-$1/\sqrt{1 + z_i^2}$ and repeats the fit with new weights, so that single bad values pull less.
-$z_i$ is the residual in units of its expected size, and for the reflection disc of a halo in units
-of twice that size.
+Removal divides by 3 and multiplies by 4, or by 10 if the equations have no solution. It also gives
+each residual the weight $1/\sqrt{1 + z_i^2}$ and repeats the fit with new weights, so that single
+bad values pull less. $z_i$ is the residual in units of its expected size, and for the reflection
+disc of a halo in units of twice that size.
 
 The result is the nearest minimum, not surely the lowest one. That is why these fits start from
 values measured before, and Halo Removal fits the falloff of a halo from three different ones.
@@ -311,7 +311,7 @@ best solution without a negative share. The result is therefore exact.
 - **As many unknowns as measurements.** The model then passes through every measurement, and no
   error can be found from the scatter. The standard error of a slope needs three points.
 - **A step to impossible numbers**, such as a negative width of a star, counts as a step that does
-  not help.
+  not help. Halo Removal instead holds each unknown within its limits and judges the step there.
 
 ## Accuracy
 

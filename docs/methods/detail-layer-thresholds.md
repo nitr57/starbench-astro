@@ -113,8 +113,8 @@ Source: [S1]; [S6] for the three noise widths of LRGB Combination.
 Strong details keep their full height. A grain of noise that happens to exceed the threshold keeps
 its full height too and stands alone on the smoothed background, which can look speckled.
 
-In Wavelet Noise Reduction, take Soft for a smooth result, and Hard where stars must keep their
-peaks exactly.
+In Wavelet Noise Reduction, take Soft for a smooth result, and Hard where strong details, such as
+the peaks of bright stars, must keep their height.
 
 ## Garrote
 
@@ -192,7 +192,8 @@ is strengthened as much as an equally strong one on the sky.
 
 ## Accuracy
 
-The coefficients and thresholds are computed in double precision on the CPU.
+The coefficients and thresholds are computed in double precision on the CPU. The search for stars in
+Faint Stars and Multiscale Detail rounds each coefficient to a 32-bit float before it compares it.
 
 The fast GPU variant of Wavelet Noise Reduction stays within 3e-4, that of Wavelet Sharpening within
 1e-3. A few samples may differ by more. In Wavelet Noise Reduction they lie where a coefficient is

@@ -64,7 +64,8 @@ Each of the three measures the widths in its own way:
 | Astro Detective | the median width over the matched star pairs of the two images; the width in the comparison image is divided by the scale between the images | the image with the narrower stars |
 
 In Continuum Subtraction the step is switched by **Match star sizes** (`match_star_sizes`). With
-given weights, the standard deviations are read from `given_blur` and not measured.
+given weights, the standard deviations are read from `given_blur` and not measured. A given value of
+0 means no blur, and one between 0 and 0.3 counts as 0.3.
 
 ## The height of a star after the blur
 

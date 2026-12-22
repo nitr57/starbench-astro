@@ -32,7 +32,7 @@ and is described in [Poster labelling](poster-labelling.md).
 | $c$ | cost of a place for a label; the cheapest free place is taken |
 | $k$ | rank of a place, from 0 |
 | $B$ | mean brightness of the picture under a place: luminance, held between 0 and 1 |
-| $l$ | length of a leader, in em |
+| $l$ | distance of a label with a leader from its marker, in em |
 | $\delta$, $\Delta\delta$, $\Delta\alpha$ | declination of the field's centre; steps of the grid in declination (arcseconds) and right ascension (seconds of time) |
 | $p_1$, $p_2$, $p(t)$ | unit vectors to two stars and to a point between them, $t$ from 0 to 1 |
 | $\omega$ | angle between $p_1$ and $p_2$ |
@@ -225,8 +225,8 @@ Source: [S1] and [S2] for the eight places, their order and taking the best free
 numbers are Starbench's choice: a label reads best over dark sky.
 
 If none of these is free, the label moves away and a thin line, the leader, joins it to its marker.
-Leaders of $l = 1.5$, 2.5, 4 and 6 em are tried in 16 directions, the shortest first. The first
-length with a free place is taken, and among its directions the cheapest:
+Distances of $l = 1.5$, 2.5, 4 and 6 em are tried in 16 directions, the shortest first. The first
+distance with a free place is taken, and among its directions the cheapest:
 
 $$
 c = 4 + l + 0.05 k + 6B
@@ -235,7 +235,7 @@ $$
 Code: `engine/src/annotation/scene.cpp`, function `draw`.
 Starbench's choice: the code gives no reason.
 
-A leader crosses no other marker, no label and no star core.
+A leader crosses no label and no star core and, after its first $0.4e$, no other marker.
 
 ### Objects without a place
 
@@ -342,7 +342,8 @@ $$
 
 Code: `engine/src/annotation/scene.cpp`, functions `draw` and `nice_step`.
 Starbench's derivation: one second of time is 15 arcseconds on the equator and shrinks with
-$\cos \delta$, so the meshes come out about as wide as high; 0.02 limits the step near a pole.
+$\cos \delta$, so the meshes come out about as wide as high; 0.02 limits the step near a pole. The
+least step is one second, also where the bound is smaller.
 
 The values stand at the edges of the picture, declination first at the left and right, right
 ascension first at the top and bottom, and only where there is room.

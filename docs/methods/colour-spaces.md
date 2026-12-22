@@ -256,8 +256,9 @@ Source: [S5].
 
 ## Components as images
 
-Split Channels writes the numbers of a space as three images, and Combine Channels reads them. An
-image holds samples from 0 to 1, so the numbers are scaled. A negative angle has a whole turn added
+Split Channels writes the numbers of a space as three images, and Combine Channels reads them. The
+processes expect samples from 0 to 1, so the numbers are scaled. Samples outside 0 to 1 can give
+components outside it. A negative angle has a whole turn added
 first, for $h$ as for the $H$ of HSV and HSI:
 
 | Space | First | Second | Third |
@@ -393,6 +394,7 @@ Code: `engine/src/processes/saturation.cpp`, function `saturated`;
 Starbench's derivation: from the formula before, set equal to the end of the range and solved for $k$.
 
 Here $c$ stands for each of $R$, $G$ and $B$, $n = \min(0, R, G, B)$ and $x = \max(1, R, G, B)$.
+The lightness factor of Colour Ranges comes after this limit and can still take a channel above 1.
 
 If a hue is to change, Colour Ranges first turns the differences $R - \bar{Y}$, $G - \bar{Y}$ and
 $B - \bar{Y}$ about the grey axis. It then uses the turned differences in both formulas, and applies the

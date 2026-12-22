@@ -94,9 +94,9 @@ smaller frame is measured whole. Samples that are not finite or that the
 of the others.
 
 Drizzle Integration reads the frames before they are registered. Of the same rows it takes only the
-samples that show sky seen by every frame, unless a frame would keep fewer than 1000 of them in a
-channel; then all samples of the rows count, for every frame. A colour mosaic is measured for each
-colour, on rows taken in pairs.
+samples that show sky seen by every frame, unless a frame has fewer than 1000 such places in a
+channel, whatever their samples hold; then all samples of the rows count, for every frame. A colour
+mosaic is measured for each colour, on rows taken in pairs.
 
 The scale should tell how strongly the light of the target comes through. A gradient of the sky is
 no such light, but it widens the spread of the samples. So a smooth background is taken off first:
@@ -336,8 +336,9 @@ rejection runs twice:
 2. With the mean and the standard deviation, which are more exact once the worst values are gone.
 
 In each run the value furthest out is tested and dropped, and $z$ and $w$ are measured again, until
-the furthest one passes. With more than 20000 values, all that fail are dropped at once. The scale
-is the mean of the values that remain, with $g_x = g_y = 0$, unless the next section finds a slope.
+the furthest one passes, $w$ is 0 or fewer than 3 values are left. With more than 20000 values, all
+that fail are dropped at once. The scale is the mean of the values that remain, with
+$g_x = g_y = 0$, unless the next section finds a slope.
 
 ### A slope across the frame
 
@@ -379,7 +380,8 @@ $D$ is a variance times the part of $(X^T X)^{-1}$ that belongs to the slopes, w
 $(1, x, y)$ of $X$ for each ratio kept. The variance is the larger of two: that of the distances of
 the ratios kept from the plane, with $n - 3$ in the denominator, and the square of the 68.27 % value
 of the distances of all ratios from the plane, about their median. The rejection then cannot make a
-slope look more certain than it is.
+slope look more certain than it is. If the variance is 0, any slope other than 0 counts as no
+accident.
 
 If the plane does not apply, the mean must be left with at least `least_stars` (10) ratios and lie
 between 0.05 and 20.
