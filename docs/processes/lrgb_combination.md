@@ -324,7 +324,8 @@ these have no GPU path of their own.
   Further settings go into `parameters`, such as `parameters={"saturation": 0.4}`. See
   [Python](../python.md).
 - `starbench.lrgb_combination(image, saturation=0.4)` reads no other images. It applies the curves
-  and the noise reduction to the image's own colour and changes it in place.
+  to the image's own colour and changes it in place. The noise reduction runs only with
+  `chrominance_noise_reduction="on"`.
 
 A new image takes over the header entries on which its images agree and their [astrometric
 solution](../methods/world-coordinates.md). A `HISTORY` entry names the images and the settings.
