@@ -45,7 +45,8 @@ Each star takes its colour from its Gaia spectrum, else from its colour BP - RP 
 relation the field's stars with a spectrum show, or as a black body), else from its own light in the
 image's channels, turned into the colour of the black body that gives that light. The image needs an
 astrometric solution for the catalogue (or "Solve first if the image has no solution"); without one,
-or with Sources "Measured", the stars' own light alone is used.
+or with Sources "Measured", the stars' own light alone is used. With Sources "Catalogue" and no
+solution, all stars follow "Other stars".
 
 The window shows how many stars took their colour from which source. The history keeps the result,
 so undo and redo need neither the catalogue nor the network. A replay runs the process again and

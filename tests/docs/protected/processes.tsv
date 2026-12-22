@@ -13,7 +13,7 @@ P-R48	B	docs/processes/spectrophotometric_colour_calibration.md	words	1	486	4d8b
 P-R49	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	428	05689a1a578ad73b9476bf38cd15f2af170206655b1b94283746ccbcf67c6f0e	data/curves/starbench/README.md	-	Starbench offers 14 collection profiles alongside its built-in	shipped
 P-R50	B	docs/processes/spectrophotometric_colour_calibration.md	words	1	518	30b72df3dec7e4f84e9226f2cd3d8fd9737abb4feb5fafa62c755046d24620b5	-	-	Stars without a spectrum take part too ("Use	catalogue mention
 P-R51	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	1744	56f785e6c43125cf70b253688b099320bba4c57ae96011f2cc93ddb7be87e6af	-	-	It asks the catalogue for no more than	service
-P-R52	A	docs/processes/broadband_star_colour.md	words	1	459	aff4dfa8907f56ecdf358b736b3b5f2dabf536b9da60ec022a2a5187e6a87277	-	-	Each star takes its colour from its Gaia	catalogue mention
+P-R52	A	docs/processes/broadband_star_colour.md	words	1	533	98e31bc17033e58309154371490f209cdddd7c1f99a8c6f1af681a5f93874d38	-	-	Each star takes its colour from its Gaia	catalogue mention
 P-R53	A	docs/processes/broadband_star_colour.md	words	1	229	36152c16890dfd79f3a5c3358c418253166465a91e369f83e32015df36679811	-	-	The window shows how many stars took their	service
 P-R54	A	docs/processes/flux_calibration.md	words	1	757	3320034676aed6ff6e073a29fe97cf5f7dbe44e2460db4f4f4c03f53307d1d3d	-	-	It takes the same stars as Spectrophotometric Colour	catalogue mention
 P-A01	A	docs/processes/arcsinh_stretch.md	words	1	270	4fe48759448ff0a46c80dee84564e6b5f9c72f6bed5d5d666e30a491858c4934	-	-	The solver, the histogram black point that was	code origin
