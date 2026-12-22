@@ -309,9 +309,8 @@ A registration record onto an open image holds the image's name and header inste
 ### Memory budgets
 
 `frame_memory_budget` gives the default: a quarter of the installed memory, at least 2 GiB and at most
-32 GiB, and 2 GiB if the installed memory is unknown. The options of Debayer and Cosmetic Correction start
-at 2 GiB instead; `starbench-cli` and a preprocessing run give them the same budget as the others. The
-budget changes how many frames or rows are held at once and never the result.
+32 GiB, and 2 GiB if the installed memory is unknown. The budget changes how many frames or rows are held
+at once and never the result.
 
 | Command | What the budget holds |
 |---|---|

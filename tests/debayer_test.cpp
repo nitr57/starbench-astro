@@ -12,7 +12,9 @@
 #include "test_support.h"
 
 #include <starbench/colour_filter_array.h>
+#include <starbench/cosmetic_correction.h>
 #include <starbench/debayer.h>
+#include <starbench/frame_combination.h>
 #include <starbench/frame_weight.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
@@ -832,6 +834,12 @@ TEST_CASE("A cancelled debayer batch leaves no partial results", "[debayer]") {
         CHECK(name.ends_with("_debayered.fits"));
         CHECK(starbench::load_image(output.directory / name).channels() == 3);
     }
+}
+
+TEST_CASE("The memory budget of a debayer or cosmetic batch is that of the other commands",
+          "[debayer][cosmetic]") {
+    CHECK(starbench::DebayerOutput{}.memory_budget == starbench::default_frame_memory_budget());
+    CHECK(starbench::CosmeticOutput{}.memory_budget == starbench::default_frame_memory_budget());
 }
 
 TEST_CASE("Debayering gives the same image for any number of threads", "[debayer]") {

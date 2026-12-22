@@ -51,6 +51,7 @@ Help › What's New.
 - A workspace takes an image with applied steps only once it is saved as a Starbench project, and
   says so.
 - Frame Review takes the total exposure of a stack in a weight formula, as Integration does.
+- The windows of Debayer and Cosmetic Correction use as much memory as the other frame processes.
 
 ### Fixed
 

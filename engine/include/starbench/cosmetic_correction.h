@@ -9,8 +9,9 @@
 
 #pragma once
 
-#include <starbench/frame_io.h>
 #include <starbench/defects.h>
+#include <starbench/frame_combination.h>
+#include <starbench/frame_io.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
 #include <starbench/line_pattern.h>
@@ -229,7 +230,7 @@ struct CosmeticOutput {
     /// Bytes for the frames corrected at once (about four times a frame each, eight with the
     /// line pattern), and for the series and the frames read for it at once
     /// (find_series_defects).
-    std::size_t memory_budget = std::size_t{2} << 30U;
+    std::size_t memory_budget = default_frame_memory_budget();
     BeforePublish before_publish = {};
 };
 

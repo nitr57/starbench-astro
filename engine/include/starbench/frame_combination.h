@@ -100,8 +100,8 @@ inline constexpr std::size_t least_frame_memory_budget = std::size_t{2} << 30U;
 [[nodiscard]] std::size_t frame_memory_budget(std::size_t physical_memory) noexcept;
 
 /// frame_memory_budget of this machine (see physical_memory in history.h): the default of the
-/// memory budgets of combine_frames, calibrate_frames, register_frames, integrate_frames,
-/// drizzle_frames and normalise_frames. No result depends on it.
+/// memory budgets of combine_frames, calibrate_frames, cosmetic_correct_frames, debayer_frames,
+/// register_frames, integrate_frames, drizzle_frames and normalise_frames. No result depends on it.
 [[nodiscard]] std::size_t default_frame_memory_budget() noexcept;
 
 struct FrameCombinationOptions {

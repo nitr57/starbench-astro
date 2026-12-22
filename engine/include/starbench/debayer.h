@@ -7,8 +7,9 @@
 
 #pragma once
 
-#include <starbench/frame_io.h>
 #include <starbench/colour_filter_array.h>
+#include <starbench/frame_combination.h>
+#include <starbench/frame_io.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
 #include <starbench/process.h>
@@ -134,8 +135,8 @@ struct DebayerOutput {
     SampleFormat sample_format = SampleFormat::float32;
     bool overwrite = false;
     bool stop_on_error = false;
-    /// Bytes for the frames debayered at once (about five times a mosaic each).
-    std::size_t memory_budget = std::size_t{2} << 30U;
+    /// Bytes for the frames debayered at once (about twelve times a mosaic each).
+    std::size_t memory_budget = default_frame_memory_budget();
     BeforePublish before_publish = {};
 };
 
