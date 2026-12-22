@@ -2,332 +2,597 @@
 
 # Command line
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`starbench-cli` runs the engine of Starbench without the program's window: the processes on image
+files, the frame operations, preprocessing, the star catalogue and the external tools. This page
+lists every command with its options; `starbench-cli <command> --help` prints the same from the
+program. What a process computes and its parameters are on the pages under
+[processes](processes/README.md), and the steps on several frames under
+[procedures](procedures/README.md).
 
-<!-- MOVED FROM README.md 2077-2135 -->
+## Commands
 
-`starbench-cli devices` lists the GPU devices Starbench can use and marks the one it chooses when
-none is given, or explains why there is none.
+| Group | Commands |
+|---|---|
+| About | `licences`, `devices`, `tools` |
+| One image file | `info`, `stats`, `header`, `convert`, `processes`, `describe`, `apply` |
+| Frames | `combine`, `superbias`, `defect-map`, `calibrate`, `cosmetic-correction`, `debayer`, `normalise`, `register`, `integrate`, `drizzle`, `stars`, `aberration`, `illumination` |
+| Colour channels | `combine-channels`, `lrgb`, `split-channels`, `extract-luminance`, `separate-dual-band`, `curves` |
+| Mosaics | `match-fields`, `join-fields` |
+| Sky | `solve`, `catalogue`, `objects` |
+| Everything in one run | `preprocess` |
+
+## Conventions
+
+`starbench-cli --help` (also without arguments) lists the commands. Options are written
+`--name value`; a command given an unknown option or an option without its value ends with a usage
+message. Numbers take `.` as the decimal separator.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Done |
+| 1 | A file could not be read or written, a process failed, a device or the catalogue failed, an output exists, a licence was not accepted or a catalogue download stopped |
+| 2 | Wrong arguments (the message is followed by the usage of the command), or problems that keep a preprocessing run from starting |
+| 3 | Some frames failed (`normalise`, `calibrate`, `stars`, `register`, `cosmetic-correction`, `debayer`), or a step of `preprocess` |
+| 4 | A `preprocess` run was cancelled |
+
+Errors go to the error stream as `starbench-cli: <message>`, warnings as
+`starbench-cli: warning: <message>`, and progress too (rewritten in place on a terminal, else a
+line every 10 %; `--quiet` silences it where a command has it). Ctrl-C cancels a run.
+
+**Files.** Images are read from FITS, XISF, TIFF and camera raw files. The output format follows
+the name: `.fits`, `.fit`, `.fts`, `.xisf`, `.tif`, `.tiff`; commands that write many results or a
+header take FITS and XISF only; PNG and JPEG are written by `convert` alone. A command that has
+`--overwrite` refuses an existing output without it ("the file exists already; use --overwrite to
+replace it") and never writes onto one of its inputs. `apply`, `convert`, `solve`,
+`illumination`'s `--background` and `--flattened`, `aberration`'s `--mosaic` and `stars`' `--csv`
+have no such option and replace an existing file.
+
+**Common options.** Where a command has them, `--threads <n>` limits the processor threads (0, the
+default, is one per core), `--memory <MiB>` (at least 1) the memory budget (by default a quarter of
+the installed memory, at least 2 GiB and at most 32 GiB), and `--device cpu|gpu|gpu:<index>` the
+processor or a GPU device of `devices` (`cpu` by default). For a single quick step, such as a stretch,
+the CPU is usually faster, because the image has to travel to the device and back.
+
+**Lists of frames.** `combine`, `integrate`, `normalise`, `calibrate`, `stars`, `register`,
+`cosmetic-correction` and `debayer` take frames as arguments and from `--list <file>`: a UTF-8
+file with one path per line, empty lines and lines starting with `#` skipped, relative paths
+against the current folder.
+
+**Data numbers.** Some programs store counts of 0 to 65535 as floating-point numbers. When more
+than half of the samples of such a file lie above 1, `convert`, `apply` and `illumination` divide
+them all by 65535 and say so; `--as-stored` keeps them as stored, and the stretches and Curves then
+refuse the image. DATAMIN, DATAMAX and a HISTORY keyword record the division. `calibrate` and
+`preprocess` take such inputs back to 0 to 1 by a rule of their own
+([Calibration](procedures/calibration.md)); `--keep-data-numbers` of `calibrate` turns that off.
+The other commands read the file as it is.
+
+## About the program
 
 `starbench-cli --version` prints the version. `starbench-cli licences` lists Starbench and the
 software and data of other authors in this build, each with the name the command takes, its
 version and licence; `starbench-cli licences <name>` prints that entry with its licence texts, and
 `starbench-cli licences starbench` the GNU General Public License.
 
-`starbench-cli stats <file>` prints the statistics of every channel (including median and MAD);
-`--with variance,average_deviation,biweight_midvariance,noise,extreme_positions,extreme_counts`
-(or `all`) adds
-columns, `--range <low,high>` leaves out the samples at or outside it, `--region <x,y,width,height>`
-measures a rectangle and `--luminance` adds the luminance of a colour image.
-`starbench-cli processes` lists the processes, `starbench-cli describe <process>` explains one and
-its parameters, and `starbench-cli apply` runs one on an image file. For example, to stretch a
-linear stacked image:
+`starbench-cli licences <name>` with a name that is not listed ends with "no component is named".
 
-```sh
-starbench-cli apply midtone_stretch stacked.fits stretched.tif \
-    --black-point 0.002 --midtone 0.01 --samples u16
+### devices
+
+```text
+starbench-cli devices
 ```
 
-Some programs store counts of 0 to 65535 as floating-point numbers. When more than half of the
-samples of such a file lie above 1, the program, `starbench-cli convert` and `apply` and Python's
-`load_image` divide them all by 65535 to the range 0 to 1 and say so (Edit › Settings › Files,
-`--as-stored` and `as_stored=True` keep them as stored); DATAMIN, DATAMAX and a HISTORY keyword
-record it. Kept as stored, such an image is refused by the stretches and Curves.
+`starbench-cli devices` lists the GPU devices Starbench can use and marks the one it chooses when
+none is given, or explains why there is none. It prints a table of index, name, kind, driver, memory, Vulkan version and 64-bit support,
+with `*` at the automatic choice, and the devices that cannot be used with the reason.
 
-or to let `auto_stretch` choose the black point and midtone from the image's background:
+### tools
 
-```sh
-starbench-cli apply auto_stretch stacked.fits stretched.tif --samples u16
+```text
+starbench-cli tools [accept <tool> [--agreement <file>] [--path-only] [--i-accept-the-licence] | withdraw <tool>]
+                    [--external-tool <tool>=<program>]... [--licence-file <file>]
 ```
 
-`starbench-cli convert <input> <output>` writes an image file in another format. An output ending
-in .png, .jpg or .jpeg is an export for sharing, as File › Export writes it: 8 bits per sample
-unless `--samples u16` (PNG only), `--quality` for JPEG and `--longest-side` to resample. Integer
-samples that limit values outside 0 to 1 give a warning line with their counts. The
-samples are written as they are, so a linear image is stretched first:
+Lists the external tools that bridges run: program, version, licence state, notes and the
+environment variable (`STARBENCH_GRAXPERT`, `STARBENCH_STARNET`, `STARBENCH_SIRIL`,
+`STARBENCH_RC_ASTRO`, `STARBENCH_DEEPSNR`, `STARBENCH_SKYSHOT`, `STARBENCH_PYTHON`). `accept` shows
+the agreement of your installation and records your acceptance: you type `accept` at a terminal;
+without a terminal it needs `--i-accept-the-licence`, and declining exits with 1. `withdraw`
+removes the acceptance. `--path-only` prints the path of the agreement instead of its text, and
+`--agreement <file>` selects the original text. Which tools there are and how to set them up:
+[External tools](user/external-tools.md); the terms: [Licensing](licensing.md).
 
 ```sh
-starbench-cli convert stretched.tif stretched.jpg --quality 92 --longest-side 2048
+starbench-cli tools
+starbench-cli tools accept starnet
 ```
 
-A process without parameters, such as `invert`, takes the input and the output alone
-(`starbench-cli apply invert stretched.fits negative.fits`; in Python `starbench.invert(image)`).
-A process that reads another image, such as `linear_fit`, takes its file as an option
-(`starbench-cli apply linear_fit oiii.fits oiii_fitted.fits --reference ha.fits`; in Python
-`starbench.fit_to_reference(oiii, ha)`, which returns the fitted lines). Statistical Stretch
-writes to the error stream how many samples its black points clip to black; in Python
-`starbench.statistical_stretch_clipping(image)` says it before the image is stretched. Pixel
-Math reads the
-files its expression names by their paths; in Python
-`starbench.pixel_math_images(starless, expression, {"stars.fits": stars})` takes them as images:
+## One image file
 
-```sh
-starbench-cli apply pixel_math starless.fits combined.fits \
-    --expression '1 - (1 - v) * (1 - image("stars.fits"))'
+### info
+
+```text
+starbench-cli info <file> [--image <index or id>]
 ```
 
-## GPU devices
+Reads an image file and prints the images it holds, the image used, the note of a project,
+format, size, channels, sample format, keywords, when it was written, the display function, the
+astrometric solution (centre, scale, rotation, radius, SIP order) or why there is none, and the
+pointing, scale and epoch of the header. An `--image` that the file does not hold is an error
+("--image names no image of ...").
 
-<!-- MOVED FROM README.md 2137-2157 -->
+### stats
 
-Processes run on the CPU unless `--device` says otherwise: `--device gpu` uses the device that
-`devices` marks, `--device gpu:<index>` a particular one. Processes with a GPU implementation are
-marked in the list of `processes`, and `describe` states how far their GPU result may differ from
-the CPU result; the others run on the CPU with a note. The processes with a GPU implementation
-are `midtone_stretch`, `auto_stretch`, `statistical_stretch` (its luminance mode runs on the
-CPU), `star_stretch` (its profile hardness and colour keeping need a device with 64-bit floating
-point), `detail_preserving_stretch` (within 2e-5; images with samples that are not
-finite run on the CPU), `masked_stretch`, `colour_balance`, `green_cast_removal`
-(SCNR, which kept the identifier of its first version), `saturation`, `neutral_background`,
-`curves`, `invert`, `linear_fit`, `gaussian_blur` (above radius 100 on the CPU), `unsharp_mask`,
-`convolution` (where the CPU sums the kernel directly; large kernels, computed by Fourier
-transform, run on the CPU) and `dynamic_range_compression`; all but the first five give
-the CPU's result bit for bit, `dynamic_range_compression` within 2e-7 with an overdrive, Lightness
-or Preserve hue. `dynamic_range_compression` needs a device with 64-bit floating point (the column
-64-bit of `devices`); on others it runs on the CPU and says so, as it does with the median
-smoothing, which has no GPU implementation.
-`--gpu-accuracy fast` runs the fast variant of a process that has one (`describe` names it and its
-tolerance), in 32-bit floating point, as the program's previews do; by default the result is the
-one described above. If the device fails, `apply` writes no
-output and says so; `--device cpu` runs the process on the CPU. For a single quick step, such as a
-stretch, the CPU is usually faster, because the image has to travel to the device and back.
-
-## External tools
-
-<!-- MOVED FROM README.md 2159-2167 -->
-
-`starbench-cli tools` lists the external tools, whether and where their programs were found, and
-the version they report. Processes that run one are marked with `+` in `processes`; `apply` takes
-`--external-tool <tool>=<program>` to set a program for the run and `--external-time-limit
-<seconds>`:
-
-```sh
-starbench-cli apply graxpert_denoising stacked.fits denoised.fits --strength 0.5 \
-    --external-tool graxpert=/opt/GraXpert/GraXpert
+```text
+starbench-cli stats <file> [--with <statistic>,...] [--range <low,high>] [--region <x,y,width,height>]
+                    [--luminance] [--image <index or id>]
 ```
 
-## Masters and calibration
+Prints one row per channel: finite and non-finite samples, minimum, maximum, mean, standard
+deviation, median and MAD, with six significant digits.
 
-<!-- MOVED FROM README.md 2169-2204 -->
+| Option | Values | Default |
+|---|---|---|
+| `--with` | `variance`, `average_deviation`, `biweight_midvariance`, `noise`, `extreme_positions`, `extreme_counts`, or `all`: more columns | none |
+| `--range` | `low,high` with low below high: leaves out the samples at or outside it and counts them | all samples |
+| `--region` | `x,y,width,height` inside the image: measures a rectangle | the image |
+| `--luminance` | adds the luminance of a colour image | off |
 
-`starbench-cli combine` combines raw frames into a master bias, dark or flat (a mean with pixel
-rejection, reading the frames a strip of rows at a time within a memory budget), and
-`starbench-cli calibrate` calibrates frames with such masters into a folder of new files:
+See [Statistics](procedures/statistics.md).
 
 ```sh
-starbench-cli combine master_bias.xisf --list bias.txt
+starbench-cli stats input.xisf --with noise,extreme_counts
+```
+
+### header
+
+```text
+starbench-cli header <file> [--json] [--properties]
+starbench-cli header <input> <output> --edit <edit>... [--edits <file>] [--samples u8|u16|u32|f32] [--overwrite]
+```
+
+With one file it prints every record of the header as a FITS header line; `--json` prints them as
+JSON with typed values and the processes that read each keyword; `--properties` adds the typed
+properties. With edits it writes a copy (FITS or XISF) with the header edited, as the process
+[Image Header](processes/image_header.md) does. `--edits <file>` holds one edit per line and is
+applied before the `--edit` options; the sample format of the output is that of the input if it is
+u8, u16 or u32, else f32. `--json` and `--properties` belong to showing, `--samples` and
+`--overwrite` to editing.
+
+```sh
+starbench-cli header input.xisf --json
+starbench-cli header input.fits output.fits --edit "set FILTER = 'Ha'"
+```
+
+### convert
+
+```text
+starbench-cli convert <input> <output> [--samples u8|u16|u32|f32] [--quality <1-100>]
+                      [--longest-side <pixels>] [--as-stored] [--image <index or id>]
+```
+
+| Option | Values | Default |
+|---|---|---|
+| `--samples` | `u8`, `u16`, `u32`, `f32`; a PNG takes `u8` or `u16`, a JPEG `u8` | `f32`; `u8` for PNG and JPEG |
+| `--quality` | 1 to 100, JPEG only | 92 |
+| `--longest-side` | 1 to 65535 pixels, PNG and JPEG only | the image's size |
+
+PNG and JPEG are exports for sharing: taken as sRGB and tagged so, without header keywords. Stretch
+a linear image first. Integer samples limit values outside 0 to 1, with a warning that counts them.
+See [Image files](formats/image-files.md).
+
+```sh
+starbench-cli convert input.xisf output.jpg --longest-side 2048
+```
+
+### processes and describe
+
+```text
+starbench-cli processes
+starbench-cli describe <process>
+```
+
+`processes` lists identifier and summary of every process of Starbench, marking with `*` those that
+can run on a GPU device and with `+` those that run an external program. `describe` prints a
+process's label, description, credits, whether it keeps the size, linearity, selection, the GPU
+tolerance and fast variant, whether its external tool is found, and each parameter with its option,
+type, allowed values, default and help. An unknown name ends with
+"unknown process 'X'; 'starbench-cli processes' lists them" (exit 2). A [script](scripts.md) you
+allowed is named `script_...`; `processes` does not list it.
+
+### apply
+
+```text
+starbench-cli apply <process> <input> <output> [--<parameter> <value>]...
+    [--samples u8|u16|u32|f32] [--device cpu|gpu|gpu:<index>] [--gpu-accuracy reference|fast]
+    [--external-tool <tool>=<program>]... [--external-time-limit <seconds>] [--licence-file <file>]
+    [--local <folder>] [--cache <folder>] [--offline] [--bulk-limit <MB>]
+    [--as-stored] [--common-area] [--image <index or id>]
+```
+
+Runs a process on an image and writes the result. Parameters not given keep their defaults; an
+identifier such as `black_point` is given as `--black-point`. A value is `true` or `false`, a
+number, the identifier of a choice, a text, or points written as `"x,y; x,y"`. A parameter that
+takes images is given once per file, such as `--fields field1.xisf --fields field2.xisf`; an unknown or
+repeated parameter is a usage error. Header keywords, the ICC profile and the display function are
+kept; a stretch drops the display function. Without `--samples` the output holds 32-bit floats.
+
+| Option | Values and meaning | Default |
+|---|---|---|
+| `--samples` | `u8`, `u16`, `u32`, `f32` | `f32` |
+| `--device` | A GPU device for processes that have a GPU implementation; others run on the CPU with a note. A failure of the device is an error, with no output | `cpu` |
+| `--gpu-accuracy` | `reference` or `fast` (the fast variant in 32-bit floats; needs a GPU device) | `reference` |
+| `--external-tool` | `<tool>=<program>`; repeatable, one per tool | found by `tools` |
+| `--external-time-limit` | Seconds a program may run, 0 for no limit | 3600 |
+| `--licence-file` | The file of accepted licences | the shared one |
+| `--local`, `--cache`, `--offline`, `--bulk-limit` | The catalogue, for processes that use it, as in [`catalogue`](#star-catalogue); other processes refuse them | |
+| `--as-stored` | Keeps data numbers (see above) | off |
+| `--common-area` | For `crop`: the area all frames cover, from the record of the stack or else its samples | off |
+| `--image` | Which image of a file of several | the first |
+
+Messages of the process go to the error stream, such as fitted factors or cautions. A tool that is
+not found, or whose licence is not accepted, ends the command before the input is read.
+
+Spectrophotometric colour calibration with the catalogue: see
+[Colour calibration with the catalogue](#colour-calibration-with-the-catalogue).
+
+Examples of other processes; each has a page under [processes](processes/README.md):
+
+```sh
+starbench-cli apply auto_stretch input.fits output.tif --background-target 0.2 --samples u16
+starbench-cli apply midtone_stretch input.fits output.tif --black-point 0.002 --midtone 0.01
+starbench-cli apply pixel_math input.xisf output.xisf --expression "v * 1.2 - 0.002"
+starbench-cli apply graxpert_denoising input.fits output.fits --strength 0.5 \
+    --external-tool graxpert=/path/to/program
+```
+
+## Frames
+
+The procedure pages say what each command computes and explain every setting; this section gives
+the call. Frame commands write their results under the names of their inputs plus a suffix, and
+report a frame that fails and go on (exit 3) unless `--stop-on-error`.
+
+### combine
+
+```text
+starbench-cli combine <output> <frame>... [--list <file>]
+    [--rejection automatic|none|min_max|percentile_clipping|sigma_clipping|winsorised_sigma_clipping|robust_sigma_clipping]
+    [--normalisation none|multiplicative|additive|additive_with_scaling]
+    [--sigma-low <n>] [--sigma-high <n>] [--min-max-low <n>] [--min-max-high <n>]
+    [--percentile-low <n>] [--percentile-high <n>] [--subtract <master>] [--no-cfa-sites]
+    [--large-scale-flats] [--overscan <rectangles>] [--memory <MiB>] [--temporary-folder <folder>]
+    [--threads <n>] [--device cpu|gpu|gpu:<index>] [--overwrite] [--quiet]
+```
+
+Combines frames of one size into a master ([Masters](procedures/masters.md)). Defaults:
+`--rejection automatic` (none for 1 or 2 frames, percentile clipping for 3 to 5, or min/max with
+normalisation `none`, robust sigma clipping for 6 to 9, winsorised from 10), `--normalisation
+none`, `--sigma-low 4`, `--sigma-high 3` (both above 0), `--min-max-low 1`, `--min-max-high 1`,
+`--percentile-low 0.2`, `--percentile-high 0.1` (0 or more). It prints the method, a table of the
+frames (median, noise, scale, rejected, file) and warnings.
+
+```sh
 starbench-cli combine master_flat.xisf flats/*.fits --normalisation multiplicative \
     --subtract master_bias.xisf
-starbench-cli calibrate calibrated lights/*.fits --dark master_dark.xisf \
-    --flat master_flat.xisf
 ```
 
-The dark current is fitted to each light by default (`--dark-scaling optimise`, on its hot
-pixels against their neighbours, so that stars and nebulae do not move it, and printed with its
-standard error; with a master bias for a dark that contains the bias), or scaled by the exposure
-times or subtracted as it is; the results are limited to 0 to 1 unless `--no-clip`, and the
-covered areas of a sensor can be subtracted with `--overscan`. Pedestals are given and recorded
-in 16-bit data numbers (`--pedestal 100`, or `--pedestal automatic` for the smallest one that
-keeps the results above 0), the pedestal a file records is taken off every input, results can be
-16-bit integers (`--sample-format uint16`), and the noise of each result is recorded as NOISE00,
-NOISE01, ... for stacking. `--cosmetic` (with `--cosmetic-dark`, `--cosmetic-defect-list` and the
-other `--cosmetic-...` options) replaces defective pixels within the run, as `cosmetic-correction`
-does, before the noise is measured. `starbench-cli superbias master_bias.xisf superbias.xisf`
-models a master bias without its noise (its large scale and the means of its columns, with
-`--rows` also of its rows), for `--bias`.
+### superbias
 
-`starbench-cli cosmetic-correction` replaces the defective pixels of calibrated frames (from a
-master dark, a defect map, a defect list and what it finds in each frame), with `--line-pattern`
-also removes the banding of each frame, and `starbench-cli debayer` makes the raw frames of a
-colour camera into colour images; both write into a folder:
+```text
+starbench-cli superbias <master-bias> <output> [--rows] [--no-columns] [--transform median|starlet]
+    [--layers <n>] [--keep-large-scale-in-means] [--trim <share>] [--threads <n>] [--overwrite] [--quiet]
+```
+
+Models the pattern of a master bias without its noise ([Masters](procedures/masters.md)).
+Defaults: columns modelled and rows not, `--transform median`, `--layers 7` (1 to 10), `--trim
+0.2` (0 to 0.4).
+
+### defect-map
+
+```text
+starbench-cli defect-map <master-dark> <output> [--hot-sigma <k>] [--cold-sigma <k>] [--hot-share <q>]
+    [--cold-share <q>] [--column-sigma <k>] [--neighbours automatic|adjacent|cfa] [--threads <n>]
+    [--overwrite] [--quiet]
+```
+
+Writes the defective pixels of a master dark ([Cosmetic Correction](procedures/cosmetic_correction.md)).
+Defaults: `--hot-sigma 20`, `--cold-sigma 20`, `--column-sigma 5` (0 turns a limit off),
+`--hot-share 0`, `--cold-share 0`, `--neighbours automatic`.
+
+### calibrate
+
+```text
+starbench-cli calibrate <output-folder> <frame>... [--list <file>]
+    [--bias <master>] [--dark <master>] [--flat <master>] [--flat-dark <master>] [--overscan <rectangles>]
+    [--dark-without-bias] [--detect-dark-bias] [--dark-scaling automatic|optimise|exposure_time|none]
+    [--scale-dark] [--optimisation-threshold <k>] [--optimisation-window <pixels>]
+    [--flat-normalisation automatic|per_channel|per_cfa_colour|per_cfa_site] [--flat-trim <share>]
+    [--minimum-flat <n>] [--input-pedestal keyword|none|literal] [--input-pedestal-keyword <name>]
+    [--input-pedestal-value <DN>] [--pedestal <DN>|automatic] [--pedestal-limit <share>]
+    [--clip] [--no-clip] [--keep-data-numbers] [--keep-empty] [--no-noise]
+    [--defect-map <file>] [--detect-defects] [--series-defects] [--hot-sigma <k>] [--cold-sigma <k>]
+    [--star-fwhm <pixels>|automatic] [--defect-neighbours automatic|adjacent|cfa]
+    [--cosmetic] [--cosmetic-dark] [--cosmetic-dark-hot-sigma <k>] [--cosmetic-dark-cold-sigma <k>]
+    [--cosmetic-dark-hot-share <q>] [--cosmetic-dark-cold-share <q>] [--cosmetic-dark-hot-level <v>]
+    [--cosmetic-dark-column-sigma <k>] [--cosmetic-defect-map <file>] [--cosmetic-defect-list <file>]
+    [--cosmetic-no-detect] [--cosmetic-no-series] [--cosmetic-hot-sigma <k>] [--cosmetic-cold-sigma <k>]
+    [--cosmetic-star-fwhm <pixels>] [--cosmetic-no-cfa-star-test] [--cosmetic-neighbours <rule>]
+    [--format fits|xisf] [--sample-format float32|uint16|uint32] [--suffix <text>]
+    [--existing fail|replace|skip] [--overwrite] [--stop-on-error] [--memory <MiB>] [--threads <n>] [--quiet]
+```
+
+Calibrates lights (or flats) with masters ([Calibration](procedures/calibration.md)); at least one
+of `--bias`, `--dark`, `--flat` and `--overscan` is needed. `--overscan` takes
+`"x,y,w,h; source > target; ..."`. Defaults: `--dark-scaling automatic`,
+`--optimisation-threshold 3`, `--optimisation-window 0`, `--flat-normalisation automatic`,
+`--flat-trim 0.05`, `--minimum-flat 0.005`, `--input-pedestal keyword` with keyword `PEDESTAL`,
+`--pedestal automatic` (at most 1000 DN; 0 with `--no-clip`), `--pedestal-limit 0.0001`,
+`--hot-sigma 5`, `--cold-sigma 5`, `--cosmetic-dark-hot-sigma 20`, `--cosmetic-dark-cold-sigma 20`,
+shares 0, `--cosmetic-dark-column-sigma 5`, `--sample-format float32`, `--suffix _calibrated`,
+`--format` that of the frame if it is FITS or XISF, else FITS, `--existing fail`.
+`--series-defects` needs 8 frames or more; with fewer it finds nothing and the run goes on.
+`--clip` excludes `--no-clip`, `--dark-without-bias` excludes `--detect-dark-bias`, and
+`--scale-dark` excludes `--dark-scaling`. `--cosmetic` (cosmetic correction within the run, with
+the `--cosmetic-...` options; `--cosmetic-dark` needs `--dark`) excludes `--defect-map`,
+`--detect-defects` and `--series-defects`; `--overwrite` excludes `--existing`. Each frame is
+reported as calibrated, failed, skipped, kept or not started.
 
 ```sh
-starbench-cli cosmetic-correction corrected calibrated/*.fits --dark master_dark.xisf \
-    --line-pattern
-starbench-cli debayer debayered corrected/*.fits --method rcd
+starbench-cli calibrate calibrated/ lights/*.fits --dark master_dark.xisf --flat master_flat.xisf
 ```
 
-## Stars, registration and optics
+### cosmetic-correction
 
-<!-- MOVED FROM README.md 2206-2246 -->
+```text
+starbench-cli cosmetic-correction <output-folder> <frame>... [--list <file>] [--dark <master>]
+    [--dark-hot-sigma <k>] [--dark-cold-sigma <k>] [--dark-hot-share <q>] [--dark-cold-share <q>]
+    [--dark-hot-level <v>] [--dark-column-sigma <k>] [--defect-map <file>] [--defect-list <file>]
+    [--no-detect] [--no-series] [--hot-sigma <k>] [--cold-sigma <k>] [--star-fwhm <pixels>|automatic]
+    [--no-cfa-star-test] [--neighbours automatic|adjacent|cfa] [--line-pattern]
+    [--line-pattern-lines rows|columns|both] [--line-pattern-step-limit <k>] [--line-pattern-pieces <n>]
+    [--line-pattern-no-partial] [--line-pattern-object-limit <k>] [--line-pattern-scale <pixels>]
+    [--line-pattern-not-per-colour] [--format fits|xisf] [--sample-format float32|uint16|uint32]
+    [--suffix <text>] [--overwrite] [--stop-on-error] [--memory <MiB>] [--threads <n>] [--quiet]
+```
 
-`starbench-cli stars` measures the stars of frames (count, FWHM in pixels and arcseconds,
-elongation, eccentricity, noise, and a weight relative to the best frame; `--profile moffat`,
-`--csv`), and `starbench-cli register` registers calibrated frames onto a reference by their
-stars (any shift and rotation; the sharpest frame is the reference unless `--reference` names
-one) and resamples them into a folder of new files. `--distortion` adds a distortion model,
-`--align-channels` aligns the colour channels of colour frames each by itself (against the
-colour fringes of atmospheric dispersion and lateral colour), `--ringing-limit` (0.3 by
-default, as in the window) keeps dark rings away from bright stars, `--minimum-stars`,
-`--maximum-fwhm-ratio`, `--maximum-elongation` and `--maximum-rms` leave out frames below those
-limits, and `--record` keeps the transformations in a registration record (`--transforms-only`
-writes only the record):
+Replaces defective pixels ([Cosmetic Correction](procedures/cosmetic_correction.md)). Defaults:
+dark sigmas 20, `--dark-hot-share 0`, `--dark-cold-share 0`, `--dark-column-sigma 5`, `--hot-sigma
+5`, `--cold-sigma 5`, `--line-pattern-lines both`, `--line-pattern-step-limit 8`,
+`--line-pattern-pieces 1`, `--line-pattern-object-limit 3`, `--line-pattern-scale 64`,
+`--sample-format float32`, `--suffix _cc`. A defect list has one line per defect, coordinates from
+0, `#` for comments: `pixel X Y`, `column X [FIRST LAST]`, `row Y [FIRST LAST]`.
+
+### debayer
+
+```text
+starbench-cli debayer <output-folder> <frame>... [--list <file>] [--method superpixel|bilinear|vng|rcd]
+    [--pattern auto|RGGB|BGGR|GRBG|GBRG] [--output colour|channels|both] [--no-noise]
+    [--format fits|xisf] [--sample-format float32|uint16|uint32] [--suffix <text>] [--overwrite]
+    [--stop-on-error] [--memory <MiB>] [--threads <n>] [--quiet]
+```
+
+Makes colour images from raw mosaics ([Debayer](procedures/debayer.md)). Defaults: `--method rcd`,
+`--pattern auto`, `--output colour`, `--sample-format float32`, `--suffix _debayered`.
+
+### normalise
+
+```text
+starbench-cli normalise <output-folder> <frame>... [--list <file>]
+    [--reference best_frames|best_frame|<file>] [--scale <pixels>] [--samples-per-scale <n>]
+    [--no-brightness] [--no-outlier-rejection] [--frame-threshold <k>] [--reference-threshold <k>]
+    [--lowest <v>] [--highest <v>] [--hot-pixel-radius <pixels>] [--fill-spacing <pixels>]
+    [--faintest-snr <s>] [--rejection-limit <q>] [--growth <n>] [--most-stars <n>] [--saturation <q>]
+    [--least-stars <n>] [--unmeasured skip|mark_invalid|offsets_only] [--reference-frames <n>]
+    [--best-by star_signal|psf_signal_weight|stars] [--write-reference <file>] [--normalised-frames]
+    [--suffix <text>] [--no-truncate] [--memory <MiB>] [--temporary-folder <folder>] [--threads <n>]
+    [--overwrite] [--quiet]
+```
+
+Writes `<name>.sbnorm` data files for [Local Normalisation](procedures/local_normalisation.md).
+Defaults: `--reference best_frames` (20 frames), `--scale 1024` (snapped to 32 to 8192 in fixed
+steps), `--samples-per-scale 8`, `--frame-threshold 3.2`, `--reference-threshold 3`, `--lowest
+0.000045`, `--highest 0.85`, `--hot-pixel-radius 2`, `--fill-spacing 32`, `--faintest-snr 40`,
+`--rejection-limit 0.3`, `--growth 1`, `--most-stars 24576`, `--saturation 0.75`, `--least-stars
+10`, `--unmeasured skip`, `--best-by star_signal`, `--suffix _n`.
 
 ```sh
-starbench-cli stars calibrated/*.fits
-starbench-cli register registered calibrated/*.fits
-starbench-cli register registered calibrated/*.fits --distortion --maximum-elongation 1.3 \
-    --record registration.json
+starbench-cli normalise normalisation/ registered/*.fits
 ```
 
-`starbench-cli aberration` tells what the stars of one image say about the optics: their figures,
-the median FWHM and eccentricity of each zone of a grid, a fit of FWHM over the field (tilt with
-its direction, curvature, two worse sides) and of the elongations (tracking, or a pattern along
-the radius), and a verdict in words; `--mosaic` writes a mosaic of crops from the corners, edges
-and centre:
+### register
+
+```text
+starbench-cli register <output-folder> <frame>... [--list <file>] [--reference <file>]
+    [--model similarity|affine|projective] [--interpolation lanczos3|bicubic|bilinear|nearest]
+    [--faintest <s>] [--largest <pixels>] [--minimum-pairs <n>] [--match-radius <pixels>]
+    [--scale-tolerance <q>] [--allow-mirrored] [--distortion] [--align-channels] [--ringing-limit <q>]
+    [--minimum-stars <n>] [--maximum-fwhm-ratio <r>] [--maximum-elongation <r>] [--maximum-rms <pixels>]
+    [--record <file>] [--transforms-only] [--format fits|xisf] [--suffix <text>] [--overwrite]
+    [--stop-on-error] [--memory <MiB>] [--threads <n>] [--quiet]
+```
+
+Aligns frames by their stars ([Star Alignment](procedures/star_alignment.md)). Defaults: the
+reference is chosen by the command, `--model projective`, `--interpolation lanczos3`,
+`--faintest 5`, `--largest 16`, `--minimum-pairs 6`, `--match-radius 3`, `--scale-tolerance 0.1`, `--ringing-limit 0.3`,
+`--suffix _registered`. `--record <file>` writes the registration record that `drizzle` reads, a
+relative path inside the output folder; `--transforms-only` writes no frames and needs `--record`.
 
 ```sh
-starbench-cli aberration light_0001.fits --profile moffat --mosaic corners.fits
+starbench-cli register registered/ calibrated/*.fits --record registration.json
 ```
 
-`starbench-cli illumination` measures how evenly one image is illuminated, as Field Illumination
-does: the falloff of each part with its corners, centre and slope, the tiles, the profiles, the
-dust shadows, and for a flat-corrected image (or a stack whose frames were divided by a flat)
-with `--flat`, or the master flat looked for as in the window, whether the flat corrected too
-much or too little; it prints where the flat came from, the folders looked in and each file
-that fits or does not, and why; of several that fit it takes none: give one with `--flat`.
-`--situation stack` measures an image as a stack; `--bias` or `--dark` subtracts the offset of a
-light first:
+### integrate
+
+```text
+starbench-cli integrate <output> <frame>... [--list <file>] [--combination average|median|minimum|maximum]
+    [--normalisation <mode>] [--rejection-normalisation <mode>]
+    [--scale mad|average_absolute_deviation|biweight_midvariance]
+    [--weights noise|snr|psf_signal|psf_snr|exposure_time|keyword|stored|formula|none]
+    [--weight-keyword <name>] [--weight-formula <text>] [--minimum-weight <w>]
+    [--weight-overshoot none|median|leave_out] [--overshoot-limit <r>] [--reference <n>|best]
+    [--rejection <method>] [--sigma-low <k>] [--sigma-high <k>] [--min-max-low <n>] [--min-max-high <n>]
+    [--percentile-low <q>] [--percentile-high <q>] [--cutoff <k>] [--fit-low <k>] [--fit-high <k>]
+    [--esd-outliers <q>] [--esd-significance <a>] [--esd-low-relaxation <r>] [--gain <g>]
+    [--read-noise <e>] [--scale-noise <q>] [--full-scale <DN>] [--no-clip-low] [--no-clip-high]
+    [--large-scale low|high|both] [--large-scale-layers <n>|<low,high>]
+    [--large-scale-growth <n>|<low,high>] [--range-low <v>|off] [--range-high <v>|off] [--maps]
+    [--no-range-in-maps] [--no-noise] [--common-area-share <q>] [--crop-to-common-area]
+    [--region <x,y,w,h>] [--local-normalisation <folder>] [--no-local-rejection] [--no-local-output]
+    [--local-fallback] [--memory <MiB>] [--temporary-folder <folder>] [--threads <n>]
+    [--device cpu|gpu|gpu:<index>] [--overwrite] [--quiet]
+```
+
+Integrates registered frames ([Integration](procedures/integration.md)). Normalisation modes are
+`none`, `additive`, `multiplicative`, `additive_with_scaling`, `multiplicative_with_scaling` and
+`local`; rejection methods `none`, `min_max`, `percentile_clipping`, `sigma_clipping`,
+`winsorised_sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`,
+`robust_sigma_clipping`, `robust_winsorised_sigma_clipping`, `linear_fit_clipping` and
+`generalised_esd`. Defaults: average, `additive_with_scaling` for both normalisations, scale
+`biweight_midvariance`, weights `noise`, `--minimum-weight 0.005`, `--weight-overshoot none`,
+`--overshoot-limit 10`, `--reference 1`, rejection `winsorised_sigma_clipping`, `--sigma-low 4`,
+`--sigma-high 3`, `--min-max-low 1`, `--min-max-high 1`, `--percentile-low 0.2`,
+`--percentile-high 0.1`, `--cutoff 5` (0 none), `--fit-low 5`, `--fit-high 4`, `--esd-outliers
+0.3`, `--esd-significance 0.05`, `--esd-low-relaxation 1`, `--gain 1`, `--read-noise 10`,
+`--scale-noise 0`, `--full-scale 65535`, large-scale rejection off (without `--large-scale`), its layers and growth 2, `--range-low 0`,
+`--range-high off`, `--common-area-share 0.9`. `--maps` also writes `<name>_rejection_low` and
+`<name>_rejection_high`, the share of the frames rejected at each pixel below and above the centre.
 
 ```sh
-starbench-cli illumination calibrated_0001.fits --flat master_flat.fits
+starbench-cli integrate output.xisf registered/*.fits --rejection sigma_clipping --reference best --maps
+starbench-cli integrate output.xisf registered/*.fits --common-area-share 1 --crop-to-common-area
 ```
 
-## Integration
+### drizzle
 
-<!-- MOVED FROM README.md 2248-2302 -->
+```text
+starbench-cli drizzle <output> <record> [--scale <1-4>] [--drop-shrink <s>]
+    [--kernel square|point|gaussian|circular] [--normalisation <mode>] [--rejection-normalisation <mode>]
+    [--scale-estimator <name>] [--weights <name>] [--weight-keyword <name>] [--weight-formula <text>]
+    [--minimum-weight <w>] [--weight-overshoot none|median|leave_out] [--overshoot-limit <r>]
+    [--rejection <method>] [--sigma-low <k>] [--sigma-high <k>] [--min-max-low <n>] [--min-max-high <n>]
+    [--percentile-low <q>] [--percentile-high <q>] [--no-clip-low] [--no-clip-high] [--gain <g>]
+    [--read-noise <e>] [--scale-noise <q>] [--full-scale <DN>] [--range-low <v>] [--range-high <v>]
+    [--tolerance <q>] [--no-grow] [--no-weight-map] [--common-area-share <q>] [--crop-to-common-area]
+    [--memory <MiB>] [--temporary-folder <folder>] [--threads <n>] [--overwrite] [--quiet]
+```
 
-`starbench-cli integrate` integrates registered frames into one image: each frame normalised to
-a reference frame, weighted (by default by its noise, from the keywords `NOISE00`.. or measured)
-and, if asked for, its outlying samples rejected (sigma clipping, winsorised sigma clipping,
-averaged sigma clipping, linear fit clipping, the generalised extreme studentised deviate test, a
-sensor noise model, percentiles, min/max, or the robust methods of `combine`; winsorised sigma
-clipping by default). It
-prints every frame's statistics and weight and the noise reduction, writes the noise of the result
-propagated from the frames' noise (NOISE00..) and measured on it (MNOISE00..), and `--maps` also
-writes the share of the frames rejected at each pixel below and above the centre:
+Drizzles the frames of a registration record ([Drizzle
+Integration](procedures/drizzle_integration.md)). Defaults: `--scale 2`, `--drop-shrink 0.8`
+(above 0 up to 1), `--kernel square`, `--tolerance 0.8`, `--scale-estimator mad`; the other options have the defaults of
+`integrate`, and `--range-low` and `--range-high` take `off` as there. It writes the image and a weight map
+`<name>_weights`; rejection needs 3 frames. The command computes on the CPU.
 
 ```sh
-starbench-cli integrate stack.xisf registered/*.fits --maps
-starbench-cli integrate stack.xisf --list registered.txt --rejection sigma_clipping \
-    --weights exposure_time --reference best --region 1000,800,512,512
+starbench-cli drizzle output.xisf registered/registration.json --scale 2
 ```
 
-`--weights psf_signal` weights each frame by its PSF signal: the light of its stars, measured by
-fitted profiles, times their light per area, over the noise and the background below the stars, so
-that a frame through cloud or with soft stars counts less even where its noise alone looks good;
-`psf_snr` weights by the square of the stars' light over the noise. Calibration (mono frames) and
-Debayer (colour frames) write the measurement into the keywords `PSFFLX00`.. before registration
-resamples the frames; without them Integration measures the registered frames and says so. The
-stars are fitted with a Moffat profile of exponent 4, which `PSFSGTYP` names (`Moffat4`); where
-the frames name different profiles, Integration measures those of another profile anew. The
-normalisation offers none, additive, multiplicative, additive with scaling and multiplicative with
-scaling (`k v m0 / m`, `k` the ratio of the scales). `--large-scale low|high|both` rejects, after
-the pixel rejection, a frame's samples around the large areas it lost (the faint halo and edges of
-a trail or a cloud): each frame's rejection map is smoothed by `--large-scale-layers` starlet
-layers (2), where it is at least half rejected the area counts as large, and it grows by
-`--large-scale-growth` (2) times `2^(layers - 1)` pixels; an isolated rejected pixel is not grown.
-The frames are then read twice and the run stays on the CPU:
+### stars
+
+```text
+starbench-cli stars <frame>... [--list <file>] [--faintest <s>] [--largest <pixels>]
+    [--profile gaussian|moffat] [--beta <b>] [--brightest <n>] [--csv <file>] [--threads <n>] [--quiet]
+```
+
+Measures the stars and prints per frame: stars, rejected, saturated, FWHM, arc seconds,
+elongation, eccentricity, background, noise, weight ([Star measurement](procedures/star_measurement.md)).
+Defaults: `--faintest 5`, `--largest 16`, `--profile gaussian`; `--beta` 1.5 to 10 needs
+`moffat`. A frame that cannot be read, or a CSV that cannot be written, sets the exit code.
 
 ```sh
-starbench-cli integrate stack.xisf registered/*.fits --weights psf_signal --large-scale high
+starbench-cli stars registered/*.fits --csv stars.csv
 ```
 
-`integrate` and `drizzle` print the area all frames cover (`common area:`, with the frames that
-limit it most) and record it in the header (`CAREAX`, `CAREAY`, `CAREAW`, `CAREAH` and the others);
-`--common-area-share` sets the share of the frames every pixel of it needs (0.9) and
-`--crop-to-common-area` writes the result cropped to it. `apply crop --common-area` crops a stack to
-that record later, or an image without one to the largest rectangle whose pixels hold values:
+### aberration
+
+```text
+starbench-cli aberration <file> [--faintest <s>] [--largest <pixels>] [--profile gaussian|moffat]
+    [--beta <b>] [--grid <n>] [--mosaic <file>] [--crop-size <pixels>] [--magnify <1-8>]
+    [--reduce <1-8>] [--linear] [--separation <pixels>] [--threads <n>] [--quiet]
+```
+
+Tells what the stars say about the image and the optics and can write a mosaic of crops
+([Star measurement](procedures/star_measurement.md)). Defaults: `--faintest 5`, `--largest 16`,
+`--grid 3` (2 to 9), `--crop-size 256` (16 to 4096), `--magnify 1`, `--reduce 1` (one of the two
+stays 1), `--separation 4` (0 to 64 pixels between the crops of the mosaic).
+
+### illumination
+
+```text
+starbench-cli illumination <file> [--situation light|flat|corrected|stack] [--flat <file>]
+    [--bias <file> | --dark <file>] [--cells <n>] [--tolerance <k>] [--no-dust] [--no-cfa]
+    [--background <file>] [--flattened <file>] [--as-stored] [--threads <n>] [--quiet]
+```
+
+Measures how evenly an image is illuminated ([Field illumination](procedures/field_illumination.md)).
+Defaults: `--cells 48` (16 to 128), `--tolerance 2.5` noise widths (2 to 10), the situation from the
+header. `--bias` and `--dark` exclude each other. Without `--flat`, the master flat of a corrected
+image or a stack is looked for as in the window; the command prints where it came from and which
+files fit or do not and why, and of several that fit it takes none.
 
 ```sh
-starbench-cli integrate stack.xisf registered/*.fits --common-area-share 1
-starbench-cli apply crop stack.xisf stack_cropped.xisf --common-area
+starbench-cli illumination input.fits --flat master_flat.fits
 ```
 
-`integrate --device gpu` (or `gpu:<index>`) shares the rejection and the combination between a
-GPU device and the CPU, with the same result, bit for bit, for every rejection; a device without
-64-bit floating point leaves them to the CPU with a note. The device takes as many rows as the
-speeds of both, measured during the run, say, and none where it would not make the run faster.
-Where the processor can write the device's memory directly (resizable BAR, or memory shared with
-an integrated or software device), the samples of the device's next rows go to it while it
-combines the ones before. `combine --device gpu` does the same for masters, and so do Make Master
-and the Preprocessing window with the device of the Device menu.
+## Colour channels
 
-## Local normalisation, drizzle and preprocessing
+### combine-channels
 
-<!-- MOVED FROM README.md 2304-2335 -->
+```text
+starbench-cli combine-channels <output> [[<filter>=]<file>...]
+    [--red <file>] [--green <file>] [--blue <file>] | [--preset rgb|sho|hso|hoo|h_ho_o|hs_o_o]
+    | [--weights "a,b,..;...;..."] | [--colours <hue>[:<strength>[:<saturation>]],...] | [--colour <file>]
+    [--space rgb|hsv|hsi|xyz|lab|lch] [--luminance <file>] [--strength <0-1>] [--threads <n>] [--overwrite]
+```
 
-`starbench-cli normalise` normalises registered frames locally to a reference (by default an
-integration of the frames of the highest star signal) and writes a data file per frame into a
-folder ([format](formats/local-normalisation.md)), with `--normalised-frames` also the
-normalised frames; `integrate --local-normalisation <folder>` uses them, for the rejection and
-the result unless `--no-local-rejection` or `--no-local-output` says otherwise. `--normalisation
-local` and `--rejection-normalisation local` choose them for one side; without
-`--local-normalisation` the data files are taken from beside the frames:
+Writes a colour image (FITS or XISF, 32-bit floats) from one-channel images of one size, in one way
+of giving the channels: red, green and blue, a preset chosen by the filters of the sources,
+weights, or colours; `--colour` changes a colour image and needs `--luminance`
+([Combine Channels](procedures/channels.md)). `--space` defaults to `rgb`; `--strength` (1) goes
+with `--luminance`. A colour of `--colours` is a hue in degrees (0 red, 120 green, 180 cyan, 240
+blue) with an optional strength and saturation.
 
 ```sh
-starbench-cli normalise normalised registered/*.fits --scale 1024 --write-reference reference.fits
-starbench-cli integrate stack.xisf registered/*.fits --local-normalisation normalised
+starbench-cli combine-channels output.xisf --red r.xisf --green g.xisf --blue b.xisf
+starbench-cli combine-channels output.xisf --preset sho h_alpha=ha.xisf o_iii=oiii.xisf s_ii=sii.xisf
 ```
 
-`starbench-cli drizzle` drizzles the frames of a registration record (`register --record`) onto a
-finer grid, with the normalisation, weights and rejection of `integrate`, and writes the weight map
-beside the result with `_weights`:
+### lrgb
 
-```sh
-starbench-cli register registered calibrated/*.fits --record registration.json --transforms-only
-starbench-cli drizzle drizzled.xisf registered/registration.json --scale 2 --drop-shrink 0.8
+```text
+starbench-cli lrgb <output> --red <file> --green <file> --blue <file> [--luminance <file>]
+    [--<parameter> <value>]... [--threads <n>] [--overwrite]
 ```
 
-`starbench-cli preprocess` goes the whole way from raw frames to stacks as the Preprocessing
-window does, from its arrangement file or from frames and folders, with settings for all and own
-settings of a group, target or stack; `--check` and `--plan` run nothing, `--write` keeps the
-arrangement ([details](procedures/preprocess.md)):
+[LRGB Combination](processes/lrgb_combination.md) on one-channel images; the parameters are those of
+the process (`describe lrgb_combination`).
 
-```sh
-starbench-cli preprocess --frames night_1 --output out --plan
-starbench-cli preprocess --frames night_1 --output out \
-    --set "integration.sigma_high=2.5@stack:m31|L|60"
+### split-channels
+
+```text
+starbench-cli split-channels <input> <output-folder> [--space <space>] [--format fits|xisf] [--overwrite]
 ```
 
-## Channels and mosaics
+Writes one file per channel or component, with suffixes such as `_R`, `_G`, `_B`. `--space` as in
+`combine-channels`; `--format` is the input's if FITS or XISF, else FITS.
 
-<!-- MOVED FROM README.md 2337-2386 -->
+### extract-luminance
 
-`starbench-cli combine-channels` makes a colour image from registered one-channel images: by
-`--red`, `--green` and `--blue`, by a palette (`--preset sho`, each image's filter from its
-header or given as `ha=Ha.fits`), by `--weights`, by a colour per image (`--colours "0, 180:0.8"`:
-a hue in degrees, 0 red, 120 green, 180 cyan, 240 blue, and a strength), and with `--luminance`
-the lightness of another image. Every palette is such a set of colours, and the Combine Channels
-window shows each source's colour as a swatch with its hue and strength, the weights on demand.
-The colour image keeps the header keywords its sources agree on (not FILTER) and the
-astrometric solution of the solved ones when their solutions agree within half a pixel, as those
-of registered stacks do; where they differ it has none, and a warning names the sources and by
-how much. File › Channels does the same. `starbench-cli split-channels` saves the channels of a
-colour image as three images named with `_R`, `_G` and `_B`, and `extract-luminance` its
-lightness or luminance. Both channel commands take `--space hsv`, `hsi`, `xyz`, `lab` or `lch`
-(`rgb` by default), as Python's `space=` does: split saves the components of that colour space
-(`_H`, `_S`, `_V`; `_L`, `_a`, `_b`; and so on), and combine takes three images as those
-components in their order:
-
-```sh
-starbench-cli split-channels M42.fits parts --space hsv
-starbench-cli combine-channels M42_hsv.fits parts/M42_H.fits parts/M42_S.fits parts/M42_V.fits \
-    --space hsv
-starbench-cli combine-channels SHO.xisf ha=Ha.fits oiii=OIII.fits sii=SII.fits --preset sho
-starbench-cli combine-channels HOO.xisf Ha.fits OIII.fits --colours "0, 190:0.9"
-starbench-cli apply add_narrowband RGB.fits RGB_Ha.fits --source Ha.fits --hue 0 --strength 2
+```text
+starbench-cli extract-luminance <input> <output> [--kind lightness|luminance] [--threads <n>] [--overwrite]
 ```
 
-`starbench-cli lrgb` makes a new colour image with LRGB Combination from the files `--red`,
-`--green` and `--blue`, with the lightness of `--luminance`; the settings are given as for `apply`
-(`starbench-cli describe lrgb_combination`). To change a colour image, apply the process to it:
+Writes the brightness of a colour image as one channel; `--kind` is `lightness` by default.
 
-```sh
-starbench-cli lrgb M42_LRGB.fits --red M42_R.fits --green M42_G.fits --blue M42_B.fits \
-    --luminance M42_L.fits --saturation 0.4
-starbench-cli apply lrgb_combination M42_RGB.fits M42_LRGB.fits --luminance M42_L.fits
+### separate-dual-band
+
+```text
+starbench-cli separate-dual-band <input> <output-folder> [--<parameter> <value>]... [--format fits|xisf]
+    [--threads <n>] [--overwrite]
 ```
+
+Writes H-alpha and O III of a dual-band colour image as `_Ha` and `_OIII` files, with the parameters
+of [Dual-Band Separation](processes/dual_band_separation.md).
+
+## Mosaics
 
 Mosaics on the command line: put every field onto the grid of all of them with `apply
 sky_grid_reprojection`, naming all fields with one `--fields` each time, so that every run plans
@@ -339,15 +604,36 @@ join-fields` joins them, `--seam line` along seam lines, `--maps` also saving th
 field index maps:
 
 ```sh
-starbench-cli apply sky_grid_reprojection P1.fits P1_grid.fits --fields P1.fits --fields P2.fits --placement refined
-starbench-cli apply sky_grid_reprojection P2.fits P2_grid.fits --fields P1.fits --fields P2.fits --placement refined
-starbench-cli match-fields matched P1_grid.fits P2_grid.fits --background plane
-starbench-cli join-fields Mosaic.fits matched/P1_grid.fits matched/P2_grid.fits --feather 150 --maps
+starbench-cli apply sky_grid_reprojection field1.xisf out/field1.xisf --fields field1.xisf --fields field2.xisf
+starbench-cli apply sky_grid_reprojection field2.xisf out/field2.xisf --fields field1.xisf --fields field2.xisf
+starbench-cli match-fields matched/ out/field1.xisf out/field2.xisf
+starbench-cli join-fields output.xisf matched/field1.xisf matched/field2.xisf --maps
 ```
+
+```text
+starbench-cli match-fields <output-folder> <field> <field>... [--gains true|false]
+    [--background constant|plane|curved] [--reference <field>|mean|catalogue] [--local <folder>]
+    [--cache <folder>] [--offline] [--bulk-limit <MB>] [--threads <n>] [--overwrite]
+starbench-cli join-fields <output> <field>... [--seam mean|line] [--feather <pixels>]
+    [--noise-weights true|false] [--maps] [--threads <n>] [--overwrite]
+```
+
+`match-fields` needs at least two fields with different file names; the defaults are gains on,
+`--background plane`, and the field with the most overlaps as reference. The catalogue options go
+with `--reference catalogue`. `join-fields` defaults to `--seam mean`, `--feather 200` and noise
+weights on; `--maps` also writes `_coverage` and `_fields`. See [Match
+Fields](processes/field_match.md), [Join Fields](processes/field_join.md) and [Reproject to Sky
+Grid](processes/sky_grid_reprojection.md).
 
 ## Spectral curves
 
-<!-- MOVED FROM README.md 2388-2409 -->
+```text
+starbench-cli curves [--folder <folder>] [--search <text>] [--show <identifier>]
+    [--import <file> --kind filter|sensor|white_reference [--identifier <id>] [--name <text>]
+     [--column <n>] [--replace]] [--remove <identifier>] [--suggest <image>]
+    [--spcc-status | --download-spcc --allow-download]
+    [--temperature-status | --import-temperature <file> | --reset-temperature]
+```
 
 `starbench-cli curves` lists the curves over wavelength that the colour calibration from star
 spectra uses: filters (or the response of one channel of a colour sensor), sensor quantum
@@ -366,15 +652,31 @@ folder `curves` of Starbench's data folder and listed with the built-in ones:
 
 ```sh
 starbench-cli curves
-starbench-cli curves --import "Red filter.csv" --kind filter --name "Red filter"
-starbench-cli curves --import sensor.txt --kind filter --column 3 --identifier my_sensor_green
-starbench-cli curves --show red_filter
-starbench-cli curves --remove red_filter
+starbench-cli curves --search "H-alpha"
+starbench-cli curves --import my_filter.csv --kind filter --identifier my_ha
+starbench-cli curves --suggest input.xisf
 ```
+
+`--column` is 2 or more (default 2). `--remove` removes an imported curve, `--show` prints one with
+its source, `--suggest` says what the header of an image suggests for the camera.
+`--spcc-status` and `--download-spcc --allow-download` check and fetch an optional collection of
+curves; its terms are on [Data licences](data-licences.md), see
+[Spectral curves](procedures/spectral_curves.md). The colour-temperature options manage the table of
+[Star colour temperature](methods/star-colour-temperature.md) and are used on their own.
 
 ## Star catalogue
 
-<!-- MOVED FROM README.md 2434-2455 -->
+```text
+starbench-cli catalogue query --centre <ra,dec> --radius <degrees> [--limit <G>] [--count <n>] [--epoch <year>]
+    [--spectra] [--csv] [--local <folder>] [--cache <folder>] [--offline] [--bulk-limit <MB>]
+starbench-cli catalogue download (--whole-sky | --centre <ra,dec> --radius <degrees>) --limit <G>
+    [--spectra [--spectra-limit <G>] [--most-spectra <n>]] [--plan] [--local <folder>] [--cache <folder>]
+    [--bulk-limit <MB>]
+starbench-cli catalogue build <folder> --centre <ra,dec> --radius <degrees> --limit <G> [--spectra]
+    [--spectra-limit <G>] [--cache <folder>]
+starbench-cli catalogue coverage [<folder>] [--cache <folder>]
+starbench-cli catalogue clear-cache [--cache <folder>]
+```
 
 `starbench-cli catalogue` gives stars of the Gaia catalogue (see Star catalogue above): `query`
 lists the stars in a cone, brightest first, `download` fills the downloaded catalogue (the whole
@@ -393,15 +695,28 @@ in hours:
 starbench-cli catalogue download --whole-sky --limit 12 --plan
 starbench-cli catalogue download --whole-sky --limit 12
 starbench-cli catalogue download --centre 83.8,-5.4 --radius 3 --limit 15 --spectra
-starbench-cli catalogue query --centre 05:35:17,-05:23:28 --radius 1 --limit 12
-starbench-cli catalogue build ~/gaia-orion --centre 83.8,-5.4 --radius 5 --limit 14 --spectra
-starbench-cli catalogue query --centre 83.8,-5.4 --radius 1 --spectra --csv \
-    --local ~/gaia-orion --offline > stars.csv
+starbench-cli catalogue query --centre 05:35:17,-05:23:28 --radius 1 --limit 12 --offline
+starbench-cli catalogue build field/ --centre 83.8,-5.4 --radius 2 --limit 16
 ```
+
+Ranges and defaults: `--radius` above 0 up to 90 degrees; `--limit` G from -2 to 22 (12 for
+`query`; `download` and `build` require it); `--count` 0 for all; `--spectra-limit` 15,
+`--most-spectra` 20000; `--epoch` 2016.0 by default; `--bulk-limit` 0 to 10000000 MB (500). `--csv` prints the stars as CSV on the standard output; the summary then goes to the error stream.
+A whole-sky download goes down to
+G = 16 at most. An action refuses the options of another ("catalogue X does not take Y");
+`download` takes no `--offline`. Without `--cache`, `clear-cache` refuses the folder of the downloaded
+catalogue; with `--cache <folder>` it clears whatever folder is given, also that one.
+A download that fails or is stopped exits with 1. Terms: [Data licences](data-licences.md); what is
+sent: [Privacy](privacy.md); the folders: [Star catalogue](procedures/star_catalogue.md).
 
 ## Plate solving
 
-<!-- MOVED FROM README.md 2457-2470 -->
+```text
+starbench-cli solve <input> [<output>] [--centre <ra,dec>] [--scale <arcsec/pixel>]
+    [--focal-length <mm> --pixel-size <um>] [--radius <degrees>] [--order <n>] [--timeout <seconds>]
+    [--local <folder>] [--cache <folder>] [--offline] [--bulk-limit <MB>]
+    [--blind when_needed|always|off] [--skyshot-index <folder>] [--external-tool skyshot=<program>]
+```
 
 `starbench-cli solve <file> [<output>]` plate solves an image with the same stars, searching
 around the pointing of its header unless `--centre` gives one; `--scale` (arcsec/pixel) or
@@ -415,12 +730,34 @@ Plate Solve above) for the position: `--blind when_needed|always|off` (when_need
 environment:
 
 ```sh
-starbench-cli solve M42.fits M42-solved.fits --centre 05:35:17,-05:23:28 --scale 1.2 --offline
+starbench-cli solve input.fits output.fits
+starbench-cli solve input.fits --centre 83.8,-5.4 --scale 1.2
 ```
 
-## Annotation
+Ranges and defaults: `--scale` 0.01 to 3600, `--radius` up to 90 (2), `--order` 0 or 2 to 5 (2; 1 is accepted and means none),
+`--timeout` 0 to 1000000 (120). The written image holds 32-bit floats. `--centre` takes degrees or sexagesimal text. Without a solution the
+command ends with "no solution: ..." (exit 1). See [Plate Solve](procedures/plate_solve.md).
 
-<!-- MOVED FROM README.md 2472-2484 -->
+## Colour calibration with the catalogue
+
+`starbench-cli apply spectrophotometric_colour_calibration` calibrates the colour of an image
+with the same stars (see Spectrophotometric Colour Calibration above); it takes the catalogue
+options `--local`, `--cache` and `--offline` besides its parameters, which `starbench-cli
+describe spectrophotometric_colour_calibration` lists with the curves you can choose now. It
+prints the factors it fitted, and `--factors given` with `--red-factor`, `--green-factor` and
+`--blue-factor` applies factors without the catalogue:
+
+```sh
+starbench-cli apply spectrophotometric_colour_calibration input.xisf output.xisf
+starbench-cli apply spectrophotometric_colour_calibration input.xisf output.xisf \
+    --factors given --red-factor 1.1 --green-factor 1 --blue-factor 1.3
+```
+
+## Object catalogue
+
+```text
+starbench-cli objects status|sets|download|install <file>... [--set <name>,...] [--folder <folder>]
+```
 
 `starbench-cli objects status` shows whether the object catalogue of Annotation is stored,
 `starbench-cli objects download` fetches it through curl (the files, servers and licences are in
@@ -433,98 +770,75 @@ gives the objects as text instead, one per line, as a layer keeps them:
 
 ```sh
 starbench-cli objects download
-starbench-cli apply annotate M42-solved.fits M42-annotated.png --labels few --caption off
+starbench-cli objects install NGC.csv addendum.csv
+starbench-cli apply annotate input.xisf output.tif --labels few --caption off
 ```
 
-## Colour calibration, header and info
-
-<!-- MOVED FROM README.md 2486-2513 -->
-
-`starbench-cli apply spectrophotometric_colour_calibration` calibrates the colour of an image
-with the same stars (see Spectrophotometric Colour Calibration above); it takes the catalogue
-options `--local`, `--cache` and `--offline` besides its parameters, which `starbench-cli
-describe spectrophotometric_colour_calibration` lists with the curves you can choose now. It
-prints the factors it fitted, and `--factors given` with `--red-factor`, `--green-factor` and
-`--blue-factor` applies factors without the catalogue:
-
-```sh
-starbench-cli apply spectrophotometric_colour_calibration M42.fits M42-colour.fits \
-    --white-reference galaxy_sb --filters curves --red-filter my_red --local ~/gaia-orion
-```
-
-`starbench-cli header <file>` prints the header keywords of an image (`--json` with their
-types, which process reads them and which belong to the astrometric solution, `--properties`
-with the typed properties).
-`starbench-cli header <input> <output> --edit "set FILTER = 'Ha'" --edit "remove AIRMASS"` (or `--edits <file>`, one edit per line) writes the image with the edited header to a
-new file, as the process Image Header edits it; an existing output is replaced only with
-`--overwrite`.
-
-`starbench-cli info <file>` shows when the file says it was written (`written`: DATE of a FITS
-file, in UTC, `XISF:CreationTime` of an XISF file). It
-also shows the astrometric solution of an image that has one (centre,
-pixel scale, rotation, whether it is mirrored, field radius, SIP order) or why its world
-coordinate keywords cannot be used, else the pointing that the header's keywords give (see
-Plate Solve above), with the keywords it comes from, and the epoch of DATE-OBS. An XISF file,
-and a camera raw file with a series of exposures, can hold several images: `info` lists them, and
-`info`, `stats`, `convert` and `apply` take `--image <index or id>` (the first by default). Of a Starbench project, an XISF file with layers
-(`docs/formats/project.md`), the tools read the picture.
+`--folder` (or the environment variable `STARBENCH_OBJECT_CATALOGUE`) names another folder; `sets`
+takes no `--set`. See [Annotate](processes/annotate.md).
 
 ## preprocess
 
-<!-- MOVED FROM docs/preprocessing.md 309-363 -->
-
-```sh
-starbench-cli preprocess [<arrangement>] [--frames <file or folder>]... [--output <folder>]
-    [--preset quick|balanced|thorough] [--set <process>.<parameter>=<value>[@<scope>]]...
-    [--on|--off <process>[@<scope>]]... [--check | --plan] [--write <file>] [<options>]
-starbench-cli preprocess --resume <output folder> [--check | --plan] [<options>]
-    [--leave-out <light>]... [--take-back <light>]...
+```text
+starbench-cli preprocess [<arrangement>] [--frames <file or folder>]... [--bias <file or folder>]...
+    [--darks <file or folder>]... [--flats <file or folder>]... [--lights <file or folder>]...
+    [--output <folder>] [--preset quick|balanced|thorough] [--set <process>.<parameter>=<value>[@<scope>]]...
+    [--on <process>[@<scope>]]... [--off <process>[@<scope>]]... [--existing fail|replace|skip]
+    [--intermediate remove|keep-calibrated|keep-all] [--format input|fits|xisf] [--memory <MiB>]
+    [--compare-content] [--device cpu|gpu|gpu:<index>] [--threads <n>] [--check | --plan] [--write <file>]
+    [--report <file>] [--json] [--leave-out <light>]... [--take-back <light>]... [--quiet]
+    [--local <folder>] [--cache <folder>] [--offline] [--bulk-limit <MB>]
+starbench-cli preprocess --resume <output folder> [--check | --plan] [--device ...] [--threads <n>]
+    [--leave-out <light>]... [--take-back <light>]... [--report <file>] [--json] [--quiet] [...]
 starbench-cli preprocess --parameters <process>
 ```
 
-The command starts from the arrangement file if one is given, or a new one, and changes it in this
-order: `--preset`; `--frames` adds files, and every FITS, XISF, TIFF and camera raw file of a folder
-and its subfolders, whose kind is recognised from IMAGETYP, the folder names and the file name, and
-`--bias`, `--darks`, `--flats` and `--lights` add files of that kind; `--output`; `--existing
-fail|replace|skip`, `--intermediate remove|keep-calibrated|keep-all`, `--format input|fits|xisf`,
-`--memory <MiB>` and `--compare-content`; `--on` and `--off`; `--set`. A value is text as for
-`apply`: `true` or `false`, a number with `.` as decimal separator, or the identifier of a choice.
-Paths are made absolute.
+Makes masters, calibrates, debayers, registers, reviews and integrates the frames of an arrangement
+into the output folder, as the program's Preprocessing does; where switched on it normalises,
+drizzles, combines colour and plate solves. The page [Preprocessing](procedures/preprocess.md) says
+what the steps do; the file of an arrangement is that of `--write`.
 
-`--check` prints the findings and `--plan` the findings, the steps and the keys of the groups,
-targets and stacks; neither runs anything. `--write <file>` writes the arrangement and runs
-nothing unless `--check` or `--plan` is given too. Without them the command runs the arrangement:
-progress and the lines of the run's log go to the error stream (`--quiet` shows neither), the
-report to the output, and `--report <file>` writes it into a file as well (JSON for a name ending
-in `.json`). `--json` prints the report as `report.json` holds it, with `runnable`, `cancelled` and
-`log`; for `--plan` the plan, and for `--check` the findings alone with their counts.
-`--device cpu|gpu|gpu:<index>` runs the masters and the integrations on a GPU device with the
-same results, `--threads <n>` limits the threads. Ctrl-C cancels the run; `--resume <output
-folder>` goes on, and takes none of the options that change the arrangement. Plate Solve takes
+| Option | Values and meaning | Default |
+|---|---|---|
+| `--frames`, `--bias`, `--darks`, `--flats`, `--lights` | Files and folders (with subfolders); `--frames` recognises the kind from IMAGETYP, folder and file names | |
+| `--output` | The output folder: `masters/`, `stacks/`, `registered/<target>/registration.json`, `logs/` with `report.txt`, `report.json`, `run.log`, the arrangement as run and `journal.json` | |
+| `--preset` | `quick`, `balanced` or `thorough`: the values for all and which processes are on | `balanced` |
+| `--set` | `<process>.<parameter>=<value>[@<scope>]`, repeatable | |
+| `--on`, `--off` | Switch a process, for all or a scope | |
+| `--existing` | `fail`, `replace`, or `skip` (takes steps whose frames and settings are unchanged, from the record of the run) | `fail` |
+| `--compare-content` | With `skip`, compare frames by their content too | off |
+| `--intermediate` | `remove`, `keep-calibrated` or `keep-all` | `remove` |
+| `--format` | `input`, `fits` or `xisf` | `input` |
+| `--memory` | 64 to 1048576 MiB per step | a quarter of the installed memory, 2 to 32 GiB |
+| `--device` | For masters and integrations; the results are the same on a device | `cpu` |
+| `--threads` | The threads of every step | one per core |
+| `--check` | Prints the findings and runs nothing | |
+| `--plan` | Also prints the steps and the keys of groups, targets and stacks | |
+| `--write` | Writes the arrangement and runs nothing; with `--check` or `--plan` it also prints the findings or the plan | |
+| `--report` | Writes the report into a file (JSON for a name ending in `.json`); not with `--check`, `--plan` or `--write` | |
+| `--json` | The report, plan or findings as JSON | text |
+| `--leave-out`, `--take-back` | Leave a light out by hand, or take it back; also with `--resume` | |
+| `--resume` | Runs the last arrangement of an output folder with `skip`; takes no option that changes the arrangement and no arrangement file | |
+| `--parameters` | Lists a process's parameters and prints nothing else; alone | |
+| `--quiet` | No progress or log lines (`logs/run.log` keeps them) | |
+
+The processes are `masters`, `calibration`, `cosmetic_correction`, `debayer`, `star_alignment`,
+`frame_review`, `local_normalisation`, `integration`, `drizzle_integration`, `combine_channels` and
+`plate_solve`. A scope is `kind:dark`, `group:<key>`, `target:<key>` or `stack:<key>`. Progress and
+log go to the error stream, the report to the output. Ctrl-C cancels: the results of finished steps
+stay, those of the step it stopped in and the intermediate files are removed, the logs are written,
+and `--resume` goes on. One run at a time writes into an output folder.
+
+Plate Solve takes
 the catalogue options of `solve`: `--local <folder>`, `--cache <folder>`, `--offline` and
-`--bulk-limit <MB>`. `--leave-out <light>` leaves a light of the arrangement out of its stack by
-hand and `--take-back <light>` takes it back, also with `--resume`; a light that is no frame of the
-arrangement is refused.
+`--bulk-limit <MB>`. They are described under [`catalogue`](#star-catalogue).
+
+Exit codes: 0 when every step was done (for `--check` and `--plan` when nothing keeps the run from
+starting); 1 when a file could not be read or written; 2 for wrong arguments or problems that keep
+the run from starting; 3 when a step failed, failed for some frames or was not run; 4 when cancelled.
 
 ```sh
-# Look at the plan and the keys of its scopes.
-starbench-cli preprocess --frames night_1 --frames night_2 --output out --plan
-# Keep an arrangement with a preset, a process off and own settings of a stack.
-starbench-cli preprocess --frames night_1 --output out --preset thorough --off frame_review \
-    --set "integration.sigma_high=2.5@stack:m31|L|60" --write night_1.json
-# Run it, and again into the same folder, replacing the results.
-starbench-cli preprocess night_1.json
-starbench-cli preprocess night_1.json --existing replace --report report.json
-# Go on with a run that was cancelled.
-starbench-cli preprocess --resume out
-# Go on with a run that waits for the review, with a light left out by hand.
-starbench-cli preprocess --resume out --leave-out night_1/lights/L_0012.fits
+starbench-cli preprocess --frames frames/ --output out/ --check
+starbench-cli preprocess --frames frames/ --output out/ --set integration.rejection=sigma_clipping
+starbench-cli preprocess --resume out/
 ```
-
-| Exit code | Meaning |
-|-----------|---------|
-| 0 | every step was done; for `--check` and `--plan`, nothing keeps the run from starting |
-| 1 | a file could not be read or written: frames, the arrangement file, the report |
-| 2 | wrong arguments, or problems keep the run from starting (nothing is written then) |
-| 3 | a step failed, failed for some frames or was not run, or the final record was not saved |
-| 4 | the run was cancelled |
