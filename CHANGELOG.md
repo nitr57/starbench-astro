@@ -59,6 +59,7 @@ Help › What's New.
   a wrong place in the sky.
 - `solve --order 1` is refused; 0 fits no distortion.
 - Star Measurement calls its count of measured stars **Stars fitted**.
+- The help on the strength found by Arcsinh Stretch says when a colour image misses the target.
 
 ### Fixed
 
@@ -108,6 +109,8 @@ Help › What's New.
 - Images combined from channels with the same strongly distorted solution keep it without a warning.
 - Plate Solve says at once that 8 stars are too few; it needs 9.
 - Star Measurement draws the pixels of a star in a colour image to match its fitted profile.
+- Arcsinh Stretch: **Background target** can be changed while **Strength from** is a given value.
+- Arcsinh Stretch: the black point from the sky is 0 for an image whose sky has no noise.
 
 ## [0.2.1] - 2026-12-22
 

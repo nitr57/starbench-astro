@@ -942,8 +942,9 @@ TEST_CASE("stretch editor: the arcsinh stretch finds its black point and strengt
         CHECK(target->isVisible());
         CHECK(strength->isEnabled() == !automatic);
         CHECK(fixture.box("strength")->isEnabled() == !automatic);
-        CHECK(target->isEnabled() == automatic);
-        CHECK(fixture.box("background_target")->isEnabled() == automatic);
+        // The button "Strength" searches for the target with a given strength too.
+        CHECK(target->isEnabled());
+        CHECK(fixture.box("background_target")->isEnabled());
     };
     check_strength_controls(false);
 
@@ -975,9 +976,11 @@ TEST_CASE("stretch editor: the arcsinh stretch finds its black point and strengt
     CHECK(filled.real("black_point") == expected.black_point);
     CHECK(fixture.plot->handles().size() == 1U);
 
-    // The button can still use the displayed target for a single calculation in fixed mode.
+    // The button uses the target shown, which can be changed, for a single calculation.
+    fixture.box("background_target")->setValue(0.3);
     ParameterSet asked = filled;
     asked.set("strength_from", std::string("background"));
+    asked.set("background_target", 0.3);
     editor.find_strength_button()->click();
     REQUIRE(wait_until([&] { return !editor.finding(); }));
     CHECK(fixture.form.parameters().real("strength") ==

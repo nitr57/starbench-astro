@@ -762,6 +762,45 @@ TEST_CASE("arcsinh_stretch finds the black point a few noise widths below the sk
               .black_point == 0.0);
 }
 
+TEST_CASE("arcsinh_stretch takes black for the black point where the sky has no noise",
+          "[arcsinh_stretch]") {
+    const ParameterSet automatic =
+        options({{"black_point_from", text("sky")}, {"strength_from", text("background")}});
+    // A constant image, whatever its seventh decimal: the background keeps its place above black.
+    for (const float level : {0.25F, 0.1234568F, 0.12345674F, 0.0031234F}) {
+        CAPTURE(level);
+        Image flat(4, 4, 1);
+        std::fill(flat.samples().begin(), flat.samples().end(), level);
+        const auto found = starbench::arcsinh_stretch_settings(flat, automatic);
+        CHECK(found.black_point == 0.0);
+        stretch().apply(flat, automatic);
+        CHECK_THAT(flat.at(0, 0, 0), WithinAbs(std::max(0.15, static_cast<double>(level)), 1e-3));
+    }
+    // Coarse steps: more than half of the samples on the lowest one.
+    Image coarse(10, 1, 1);
+    for (std::size_t x = 0; x < 10; ++x) {
+        coarse.at(x, 0) = x < 6 ? 0.1F : 0.2F;
+    }
+    CHECK(starbench::arcsinh_stretch_settings(coarse, automatic).black_point == 0.0);
+}
+
+TEST_CASE("arcsinh_stretch says what its curve does with the background", "[arcsinh_stretch]") {
+    // A strongly red image: pixels are darkened at white, so that their brightness ends below
+    // the target, which the curve reaches.
+    Image red(8, 8, 3);
+    std::fill(red.plane(0).begin(), red.plane(0).end(), 0.6F);
+    std::fill(red.plane(1).begin(), red.plane(1).end(), 0.03F);
+    std::fill(red.plane(2).begin(), red.plane(2).end(), 0.03F);
+    const ParameterSet set = options(
+        {{"strength_from", text("background")}, {"background_target", ParameterValue{0.5}}});
+    const auto found = starbench::arcsinh_stretch_settings(red, set);
+    stretch().apply(red, set);
+    CHECK(median_brightness(red, false) < 0.4);
+    REQUIRE_FALSE(found.notes.empty());
+    CHECK_THAT(found.notes.back(),
+               Catch::Matchers::ContainsSubstring("whose curve takes the background to 0.5"));
+}
+
 TEST_CASE("arcsinh_stretch brings the background to the target", "[arcsinh_stretch]") {
     const Image image = synthetic_sky(320, 200, Sky{.pedestals = {0.02, 0.023, 0.021}}, 5);
     for (const char* brightness : {"mean", "luminance"}) {
@@ -814,9 +853,12 @@ TEST_CASE("arcsinh_stretch says where the target cannot be reached", "[arcsinh_s
     CHECK_THROWS_WITH(stretch().apply(copy, set),
                       Catch::Matchers::ContainsSubstring("at or below the black point"));
     CHECK(starbench::test::identical(copy, image));
-    // With no spread the sky itself becomes black, so suggest a lower manual value.
+    // With next to no spread the rounded black point reaches the sky: suggest a lower manual
+    // value.
     Image flat(4, 4, 1);
-    std::fill(flat.samples().begin(), flat.samples().end(), 0.25F);
+    for (std::size_t i = 0; i < flat.sample_count(); ++i) {
+        flat.samples()[i] = i % 2 == 0 ? 0.12345678F : 0.12345679F;
+    }
     ParameterSet automatic = set;
     automatic.set("black_point_from", std::string("sky"));
     CHECK_THROWS_WITH(starbench::arcsinh_stretch_settings(flat, automatic),
