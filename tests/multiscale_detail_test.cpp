@@ -223,7 +223,8 @@ TEST_CASE("multiscale detail: declaration", "[multiscale_detail]") {
     CHECK_FALSE(declaration.assumes_unit_range);
     CHECK_FALSE(declaration.pointwise);
     CHECK(declaration.reduced_preview == starbench::ReducedPreview::full);
-    CHECK_FALSE(declaration.gpu);
+    REQUIRE(declaration.gpu);
+    CHECK(declaration.gpu->tolerance == 0.0);
     CHECK_FALSE(declaration.changes_linearity_with);
     CHECK(declaration.parameters.size() == 4 + 3 * starbench::multiscale_detail_scale_count);
     const ParameterSet defaults = detail_process().default_parameters();

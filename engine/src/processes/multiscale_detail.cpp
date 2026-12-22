@@ -117,7 +117,10 @@
 // of 6000 x 4000 x 3 with six threads, above the input and the result, per pixel of one plane:
 // 8 bytes with Wavelet and only boosts, 33 with a reduction; 25 to 31 bytes with median-wavelet
 // layers and only boosts up to 16 to 128 pixels, 37 to 44 with a reduction; with Colour and a
-// reduction or Protect stars, 45 up to 16 pixels.
+// reduction or Protect stars, 45 up to 16 pixels. On a GPU device the medians of radius 8 to 64,
+// those of the layers and the last of the model, run there, bit for bit (multiscale/
+// median_device.h), with 16 bytes of its memory per pixel and up to 64 MiB, or less where they go
+// there in strips.
 //
 // Sources: J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data Analysis: The
 // Multiscale Approach", Cambridge University Press (1998), chapter 1 (the a trous algorithm,
@@ -132,6 +135,7 @@
 // Starbench's own construction, and no code was taken from anywhere.
 
 #include "multiscale/compact_sources.h"
+#include "multiscale/median_device.h"
 #include "multiscale/median_wavelet.h"
 #include "multiscale/neighbour_noise.h"
 #include "multiscale/noise_level.h"
@@ -298,6 +302,8 @@ ProcessDeclaration multiscale_detail_declaration() {
     declaration.keeps_linearity = true;
     // It leaves what a sample unit stands for, so a flux calibration in the header holds on.
     declaration.keeps_flux_scale = true;
+    // The medians of radius 8 to 64 run on the device, bit for bit (multiscale/median_device.h).
+    declaration.gpu = GpuImplementation{.tolerance = 0.0};
     // The noise is measured from the whole image, and the small scales judge single pixels.
     declaration.reduced_preview = ReducedPreview::full;
 
@@ -483,11 +489,13 @@ double transform_cost(std::size_t layers, bool wavelet) {
 }
 
 /// Calls work(layer, finer, coarser, part) for the layers of the plane up to layers, with the
-/// chosen transform; finer - coarser are the details.
+/// chosen transform; finer - coarser are the details. device computes the medians it takes; null,
+/// here and below, leaves them all to the CPU.
 template <typename Work>
 void for_each_layer(std::span<const float> plane, detail::PlaneSize size, std::size_t layers,
                     std::span<const std::uint8_t> usable, bool wavelet,
-                    const ExecutionContext& context, const Work& work) {
+                    detail::DeviceMedian* device, const ExecutionContext& context,
+                    const Work& work) {
     constexpr double visitor_share = 0.15;
     if (wavelet) {
         detail::for_each_starlet_layer(
@@ -501,7 +509,7 @@ void for_each_layer(std::span<const float> plane, detail::PlaneSize size, std::s
             [&](const detail::MedianLayer& layer, const ExecutionContext& part) {
                 work(layer.layer, layer.finer, layer.coarser, part);
             },
-            detail::MedianDiscs::one);
+            detail::MedianDiscs::one, device);
     }
 }
 
@@ -512,10 +520,11 @@ detail::CompactSourceModel signed_source_model(std::span<const float> plane, det
                                                std::span<const std::uint8_t> usable,
                                                std::span<const double> noise, double sigma,
                                                std::span<const float> factors,
+                                               detail::DeviceMedian* device,
                                                const ExecutionContext& context) {
     const std::size_t count = size.count();
     detail::CompactSourceModel above = detail::compact_source_model(
-        plane, size, usable, noise, sigma, factors, context.part(0.0, 0.5));
+        plane, size, usable, noise, sigma, factors, context.part(0.0, 0.5), device);
     detail::CompactSourceModel below;
     {
         // The samples that take no part are left out of the model; they keep their values.
@@ -527,7 +536,7 @@ detail::CompactSourceModel signed_source_model(std::span<const float> plane, det
                                  }
                              });
         below = detail::compact_source_model(negative, size, usable, noise, sigma, factors,
-                                             context.part(0.5, 1.0));
+                                             context.part(0.5, 1.0), device);
     }
     detail::parallel_for(
         count, samples_per_block, context.part(1.0, 1.0), [&](std::size_t begin, std::size_t end) {
@@ -547,7 +556,7 @@ detail::CompactSourceModel signed_source_model(std::span<const float> plane, det
 void change_of_plane(std::span<const float> plane, detail::PlaneSize size,
                      std::span<const std::uint8_t> usable, const Settings& settings,
                      const Needs& needs, bool signed_sources, std::span<float> change,
-                     const ExecutionContext& context) {
+                     detail::DeviceMedian* device, const ExecutionContext& context) {
     const std::size_t count = size.count();
     const auto taken = [&](std::size_t s) { return usable.empty() || usable[s] != 0; };
     detail::fill_plane(change, 0.0F, context.part(0.0, 0.0));
@@ -595,8 +604,9 @@ void change_of_plane(std::span<const float> plane, detail::PlaneSize size,
         const ExecutionContext part = next_part(model_part);
         detail::CompactSourceModel model =
             signed_sources
-                ? signed_source_model(plane, size, usable, noise, sigma, factors, part)
-                : detail::compact_source_model(plane, size, usable, noise, sigma, factors, part);
+                ? signed_source_model(plane, size, usable, noise, sigma, factors, device, part)
+                : detail::compact_source_model(plane, size, usable, noise, sigma, factors, part,
+                                               device);
         rest.resize(count);
         detail::parallel_for(
             count, samples_per_block, part.part(1.0, 1.0), [&](std::size_t begin, std::size_t end) {
@@ -622,7 +632,7 @@ void change_of_plane(std::span<const float> plane, detail::PlaneSize size,
     // The layers of the rest: the noise parts removed and, with Protect stars, the boosts.
     if (needs.rest_layers > 0) {
         for_each_layer(
-            rest, size, needs.rest_layers, usable, settings.wavelet, next_part(rest_part),
+            rest, size, needs.rest_layers, usable, settings.wavelet, device, next_part(rest_part),
             [&](std::size_t layer, auto finer, auto coarser, const ExecutionContext& part) {
                 const Scale& scale = settings.scales.at(layer);
                 const bool reduce = reduces(scale);
@@ -665,7 +675,8 @@ void change_of_plane(std::span<const float> plane, detail::PlaneSize size,
     // The layers of the image: the boosts and the weakening.
     if (needs.image_layers > 0) {
         for_each_layer(
-            plane, size, needs.image_layers, usable, settings.wavelet, next_part(image_part),
+            plane, size, needs.image_layers, usable, settings.wavelet, device,
+            next_part(image_part),
             [&](std::size_t layer, auto finer, auto coarser, const ExecutionContext& part) {
                 const Scale& scale = settings.scales.at(layer);
                 if (!from_image(scale, settings)) {
@@ -701,8 +712,44 @@ class MultiscaleDetail : public Process {
         : Process(std::move(declaration)) {}
 
   protected:
+    // Below radius 8 the medians stay on the CPU, and Wavelet has medians only in the model of the
+    // compact sources.
+    [[nodiscard]] bool on_gpu_with(const ParameterSet& parameters) const override {
+        const Settings settings = settings_of(parameters);
+        const Needs needs = needs_of(settings);
+        return needs.model ||
+               (!settings.wavelet &&
+                detail::device_takes_median_layers(detail::MedianDecomposition::median_wavelet,
+                                                   needs.layers()));
+    }
+
     [[nodiscard]] Image compute(const Image& input, const ParameterSet& parameters,
                                 const ExecutionContext& context) const override {
+        return changed(input, parameters, nullptr, context);
+    }
+
+    [[nodiscard]] Image compute_on_gpu(const Image& input, const ParameterSet& parameters,
+                                       const ExecutionContext& context) const override {
+        // Colour finds nothing to change in one channel.
+        if (!on_gpu_with(parameters) ||
+            (input.channels() == 1 && parameters.choice("colour") == options::colour)) {
+            context.report_processor();
+            return changed(input, parameters, nullptr, context);
+        }
+        detail::DeviceMedian device(context, {.width = input.width(), .height = input.height()});
+        if (!device.refusal().empty()) {
+            context.report_caution("Multiscale Detail ran on the processor: " + device.refusal());
+            context.report_processor();
+            return changed(input, parameters, nullptr, context);
+        }
+        return changed(input, parameters, &device, context);
+    }
+
+  private:
+    /// The result, the medians on the device where there is one.
+    [[nodiscard]] static Image changed(const Image& input, const ParameterSet& parameters,
+                                       detail::DeviceMedian* device,
+                                       const ExecutionContext& context) {
         const Settings settings = settings_of(parameters);
         const Needs needs = needs_of(settings);
         const bool details = parameters.choice("result") == options::details;
@@ -748,7 +795,7 @@ class MultiscaleDetail : public Process {
                                                            share * static_cast<double>(c + 1));
                 const std::vector<std::uint8_t> usable = detail::finite_mask(
                     std::span<const std::span<const float>>(&plane, 1), part.part(0.0, 0.0));
-                change_of_plane(plane, size, usable, settings, needs, false, target,
+                change_of_plane(plane, size, usable, settings, needs, false, target, device,
                                 part.part(0.0, 0.98));
                 detail::parallel_for(count, samples_per_block, part.part(0.98, 1.0),
                                      [&](std::size_t begin, std::size_t end) {
@@ -808,7 +855,7 @@ class MultiscaleDetail : public Process {
                                  });
             const detail::BrightnessGuard guard(
                 detail::brightness_noise(input, context.part(0.0, 0.02)));
-            change_of_plane(treated, size, usable, settings, needs, false, o0,
+            change_of_plane(treated, size, usable, settings, needs, false, o0, device,
                             context.part(0.02, 0.98));
             detail::parallel_for(count, samples_per_block, context.part(0.98, 1.0),
                                  [&](std::size_t begin, std::size_t end) {
@@ -840,7 +887,8 @@ class MultiscaleDetail : public Process {
                                          treated[i] = detail::float_result(k == 0 ? o.i2 : o.i3);
                                      }
                                  });
-            change_of_plane(treated, size, usable, settings, needs, true, k == 0 ? o1 : o2, part);
+            change_of_plane(treated, size, usable, settings, needs, true, k == 0 ? o1 : o2, device,
+                            part);
         }
         detail::parallel_for(count, samples_per_block, context.part(0.98, 1.0),
                              [&](std::size_t begin, std::size_t end) {
@@ -878,7 +926,18 @@ class ScalePreview final : public MultiscaleDetail {
 
     Image compute(const Image& input, const ParameterSet& parameters,
                   const ExecutionContext& context) const override {
-        Image layer = MultiscaleDetail::compute(input, parameters, context.part(0.0, 0.96));
+        return in_view(MultiscaleDetail::compute(input, parameters, context.part(0.0, 0.96)),
+                       context);
+    }
+
+    Image compute_on_gpu(const Image& input, const ParameterSet& parameters,
+                         const ExecutionContext& context) const override {
+        return in_view(MultiscaleDetail::compute_on_gpu(input, parameters, context.part(0.0, 0.96)),
+                       context);
+    }
+
+    /// The layer around mid grey.
+    static Image in_view(Image layer, const ExecutionContext& context) {
         const auto samples = layer.samples();
         double sum = 0.0;
         std::size_t count = 0;

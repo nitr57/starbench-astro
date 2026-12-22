@@ -147,7 +147,10 @@
 // bright samples (1); the working memory of the medians, 16 bytes per pixel or where that is
 // less, enough for every thread to work on a block of its own (median_scratch_bytes in
 // multiscale/median_transform.h); with three channels the luminance (4); with special
-// values the mask (1) and the sums of the weights of the smoothing (4).
+// values the mask (1) and the sums of the weights of the smoothing (4). On a GPU device the medians
+// of radius 8 to 64 run there, bit for bit (multiscale/median_device.h), with 16 bytes of its
+// memory per pixel and up to 64 MiB, or less where they go there in strips; the rest stays on the
+// CPU.
 //
 // Sources: J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data Analysis: The
 // Multiscale Approach", Cambridge University Press (1998), chapter 1 (the multiscale median
@@ -161,6 +164,7 @@
 // protection of the shadows, the colour by ratio) is Starbench's own, and no code was taken
 // from anywhere.
 
+#include "multiscale/median_device.h"
 #include "multiscale/median_wavelet.h"
 #include "multiscale/plane_filters.h"
 #include "process/float_result.h"
@@ -232,6 +236,8 @@ ProcessDeclaration dark_structure_enhancement_declaration() {
     declaration.keeps_flux_scale = false;
     // The shadow protection is in units of a stretched image, from 0 to 1.
     declaration.assumes_unit_range = true;
+    // The medians of radius 8 to 64 run on the device, bit for bit (multiscale/median_device.h).
+    declaration.gpu = GpuImplementation{.tolerance = 0.0};
     // See the top of this file.
     declaration.reduced_preview = ReducedPreview::scaled;
     declaration.previewed_full_with = [](const ParameterSet& parameters) {
@@ -397,11 +403,18 @@ std::size_t layer_count(const Settings& settings) {
     return count;
 }
 
+detail::MedianDecomposition decomposition_of(const Settings& settings) {
+    return settings.hybrid ? detail::MedianDecomposition::median_wavelet
+                           : detail::MedianDecomposition::median;
+}
+
 /// The darkening D (step 4) of one plane into darkening, at least 0, 0 at unusable samples.
-/// plane holds P with its unusable samples as they are (NaN or infinite).
+/// plane holds P with its unusable samples as they are (NaN or infinite). device computes the
+/// medians it takes; null leaves them all to the CPU.
 void darkening_of_plane(std::span<const float> plane, detail::PlaneSize size,
                         std::span<const std::uint8_t> usable, const Settings& settings,
-                        std::span<float> darkening, const ExecutionContext& context) {
+                        std::span<float> darkening, detail::DeviceMedian* device,
+                        const ExecutionContext& context) {
     const std::size_t count = size.count();
     detail::fill_plane(darkening, 0.0F, context);
     const std::size_t layers = layer_count(settings);
@@ -409,11 +422,8 @@ void darkening_of_plane(std::span<const float> plane, detail::PlaneSize size,
         return;
     }
     const auto taken = [&](std::size_t s) { return usable.empty() || usable[s] != 0; };
-    const detail::MedianDecomposition decomposition =
-        settings.hybrid ? detail::MedianDecomposition::median_wavelet
-                        : detail::MedianDecomposition::median;
     detail::for_each_median_layer(
-        plane, size, decomposition, layers, usable, context, 0.2,
+        plane, size, decomposition_of(settings), layers, usable, context, 0.2,
         [&](const detail::MedianLayer& layer, const ExecutionContext& part) {
             const double weight = layer_weight(layer_scale(layer.layer, settings), settings);
             if (!(weight > 0.0)) {
@@ -450,7 +460,8 @@ void darkening_of_plane(std::span<const float> plane, detail::PlaneSize size,
                                          }
                                      }
                                  });
-        });
+        },
+        detail::MedianDiscs::two_mean, device);
 }
 
 /// The ratio P' / P of step 4 for the plane value value and the darkening darkening; 1 for a
@@ -471,6 +482,18 @@ double median_of(std::span<const float> plane, const ExecutionContext& context) 
     return statistics.count == 0 ? 1.0 : statistics.median;
 }
 
+Settings settings_of(const ParameterSet& parameters) {
+    return Settings{
+        .amount = parameters.real("amount"),
+        .smallest = static_cast<double>(parameters.integer("smallest_scale")),
+        .largest = static_cast<double>(parameters.integer("largest_scale")),
+        .noise_threshold = parameters.real("noise_threshold"),
+        .shadow_protection = parameters.real("shadow_protection"),
+        .hybrid = parameters.choice("layers") == "median_wavelet",
+        .mask = parameters.choice("result") == options::structure_mask,
+    };
+}
+
 class DarkStructureEnhancement final : public Process {
   public:
     DarkStructureEnhancement() : Process(dark_structure_enhancement_declaration()) {}
@@ -486,17 +509,39 @@ class DarkStructureEnhancement final : public Process {
         return std::nullopt;
     }
 
+    // Below radius 8 the medians stay on the CPU.
+    [[nodiscard]] bool on_gpu_with(const ParameterSet& parameters) const override {
+        const Settings settings = settings_of(parameters);
+        return settings.amount != 0.0 && detail::device_takes_median_layers(
+                                             decomposition_of(settings), layer_count(settings));
+    }
+
     [[nodiscard]] Image compute(const Image& input, const ParameterSet& parameters,
                                 const ExecutionContext& context) const override {
-        const Settings settings{
-            .amount = parameters.real("amount"),
-            .smallest = static_cast<double>(parameters.integer("smallest_scale")),
-            .largest = static_cast<double>(parameters.integer("largest_scale")),
-            .noise_threshold = parameters.real("noise_threshold"),
-            .shadow_protection = parameters.real("shadow_protection"),
-            .hybrid = parameters.choice("layers") == "median_wavelet",
-            .mask = parameters.choice("result") == options::structure_mask,
-        };
+        return enhanced(input, settings_of(parameters), nullptr, context);
+    }
+
+    [[nodiscard]] Image compute_on_gpu(const Image& input, const ParameterSet& parameters,
+                                       const ExecutionContext& context) const override {
+        if (!on_gpu_with(parameters)) {
+            context.report_processor();
+            return compute(input, parameters, context);
+        }
+        detail::DeviceMedian device(context, {.width = input.width(), .height = input.height()});
+        if (!device.refusal().empty()) {
+            context.report_caution("Dark Structure Enhancement ran on the processor: " +
+                                   device.refusal());
+            context.report_processor();
+            return compute(input, parameters, context);
+        }
+        return enhanced(input, settings_of(parameters), &device, context);
+    }
+
+  private:
+    /// The result, the medians on the device where there is one.
+    [[nodiscard]] static Image enhanced(const Image& input, const Settings& settings,
+                                        detail::DeviceMedian* device,
+                                        const ExecutionContext& context) {
         const std::size_t channels = input.channels();
         const detail::PlaneSize size{.width = input.width(), .height = input.height()};
         const std::size_t count = size.count();
@@ -543,7 +588,7 @@ class DarkStructureEnhancement final : public Process {
                                  });
             looks_linear = median_of(luminance, context.part(0.0, 0.0)) < linear_median;
             detail::PlaneBuffer darkening(count);
-            darkening_of_plane(luminance, size, usable, settings, darkening,
+            darkening_of_plane(luminance, size, usable, settings, darkening, device,
                                context.part(0.0, 0.95));
             const auto o0 = output.plane(0);
             const auto o1 = output.plane(1);
@@ -583,7 +628,8 @@ class DarkStructureEnhancement final : public Process {
                 if (c == 0) {
                     looks_linear = median_of(plane, part.part(0.0, 0.0)) < linear_median;
                 }
-                darkening_of_plane(plane, size, usable, settings, darkening, part.part(0.0, 0.95));
+                darkening_of_plane(plane, size, usable, settings, darkening, device,
+                                   part.part(0.0, 0.95));
                 write(plane, output.plane(c), usable, darkening, part.part(0.95, 1.0));
             }
         }

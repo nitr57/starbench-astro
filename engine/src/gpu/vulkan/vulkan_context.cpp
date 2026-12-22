@@ -212,6 +212,9 @@ void describe_usable_device(const Instance& instance, const VkPhysicalDeviceProp
     for (std::size_t i = 0; i < 3; ++i) {
         device.info.max_work_groups[i] = basic.limits.maxComputeWorkGroupCount[i];
     }
+    device.info.max_shared_memory = basic.limits.maxComputeSharedMemorySize;
+    device.info.max_group_invocations = std::min(basic.limits.maxComputeWorkGroupInvocations,
+                                                 basic.limits.maxComputeWorkGroupSize[0]);
 
     vk.vkGetPhysicalDeviceMemoryProperties(device.handle, &device.memory);
     // What is free on the heaps, asked whenever a process decides (gpu_memory_allowance).

@@ -297,6 +297,7 @@ target_sources(starbench_tests PRIVATE
     gpu_test.cpp
     integration_gpu_test.cpp
     masked_stretch_fast_test.cpp
+    median_gpu_test.cpp
     midtone_transfer_gpu_test.cpp
     preprocessing_journal_test.cpp
     preprocessing_run_test.cpp

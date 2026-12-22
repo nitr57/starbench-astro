@@ -263,6 +263,8 @@ add_library(starbench_engine STATIC
     src/multiscale/convolution_2d.h
     src/multiscale/fourier.cpp
     src/multiscale/fourier.h
+    src/multiscale/median_device.cpp
+    src/multiscale/median_device.h
     src/multiscale/median_transform.cpp
     src/multiscale/median_transform.h
     src/multiscale/median_wavelet.cpp
@@ -583,6 +585,7 @@ starbench_embed_kernels(starbench_engine
     src/gpu/float64_native.glsl
     src/gpu/median.comp
     src/gpu/tile_header.glsl
+    src/multiscale/disc_median.comp
     src/process/tone_range.glsl
     src/processes/adaptive_histogram_equalisation.comp
     src/processes/equalisation_blocks.comp

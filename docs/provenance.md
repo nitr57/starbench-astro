@@ -73,6 +73,14 @@ rules apply to maintainers, contributors and to any tools used to write code.
   S. Perreault and P. Hebert, IEEE Transactions on Image Processing 16 (2007), 2389-2394 (counts
   in two levels); the blocks, the two discs sharing one traversal and the counts over runs of
   ranks for large radii are Starbench's own. No code was taken from any of them.
+- The same medians on a GPU device (`engine/src/multiscale/disc_median.comp`,
+  `median_device.cpp`) are found by a method of Starbench's own: a threshold from a sample of the
+  tile's surroundings, ranks counted against it with a bit mask, and the samples next to it
+  gathered, sorted and counted in rounds. Its parts are common knowledge: selection from a
+  random sample (R. W. Floyd and R. L. Rivest, Communications of the ACM 18 (1975), 165-172), the
+  bitonic sorting network (K. E. Batcher, AFIPS Spring Joint Computer Conference (1968), 307-314)
+  and counters in bit planes with carry-save adders. No implementation was read for it, and no
+  code was taken.
 - Dark Structure Enhancement (`engine/src/processes/dark_structure_enhancement.cpp`) is written
   from the idea of deepening the negative coefficients of middle scales and from the literature:
   the starlet and the multiscale median transform after J.-L. Starck, F. Murtagh and A. Bijaoui

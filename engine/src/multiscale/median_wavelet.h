@@ -69,6 +69,7 @@
 
 #pragma once
 
+#include "multiscale/median_device.h"
 #include "multiscale/median_transform.h"
 #include "multiscale/plane_filters.h"
 
@@ -145,13 +146,27 @@ using MedianLayerVisitor =
 /// with NaN at its unusable samples. layers must be from 1 to max_median_layers(decomposition).
 /// Each layer takes a share of the progress range in proportion to its cost, its radius + 8, of
 /// which visitor_share goes to visit. disc_choice chooses the discs of the medians
-/// (median_transform.h); the default is the mean of two. Honours the context's thread limit and
-/// cancellation (ProcessCancelled); throws std::invalid_argument for invalid arguments.
+/// (median_transform.h); the default is the mean of two. With device, prepared for planes of the
+/// size, the medians it takes are computed there, with the same result (median_device.h); a
+/// failure of the device throws GpuError. Honours the context's thread limit and cancellation
+/// (ProcessCancelled); throws std::invalid_argument for invalid arguments.
 void for_each_median_layer(std::span<const float> plane, PlaneSize size,
                            MedianDecomposition decomposition, std::size_t layers,
                            std::span<const std::uint8_t> usable, const ExecutionContext& context,
                            double visitor_share, const MedianLayerVisitor& visit,
-                           MedianDiscs disc_choice = MedianDiscs::two_mean);
+                           MedianDiscs disc_choice = MedianDiscs::two_mean,
+                           DeviceMedian* device = nullptr);
+
+/// Whether so many layers of a decomposition have a median that a device computes.
+[[nodiscard]] constexpr bool device_takes_median_layers(MedianDecomposition decomposition,
+                                                        std::size_t layers) noexcept {
+    for (std::size_t i = 0; i < layers; ++i) {
+        if (device_takes_median_radius(median_layer_radius(decomposition, i))) {
+            return true;
+        }
+    }
+    return false;
+}
 
 /// The working memory for_each_median_layer needs on a plane of the size for so many layers,
 /// besides the input and the visitor's own: see the top of this file (the few rows per thread of

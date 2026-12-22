@@ -1,0 +1,888 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// One scale of the multiscale median transform on the GPU: at every finite sample the mean of the
+// medians of two discs, or the median of one, exactly as median_scale of
+// multiscale/median_transform.h defines them; the results are the CPU's bit for bit. The host
+// side is multiscale/median_device.cpp, which inserts the settings below as #define lines (the
+// defaults here only let the file compile on its own).
+//
+// The method. One work group computes a tile of TILE x TILE samples from its region, the tile
+// widened by the radius on each side and folded back into the plane by the reflection. Samples
+// are compared as 64-bit keys whose order is that of the numbers, -0 below +0.
+// 1. MOST_CANDIDATES samples spread over the region are sorted. Their middle one is the
+//    threshold; every fourth is a split, which later tells how far to reach.
+// 2. A mask holds a bit for every sample of the region below the threshold, with the count of
+//    the bits before each word of a row, so that the samples of a disc below the threshold are
+//    counted with two reads per row of the disc. The rank of the median less that count says how
+//    many samples of the disc to pass above the threshold (0 or more) or below it.
+// 3. In rounds the samples next to what is covered so far, above and below, are gathered into a
+//    list of at most MOST_CANDIDATES, sorted, and counted away from the threshold, until every
+//    median of the tile is found. Which samples of a row of the tile hold a candidate in their
+//    disc is one 32-bit word (a disc's row is an interval), so the counts of 32 samples are kept
+//    in bit planes and advance together, first by chunks of candidates and then, within the
+//    chunk that passes the rank, candidate by candidate.
+//    A list that overflows is taken as a sample of what it should have held, and reaches only to
+//    its middle, so that a round covers at least about half a list.
+// 4. A value so frequent that it alone would overflow the list is counted with a mask of its own.
+// The threshold, the splits and the sizes of the rounds decide only how long it takes: every rank
+// is counted from the samples themselves, so the median is exact whatever they are. An even
+// number of finite samples in a disc (which takes special values, a disc being odd) has two
+// middle samples; they are neighbours in the disc's order, so the second is the next one after
+// the first.
+//
+// Every loop whose end depends on the counts also ends after p.most_scans passes over the region;
+// the kernel then says so in status, and the host leaves the scale to the CPU.
+//
+// Buffers, all read and written as 32-bit words:
+//   0 samples   the rows p.source_first and on of the plane (doubles, two words each, low first)
+//   1 widths    per row of the discs, from -RADIUS to RADIUS, the half widths of the inner disc
+//               (low 16 bits) and the outer one (high), 0xFFFF for a row outside; with one disc
+//               its half width in the low half
+//   2 found     working memory: the keys found, two for each disc and sample of the tiles of the
+//               run
+//   3 results   the rows p.target_first and on of the result (doubles)
+//   4 status    not 0 where a tile gave up
+#version 450
+layout(local_size_x = 256) in;
+
+#ifndef RADIUS
+#define RADIUS 64
+#define DISCS 2
+#endif
+
+#define TILE 32
+#define SIDE (TILE + 2 * RADIUS)
+#define TILE_SAMPLES (TILE * TILE)
+#define MOST_CANDIDATES 1024
+#define SPLITS 256
+// Candidates counted at once before the counts are compared with the ranks.
+#define CHUNK 64
+// The chunks of a round are counted in PARTS parts at once. A part has at most MOST_CANDIDATES /
+// PARTS candidates, whose counts take PLANES bits; RANK_BITS hold what a disc's rank can be.
+#define PARTS 4
+#define PLANES 9
+#define RANK_BITS 14
+// Words of a row of the mask: 16 samples each, and one for the count of the whole row.
+#define ROW_WORDS (SIDE / 16 + 1)
+#define PART_WORDS (DISCS * TILE * (PARTS - 1) * PLANES)
+#if SIDE * ROW_WORDS > PART_WORDS
+#define MASK_WORDS (SIDE * ROW_WORDS)
+#else
+#define MASK_WORDS PART_WORDS
+#endif
+
+layout(std430, set = 0, binding = 0) readonly buffer Samples { uint samples[]; };
+layout(std430, set = 0, binding = 1) readonly buffer Widths { uint widths[]; };
+// coherent: a sample's results are found by several invocations and read by another.
+layout(std430, set = 0, binding = 2) coherent buffer Found { uint found[]; };
+layout(std430, set = 0, binding = 3) writeonly buffer Results { uint results[]; };
+layout(std430, set = 0, binding = 4) buffer Status { uint status[]; };
+
+layout(push_constant) uniform Parameters {
+    uint width;
+    uint height;
+    uint source_first;
+    uint target_first;
+    uint tile_row; // the row of tiles of the first work groups
+    uint most_scans;
+    uint disc_samples[2]; // the samples of the inner and the outer disc
+} p;
+
+const uint invocations = 256u;
+const uvec2 highest_key = uvec2(0xFFFFFFFFu, 0xFFFFFFFFu); // above every finite sample's
+const uvec2 lowest_key = uvec2(0u, 0u);                    // below every finite sample's
+const uvec2 one_key = uvec2(1u, 0u);
+const uvec2 half_one = uvec2(0u, 0x3FE00000u);
+
+// The mask of step 2 or 4, 16 samples per word with the count of the bits before them in the
+// high half; between them the counts of the parts of a round (locate).
+shared uint mask[MASK_WORDS];
+shared uvec2 candidate_key[MOST_CANDIDATES];
+shared uint candidate_place[MOST_CANDIDATES]; // column and row in the region, 8 bits each
+shared uvec2 splits[SPLITS];
+shared uint half_widths[2 * RADIUS + 1];
+// Per disc and sample of the tile what is left to find: flags, and in the low 16 bits a number
+// (see rank_state) or, with located, the chunk and what is left within it.
+shared uint state[DISCS * TILE_SAMPLES];
+shared uint gathered;
+shared uint gathered_below;
+shared uint finite_samples;
+shared uint special_values;
+shared uint most_up;
+shared uint most_down;
+shared uvec2 covered_low;
+shared uvec2 covered_high;
+
+const uint finished = 1u << 16u;
+const uint located = 1u << 17u;
+/// The disc has an even number of samples: its median is the mean of two.
+const uint even = 1u << 18u;
+/// After this one the next sample of the disc on the same side is needed too.
+const uint partner = 1u << 19u;
+/// The two middle samples are the first of the disc above the threshold and the first below.
+const uint both_sides = 1u << 20u;
+/// What is left to find is the second of the two.
+const uint second = 1u << 21u;
+
+int whole(uint i) { return int(i); }
+
+/// What is left as a state: left samples of the disc to pass above what is covered (0 or more),
+/// or the -left-th below it.
+uint rank_state(int left) { return uint(left + 32768); }
+int left_of(uint s) { return whole(s & 0xFFFFu) - 32768; }
+
+void synchronise() {
+    memoryBarrierShared();
+    barrier();
+}
+
+bool finite(uvec2 value) { return (value.y & 0x7FF00000u) != 0x7FF00000u; }
+uvec2 key_of(uvec2 value) {
+    return (value.y & f64_sign_bit) != 0u ? ~value : uvec2(value.x, value.y | f64_sign_bit);
+}
+uvec2 value_of(uvec2 key) {
+    return (key.y & f64_sign_bit) == 0u ? ~key : uvec2(key.x, key.y & ~f64_sign_bit);
+}
+
+uvec2 sample_of_plane(uint x, uint y) {
+    uint i = 2u * ((y - p.source_first) * p.width + x);
+    return uvec2(samples[i], samples[i + 1u]);
+}
+
+/// The position of sample i >= -RADIUS of a line of n samples, reflected with the edge sample
+/// repeated.
+uint reflected(int i, uint n) {
+    uint period = 2u * n;
+    uint at = uint(i + whole((RADIUS + period - 1u) / period * period)) % period;
+    return at < n ? at : period - 1u - at;
+}
+
+ivec2 origin;      // the first sample of the tile
+bool region_inside; // whether the region needs no reflection
+
+uvec2 sample_of_region(uint u, uint v) {
+    ivec2 at = origin - RADIUS + ivec2(u, v);
+    if (region_inside) {
+        return sample_of_plane(uint(at.x), uint(at.y));
+    }
+    return sample_of_plane(reflected(at.x, p.width), reflected(at.y, p.height));
+}
+
+/// Sorts the first n candidates, n a power of two, by their keys: a bitonic sorting network whose
+/// first step of each merge compares mirrored places, so that every comparison sorts upwards.
+void sort_candidates(uint n) {
+    for (uint merged = 2u; merged <= n; merged <<= 1u) {
+        for (uint reach = merged >> 1u; reach > 0u; reach >>= 1u) {
+            for (uint c = gl_LocalInvocationIndex; c < n / 2u; c += invocations) {
+                uint block = c / reach * 2u * reach;
+                uint a = block + c % reach;
+                uint b = reach == merged >> 1u ? block + 2u * reach - 1u - c % reach : a + reach;
+                uvec2 ka = candidate_key[a];
+                uvec2 kb = candidate_key[b];
+                if (u64_less(kb, ka)) {
+                    uint place = candidate_place[a];
+                    candidate_key[a] = kb;
+                    candidate_key[b] = ka;
+                    candidate_place[a] = candidate_place[b];
+                    candidate_place[b] = place;
+                }
+            }
+            synchronise();
+        }
+    }
+}
+
+const uint below_key = 0u;
+const uint finite_only = 1u;
+const uint equal_key = 2u;
+
+/// Marks the finite samples of the region below key, all of them, or those equal to key, and
+/// notes whether there are special values.
+void build_mask(uint which, uvec2 key) {
+    for (uint c = gl_LocalInvocationIndex; c < SIDE * (ROW_WORDS - 1); c += invocations) {
+        uint row = c / (ROW_WORDS - 1);
+        uint word = c % (ROW_WORDS - 1);
+        uint bits = 0u;
+        for (uint i = 0u; i < 16u; ++i) {
+            uvec2 value = sample_of_region(16u * word + i, row);
+            if (!finite(value)) {
+                special_values = 1u;
+                continue;
+            }
+            uvec2 k = key_of(value);
+            if (which == below_key ? u64_less(k, key) : (which == finite_only || k == key)) {
+                bits |= 1u << i;
+            }
+        }
+        mask[row * ROW_WORDS + word] = bits;
+    }
+    synchronise();
+    for (uint row = gl_LocalInvocationIndex; row < SIDE; row += invocations) {
+        uint sum = 0u;
+        for (uint word = 0u; word < ROW_WORDS; ++word) {
+            uint at = row * ROW_WORDS + word;
+            uint bits = word < ROW_WORDS - 1 ? mask[at] : 0u;
+            mask[at] = bits | sum << 16u;
+            sum += bitCount(bits);
+        }
+    }
+    synchronise();
+}
+
+/// The marked samples of a row of the region before column u.
+uint marked_before(uint row, uint u) {
+    uint word = mask[row * ROW_WORDS + (u >> 4u)];
+    return (word >> 16u) + bitCount(word & ((1u << (u & 15u)) - 1u));
+}
+
+/// The half width of a disc on row i of its rows; 0xFFFF for none.
+uint half_width(uint i, uint disc) { return half_widths[i] >> (16u * disc) & 0xFFFFu; }
+
+/// The marked samples in each disc about a sample of the tile.
+void count_marked(uint x, uint y, out uint counts[DISCS]) {
+    for (uint d = 0u; d < DISCS; ++d) {
+        counts[d] = 0u;
+    }
+    for (uint i = 0u; i <= 2u * RADIUS; ++i) {
+        for (uint d = 0u; d < DISCS; ++d) {
+            uint w = half_width(i, d);
+            if (w != 0xFFFFu) {
+                counts[d] += marked_before(y + i, x + RADIUS + w + 1u) -
+                             marked_before(y + i, x + RADIUS - w);
+            }
+        }
+    }
+}
+
+/// The samples x of row y of the tile, a bit each, whose disc holds candidate c.
+uint covering(uint c, uint y, uint disc) {
+    uint place = candidate_place[c];
+    int i = whole(place >> 8u) - whole(y);
+    if (i < 0 || i > 2 * RADIUS) {
+        return 0u;
+    }
+    uint w = half_width(uint(i), disc);
+    if (w == 0xFFFFu) {
+        return 0u;
+    }
+    int column = whole(place & 255u) - RADIUS;
+    int first = max(column - whole(w), 0);
+    int last = min(column + whole(w), TILE - 1);
+    return first > last ? 0u
+                        : (0xFFFFFFFFu << uint(first)) & (0xFFFFFFFFu >> uint(TILE - 1 - last));
+}
+
+bool covers(uint c, uint x, uint y, uint disc) {
+    return (covering(c, y, disc) >> x & 1u) != 0u;
+}
+
+/// sum + a + b for each bit: the carry, and the new sum.
+uint add_bits(inout uint sum, uint a, uint b) {
+    uint partial = sum ^ a;
+    uint carry = (sum & a) | (partial & b);
+    sum = partial ^ b;
+    return carry;
+}
+
+/// Adds to the counts, in bit planes over the samples of row y, the candidates first to end - 1.
+void tally(uint first, uint end, uint y, uint disc, inout uint counts[PLANES]) {
+    for (uint c = first; c < end; c += 4u) {
+        uint a = covering(c, y, disc);
+        uint b = c + 1u < end ? covering(c + 1u, y, disc) : 0u;
+        uint twos = add_bits(counts[0], a, b);
+        a = c + 2u < end ? covering(c + 2u, y, disc) : 0u;
+        b = c + 3u < end ? covering(c + 3u, y, disc) : 0u;
+        uint more_twos = add_bits(counts[0], a, b);
+        uint carry = add_bits(counts[1], twos, more_twos);
+        for (int j = 2; j < PLANES; ++j) {
+            uint next = counts[j] & carry;
+            counts[j] ^= carry;
+            carry = next;
+        }
+    }
+}
+
+/// left - counts in bit planes; returns the samples where counts is larger.
+uint take_off(uint left[RANK_BITS], uint counts[PLANES], out uint less[RANK_BITS]) {
+    uint borrow = 0u;
+    for (int j = 0; j < RANK_BITS; ++j) {
+        uint n = j < PLANES ? counts[j] : 0u;
+        uint partial = left[j] ^ n;
+        less[j] = partial ^ borrow;
+        borrow = (~left[j] & n) | (~partial & borrow);
+    }
+    return borrow;
+}
+
+uint planes_at(uint planes[RANK_BITS], uint x) {
+    uint value = 0u;
+    for (int j = 0; j < RANK_BITS; ++j) {
+        value |= (planes[j] >> x & 1u) << uint(j);
+    }
+    return value;
+}
+
+/// The candidates of chunk c counted from the threshold: upwards from first, or downwards from
+/// end.
+uvec2 chunk_range(uint c, uint first, uint end, bool upwards) {
+    uint near = min(c * CHUNK, end - first);
+    uint far = min(near + CHUNK, end - first);
+    return upwards ? uvec2(first + near, first + far) : uvec2(end - far, end - near);
+}
+
+/// Counts the candidates first to end - 1 away from the threshold for every disc whose rank lies
+/// on that side: takes them off what is left, or notes the chunk that holds the rank. Each
+/// invocation serves one row of the tile, one disc and one part of the candidates: first the
+/// parts are counted at once, then each finds the ranks that lie in it.
+void locate(uint first, uint end, bool upwards) {
+    if (first >= end) {
+        return;
+    }
+    const uint rows = DISCS * TILE;
+    uint line = gl_LocalInvocationIndex % rows;
+    uint part = gl_LocalInvocationIndex / rows;
+    uint y = line % TILE;
+    uint disc = line / TILE;
+    uint base = line * TILE;
+    uint chunks = (end - first + CHUNK - 1u) / CHUNK;
+    uint per_part = (chunks + PARTS - 1u) / PARTS;
+    uint counts[PLANES];
+    for (int j = 0; j < PLANES; ++j) {
+        counts[j] = 0u;
+    }
+    if (part < PARTS - 1) {
+        for (uint c = part * per_part; c < min((part + 1u) * per_part, chunks); ++c) {
+            uvec2 range = chunk_range(c, first, end, upwards);
+            tally(range.x, range.y, y, disc, counts);
+        }
+        for (int j = 0; j < PLANES; ++j) {
+            mask[(part * rows + line) * PLANES + uint(j)] = counts[j];
+        }
+    }
+    uint open = 0u;
+    uint left[RANK_BITS];
+    uint less[RANK_BITS];
+    for (int j = 0; j < RANK_BITS; ++j) {
+        left[j] = 0u;
+    }
+    if (part < PARTS) {
+        for (uint x = 0u; x < TILE; ++x) {
+            uint s = state[base + x];
+            int rank = left_of(s);
+            if ((s & (finished | both_sides)) != 0u || (rank >= 0) != upwards) {
+                continue;
+            }
+            open |= 1u << x;
+            uint passed = uint(upwards ? rank : -rank - 1);
+            for (int j = 0; j < RANK_BITS; ++j) {
+                left[j] |= (passed >> uint(j) & 1u) << x;
+            }
+        }
+    }
+    synchronise();
+    if (part >= PARTS) {
+        return;
+    }
+    // The samples whose rank lies in this part, and in the last part those beyond it too.
+    for (uint q = 0u; q <= min(part, PARTS - 2u); ++q) {
+        for (int j = 0; j < PLANES; ++j) {
+            counts[j] = mask[(q * rows + line) * PLANES + uint(j)];
+        }
+        uint within = take_off(left, counts, less);
+        if (q == part) {
+            open &= within;
+        } else {
+            open &= ~within;
+            left = less;
+        }
+    }
+    for (uint c = part * per_part; c < min((part + 1u) * per_part, chunks) && open != 0u; ++c) {
+        for (int j = 0; j < PLANES; ++j) {
+            counts[j] = 0u;
+        }
+        uvec2 range = chunk_range(c, first, end, upwards);
+        tally(range.x, range.y, y, disc, counts);
+        uint within = take_off(left, counts, less);
+        for (uint hits = within & open; hits != 0u; hits &= hits - 1u) {
+            uint x = uint(findLSB(hits));
+            state[base + x] = (state[base + x] & 0xFFFF0000u) | located |
+                              (c * CHUNK + planes_at(left, x));
+        }
+        open &= ~within;
+        left = less;
+    }
+    for (; open != 0u; open &= open - 1u) {
+        uint x = uint(findLSB(open));
+        int passed = whole(planes_at(left, x));
+        state[base + x] =
+            (state[base + x] & 0xFFFF0000u) | rank_state(upwards ? passed : -passed - 1);
+    }
+}
+
+/// Stores the key found for a disc of a sample of the tile (i, disc by disc) as the first or the
+/// second of its middle samples.
+void store(uint i, bool as_second, uvec2 key) {
+    uint group = gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x;
+    uint at = 2u * (2u * (group * DISCS * TILE_SAMPLES + i) + (as_second ? 1u : 0u));
+    found[at] = key.x;
+    found[at + 1u] = key.y;
+}
+uvec2 stored(uint i, bool as_second) {
+    uint group = gl_WorkGroupID.y * gl_NumWorkGroups.x + gl_WorkGroupID.x;
+    uint at = 2u * (2u * (group * DISCS * TILE_SAMPLES + i) + (as_second ? 1u : 0u));
+    return uvec2(found[at], found[at + 1u]);
+}
+
+/// The first candidate from c on, upwards below end or downwards from c - 1 to first, whose
+/// place the disc holds; MOST_CANDIDATES if there is none.
+uint next_above(uint c, uint end, uint x, uint y, uint disc) {
+    for (; c < end; ++c) {
+        if (covers(c, x, y, disc)) {
+            return c;
+        }
+    }
+    return MOST_CANDIDATES;
+}
+uint next_below(uint c, uint first, uint x, uint y, uint disc) {
+    for (; c > first; --c) {
+        if (covers(c - 1u, x, y, disc)) {
+            return c - 1u;
+        }
+    }
+    return MOST_CANDIDATES;
+}
+
+/// Finds the candidates whose chunk locate noted among first to end - 1, and their partners.
+void take(uint first, uint end, bool upwards) {
+    for (uint i = gl_LocalInvocationIndex; i < DISCS * TILE_SAMPLES; i += invocations) {
+        uint s = state[i];
+        if ((s & located) == 0u) {
+            continue;
+        }
+        uint disc = i / TILE_SAMPLES;
+        uint x = i % TILE;
+        uint y = i % TILE_SAMPLES / TILE;
+        uint noted = s & 0xFFFFu;
+        uvec2 range = chunk_range(noted / CHUNK, first, end, upwards);
+        uint c = upwards ? range.x : range.y;
+        uint hit = MOST_CANDIDATES;
+        for (uint left = noted % CHUNK + 1u; left > 0u; --left) {
+            hit = upwards ? next_above(c, range.y, x, y, disc)
+                          : next_below(c, range.x, x, y, disc);
+            c = upwards ? hit + 1u : hit;
+        }
+        store(i, (s & second) != 0u, candidate_key[min(hit, MOST_CANDIDATES - 1u)]);
+        uint result = finished | (s & even);
+        if ((s & partner) != 0u) {
+            hit = upwards ? next_above(c, end, x, y, disc) : next_below(c, first, x, y, disc);
+            if (hit < MOST_CANDIDATES) {
+                store(i, true, candidate_key[hit]);
+            } else {
+                // Beyond what is covered after this round: the next one on this side.
+                result = even | second | rank_state(upwards ? 0 : -1);
+            }
+        }
+        state[i] = result;
+    }
+}
+
+/// For the discs whose middle samples lie on both sides of the threshold: the first candidate
+/// above and the first below, below and count parting the candidates.
+void take_both(uint below, uint count) {
+    for (uint i = gl_LocalInvocationIndex; i < DISCS * TILE_SAMPLES; i += invocations) {
+        if ((state[i] & both_sides) == 0u) {
+            continue;
+        }
+        uint disc = i / TILE_SAMPLES;
+        uint x = i % TILE;
+        uint y = i % TILE_SAMPLES / TILE;
+        uint above = next_above(below, count, x, y, disc);
+        uint under = next_below(below, 0u, x, y, disc);
+        if (above < MOST_CANDIDATES) {
+            store(i, false, candidate_key[above]);
+        }
+        if (under < MOST_CANDIDATES) {
+            store(i, true, candidate_key[under]);
+        }
+        if (above < MOST_CANDIDATES) {
+            state[i] = under < MOST_CANDIDATES ? finished | even : even | second | rank_state(-1);
+        } else if (under < MOST_CANDIDATES) {
+            state[i] = even | rank_state(0);
+        }
+    }
+}
+
+/// Step 4: the samples equal to key, which lie next to what is covered, above or below it.
+void take_value(uvec2 key, bool upwards) {
+    build_mask(equal_key, key);
+    for (uint at = gl_LocalInvocationIndex; at < TILE_SAMPLES; at += invocations) {
+        uint counts[DISCS];
+        count_marked(at % TILE, at / TILE, counts);
+        for (uint d = 0u; d < DISCS; ++d) {
+            uint i = d * TILE_SAMPLES + at;
+            uint s = state[i];
+            int equal = whole(counts[d]);
+            if ((s & finished) != 0u || equal == 0) {
+                continue;
+            }
+            if ((s & both_sides) != 0u) {
+                store(i, !upwards, key);
+                state[i] = upwards ? even | second | rank_state(-1) : even | rank_state(0);
+                continue;
+            }
+            int left = left_of(s);
+            if ((left >= 0) != upwards) {
+                continue;
+            }
+            int passed = upwards ? left : -left - 1;
+            if (passed >= equal) {
+                state[i] = (s & 0xFFFF0000u) | rank_state(upwards ? left - equal : left + equal);
+                continue;
+            }
+            store(i, (s & second) != 0u, key);
+            if ((s & partner) != 0u && passed + 1 >= equal) {
+                state[i] = even | second | rank_state(upwards ? 0 : -1);
+                continue;
+            }
+            if ((s & partner) != 0u) {
+                store(i, true, key);
+            }
+            state[i] = finished | (s & even);
+        }
+    }
+}
+
+/// The first split above key, and the first not below it; SPLITS if there is none.
+uint first_split(uvec2 key, bool above) {
+    uint low = 0u;
+    uint high = SPLITS;
+    while (low < high) {
+        uint middle = (low + high) / 2u;
+        if (above ? u64_less(key, splits[middle]) : !u64_less(splits[middle], key)) {
+            high = middle;
+        } else {
+            low = middle + 1u;
+        }
+    }
+    return low;
+}
+
+/// The first of MOST_CANDIDATES sorted candidates not below key; MOST_CANDIDATES if there is none.
+uint first_candidate(uvec2 key) {
+    uint low = 0u;
+    uint high = MOST_CANDIDATES;
+    while (low < high) {
+        uint middle = (low + high) / 2u;
+        if (u64_less(candidate_key[middle], key)) {
+            low = middle + 1u;
+        } else {
+            high = middle;
+        }
+    }
+    return low;
+}
+
+/// Whether the tile's samples are finished; false if the rounds took too many scans.
+bool find_medians() {
+    const uint me = gl_LocalInvocationIndex;
+    // Step 1. The samples lie one in each cell of a grid of 32 x 32 over the region, at places
+    // within the cells that follow no pattern of the image.
+    for (uint i = me; i < MOST_CANDIDATES; i += invocations) {
+        uint scatter = (i + 1u) * 2654435769u;
+        scatter = (scatter ^ scatter >> 15u) * 2246822519u;
+        scatter ^= scatter >> 13u;
+        uint u = (((i & 31u) << 16u) + (scatter & 0xFFFFu)) * SIDE >> 21u;
+        uint v = (((i >> 5u) << 16u) + (scatter >> 16u)) * SIDE >> 21u;
+        uvec2 value = sample_of_region(u, v);
+        bool taken = finite(value);
+        candidate_key[i] = taken ? key_of(value) : highest_key;
+        candidate_place[i] = 0u;
+        if (taken) {
+            atomicAdd(finite_samples, 1u);
+        }
+    }
+    synchronise();
+    sort_candidates(MOST_CANDIDATES);
+    for (uint i = me; i < SPLITS; i += invocations) {
+        splits[i] = candidate_key[4u * i + 2u];
+    }
+    uvec2 threshold =
+        finite_samples == 0u ? uvec2(0u, f64_sign_bit) : candidate_key[finite_samples / 2u];
+    synchronise();
+
+    // Step 2.
+    build_mask(below_key, threshold);
+    bool special = special_values != 0u;
+    synchronise();
+    if (special) {
+        build_mask(finite_only, threshold);
+        for (uint at = me; at < TILE_SAMPLES; at += invocations) {
+            uint counts[DISCS];
+            count_marked(at % TILE, at / TILE, counts);
+            for (uint d = 0u; d < DISCS; ++d) {
+                state[d * TILE_SAMPLES + at] = counts[d];
+            }
+        }
+        synchronise();
+        build_mask(below_key, threshold);
+    }
+    for (uint at = me; at < TILE_SAMPLES; at += invocations) {
+        uvec2 place = uvec2(origin) + uvec2(at % TILE, at / TILE);
+        bool wanted = place.x < p.width && place.y < p.height;
+        wanted = wanted && (!special || finite(sample_of_plane(place.x, place.y)));
+        uint counts[DISCS];
+        if (wanted) {
+            count_marked(at % TILE, at / TILE, counts);
+        }
+        for (uint d = 0u; d < DISCS; ++d) {
+            uint i = d * TILE_SAMPLES + at;
+            if (!wanted) {
+                state[i] = finished;
+                continue;
+            }
+            uint n = special ? state[i] : p.disc_samples[d];
+            int left = whole((n - 1u) / 2u) - whole(counts[d]);
+            if ((n & 1u) != 0u) {
+                state[i] = rank_state(left);
+            } else if (left == -1) {
+                state[i] = even | both_sides | rank_state(0);
+            } else {
+                // The one nearer to the threshold first, then its partner beyond it.
+                state[i] = even | partner | rank_state(left >= 0 ? left : left + 1);
+            }
+        }
+    }
+    if (me == 0u) {
+        covered_low = threshold;
+        covered_high = threshold;
+    }
+    synchronise();
+
+    // Step 3.
+    const uint per_split = SIDE * SIDE / SPLITS;
+    // So many equal splits stand for a value that may overflow the list by itself.
+    const uint many = max(MOST_CANDIDATES * 3u / 4u / per_split, 3u);
+    uint scans = 0u;
+    while (true) {
+        if (me == 0u) {
+            most_up = 0u;
+            most_down = 0u;
+        }
+        synchronise();
+        uint up = 0u;
+        uint down = 0u;
+        for (uint i = me; i < DISCS * TILE_SAMPLES; i += invocations) {
+            uint s = state[i];
+            if ((s & finished) != 0u) {
+                continue;
+            }
+            int left = left_of(s);
+            bool both = (s & both_sides) != 0u;
+            if (left >= 0) {
+                up = max(up, uint(left) + 1u);
+            }
+            if (left < 0 || both) {
+                down = max(down, both ? 1u : uint(-left));
+            }
+        }
+        atomicMax(most_up, up);
+        atomicMax(most_down, down);
+        synchronise();
+        up = most_up;
+        down = most_down;
+        uvec2 low = covered_low;
+        uvec2 high = covered_high;
+        synchronise();
+        if (up == 0u && down == 0u) {
+            return true;
+        }
+        // How far to reach: a disc holds about half of the region's samples or less, so a little
+        // more than twice what is missing, and no more than the list is likely to hold.
+        const uint budget = MOST_CANDIDATES * 9u / 10u;
+        uint reach_up = up == 0u ? 0u : up * 5u / 2u + 2u * per_split;
+        uint reach_down = down == 0u ? 0u : down * 5u / 2u + 2u * per_split;
+        uint reach = reach_up + reach_down;
+        if (reach > budget) {
+            reach_up = reach_up * budget / reach;
+            reach_down = reach_down * budget / reach;
+        }
+        uvec2 new_low = low;
+        uvec2 new_high = high;
+        bool single = false;
+        if (up != 0u) {
+            uint next = first_split(high, true);
+            uint to = next + max(reach_up / per_split, 1u) - 1u;
+            new_high = to < SPLITS ? splits[to] : highest_key;
+            if (next - first_split(high, false) > many) {
+                single = true;
+                new_high = u64_add(high, one_key);
+            } else if (next < SPLITS && first_split(splits[next], true) - next > many) {
+                new_high = splits[next];
+            }
+        }
+        if (!single && down != 0u) {
+            uint next = first_split(low, false);
+            uint steps = max(reach_down / per_split, 1u);
+            new_low = next >= steps ? splits[next - steps] : lowest_key;
+            if (next > 0u && next - first_split(splits[next - 1u], false) > many) {
+                new_low = u64_add(splits[next - 1u], one_key);
+                if (new_low == low) {
+                    single = true;
+                    new_low = splits[next - 1u];
+                    new_high = high;
+                }
+            }
+        }
+        uint count = 0u;
+        uint below = 0u;
+        while (!single) {
+            if (++scans > p.most_scans) {
+                return false;
+            }
+            if (me == 0u) {
+                gathered = 0u;
+                gathered_below = 0u;
+            }
+            synchronise();
+            for (uint c = me; c < SIDE * SIDE; c += invocations) {
+                uint u = c % SIDE;
+                uint v = c / SIDE;
+                uvec2 value = sample_of_region(u, v);
+                if (!finite(value)) {
+                    continue;
+                }
+                uvec2 key = key_of(value);
+                if (u64_less(key, new_low) || !u64_less(key, new_high)) {
+                    continue;
+                }
+                bool under = u64_less(key, low);
+                if (!under && u64_less(key, high)) {
+                    continue;
+                }
+                uint at = atomicAdd(gathered, 1u);
+                if (under) {
+                    atomicAdd(gathered_below, 1u);
+                }
+                if (at < MOST_CANDIDATES) {
+                    candidate_key[at] = key;
+                    candidate_place[at] = u | v << 8u;
+                }
+            }
+            synchronise();
+            count = gathered;
+            below = gathered_below;
+            synchronise();
+            if (count <= MOST_CANDIDATES) {
+                break;
+            }
+            // Too many. Those in the list are some of them: the side with more of them reaches
+            // only to their middle one, or if that is the first value on that side, takes this
+            // value alone. So a round covers half a list or a whole value, however the samples
+            // are spread.
+            sort_candidates(MOST_CANDIDATES);
+            uint parting = first_candidate(low);
+            if (parting > MOST_CANDIDATES / 2u) {
+                uvec2 middle = candidate_key[parting / 2u];
+                new_low = u64_add(middle, one_key);
+                if (new_low == low) {
+                    single = true;
+                    new_low = middle;
+                    new_high = high;
+                }
+            } else {
+                new_high = candidate_key[(parting + MOST_CANDIDATES) / 2u];
+                if (new_high == high) {
+                    single = true;
+                    new_high = u64_add(high, one_key);
+                    new_low = low;
+                }
+            }
+            synchronise();
+        }
+        if (single) {
+            if (++scans > p.most_scans) {
+                return false;
+            }
+            bool upwards = new_high != high;
+            take_value(upwards ? high : new_low, upwards);
+        } else {
+            uint sorted = 2u;
+            while (sorted < count) {
+                sorted <<= 1u;
+            }
+            for (uint i = me; i < sorted; i += invocations) {
+                if (i >= count) {
+                    candidate_key[i] = highest_key;
+                    candidate_place[i] = 0u;
+                }
+            }
+            synchronise();
+            sort_candidates(sorted);
+            locate(below, count, true);
+            synchronise();
+            take(below, count, true);
+            synchronise();
+            locate(0u, below, false);
+            synchronise();
+            take(0u, below, false);
+            synchronise();
+            take_both(below, count);
+        }
+        synchronise();
+        if (me == 0u) {
+            covered_low = new_low;
+            covered_high = new_high;
+        }
+    }
+}
+
+void main() {
+    const uint me = gl_LocalInvocationIndex;
+    origin = ivec2(gl_WorkGroupID.x * TILE, (gl_WorkGroupID.y + p.tile_row) * TILE);
+    region_inside = origin.x >= RADIUS && origin.y >= RADIUS &&
+                    origin.x + TILE + RADIUS <= whole(p.width) &&
+                    origin.y + TILE + RADIUS <= whole(p.height);
+    for (uint i = me; i <= 2u * RADIUS; i += invocations) {
+        half_widths[i] = widths[i];
+    }
+    if (me == 0u) {
+        finite_samples = 0u;
+        special_values = 0u;
+    }
+    synchronise();
+    if (!find_medians()) {
+        if (me == 0u) {
+            status[0] = 1u;
+        }
+        return;
+    }
+    // The keys were stored by other invocations of the group.
+    memoryBarrier();
+    barrier();
+    for (uint at = me; at < TILE_SAMPLES; at += invocations) {
+        uvec2 place = uvec2(origin) + uvec2(at % TILE, at / TILE);
+        if (place.x >= p.width || place.y >= p.height) {
+            continue;
+        }
+        uvec2 value = sample_of_plane(place.x, place.y);
+        if (finite(value)) {
+            uvec2 medians[DISCS];
+            for (uint d = 0u; d < DISCS; ++d) {
+                uint i = d * TILE_SAMPLES + at;
+                medians[d] = value_of(stored(i, false));
+                if ((state[i] & even) != 0u) {
+                    medians[d] =
+                        f64_mul(f64_add(medians[d], value_of(stored(i, true))), half_one);
+                }
+            }
+#if DISCS == 2
+            value = f64_mul(f64_add(medians[0], medians[1]), half_one);
+#else
+            value = medians[0];
+#endif
+        }
+        uint to = 2u * ((place.y - p.target_first) * p.width + place.x);
+        results[to] = value.x;
+        results[to + 1u] = value.y;
+    }
+}
