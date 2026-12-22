@@ -2,33 +2,57 @@
 
 # Pixel Math
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`pixel_math` · Menu: Mathematics · Linear data: either · GPU: CPU only
 
-`pixel_math` · Menu: Mathematics · Linear data: not written yet · GPU: not written yet
+Pixel Math computes every sample of the image from a formula you write. The formula can use the samples
+of the pixel, statistics of the image and other open images of the same size.
 
 ## When to use it
 
+- You want to combine images, such as a palette from narrowband images, or stars that go back onto a
+  starless image.
+- You need a small calculation no other process offers, such as subtracting a constant or limiting the
+  samples to 0 to 1.
+- You have a formula from somewhere and want to try it.
+- For work that has a process of its own, that process is usually the better choice, because it
+  measures what it needs: [LRGB Combination](lrgb_combination.md), [Add Narrowband](add_narrowband.md),
+  [Continuum Subtraction](continuum_subtraction.md), [Linear Fit](linear_fit.md) or the stretches.
+- Whether the image should be linear depends on the formula. Differences and ratios of light, as in
+  subtracting a continuum, need linear images; screening stars needs stretched ones. The result
+  always counts as a stretched image, because a formula can change the brightness in any way.
+
 ## In the program
 
-<!-- MOVED FROM README.md 648-694 segment 5 -->
+The field **Expression** checks the formula when you pause or leave it. It underlines a mistake where it
+is and says what is wrong. Two buttons help with writing:
 
-Pixel math
-expressions are typed into a field that checks them when you pause, underlines a mistake where
-it is and says what is wrong; Examples and Reference list what the language offers.
-An expression can read other open images of the same size by name: `image("Ha")` is the sample
-of the image Ha at the same pixel, `image("Ha", r)` its red channel, and `median(image("Ha"))`
-its median. A grey image gives its one channel to every channel of a colour result. The
-Reference list starts with the open images of the target's size; a double click writes the name
-correctly quoted (a quotation mark in a name is doubled). With Result set to "Make a new image"
-the target stays as it is and the result opens as a new image, whose channels the expression
-says: `by_channel(image("Ha"), (image("Ha") + image("OIII")) / 2, image("OIII"))` makes a colour
-palette from two grey images. The history keeps what such a step made, and a process icon reads
-the images open under the names it holds; an expression that reads another image cannot be an
-adjustment layer. Pixel Math clips nothing: when the expression gives samples above 1 or below 0,
-the line of the step says how many, with the highest and lowest (counted over the whole image,
-before a selection or mask), and how to keep the result within 0 to 1 (`clamp(..., 0, 1)`, or a
-factor to scale by); infinite samples and samples without a value that the expression made, such
-as by a division by 0, it counts apart.
+- **Examples** offers formulas by what they do. The names in them, such as Ha or Stars, are
+  placeholders; replace them with the names of your images.
+- **Reference** lists what the language offers. At its top stand the open images of the same size, each
+  marked as grey, colour or by its number of channels. A double click writes the entry at the cursor,
+  and names of images are quoted correctly.
+
+**Result** says what Apply makes:
+
+- **Change the target image** (the default) replaces the samples of the target and keeps its channels.
+  The target is the active layer, or its mask while Layer › Edit Mask is chosen.
+- **Make a new image** leaves the target as it is and opens the result as an image named after the
+  target with `_pixel_math`. There is no preview for it. [Below](#channels) stands how many channels it
+  gets.
+
+The preview shows the part in view first if the formula uses nothing but the samples of the pixel. A
+formula with a position, a size, a statistic or another image is computed on the whole image. A preview
+that reads other images is computed again when one of them changes.
+
+If the result has samples outside 0 to 1, or infinite samples or samples without a value that the
+formula made, the message line of the window gives their numbers and says how to avoid them; see
+[What Starbench reports](../methods/value-ranges.md#what-starbench-reports).
+
+A formula without other images can also be an adjustment layer (Layer › New Adjustment Layer). One that
+reads another image cannot, because the layer is computed anew at every change and that image may have
+changed or be closed by then. The history keeps the result of such a step and does not compute it again
+when the other image changes. A process icon keeps the formula but not the choice in **Result**, and
+reads the images that are open under those names when it runs.
 
 ## Parameters
 
@@ -40,158 +64,183 @@ as by a division by 0, it counts apart.
 
 <!-- END GENERATED PARAMETERS pixel_math -->
 
+A formula holds at most 4000 bytes and 100 levels of nesting. Names are written in lower case. Numbers
+have a point, not a comma, as in `0.25`, `.5` and `2.`, and may have an exponent, as in `1e-3` or
+`2.5E+4`. A product always needs its operator: `2 * v`, not `2v`. Spaces, tabs and line breaks may stand
+anywhere between the parts.
+
+### Values
+
+| Name | Meaning |
+|---|---|
+| `v` | the sample being computed; the formula runs for every channel |
+| `r`, `g`, `b` | red, green and blue sample of the pixel; the image must have exactly 3 channels |
+| `x`, `y` | column and row of the pixel, from 0 at the top left |
+| `width`, `height` | size of the image in pixels |
+| `pi` | 3.14159... |
+
+### Operators
+
+From the weakest to the strongest binding:
+
+| Operator | Meaning |
+|---|---|
+| `or`, then `and`, then `not` | logic; any number other than 0 counts as true, the result is 1 or 0 |
+| `<` `<=` `>` `>=` `==` `!=` | comparison: 1 if it holds, else 0; only one in a row, so `a < b < c` is a mistake |
+| `+` `-` | sum and difference, from the left: `8 - 3 - 2` is 3 |
+| `*` `/` | product and quotient, from the left: `8 / 4 * 2` is 4 |
+| `-a` `+a` | sign |
+| `^` | power, from the right: `2^3^2` is `2^9`; `-2^2` is -4; a sign may follow: `2^-1` is 0.5 |
+| `( )` | parentheses: what stands in them is one value, as in `(a + b) / 2` |
+
+After a comparison, an arithmetic operator or a sign, `not` needs parentheses: `1 - (not a)`.
+
+### Functions
+
+| Function | Result |
+|---|---|
+| `abs(a)`, `sqrt(a)`, `exp(a)` | absolute value, square root, e to the power a |
+| `log(a)`, `log10(a)`, `asinh(a)` | natural logarithm, logarithm to base 10, inverse hyperbolic sine |
+| `floor(a)`, `ceil(a)`, `round(a)` | rounded down, up, or to the nearest whole number (halves away from 0) |
+| `pow(a, b)` | the same as `a ^ b` |
+| `min(a, b, ...)`, `max(a, b, ...)` | smallest and largest of two or more values |
+| `clamp(a, low, high)` | a kept within low to high |
+| `mix(a, b, t)` | from a to b as t goes from 0 to 1 |
+| `if(condition, a, b)` | a where the condition is true, b elsewhere |
+| `finite(a)` | 1 if a has a finite value, 0 otherwise |
+| `by_channel(a, b, c)` | a for the first channel, b for the second, c for the third |
+
+`by_channel` needs one value for each channel of the result.
+
+### Statistics
+
+`median(v)`, `mean(v)`, `mad(v)`, `noise(v)`, `stddev(v)`, `lowest(v)` and `highest(v)` are numbers
+measured once, on the whole image before the change. NaN and infinite samples do not count; for a
+channel without any finite sample each of these numbers is NaN. In place of
+`v` you can name `r`, `g`, `b` or another image, but not a formula. What the numbers mean is on the page
+[Robust statistics](../methods/robust-statistics.md#which-measure-to-take); `mad` is the median absolute
+deviation and `noise` is 1.4826 times it.
+
+### Other images
+
+`image("Ha")` is the sample of the image Ha at the same pixel, and `image("Ha", r)` its red one (`g`
+green, `b` blue). Statistics take both: `median(image("Ha"))`, `median(image("Ha", r))`.
+
+- The name stands in double quotation marks. A quotation mark in the name is written twice; every other
+  character stands for itself. A name cannot be empty or hold a line break.
+- In the program it is the name of an open image, read with all its visible layers and without the
+  display stretch, as it is when the process starts.
+- The image must have the width and height of the target. Register the images first and crop them alike.
+- The target itself can be named. It is then read as its window shows it before the change. In an image
+  with several layers that is all of them together, while `v` is the sample of the active layer. The
+  window says so when a formula does this (code: `app/src/process_window.cpp`, function `reference_note`).
+
+### Channels
+
+- `v` and `image("Ha")` take the channel being computed. A grey image gives its one channel to every
+  channel of the result.
+- If the number of channels fits neither way, the process refuses and asks you to name one. It does not
+  turn a colour image into a brightness by itself.
+- `image("Ha", r)` needs an image with exactly 3 channels.
+- A new image has as many channels as `by_channel` has values: one makes a grey image, three a colour
+  image. Without `by_channel` it has the largest number among the target and the images read without a
+  channel. It keeps the header of the target, and the colour profile only if the number of channels
+  stays the same.
+
+### Examples
+
+| Task | Expression |
+|---|---|
+| Subtract 0.01 and brighten by a fifth | `max(0, v - 0.01) * 1.2` |
+| Scale the brightest sample to 1 | `v / highest(v)` |
+| Stretch with the inverse hyperbolic sine | `asinh(50 * v) / asinh(50)` |
+| Replace missing and infinite samples with 0 | `if(finite(v), v, 0)` |
+| Two-colour palette from two grey images, as a new image | `by_channel(image("Ha"), (image("Ha") + image("OIII")) / 2, image("OIII"))` |
+| Screen stars back onto this starless image | `1 - (1 - v) * (1 - image("Stars"))` |
+| Subtract half of a continuum image above its sky | `max(0, v - 0.5 * (image("Red") - median(image("Red"))))` |
+
 ## Method
 
-## Processes are declared as data
+1. The formula is read and checked. A mistake is reported with its place before anything is computed.
 
-<!-- MOVED FROM docs/architecture.md 1081-1099 -->
+   Code: `engine/src/processes/pixel_math_language.cpp`, type `Parser`. Source: [S1].
 
-  - `pixel_math`: computes every sample from an expression in Starbench's own small language
-    (`processes/pixel_math_language.h`: grammar, functions, NaN rules). The text is tokenized and
-    parsed by recursive descent into a syntax tree stored in post-order, checked with the position
-    of every mistake, and compiled per channel into a register program over rows of 512 doubles,
-    with constant parts folded; statistics of the input enter as constants. Arithmetic is in
-    double precision, rounded once to float. `image("name")` reads another image of the same
-    size; see "Pixel Math with other images". Nothing is clipped; each block of the loop counts
-    the samples it writes outside 0 to 1, with the extremes, and the infinite samples and samples
-    without a value where every sample the program names at that pixel had a value (a division
-    by 0; a sample named in a branch of if() that the pixel does not take counts too), and the
-    counts are added under a lock, so they do not depend on the threads; a context without
-    cautions, messages or findings counts nothing. The counts are the expression's over the whole
-    image: the document mixes a selection or a layer mask in afterwards. Where there
-    are any, the step reports a caution for each kind (with the pointer to `clamp(..., 0, 1)` and
-    a factor to scale by, or to `if(finite(...), ..., 0)`) and the counts as findings
-    (`SampleRangeFindings`, kind `computed`, `starbench/sample_range.h`); so do a new image and
-    an adjustment layer of Pixel Math, which the window shows in its message line and the MCP
-    tools add_adjustment_layer and change_layer return (a render tags findings with their layer,
-    `LayerFindings`, so that a change returns those of the layer changed). No pixel changes.
+2. The other images are fetched by name, and their sizes and channels are checked.
 
-## Pixel Math with other images
+   Code: `engine/src/processes/pixel_math.cpp`, function `read_images`.
 
-<!-- MOVED FROM docs/architecture.md 7842-7959 -->
+3. The statistics the formula asks for are measured, of the image before the change and of the others.
 
-The expression of `pixel_math` reads other images by name, besides the image it acts on. The
-process is in `engine/src/processes/pixel_math.cpp`, the language in
-`processes/pixel_math_language.{h,cpp}`, and the public part (the new image and its checks) in
-`starbench/pixel_math_images.h`.
+   Code: `engine/src/processes/pixel_math.cpp`, function `evaluate`.
 
-**Syntax.** `image("Ha")` is the sample of the image named Ha at the same pixel, `image("Ha", r)`
-(or `g`, `b`) one channel of a colour image. The name is written in double quotation marks, a
-quotation mark in it doubled (`image("say ""hi"" [2]")`); every other character, brackets,
-commas and backslashes included, stands for itself, since names on the command line are paths
-(with backslashes on Windows). A name cannot be empty or hold a line break. The statistics
-functions take a reference as their argument: `median(image("Ha"))`, `mad(image("Ha", r))`; a
-reference without a channel gives the statistics of the channel being computed, by the channel
-rule below. Coordinates (`x`, `y`, `width`, `height`) are those of the image acted on, which all
-other images must match in width and height. A quoted text anywhere else, and `Image(...)`, are
-mistakes with their position. `pixel_math_image_reference(name)` writes the reference for a
-name, as the editor's list inserts it.
+4. For every channel, every pixel is computed from its own samples in 64-bit numbers. The result is
+   rounded once to a 32-bit float.
 
-**The channel rule.** For a result of N channels, computed from an image of M channels:
-- `v` is the same channel of the image acted on where M = N, its one channel where M = 1 (a grey
-  image into a colour result), and otherwise a mistake that asks for `r`, `g` or `b`.
-- `image("X")` without a channel is the same channel of X where X has N channels, its one channel
-  where X is grey, and otherwise a mistake that names X and asks for a channel
-  (`image("X", r)`); a colour image is not made into a luminance, which would assume an encoding
-  that the samples do not say.
-- `image("X", r)` needs a colour image with three channels.
+   Code: `engine/src/processes/pixel_math.cpp`, function `evaluate`;
+   `engine/src/processes/pixel_math_language.cpp`, function `apply_operation`.
 
-This is the rule of layers made from an image: the same channels as they are, one channel into
-every channel.
+5. The samples outside 0 to 1 are counted and reported. They are not changed.
 
-**Resolving the names.** Before anything is computed: each name is read through
-`ExecutionContext::images`; one that the context does not give is refused with "Pixel Math:
-there is no image NAME to read."; then `Process::check_images` checks width and height ("Pixel
-Math: the image NAME is W x H pixels, and the image it acts on W x H. The images must have the
-same size: register them onto each other first, and crop them alike.") and the channel rule
-(`check_read_image`, with the position of the reference). A context without images refuses
-the settings as for every process that reads other images. The image acted on may be named
-too: the context then gives it as it was before the step (in the program, the render of its
-document; in a document with several layers this is the composite, while `v` is the target
-layer), and the window notes it.
-
-**History and icons.** `pixel_math` declares `uses_images` with `settles_images = false`, as
-`lrgb_combination` does: a step's parameters keep the expression with the names, the history
-keeps its result (undo and redo do not read the images again, and the step is not recomputed
-when the other image changes afterwards), and a replay or a process icon reads the images open
-under those names when it runs. The Result choice is not part of the parameters, so an icon
-keeps the expression only.
-
-**Adjustment layers.** `ProcessDeclaration::layer_without_images` lets a process that reads other
-images be an adjustment layer with parameters that read none: Pixel Math stays an adjustment
-layer for expressions without `image(...)`, and `Document::add_adjustment_layer` and
-`set_adjustment_parameters` refuse an expression that names one, since a layer is computed at
-every change and the other image may change or be closed. The program's
-`suits_adjustment_layer` follows the flag, `ImageSession::add_adjustment_layer` refuses such
-parameters, and a window bound to the layer shows the refusal in its problem line.
-
-**Pointwise.** `pixel_math` declares `pointwise`, with `ProcessDeclaration::measures_image_with`
-for the expressions that are not: any of `x`, `y`, `width`, `height`, a statistics function, or
-`image(...)` (`Expression::measures_image`). `pointwise_with` is false for them, so a preview on
-a region (the quick pass) takes only expressions of the samples of the same pixel. A reference
-reads another image at the same pixel, which a region of the target does not hold, and
-statistics of a reference measure the whole other image; such expressions get the full preview,
-which reads the open images as they are when it is asked for.
-
-**New images.** `pixel_math_new_image(image, parameters, context)` computes the expression on
-the image without changing it and returns a new image of its width and height. Its channels
-(`pixel_math_new_image_channels`): the number of values of `by_channel` where the expression
-has it (one makes a grey image, three a colour image); otherwise the most channels among the
-image acted on and the images read without a channel. So a grey target with
-`by_channel(image("Ha"), image("OIII"), image("OIII"))` gives a colour image, and a grey target
-with `v + image("RGB")` a colour image whose `v` is the grey channel everywhere. The new image
-has the metadata of the image acted on, without its colour profile when the channels differ.
-`pixel_math_new_image_problem` says why it cannot be made, for the window.
-
-**The program.** The Result choice above the settings offers "Change the target image" and
-"Make a new image" (as Dual-Band Separation, with a target). With the latter Apply asks
-`ChannelCommands::make_pixel_math_image` to compute on the pool from the target's render and the
-renders of the images named, the target's header taken over, and open the result as
-"<target>_pixel_math", its history starting with "Copy of the Pixel Math result of <target>";
-the target and its history stay as they are. The expression editor's list has a group "Open
-images of this size" at its top: the open images of the target's width and height, by name,
-each written as `pixel_math_image_reference` writes it, with "grey", "colour" or the number of
-channels, and the target itself marked; a double click writes the reference at the cursor as it
-is. `MainWindow::notify_open_images_changed` tells the windows when an image opens, closes, is
-renamed or its history moves: the list, the problem line (a name that is not open, an open image
-of another size, the channel rule) and a preview that reads other images follow.
-
-**Examples.** The Examples menu names each example by what it does
-(`TextParameter::example_labels`), its text in the tooltip: a two-colour palette from two grey
-images, a three-colour palette whose mix follows the brightness of one of them, the stars of
-another image screened back onto a starless one, a continuum image subtracted with a factor,
-and the larger of two images. They use placeholder names (Ha, OIII, SII, Stars, Red, Other),
-not the open images: the examples are part of the declaration, shared with the command line,
-Python and MCP, and which open image plays which part is not something the program can tell;
-the list of open images is beside them to replace a name.
-
-**Command line, Python, MCP.** `starbench-cli apply pixel_math` reads the files the names are
-paths of, as `linear_fit` reads its reference, with the same messages; nothing was added for it.
-Python has `starbench.pixel_math_images(image, expression, images, new_image=False)`, images a
-dict from name to image; it returns a new image and leaves the one given as it is.
-`starbench.pixel_math` (the generated function) has no other images and refuses an expression
-that names one. MCP's `apply_process` reads the open images an expression names, and refuses a
-name that is not open as for the other processes that read images.
-
-**Tests.** `tests/pixel_math_images_test.cpp`: the names and their quoting (a quotation mark and
-brackets), mistakes with their positions; a two-image palette from synthetic one-channel images
-equal bit for bit to the mix computed by hand; a grey image in every channel, in place and as a
-new image, special values copied as they are; channel references; statistics of a reference;
-the messages for an unknown name, another size, the channel rule and no images, and the image
-itself read as it was; a document step that keeps the names, undo and redo after the other image
-changed, and a replay on other images of the same names; the adjustment layer allowed without
-references and refused with them; `pointwise_with` for expressions with and without position,
-statistics and references; the examples parse and are named. `app/tests/pixel_math_window_test.cpp`:
-the editor's list (sizes, order, quoting, a double click), a name that is not open, is renamed,
-closed or changes size while the window is open, the note for the target itself, the preview and
-the step with another image, the adjustment layer, and a new image that leaves the target and its
-history untouched. `app/tests/mcp_tools_test.cpp`, `python/tests/test_channels.py` and the
-command-line tests `apply_pixel_math_images`, `_missing_image` and `_other_size` cover the other
-ways in.
+   Code: `engine/src/processes/pixel_math.cpp`, functions `evaluate` and `reads_finite`.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $E_c$ | value of `expression` for channel $c$ at a pixel, as a 64-bit number |
+| $v'_c$ | sample of channel $c$ in the result |
+| $\operatorname{fl}$ | rounding to the nearest 32-bit float, see [Value ranges](../methods/value-ranges.md#rounding-to-a-32-bit-float) |
+| $a$, $b$, $t$ | arguments of a function |
+| $l$, $h$ | arguments low and high of `clamp` |
+
+$$
+v'_c = \operatorname{fl}(E_c)
+$$
+
+Code: `engine/src/processes/pixel_math.cpp`, function `evaluate`;
+`engine/src/process/float_result.h`, function `float_result`.
+Starbench's choice: the code gives no reason for rounding only once, at the end.
+
+Two functions are combinations of simpler ones:
+
+$$
+\operatorname{clamp}(a, l, h) = \min(\max(a, l), h), \qquad
+\operatorname{mix}(a, b, t) = a + (b - a) \thinspace t
+$$
+
+Code: `engine/src/processes/pixel_math_language.cpp`, function `apply_operation`.
+Starbench's choice: the code gives no reason.
+
+If low is above high, `clamp` gives high. `mix` does not limit $t$; beyond 0 and 1 it goes on in a
+straight line.
+
+If the formula is only a sample, such as `v`, `image("Ha")` or `by_channel(g, r, b)`, the samples are
+copied with all their bits. The sum, difference, product, quotient and square root are the correctly
+rounded ones of 64-bit arithmetic. `exp`, `log`, `log10`, `asinh`, `^` and `pow` come from the C++
+library of the platform, so their last bit can differ between systems.
+
+`tests/pixel_math_test.cpp` checks that the result is the same with any number of threads.
+`tests/pixel_math_images_test.cpp` compares a palette of two images bit for bit with the mix computed
+by hand on the CPU.
+
 ## Edge cases, NaN and colour
+
+- NaN: a calculation with a sample without a value has no value, also in a comparison, in `min` and
+  `max`, in logic and as the condition of `if`. Exceptions:
+  - `finite` gives 0 for it.
+  - `if` takes only the branch the condition chooses; a missing value in the other one does not matter.
+  - `^` and `pow` give 1 for the exponent 0 and for the base 1, whatever the other number is.
+- No result: `0 / 0`, and `sqrt` and `log` of a negative number, give NaN. So does a negative number to
+  a power that is not whole.
+- Infinite values: a number other than 0 divided by 0 is infinite, and `log(0)` is minus infinity. So
+  is a result too large for a 32-bit float.
+- Values outside 0 to 1: nothing is clipped. Write `clamp(..., 0, 1)` around the formula to limit it, or
+  multiply by a factor to keep the differences between bright samples.
+- Colour, alpha and further channels: the formula runs for every channel, an alpha channel included.
+  `r`, `g` and `b` need exactly 3 channels, so they cannot be used on a colour image with an alpha
+  channel.
+- Selection and mask: a selection mixes the result with the image before by its weight. The statistics
+  and the counts of samples outside 0 to 1 are taken over the whole image all the same.
 
 ## GPU
 
@@ -201,11 +250,29 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU pixel_math -->
 
+There is one computation, on the CPU, whichever device is chosen; see
+[GPU exactness](../methods/gpu-exactness.md).
+
+This is on purpose. `exp`, `log`, `log10`, `asinh` and `pow` round differently from library to library,
+and a formula can enlarge such a difference without limit: with `exp(1000 * v)`, with a division by
+almost 0, or with a comparison that tips over. So no bound for the difference would hold for all
+formulas. The analysis stands at the top of `engine/src/processes/pixel_math.cpp`.
+
 ## From the command line and Python
+
+- `starbench-cli apply pixel_math input.xisf output.xisf --expression 'clamp(v, 0, 1)'`; see
+  [Command line](../cli.md). Other images are named by the paths of their files, as in
+  `image("stars.xisf")`. What lies outside 0 to 1 is written to the error stream as a warning.
+- `starbench.pixel_math(image, expression="clamp(v, 0, 1)")` changes the image in place; see
+  [Python](../python.md). It refuses a formula that names other images.
+- `starbench.pixel_math_images(image, 'v + image("Ha")', {"Ha": ha})` takes the other images as a
+  dictionary. It returns a new image and leaves the one given as it is. With `new_image=True` the
+  number of channels follows the formula, as with **Make a new image**.
 
 ## Sources
 
-<!-- MOVED FROM docs/architecture.md 7961-7971 -->
+- [S1] N. Wirth, "Algorithms + Data Structures = Programs", Prentice-Hall 1976, chapter 5. Used for:
+  reading the formula, with one function for each level of the grammar (step 1).
 
 **Sources.** Read for the syntax of other images, their channels, new images and other sizes:
 - Siril (free-astro team, GPL-3.0, https://siril.org): the documentation of the command `pm`,
@@ -220,3 +287,9 @@ The process runs on the CPU only.
 No code was taken from any of them; the syntax and the rules above are Starbench's own.
 
 ## See also
+
+- [LRGB Combination](lrgb_combination.md), [Add Narrowband](add_narrowband.md) and
+  [Continuum Subtraction](continuum_subtraction.md), for tasks that also need measuring
+- [Histogram Stretch](midtone_stretch.md), to stretch a linear image
+- [Value ranges](../methods/value-ranges.md)
+- [Layers and masks](../user/layers-and-masks.md)
