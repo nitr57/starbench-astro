@@ -9,6 +9,8 @@
 // once. In the program the window makes a new image of the named fields (the usual way); applied
 // to an image, the image becomes the mosaic. The result depends on the fields throughout, so the
 // process does not settle them (ProcessDeclaration::settles_images): a document keeps the result.
+// The masks and the selection of a document (ExecutionContext::mask) are no fields: they move onto
+// the mosaic as the image's pixels lie on it, with 0 beyond the image.
 
 #include <starbench/process.h>
 #include <starbench/sky_mosaic.h>
@@ -164,6 +166,22 @@ bool same_samples(const Image& a, const Image& b) {
     return true;
 }
 
+/// A mask or the selection of the image, on the box own of the grid, moved onto the canvas of the
+/// mosaic without a change of its values: 0 where the image does not reach.
+Image mask_on_canvas(const Image& mask, const GridBox& own, const GridBox& canvas) {
+    Image result(canvas.width, canvas.height, mask.channels());
+    const auto left = static_cast<std::size_t>(own.left - canvas.left);
+    const auto top = static_cast<std::size_t>(own.top - canvas.top);
+    for (std::size_t c = 0; c < mask.channels(); ++c) {
+        for (std::size_t y = 0; y < mask.height(); ++y) {
+            const auto row = mask.plane(c).subspan(y * mask.width(), mask.width());
+            std::copy(row.begin(), row.end(),
+                      result.plane(c).subspan((top + y) * canvas.width + left).begin());
+        }
+    }
+    return result;
+}
+
 class FieldJoin final : public Process {
   public:
     FieldJoin() : Process(field_join_declaration()) {}
@@ -181,6 +199,7 @@ class FieldJoin final : public Process {
         std::vector<FieldImage> fields{FieldImage{"The image", own, nullptr}};
         const auto own_placement =
             sky_grid_placement(input.metadata(), input.width(), input.height());
+        GridBox canvas = own_placement ? own_placement->box : GridBox{};
         for (const std::string& name : field_names(parameters.text(fields_parameter))) {
             if (!context.images) {
                 throw ProcessError(std::string(join_fields_label) + " reads the field " + name +
@@ -203,7 +222,13 @@ class FieldJoin final : public Process {
                 placement->box == own_placement->box && same_samples(*image, input)) {
                 continue;
             }
+            if (placement) {
+                canvas = united(canvas, placement->box);
+            }
             fields.push_back(FieldImage{name, std::move(image), std::move(header)});
+        }
+        if (context.mask && own_placement) {
+            return mask_on_canvas(input, own_placement->box, canvas);
         }
         JoinOptions options = join_options(parameters);
         options.maps = false;

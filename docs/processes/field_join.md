@@ -189,11 +189,8 @@ seam lines see [Accuracy](../methods/seams.md#accuracy) on the page Seams.
   channel, and a warning says so.
 - With Change the target image, a ticked field that is the target itself counts only once.
 - Selection and mask: Change the target image acts on the whole image; a selection does not limit it.
-  The process also runs on every layer mask and on the selection, switched on or off, and joins each
-  with the fields as if it were a field itself. They have one channel. With fields of three channels
-  the step is therefore refused. With fields of one channel, the values of the fields go into the
-  mask and the selection; the step is refused if one of the results has a pixel without a value or a
-  value outside 0 to 1.
+  Every layer mask and the selection, switched on or off, move with the image to its place in the
+  mosaic and keep their values. Beyond the image they are 0.
 - Refused, with a message that says what to do: no field, a field on no sky grid, a field whose
   solution has changed since it was put onto the grid, fields on different grids, and fields with
   different numbers of channels.

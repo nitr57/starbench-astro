@@ -820,6 +820,56 @@ TEST_CASE("Join: a crop keeps a field on its grid", "[sky_mosaic]") {
     CHECK(d.rms < 0.002);
 }
 
+TEST_CASE("Join Fields on an image carries its masks and selection onto the mosaic unmixed",
+          "[sky_mosaic][document]") {
+    // The image lies right of the field it is joined with, so its pixels move by 24 columns.
+    const SkyGrid grid{sky_centre, 2.0, 0.0};
+    const auto on_grid = [&grid](const GridBox& box, float value, std::size_t channels) {
+        Image image(box.width, box.height, channels);
+        for (std::size_t c = 0; c < channels; ++c) {
+            std::fill(image.plane(c).begin(), image.plane(c).end(), value);
+        }
+        starbench::write_sky_grid(image.metadata(), grid, box);
+        return image;
+    };
+    for (const std::size_t channels : {std::size_t{1}, std::size_t{3}}) {
+        for (const char* seam : {"mean", "seam_line"}) {
+            CAPTURE(channels, seam);
+            const Image own = on_grid(GridBox{0, 0, 64, 48}, 0.2F, channels);
+            const Image other = on_grid(GridBox{-24, 0, 64, 48}, 0.4F, channels);
+            Image mask(64, 48, 1);
+            Image selected(64, 48, 1);
+            for (std::size_t y = 0; y < 48; ++y) {
+                for (std::size_t x = 0; x < 64; ++x) {
+                    mask.at(x, y, 0) = x < 30 ? 0.0F : 1.0F;
+                    selected.at(x, y, 0) = y < 20 ? 0.75F : 0.0F;
+                }
+            }
+            starbench::Document document(own);
+            document.set_layer_mask(document.active_layer(), mask);
+            document.set_selection(selected);
+            ParameterSet parameters = join().default_parameters();
+            parameters.set(std::string(starbench::fields_parameter), std::string("Other"));
+            parameters.set("seam", std::string(seam));
+            REQUIRE_NOTHROW(document.apply(join(), parameters, with_images({{"Other", other}})));
+            REQUIRE(document.width() == 88);
+            REQUIRE(document.height() == 48);
+            const Image& new_mask = *document.layer_at(0).mask();
+            const Image& new_selection = *document.selection()->image();
+            std::size_t wrong = 0;
+            for (std::size_t y = 0; y < 48; ++y) {
+                for (std::size_t x = 0; x < 88; ++x) {
+                    const bool inside = x >= 24;
+                    wrong += new_mask.at(x, y, 0) != (inside ? mask.at(x - 24, y, 0) : 0.0F);
+                    wrong +=
+                        new_selection.at(x, y, 0) != (inside ? selected.at(x - 24, y, 0) : 0.0F);
+                }
+            }
+            CHECK(wrong == 0);
+        }
+    }
+}
+
 TEST_CASE("The processes: settled grids, process icons, undo and redo", "[sky_mosaic][document]") {
     const TruthSky sky = starbench::test::truth_sky(sky_centre, 0.4, 300, 10.0, 5);
     const std::vector<FieldCut> cuts = starbench::test::layout(sky_centre, 2, 2, 0.2, 2.0, 5.0);
