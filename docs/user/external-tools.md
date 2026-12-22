@@ -107,11 +107,10 @@ opens the dialog of the agreement.
 
 ## When a tool is missing
 
-**Unavailable.** A bridge whose program is not found is unavailable (`Process::unavailable_reason`):
-it fails before reading anything, with a message that names the tool, says that it is not part of
-Starbench, where it comes from and where to set its path. The process window shows the message and
-disables Apply; `starbench-cli apply` fails before reading the input; replaying a history with such
-a step fails before the first step runs.
+A bridge whose program is not found cannot run. The window says which tool is missing, that it is
+not part of Starbench, where it comes from and where to set its path, and **Apply** is off. The
+command line stops before it reads the image, and a replay of a history with such a step stops
+before its first step.
 
 ## Running a tool
 
@@ -155,47 +154,10 @@ covers the starless image until then. See [Removed part](../methods/removed-part
 
 ## The licence check
 
-**Licence acceptance** (`starbench/external_tool_licences.h`, `engine/src/external/licences.cpp`).
-A tool whose description says `needs_licence_acceptance` (StarNet, DeepSNR) runs only after the
-user has accepted the licence agreement of their copy (docs/licensing.md says why). The engine
-uses an explicit file choice first, then a saved manual choice, then automatic discovery.
-After resolving links to the program it checks the parent of its directory for
-`share/licenses/<name>`, `lib/<name>` and `share/doc/<name>` in order, using the tool's registered
-program name. It also recognises a product directory such as `StarNet2` containing the program
-directly or in `bin`. A generic licence in a shared directory is only a suggestion. The user
-must choose the original agreement explicitly before it can be accepted.
-The installed file's path and the SHA-256 of its text must match the acceptance. The engine
-removes a byte order mark and normalises line ends to `\n`. Manually selected agreements also
-bind the program's hash. Starbench rereads the text before use and rejects missing or unreadable
-agreements and files larger than 1 MiB.
-Only the availability preview may reuse a program hash by path, size and modification time.
-A licence decision, version probe or launch reads the program again for a manual agreement.
-
-An acceptance is the tool, the fingerprint, the date (ISO 8601, in UTC) and the agreement's
-path. A store keeps them (`LicenceAcceptanceStore`): `FileLicenceAcceptanceStore` writes a small
-JSON file (`{"format":1,"acceptances":[...]}`, replaced through a temporary file, read on every
-question, so that the program, `starbench-cli` and Python see each other's acceptances), and
-`MemoryLicenceAcceptanceStore` keeps them for a test. The caller sets the store and the advice that
-a refusal gives (`set_licence_acceptance`); there is no store until a caller sets one, and then
-nothing counts as accepted and nothing can be recorded. The program, the command line and the
-Python module use `default_licence_acceptance_file()`, `licence-acceptances.json` in Starbench's
-folder for user data (`$XDG_DATA_HOME/Starbench/Starbench` on Linux, `~/Library/Application
-Support/Starbench/Starbench` on macOS, `%APPDATA%\Starbench\Starbench` on Windows), the folder of
-the imported response curves. `starbench-cli --licence-file` and
-`starbench.set_licence_acceptance_file` name another file; no setting turns the check off.
-
-`external_tool_licence` gives the state (no acceptance needed, no program, accepted, not accepted,
-terms changed) with the agreement and the acceptance. `accept_external_tool_licence` takes the
-agreement that was shown and refuses when the terms have changed since it was read;
-`withdraw_external_tool_licence` removes the acceptance. A bridge without acceptance is unavailable
-(`Process::unavailable_reason`, checked again just before the program starts), and
-`probe_external_tool` does not run its version option: the message names the tool, says that it
-runs only once its agreement is accepted (or that the agreement changed since the date it was
-accepted) and gives the caller's advice. In the program the process window keeps Apply enabled
-for such a bridge and shows a note instead; Apply, an applied icon and the External Tools tab
-(Choose, Test, a path stored with OK, Review Agreement) open the licence dialog
-(`app/src/licence_dialog.h`), and the MCP tool `apply_process` refuses with a message that only
-the user can accept.
+Point 3 under [Installing a tool](#installing-a-tool) says how you accept the agreement of StarNet
+or DeepSNR, and when Starbench asks again. Starbench looks for the agreement in the folders of the
+tool's own installation. Without an accepted agreement the tool does not run, not even to tell its
+version. No setting turns this check off.
 
 ## Limits
 

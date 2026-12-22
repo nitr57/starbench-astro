@@ -384,6 +384,15 @@ untouched.
 | `tests/continuum_subtraction_test.cpp` | A known weight within 3 standard errors or 0.3 %, whichever is larger; with two continuum images 4 standard errors or 0.5 %. A channel that does not belong gets less than 0.01. Stars with a line of their own are left out. Matching the star sizes at least halves the residual. The recorded weights repeat the step bit for bit. Star removal runs through the stand-in |
 | `tests/broadband_star_colour_test.cpp` | A field of stars with known spectra: spectra within 0.005, or 0.02 with noise; black bodies within 0.03, other types within 0.08; measured colours of bright stars within 0.03, of faint ones 0.06 as root mean square |
 
+**Tests.** `tests/camera_suggestions_test.cpp` checks the normalisation, the spellings of capture
+programs and drivers against a table of its own, names that fit cameras with different sensors
+and names nobody knows, the colour sensors of the collections without the table, the certain
+colour camera of BAYERPAT, COLORTYP, the XISF element and the debayer's record, a pattern on a
+mono camera's header, the filters in front, the channels' filters (narrowband, curves, a bare
+letter, a mix, some only, one FILTER), the keywords Combine Channels writes, the settings taken
+into both processes, the reader of the table and the user's own table, and that every camera of
+the shipped table finds itself with a sensor the collections hold.
+
 ### Detail
 
 - `tests/dynamic_range_compression_test.cpp` compares the defaults and every setting with the NumPy

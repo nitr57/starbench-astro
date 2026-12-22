@@ -16,14 +16,9 @@ P-R55	A	docs/user/star-catalogue.md	words	1	382	8d6f612175d6eaa7d5b015f9ec829af7
 P-R56	A	docs/user/star-catalogue.md	words	1	913	fe7616acfd5307d5d663360dc1ae33b6b294c27a4e6d4a79b04a155a0da11637	-	-	| Whole sky down to | Stars |	service
 P-P05	B	docs/user/assistants.md	words	1	355	d91ae6109fa467b1bea32b130134d4c98f3361e09657bf72557a3cde0036f33d	-	-	`preprocessing_run` runs it on the device of the	catalogue mention
 P-A56	A	docs/user/star-catalogue.md	words	1	696	babd025f4a0081781268bdb5adc75347ac1d74cc9c158c9df670c848ef0f1015	docs/privacy.md#built-in-online-services	-	**Consent.** Nothing is sent unless a query needs	consent
-P-A65	A	docs/user/external-tools.md	words	1	1325	b63c3c1c74098da075e63b7d46a7e82b6c869aebd14f0ed7e46e40a5d8785637	-	-	**Licence acceptance** (`starbench/external_tool_licences.h`, `engine/src/external/licences.cpp`). A tool whose description	consent
-P-A66	A	docs/user/external-tools.md	words	1	1110	806d2bbcdae898f9943d9272bf25d66a82ddefda55ac4b25aa34a05cf770a99b	-	-	An acceptance is the tool, the fingerprint, the	consent
 P-A67	A	docs/user/external-tools.md	words	1	261	f370828a9ad242c0a8504e71d3d76e6e40be610546fbf2e65d27580e2276f0f4	-	-	**Limits.** Bridges see the image only as a	shipped
-P-A74	A	docs/user/settings.md	words	1	1383	986e3332cf0c84b3ffafbe2d3d848ea4b59e54fb87c05d65181724bce4434fe7	docs/developer/packaging.md#packages	-	- **Help.** The last menu opens one dialog	licence
-P-A75	A	docs/user/settings.md	words	1	873	f3b34dcf9ae70e6e16cf69899e26026f1451c251708b6be1233c75609da729df	-	-	`Log::add_entry` masks common credentials before storing a message	privacy
-P-A86	A	docs/user/external-tools.md	words	1	334	3e4ca327de3d88f30f5479fb9a616b38fbdb1bd0c75946958cf785b8cc0b031c	-	-	`external_tool_licence` gives the state (no acceptance needed, no	consent
 P-A161	A	docs/user/star-catalogue.md	words	1	624	45f6bf2a166e00bf471d994f08df700f51b940cb480f17500f467598953f60fb	-	-	**The cache.** In the program's cache location, beside	service
-P-A167	A	docs/user/external-tools.md	words	1	438	770d4ef5226d6a5d4b4c978c0f31e7057a1d8f5e153d80d6cc97b90461e16912	-	-	**Unavailable.** A bridge whose program is not found	shipped
-P-A168	A	docs/user/external-tools.md	words	1	701	4d29377ae99604aa2e32b26e03c045c3ee65edb23adeffad5ee5409174c30d60	-	-	A bridge without acceptance is unavailable (`Process::unavailable_reason`, checked	consent
-P-A175	A	docs/user/process-windows.md	words	1	1561	2c2e6977783c917a46b153b17ea50a4af4664415e506e9609625e017022a71da	-	-	- **Credit line and help view** (`app/src/process_help.{h,cpp}`). A	licence
 P-A177	A	docs/user/assistants.md	words	1	597	28846fcde82c9bebe67037340c3a960b777bca87efd6ce1571220c0f22e92a84	-	-	The graphical program has a server for the	consent
+P-U05	A	docs/user/settings.md	words	1	500	210707e363827eacff84a590b7c078eaef0794bb472321f28952a17953a7d327	docs/privacy.md#what-stays-on-your-computer	-	The program log, in the window and in its files,	privacy
+P-U06	A	docs/user/external-tools.md	words	1	311	2b9f801f8e6b4a8905fb356c5fcf5d723039543775dc319d6ce4910696c4e780	-	-	A bridge whose program is not found cannot run. The	shipped
+P-U07	A	docs/user/external-tools.md	words	1	320	34ff7a1235c38fa4e533335281adfdb8bef4123fd5eb87fcadced40a96c6a987	docs/user/external-tools.md#installing-a-tool	-	Point 3 under [Installing a tool]() says how you accept	consent

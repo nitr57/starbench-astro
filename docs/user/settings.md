@@ -118,22 +118,6 @@ settings or code. On macOS, About Starbench is in the application menu.
 
 The menu also has **Check for Updates...**, **Tutorials** and **Show Program Log**.
 
-- **Help.** The last menu opens one dialog over the main window (`about_dialog.{h,cpp}`), as Edit ›
-  Settings does, on the tab of its entry: About, What's New, Licences or Acknowledgements; About
-  Starbench has `QAction::AboutRole`, which moves it into the application menu on macOS. About shows
-  the logo, the version, the licence and the system information that the main window gathers
-  (`MainWindow::run_information`: devices, threads and the paths of the settings, the history, the
-  catalogue and the process icons); Copy puts it on the clipboard as plain text with local paths
-  omitted, while the window cuts long paths in their middle and shows them whole in their tooltips.
-  The logo is `packaging/icons/logo-on-dark.svg`, a resource of the program, whose few path elements
-  the dialog reads and draws itself rather than depending on Qt SVG; without it the dialog shows the
-  program's icon and the name. Licences shows the notices of the build (see
-  [Packages](../developer/packaging.md#packages)) verbatim. Acknowledgements takes single credit and
-  licence lines from them and adds text of its own and the credits of the processes. The
-  acknowledgements are HTML whose links take the accent colour when the text is set, so the dialog sets it again when the palette
-  changes; links open in the system's browser only when clicked. The dialog is at most 780 × 720 and
-  smaller on a smaller screen, where the About tab scrolls.
-
 ## Program log
 
 **Help › Show Program Log** lists the messages of this run, with details that the console leaves
@@ -141,16 +125,12 @@ out, one line each with date, time and severity. **Show** chooses the severities
 filters the lines. **Copy** and **Save As...** take the lines shown, **Open Log Folder** shows the
 log files, and **Clear** empties the list, not the console. The list keeps the last 10000 entries.
 
-`Log::add_entry` masks common credentials before storing a message or sending
-it to the console. The program log also filters direct writes such as fatal Qt messages.
-It replaces the home folder with `~`, the user name (three or more characters) with `<user>`
-and the computer name with `<host>`. File names, other paths and free text may remain.
-The window asks users to check excerpts before sharing them. Each run writes its log line by
-line, to `logs/starbench.log` in the user's data location (`QStandardPaths::AppDataLocation`):
-a file holds at most 1 MiB, a longer run goes on in a new one, and the last four files are kept
-(`starbench.1.log` is the one before the newest). Qt's fatal errors are written at once, since
-the program ends after them. The file is not written by `--self-test` or the tests, which make
-their own main windows; nothing leaves the computer.
+The program log, in the window and in its files, masks common credentials. It writes `~` for your
+home folder, `<user>` for your user name if that has three or more characters, and `<host>` for the
+name of the computer. File names, other paths, coordinates and free text may remain, so read an
+excerpt before you share it. The console masks only the credentials. Each run also writes its log to
+files on your computer, and Starbench sends them nowhere; [Privacy and
+support](../privacy.md#what-stays-on-your-computer) says how many are kept.
 
 ## Command line options
 

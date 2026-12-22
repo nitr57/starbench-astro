@@ -2,11 +2,12 @@
 
 # Star catalogue services
 
-This page describes the code that asks the online services for the stars of Gaia DR3 and for cutouts of
-sky surveys. Other pages hold the rest:
+This page describes the code that asks the online services for the stars of Gaia DR3 and for cutouts
+of sky surveys, how a download runs, and how the colour calibration asks the catalogue. Other pages
+hold the rest:
 
-- [Star catalogue](../procedures/star_catalogue.md): how a query and a download work, and how tiles share
-  a request.
+- [Star catalogue](../procedures/star_catalogue.md): how a query works, what a download plans and
+  stores, and how tiles share a request.
 - [Star catalogue files](../formats/star-catalogue.md): the files on disk.
 - [Catalogue geometry](../methods/catalogue-geometry.md): tiles, moving stars, the density of the sky.
 - [Privacy and support](../privacy.md) and [Distribution review of bundled data](../data-licences.md).
@@ -248,6 +249,42 @@ the files themselves:
   750 GB of files. The spectra of the whole sky are, by the program's estimate, about 30 million
   (as many as stars to G = 15), about 99 GB of files, which a download refuses as before.
 
+## Downloads
+
+`download_catalogue` fetches a part of the sky into the local catalogue. What it plans and stores is
+on [Star catalogue](../procedures/star_catalogue.md).
+
+- **Politeness.** One request at a time in the whole process (the lock of queries), so that a
+  download never has more than one query running at the archive, and a pause of a second after every
+  answer but the last, which leaves the archive a gap after each answer however quick and keeps the
+  small requests for spectra to at most one a second. Each request for stars asks for up to 50000
+  rows and takes the archive seconds to answer; a longer pause would not lighten its load, which one
+  request at a time bounds already, and would slow the hundreds of requests for the spectra of a
+  region, so the pause stays at a second (`catalogue_download_pause`), which for the 1635 requests
+  of the whole sky at G = 16 comes to 27 minutes. When no service of the chain could answer a
+  request and one of them failed for a fault of its own (HTTP 500 or more, such as the archive's
+  page "Unable to create connection to database", from VizieR and the files for bulk download also
+  408 and 429, from VizieR also 404) or for no answer in time, the download waits a minute and sends
+  the same request again, to every service once more; after three such failures in a row it stops,
+  with the services' own words and "try again later", keeping what arrived. VizieR is asked for one
+  tile and one spectrum per request: the requests of a group of tiles or a batch of 50 spectra
+  follow each other, one at a time, and the pause comes after the group. Refusals of every service
+  and a network that cannot be reached stop it at once. The pause and the clock are injectable
+  (`CatalogueDownloadControl::wait` and `clock`), so the tests do not wait. The download uses the
+  synchronous TAP interface, as queries do: every request is a set of source_id ranges planned to
+  stay within the 50000 rows that the interface returns to an anonymous user, answered in seconds.
+  The asynchronous job interface gives an anonymous user no more rows and less time (a minute per
+  job); with an account of the archive's, jobs may return unlimited rows, which would allow a whole
+  sky in a few jobs, but that needs the user's credentials, which Starbench does not handle.
+- **Program.** `app/src/catalogue_download.cpp`: a downloader that the main window owns runs
+  one download on a thread of its own, so it goes on while the user works and while the window is
+  closed; closing the program while it runs asks once ("Stop and Quit" or "Keep Running") and
+  then stops it and waits for it. The window (Download... in Edit › Settings › Star Catalogue)
+  shows the plan of what it is set to, computed on a thread of the pool, and under "Ask the first
+  time" takes Start as the user's permission for that download without changing the setting;
+  under "Never" it sends nothing and says so. The last download asked for is kept in the
+  settings, so after a restart the window shows it again with Resume.
+
 ## Progress
 
 **Progress.** `QueryControl::progress` receives a sentence per request (as before, for the command
@@ -304,7 +341,7 @@ cache is trimmed (`TileStore::trim`), and not when it is the folder of the local
 
 `StarCatalogue::survey_cutout` gives a cutout of an all-sky survey for
 [Gradient Removal by Reference](../processes/reference_gradient_removal.md), whose page describes the
-request and the grid. It uses the transport and `permit_online` of the catalogue, but not the chain:
+map and the grid. It uses the transport and `permit_online` of the catalogue, but not the chain:
 
 - `survey_cutout_request` makes the grid from the solution of the image. A side of the cutout has at most
   2048 pixels.
@@ -315,6 +352,88 @@ request and the grid. It uses the transport and `permit_online` of the catalogue
   request. The limits are 10 seconds for the connection, 60 seconds of silence and 120 seconds in all.
 - `read_survey_cutout` refuses an answer with another grid than the one asked for.
 - The folder `surveys` keeps at most 256 MiB (`survey_cache_budget`). The files used longest ago go first.
+
+**The request.** hips2fits, the CDS's cutout service, cuts a HiPS to any grid. One GET of
+`https://alasky.cds.unistra.fr/hips-image-services/hips2fits` with the parameters
+`hips=CDS/P/Finkbeiner`, `width`, `height`, `format=fits` and `wcs`, a JSON object holding NAXIS1/2,
+CTYPE1/2 (RA---TAN, DEC--TAN), CRVAL1/2, CRPIX1/2 and CD1_1 to CD2_2. The service honours that grid
+exactly, rotation and parity included (its answer gives the same grid as PC and CDELT); the shorter
+form with ra, dec and fov puts the reference pixel half a pixel off, and the service refuses POST
+(HTTP 405). Sent are the field's centre, size and orientation, and the name and version of Starbench
+as the user agent; nothing else. The answer is a FITS image of 32-bit floats, its first row at the
+grid's y = 0, NaN where the HiPS has no value; an error is a JSON object with a title and a
+description (an unknown HiPS gives HTTP 400). The mirror alaskybis.cds.unistra.fr is asked where the
+first host fails with HTTP 5xx, no answer or an unreadable file; a 4xx stops with the service's own
+words. The limits: 10 seconds for the connection, 60 of silence, 120 for the request; the step's
+cancellation stops it. The service states no rate limit and at most 50 million pixels per cutout;
+one step asks once.
+
+## The fit of the colour calibration
+
+[Spectrophotometric Colour Calibration](../processes/spectrophotometric_colour_calibration.md) asks
+the catalogue for the stars of the image.
+
+In the code, the process is `spectrophotometric_colour_calibration`. It has two forms, chosen by its
+parameter `factors`: "fit" asks the star catalogue (`ProcessDeclaration::uses_catalogue`), "given"
+applies the factors of its parameters `red_factor`, `green_factor` and `blue_factor` with
+`apply_colour_factors` and needs nothing else. `fit_colour_to_catalogue` does the fit: it reads the
+image's solution (or, with `solve_first`, solves the image with the plate solver from the header's
+hint), asks the catalogue for the stars of the field at the epoch of DATE-OBS, places them with
+`sky_to_pixel`, keeps those inside the image with a spectrum (and, with `colour_index_stars`, those
+with only a colour index), and calls `calibrate_colour_from_spectra` with the camera the parameters
+describe and the white reference (or the typical star).
+
+The result holds the counts of the cone, the stars, the report and the factors, and the parameters
+of the "given" form with them (`with_fitted_factors`), which `Process::settle` returns: the history
+keeps them, so a step recomputes, undoes, redoes and replays bit for bit without the catalogue, and
+a process icon, which keeps the settings, fits anew. Applied with "fit" outside a document (the
+command line), the process fits and applies in one go and reports the warnings through
+`ExecutionContext::cautions` and the summary through `ExecutionContext::messages`.
+
+The query asks for no more than the fit uses, since a wide field in the Milky Way down to G 15 holds
+of the order of a hundred thousand sources, which the archive sends slowly. The first query, without
+spectra and keeping only stars inside the image (`ConeQuery::accept`), goes down to the magnitude at
+which the image's area is expected to hold twice `most_stars` where the sky is three times as dense
+as the mean of the rough count by magnitude (`catalogue/sky_density.h`; about the Milky Way's
+plane), from G 6 up and at most the limit of the settings: G 15, where the spectra end
+("Automatic"), or a magnitude given. When fewer than `most_stars` of its stars have a spectrum (or,
+with `colour_index_stars`, a colour index), the next query goes further down by as much as the count
+by magnitude says the shortfall needs, with a margin of half again and at least half a magnitude, up
+to that limit; the tiles of the brighter query stay in the cache, so a step asks only for what the
+tiles lack. A field that the archive's row limit cut short stops the steps. Then a query with
+spectra asks for the brightest `most_stars` stars inside the image that have one, in requests of 50.
+The result's `magnitude_limit` is the last limit. With "Automatic", a catalogue that does not reach
+the limit asked for (offline, with a local catalogue or a cache that holds the field only down to a
+brighter magnitude; an online query not allowed or failed) gives the stars it holds:
+`query_as_deep_as_stored` (`starbench/star_catalogue.h`) asks the stored tiles alone
+(`ConeQuery::stored_only`) after the query fails, the steps stop there, the spectra come from what
+is stored too, `magnitude_limit` is the depth reached, and a warning says how deep the stars went,
+that the catalogue ends there and why. Too few stars down there still refuse, with the same
+sentence; no stored star of the field gives the catalogue's refusal as before. A magnitude given is
+kept: a catalogue that does not reach it refuses. For a field of about 13 square degrees and
+`most_stars` 600 this is G 11.3 instead of 15: by the count by magnitude, a few thousand rows in the
+Milky Way's plane instead of nearly a hundred thousand, in one request instead of several (a request
+brings at most 50000 rows), and at most 12 requests for spectra. The messages of the queries
+(`ExecutionContext::messages`: the limit, the request k of n, the tiles and stars so far) reach the
+process window as the text of the running step, and the bar follows the tiles and the spectra.
+
+With `colour_index_stars` (Use stars without a spectrum, on by default) the process counts a star of
+the field when it has a spectrum or a colour index, asks for the spectra as before, and fills up to
+`most_stars` with the brightest stars of the field without a spectrum (or whose spectrum did not
+come); the stars with a spectrum come first. A catalogue that cannot give the spectra is then a
+warning, and every star goes through its colour index; a field without a single spectrum calibrates
+the same way and says so in a warning.
+
+The graphical program gives a step the catalogue of its catalogue settings
+(`ImageSession::set_catalogue_source`, opened on the GUI thread before the step starts); the step
+settles and applies on a worker thread with the step's progress and Cancel, and its result carries
+the fit (`StepResult::findings`), which the process window's panel shows
+(`app/src/colour_calibration_panel.h`: Import Curve, the factors, the stars, the scatter and a plot
+of measured against expected colours). The MCP tool `apply_process` runs it through the same step
+and returns the settled parameters. `starbench-cli apply` opens the catalogue for it with `--local`,
+`--cache` and `--offline`, only when the parameters need it; Python has
+`starbench.calibrate_colour`, which fits (and applies, unless `apply=False`) and returns the fit as
+a dict, while `starbench.spectrophotometric_colour_calibration` applies given factors.
 
 ## How to extend it
 
@@ -355,6 +474,8 @@ question to the user from the notice (`app/src/catalogue_settings.cpp`). `fetch_
 of its own, with the hosts of `survey_cutout_hosts` and the name of the survey.
 
 **A survey.** Add an entry to `sky_surveys` in `engine/src/catalogue/sky_survey.cpp`.
+Another HiPS survey is another entry of `sky_surveys()`: its HiPS, unit, resolutions, band and
+credits.
 
 ## Tests
 
@@ -367,6 +488,17 @@ of its own, with the hosts of `survey_cutout_hosts` and the name of the survey.
 | `tests/sky_survey_test.cpp` | cutouts |
 | `app/tests/catalogue_settings_test.cpp`, `app/tests/catalogue_download_test.cpp` | settings, questions, the program's transport, the download window |
 | `python/tests/test_catalogue.py` | the Python functions and `urllib_transport` with a local server |
+
+**Tests** (`tests/sky_survey_test.cpp`, the cases tagged `[survey]` in
+`tests/reference_gradient_removal_test.cpp`, `python/tests/test_reference_gradient.py`,
+`cli.apply_survey_reference*`, the MCP test "apply_process removes a gradient against the H-alpha
+all-sky map"), with a fake hips2fits (`tests/survey_test_support.h`, and `fake_curl`) that reads the
+grid from the URL and fills it with an invented map; nothing goes to the network. The request:
+centre, size, rotation, parity, RA 0, near both poles, too wide a field, the URL's parameters and
+that it carries the grid exactly; reading the answer and refusing another grid, size or a short
+file; the cache (a second run asks nothing, also offline; a damaged file is asked again); offline, a
+refused question, the mirror, both hosts down, HTTP 400, cancellation; the resolution of a field at
+6', at 1 degree and mixed; the beam keywords; the credits.
 
 ### Test data
 

@@ -220,70 +220,6 @@ background count.
 
    Code: `engine/src/spectra/spectral_calibration.cpp`, function `apply_colour_factors`.
 
-### Fit, step and catalogue
-
-In the code, the process is `spectrophotometric_colour_calibration`. It has two forms, chosen by its
-parameter `factors`: "fit" asks the star catalogue (`ProcessDeclaration::uses_catalogue`), "given"
-applies the factors of its parameters `red_factor`, `green_factor` and `blue_factor` with
-`apply_colour_factors` and needs nothing else. `fit_colour_to_catalogue` does the fit: it reads the
-image's solution (or, with `solve_first`, solves the image with the plate solver from the header's
-hint), asks the catalogue for the stars of the field at the epoch of DATE-OBS, places them with
-`sky_to_pixel`, keeps those inside the image with a spectrum (and, with `colour_index_stars`, those
-with only a colour index), and calls `calibrate_colour_from_spectra` with the camera the parameters
-describe and the white reference (or the typical star).
-
-The result holds the counts of the cone, the stars, the report and the factors, and the parameters
-of the "given" form with them (`with_fitted_factors`), which `Process::settle` returns: the history
-keeps them, so a step recomputes, undoes, redoes and replays bit for bit without the catalogue, and
-a process icon, which keeps the settings, fits anew. Applied with "fit" outside a document (the
-command line), the process fits and applies in one go and reports the warnings through
-`ExecutionContext::cautions` and the summary through `ExecutionContext::messages`.
-
-The query asks for no more than the fit uses, since a wide field in the Milky Way down to G 15 holds
-of the order of a hundred thousand sources, which the archive sends slowly. The first query, without
-spectra and keeping only stars inside the image (`ConeQuery::accept`), goes down to the magnitude at
-which the image's area is expected to hold twice `most_stars` where the sky is three times as dense
-as the mean of the rough count by magnitude (`catalogue/sky_density.h`; about the Milky Way's
-plane), from G 6 up and at most the limit of the settings: G 15, where the spectra end
-("Automatic"), or a magnitude given. When fewer than `most_stars` of its stars have a spectrum (or,
-with `colour_index_stars`, a colour index), the next query goes further down by as much as the count
-by magnitude says the shortfall needs, with a margin of half again and at least half a magnitude, up
-to that limit; the tiles of the brighter query stay in the cache, so a step asks only for what the
-tiles lack. A field that the archive's row limit cut short stops the steps. Then a query with
-spectra asks for the brightest `most_stars` stars inside the image that have one, in requests of 50.
-The result's `magnitude_limit` is the last limit. With "Automatic", a catalogue that does not reach
-the limit asked for (offline, with a local catalogue or a cache that holds the field only down to a
-brighter magnitude; an online query not allowed or failed) gives the stars it holds:
-`query_as_deep_as_stored` (`starbench/star_catalogue.h`) asks the stored tiles alone
-(`ConeQuery::stored_only`) after the query fails, the steps stop there, the spectra come from what
-is stored too, `magnitude_limit` is the depth reached, and a warning says how deep the stars went,
-that the catalogue ends there and why. Too few stars down there still refuse, with the same
-sentence; no stored star of the field gives the catalogue's refusal as before. A magnitude given is
-kept: a catalogue that does not reach it refuses. For a field of about 13 square degrees and
-`most_stars` 600 this is G 11.3 instead of 15: by the count by magnitude, a few thousand rows in the
-Milky Way's plane instead of nearly a hundred thousand, in one request instead of several (a request
-brings at most 50000 rows), and at most 12 requests for spectra. The messages of the queries
-(`ExecutionContext::messages`: the limit, the request k of n, the tiles and stars so far) reach the
-process window as the text of the running step, and the bar follows the tiles and the spectra.
-
-With `colour_index_stars` (Use stars without a spectrum, on by default) the process counts a star of
-the field when it has a spectrum or a colour index, asks for the spectra as before, and fills up to
-`most_stars` with the brightest stars of the field without a spectrum (or whose spectrum did not
-come); the stars with a spectrum come first. A catalogue that cannot give the spectra is then a
-warning, and every star goes through its colour index; a field without a single spectrum calibrates
-the same way and says so in a warning.
-
-The graphical program gives a step the catalogue of its catalogue settings
-(`ImageSession::set_catalogue_source`, opened on the GUI thread before the step starts); the step
-settles and applies on a worker thread with the step's progress and Cancel, and its result carries
-the fit (`StepResult::findings`), which the process window's panel shows
-(`app/src/colour_calibration_panel.h`: Import Curve, the factors, the stars, the scatter and a plot
-of measured against expected colours). The MCP tool `apply_process` runs it through the same step
-and returns the settled parameters. `starbench-cli apply` opens the catalogue for it with `--local`,
-`--cache` and `--offline`, only when the parameters need it; Python has
-`starbench.calibrate_colour`, which fits (and applies, unless `apply=False`) and returns the fit as
-a dict, while `starbench.spectrophotometric_colour_calibration` applies given factors.
-
 ## Mathematics
 
 | Symbol | Meaning |
@@ -553,3 +489,5 @@ method pages.
   temperature](../methods/star-colour-temperature.md) and [Catalogue
   geometry](../methods/catalogue-geometry.md#the-magnitude-limit-for-a-number-of-stars), for the
   mathematics of the fit, of the stars without a spectrum and of the magnitude limits
+- [Star catalogue services](../developer/star-catalogue-services.md#the-fit-of-the-colour-calibration),
+  for developers: how the process asks the catalogue and what the history keeps

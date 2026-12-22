@@ -72,6 +72,17 @@ them into a rectangle.
 of Qt, which a message handler collects from every thread and passes on to the handler before it.
 The log keeps the last 10000 entries. When it is full, the oldest tenth goes.
 
+`Log::add_entry` masks common credentials before storing a message or sending
+it to the console. The program log also filters direct writes such as fatal Qt messages.
+It replaces the home folder with `~`, the user name (three or more characters) with `<user>`
+and the computer name with `<host>`. File names, other paths and free text may remain.
+The window asks users to check excerpts before sharing them. Each run writes its log line by
+line, to `logs/starbench.log` in the user's data location (`QStandardPaths::AppDataLocation`):
+a file holds at most 1 MiB, a longer run goes on in a new one, and the last four files are kept
+(`starbench.1.log` is the one before the newest). Qt's fatal errors are written at once, since
+the program ends after them. The file is not written by `--self-test` or the tests, which make
+their own main windows; nothing leaves the computer.
+
 ## Main window and workspace
 
 Files: `app/src/main_window.{h,cpp}`, `app/src/workspace_menu.cpp`, `app/src/workspace_file.cpp`,
@@ -561,6 +572,31 @@ is renamed. The parameters hold the name only, so an icon works with whatever im
 mask image, or LRGB Combination and Pixel Math. For a new image the window asks
 `ChannelCommands::make_new_images`, which computes on the pool and opens the result.
 
+- **Credit line and help view** (`app/src/process_help.{h,cpp}`). A process whose method or
+  code comes from another program, or which works with data of others (`line_credits` of
+  `ProcessDeclaration::credits`), has a credit line above its settings; a credit for an idea or
+  for defaults stands in the help view, in the About window and in the other interfaces only.
+  The line is a `SteadyText` in the secondary text colour, one line per credit ("Method: Star Stretch of Seti Astro Suite Pro,
+  Franklin Marek"), at most two lines each and cut with an ellipsis beyond them, so that it asks
+  no width; selectable with the mouse and, once Tab reaches it, with the keyboard. It stands at
+  the top of the settings' scroll area (`ParameterForm::set_leading_line`, below a plot where
+  there is one), so that on a small screen it scrolls away with the settings and the window's
+  least height does not grow. Its explanation adds the licence and the address. A process
+  without such credits has no line and no spacing for one. The words around the names go through `tr()`;
+  work, program and
+  author are shown as written. The frame batch window of Debayer has the same line at its top. The help button "?" of the command row (before Reset), or F1 in the
+  window, opens the help view (`ProcessHelpView`) below the settings and their panels: read-only
+  plain text with the summary, the description, the credits with licence and address, and under
+  "Settings" the help of each setting as its tooltip gives it, in the sections of the
+  form, with the options of each choice that are offered. It is as high as 12 lines of text
+  (down to 4 where the room is small) and asks for no width, so the window grows only in height
+  while it is open and is back to its former size when it closes: by the button, by Escape in
+  the view or on the button (the focus goes back to the button), or with the window. Nothing is
+  kept: a window opens with it closed, and it opens at its top. In the tool panel, Help in the
+  context menu of a process with a window, or F1 on its row, opens its window with the help open
+  (`ToolPanel::help_requested`, `ProcessWindow::show_help`). Scripts and bridges are process
+  windows and have it alike; their descriptions come from their declarations.
+
 ### Form and sections
 
 `ParameterForm` starts a section where the group of the next parameter differs. All sections share
@@ -948,11 +984,27 @@ the same processor as the code for the CPU, only slower; tests reach it through
 starts on the CPU. `ComputeDevices::preview` decides when a preview uses the fast variant of a
 process. The path on the GPU is on [GPU](gpu.md).
 
-**Help.** `ProcessHelpView` shows the help of a process from its declaration. The dialog of the
-Help menu shows version, changes and licences; `CHANGELOG.md` is compiled in as a resource.
-`UpdateChecker` (`app/src/update_checker.{h,cpp}`) looks for a newer version; see [Update
-checks](../privacy.md#update-checks). `GuidedPanel` is the base of `LearningPanel`, for exercises
-on a generated image, and of `WorkflowPanel`, for a sequence of steps on the user's image.
+**Help.** `ProcessHelpView` shows the help of a process from its declaration. `CHANGELOG.md` is
+compiled in as a resource of the dialog of the Help menu. `UpdateChecker`
+(`app/src/update_checker.{h,cpp}`) looks for a newer version; see [Update
+checks](../privacy.md#update-checks). `GuidedPanel` is the base of `LearningPanel`, for exercises on
+a generated image, and of `WorkflowPanel`, for a sequence of steps on the user's image.
+
+- **Help.** The last menu opens one dialog over the main window (`about_dialog.{h,cpp}`), as Edit ›
+  Settings does, on the tab of its entry: About, What's New, Licences or Acknowledgements; About
+  Starbench has `QAction::AboutRole`, which moves it into the application menu on macOS. About shows
+  the logo, the version, the licence and the system information that the main window gathers
+  (`MainWindow::run_information`: devices, threads and the paths of the settings, the history, the
+  catalogue and the process icons); Copy puts it on the clipboard as plain text with local paths
+  omitted, while the window cuts long paths in their middle and shows them whole in their tooltips.
+  The logo is `packaging/icons/logo-on-dark.svg`, a resource of the program, whose few path elements
+  the dialog reads and draws itself rather than depending on Qt SVG; without it the dialog shows the
+  program's icon and the name. Licences shows the notices of the build (see
+  [Packages](packaging.md#packages)) verbatim. Acknowledgements takes single credit and
+  licence lines from them and adds text of its own and the credits of the processes. The
+  acknowledgements are HTML whose links take the accent colour when the text is set, so the dialog sets it again when the palette
+  changes; links open in the system's browser only when clicked. The dialog is at most 780 × 720 and
+  smaller on a smaller screen, where the About tab scrolls.
 
 Further windows are described with their subject: assistants on [MCP server](mcp-server.md),
 scripts on [Script host](script-host.md), outside programs on [Bridges](bridges.md) and the star

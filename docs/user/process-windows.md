@@ -62,31 +62,6 @@ A process that takes up the method or code of another free program names it in a
 its settings ("Method: Star Stretch of Seti Astro Suite Pro, Franklin Marek"); Help › About
 Starbench lists them all, also those that take up an idea or defaults, under Acknowledgements.
 
-- **Credit line and help view** (`app/src/process_help.{h,cpp}`). A process whose method or
-  code comes from another program, or which works with data of others (`line_credits` of
-  `ProcessDeclaration::credits`), has a credit line above its settings; a credit for an idea or
-  for defaults stands in the help view, in the About window and in the other interfaces only.
-  The line is a `SteadyText` in the secondary text colour, one line per credit ("Method: Star Stretch of Seti Astro Suite Pro,
-  Franklin Marek"), at most two lines each and cut with an ellipsis beyond them, so that it asks
-  no width; selectable with the mouse and, once Tab reaches it, with the keyboard. It stands at
-  the top of the settings' scroll area (`ParameterForm::set_leading_line`, below a plot where
-  there is one), so that on a small screen it scrolls away with the settings and the window's
-  least height does not grow. Its explanation adds the licence and the address. A process
-  without such credits has no line and no spacing for one. The words around the names go through `tr()`;
-  work, program and
-  author are shown as written. The frame batch window of Debayer has the same line at its top. The help button "?" of the command row (before Reset), or F1 in the
-  window, opens the help view (`ProcessHelpView`) below the settings and their panels: read-only
-  plain text with the summary, the description, the credits with licence and address, and under
-  "Settings" the help of each setting as its tooltip gives it, in the sections of the
-  form, with the options of each choice that are offered. It is as high as 12 lines of text
-  (down to 4 where the room is small) and asks for no width, so the window grows only in height
-  while it is open and is back to its former size when it closes: by the button, by Escape in
-  the view or on the button (the focus goes back to the button), or with the window. Nothing is
-  kept: a window opens with it closed, and it opens at its top. In the tool panel, Help in the
-  context menu of a process with a window, or F1 on its row, opens its window with the help open
-  (`ToolPanel::help_requested`, `ProcessWindow::show_help`). Scripts and bridges are process
-  windows and have it alike; their descriptions come from their declarations.
-
 ## Move and size the window
 
 A process window floats above the main window, also on a second screen, or lies over the

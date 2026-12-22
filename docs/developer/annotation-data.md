@@ -114,6 +114,30 @@ The object keeps its designation, gets the new one as a further designation, and
 it lacks. The position angle comes with the size. An entry without a match becomes a new object, placed before
 the stars. A label therefore shows Messier's number first, then NGC and IC, then the sets in their order.
 
+## The process and its window
+
+The process is `annotate` (`engine/src/processes/annotate.cpp`).
+
+`compute` reads the solution from the header; without one it draws nothing and says why. Without
+objects in the parameter it opens the catalogue with the sets that `catalogues` names, and says how
+to get one that is missing; the same for the boundaries when borders or names are drawn. A picture
+whose median brightness is below 0.02 is taken as linear, with a caution. Figure lines drawn come
+from `figures`, or, where it is empty, from the stored set; without the set the picture is drawn
+without them and a caution says what to fetch and where (the menu Catalogues, `starbench-cli objects
+download --set constellation_lines`,
+`starbench.download_object_catalogue(sets=["constellation_lines"])`); the step never fails for them.
+The program (`app/src/object_catalogue_panel.*`) settles the objects of the field into the parameter
+when `annotate` is applied or becomes an adjustment layer (`with_field_objects`), and the boundaries
+of the constellations into `constellations`, and the figure lines into `figures`, so that a project
+draws the same without the catalogue.
+
+Its window has a panel that shows the catalogue's state, asks before a download (naming each file,
+server, size and licence) and runs it on a thread of the pool, and a menu Catalogues that ticks the
+further catalogues into `catalogues` one by one, fetching one first, after the same question, where
+it is not stored. `starbench-cli objects` and `starbench.download_object_catalogue()` do the same;
+all three share the folder `objects` beside the star catalogue's cache (`STARBENCH_OBJECT_CATALOGUE`
+names another).
+
 ## What a layer keeps
 
 An adjustment layer must draw the same picture without the catalogue. It therefore keeps what it needs as

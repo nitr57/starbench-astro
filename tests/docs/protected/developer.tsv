@@ -59,3 +59,23 @@ P-A180	A	docs/developer/mcp-server.md	words	1	437	69a2d6050ec2b0e211e46e4667832d
 P-A181	A	docs/developer/packaging.md	words	1	741	aac65e9ce9860dfd84471479c45a7eb6a9c1118e6f54b17824d1ecacd4f2de83	-	-	- **Layout.** Linux: a `.tar.gz` with `bin/` (the	shipped
 P-A182	A	docs/developer/packaging.md	words	1	542	77cae368b4c9306d180430d1ed1f78dbef35ced71c6f7ff4f72da9c4dd8ca150	-	-	- **Qt.** `cmake/StarbenchDeployQt.cmake` uses Qt's deployment support (`qt_generate_deploy_script`):	shipped
 P-A183	A	docs/developer/packaging.md	words	1	749	f719d616a8e0cf13dac8806577bcb399fae5229655ea9c4c99ad2cb250e6274d	-	-	The program carries the PNGs as a resource	shipped
+P-A65	A	docs/developer/bridges.md	words	1	1325	b63c3c1c74098da075e63b7d46a7e82b6c869aebd14f0ed7e46e40a5d8785637	-	-	**Licence acceptance** (`starbench/external_tool_licences.h`, `engine/src/external/licences.cpp`). A tool whose description	consent
+P-A66	A	docs/developer/bridges.md	words	1	1110	806d2bbcdae898f9943d9272bf25d66a82ddefda55ac4b25aa34a05cf770a99b	-	-	An acceptance is the tool, the fingerprint, the	consent
+P-A74	A	docs/developer/gui.md	words	1	1383	986e3332cf0c84b3ffafbe2d3d848ea4b59e54fb87c05d65181724bce4434fe7	docs/developer/packaging.md#packages	-	- **Help.** The last menu opens one dialog	licence
+P-A75	A	docs/developer/gui.md	words	1	873	f3b34dcf9ae70e6e16cf69899e26026f1451c251708b6be1233c75609da729df	-	-	`Log::add_entry` masks common credentials before storing a message	privacy
+P-A86	A	docs/developer/bridges.md	words	1	334	3e4ca327de3d88f30f5479fb9a616b38fbdb1bd0c75946958cf785b8cc0b031c	-	-	`external_tool_licence` gives the state (no acceptance needed, no	consent
+P-A167	A	docs/developer/bridges.md	words	1	438	770d4ef5226d6a5d4b4c978c0f31e7057a1d8f5e153d80d6cc97b90461e16912	-	-	**Unavailable.** A bridge whose program is not found	shipped
+P-A168	A	docs/developer/bridges.md	words	1	701	4d29377ae99604aa2e32b26e03c045c3ee65edb23adeffad5ee5409174c30d60	-	-	A bridge without acceptance is unavailable (`Process::unavailable_reason`, checked	consent
+P-A175	A	docs/developer/gui.md	words	1	1561	2c2e6977783c917a46b153b17ea50a4af4664415e506e9609625e017022a71da	-	-	- **Credit line and help view** (`app/src/process_help.{h,cpp}`). A	licence
+P-A50	A	docs/developer/annotation-data.md	words	1	514	d3e686909233a7a60d05509e2673ac47c5abd86ae229cf1fc51d6200508c416d	-	-	Its window has a panel that shows the	consent
+P-A128	A	docs/developer/star-catalogue-services.md	words	1	771	ab2eb0fbd6af56dc41d03e587af33672701ecf668826d1aec837dc935b830821	-	-	It has two forms, chosen by its parameter	service
+P-A129	A	docs/developer/star-catalogue-services.md	words	1	3620	46078a7dc6ade0d925f6dc8d6441e42899501eb00de53576bf8db139728b07ab	-	-	The result holds the counts of the cone,	service
+P-A130	A	docs/developer/star-catalogue-services.md	words	1	902	e68b801d3d0c6694e2baf5eb2fac90ef373a41f885a3d29a67912e16bfb1000c	-	-	The graphical program gives a step the catalogue	stored
+P-A141	A	docs/developer/star-catalogue-services.md	words	1	906	be6d6e5bea1e3abbb49285efdf8b83d4d021724d5e63bf18afb3310d54579113	-	-	**Tests** (`tests/sky_survey_test.cpp`, the cases tagged `[survey]` in `tests/reference_gradient_removal_test.cpp`,	stored
+P-A154	A	docs/developer/annotation-data.md	words	1	1069	69b7e6e260a905eb4b385042c5b87ab654b0491f922607adade737d7df264580	-	-	`compute` reads the solution from the header; without	data origin
+P-A57	A	docs/developer/star-catalogue-services.md	words	1	499	ba126bb8c94c4f9ab82d95b64b796b782c0459988a625e5053befc96b10eb62d	-	-	The download uses the synchronous TAP interface, as	service
+P-A118	A	docs/developer/testing.md	words	1	733	6b65d65e6cac9950508e74a516105a621500db86e8908d4fe0cf58fcea5aa523	-	-	**Tests.** `tests/camera_suggestions_test.cpp` checks the normalisation, the spellings of	shipped
+P-A164	A	docs/developer/star-catalogue-services.md	words	1	1612	46c4e1249f8ec108e6d9260ca74e09f3e181676ff30b88a217e79a95a4773d25	-	-	- **Politeness.** One request at a time in	service
+P-A165	A	docs/developer/star-catalogue-services.md	words	1	715	3e1b3c7c28a3337c436205a29e7a065ecdafeccccaa0c6c55e0df58bdd106fda	-	-	- **Program.** `app/src/catalogue_download.cpp`: a downloader that the main	consent
+P-A29b	A	docs/developer/star-catalogue-services.md	words	1	1278	c6de0e7808e17de8f35a47b3949ac4448130b079bc4cd467bebbd858c8130f2c	-	-	**The request.** hips2fits, the CDS's cutout service, cuts a HiPS	service
+P-A31b	A	docs/developer/star-catalogue-services.md	words	1	103	80990692f16885ceadb06087af4e0003c38d0a01532e53586738bc77747dfaf2	-	-	Another HiPS survey is another entry of `sky_surveys()`: its HiPS,	service

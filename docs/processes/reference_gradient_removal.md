@@ -175,7 +175,7 @@ three surveys and the CDS's hips2fits and HiPS (doi:10.26093/cds/aladin/3a4t-avb
 result](../licensing.md#sharing-a-result) for a sample notice and the survey's guidance on
 displaying its images.
 
-### The map and the request
+### The map
 
 Reference: H-alpha all-sky map takes, in place of an open image, the composite H-alpha map of D. P.
 Finkbeiner (2003), fetched for the image's field at run time (`starbench/sky_survey.h`,
@@ -197,21 +197,6 @@ domain. The credits the paper and the CDS ask for are in the About window,
 `cmake/StarbenchNotices.cmake` (entry `halpha-map`), and the process's credit lines
 (`CreditKind::data`).
 
-**The request.** hips2fits, the CDS's cutout service, cuts a HiPS to any grid. One GET of
-`https://alasky.cds.unistra.fr/hips-image-services/hips2fits` with the parameters
-`hips=CDS/P/Finkbeiner`, `width`, `height`, `format=fits` and `wcs`, a JSON object holding NAXIS1/2,
-CTYPE1/2 (RA---TAN, DEC--TAN), CRVAL1/2, CRPIX1/2 and CD1_1 to CD2_2. The service honours that grid
-exactly, rotation and parity included (its answer gives the same grid as PC and CDELT); the shorter
-form with ra, dec and fov puts the reference pixel half a pixel off, and the service refuses POST
-(HTTP 405). Sent are the field's centre, size and orientation, and the name and version of Starbench
-as the user agent; nothing else. The answer is a FITS image of 32-bit floats, its first row at the
-grid's y = 0, NaN where the HiPS has no value; an error is a JSON object with a title and a
-description (an unknown HiPS gives HTTP 400). The mirror alaskybis.cds.unistra.fr is asked where the
-first host fails with HTTP 5xx, no answer or an unreadable file; a 4xx stops with the service's own
-words. The limits: 10 seconds for the connection, 60 of silence, 120 for the request; the step's
-cancellation stops it. The service states no rate limit and at most 50 million pixels per cutout;
-one step asks once.
-
 **What the step does with it.** The access is that of the star catalogue
 (`ExecutionContext::catalogue`, `StarCatalogue::survey_cutout`): its cache folder (subfolder
 `surveys`, one file per request named after the HiPS and a hash of the query, the files used longest
@@ -227,8 +212,7 @@ keep the model and need neither the network nor the cache. The window offers no 
 Python
 `starbench.remove_gradient_by_reference(image, "halpha_survey", cache=..., online=..., transport=...)`.
 MCP `apply_process` with `reference_source` set to `halpha_survey`. The console names the service
-and the centre and size it was sent, before it is asked. Another HiPS survey is another entry of
-`sky_surveys()`: its HiPS, unit, resolutions, band and credits.
+and the centre and size it was sent, before it is asked.
 
 ### Whether the map fits the image
 
@@ -292,17 +276,6 @@ header has BMAJ is compared in the same way; only **Automatic** treats it as any
   hosts stops it with the hosts' answers.
 
 ### Tests with the map
-
-**Tests** (`tests/sky_survey_test.cpp`, the cases tagged `[survey]` in
-`tests/reference_gradient_removal_test.cpp`, `python/tests/test_reference_gradient.py`,
-`cli.apply_survey_reference*`, the MCP test "apply_process removes a gradient against the H-alpha
-all-sky map"), with a fake hips2fits (`tests/survey_test_support.h`, and `fake_curl`) that reads the
-grid from the URL and fills it with an invented map; nothing goes to the network. The request:
-centre, size, rotation, parity, RA 0, near both poles, too wide a field, the URL's parameters and
-that it carries the grid exactly; reading the answer and refusing another grid, size or a short
-file; the cache (a second run asks nothing, also offline; a damaged file is asked again); offline, a
-refused question, the mirror, both hosts down, HTTP 400, cancellation; the resolution of a field at
-6', at 1 degree and mixed; the beam keywords; the credits.
 
 In `tests/reference_gradient_removal_test.cpp`, an H-alpha image with a large nebula, stars, noise
 and a gradient is corrected against a made map of the same sky at 6'. The surface found differs from
@@ -620,3 +593,5 @@ The method in its present form:
 - [Background surfaces](../methods/background-surfaces.md), the mathematics of the surface
 - [Plate Solve](../procedures/plate_solve.md), for the solutions of both images
 - [Star Catalogue](../user/star-catalogue.md), for the cache and the switch for online queries
+- [Star catalogue services](../developer/star-catalogue-services.md#cutouts-of-sky-surveys), for
+  developers: the request to the cutout service and its tests

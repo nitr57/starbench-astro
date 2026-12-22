@@ -288,17 +288,6 @@ the filter in front, which becomes its filter curve with Mixing set to Curves, f
 Broadband Star Colour shows no suggestions. The curves of an earlier calibration of the image are not
 suggestions; Dual-Band Separation has the button Use Curves of Its Calibration for them.
 
-## Tests
-
-**Tests.** `tests/camera_suggestions_test.cpp` checks the normalisation, the spellings of capture
-programs and drivers against a table of its own, names that fit cameras with different sensors
-and names nobody knows, the colour sensors of the collections without the table, the certain
-colour camera of BAYERPAT, COLORTYP, the XISF element and the debayer's record, a pattern on a
-mono camera's header, the filters in front, the channels' filters (narrowband, curves, a bare
-letter, a mix, some only, one FILTER), the keywords Combine Channels writes, the settings taken
-into both processes, the reader of the table and the user's own table, and that every camera of
-the shipped table finds itself with a sensor the collections hold.
-
 ## Mathematics
 
 | Symbol | Meaning |
