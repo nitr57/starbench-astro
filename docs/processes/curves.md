@@ -221,7 +221,8 @@ v + f(1) - 1 & v > 1
 \end{cases}
 $$
 
-Code: `engine/src/processes/curves.cpp`, type `ToneCurve`, function `within`.
+Code: `engine/src/processes/curves.cpp`, type `ToneCurve`, its call operator, and function `within`
+for 0 to 1.
 Starbench's choice: samples outside 0 to 1 keep their distance from the range, and the straight line
 from 0,0 to 1,1 leaves every finite sample as it is.
 
