@@ -126,6 +126,7 @@ Help › What's New.
   covered.
 - Field Illumination calls corners that are brighter than the centre brighter, with the right sign.
 - Field Illumination shows no figures of the falloff where it says that it cannot judge it.
+- Assistants (MCP): the tools that can ask online services or start other programs say so.
 
 ## [0.2.1] - 2026-12-22
 

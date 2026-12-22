@@ -967,11 +967,13 @@ std::variant<McpImage, QString> find_image(const QJsonValue& value, const char* 
     return *found;
 }
 
+/// open_world: the tool may ask online services or run an external program or a script, as the
+/// user's settings allow.
 QJsonObject annotations(const QString& title, bool read_only, bool destructive = false,
-                        bool idempotent = false) {
+                        bool idempotent = false, bool open_world = false) {
     QJsonObject result{{QStringLiteral("title"), title},
                        {QStringLiteral("readOnlyHint"), read_only},
-                       {QStringLiteral("openWorldHint"), false}};
+                       {QStringLiteral("openWorldHint"), open_world}};
     if (!read_only) {
         result.insert(QStringLiteral("destructiveHint"), destructive);
         result.insert(QStringLiteral("idempotentHint"), idempotent);
@@ -2862,7 +2864,7 @@ QJsonObject preprocessing_run_definition() {
                        {QStringLiteral("resume"), resume_property()},
                        {QStringLiteral("left_out"), left_out_property()},
                        {QStringLiteral("taken_back"), taken_back_property()}}),
-        annotations(QStringLiteral("Run preprocessing"), false, false, false));
+        annotations(QStringLiteral("Run preprocessing"), false, false, false, true));
 }
 
 /// A path of an arrangement: absolute, UTF-8, with '/' as separator.
@@ -4189,7 +4191,8 @@ QJsonArray make_definitions() {
             "samples or samples without a value where the samples it names had values; the "
             "warnings say how to keep the result within 0 to 1. With new_image the result of "
             "pixel_math holds sample_range too."),
-        apply_tool_schema, annotations(QStringLiteral("Apply a process"), false)));
+        apply_tool_schema,
+        annotations(QStringLiteral("Apply a process"), false, false, false, true)));
 
     QJsonArray selecting;
     for (const Process* process : all_processes()) {
@@ -5116,7 +5119,7 @@ QJsonArray make_definitions() {
                                           "catalogue; by default the field with the most "
                                           "overlaps.")}}}},
             {QStringLiteral("images")}),
-        annotations(QStringLiteral("Match the fields of a mosaic"), false)));
+        annotations(QStringLiteral("Match the fields of a mosaic"), false, false, false, true)));
     const auto brush_number = [](double minimum, double maximum, double fallback,
                                  const QString& description) {
         return QJsonObject{{QStringLiteral("type"), QStringLiteral("number")},
@@ -5454,9 +5457,6 @@ QJsonArray make_definitions() {
                             QJsonArray{QStringLiteral("number"), QStringLiteral("string")}},
                            {QStringLiteral("description"), description}};
     };
-    QJsonObject solve_annotations = annotations(QStringLiteral("Plate solve an image"), false);
-    // The stars may come from the online services over the network, as the user's settings allow.
-    solve_annotations.insert(QStringLiteral("openWorldHint"), true);
     definitions.append(tool(
         QStringLiteral("plate_solve"), QStringLiteral("Plate solve an image"),
         QStringLiteral(
@@ -5516,7 +5516,7 @@ QJsonArray make_definitions() {
                                           "alone: when there is no centre or nothing is found "
                                           "around it, always first, or never.")}}}},
             {QStringLiteral("image")}),
-        solve_annotations));
+        annotations(QStringLiteral("Plate solve an image"), false, false, false, true)));
     definitions.append(combine_frames_definition());
     definitions.append(make_superbias_definition());
     definitions.append(calibrate_frames_definition());

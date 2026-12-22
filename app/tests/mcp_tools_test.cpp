@@ -7451,6 +7451,25 @@ TEST_CASE("mcp tools: the schemas of preprocessing", "[app][mcp][preprocessing]"
     CHECK_FALSE(run_hints.value(QStringLiteral("readOnlyHint")).toBool());
 }
 
+TEST_CASE("mcp tools: the tools that reach beyond this computer say so", "[app][mcp]") {
+    Fixture fixture("open_world");
+    QStringList open;
+    for (const QJsonValue& value : fixture.tools.definitions()) {
+        const QJsonObject tool = value.toObject();
+        const QJsonValue hint = tool.value(QStringLiteral("annotations"))
+                                    .toObject()
+                                    .value(QStringLiteral("openWorldHint"));
+        REQUIRE(hint.isBool());
+        if (hint.toBool()) {
+            open << tool.value(QStringLiteral("name")).toString();
+        }
+    }
+    open.sort();
+    // The star catalogue's online services, and external programs and scripts.
+    CHECK(open == QStringList{QStringLiteral("apply_process"), QStringLiteral("match_fields"),
+                              QStringLiteral("plate_solve"), QStringLiteral("preprocessing_run")});
+}
+
 TEST_CASE("mcp tools: an arrangement of preprocessing is made, checked and run",
           "[app][mcp][preprocessing]") {
     Fixture fixture("preprocessing_run");
