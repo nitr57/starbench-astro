@@ -110,12 +110,14 @@ adds, such as the least size for `starnet_star_removal` and `deepsnr_noise_reduc
 1. Find the program and check the agreement again.
 2. For a run on the graphics card, wait for the turn, see
    [One run on the graphics card at a time](#one-run-on-the-graphics-card-at-a-time).
-3. Make an `ExchangeFolder`, a new folder with a random name in the system's temporary directory.
+3. Make an `ExchangeFolder`, a new folder `starbench-<tool>-…` with a random ending in the system's
+   temporary directory.
 4. Write the input as `input.fits` with `write_exchange_input`: 32-bit floating-point samples.
 5. Let the bridge fill a `ToolRun` in `Bridge::prepare`: the arguments, and text files to write into
    the folder. `Bridge::configure_request` can still change the request for the program at hand.
-6. Run the program with `run_subprocess`. Each line of its output goes to `Bridge::read_line`, which
-   puts progress, an error, files written and messages into a `ToolRunState`.
+6. Run the program with `run_subprocess`, in that folder as its working directory unless the
+   `ToolRun` names another. Each line of its output goes to `Bridge::read_line`, which puts
+   progress, an error, files written and messages into a `ToolRunState`.
 7. Read the result with `read_exchange_result`. It must exist, be readable and have the width, the
    height and the channels of the input. Its samples are not checked: values outside 0 to 1 and
    samples without a value stay as the program wrote them. It gets the header keywords and the

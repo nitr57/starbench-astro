@@ -13,14 +13,9 @@ settings below and **Apply**. It has no preview.
 
 It takes linear and stretched images and does not stretch them.
 
-Where the program is set up is on [External tools](../user/external-tools.md), with the order in
-which Starbench looks for it. It looks for `siril-cli` on `PATH`, then in `/usr/bin` and
-`/usr/local/bin` on Linux, the application in `/Applications` on macOS and `Siril\bin` under Program
-Files on Windows. Finding the program does not run it; it only checks for an executable file.
-**Test** in Edit › Settings › External Tools and `starbench-cli tools` run it with `--version` to
-read what it reports.
-
-While Siril is not found, the window says so and **Apply** is off.
+[External tools](../user/external-tools.md) says how to install Siril, [where Starbench looks for
+it](../user/external-tools.md#how-starbench-finds-a-program) and [what the window
+shows](../user/external-tools.md#when-a-tool-is-missing) while it is not found.
 
 Without the window: `starbench-cli apply siril_denoise input.xisf output.xisf --modulation 0.8`
 ([Command line](../cli.md)) or `starbench.siril_denoise(image, modulation=0.8)`
@@ -41,14 +36,13 @@ Without the window: `starbench-cli apply siril_denoise input.xisf output.xisf --
 
 ## What Starbench does around the run
 
-- **Handing over.** Starbench writes the image with its header keywords to `input.fits`, as 32-bit
-  floating point, in a new folder `starbench-siril-…` in the temporary directory of the system. The
-  folder and its contents are removed after the run, also after a failure or a cancellation; a file
-  that cannot be removed then is left behind.
+How a run goes, what **Cancel** and the time limit do and what a failed run leaves is under [Running
+a tool](../user/external-tools.md#running-a-tool). For Siril in particular:
+
+- **Handing over.** Starbench writes `input.fits` into a new temporary folder `starbench-siril-…`.
+  Samples are written as they are: none is limited to a range, and NaN and infinite values stay.
 
   Code: `engine/src/external/exchange.cpp`, functions `ExchangeFolder` and `write_exchange_input`.
-
-  Samples are written as they are: none is limited to a range, and NaN and infinite values stay.
 
 - **Script.** Starbench writes `starbench.ssf` beside it. No text of yours goes into the script:
 
@@ -71,42 +65,28 @@ Without the window: `starbench-cli apply siril_denoise input.xisf output.xisf --
 
   Code: `engine/src/external/siril.cpp`, type `SirilBridge`, function `prepare`.
 
-- **Running.** The program runs as a separate process with the temporary folder as its working
-  directory. **Cancel** stops it, and so does the time limit (one hour unless you set another).
+- **Progress.** Starbench reads no progress from Siril.
 
-  Code: `engine/src/external/bridge.cpp`, function `compute`.
-
-  Starbench reads no progress from Siril.
+  Code: `engine/src/external/bridge.cpp`, function `read_line`.
 
 - **Result.** Starbench reads `result.fit`, `result.fits` or `result.fts`, whichever Siril wrote,
-  from the folder. It must be an image it can read, with the width, height and number of channels of
-  the input. The header keywords and the ICC profile of your image are put back on it.
+  from the folder.
 
   Code: `engine/src/external/exchange.cpp`, function `read_exchange_result`.
 
   Code: `engine/src/external/siril.cpp`, type `SirilBridge`, function `result_file`.
 
-- **Failure.** If Siril runs into the time limit, ends abnormally or with an exit code other than 0,
-  or leaves no usable result, the step fails and the image stays as it was. The message names Siril.
-  When Siril ends with a failure or writes no result, the message also gives the error it reported,
-  or else its last lines of output.
-
-  Code: `engine/src/external/bridge.cpp`, function `compute`.
-
 ## GPU
 
 Starbench passes Siril no choice of device and treats the run as one on the processor: it does not
-wait for the turn on the graphics card. The device chosen in Starbench does not reach Siril.
+wait for the turn on the graphics card.
 
 Code: `engine/src/external/bridge.cpp`, function `tool_device`.
 
 ## Limits
 
-- Siril gets the whole image. With a selection, Starbench mixes the result with the image by the
-  selection's weights afterwards.
-- Images must have 1 or 3 channels.
-- It cannot be an adjustment layer. The history keeps the result and does not run the program again
-  for undo and redo.
+- What holds for every bridge, such as images of 1 or 3 channels only and no use as an adjustment
+  layer, is under [Running a tool](../user/external-tools.md#running-a-tool).
 
 ## See also
 

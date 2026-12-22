@@ -74,7 +74,19 @@ For each program the first of these decides:
    `STARBENCH_EXTERNAL_TOOL_DISCOVERY=0` turns this search off.
 
 A path that is set but is not an executable file makes the program not found; another program is
-never taken instead. Finding a program does not run it.
+never taken instead. Finding a program does not run it: Starbench only checks for an executable
+file. **Test** and `starbench-cli tools` run it with its version option; for StarNet2 and DeepSNR
+see [The licence check](#the-licence-check).
+
+For the programs of the bridges, step 3 looks for these names and places:
+
+| Program | Names on `PATH` | Then on Linux | Then on macOS | Then on Windows, under Program Files | Version option |
+|---|---|---|---|---|---|
+| GraXpert | `GraXpert`, on Linux also `graxpert` and `GraXpert-linux`, on Windows also `GraXpert-win64` | `/opt/GraXpert` | the application in `/Applications` | `GraXpert` | `-v` |
+| StarNet2 | `starnet2` | `/usr/bin`, `/usr/local/bin` | `/usr/local/bin` | `StarNet2\bin` | `--version` |
+| DeepSNR | `deepsnr` | `/usr/bin`, `/usr/local/bin` | no further place | no further place | `--version` |
+| Siril | `siril-cli` | `/usr/bin`, `/usr/local/bin` | the application in `/Applications` | `Siril\bin` | `--version` |
+| RC-Astro | `rc-astro` | `/opt/rc-astro` | `/Applications/RC-Astro/CLI` | `RC-Astro\CLI` | `--json` |
 
 ## The External Tools tab
 
@@ -119,19 +131,37 @@ Such a step runs the program on a copy of the image in a temporary folder that i
 afterwards. Images have 1 or 3 channels; [Green Noise Removal
 (Siril)](../processes/siril_green_noise_removal.md) and model 1 of [Noise Reduction
 (DeepSNR)](../processes/deepsnr_noise_reduction.md) take colour images only. **Cancel** stops the
-program and everything it started, and so does the time limit. The history keeps the result, so undo
-and redo never run the program again.
+program and everything it started, and so does the time limit, one hour unless you set another. The
+history keeps the result, so undo and redo never run the program again.
+
+Starbench writes the image with its header keywords to `input.fits`, as 32-bit floating point. The
+folder is a new one in the temporary directory of the system, its name begins with `starbench-`, and
+the program runs in it. It is removed after a failure or a cancellation too; a file that cannot be
+removed then is left behind.
+
+The result must be an image that Starbench can read, with the width, height and number of channels
+of the input. The header keywords and the ICC profile of your image are put back on it. With a
+selection, Starbench mixes the result with the image by the selection's weights afterwards. A
+process that runs one of these programs cannot be an adjustment layer.
+
+If the program runs into the time limit, ends abnormally or with an exit code other than 0, or
+leaves no usable result, the step fails and the image stays as it was. The message names the tool.
+When the program ends with a failure or writes no result, the message also gives the error it
+reported, or else its last lines of output.
 
 Tools that use the graphics card (RC-Astro and GraXpert unless set to the processor, StarNet2,
-DeepSNR) run one at a time: a second run waits for the first, and its image says which run it waits
-for, until it starts or you cancel it. If a tool still runs out of graphics memory, the message
-says so and what to try.
+DeepSNR) run one at a time in one Starbench program, first come, first served: a second run waits
+for the first, and its image says which run it waits for, until it starts or you cancel it. If a
+tool still runs out of graphics memory, the message says so and what to try. The device chosen in
+Starbench does not reach any of these programs.
 
 StarNet2, DeepSNR and the RC-Astro tools take samples from 0 to 1 only, so Starbench limits the
-image to that range before they see it. Where that changed samples, the step says how many were
-above 1 (with the highest), below 0 or without a value, and that what lay above 1 is lost to the
-tool's result. To keep those values, scale the image down with Pixel Math before the step and back
-up after it.
+image to that range before they see it: samples above 1 become 1, samples below 0 or without a value
+become 0, and infinite samples become 1 or 0 by their sign. Where that changed samples, the step
+says how many were above 1 (with the highest), below 0 (with the lowest), infinite or without a
+value. What lay outside the range is lost to the tool's result. To keep values above 1, scale the
+image down with [Pixel Math](../processes/pixel_math.md) before the step and back up after it. With
+a selection, the image keeps its own samples where nothing is selected, also those outside 0 to 1.
 
 ## Keeping the stars
 
