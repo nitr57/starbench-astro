@@ -2,106 +2,124 @@
 
 # Integration
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`integration` · Menu: Preprocessing · Command: `starbench-cli integrate` · GPU: bit-equal
 
-`integration` · Menu: Preprocessing · Command: not written yet · GPU: not written yet
+Integration combines registered frames of one field into a single image, the stack. It brings the
+frames to one level, leaves out samples that do not fit the others, such as satellite trails, and
+averages the rest, so that the noise falls and faint light shows.
 
 ## When to use it
 
+- Use it on calibrated and [registered](star_alignment.md) lights of one target and one filter, or on
+  colour frames after debayering and registration.
+- [Masters](masters.md) makes the masters of bias, dark and flat frames. It can subtract a master from
+  every frame, which Integration cannot.
+- [Drizzle Integration](drizzle_integration.md) is the choice for many dithered frames whose stars are
+  too small for the pixels.
+- [Preprocessing](preprocess.md) runs Integration by itself for every stack.
+
+Which settings to choose:
+
+- **The defaults** suit ten or more lights of one night. For fewer frames choose another rejection:
+  [Which one to take](../methods/pixel-rejection.md#which-one-to-take) goes by their number.
+- **Clouds or haze in some frames:** the weights `psf_signal`; see
+  [Which weight to take](../methods/frame-weights.md#which-weight-to-take).
+- **Gradients that differ from frame to frame:** run [Local Normalisation](local_normalisation.md)
+  first and choose its data here. Other cases stand under
+  [Which normalisation to take](../methods/normalisation-model.md#which-normalisation-to-take).
+- **Faint edges of trails or clouds stay in the result:** `large_scale`, mostly `high`.
+- **The combination** is `average` for a stack, because it has the least noise. `median` ignores the
+  weights and is noisier. `maximum` shows what stands in single frames only, such as all the
+  trails of a night, and `minimum` what every frame has.
+- **Trying settings:** `region` with a rectangle is quicker than whole frames. The result is the same as
+  in the whole run, except with large-scale rejection (see [Edge cases](#edge-cases-nan-and-colour)).
+
 ## In the program
 
-<!-- MOVED FROM README.md 1006-1017 -->
+Process › Preprocessing › Integration opens the window; chosen again, it brings the open window to the
+front. At the left is the list of frames, at the right are the options.
 
-Integration, after Local Normalisation in the Processes list and Process › Preprocessing,
-integrates registered frames into one image in a window of its own: add the frames (files,
-folders, or dropped on the window), tick the ones to use, mark the reference, and choose the
-combination, the normalisation, the rejection and the weights; options that the choices do not
-use are disabled.
-Integrate runs it in the background with its progress and Cancel, fills the list with each
-frame's weight, noise, scale and rejected share, writes the report to the console and opens the
-result, and its two rejection maps if chosen, as new unsaved images. The window keeps its
-options for the next time and can keep them as an icon; it works on files, so it has no Preview.
-With a GPU chosen in the Device menu (one with 64-bit floating point), the rejection and the
-combination run there and on the CPU at once, with the same result, bit for bit, as on the CPU
-alone; the console says how many rows the device took.
+**The list.** **Add Files...**, **Add Folder...** and **Browse...** add frames, or drop them on the
+window. A folder is searched with its subfolders. **Add Open Images...** takes images that are open in
+the program. The tick in the column Use says whether a frame takes part. The reference is written in
+bold; **Set as Reference** marks another one, and at first it is the first frame.
+[Frame Review](frame_review.md) opens on the same frames, and those it rejects are unticked here. It
+is switched off while the list holds an open image.
 
-<!-- MOVED FROM docs/architecture.md 14387-14459 -->
+**The options.** An option that the other choices do not need is switched off. Three fields stand only
+in this window: the **Data folder** of the local normalisation data, the **Keyword** of the weights,
+and the **Output folder**. The section Region restricts the run to a rectangle.
 
-Process › Preprocessing › Integration, and its row in the tool panel, open one floating window
-(`integration_window.{h,cpp}`) that integrates registered frames with `integrate_frames`
-(Integrating frames); chosen again, it brings the open window to the front, floating again if it was
-minimised. It is a command of the process catalogue (`CatalogueCommand` "integration", in the group
-Preprocessing, after Local Normalisation) rather than an engine process, because it works on files
-and changes no open image: it has no target line and no preview, cannot be dragged onto an image,
-makes no step that the history could apply again, and the MCP tools, the command line and Python
-know no process of that name (the MCP tool `integrate_frames`, the command `integrate` and the
-function `integrate_frames` do the work). Its Keep as Icon keeps its options and the weight keyword,
-with the frames and the data folder, as an icon of the command (Process icons of commands, below),
-which opens this window again and is
-never applied to an image. At the left is the list of frames, added
-with Add Files and Add Folder (image files in the folder and its subfolders, sorted as Preprocessing
-sorts them) or dropped on the window, each with a check box that says whether it is used; one is
-marked as the reference (Set as Reference, the first frame by default), and its name is bold with
-"(reference)" after it. At the right are the options as a `ParameterForm` of the declaration
-`integration_declaration()` (`integration_run.{h,cpp}`), in the sections Combination, Normalisation,
-Rejection, Weights, Outputs and Region; Normalisation, Outputs and Region start folded. Options that
-the choices do not use are disabled through `used_when` (the limits of the other rejection methods,
-the range values, the least weight without weights, the rectangle); the switches that are no choices
-in the engine (which sides may be rejected, range rejection on each side, whole frames or a
-rectangle) are choices in the form so that they can govern other rows. The weight keyword is a field
-the window adds to the Weights section, enabled only with weights from a keyword. Below the options
-a line of fixed height (a `SteadyText`) says what keeps the run from starting (no frames, none
-used, the reference
-not used, no keyword name, a low range value not below the high one), which is also the tooltip of
-the disabled Integrate button, and after a run what it did.
+**Where the result goes.** The box beside Add Open Images... chooses:
 
-The section Local Normalisation chooses where the data of local normalisation come from: none
-(the default; the run is the same as without the section), beside the frames, or a folder, the
-Data folder row with its Choose button (kept in the settings as
-`integration/local_normalisation_folder`); and whether they apply to the rejection and to the
-result (both on) and whether frames without data fall back to the global normalisation (off),
-enabled only with data. A folder that is not chosen or not there, or neither the rejection nor the
-result, is a problem that keeps Integrate disabled. The data are read on the pool's thread before
-the integration (`find_local_normalisation`), so a missing or unreadable file ends the run with
-the engine's message; a frame left out for invalid data says why in its tooltip and in the
-console. The normalisation Local, for the rejection or the result, takes the data of the section,
-or those beside the frames where the section says none; Drizzle Integration's window does not
-offer it. Large-scale rejection is a choice of the Rejection section (none, low, high or both)
-whose layers and growth are advanced rows enabled for their side.
+- **New images**, the setting at first: the result and the rejection maps open as new, unsaved images.
+- **Files:** they are written into the output folder as `Integration.fits`, `Rejection_low.fits` and
+  `Rejection_high.fits`. Existing files are not replaced. The run notices them only when it writes,
+  after the whole integration: it then ends with a message, and the result is lost.
+- **Files and new images** does both.
 
-The Outputs section holds Crop to the area all frames cover (off) and, advanced, Frames for the
-area (the share, 0.9), which go to `IntegrationOptions::crop_to_common_area` and
-`common_area_share` (The area all frames cover, above); Drizzle Integration's window takes both
-rows from this declaration into its Output section, with its own help for the weight map. After a
-run the console gives the area, the share of the stack it keeps and the frames that limit it most
-(`common_area_report_lines`), and the MCP tools return it as `common_area`.
+**Running.** **Integrate** is switched off as long as something is missing, and the line below the
+options says what: no frame is in the list or ticked, the marked reference is not ticked, an open
+image of the list was closed or is at work, the keyword or a folder is missing, local normalisation
+data are chosen but for neither side, the weight formula or another field is not valid, or the low
+value of the range rejection is not below the high one. While it runs, the window shows the progress
+and **Cancel**; closing the window cancels too. No file is left behind then.
 
-Integrate runs `run_integration` on a thread of the pool: the integration and the documents of
-its images, made there so that opening them costs the GUI thread nothing. Its progress and Cancel
-take the place of Integrate while it runs, and the list and the options are disabled; closing the
-window cancels it. When it has finished, the window fills the list with each frame's weight,
-noise, scale and the share of its samples rejected low and high (a frame left out for its weight
-says "left out"), writes the summary, a line per frame, the noise of the result and the warnings to
-the console (`integration_summary`, `integration_report_lines`), and asks the main window to open
-the images (`MainWindow::open_integration`): the result as "Integration" and the rejection maps as
-"Integration low rejection" and "Integration high rejection", unsaved, the result active. The MCP
-tool `integrate_frames` runs the same through `McpWorkspace::integrate`. Both take the device of
-the Device menu as it is when the run starts (`IntegrationWindow::set_device_source`,
-`IntegrationDevice`) for the rejection and combination (On a GPU device, above); a device that
-cannot be opened leaves the run to the CPU, and a console line says where the rows were combined
-or why the CPU combined them all. Preprocessing makes its masters with `combine_frames` and
-stacks with it, so it stays on the CPU.
+Afterwards the list shows weight, noise, scale and the share of samples rejected low and high for
+every frame. For a frame that was left out it says so in place of the weight, with the reason in the
+tooltip. The console has the same with the noise of the result, the area all frames cover, the device
+and the warnings.
 
-The window keeps its place and size as process windows do (`ProcessWindowPlaces`, key
-"integration") and its folded sections in the `SectionMemory` of the process windows. A process
-window opens with the defaults and keeps its settings only in a process icon; this window, which
-is opened as one window again and again, also keeps its options itself: whenever an option or
-the keyword changes it writes them to the settings (`integration/options`, every parameter as
-`ParameterSet::to_text` gives it, as the icon file and the preprocessing arrangement do, and
-`integration/weight_keyword`), and reads them back when it opens; a value the declaration refuses
-stays at its default. The list of frames is not kept there; a process icon keeps it.
+There is no preview, since the command works on files. The window keeps its options for the next time.
+Keep as Icon stores them with the frames, the keyword, the data folder, the choice where the result
+goes and the output folder on the workspace.
 
 ## Frames and files
+
+**Frames.** All frames must have the same width, height and number of channels. FITS, XISF and the other
+image files the program reads are accepted. One frame is enough to run; a rejection needs
+[more](../methods/pixel-rejection.md#passes). The frames are read in strips of rows, as many as the
+memory budget allows. Files that cannot be read row by row are first decoded into a temporary folder.
+
+**The noise of each frame** is read from its keywords NOISE00, NOISE01 …, which Calibration and
+Debayer write and Star Alignment carries over. Without them it is measured on the registered frame,
+where it [reads too low](../methods/frame-weights.md#noise-and-spread), and the run gives a caution. It
+is best to register frames that went through Calibration.
+
+**Results.** The result is a 32-bit floating-point image. `rejection_maps` adds two images of the same
+size that show where the rejection worked; see [Rejection maps](#rejection-maps). Look at them for a
+trail that was only partly found, or for stars whose cores were rejected.
+
+**Header.** The result starts from the header and the colour profile of the reference frame. What holds
+for one frame only is replaced:
+
+- NCOMBINE is the number of frames combined.
+- EXPTIME and TEXPTIME are the total exposure, and DIT is the exposure of one frame if all have the
+  same. If any frame gives no exposure, the result has none of these. EXPOSURE is removed. DARKTIME
+  stays only if all frames have the same.
+- DATE-OBS and the other keywords of the start come from the frame that was taken first, and DATE-END is
+  the end of the last exposure. This needs a DATE-OBS with a time of day in every frame, and DATE-END
+  also an exposure. Without it the start of the reference stays.
+- NOISE00, NOISE01 … hold the [noise of the result](#noise-of-the-result), and MNOISE00, MNOISE01 … the
+  noise measured on it. Both are left out if `evaluate_noise` is off.
+- Weights stored in a frame, its PSF signal and mean times such as DATE-AVG are removed.
+- The astrometric solution follows the rule for
+  [images made from images](../methods/world-coordinates.md#images-made-from-images). A rectangle
+  smaller than the frame has none.
+- CAREAX and the other keywords that start with CAREA record the area all frames cover.
+- HISTORY names every method with its limits, the reference and the number of frames left out.
+
+Calibration, Integration and Annotate read DIT before EXPTIME as the exposure of one frame when they
+compare or name exposures. Only the weights `exposure_time` take the total of a stack.
+
+Code: `engine/src/frames/integration.cpp`, functions `integrate_frames`, `write_observation_keywords`
+and `history`.
+Source: [S1] for EXPTIME, TEXPTIME, DIT and the start and end of the observation; [S2] for DATE-END.
+
+**The area all frames cover** is the largest upright rectangle in which at least the share
+`common_area_share` of the frames has data at every pixel. It is found in every run and only recorded,
+unless `crop_to_common_area` cuts the result and the maps to it. [Common area](common_area.md) describes
+it. The idea of the share is from [S3].
 
 ## Parameters
 
@@ -164,272 +182,299 @@ stays at its default. The list of frames is not kept there; a process icon keeps
 
 <!-- END GENERATED PARAMETERS integration -->
 
+The window starts with the values of the table and then keeps every option as you last used it. The
+other ways to run it differ from the table in these points:
+
+| | `starbench-cli integrate` | `starbench-cli preprocess` |
+|---|---|---|
+| `reference` | `--reference` with the number of a frame, from 1, or `best` | `marked` is the reference of the registration if it is among the lights, else the first light |
+| `local_normalisation` | `--local-normalisation` with a folder | the data that the step Local Normalisation of the same run made |
+| `rejection` | | `automatic` in addition, and the default: [by the number of lights](../methods/pixel-rejection.md#automatic-choice) |
+| `large_scale` | | `high` in the preset Thorough |
+| `weights` | | `psf_signal` in every preset; `keyword` is refused |
+| `rejection_maps` | off; `--maps` switches it on | on only in the preset Thorough |
+
+Most options of the command are the identifier with hyphens, such as `--sigma-low`. These are not:
+
+| Identifier | `starbench-cli integrate` |
+|---|---|
+| `scale_estimator` | `--scale` |
+| `clip` | `--no-clip-low`, `--no-clip-high` |
+| `range`, `range_low`, `range_high` | `--range-low` and `--range-high`, each with a value or `off` |
+| `winsorisation_cutoff` | `--cutoff` |
+| `linear_fit_low`, `linear_fit_high` | `--fit-low`, `--fit-high` |
+| `sensor_gain`, `sensor_read_noise`, `sensor_scale_noise`, `sensor_full_scale` | `--gain`, `--read-noise`, `--scale-noise`, `--full-scale` |
+| `large_scale_low_layers`, `large_scale_high_layers` | `--large-scale-layers` with `low,high`, or one number for both |
+| `large_scale_low_growth`, `large_scale_high_growth` | `--large-scale-growth`, likewise |
+| `weight_overshoot_limit` | `--overshoot-limit` |
+| `local_rejection`, `local_output` | `--no-local-rejection`, `--no-local-output` |
+| `map_range_rejection` | `--no-range-in-maps` |
+| `evaluate_noise` | `--no-noise` |
+| `region` and the four rows below it | `--region` with `x,y,width,height` |
+
+Python takes the identifiers, except for `clip_low` and `clip_high`, a `range_low` and `range_high`
+that can be `None`, a `region` of four numbers, pairs `large_scale_layers` and `large_scale_growth`,
+and `local_normalisation` with `True` for data beside the frames or a folder. The command and Python
+name the keyword of the weights by `--weight-keyword` and `weight_keyword`.
+
+Preprocessing has two parameters more, both off at first:
+
+- `weights_csv` writes `stacks/<stack>_weights.csv` with the columns file, included, channel (from 0)
+  and weight, for every light that was given to the integration.
+- `weighted_copies` writes a copy of every light that took part into `weighted/<stack>/`, with its
+  weights in the header. The registered lights stay as they are. Such copies are integrated again with
+  the same weights by `weights` set to `stored`.
+
+To weigh by a formula of your own, set `weights` to `formula` and write it into `weight_formula`; see
+[Weight formulas](../methods/frame-weights.md#weight-formulas).
+
 ## Method
 
-## Integrating frames
+1. The frames are opened and checked for equal size (`integrate_frames`).
+2. The median and the scale of every frame are measured (`measure_frames`), then its noise if the header
+   does not give it (`measure_noise`), and the PSF signal if the weights need it.
+3. From these follow the weights (`raw_weights`, `weigh_frames`), the reference and the normalisation of
+   every frame (`set_normalisation`). Frames that weigh too little are left out.
+4. For every pixel and channel, NaN and infinite samples are left out, then those of the range
+   rejection. The others are brought to the level for the rejection, and the chosen method judges them
+   (`integrate_frames`).
+5. With large-scale rejection the frames are read a second time: the first pass finds the rejected areas
+   of each frame, the second rejects again with the areas grown.
+6. The samples kept are brought to the level for the result and combined (`combine_kept`).
+7. The area all frames cover and the noise of the result are found, and the header is written.
 
-<!-- MOVED AND REWORDED FROM docs/architecture.md 2349-2426; 2427-2428 segments 1, 2 reworded -->
-
-`integrate_frames` (`starbench/integration.h`, `engine/src/frames/integration.cpp` and
-`integration_pixel.{h,cpp}`) integrates registered light frames into one image with the
-normalisation, weights and rejection chosen. It stands beside `combine_frames`, whose arithmetic it
-leaves alone, and reads the frames the same way (Reading rows; decoded frames as above). The
-command line has `integrate`, Python `integrate_frames`, the program Process › Preprocessing ›
-Integration (Integration below) and the MCP server the tool `integrate_frames`.
-
-For monochrome frames the statistics, noise and PSF signal measurements read rows straight
-into their destination spans. Each worker owns disjoint rows. For RGB the temporary row or
-slice is still needed to separate the channels into the planes of the destination. Neither
-the choice of sample rows nor the order of the measurements changes.
-
-**Statistics.** For each frame and channel the median m_i and a scale s_i are measured on the
-finite samples of the evenly spaced rows of Combining frames (at most 2^21 samples per channel),
-by one of three estimators, each made consistent for the standard deviation of normally
-distributed samples (with the MAD both on several threads, as in Combining frames; the other two
-sum over the samples in the order a selection by `std::nth_element` leaves them, so they keep it):
-
-| `scale_estimator` | s | Source |
-|---|---|---|
-| `mad` | 1.4826 x median \|x - m\| | P. J. Rousseeuw and C. Croux, JASA 88 (1993) |
-| `average_absolute_deviation` | 1.2533141 x mean \|x - m\| (sqrt(π / 2)) | the same family of estimators |
-| `biweight_midvariance` (default) | sqrt(BWMV) / 1.009179 | T. C. Beers, K. Flynn and K. Gebhardt, AJ 100, 32 (1990), eq. 9 |
-
-The biweight midvariance takes u = (x - m) / (9 MAD) and BWMV = n Σ (x - m)² (1 - u²)⁴ /
-[Σ (1 - u²)(1 - 5u²)]², both sums over |u| < 1 and n all samples; 1.009179 is its value for the
-standard normal distribution, found by numerical integration.
-
-The scale s_i is measured on the samples less the frame's smooth background, so that a gradient
-of the sky does not count as spread (a frame with a gradient would otherwise get a smaller k_i, a
-larger noise weight and a fainter signal after normalisation). The background is the median of
-cells, 8 along the longer side and in proportion along the other, each at least 64 pixels (a
-frame of one cell keeps the scale of its samples as they are); cells with fewer than 32 samples
-are filled from their neighbours as in Local normalisation, the medians are interpolated by
-cubic convolution (R. G. Keys, IEEE Trans. ASSP 29 (1981), 1153, a = -1/2) with two cells more on
-each side that continue the nearest three as a quadratic, so that a background quadratic over the
-frame is followed exactly, and three rounds each add the cell medians of what is left. The
-background takes with it any structure larger than a cell, a nebula filling the frame among it,
-so the scale follows the noise and the small structures; a frame with less transparency still
-gets the smaller scale and weight, by less where large nebulae carry its signal. The median m_i
-stays that of the samples as they are.
-
-**Noise.** The noise σ_i of a channel comes from the keywords `NOISE00`, `NOISE01`, ... (one per
-channel, all present and positive; the result of an earlier integration writes them), and is
-measured otherwise: the first scale of the starlet transform (B3 spline, as Wavelet Noise
-Reduction uses it) of a band of rows in the middle of the frame (at most 2^22 samples per channel,
-at least 32 rows), with the engine's noise estimate from the multiresolution support ("Statistics";
-J.-L. Starck and F. Murtagh, PASP 110, 1998; J.-L. Starck and F. Murtagh, Astronomical Image and
-Data Analysis, 2006, for the starlet transform). It is measured for
-every frame when the weights or the noise of the result (an average or a median) need it, and for
-the reference alone otherwise when the result's noise is evaluated. Frames are measured at once as
-far as the budget and the threads allow, and the threads left over work within each frame; neither
-changes the estimate. Registered frames were resampled, which correlates their noise from pixel to
-pixel, so that a measurement on them reads low (by 10 to 30 % for a Lanczos-3 shift of half a
-pixel). Calibration writes the keywords before registration, which carries them over; where frames
-without them are measured for the weights or the result's noise, one caution of the run
-(`ExecutionContext::report_caution`) names how many and what it affects.
-
-**Normalisation.** Two normalisations of the same form, one for the samples the rejection judges
-(`rejection_normalisation`) and one for the samples combined (`normalisation`), bring every frame
-to the reference frame r: a sample v of frame i becomes (v - offset) x k + reference, per channel.
-
-| Method | offset | k | reference |
-|---|---|---|---|
-| `none` | 0 | 1 | 0 |
-| `additive` | m_i | 1 | m_r |
-| `multiplicative` | 0 | m_r / m_i | 0 |
-| `additive_with_scaling` (default) | m_i | s_r / s_i | m_r |
-| `multiplicative_with_scaling` | 0 | (s_r / s_i)(m_r / m_i) | 0 |
-| `local` | the frame's local normalisation data, pixel by pixel (Local normalisation below) | | |
-
-The reference is the frame `reference_frame` (the first by default) or, with
-`reference_highest_weight`, the frame of the highest weight. Multiplicative with scaling is the
-form k v m_r / m_i with k = s_r / s_i of the reference documentation of ImageIntegration (cited
-under Rejection below; section "Image Normalization", equation 39, read in the copy of 2024-02-28
-at https://web.archive.org): the frame is scaled to the reference's level and its spread to the
-reference's spread at once, so that flats or frames of a changing gain whose noise is not
-proportional to their level still meet the reference. Both factors need m_i, m_r, s_i and s_r
-above 0, otherwise the run is a `ProcessError` that names the frame. Adaptive normalisation is not offered.
-
-## Weighting frames by their PSF signal
-
-<!-- MOVED FROM docs/architecture.md 2701-2750 -->
-
-**Combination.** `average` (default) is the mean of the kept samples after `normalisation`,
-weighted by the frames' weights and summed in double precision in frame order; `median`,
-`minimum` and `maximum` take no weights. NaN and infinite samples do not count and are reported as
-`non_finite_samples`; a pixel without any is NaN.
-
-**Region.** `region` (x, y, width, height) integrates only that rectangle; the statistics, the
-noise, the weights and the normalisation still come from the whole frames, as does the factor of
-each row of averaged sigma clipping, so the result is the same rectangle of a whole integration
-bit for bit. One exception: the masks of large-scale rejection are made of the rectangle alone,
-so a structure outside it does not grow into it, and pixels near its edge can differ. A partial
-region drops the astrometric solution.
-
-**Noise of the result.** Unless `evaluate_noise` is off, the noise of each channel of an average
-is propagated from the frames' noise: σ = sqrt(Σ (w_i k_i σ_i)² f_i) / Σ w_i f_i over the frames
-used, with w_i the weight, k_i the output normalisation's factor and f_i the share of the frame's
-samples of the region that were combined (1 less those rejected, range-rejected and not finite,
-at 0 to 1), so that a frame with more samples rejected or without data counts less; the rejected share is taken per frame and
-channel, not per pixel. For the median the same with w_i = 1, times sqrt(π / 2), the large-sample
-efficiency of the median of normal samples. Minimum and maximum have no such propagation and
-take the measured value. The value is that of the frames before resampling where their keywords
-come from calibration; measured on the resampled result (as above, on the middle band) it reads
-low, and is kept beside it.
-
-**Outputs.** The result is a 32-bit image with the reference frame's keywords and ICC profile,
-`NCOMBINE` (the frames used), `NOISE00`.. (the propagated noise, its comment saying so),
-`MNOISE00`.. (the noise measured on the resampled result) and HISTORY entries that name every
-method. What held for the reference alone is replaced, as the ESO Science Data Products Standard
-(issue 8, 2022, ESO-044286) defines it for a stack of exposures: `EXPTIME` and `TEXPTIME` are the
-total exposure of the frames used and `DIT` their exposure where they all have the same
-(`EXPOSURE` is removed; `TEXPTIME` marks `EXPTIME` as a total where no `DIT` does, and Drizzle
-Integration writes the same);
-`DATE-OBS` and the other keywords of the start (`DATE-BEG`, `DATE-LOC`, `MJD-OBS`, `MJD-BEG`,
-`TIME-OBS`) are those of the frame of the earliest `DATE-OBS`, and `DATE-END` (FITS Standard 4.0,
-section 9.4) is the end of the last exposure, where every frame gives `DATE-OBS` with a time of
-day and an exposure; the PSF signal keywords (`PSFFLX00`.. and the others), `DATE-AVG`, `MJD-AVG`,
-`MJD-END` and `TELAPSE` are removed. Calibration, the Calibration and Integration windows and the
-caption of Annotation read `DIT` before `EXPTIME` as the exposure of one frame, so that a master
-made by Integration is compared, scaled and grouped by the exposure of its frames, and take a
-header with `TEXPTIME` and no `DIT` to give no exposure of one frame; the solution
-follows the rule of "Images made from images", as for `combine_frames`. With
-`rejection_maps`, two images more of the same size: per pixel and channel the share of the frames
-used that the rejection left out below and above the centre, with `map_range_rejection` those the
-range rejection left out included. The report gives, per frame, the statistics, the noise and
-where it came from, the weight, both normalisations and the samples rejected (and range-rejected)
-on each side, and for the result per channel the totals, the location, scale, the noise
-(`noise`, propagated, and `measured_noise`) and the noise reduction σ_r / (K σ_result) from the
-propagated noise, with K = s_r / (Σ w_i s_i k_i / Σ w_i) over the frames used: the scale the
-output normalisation gives the frames, so that the reduction compares the noise at one scale.
-Settings that differ from the reference frame's (exposure only for the weights `none` and
-`keyword`, temperature, gain, offset, binning) and files listed twice are warnings.
-
-<!-- MOVED FROM docs/architecture.md 2771-2817 -->
-
-**Local normalisation.** `local_normalisation` holds the data of each frame (Normalising frames
-locally; `find_local_normalisation` reads their files from a folder or from beside the frames).
-With `local_rejection` the rejection, with `local_output` the combination, takes each sample of a
-frame as k(x, y) (v - C) + B(x, y) from the frame's data instead of the global normalisation of
-that side; both are on by default. The weights then take k at the middle of the frame as its
-output scale (the noise weight 1 / (k σ)²). The propagated noise of the result (`NOISE00`..)
-takes, for a frame whose k changes across it, the root mean square of k over the region
-integrated in place of its output scale, and the signal scale of the noise reduction k at the
-middle of the region: for a plane both are exact, the mean square being k at the middle squared
-plus kx² (w² - 1) / 12 + ky² (h² - 1) / 12 for a region of w x h pixels. Taken at the frames'
-middle instead, the noise of the right tenth of four frames of 1000 pixels whose k rises by 0.1 %
-per pixel would read 0.005 where it is 0.00725, and a test on frames of noise alone gives the
-propagated noise within 5 % of the noise measured on the result where the middle's would be more
-than 15 % below it. The offsets are evaluated per row: the spline
-coefficients of the row are made once per frame and channel, and each pixel takes four of them
-with the taps of its column, which all frames share; k likewise, from the row's k0 + ky (y + 0.5 -
-H / 2) and kx times the position of the column. Sensor noise clipping takes k at the pixel for the
-frame's scale. Data for another frame name, size, reference or grid are a `ProcessError`, as are
-data handed over directly that a file could not hold (a value, slope or offset count that does
-not fit the channels and nodes, a number that is not finite, k not above 0 at a corner); a
-frame whose data are marked invalid is left out and reported (`invalid_local_normalisation`), and
-the reference frame of the global statistics moves to the next frame of the highest weight when
-`reference_highest_weight` chooses it. A frame without data is a `ProcessError` that names it,
-unless `local_fallback` is set: then the whole run is normalised globally and the report says why.
-Without data, or with both switches off, nothing of this runs and the result is the same, bit for
-bit, as before (the benchmark's hashes are unchanged).
-
-The normalisation `local`, for the rejection, the result or both, chooses the same per side:
-where either normalisation is `local`, the sides whose normalisation is `local` are normalised
-locally and the switches do not count; the command line, Python, the MCP tool and the window take
-the data from beside the frames unless a folder is given. A normalisation `local` without any
-data is a `ProcessError`, or with `local_fallback` the global `additive_with_scaling` with a
-warning. The data travel in files of their own (`docs/formats/local-normalisation.md`) rather than
-in the frames' headers or in a frame list: they are a grid of offsets and a scale (with its
-slopes) per channel,
-made after registration against one reference, too large for header keywords and tied to that
-reference, which another normalisation run replaces without rewriting the frames.
-`tests/local_normalisation_test.cpp` checks that the choice gives the switches' result bit for
-bit, that gradients integrate to the reference's flat sky (cell medians within 10^-3) where the
-global normalisation leaves five times that, that a trail is rejected, the error and the
-fallback without data, and that nothing changes without data and without the choice. For an
-off-centre region and scales that change both ways it checks the result against frames
-normalised by the plain formula: with samples and slopes in steps of powers of two, k(x, y) v is
-exact in single precision, so that the average, sigma clipping, averaged sigma clipping and
-large-scale rejection on the frames as read with their data give the same bits as on the
-normalised frames without, and sensor noise clipping the same bits as each pixel judged in the
-test with k(x, y) as its frame's scale.
+Code: `engine/src/frames/integration.cpp`, functions `integrate_frames`, `measure_frames`,
+`measure_noise`, `raw_weights`, `weigh_frames` and `set_normalisation`;
+`engine/src/frames/integration_pixel.cpp`, function `combine_kept`.
 
 ## Mathematics
 
+Most of it is shared with other commands and stands on three pages. These parameters feed it:
+
+| Step | Page | Parameters |
+|---|---|---|
+| Normalisation | [Normalisation model](../methods/normalisation-model.md) | `normalisation` gives $o_i$, $k_i$ and $r_i$ of the samples combined, `rejection_normalisation` those of the samples judged; `scale_estimator` gives $s_i$; `local_normalisation`, `local_rejection` and `local_output` choose $k(x, y)$ and $B(x, y)$ |
+| Weights | [Frame weights](../methods/frame-weights.md) | `weights` gives $w_i$; `weight_formula`, `minimum_weight`, `weight_overshoot`, `weight_overshoot_limit` |
+| Rejection | [Pixel rejection](../methods/pixel-rejection.md) | `rejection` chooses the method; its limits, `clip`, `range` and the parameters that start with `large_scale` |
+
+The weights count only in the average, and never in the rejection. This page adds the maps and the
+noise.
+
+| Symbol | Meaning |
+|---|---|
+| $i$ | Number of a frame among those combined; $i = 0$ is the reference |
+| $N$ | The number of frames combined |
+| $w_i$, $\sigma_i$, $s_i$ | Weight, noise and scale of frame $i$ in one channel |
+| $\kappa_i$, $\bar{k}_i$ | The factor by which the normalisation of the result multiplies the noise and the signal of frame $i$ |
+| $f_i$ | The share of the samples of frame $i$ that were combined |
+| $\sigma$ | The noise of the result |
+
+### Rejection maps
+
+At every pixel and channel the maps show the share of the frames that was left out:
+
+$$
+M_{low} = \frac{n_{low} + r_{low}}{N}, \qquad M_{high} = \frac{n_{high} + r_{high}}{N}
+$$
+
+Code: `engine/src/frames/integration.cpp`, function `integrate_frames`.
+Starbench's choice: the code gives no reason.
+
+$n_{low}$ and $n_{high}$ are the numbers of samples rejected below and above the centre, including
+those of the large-scale rejection. $r_{low}$ and $r_{high}$ are those of the range rejection; with
+`map_range_rejection` off they are 0. The report always counts them apart. NaN and infinite samples
+are in neither map.
+
+### Noise of the result
+
+With `evaluate_noise` the noise of an average is computed from the noise of its frames:
+
+$$
+\sigma = \frac{\sqrt{\sum_i (w_i \thinspace \kappa_i \thinspace \sigma_i)^2 f_i}}{\sum_i w_i f_i}
+$$
+
+Code: `engine/src/frames/integration.cpp`, function `integrate_frames`;
+`engine/include/starbench/integration.h`, type `IntegrationReport`.
+Starbench's derivation: the noise of a weighted mean of samples with independent noise, in which a frame
+counts with the share of its samples that were combined.
+
+$f_i$ is 1 less the share of the samples of the frame, inside the region, that were rejected, fell to
+the range rejection or were not finite. It is one number for a frame and channel, not one for a pixel,
+so $\sigma$ describes the whole image. Where fewer frames overlap, near the edges, the noise is
+higher.
+
+For `median` all $w_i$ are 1 and the result is multiplied by
+
+$$
+\sqrt{\pi / 2}
+$$
+
+Code: `engine/src/frames/integration.cpp`, function `integrate_frames`;
+`engine/src/frames/integration_pixel.h`, constant `average_deviation_to_standard_deviation`.
+Starbench's derivation: from the efficiency of the median of many normally distributed samples.
+
+`minimum` and `maximum` have no such rule. Their noise is measured on the result.
+
+$\kappa_i$ and $\bar{k}_i$ are both the factor $k_i$ of the normalisation of the result, unless a local
+normalisation is sloped, as below. If $\sigma$ comes out as 0 or not finite, the noise measured on the
+result takes its place.
+
+**Two numbers in the header.** NOISE00 is $\sigma$. MNOISE00 is measured on the result, as on a frame.
+Registration mixes neighbouring pixels, so the measured number is too low for registered frames, and
+$\sigma$ is the one to go by. It is right only if the noise of the frames was measured before the
+registration.
+
+**A sloped local normalisation.** If the factor of the local normalisation has a slope over the frame,
+$\kappa_i$ and $\bar{k}_i$ are the root mean square and the mean of $k(x, y)$ over the region:
+
+$$
+\bar{k}_i = k_c + g_x X + g_y Y, \qquad
+\kappa_i = \sqrt{\bar{k}_i^2 + \frac{g_x^2 (a^2 - 1) + g_y^2 (b^2 - 1)}{12}}
+$$
+
+Code: `engine/src/frames/integration.cpp`, function `integrate_frames`.
+Starbench's derivation: the mean square of a plane over a grid of pixels, which is exact.
+
+$k_c$, $g_x$ and $g_y$ are those of [The local map](../methods/normalisation-model.md#the-local-map).
+$a$ and $b$ are the width and height of the region, and $X$ and $Y$ the position of its middle,
+counted from the middle of the frame.
+
+### Noise reduction
+
+The report says how many times lower the noise is than that of the reference frame:
+
+$$
+\frac{\sigma_0}{K \sigma}, \qquad K = \frac{s_0 \sum_i w_i}{\sum_i w_i \thinspace s_i \thinspace \bar{k}_i}
+$$
+
+Code: `engine/src/frames/integration.cpp`, function `integrate_frames`.
+Source: [S4] for the ratio at the level of the reference; the scale of the result as the weighted mean
+of the scales of the frames is Starbench's choice: measured on the result, it would shrink with the
+noise and hide the reduction where the noise dominates it.
+
+$K$ brings the noise of the result to the scale of the reference, so that both numbers belong to the
+same signal. The $w_i$ here are always the weights of the frames, also with `median`, `minimum` and
+`maximum`. Equal frames give about $\sqrt{N}$.
+
+### How close it comes
+
+`tests/integration_test.cpp` holds the noise to these bounds, for 12 frames of 9216 pixels with known
+noise:
+
+- For frames that were not resampled, $\sigma$ is within 4 % of the true noise of the average and
+  within 8 % of that of the median.
+- For frames shifted by parts of a pixel, $\sigma$ stays the same if the header gives the noise. The
+  noise measured on the result is then more than 15 % too low. So is $\sigma$ without those keywords.
+
+The pages named above give the accuracy of the rejection, the normalisation and the weights.
+
 ## Edge cases, NaN and colour
+
+- **NaN and infinite samples** do not count, and the report gives their number. A pixel without any
+  finite sample becomes NaN.
+- **Every sample of a pixel rejected:** the pixel gets the median of the samples left after the range
+  rejection, in the normalisation of the result. If the range rejection took them all, it is the median
+  of those. The report counts such pixels.
+- **Black edges** of registered frames are left out by the range rejection, which starts with 0 as its
+  low value. Real samples at or below 0 are left out as well. If the sky of your frames is near 0, set
+  `range` to `none` or give `--range-low` a value below 0.
+- **Colour.** Every channel has its own statistics, weights and rejection. A frame that weighs too
+  little in one channel is left out in all.
+- **Region.** The statistics and weights come from the whole frames, so the rectangle equals the same
+  part of a whole run bit for bit on the CPU (`tests/integration_test.cpp`). Large-scale rejection
+  is the exception: a trail outside the rectangle does not grow into it.
+- **Large-scale rejection** reads the frames twice and keeps one bit for every sample and side switched
+  on. For 100 frames of 6000 × 4000 pixels with one channel that is 300 MB for each side, beside the
+  memory budget.
+- **Sensor noise clipping** expects the signal of all frames at one level. With `additive_with_scaling`
+  and frames of different transparency or exposure this holds only for the sky, and the cores of stars
+  are rejected. Use local normalisation with it.
+- **Local normalisation.** If one of the two normalisations is `local`, these decide which side uses the
+  data, and `local_rejection` and `local_output` do not count. Without a folder the data are looked for
+  beside the frames.
+
+**What stops the run.** Among the causes are these; the message names the frame where there is one:
+
+- a file that cannot be read, or frames of different size
+- a median of 0 or less with a multiplicative normalisation, or a frame without any spread with a
+  normalisation that scales
+- a missing exposure, keyword or stored weight that the weights need, a noise of 0 with the weights
+  `noise` and `snr`, or a spread of 0 with `snr`
+- a channel in which no frame has a PSF signal, with weights that need one, or a weight formula that
+  gives a negative or no finite number
+- missing local normalisation data without `local_fallback` (Preprocessing leaves such a light out
+  instead, with a warning, and stops only if no light has data), or data that belong to another frame
+- no frame that reaches the least weight, no frame with valid local data, or a marked reference whose
+  local data are invalid
+- a rectangle that reaches outside the frames
+
+**Warnings** name a frame that was left out or whose weight
+[overshoots](../methods/frame-weights.md#weights-that-overshoot) or
+[dominates](../methods/frame-weights.md#a-frame-that-dominates), a reference that was replaced, a file
+that is in the list twice, a gain, offset, binning or temperature that differs from the reference,
+with the weights `none` and `keyword` also an exposure that does, a sensor model that is off by more
+than a factor of 2, missing local data that made the run fall back to the normalisation of whole
+frames, and frames without a common area.
 
 ## GPU
 
-<!-- MOVED FROM docs/architecture.md 2819-2857; 2858-2859 segment 1 -->
+A device rejects and combines the pixels; reading, statistics, noise and weights stay on the CPU. The
+processor's threads work on the same strips from the other end, and the report says how many rows the
+device took. The result, the maps and the report are the same, bit for bit, as on the CPU
+(`tests/integration_gpu_test.cpp`); [GPU exactness](../methods/gpu-exactness.md) explains the word.
 
-**On a GPU device.** With `ExecutionContext::gpu.device` (the command line's `--device`, Python's
-`device`, the Device menu for the Integration window and the MCP tool) the rejection and the
-combination of each strip are shared: the device takes rows from the top of the strip on a thread
-of its own while the CPU's threads combine from the bottom, until they meet (see "Sharing a strip"
-below). Reading, the statistics, the noise, the weights and the local
-normalisation data stay as they are; the device gets the samples of the strip as read, the
-settings and the per-frame normalisations and weights as doubles, and for local normalisation the
-row's spline coefficients and k with its slope along the row, and the column taps with the
-columns' positions. The kernel (`integration.comp`,
-`integration_device.{h,cpp}`) is one pixel per invocation, with the method fixed when it is built:
-it ranks the samples, rejects as `integration_pixel.cpp` does, in the same order of operations,
-and combines; the counts per frame are summed per work group in shared memory. Linear fit
-clipping and generalised ESD keep the fate of each sample (kept, low, high) in an array of their
-own rather than as the edges of the ranked run: the line's descent is the CPU's, step for step
-(at most n² lines through a sample, each from the weighted median of the slopes to the others;
-the slopes are ranked by a heapsort under the CPU's order, slope then rank, so equal slopes give
-the CPU's choice), and ESD takes the first of equal deviations in frame order as the CPU does. The
-critical values λ of ESD are computed on the CPU once per run, for every number of samples, and
-handed to the kernel with the settings; the device computes no quantile. The CPU reference is
-unchanged by the port. The arithmetic of these two methods is rounded operation by operation by
-small functions whose results are `precise` (glslang follows a `precise` variable back through
-every assignment that feeds it, which for the line's descent costs more memory than a run may
-take).
+The window and the MCP server take the device of the Device menu. The command and Python use the CPU
+unless you name a device, and Preprocessing hands its device on.
 
-Averaged sigma clipping runs the kernel three times on each chunk, which holds whole rows: once per
-pixel for the pixel's terms (its sum and its number of samples, written into the buffer of the
-results), once per row to add them as the CPU does into the row's factor, and once per pixel to
-reject and combine with it. A row with a pixel whose terms the device cannot compute exactly is
-computed on the CPU, every pixel of it, with the factor the CPU measures; the CPU's threads that
-combine parts of a row measure its runs together, each taking the runs nobody has taken. With a
-region narrower than the frames the device would hold only part of each row, and the run stays on
-the CPU (`device_note`).
+The CPU does all the work, and the report says why, in these cases:
 
-The result is the CPU's, bit for bit, for every method, normalisation and weighting (tested), as
-the CPU's arithmetic is reproduced rather than approximated: the CPU code is compiled without
-contraction, the kernel computes in 64-bit floating point with `precise` (no fused multiply-add,
-no reassociation) and rounding to nearest in its execution mode, so an addition, subtraction or
-multiplication is the CPU's; it is declared an exact kernel without division and so takes the
-native way's float controls and conversions where the device passes that way's self-test (see
-"Exact kernels in two ways"), else the emulation's conversions.
+- large-scale rejection
+- averaged sigma clipping with a region narrower than the frames
+- a device without 64-bit floating point or without the memory for one row of all frames
+- more than 512 frames, or settings too large or small for exact results
+- a device that would not make the run faster
 
-<!-- MOVED FROM docs/architecture.md 2916-2936 -->
+If the device fails, the CPU takes over the remaining rows.
 
-The report names the device and the rows it combined (`device`, `device_rows`,
-`device_cpu_pixels`). `combine_frames` runs on the same device code (see "Combining frames").
-`tests/integration_gpu_test.cpp` compares every rejection with every
-combination in grey and colour, linear fit clipping and generalised ESD also over 24 random
-stacks of 3 to 40 frames with quantised samples, random limits and sides and 150 frames in strips
-within a small memory budget, sensor noise clipping over frames of differing brightness, sky and
-noise with every normalisation, every normalisation and weighting, local normalisation, one, two
-and 70 frames with frames of zeros and NaN and infinite samples, the spread, number kept and
-mean's offset of pixels with no, one and two finite samples, chunks smaller than a strip on 1,
-3 and all threads and with the rows shared or all on the device, pixels outside the range, a
-device without 64-bit floating point, a device too small for a row, the sum of all of a
-chunk's buffers against what the planner allows a row, a device failing in the
-middle (also at each step of a chunk: its upload while the kernel before runs, its kernel, the
-wait for it with the next chunk uploaded, its download, with two sets of chunk buffers and with
-one, the rows all on the device and shared) and cancelling, each with the CPU's result bit for
-bit, and any share of the rows (forced
-from a tenth to all, and measured over two runs) with one strip and with many, grey and colour; a
-device slowed for the test by a tenth of a second per row combines only the row it is measured on,
-and in the next run none, which the report says (a bound on rows, not on time);
-`cli.integrate_gpu_result*` compare the files of the command line. `engine_benchmark integration
-devices=cpu,gpu` measures both and prints the same hashes.
+Code: `engine/src/frames/integration.cpp`, function `integrate_frames`;
+`engine/src/frames/integration_device.h`, type `DeviceIntegration`.
 
 ## From the command line and Python
 
+- `starbench-cli integrate output.xisf input_1.xisf input_2.xisf input_3.xisf --maps` writes the result
+  with the maps beside it, `output_rejection_low.xisf` and
+  `output_rejection_high.xisf`. The frames can also stand in a file, one on each line, named by
+  `--list`.
+- `starbench-cli integrate stack.fits weighted/L/*.fits --weights stored` integrates the weighted copies
+  of a run of Preprocessing with the weights of that run.
+- The output is FITS or XISF. An existing one is replaced only with `--overwrite`, and never if it is
+  one of the frames. See [Command line](../cli.md).
+- `image, report = starbench.integrate_frames(["input_1.xisf", "input_2.xisf", "input_3.xisf"],
+  rejection="percentile_clipping")` returns the image and a report with the weights, the noise, the
+  rejected samples and the maps. Here `reference` counts the frames from 0; see [Python](../python.md).
+- The MCP tool `integrate_frames` opens the result as a new image in the program and writes no file.
+
 ## Sources
 
+The sources of the normalisation, the weights and the rejection stand on their pages.
+
+- [S1] ESO Science Data Products Standard, issue 8, 2022, ESO-044286. Used for: EXPTIME, TEXPTIME and
+  DIT and the start and end of the observation in the header of a stack.
+- [S2] FITS Standard 4.0, section 9.4. Used for: the keyword DATE-END.
+- [S3] Stacking Suite of Seti Astro Suite Pro, Franklin Marek, GPL-3.0,
+  https://github.com/setiastro/setiastrosuitepro. Used for: the idea of the share of the frames for the
+  area they cover.
+- [S4] Pleiades Astrophoto, reference documentation of the tool ImageIntegration of PixInsight,
+  section "Quality Assessment", generated 2014-02-18,
+  https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html, no longer served there.
+  Used for: the effective noise reduction, the ratio of the noise of the reference frame to that of
+  the result scaled to the level of the reference.
+
 ## See also
+
+- [Star Alignment](star_alignment.md) and [Local Normalisation](local_normalisation.md), the steps
+  before
+- [Drizzle Integration](drizzle_integration.md), for undersampled stars
+- [Masters](masters.md), for bias, dark and flat frames
+- [Common area](common_area.md) and [Crop](../processes/crop.md), to cut the edges afterwards
+- [Preprocessing](preprocess.md), which runs all steps

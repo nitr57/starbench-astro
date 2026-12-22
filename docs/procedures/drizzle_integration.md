@@ -2,87 +2,123 @@
 
 # Drizzle Integration
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`drizzle_integration` · Menu: Preprocessing · Command: `starbench-cli drizzle` · GPU: CPU only; inside Preprocessing the first result can be combined on a device, bit-equal
 
-`drizzle_integration` · Menu: Preprocessing · Command: not written yet · GPU: not written yet
+Drizzle Integration combines the frames of a registration onto a finer grid, without interpolating
+them. Every pixel of a frame is shrunk to a drop and falls onto the output pixels it covers. Stars that
+were too small for the pixels of the camera come out smaller than in a normal stack.
 
 ## When to use it
 
+- Use it when the stars are undersampled, that is, too small for the pixels.
+  [Star Alignment](star_alignment.md) warns of it when the median FWHM of the stars of the reference
+  is below 1.6 pixels.
+- The frames must be dithered: the telescope moved by a few pixels between them, so that the pixels fall
+  on different places of the sky. Without dithers drizzle has nothing to gain.
+- You need many frames. At `scale` 2 four output pixels share the light of one frame pixel, so each of
+  them gets fewer drops than a pixel of a normal stack gets samples.
+- For well-sampled stars or few frames [Integration](integration.md) is the better choice. It also has
+  local normalisation, large-scale rejection, the median and rejection maps, which drizzle has not.
+- [Preprocessing](preprocess.md) can run it after Integration. It is switched off in every preset.
+
+Which settings to choose:
+
+- **Scale and drop shrink.** Start with the defaults and look at the weight map and the warnings. If
+  output pixels stay empty or the weight map is very uneven, take a lower `scale` or a larger
+  `drop_shrink`. With many frames try a smaller `drop_shrink`, which keeps more of the resolution.
+- **The drop.** `square` is right for most frames. `gaussian` is smoother and helps with few frames.
+  `circular` is round like the Gaussian and has a sharp edge like the square. `point` spreads nothing,
+  so it keeps the most resolution, but it needs many dithered frames and a scale near 1.
+- **Rejection.** If the cores of stars are rejected, raise `rejection_tolerance`. If trails or
+  cosmic-ray hits remain, lower it.
+- **Weights and normalisation** as for Integration; see
+  [Which weight to take](../methods/frame-weights.md#which-weight-to-take) and
+  [Which normalisation to take](../methods/normalisation-model.md#which-normalisation-to-take).
+
 ## In the program
 
-<!-- MOVED FROM README.md 1019-1031 -->
+Process › Preprocessing › Drizzle Integration opens the window.
 
-Drizzle Integration, after Integration in the Processes list and Process › Preprocessing, combines
-the frames of a registration record (Star Alignment with Write: Frames and record or Record only)
-onto a finer grid without interpolating them: each pixel of a frame is shrunk to a drop and added
-to the output pixels it covers, so undersampled stars come out smaller and the noise is not
-smeared. Choose the record, tick the frames to use, and choose the scale (1 to 4 times the
-reference's pixels), the drop shrink and the drop's shape (square, point, Gaussian or circular),
-and the normalisation, rejection and weights as in Integration. Raw frames of a colour camera
-are drizzled straight from their colour mosaic into a colour image, without debayering. A record
-whose colour channels were aligned each
-by itself drizzles each colour with its own alignment. Drizzle writes the result and its weight
-map (how much of the frames reached each pixel) as FITS or XISF and opens the result; pixels no
-drop reached are empty, and the console says how many. It needs well-dithered frames: the more
-frames and the smaller the drops, the finer the detail.
+**The frames** come from a registration record, the file `registration.json` that Star Alignment
+writes when its Write is set to Frames and record or Record only. Choose it with **Choose...** or drop
+it on the window. **Use last Star Alignment** takes the last run of the Star Alignment window instead,
+as long as that window is open. If no output file is named, it also sets the box to New images. Frames
+cannot be added one by one.
 
-<!-- MOVED FROM docs/architecture.md 14525-14577 -->
+The list shows for every frame its stars, their FWHM, the residual of its registration and what the
+record says of it. The tick in the column Use says whether it takes part. Frames that were not
+registered start without a tick. [Frame Review](frame_review.md) opens on the same frames; it is
+switched off after Use last Star Alignment.
 
-Process › Preprocessing › Drizzle Integration, and its row in the tool panel after Integration,
-open one floating window (`drizzle_window.{h,cpp}`) that drizzles the frames of a registration
-record with `drizzle_frames` (Drizzle integration) into an output file. It is its own command
-rather than a mode of Integration: it takes a record, not a list of registered frames, works on the
-frames before registration, writes a file and a weight map instead of opening images, and half of
-Integration's options (the combination, the maps, the region, the marked reference) mean nothing
-for it; a mode would disable most of one window for the other. As Star Alignment and Integration it
-is a `CatalogueCommand` ("drizzle_integration") rather than an engine process: no target line, no
-preview, no step of an image's history, and the MCP tools, the command line and Python know no
-process of that name (the MCP tool `drizzle_frames`, the command `drizzle` and the function
-`drizzle_frames` do the work). Its Keep as Icon keeps its options and the weight keyword as an
-icon of the command, with the record, which of its frames are used, the weight-map file and the
-output file.
+**The options.** An option that the other choices do not need is switched off. Two fields stand only in
+this window: the **Keyword** of the weights and the **Weight-map file**. If the latter is empty, the map
+is written beside the output, with `_weights` added to its name.
 
-At the top left is the registration record, a read-only field with Choose... (or a `.json` file
-dropped on the window), and below it the list of the record's frames: each with a check box that
-says whether it is used (frames the record does not list as registered start unticked), its stars,
-their FWHM and the residual of its registration from the record, and what the record says of it
-(reference, registered, failed, left out with the reason in its tip, or "file missing" when it is
-neither where the record says nor in its folder). The frames used are passed to the engine as a
-record of those frames only. At the right are the options as a `ParameterForm` of
-`drizzle_declaration()` (`drizzle_run.{h,cpp}`): Drizzle (scale, drop shrink, the kernel folded
-away), then Normalisation, Rejection and Weights, whose parameters are taken from
-`integration_declaration()` with their labels, texts and conditions so that both windows say the
-same, plus the reference (the record's or the highest weight), the tolerance and growing of the
-rejection (enabled with a rejection), and Output (weight map, open the result, replace files). The
-weight keyword and the weight-map file are fields the window adds to Weights and Output; the
-weight-map file is empty by default, which puts the map beside the output with `_weights` added to
-its name (shown as the placeholder). The line of fixed height below says what keeps the run from
-starting (no record or one that cannot be read, no frame used, no keyword name, an output that is
-not an absolute FITS or XISF path, whose folder is missing or that exists without Replace files, the
-weight map the same file as the output) and after a run what it did until something changes; the
-disabled Drizzle button's tooltip always says why. The command row holds Keep as Icon, the output
-file with Choose... and Drizzle.
+**Where the result goes.** A box chooses:
 
-Drizzle runs `run_drizzle` on a thread of the pool: `drizzle_frames`, then the weight map and the
-result, each written under a temporary name and renamed when complete (the map is removed again if
-the result cannot be written); a cancelled run writes nothing. When it has finished, the list shows
-each frame's weight, the share of its samples rejected and "drizzled" or "left out" with the
-reason, the console gets the summary and a line per frame, the empty pixels and the warnings
-(`drizzle_summary`, `drizzle_report_lines`), and with Open the result the main window opens the
-written file. The window keeps its place, folded sections, options and keyword as Star Alignment
-does (`drizzle_integration/options`, `drizzle_integration/weight_keyword`). The MCP tool
-`drizzle_frames` runs the same with the window's options as its arguments.
+- **Files**, the setting at first: the result is written to the **Output file**, FITS or XISF, and
+  with `open_result` it is opened as well. An existing file is replaced only with `overwrite`. The
+  window does not check whether that file is one of the frames.
+- **New images:** the result and the weight map open as new, unsaved images.
+- **Files and new images** does both.
 
-`app/tests/drizzle_window_test.cpp` drives the window with five synthetic dithered frames
-registered into a record, one of them moved away: a file that is no record, the frames and their
-states, the output's problems, the weight-map file and its placeholder, the defaults against the
-engine's, the options the choices enable, the keyword; the window opened from the Processes list
-and the Process menu after Integration, a run whose files have the same samples as the engine
-gives for the window's options and whose result opens, the existing output refused until Replace
-files, a run with a frame unticked; Cancel, which writes nothing; the options kept and kept as an
-icon; and the tool with its report, its files and its refusals.
+**Running.** **Drizzle** is switched off as long as something is missing, and the line below the
+options says what: no record or one that cannot be read, no frame ticked, the keyword is missing, the
+weight formula or another field is not valid, the output or weight-map file cannot be used as it is
+named, or both are the same file. While it runs, the window shows the progress and **Cancel**; closing
+the window cancels too. A cancelled run writes nothing.
+
+Afterwards the list shows the weight and the rejected share of every frame, or why it was left out. The
+console has the same with the empty pixels and the warnings.
+
+There is no preview, since the command works on files. The window keeps its options for the next time.
+Keep as Icon stores them with the record, the ticks, the keyword, the file names and the choice where
+the result goes on the workspace.
 
 ## Frames and files
+
+**Frames.** Drizzle reads the frames as they were before the registration, not the registered copies. It
+looks for each at the path in the [registration record](../formats/registration-record.md), and for a
+relative path also from the folder of the record. All must have the kind and the size of the reference.
+These frames are left out, with the reason in the report:
+
+- frames that were not registered or that the registration left out
+- a file that is missing, cannot be read or has another size than the record says
+- a file of another size or number of channels than the reference, or a mosaic among debayered frames
+- a distortion that cannot be inverted
+- frames that weigh [too little](../methods/frame-weights.md#the-least-weight) or, with
+  `weight_overshoot` at `leave_out`, too much
+
+**Raw frames of a colour camera** need no debayering. A frame of one channel with a Bayer pattern in
+its header is drizzled straight from the mosaic: every sample goes into the channel of its filter, and
+the result has red, green and blue. Each frame's own pattern is used. Other colour filter arrays are
+refused.
+
+**Channels aligned by themselves.** If Star Alignment found a transformation for each colour, each
+colour is drizzled with its own.
+
+**Results.** The result is a 32-bit floating-point image, `scale` times as wide and high as the
+reference. The weight map has the same size and says how much reached each output pixel; see
+[The drops and the result](#the-drops-and-the-result).
+
+**Header.** The result starts from the header of the reference frame:
+
+- The astrometric solution and the pixel size are carried over to the finer grid.
+- BAYERPAT, XBAYROFF and YBAYROFF are removed.
+- NCOMBINE, the exposure, the times of the observation and the keywords that start with CAREA are
+  written as by [Integration](integration.md#frames-and-files).
+- There are no keywords NOISE00 and so on. The noise of neighbouring output pixels is not independent,
+  since a drop falls onto several of them.
+- HISTORY names the grid, the drop, the methods and their limits.
+- If the reference could not be used, because it is missing, not registered, not ticked or does not
+  fit, the header is that of the frame the others were normalised to, without an astrometric solution.
+  A reference left out only for its weight still gives its header and solution. If the reference was
+  an open image, it is the header the record keeps of it. A warning says so.
+
+Code: `engine/src/frames/drizzle.cpp`, functions `find_recorded_frame`, `drizzle_frames` and `history`.
+
+**The area all frames cover** is found and used as in Integration, and the weight map is cropped with
+the result. The idea of the share is from [S5]; see [Common area](common_area.md).
 
 ## Parameters
 
@@ -129,254 +165,365 @@ icon; and the tool with its report, its files and its refusals.
 
 <!-- END GENERATED PARAMETERS drizzle_integration -->
 
+The window starts with the values of the table and then keeps every option as you last used it. The
+other ways to run it differ from the table in these points:
+
+| | `starbench-cli drizzle` | `starbench-cli preprocess` |
+|---|---|---|
+| `drop_shrink` | any value above 0 up to 1; also in Python | |
+| `reference` | not offered: always the reference of the record; also in Python | |
+| `weights` | | `noise` in every preset, while Integration has `psf_signal`; `keyword` is refused |
+| `open_result` | not offered | no effect |
+| `overwrite` | | no effect; the option `--existing` of the run decides |
+
+Most options of the command are the identifier with hyphens, such as `--drop-shrink`. These are not:
+
+| Identifier | `starbench-cli drizzle` |
+|---|---|
+| `clip` | `--no-clip-low`, `--no-clip-high` |
+| `range`, `range_low`, `range_high` | `--range-low` and `--range-high`, each with a value or `off` |
+| `sensor_gain`, `sensor_read_noise`, `sensor_scale_noise`, `sensor_full_scale` | `--gain`, `--read-noise`, `--scale-noise`, `--full-scale` |
+| `rejection_tolerance` | `--tolerance` |
+| `grow_rejection` | `--no-grow` |
+| `weight_overshoot_limit` | `--overshoot-limit` |
+| `weight_map` | `--no-weight-map` |
+
+Python takes the identifiers, except for `clip_low` and `clip_high` and a `range_low` and `range_high`
+that can be `None`; it returns the images and has neither `open_result` nor `overwrite`. The command and
+Python name the keyword of the weights by `--weight-keyword` and `weight_keyword`.
+
+`rejection` offers the methods of Integration, but not the cutoff of the winsorised method, nor the
+parameters of linear fit clipping and generalised ESD. These run with the defaults of Integration.
+
+The normalisation `local` is not offered, and the command and Python refuse it. Its data are made for
+the registered frames on the grid of the reference, while drizzle works on the frames as they were
+taken.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 5025-5064; 5065-5065 segments 1, 3; 5066-5231 -->
+1. The frames of the record are found and checked (`find_recorded_frame`, `drizzle_frames`).
+2. Median, scale and noise of every frame are measured on sky that all frames see
+   (`measure_common_sky`), those of a mosaic for each colour (`measure_mosaic_noise`). Weights and
+   normalisation follow as in Integration.
+3. With a rejection and at least three frames, the frames are resampled onto the grid of the reference
+   and integrated. This is the first result (`first_pass_samples`, `first_pass_options`).
+4. Every frame is read again. Each sample is compared with the first result at its place, and outliers
+   are left out (`reject_outliers`).
+5. The drops of the remaining samples are added to the output grid with their weights (`drop_frame`).
+6. The sums are divided by the weights, and the header is written (`drizzle_frames`).
 
-`drizzle_frames` (`starbench/drizzle.h`, `engine/src/frames/drizzle.cpp`,
-`drizzle_geometry.{h,cpp}`) integrates the frames of a registration record
-(`starbench/registration_record.h`, `docs/formats/registration-record.md`) as they were before
-registration, onto a grid finer than the reference's, without interpolating them. The command
-line has `drizzle`, Python `drizzle_frames`, the program Process › Preprocessing › Drizzle
-Integration (Drizzle Integration below) and the MCP server the tool `drizzle_frames`.
-
-**Method.** A. S. Fruchter and R. N. Hook, "Drizzle: A Method for the Linear Reconstruction of
-Undersampled Images", PASP 114 (2002) 144. Every pixel of a frame is shrunk about its centre to a
-drop of side `drop_shrink` (0 < p <= 1, 0.8 by default), the drop is mapped onto the output grid
-of `scale` output pixels per reference pixel (1 to 4, fractions allowed, 2 by default; the output
-is round(scale x reference size)), and each output pixel it covers receives
-
-    I = sum a w d / W,   W = sum a w,
-
-where a is the share of the output pixel the drop covers, w the frame's weight and d the
-normalised sample. The paper's factor s^2 is left out, so the result keeps the level of the
-samples (a sky of 0.1 stays 0.1 at every scale) and the total light, the integral of I over the
-grid, is that of the frames (tested to 2e-3, 2e-4 in practice). W, in units of the reference
-frame's weight times output pixels covered, is the weight map. Output pixels no drop reached are
-NaN with weight 0; the report gives their number and share per channel, and a warning names the
-share and what fills them (a lower scale, larger drops). Integrating registered frames instead
-interpolates each frame once and correlates its noise; drizzle adds each sample once, where it
-fell.
-
-**Kernels** (`kernel`). `square`, the paper's method and the default: the four corners of the
-shrunk pixel are mapped, and the area the quadrilateral shares with each output pixel is computed
-exactly (Sutherland-Hodgman clipping to the pixel's row and column bands, then the shoelace
-formula), so the shares of a drop add up to its area. `point`: the whole drop into the output
-pixel of its centre, for many dithered frames at a scale near 1, where it is fastest and keeps
-the most resolution. `gaussian`: a round Gaussian with the square drop's second moment (sigma = p
-/ sqrt(12) frame pixels, through the local Jacobian), sampled at the output pixels' centres
-within 3 sigma and scaled to the drop's area: smoother, for few frames. `circular`: a disc of
-the square drop's area (radius p / sqrt(pi) frame pixels) about the mapped centre, carried through
-the local linear map of the transformation (an ellipse on the output grid); each output pixel
-within its bounds is mapped back into the frame and the area the disc shares with it there is
-computed exactly (`detail::disc_polygon_overlap`: the polygon cut into triangles from the disc's
-centre, each the part inside the circle, a triangle, a sector or both), times the map's
-determinant. Its shares add up to its area as the square's do, so the weight map keeps its
-units; it is round, where the square drop has sharp edges along the frame's rows. An
-axis-aligned square is left out: it is only right for frames that are hardly
-turned, and a turned frame is the case drizzle is for after a meridian flip. Lanczos kernels are
-left out too: they ring and only make sense at scale and drop shrink 1.
-
-**Geometry.** The record holds per frame the matrix from the reference to the frame and, if one
-was fitted, the distortion spline (Registering frames); a drop needs the opposite direction.
-`FrameToReference` takes the exact inverse of the matrix (its adjugate) and corrects it by the
-spline's inverse (`FrameTransform::invert`) interpolated bilinearly from a grid of exact
-inversions every 16 frame pixels; cells of that grid that the edge of the spline's bounds crosses,
-where its displacement has a kink, are inverted exactly at every point. Without a spline the
-mapping is exact. With one, the error against the exact inverse is 7.6e-5 pixels for a distortion
-of 3 pixels on a 6000 x 4000 frame turned by 33 degrees, and 0.06 pixels on a 96 x 80 frame with
-1.5 pixels of distortion, where the spline bends hard within a few cells (both tested). The output
-grid's pixel (i, j) covers scale-th parts of the reference pixels; the reference's astrometric
-solution and pixel size follow it (`detail::move_header`, as Resample does).
-
-**Colour mosaics.** A frame whose header names a 2 x 2 colour filter array (BAYERPAT with
-XBAYROFF and YBAYROFF, `colour_filter_array.h`) and has one channel is drizzled straight from the
-mosaic: each sample is a drop in the channel of its filter only, so the result has red, green and
-blue and nothing is interpolated or debayered. Its normalisation, noise and weight are per colour
-(green has twice the samples and so about twice the weight map of red and blue). The pattern and
-its offsets are those of each frame, so frames of differently cropped sensors fit. Other arrays
-(X-Trans) are not known to the program and are refused with the reason. The result has no
-BAYERPAT, XBAYROFF or YBAYROFF.
-
-**Normalisation and weights.** These are the integration's (Integrating frames), from the same
-code (`frames/integration_frames.h`): the location and scale of every channel (or colour) with the
-scale estimator chosen, the scale measured without the frame's smooth background
-(`integration_frame_statistics`, so that a sky gradient neither widens it nor raises the frame's
-weight), the output and rejection normalisations, the weights from the noise
-(NOISE00.. or measured), the signal-to-noise ratio, the exposure time or a keyword, the least
-weight, and the reference the record names or that of the highest weight. One difference: the
-statistics come only from samples whose centre maps into blocks of 8 x 8 reference pixels that
-every frame sees, with a margin of the largest distortion and a pixel, so that dithers and turns
-do not change a frame's sky against another's (the other samples count as missing, also in the
-fit of the background); with fewer than 1000 such samples in any frame and channel every sample
-counts, for every frame alike, and the numbers are those of `integrate_frames` on the same frames.
-For frames that see the same sky the difference is the outer blocks: four frames shifted by whole
-pixels, two with a gradient of 25 times the noise across them, get scales within 0.3 % and
-weights within 0.6 % of `integrate_frames`' on the same frames, and the gradient moves them by
-less than 0.2 % (mosaics 1 %). Where the common sky is a strip narrower than a cell of the
-background, the fit cannot tell a gradient across the strip from the sky, and that part of the
-gradient stays in the scale. The rows of a mosaic's statistics are taken in pairs, so that each
-colour has samples whatever the frames' height. Whether the common sky has enough samples is
-counted from the frames' places alone, before a sample is read. Samples that are not finite or
-that the range rejection leaves out count as missing: weight 0, never NaN in the result. Local
-normalisation (Normalising frames locally) is not offered, neither as the switches nor as the
-normalisation `local` (a `ParameterError`): its maps are made for the registered frames on the
-reference grid, while drizzle works on the frames as they were taken. Multiplicative with scaling
-and the weights `psf_signal` and `psf_snr` are offered (the PSF weights from the frames' keywords
-or measured on the unregistered frames, not for colour filter array mosaics); large-scale
-rejection is not, as drizzle has no stack of samples per pixel (a `ParameterError`). The defaults
-stay those of Drizzle Integration.
-
-**Rejection.** Drizzle has no stack of samples per output pixel to reject from. Outliers are found
-as the drizzle programs of the Space Telescope Science Institute find cosmic rays (A. M. Koekemoer
-et al., "MultiDrizzle: An Integrated Pyraf Script for Registering, Cleaning and Combining Images",
-The 2002 HST Calibration Workshop, 337; the step driz_cr of the DrizzlePac Handbook): a robust
-first result, mapped back into every frame, is compared with each sample. Here the first result
-is the integration (`integrate_frames`, with the rejection, its limits, the scale estimator and
-the sensor chosen) of the frames as read, resampled onto the reference grid with Lanczos-3 and a
-ringing limit of 0.3, written to temporary files in `temporary_directory` that are removed in
-every case. It judges the samples in the rejection normalisation of the drizzle's statistics, as
-an integration of the same frames with the same options judges them: each frame's normalisation,
-k (v - offset) + reference, goes to `integrate_frames` as local normalisation data with the same
-offset B everywhere, the form in which it takes a normalisation per frame, so that sensor noise
-clipping maps the centre back into each frame's own units; without rejection normalisation the
-frames go as they are. The first result is in the rejection normalisation too, since every sample
-is judged against it, and unweighted, since the noise of a frame resampled by a fraction of a
-pixel is smoothed and a weight measured on it would follow its shift; the drizzle itself combines
-the samples in the output normalisation. On three exposures of a flat sky at 0.1, 0.2 and 0.3
-with additive rejection normalisation and none for the output, a hot pixel is the only sample
-rejected (judged as they are, two thirds of the samples would be). The resampling is
-`resample_frame`'s with the plain clamp, its light not given back (Resampling: giving it back
-lowers the cores of undersampled stars, whose samples are then rejected; on the drizzle tests'
-undersampled stars the worst star lost 5.3 % of its light with it, 2.0 % without), and except
-for the kernel's sines (`detail::resample_first_pass`): they are
-evaluated at the first tap of an axis and follow for the other taps by the addition theorem,
-which saves most of the sines and leaves the weights within a few units in the last place of a
-double of `resample_frame`'s: of 4.3 billion samples of synthetic mono, colour and mosaic frames
-of 8 and 26 megapixels, 8 differ, each by one unit in the last place of its float. A mosaic is
-first made
-three channels by filling each missing colour with the mean of its nearest samples of that colour,
-for the first result only. It is "blotted" back to each sample with a Keys cubic (a = -0.5) over
-the 4 x 4 nearest pixels, renormalised over those that are finite (a sample with less than a
-quarter of the weights is not judged). A sample, normalised for the rejection, is rejected beyond
-sigma_low or sigma_high times its noise (the frame's, times the scale of its rejection
-normalisation), plus `rejection_tolerance` (0.8) times what the first result's shape allows
-there: its change across the sample's pixel (the largest minus the smallest of the central 2 x 2,
-or of all 16 for a mosaic) plus its curvature, the Laplacian from the second differences of the
-Keys rows and columns, times the larger of a sample's area (1 pixel², 4 for a mosaic) and the
-stars' variance (sigma² of the median FWHM the record's frames were measured with, reported as
-`rejection_fwhm`); both terms are doubled for a mosaic. The first term covers a shift by a share
-of a pixel; the second a star that is sharper or softer in one frame than in the first result: a
-Gaussian whose variance grows by dv changes by dv / 2 times its Laplacian, so the term lets the
-variance change by 2 x the tolerance times itself (0.8: a FWHM that varies by 30 %), and a
-pixel's area stands for the blur of undersampling. The Laplacian is first lessened by its noise
-(sqrt(20) times the sample's noise over the square root of n, halved for a mosaic) and by the
-curvature the sample makes in the first result itself (4 / (n - 1) times its deviation, 3 in a
-mosaic, whose filled colours spread it), n the samples the first result there was made of (the
-fewest kept, as below, not all the frames: of 0.1, 0.1, 0.19 and a fourth frame without a sample
-the outlier makes a third of the first result, not a quarter), so that a hot pixel or cosmic-ray
-hit does not raise its own limit; at an edge or a
-hole, where a tap is missing, it is not taken. A sample whose point on the reference is not finite
-or lies 2^52 pixels or more away, as on the horizon of a projective transformation, is not judged,
-and none of its drops is made. A sample counts as unusable beyond 2^100 as read
-or normalised (normalised samples are held as floats), and where its drop on one output pixel
-goes beyond 2^100: the normalised sample (at least 1, for the weight the drop adds) times the
-frame's weight times the most of the drop one pixel can take. That is 1 for a point or a square,
-which covers at most the pixel; a Gaussian drop can lay its whole area on one pixel, so each of
-its samples is bounded by the larger of 1 and its drop's area on the output, |det| x drop^2 of
-the local map the drop itself uses (a frame whose pixels are 1.125 reference pixels wide gives
-1.27 at scale 1). The bound is safe rather than exact: a drop that spreads over several pixels,
-or a Gaussian drop smaller than a pixel, is bounded as if one pixel took a share of 1 of it, so a
-sample whose drop would just have fitted can be rejected. So the float sums (largest about
-2^128) keep a factor of 2^28 for the number of frames. The frames' statistics (location, scale
-and noise) leave out the samples beyond 2^100 as read, but not those that only normalisation,
-the frame's weight or the drop's area take beyond it, which the statistics themselves decide;
-the PSF signal is measured on stars and does not leave them out. On synthetic series of 32
-dithered frames (drop 0.9,
-FWHM 1.2 to 5 pixels) undersampling alone harmed the cores of up to 5 % of the stars at FWHM 1.2
-with the earlier rule (the change across the pixel alone, tolerance 1.2) and none from 3 up, a
-FWHM varying by ±20 % alone none up to 2 and up to 37 % at 5, both together 10 to 44 %; the
-curvature term keeps all of them up to FWHM 5 at ±20 % (at ±30 %, 9 % at FWHM 4), and of RGGB
-mosaics all from FWHM 1.5 up, at 1.2 all but 1.8 % (22 % before). With `grow_rejection`
-the 8 neighbours of a rejected sample go too where they deviate by more than half their limits on
-the same side, the edges of trails and cosmic-ray hits. The limits are never narrower than
-sigma_low or sigma_high times the spread the first result's integration let stand at the sample's
-point: per pixel the standard deviation of the samples its rejection kept
-(`detail::integrate_frames_with_spread`, the CPU's bits on a GPU device too), read with the same
-Keys weights as the first result, less the share the sample itself would make of it (of the sum of
-the squares about the mean, (n - 1) s², a sample d from it takes d² n / (n - 1)). d is taken from
-the mean the spread is about: the first result plus the offset of that mean from it, which the
-integration returns with the spread (the first result is that mean rounded to a float, or
-weighted, or a median), read as the spread is; what is left within the rounding of the spread and
-the offset to floats is no spread, so that of 0.5, 0.5 and 0.5 + 2u (u the spacing of floats
-there), whose mean the first result holds as 0.5 + u, the outlier leaves none and is rejected while
-the two others, 2u / 3 from the mean, keep theirs. n is the number
-of samples the spread was made from, which the integration returns with it (a 16-bit count per
-pixel, the CPU's bits on a GPU device too): the fewest that any pixel the point reads with a weight
-other than 0 kept, since a count read between pixels counts no samples and the fewest never makes
-the share smaller than at a pixel the point reads; with fewer than three nothing is left to widen
-the limits. Taken out as one of all the frames, a lone outlier where a frame has no sample (an
-edge of the registration, a hole) or where the integration rejected one made a spread for itself:
-of 0.1, 0.1, 0.19 and a fourth frame without a sample, 0.19 kept a high limit of 0.12 for its
-deviation of 0.06, where the two others leave no spread at all. A sample whose own frame's sample
-there the integration rejected has its share taken out too, though it is not in the spread: which
-frame a pixel's rejection took is not kept (a bit per frame and pixel), and the share only narrows
-the limits of a sample the integration rejected.
-`integrate_frames` measures the spread of a pixel from its own samples, so where the frames fall
-into groups that differ by more than their noise and the integration keeps both, as a glow by a
-bright star that differs between the two sides of a meridian flip, the drizzle keeps them too;
-judged against the noise alone the smaller group was rejected, and with groups of equal size both,
-leaving holes. Samples the integration rejected, trails and hot pixels, are not in the spread, and
-a lone outlier among few frames that the integration kept (it keeps a hot pixel among three
-exposures) makes the spread by itself and is still judged against the noise, also where other
-frames have no sample (tests/drizzle_test.cpp). On 66 and 67
-dithered frames in two groups, the second turned by 180 degrees with a smooth patch of 10 to 60 %
-of the sky: groups of 39 and 28 at 10 % and of 33 and 33 at 30 and 60 %, which the integration
-keeps, kept 17 %, 0 and 0 % of the patch's light before and all of it now; 60 and 7 at 60 % and a
-cloud's edge darkening a third of the frames by 30 %, which the integration rejects, are rejected
-as before (1 % and 0.5 % of the patch left before, 1 % and 1.2 % now); where the integration
-rejects a group only in part, the first result, made from resampled frames whose noise is
-smoothed, may keep more of it (44 and 22 at 10 %: the integration 81 %, the drizzle 99 %). The
-outlier tests below leave exactly the outliers they left before. Rejection needs 3 frames; with
-fewer it is not applied and a warning says so. Satellite trails, cosmic-ray hits and hot pixels
-are gone in the tests, a faint blob keeps 99 % of its light and the stars lose less than 0.5 %.
-
-<!-- MOVED FROM docs/architecture.md 5281-5292 -->
-
-**Header and report.** The result is 32-bit floating point with the record's reference frame's
-header: its astrometric solution and pixel size (XPIXSZ, YPIXSZ) scaled to the grid, NCOMBINE the
-frames drizzled, no NOISE00.. (the noise of a drizzled image is correlated differently), no
-pattern of a colour filter array, and HISTORY entries with the scale, drop shrink, kernel,
-normalisation, weights and rejection (with the stars' FWHM its curvature was scaled to). If the
-reference frame was left out, the header is that of
-the frame the others were normalised to, without a solution, and a warning says so. The report
-gives per frame of the record whether it was drizzled or why not (the record's status, a missing
-file, another size than the record says, another kind than the reference's), its statistics,
-weight, normalisation, rejected samples low and high, unusable and dropped samples; and per
-channel the empty pixels, their share and the median weight. `find_recorded_frame` finds a frame
-as the record gives it or else in the record's folder.
-
-## Choices
-
-<!-- MOVED AND REWORDED FROM docs/architecture.md 5294-5312 segments 8 reworded, 9 -->
-
-Starbench's choices: the corners through the exact inverse of the
-whole transformation including the spline, flux kept by the area rather than by renormalising,
-the rejection judged per sample against the blotted first result with the noise model of the
-integration, uncovered pixels NaN rather than filled, and every frame drizzled once into one
-result rather than into a file of its own.
+Code: `engine/src/frames/drizzle.cpp`, functions `find_recorded_frame`, `measure_common_sky`,
+`measure_mosaic_noise`, `first_pass_samples`, `first_pass_options`, `reject_outliers`, `drop_frame` and
+`drizzle_frames`.
 
 ## Mathematics
 
+The normalisation and the weights are described on the pages
+[Normalisation model](../methods/normalisation-model.md) and
+[Frame weights](../methods/frame-weights.md), with the same parameters as in
+[Integration](integration.md#mathematics). The drops and the rejection of drizzle are described here.
+
+| Symbol | Meaning |
+|---|---|
+| $z$ | Output pixels for one pixel of the reference along each side, `scale` |
+| $p$ | Side of a drop in pixels of the frame, `drop_shrink` |
+| $c$ | Centre of a pixel of a frame; that of the first pixel is at 0.5, 0.5 |
+| $T$ | The map from a point of the frame to the output grid |
+| $J$ | The matrix of the steps on the output grid for a step of one frame pixel to the right and one down, at $c$ |
+| $j$ | Number of a sample, over all samples of all frames |
+| $d_j$, $w_j$ | The sample after the normalisation for the result, and the weight of its frame |
+| $a_j$ | How much the drop of the sample gives to an output pixel; for the square and the disc the share of the pixel it covers |
+| $I$, $W$ | The value of an output pixel in the result and in the weight map |
+
+### The output grid
+
+The output has $z$ times the width and the height of the reference, rounded to whole pixels. The
+record holds the map from the reference to the frame. Drizzle needs the opposite one, $M^{-1}$, and
+stretches it:
+
+$$
+T(q) = z \thinspace M^{-1}(q)
+$$
+
+Code: `engine/src/frames/drizzle_geometry.h`, type `FrameToReference`;
+`engine/src/frames/drizzle.cpp`, functions `output_point` and `output_side`.
+Starbench's derivation: from the transformation of the record, solved for the point of the reference.
+
+If the registration fitted a distortion, $M^{-1}$ includes
+[the way back](../methods/distortion-spline.md#the-way-back).
+
+### The drops and the result
+
+Every output pixel is the weighted mean of the samples whose drops fall on it:
+
+$$
+I = \frac{\sum_j a_j w_j d_j}{W}, \qquad W = \sum_j a_j w_j
+$$
+
+Code: `engine/src/frames/drizzle.cpp`, functions `drop_frame` and `drizzle_frames`.
+Source: [S1]; leaving out its factor for the area of an output pixel, here $1 / z^2$, is Starbench's
+choice: the result keeps the level of the samples, so a sky of 0.1 stays 0.1 at every scale.
+
+$W$ is the weight map. A frame whose weight equals that of the reference adds 1 where its drops cover
+the whole output pixel. The noise of a pixel falls as $W$ grows, so an uneven map means uneven noise.
+In a mosaic green has twice the samples and about twice the weight of red and blue. An output pixel
+with $W = 0$ is empty: it is NaN in the result.
+
+A drop covers about $(z p)^2$ output pixels if the frame has the scale of the reference. $N$ frames
+therefore give an output pixel the weight $N p^2$ on average, and at a small $p$ chance decides which
+pixels get little or nothing.
+
+### The kernels
+
+`kernel` chooses how a drop is spread. With the three spreading kernels the shares $a_j$ of a drop add
+up to its area on the output grid, which is $\lvert \det J \rvert \thinspace p^2$ for an even map.
+
+**`square`.** The four corners $c \pm p/2$ are mapped with $T$. $a_j$ is the area that the resulting
+quadrilateral shares with the output pixel, computed exactly.
+
+Code: `engine/src/frames/drizzle_geometry.h`, functions `for_each_overlap` and `quad_cell_overlap`.
+Source: [S1] for the kernel; [S4] for the clipping of the quadrilateral to the pixel.
+
+**`point`.** $a_j = 1$ for the output pixel that contains $T(c)$, and 0 for all others.
+
+Code: `engine/src/frames/drizzle.cpp`, function `drop_frame`.
+Starbench's choice: no spreading at all, for many well-dithered frames at a scale near 1.
+
+`drop_shrink` has no effect on the point. Its weight map counts drops instead of areas.
+
+**`gaussian`.** The drop is a round Gaussian in the pixels of the frame. For the centre of each output
+pixel the offset $(u, v)$ from $c$ is found with $J^{-1}$, and
+
+$$
+a_j = \lvert \det J \rvert \thinspace p^2 \frac{g(u, v)}{\sum g}, \qquad
+g(u, v) = e^{-(u^2 + v^2) / (2 \beta^2)}, \qquad \beta = \frac{p}{\sqrt{12}}
+$$
+
+Code: `engine/src/frames/drizzle.cpp`, functions `drop_frame` and `gaussian_map`.
+Source: [S6], [S7] for a Gaussian as an option; its width is Starbench's choice: it has the second
+moment of the square drop.
+
+The sum runs over the output pixels whose centres lie within $3\beta$. If there is none, the whole
+drop goes to the pixel that contains $T(c)$.
+
+**`circular`.** The drop is a disc with the area of the square one, so its radius is
+
+$$
+r = \frac{p}{\sqrt{\pi}}
+$$
+
+Code: `engine/src/frames/drizzle.cpp`, function `drop_frame`;
+`engine/src/frames/drizzle_geometry.h`, function `disc_polygon_overlap`.
+Starbench's choice: with this radius the disc covers as much as the square, so the weight map stays
+comparable.
+
+The code names no source for the disc itself. The last paragraph under [Sources](#sources) names a
+documentation that has such a kernel.
+
+$J$ makes an ellipse of the disc. $a_j$ is the area it shares with the output pixel, computed exactly.
+
+### The first result
+
+Drizzle has no stack of samples at an output pixel, so it cannot reject as Integration does. It compares
+each sample with a first result, a normal stack at the size of the reference.
+
+For it the frames are [resampled](../methods/interpolation.md) with Lanczos-3 and a ringing limit of
+0.3. In a mosaic each missing colour is first filled with the mean of its samples among the eight
+neighbours. The frames are integrated without weights, with the method and limits of `rejection`, in
+the normalisation `rejection_normalisation`.
+
+Code: `engine/src/frames/drizzle.cpp`, functions `first_pass_samples` and `first_pass_options`.
+Source: [S2], [S3] for comparing with a robust first result; making it without weights is Starbench's
+choice: resampling smooths the noise of a frame by an amount that depends on its shift, and a weight
+measured on it would follow the shift.
+
+### Which samples are rejected
+
+| Symbol | Meaning |
+|---|---|
+| $x$ | The sample after the normalisation for the rejection |
+| $F$ | The first result, read at the point of the reference that the centre of the sample shows |
+| $\delta$ | The deviation $x - F$ |
+| $\sigma$ | The noise of the frame times the factor of its normalisation for the rejection |
+| $L$, $H$ | `sigma_low` and `sigma_high` |
+| $t$ | `rejection_tolerance` |
+| $R$, $C$ | How much the first result changes across the sample, and its curvature there |
+| $S$ | The spread of the other samples that the first result kept there |
+| $n$ | The fewest samples that any pixel of the first result read for $F$ kept |
+
+A sample is rejected if $\delta > E_H$ or $-\delta > E_L$, with the limits
+
+$$
+E_H = \max \left( H \sigma + q \thinspace t (R + C), \thinspace H S \right), \qquad
+E_L = \max \left( L \sigma + q \thinspace t (R + C), \thinspace L S \right)
+$$
+
+Code: `engine/src/frames/drizzle.cpp`, function `reject_outliers`.
+Source: [S2], [S3] for a limit of the noise plus a share of the change of the first result; $C$ and
+$S$ are Starbench's choice: $C$ keeps stars that are sharper or softer in one frame than in the
+others, $S$ keeps groups of frames that differ by more than their noise if the first result kept them,
+such as those from the two sides of a meridian flip.
+
+`sigma_low` and `sigma_high` limit this test whatever the method. With a method that has limits of its
+own, such as percentile clipping, those apply to the first result, and the window keeps the two sigma
+limits as they were set before. With `clip` at `low` or `high` only $E_L$ or only $E_H$ is tested.
+
+$F$ is read with the [bicubic kernel](../methods/interpolation.md#the-kernels) from 4 × 4 pixels, as a
+mean over those that have a value. If their weights add up to less than ¼, the sample is not judged
+and stays. $R$ is the largest less the smallest of the pixels around the point. Some numbers differ
+for mosaics, because their colours are sampled only at every other pixel:
+
+| | Frames of one colour or debayered | Mosaics |
+|---|---|---|
+| Factor $q$ | 1 | 2 |
+| Pixels for $R$ | the central 2 × 2 | all 4 × 4 |
+| Least area $A_0$ | 1 | 4 |
+| $b_1$ | $\sqrt{20}$ | $\sqrt{20} / 2$ |
+| $b_2$ | 4 | 3 |
+
+**The curvature.** Where the seeing changes, a frame shows some stars sharper or softer than the first
+result does. Their cores then differ from it without being outliers. The first result is strongly
+curved there, so its curvature widens the limits.
+
+A star whose variance differs by $\Delta$ from that in the first result differs
+from it by $\Delta / 2$ times the Laplacian $\nabla^2 F$. The Laplacian is therefore multiplied by an
+area $A$, after taking off what noise and the sample itself add to it:
+
+$$
+C = A \max \left( 0, \thinspace \lvert \nabla^2 F \rvert - \frac{b_1 \sigma}{\sqrt{n}}
+- \frac{b_2 \lvert \delta \rvert}{\max(n, 2) - 1} \right), \qquad
+A = \max \left( A_0, \left( \frac{\mathrm{FWHM}}{2 \sqrt{2 \ln 2}} \right)^2 \right)
+$$
+
+Code: `engine/src/frames/drizzle.cpp`, function `reject_outliers`;
+`engine/src/frames/drizzle_rejection.h`, types `CurvatureScale` and `FrameLayout`, constants
+`laplacian_noise` and `mono_own_curvature`.
+Starbench's derivation: the change of a Gaussian with its variance. $b_1$ is the noise of the five-point
+Laplacian of independent values, halved for the filled colours of a mosaic. $b_2$ is the Laplacian that
+one outlier makes in the first result.
+
+FWHM is the median of the FWHM that the record gives for the frames drizzled; without any, $A = A_0$.
+With this area the tolerance allows the variance of the stars to change by
+$2 \thinspace q \thinspace t$ times itself, and by more where $A_0$ is the larger area. The default
+therefore keeps the cores of stars whose FWHM varies by 30 % between frames.
+
+$\nabla^2 F$ is the sum of the second differences of the first result along both axes, each interpolated
+linearly to the point (`reject_outliers`). If one of the 4 × 4 pixels has no value, $C$ is 0.
+
+**The spread.** $s$ is the standard deviation of the samples that the first result kept, read at the
+point as $F$ is. $\delta'$ is the deviation of the sample from their mean. The share of the sample
+itself is taken out:
+
+$$
+S^2 = \frac{(n - 1) s^2 - \delta'^2 \thinspace n / (n - 1)}{n - 2}
+$$
+
+Code: `engine/src/frames/drizzle_rejection.h`, function `spread_without`.
+Starbench's derivation: the sum of the squares about the mean without one of its samples, so that a lone
+outlier does not widen its own limit.
+
+$S$ is 0 for $n < 3$ and where nothing is left but rounding.
+
+**Neighbours.** With `grow_rejection` the eight neighbours of a rejected sample go too if they lie
+beyond half of their own limit on the same side.
+
+Code: `engine/src/frames/drizzle.cpp`, function `reject_outliers`;
+`engine/src/frames/drizzle_rejection.h`, constant `grow_share`.
+Starbench's choice: these are the edges of trails and of cosmic-ray hits.
+
+### How close it comes
+
+`tests/drizzle_test.cpp` makes frames of known scenes and holds the result to these bounds:
+
+- **Sharpness.** 16 dithered frames of stars with a FWHM of 0.94 pixels, at scale 2, are compared with
+  a stack of the same frames resampled with Lanczos-3 onto the same grid. The FWHM is at least 3 %
+  smaller and the peaks, for the same light, at least 4 % higher, as the median over the stars. The
+  stars lie within 0.06 pixels of their true places.
+- **Star cores.** In 24 frames with drops of 0.9 whose seeing varies by 20 % to both sides, at most
+  0.2 % of the stars lose more than 5 % of the peak they have without rejection. The stars have a FWHM
+  from 1.2 to 3 pixels, in mosaics of 1.5 and 2.5.
+- **Outliers.** Of the hot pixels, cosmic-ray hits and pieces of trails that show without rejection, at
+  more than 3 times the noise, at most 3 % still show with it in 32 frames, in mosaics 6 %. This holds
+  away from stars, by more than two FWHM. On stars it is up to 30 % of the hot pixels and hits, in
+  mosaics 60 %, since the limits are wide there.
+
 ## Edge cases, NaN and colour
+
+- **Empty output pixels** are NaN with weight 0. A warning gives their share for every channel. They are
+  not filled, because no frame measured them.
+- **Samples that do not count:** NaN and infinite ones, those of the range rejection, and values so
+  large that the sums could overflow. They leave no trace in the result, and the report counts them.
+- **A sample at infinity** on the reference, as on the horizon of a projective transformation, is not
+  judged and makes no drop.
+- **Fewer than three frames:** the rejection is not applied, and a warning says so. The range
+  rejection still is.
+- **Two groups of frames** that differ, as before and after a meridian flip: what the first result
+  keeps of both stays in the drizzled one.
+- **Weights from the PSF signal** (`psf_signal`, `psf_snr`, and a formula that uses either) are errors
+  for mosaics. Preprocessing then drizzles the debayered lights. After debayering with superpixel it
+  does so as well.
+- **Colour.** Every channel has its own statistics, weights and rejection.
+- **Memory and disk.** The output and its weights are held in memory: at scale 2 with three channels
+  that is 96 bytes for every pixel of the reference. For the rejection the resampled frames go to a
+  temporary folder and are removed in every case. If the run takes open images or writes no files,
+  they stay in memory as long as they fit into half of the memory budget.
+
+**What stops the run.** Among the causes are:
+
+- a record that cannot be read, or no frame that can be used
+- a median of 0 or less with a multiplicative normalisation, or a frame without any spread with a
+  normalisation that scales
+- a missing keyword, exposure or stored weight that the weights need, a noise of 0 with the weights
+  `noise` and `snr`, or weights from the PSF signal with a mosaic
+- no frame that reaches the least weight
+
+**The output file.** The command refuses an output or a weight map that is the record or one of the
+frames. The window and the MCP tool do not check this: with `overwrite` they replace the frame.
+Preprocessing names the file itself, and Python writes none.
 
 ## GPU
 
+Run by its window, the command, Python or the MCP server, drizzle computes on the CPU only. Inside
+Preprocessing a device chosen for the run also combines the first result. The drops, the statistics
+and the comparison of the samples stay on the CPU there too, and with `rejection` at `none` nothing is
+left for the device. The image, the weight map and the counts are the same bit for bit
+(`tests/drizzle_test.cpp`); see [GPU exactness](../methods/gpu-exactness.md).
+
+On the CPU the result is the same bit for bit for every number of threads and every memory budget
+(`tests/drizzle_test.cpp`).
+
+Code: `engine/src/preprocessing/preprocessing_run.cpp`, function `drizzle`;
+`engine/src/frames/drizzle.cpp`, function `drizzle_frames`.
+
 ## From the command line and Python
+
+- `starbench-cli register registered input_1.fits input_2.fits input_3.fits --record
+  registered/registration.json --transforms-only` writes the record without registered frames.
+- `starbench-cli drizzle output.xisf registered/registration.json --scale 2 --drop-shrink 0.8` drizzles
+  them and writes the weight map as `output_weights.xisf`. An existing output is replaced only with
+  `--overwrite`; see [Command line](../cli.md).
+- `image, weights, report = starbench.drizzle_frames("registered/registration.json", scale=2)` returns
+  the image, the weight map and a report with the state, weight and rejected samples of every frame,
+  the empty pixels and the median weight; see [Python](../python.md).
+- The MCP tool `drizzle_frames` takes a record and an output file and writes the same files.
 
 ## Sources
 
-<!-- MOVED AND REWORDED FROM docs/architecture.md 5294-5312 segments 1 reworded, 2, 3, 4 reworded, 5, 6 reworded, 7 -->
+- [S1] A. S. Fruchter and R. N. Hook, "Drizzle: A Method for the Linear Reconstruction of Undersampled
+  Images", PASP 114 (2002), 144. Used for: the method, the square drop, the weighted mean and the weight
+  map.
+- [S2] A. M. Koekemoer et al., "MultiDrizzle: An Integrated Pyraf Script for Registering, Cleaning and
+  Combining Images", The 2002 HST Calibration Workshop, 337. Used for: finding outliers by a first
+  result that is mapped back into every frame.
+- [S3] The documentation of AstroDrizzle, Space Telescope Science Institute, step "driz_cr". Used for:
+  the form of the limit.
+- [S4] I. E. Sutherland and G. W. Hodgman, "Reentrant polygon clipping", Communications of the ACM 17
+  (1974), 32. Used for: the area a drop shares with an output pixel.
+- [S5] Stacking Suite of Seti Astro Suite Pro, Franklin Marek, GPL-3.0,
+  https://github.com/setiastro/setiastrosuitepro. Used for: the idea of the share of the frames for the
+  area they cover.
+- [S6] Siril, named below. Used for: a Gaussian as an option.
+- [S7] Seti Astro Suite Pro, named below. Used for: the same.
 
 **Published method.** [Fruchter and Hook](https://arxiv.org/abs/astro-ph/9808087)
 describe weighted reconstruction from dithered frames. [STScI's AstroDrizzle][astrodrizzle]
@@ -389,8 +536,12 @@ Taken from them: the exact square as the default and a Gaussian as an option, a 
 an ordinary integration for the rejection, the frame's own pattern and offsets for mosaics, and
 the weight map beside the result.
 
-<!-- LINK DEFINITIONS FROM docs/architecture.md 15167 -->
-
 [astrodrizzle]: https://drizzlepac.readthedocs.io/en/deployment/astrodrizzle.html
 
 ## See also
+
+- [Star Alignment](star_alignment.md), which writes the registration record
+- [Integration](integration.md), the normal stack
+- [Frame Review](frame_review.md), to choose the frames
+- [Common area](common_area.md) and [Crop](../processes/crop.md), to cut the edges afterwards
+- [Preprocessing](preprocess.md), which runs all steps
