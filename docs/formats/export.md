@@ -2,61 +2,99 @@
 
 # Export
 
-This page holds text moved from the former documentation and is not rewritten yet.
+An export is a PNG or JPEG file (`.png`, `.jpg`, `.jpeg`) with a picture of the image, for sharing. It is
+written by File › Export… of the program, by `starbench-cli convert`, by Python's `save_image` and by the
+MCP tool `save_image`. Starbench cannot open these files. To go on working with an image, save it as one of
+the [image files](image-files.md) or as a [project](project.md).
 
-## Export to PNG and JPEG
+## Format
 
-<!-- MOVED FROM docs/architecture.md 11246-11297 -->
+| Property | PNG | JPEG |
+|---|---|---|
+| Bits per sample | 8 or 16; 8 by default | 8 |
+| Colours | grey or RGB | grey or RGB |
+| Compression | lossless, not interlaced | baseline, quality 1 to 100, 92 by default |
+| Resolution of the colours | full | full from quality 90 (4:4:4), halved in both directions below (4:2:0) |
+| Largest side in pixels | that of the format | 65500 |
+| Colour space | sRGB [S5], as an `sRGB` chunk (perceptual) with `gAMA` and, for colour, `cHRM` [S1] | sRGB [S5], as an ICC profile in `APP2` markers [S4] |
+| Text | a `tEXt` chunk [S1], `Software`: `Starbench` and the version | a comment, the same text |
 
-`export_image(image, path, options, context)` (`starbench/image_export.h`,
-`engine/src/io/image_export.cpp`) is the one entry point behind File › Export of the program,
-`starbench-cli convert` to a .png, .jpg or .jpeg file, Python's `save_image` to such a file and the
-MCP tool `save_image` with such a path. It writes a picture for sharing, not an image the program
-works on: nothing reads these files back, and they are not formats of the table above. What it
-writes, in this order (`export_pixels`, which the tests use as the reference):
+Small stars keep their colour only if the colours have their full resolution. That is why it changes at
+quality 90.
 
-- The shown channels, as the display shows them (`display_channel_count`): grey for one or two
-  channels (the first), colour from the first three otherwise.
-- With `options.transfers` (one `DisplayTransfer` per shown channel), the display's
-  transformation of `display_values` ("As shown": the program passes the display stretch the
-  window applies to the document's state, `ImageView::document_display_stretch`, through the
-  function the window itself draws with, so that the file is what the window shows); without,
-  the samples as they are, and an image in data numbers (`starbench/data_numbers.h`) divided by
-  65535 first, which `ExportResult::data_numbers` reports.
-- With `options.longest_side`, the process `resample` (interpolation `auto`) to that longer side,
-  the other side in proportion; after the transfers, as the display transfers and then reduces.
-- Integers by the rounding of the other writers (`detail::quantize`): values outside 0 to 1
-  clipped, NaN 0, rounded to the nearest. PNG 8 or 16 bits (big-endian, as PNG stores them), JPEG
-  8 bits.
+No header keyword, ICC profile of the image or property goes into the file: FITS headers name observers,
+sites and instruments. The only text is the program and its version (a PNG tEXt "Software", a JPEG
+comment).
 
-The samples are taken as sRGB and the file says so. PNG carries an sRGB chunk (rendering intent
-perceptual) with the gAMA and cHRM chunks PNG recommends beside it for readers without sRGB
-support (cHRM only for colour), and no iCCP, which PNG forbids together with sRGB. JPEG carries
-an ICC profile in APP2 markers (ICC.1 annex B.4): untagged JPEG files are shown as sRGB by most
-viewers, but a colour-managed viewer on a wide-gamut screen may show them unmanaged, and a
-profile of about 2 KiB removes the doubt. The profile is made by Starbench's own code
-(`engine/src/io/icc_profile.{h,cpp}`) from the numbers of IEC 61966-2-1: an ICC version 2.4
-display profile with the sRGB primaries adapted to D50 by the Bradford transform, the D50 white
-point and a tone curve of 1024 points; a grey image gets a grey profile with the same curve. Its
-bytes are the same in every build (a fixed date), and the tests parse it. JPEG uses quality 92 by
-default with Huffman tables optimised for the image; from quality 90 up the chroma keeps its full
-resolution (4:4:4), since stars of one or two pixels lose their colour at 4:2:0, below 90 it is
-halved in both directions (4:2:0), as most JPEG files are. No header keyword, ICC profile of the
-image or property goes into the file: FITS headers name observers, sites and instruments. The
-only text is the program and its version (a PNG tEXt "Software", a JPEG comment).
+### The ICC profile of a JPEG file
 
-The file is written under a temporary name and renamed, as the other writers do. libpng and
-libjpeg-turbo leave by longjmp on an error, so the functions that call them hold no object with a
-destructor across the calls; their callbacks catch C++ exceptions before they hand an error to the
-library. An installed libjpeg is taken only if it is libjpeg-turbo (`LIBJPEG_TURBO_VERSION` in
-`jconfig.h`); otherwise the pinned release is built, as a separate CMake project
-(`ExternalProject`), since libjpeg-turbo does not support being added as a subdirectory, without
-its SIMD code, which needs an assembler.
+Starbench makes the profile itself; it is the same in every file of its kind. It is a display profile of
+version 2.4 [S4] with the white point D50. For colour it holds the primaries of sRGB, adapted to D50 by the
+Bradford transform. For grey it holds only the tone curve. The curve is that of sRGB as a table of 1024
+points. A PNG file has no ICC profile, since the format does not allow one beside the `sRGB` chunk [S1].
 
-Sources: W3C, Portable Network Graphics (PNG) Specification, Third Edition, 2025, sections
-11.3.2.5 (sRGB), 11.3.2.2 (gAMA), 11.3.2.1 (cHRM), 11.3.3.2 and 11.3.3.1 (text);
-<https://www.w3.org/TR/png-3/>. libpng manual, <http://www.libpng.org/pub/png/libpng-manual.txt>.
-libjpeg-turbo, `libjpeg.txt` of its source. International Color Consortium, ICC.1:2001-04, File
-Format for Color Profiles, sections 6.1 to 6.5 and annexes A.3.1.1, B.4 and E.1.2;
-<https://www.color.org/ICC_Minor_Revision_for_Web.pdf>. IEC 61966-2-1:1999, Multimedia systems
-and equipment, Colour measurement and management, Part 2-1: Default RGB colour space, sRGB.
+## Writing
+
+The picture is made in these steps:
+
+1. **Channels.** An image with one or two channels gives a grey picture from the first. An image with more
+   gives a colour picture from the first three. In the program and the MCP server the layers are flattened
+   first.
+2. **Brightness.** With **As shown**, the display stretch is applied, so that the file looks like the
+   window. Only the program and the MCP server (`as_shown`) offer this. Otherwise the samples stay as they
+   are, and an [image in data numbers](../methods/value-ranges.md#images-in-data-numbers) is divided by
+   65535.
+3. **Size.** With a longest side, the picture is [resampled](../processes/resample.md) to it, and the other
+   side follows in proportion. The longest side is from 1 to 65535, for JPEG to 65500.
+4. **Whole numbers.** Samples are multiplied by 255 or 65535 and rounded to the nearest. Values below 0 and
+   NaN become 0, values above 1 the largest number. Starbench
+   [reports](../methods/value-ranges.md#what-starbench-reports) how many were changed.
+
+The samples are taken as sRGB. A colour profile of the image is neither applied nor written. A linear image
+exported without its display stretch therefore looks very dark.
+
+PNG files are encoded as [S2] describes and JPEG files as [S3] does. The file is written under a temporary
+name and then renamed, so a failed export leaves an existing file as
+it was.
+
+### Options
+
+| Option | Program | `starbench-cli convert` | Python `save_image` | MCP `save_image` |
+|---|---|---|---|---|
+| PNG or JPEG | by the extension | by the extension | `format`: `png` or `jpeg`; without it by the extension | by the extension |
+| Bits | Bits per sample | `--samples u8`, `u16` | `samples` | `sample_format` |
+| Quality of a JPEG file | Quality | `--quality` | `quality` | `quality` |
+| Longest side | Longest side | `--longest-side` | `longest_side` | `longest_side` |
+| Display stretch | As shown | no | no | `as_shown` |
+
+The extensions are `.png`, `.jpg` and `.jpeg`. The window adds one to a name without it. Elsewhere, without
+`format`, a name with another extension is not an export: the image is saved as an
+[image file](image-files.md), or refused if the extension is not known.
+
+### What is refused
+
+Refused before anything is written are:
+
+- samples other than `u8` or `u16` for PNG (`uint8` or `uint16` in the MCP server) and other than 8 bits
+  for JPEG
+- a quality outside 1 to 100, or a quality for a PNG file
+- a longest side out of the range above
+
+| Case | Message |
+|---|---|
+| JPEG with more than 65500 pixels on a side | "A JPEG file holds at most 65500 pixels per side; this image has N. Give a longest side." |
+| image without pixels | "An empty image cannot be exported." |
+
+## Sources
+
+- [S1] W3C, Portable Network Graphics (PNG) Specification, Third Edition, 2025,
+  <https://www.w3.org/TR/png-3/>. Used for: the chunks `sRGB` (section 11.3.2.5), `gAMA` (11.3.2.2), `cHRM`
+  (11.3.2.1) and `tEXt` (11.3.3.2 and 11.3.3.1).
+- [S2] libpng manual, <http://www.libpng.org/pub/png/libpng-manual.txt>. Used for: writing PNG files with
+  libpng.
+- [S3] libjpeg-turbo, `libjpeg.txt` of its source. Used for: writing JPEG files with libjpeg-turbo.
+- [S4] International Color Consortium, ICC.1:2001-04, File Format for Color Profiles,
+  <https://www.color.org/ICC_Minor_Revision_for_Web.pdf>. Used for: the profile (sections 6.1 to 6.5,
+  annexes A.3.1.1 and E.1.2) and its place in a JPEG file (annex B.4).
+- [S5] IEC 61966-2-1:1999, Multimedia systems and equipment, Colour measurement and management, Part 2-1:
+  Default RGB colour space, sRGB. Used for: the primaries and the tone curve.

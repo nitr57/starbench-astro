@@ -1,8 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # What the checks let pass in the pages in docs/formats/; README.md here says how.
 kind	check	file	text	until	reason
-allow	checker	docs/formats/image-files.md	{{Other programs}} write a display	-	says what files written by other programs hold, which Starbench reads; names no program and compares no results; the project owner decides whether such sentences stay
-allow	checker	docs/formats/image-files.md	masters of {{other programs}} carry large attached	-	says what files written by other programs hold, which Starbench reads; names no program and compares no results; the project owner decides whether such sentences stay
-allow	checker	docs/formats/image-files.md	which masters of {{other programs}} carry for the	-	says what files written by other programs hold, which Starbench reads; names no program and compares no results; the project owner decides whether such sentences stay
 allow	checker	docs/formats/local-normalisation.md	Files of {{other programs}} are neither read	-	says which files Starbench reads; no comparison
 allow	checker	docs/formats/project.md	A subblock that {{zstd would not make smaller}} is stored as	-	says when a block is stored as it is; no comparison with zstd
+allow	checker	docs/formats/image-files.md	| Property `{{PCL}}:ImageWeight` |	-	the identifier of a property in XISF files, which Starbench writes and reads

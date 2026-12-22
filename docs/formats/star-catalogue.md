@@ -2,11 +2,14 @@
 
 # Star catalogue files
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Starbench keeps catalogue stars on disk in a folder of small binary files, one for each tile of the sky.
+There are two such folders: the local catalogue, which you fill yourself, and the cache, which fills as you
+work. [Star catalogue](../user/star-catalogue.md) in the user guide says how to use them, and
+[Star catalogue](../procedures/star_catalogue.md) how a process gets its stars from them. The origin and the
+terms of the data stand in [Data licences](../data-licences.md) and
+[Licensing](../licensing.md#star-catalogue-data).
 
-## Star catalogue
-
-<!-- MOVED FROM docs/architecture.md 9537-9569 -->
+## Format
 
 **The catalogue format, version 1.** The local catalogue and the cache have the same format, so
 tiles can be copied from one to the other. A folder holds:
@@ -41,3 +44,41 @@ bytes sorted by source_id: i64 source_id, f32[343] flux, f32[343] flux error. Fi
 to a temporary name and renamed, so a reader never sees half a file; a file of the wrong size or
 magic counts as missing and is fetched again. The origins take bytes that were 0 and that
 readers of format 1 skip, so files written before they were recorded read alike, as not recorded.
+
+## Example
+
+The files of tile 12345, whose number divided by 256 gives the folder 48:
+
+```text
+starbench-catalogue.txt
+tiles/48/12345.stars
+tiles/48/12345.spectra
+```
+
+With two stars and the spectrum of one of them, `12345.stars` has 64 + 2 · 52 = 168 bytes and
+`12345.spectra` has 32 + 2752 = 2784 bytes.
+
+## Values of a spectrum
+
+The samples of a spectrum belong to the wavelengths 336, 338, 340 … 1020 nm. Flux and error are in
+W m<sup>-2</sup> nm<sup>-1</sup>.
+
+## Writing
+
+- The marker is written with the first tile.
+- A temporary file has the name of the file with `.tmp-` and two numbers after it. A program that lists the
+  folder should skip such names.
+- If a file cannot be written, the step ends with "cannot create the catalogue folder …" or "cannot write
+  the catalogue file …".
+
+## Reading
+
+- A marker with another first line is refused: "… is not a Starbench star catalogue (its
+  starbench-catalogue.txt is of another kind)". A marker with another format is refused with "the star
+  catalogue in … has the format 2, which this version of Starbench cannot read".
+- A `.stars` file is used only if its magic, version, sizes, order, epoch and catalogue are those of the
+  table, the tile index is that of its name, the magnitude at 32 is a finite number, and its size fits the
+  number of records. All its positions must have a right ascension from 0 to below 360 and a declination from
+  -90 to 90.
+- A `.spectra` file is used only if its magic, version, sizes, order and tile index are right and its size
+  fits the number of records.
