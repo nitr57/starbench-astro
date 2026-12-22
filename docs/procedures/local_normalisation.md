@@ -95,7 +95,7 @@ reference. These frames are there to look at: Integration takes the registered f
 
 **The reference.** `save_reference` writes the reference used into the output folder as
 `local_normalisation_reference.fits`. A HISTORY entry says how it was made. The command, Python and the MCP
-server take any file name for it, but never one of the frames, with `overwrite` neither.
+server take any file name for it, but never one of the frames, not even with `overwrite`.
 
 **Existing files.** Without `overwrite` a frame fails if a file it is to write exists, and an existing reference
 file stops the run. A file is written under a temporary name and renamed when it is complete. If the normalised
@@ -282,7 +282,8 @@ Starbench's choice: the code gives no reason.
 - the list is empty, or no frame can be read,
 - an option is out of its range, or `lowest_usable` is not below `highest_usable`,
 - the suffix is empty or holds a folder separator, if normalised frames or new images are made,
-- two frames would write the same file, or a file would replace a frame, the reference to be saved included,
+- two frames would write the same file, or a file would replace a frame, the reference to be saved included;
+  links to folders are followed,
 - the output folder cannot be made, or none is given for the files of open images; the window asks for a
   folder whenever it writes files,
 - the frames are smaller than twice the scale; the message names one that fits, if there is one,

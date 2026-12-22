@@ -299,7 +299,7 @@ struct LocalNormalisationOptions {
     std::size_t reference_frames = 20;
     std::filesystem::path reference_file;
     /// Where the reference used is written as an image (FITS or XISF by the extension); empty
-    /// for nowhere. Never one of the frames, with overwrite neither.
+    /// for nowhere. Never one of the frames, not even with overwrite.
     std::filesystem::path reference_output;
 
     // The outputs.

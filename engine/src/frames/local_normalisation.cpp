@@ -1370,11 +1370,18 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
         }
     }
     // Two frames must not write the same files, nor a file be one of the frames.
+    // Compared with links resolved, since a folder can have several names.
+    const auto place = [](const std::filesystem::path& path) {
+        std::error_code error;
+        std::filesystem::path resolved =
+            std::filesystem::weakly_canonical(std::filesystem::absolute(path), error);
+        return error ? std::filesystem::absolute(path).lexically_normal() : resolved;
+    };
     std::set<std::filesystem::path> inputs;
     {
         std::map<std::filesystem::path, std::size_t> outputs;
         for (const std::filesystem::path& path : paths) {
-            inputs.insert(std::filesystem::absolute(path).lexically_normal());
+            inputs.insert(place(path));
         }
         for (std::size_t i = 0; i < count; ++i) {
             for (const std::filesystem::path* file :
@@ -1382,8 +1389,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                 if (file->empty()) {
                     continue;
                 }
-                const std::filesystem::path key =
-                    std::filesystem::absolute(*file).lexically_normal();
+                const std::filesystem::path key = place(*file);
                 if (inputs.contains(key)) {
                     throw ParameterError("the file " + detail::path_text(*file) + " of the frame " +
                                          detail::path_text(paths[i]) + " would replace a frame");
@@ -1397,16 +1403,20 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
             }
         }
         if (io.write_files && !options.reference_output.empty()) {
-            // Its name is free, so it may lead to a frame in another way.
+            // Its name is free, so it may also be a hard link to a frame.
             const auto is_output = [&](const std::filesystem::path& path) {
                 std::error_code error;
                 return std::filesystem::equivalent(path, options.reference_output, error) && !error;
             };
-            if (inputs.contains(
-                    std::filesystem::absolute(options.reference_output).lexically_normal()) ||
-                std::any_of(paths.begin(), paths.end(), is_output)) {
+            const std::filesystem::path key = place(options.reference_output);
+            if (inputs.contains(key) || std::any_of(paths.begin(), paths.end(), is_output)) {
                 throw ParameterError("the file " + detail::path_text(options.reference_output) +
                                      " of the reference would replace a frame");
+            }
+            if (const auto at = outputs.find(key); at != outputs.end()) {
+                throw ParameterError("the reference and the frame " +
+                                     detail::path_text(paths[at->second]) + " would both write " +
+                                     detail::path_text(options.reference_output));
             }
         }
     }
@@ -2013,19 +2023,22 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
             break;
         }
     }
-    // A normalised frame of an earlier run beside the data written now shows other data. It is
+    // A normalised frame of an earlier run beside the data written now can be out of date. It is
     // named and left alone: nothing tells safely that nobody has worked on it since.
     if (io.write_files && !options.normalised_suffix.empty()) {
+        std::set<std::filesystem::path> known = inputs;
+        if (!options.reference_output.empty()) {
+            known.insert(place(options.reference_output));
+        }
         for (const NormalisedFrame& frame : report.frames) {
             if (frame.status == NormalisationStatus::failed || !frame.normalised_file.empty()) {
                 continue;
             }
             const std::filesystem::path beside = normalised_path(frame.path, options);
             std::error_code error;
-            if (std::filesystem::is_regular_file(beside, error) &&
-                !inputs.contains(std::filesystem::absolute(beside).lexically_normal())) {
+            if (std::filesystem::is_regular_file(beside, error) && !known.contains(place(beside))) {
                 report.warnings.push_back("the file " + detail::path_text(beside) +
-                                          " was not written by this run and does not match the new "
+                                          " was not written by this run and may not match the new "
                                           "data of its frame; it can be a normalised frame of an "
                                           "earlier run, and is left as it is");
             }

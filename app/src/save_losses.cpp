@@ -238,9 +238,12 @@ QString replacing_text(const ImageSession& session, const QString& file_path, bo
             tables += part.kind == LeftOutKind::tables ? part.count : 0;
             layers = layers || part.kind == LeftOutKind::layers;
         }
-        // The layers of the image's own project are in the program, or named above.
-        const bool own_project =
-            session.is_own_file(file_path) && session.file_contents() != FileContents::picture;
+        // The layers of the image's own project are in the program, unless another file took its
+        // place, or are named above.
+        const bool own_project = session.is_own_file(file_path) &&
+                                 (session.file_contents() == FileContents::unread_project ||
+                                  (session.file_contents() == FileContents::project &&
+                                   file_identity(to_path(file_path)) == session.saved_identity()));
         if (layers && !own_project) {
             texts
                 << Texts::tr("%1 is a Starbench project. Saving here loses its layers.").arg(file);

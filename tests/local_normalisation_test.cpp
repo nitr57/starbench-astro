@@ -1906,6 +1906,48 @@ TEST_CASE("The reference of a local normalisation never replaces one of its fram
     CHECK_FALSE(std::filesystem::exists(directory / "data"));
 }
 
+TEST_CASE("A normalised frame never replaces a frame reached through a linked folder",
+          "[local_normalisation]") {
+    const auto directory = starbench::test::fresh_directory("local_normalisation_linked");
+    const auto folder = directory / "frames";
+    std::filesystem::create_directory(folder);
+    std::error_code failed;
+    std::filesystem::create_directory_symlink(folder, directory / "link", failed);
+    if (failed) {
+        SKIP("links cannot be made here");
+    }
+    const std::vector<FieldStar> stars = field(512, 512, 300);
+    FrameTruth truth;
+    truth.seed = 95;
+    starbench::test::save_frame(render(stars, truth), folder / "frame.fits");
+    truth.seed = 96;
+    starbench::test::save_frame(render(stars, truth), folder / "frame_n.fits");
+    const std::string before = starbench::test::read_file(folder / "frame_n.fits");
+    LocalNormalisationOptions options;
+    options.scale = 128.0;
+    options.samples_per_scale = 4;
+    options.reference = NormalisationReference::best_frame;
+    options.overwrite = true;
+    const bool linked_output = GENERATE(true, false);
+    CAPTURE(linked_output);
+    const auto read = linked_output ? folder : directory / "link";
+    options.output_directory = linked_output ? directory / "link" : folder;
+    const Paths paths{read / "frame.fits", read / "frame_n.fits"};
+
+    options.write_normalised_frames = true;
+    CHECK_THROWS_WITH(starbench::compute_local_normalisation(paths, options),
+                      ContainsSubstring("would replace a frame"));
+    CHECK((starbench::test::read_file(folder / "frame_n.fits") == before));
+
+    // Without normalised frames it runs, and the frame is none of an earlier run.
+    options.write_normalised_frames = false;
+    const LocalNormalisationReport report = starbench::compute_local_normalisation(paths, options);
+    CHECK(report.normalised == 2);
+    for (const std::string& warning : report.warnings) {
+        CHECK_THAT(warning, !ContainsSubstring("was not written by this run"));
+    }
+}
+
 TEST_CASE("A normalised frame of an earlier run beside newer data is named",
           "[local_normalisation]") {
     const auto directory = starbench::test::fresh_directory("local_normalisation_outdated");
@@ -1958,6 +2000,14 @@ TEST_CASE("A normalised frame of an earlier run beside newer data is named",
         CHECK(named(starbench::compute_local_normalisation(
                         Paths{paths[1], directory / "frame_1_n.fits"}, options))
                   .empty());
+    }
+    SECTION("the reference saved under such a name") {
+        options.reference_output = image(1);
+        CHECK_THROWS_WITH(starbench::compute_local_normalisation(paths, options),
+                          ContainsSubstring("would both write"));
+        // Without normalised frames the name is free, and the file is of this run.
+        options.write_normalised_frames = false;
+        CHECK(named(starbench::compute_local_normalisation(paths, options)).size() == 2);
     }
     SECTION("a frame that is marked invalid") {
         options.unmeasured_scale = starbench::UnmeasuredScale::mark_invalid;
