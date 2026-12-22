@@ -325,7 +325,7 @@ Limiting a value changes the light of the image. The page
 - **Nearest samples:** the box is cut at the edges of the image, and samples without a value are
   left out. If none is left, the clamp acts alone.
 - **Moves by whole pixels, quarter turns and mirror images** in Crop, Rotate and the layer
-  transforms copy the samples and interpolate nothing. Star Alignment copies a frame whose
+  transforms copy the samples and interpolate nothing, if pixel centres fall on pixel centres. Star Alignment copies a frame whose
   transformation is the identity.
 
 ## Accuracy

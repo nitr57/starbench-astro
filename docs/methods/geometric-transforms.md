@@ -135,9 +135,10 @@ black by it.
 
 ## How the pixels are computed
 
-**Copies.** If the map takes every pixel centre to a pixel centre, the samples are copied and nothing
-is computed. Crops by whole pixels, quarter and half turns and mirror images are copies, whatever
-the interpolation. In an image where $W - H$ is odd, a quarter turn on a kept canvas would land
+**Copies.** If the map changes no scale and takes every pixel centre to a pixel centre, the samples
+are copied and nothing is computed. Crops by whole pixels, the quarter and half turns of Rotate and
+mirror images are copies, whatever the interpolation. A quarter or half turn of a rectangle in Crop,
+or of a layer about a chosen point, is a copy only if the pixels fall on pixels. In an image where $W - H$ is odd, a quarter turn on a kept canvas would land
 between the pixels. It is moved by half a pixel up and to the left, so that it copies as well; a
 layer turned about its centre gets a pivot of whole pixels for the same reason.
 
