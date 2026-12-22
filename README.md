@@ -135,8 +135,9 @@ sampled spectra from 336 to 1020 nm. Starbench takes them from, in this order:
    210 to 235 MB of stars
    or 13 to 77 MB of spectra, so a first run in a new region can download hundreds of
    megabytes, once: Starbench keeps what it uses in the cache, in its own smaller form, and asks
-   before it downloads more than a size you set (500 MB unless changed in the same tab). The
-   first service that answers gives the stars; one that did not answer is
+   before it downloads more than a size you set (500 MB unless changed in the same tab); the
+   download window does not ask and leaves such files out. The first service that answers gives
+   the stars; one that did not answer is
    left out for the rest of the query and asked last for ten minutes, and the progress says
    which service answered and why others were passed over. VizieR is slower for a field than the
    archive (it is asked for one sky tile and one spectrum at a time), so a calibration that
