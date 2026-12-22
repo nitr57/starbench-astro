@@ -11,6 +11,7 @@
 #include "app_test_support.h"
 #include "clipping.h"
 #include "curve_editor.h"
+#include "floating_process_window.h"
 #include "histogram_panel.h"
 #include "histogram_plot.h"
 #include "image_session.h"
@@ -766,4 +767,62 @@ TEST_CASE("Curves and the dock share a quick histogram and clipping switches",
     check_follows(panel, session);
     CHECK_FALSE(editor->plot()->has_output());
     CHECK_FALSE(fresh->isEnabled());
+}
+
+TEST_CASE("closing Curves clears only the clipping warnings switched on there",
+          "[app][histogram_panel][curve_editor]") {
+    const bool mark_highlights_in_panel = GENERATE(false, true);
+    const auto folder = starbench::test::fresh_directory("app_close_clipping");
+    Image image(2, 1, 1);
+    image.at(0, 0, 0) = 0.0F;
+    image.at(1, 0, 0) = 1.0F;
+    const auto file = folder / "limits.fits";
+    starbench::save_image(image, file);
+    Shown shown("close_clipping");
+    auto& session = shown.open(file)->session();
+    auto& live = starbench::app::LiveHistogram::of(session);
+    auto& panel = shown.panel();
+    check_follows(panel, session);
+    auto* window = shown.window.open_process_window(starbench::app::test::process("curves"));
+    REQUIRE(window);
+    auto* low = window->findChild<QToolButton*>(QStringLiteral("clip_low"));
+    auto* peer = panel.findChild<QToolButton*>(QStringLiteral("clip_low"));
+    auto* high = panel.findChild<QToolButton*>(QStringLiteral("clip_high"));
+    REQUIRE(low);
+    REQUIRE(peer);
+    REQUIRE(high);
+    if (mark_highlights_in_panel) {
+        high->click();
+    }
+    low->click();
+    REQUIRE(peer->isChecked());
+    REQUIRE(wait_until([&] { return !live.result().mask.empty(); }));
+    QImage frame(2, 1, QImage::Format_RGB32);
+    frame.fill(Qt::black);
+    live.draw(frame, {0.0, 0.0, 1.0, 2, 1});
+    REQUIRE(frame.pixel(0, 0) == qRgb(30, 110, 255));
+
+    const QPointer<starbench::app::ProcessWindow> watched(window);
+    auto* floating = shown.window.floating_window_of(window);
+    REQUIRE(floating);
+    floating->close();
+    REQUIRE(wait_until([&] { return watched.isNull(); }));
+    CHECK_FALSE(peer->isChecked());
+    CHECK(high->isChecked() == mark_highlights_in_panel);
+    if (mark_highlights_in_panel) {
+        REQUIRE(wait_until([&] { return !live.result().mask.empty(); }));
+    } else {
+        CHECK(live.result().mask.empty());
+    }
+    frame.fill(Qt::black);
+    live.draw(frame, {0.0, 0.0, 1.0, 2, 1});
+    CHECK(frame.pixel(0, 0) == qRgb(0, 0, 0));
+    CHECK(frame.pixel(1, 0) == (mark_highlights_in_panel ? qRgb(255, 45, 40) : qRgb(0, 0, 0)));
+
+    if (mark_highlights_in_panel) {
+        panel.set_expanded(false);
+        CHECK(live.result().mask.empty());
+        panel.set_expanded(true);
+        CHECK_FALSE(high->isChecked());
+    }
 }
