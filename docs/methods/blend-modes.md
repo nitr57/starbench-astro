@@ -90,8 +90,8 @@ $$
 $$
 
 Code: `engine/src/document/blending.cpp`, function `blended`.
-Source: [S1] for Darken and Multiply, and for Linear burn the works that [S1] names beside the
-specification.
+Source: [S1] for Darken and Multiply; Linear burn is not in it: it is Add with 1 taken off the
+layer.
 
 The specification does not define Linear burn. It takes away how far the layer lies below white, and
 is Add with $s - 1$ in place of $s$.
@@ -205,7 +205,7 @@ $$
 $$
 
 Code: `engine/src/document/blending.cpp`, functions `blended` and `pin_light`.
-Source: [S1], the works it names beside the specification, for samples from 0 to 1; the limits $l$ and
+Source: [S1] for the modes they are put together from, for samples from 0 to 1; the limits $l$ and
 $h$ are Starbench's choice: samples outside 0 to 1 are not cut, as at Colour dodge.
 
 Linear light is Linear burn with $2s$ in the dark half and Add with $2s - 1$ in the bright half; both
@@ -331,18 +331,15 @@ layer equals a Colour layer within $10^{-5}$.
 
 ## Sources
 
-- [S1] The specification of the modes, and the programs read for four of them. Sources: W3C,
+- [S1] The specification of the modes. Sources: W3C,
   "Compositing and Blending Level 1", Candidate Recommendation Draft 21 March 2024, section 10
   "Blending", https://www.w3.org/TR/compositing-1/ (formulas as in the Candidate Recommendation of
   13 January 2015). ISO 32000-1:2008, section 11.3.5 "Blend Mode", tables 136 and 137, in the copy
   Adobe publishes, https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf,
   and Adobe, "Adobe Supplement to ISO 32000, BaseVersion 1.7, ExtensionLevel 5", June 2009, section
   3.1, https://www.adobe.com/content/dam/cc1/en/devnet/pdf/pdfs/adobe_supplement_iso32000_1.pdf.
-  GIMP (GPL-3.0-or-later), app/operations/layer-modes/gimpoperationlayermode-blend.c,
-  https://gitlab.gnome.org/GNOME/gimp, and Krita (LGPL-2.1-or-later),
-  libs/pigment/compositeops/KoCompositeOpFunctions.h, https://invent.kde.org/graphics/krita, read
-  for the formulas of linear burn, linear light, vivid light and pin light; no code was taken.
-  Used for: every mode except Add, Subtract and Divide.
+  Used for: every mode except Add, Subtract, Divide and the four named next. Linear burn, linear
+  light, vivid light and pin light are not in it; they are compositions of its modes and of Add.
 - [S2] Recommendation ITU-R BT.709-6 (2015), item 3.2. Used for: the weights of the luminance.
 
 How the sources relate to the modes:
@@ -351,8 +348,8 @@ How the sources relate to the modes:
 Recommendation of 2015, kept in the Candidate Recommendation Draft of 2024); its colour dodge and
 burn already give 0 for b = 0 and 1 for b = 1, as the Adobe Supplement to ISO 32000 of 2009
 corrected ISO 32000-1, whose first text gave 1 and 0 there. Linear burn, linear light, vivid light
-and pin light are not in it; they are the compositions that GIMP and Krita compute and that the
-published documentation of other implementations describes, with the burn half taking s = ½ (both
-halves give b there). For samples from 0 to 1, Starbench follows the specification's cases at the
-poles (division by 0) and in clipping; beyond that range the rules are its own, see
+and pin light are not in it; they are compositions of its modes and of Add, as the published
+documentation of other implementations describes them, with the burn half taking s = ½ (both halves
+give b there). For samples from 0 to 1, Starbench follows the specification's cases at the poles
+(division by 0) and in clipping; beyond that range the rules are its own, see
 [Edge cases](#edge-cases).

@@ -153,7 +153,8 @@ $$
 | Lighten | $\max(x, v)$ |
 
 Code: `engine/src/processes/add_narrowband.cpp`, function `compute`.
-Source: [S3]
+Source: [S3] for Add, [S4] for Screen; Lighten is the blend mode of that name, and the clipped
+median as the background in all three blends is Starbench's own.
 
 Screen is the combination of two exposures on one frame: what is left up to white, $1 - x$, shrinks
 by the factor $1 - t$. See also [Blend modes](../methods/blend-modes.md).
@@ -212,14 +213,18 @@ a few additions and multiplications, so the speed of the memory sets the pace.
 - [S1] A. R. Smith, "Color gamut transform pairs", SIGGRAPH 1978. Used for: the colour of a hue.
 - [S2] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", A&AS 117 (1996), 393;
   P. J. Rousseeuw and C. Croux, JASA 88 (1993). Used for: the background of the source.
-- [S3] The published HaRGB recipes named in the next paragraph. Used for: the three blends.
+- [S3] JoLo, PixInsight Forum (Pleiades Astrophoto), thread "Are narrowband and RGB workflows
+  mutually exclusive?", post of 30 October 2015,
+  https://pixinsight.com/forum/index.php?threads/are-narrowband-and-rgb-workflows-mutually-exclusive.8845/.
+  Used for: Add, the line less its median, times a factor, added to red, which is the same as in
+  that post.
+- [S4] Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+  https://github.com/setiastro/setiastrosuitepro), `narrowbandintegration.py`. Used for: Screen, a
+  narrowband image coloured by a hue screened into a colour image, which is the same as in that
+  program; no code of it is used.
 
-Published HaRGB recipes (reference documents above, under Channels) add the brightened line less its
-median to red, screen it into a stretched image, or take the larger of the two. Add, Screen and
-Lighten with a measured background are those three arithmetics; no code of any program is used.
-
-The reference documents "under Channels" are listed on the page [Combine Channels, Split Channels,
-Extract Luminance](../procedures/channels.md#sources).
+Lighten is the blend mode of that name; the clipped median as the background and its use in all
+three blends are Starbench's own.
 
 ## See also
 

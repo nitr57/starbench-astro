@@ -264,5 +264,5 @@ same field within $10^{-6}$ of its value.
 - [S5] Siril 1.4 (GPL-3.0-or-later), `src/stacking/blending.c` and `median_and_mean.c`; no code of
   it is used. Used for: the weighted mean.
 
-The programs read for the mosaic methods are listed under the sources of
+The sources of all mosaic methods are listed on the page
 [Mosaic placement](mosaic-placement.md).

@@ -2,7 +2,7 @@
 # What the checks let pass in the pages in docs/methods/; README.md here says how.
 kind	check	file	text	until	reason
 allow	checker	docs/methods/blend-modes.md	1, as the {{Adobe}} Supplement to ISO	the project owner decides	citation of the specification of the blend modes, which names its publisher; the project owner decides whether it stays
-allow	checker	docs/methods/blend-modes.md	published documentation of {{other implementations}} describes, with the	-	names who else describes the compositions, as a source; compares no results
+allow	checker	docs/methods/blend-modes.md	documentation of {{other implementations}} describes them, with the burn half	-	names who else describes the compositions, as a source; compares no results
 allow	checker	docs/methods/blend-modes.md	in the copy {{Adobe}} publishes, https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf, and	the project owner decides	citation of the specification of the blend modes, which names its publisher; the project owner decides whether it stays
 allow	checker	docs/methods/blend-modes.md	copy Adobe publishes, https://opensource.{{adobe}}.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf, and Adobe, "Adobe	the project owner decides	citation of the specification of the blend modes, which names its publisher; the project owner decides whether it stays
 allow	checker	docs/methods/blend-modes.md	publishes, https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf, and {{Adobe}}, "Adobe Supplement to	the project owner decides	citation of the specification of the blend modes, which names its publisher; the project owner decides whether it stays

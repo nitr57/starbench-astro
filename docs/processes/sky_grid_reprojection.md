@@ -321,11 +321,11 @@ A chosen GPU device changes nothing for this process. The page
 - [S1] Siril 1.4 (GPL-3.0-or-later), `src/registration/astrometric.c`; no code of it is used. Used
   for: the rotation of the smallest box, as an idea, and the centre of the automatic grid, the mean
   direction of the fields' centres, which is the same as there; the finest scale is Starbench's own.
-- [S2] Siril 1.4 (GPL-3.0-or-later), `src/registration/applyreg.c`, read for the study; no code used.
+- [S2] Siril 1.4 (GPL-3.0-or-later), `src/registration/applyreg.c`; no code of it is used.
   Used for: the map from the pixel of the result to the image.
-- [S3] SWarp; no code used. Used for: the same map.
+- [S3] SWarp; no code of it is used. Used for: the same map.
 
-The programs read for all mosaic methods are listed under the sources of
+The sources of all mosaic methods are listed on the page
 [Mosaic placement](../methods/mosaic-placement.md).
 
 ## See also

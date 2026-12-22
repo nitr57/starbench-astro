@@ -21,7 +21,6 @@ P-A23	A	docs/procedures/spectral_curves.md	words	1	806	274d59ce1436e49b52b7f8843
 P-A24	A	docs/procedures/spectral_curves.md	words	1	477	f9f6afcd1ea7bc7d35e031bb18bc9e00480d3534f9e0063700a38634ac0d16cc	-	-	The folder is found once: first relative to	shipped
 P-A25	A	docs/procedures/spectral_curves.md	words	1	252	c3dd685489e152a0927e4e1d24501af343eda7d2e54977a17b5f7b9a384a17e5	-	-	**The camera table.** `data/curves/starbench/cameras.tsv` names, per camera, its	data terms
 P-A34	A	docs/procedures/channels.md	words	1	107	ab9b6f056de05700520ffd8c3aa74309e06feb272690fb4d40bee45d44843912	-	-	Starbench names its own choices (hue in degrees,	code origin
-P-A35	A	docs/procedures/channels.md	words	1	293	04ce4f3120f03725b6caffc88a9041709c6e4fe0b26cc5d264036acb497ef0ae	-	-	**Reference documents** (Add Narrowband). The thread	code origin
 P-A43	A	docs/procedures/plate_solve.md	words	1	197	218cb214dffc8d6a94a78e73dff9dcaa07c4815c0a27adf283ce1bbd612480fb	-	-	That question goes to the stored sky tiles	service
 P-A44	A	docs/procedures/plate_solve.md	words	1	1121	5575661d4016c6a7895cb93839170c9d142d0733f4c2232066549cf633bfcbd8	-	-	**Blind solving** (`starbench/blind_solver.h`, `engine/src/external/skyshot.cpp`; `PlateSolveLimits::blind`). Skyshot (A. Jesionkiewicz,	licence
 P-A57	A	docs/procedures/star_catalogue.md	words	1	499	ba126bb8c94c4f9ab82d95b64b796b782c0459988a625e5053befc96b10eb62d	-	-	The download uses the synchronous TAP interface, as	service

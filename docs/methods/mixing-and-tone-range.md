@@ -130,8 +130,9 @@ w = t^2(3 - 2t)
 $$
 
 Code: `engine/src/process/tone_range.h`, type `ToneBand`, function `smooth_step`.
-Source: [S4] for the cubic step; the limits with their transitions are Starbench's choice: the step has
-slope 0 at both ends, which leaves no visible edge in the weights.
+Source: [S4] for the cubic step, [S5] and [S6] for the idea of limiting a curve to a range of tones;
+the transitions at the limits are Starbench's choice: the step has slope 0 at both ends, which
+leaves no visible edge in the weights.
 
 In Range Selection $l$, $h$ and $s$ are the parameters `lower`, `upper` and `softness`. With $s = 0$
 the edge is hard: the weight is 0 right outside the limits. A lower limit of 0 and an upper limit of 1
@@ -227,14 +228,10 @@ checks the transitions, NaN and **Invert**.
   1978, pp. 12-19. Used for: the saturation.
 - [S4] D. S. Ebert et al., "Texturing and Modeling: A Procedural Approach", chapter 2. Used for: the
   cubic step.
-
-The idea of limiting a curve to a range of tones was read in these open programs and documents; no
-code was taken from any of them:
-
-- Siril (GPL-3.0-or-later), <https://gitlab.com/free-astro/siril>, `src/filters/curve_transform.c`:
-  the range of its curves; and its documentation on masks,
-  <https://siril.readthedocs.io/en/latest/processing/masks.html>.
-- darktable (GPL-3.0-or-later), user manual, "parametric masks",
+- [S5] Siril (GPL-3.0-or-later), <https://gitlab.com/free-astro/siril>,
+  `src/filters/curve_transform.c`. Used for: the idea of limiting a curve to a range of tones inside
+  the tool; the value, the transitions at the limits and the defaults are Starbench's own. No code
+  of it is used.
+- [S6] darktable (GPL-3.0-or-later), user manual, "parametric masks",
   <https://docs.darktable.org/usermanual/stable/en/darkroom/masking-and-blending/masks/parametric/>.
-- Seti Astro Suite Pro by F. Marek (GPL-3.0), <https://github.com/setiastro/setiastrosuitepro>,
-  `mask_creation.py`: a mask made from a range.
+  Used for: the same idea.

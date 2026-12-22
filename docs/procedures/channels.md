@@ -294,10 +294,6 @@ no such tool for splitting or extracting.
 Starbench names its own choices (hue in degrees, strength as the largest weight, saturation towards
 white).
 
-**Reference documents** (Add Narrowband). The thread "Are narrowband and RGB workflows mutually
-exclusive?" of the PixInsight Forum (Pleiades Astrophoto), post by JoLo of 30 October 2015,
-https://pixinsight.com/forum/index.php?threads/are-narrowband-and-rgb-workflows-mutually-exclusive.8845/.
-
 ## See also
 
 - [Channel alignment](channel_alignment.md): put separate stacks onto each other first

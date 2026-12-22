@@ -277,18 +277,22 @@ carry known errors. Stars there are 3 pixels wide.
 The following list holds for all mosaic methods: placement, matching, joining and
 [seams](seams.md).
 
-**Sources.** The method is that of a study of mosaic tools made for Starbench; read for it, with
-no code taken:
+**Sources.** The method is that of a study of mosaic tools made for Starbench; it uses the
+following, and no code of any program:
 - Siril 1.4 (free-astro team, GPL-3.0-or-later, https://gitlab.com/free-astro/siril):
-  `src/registration/astrometric.c` (the canvas), `src/registration/applyreg.c` (the map from the
-  output pixel to the input), `src/stacking/blending.c` and `median_and_mean.c` (the feather).
+  `src/registration/astrometric.c` (the rotation of the smallest box, as an idea, and the centre of
+  the automatic grid, the mean direction of the fields' centres, which is the same as there),
+  `src/registration/applyreg.c` (the map from the box to the field, which goes from the output pixel
+  to the input), `src/stacking/blending.c` and `median_and_mean.c` (the weighted mean of the join,
+  with a feather that rises with the distance from the edge of the data and the inverse of the noise
+  variance as a second weight).
 - Seti Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro):
-  `mosaic_master.py`; for Match Fields its `solve_global_panel_match`, whose rules of a gain used
-  only where the overlaps pin it to 2 % and a slope only along an axis with overlaps on both
-  sides the process follows, with weak priors for what the overlaps leave open.
-- Siril 1.4, `src/stacking/normalization.c`.
+  `mosaic_master.py`, `solve_global_panel_match`, for Match Fields: as ideas, its rules of holding a
+  gain not pinned to 2 % and a slope without overlaps on both sides, and its weak priors for what
+  the overlaps leave open; the limit of 2 % and the third of the half width from which an overlap
+  counts as lying on one side are the same as there, the widths of the priors are Starbench's own.
 - Montage (California Institute of Technology, BSD-3-Clause, http://montage.ipac.caltech.edu):
-  `mBgModel`.
+  `mBgModel` (the joint matching of planes over all overlaps).
 - F. Meyer and S. Beucher, "Morphological segmentation", Journal of Visual Communication and
   Image Representation 1 (1990), 21-46: the watershed by flooding from markers; P. Soille,
   "Morphological image compositing", IEEE Transactions on Pattern Analysis and Machine
@@ -299,8 +303,8 @@ no code taken:
 - P. J. Huber, Annals of Mathematical Statistics 35 (1964), 73-101, and A. E. Beaton and J. W.
   Tukey, Technometrics 16 (1974), 147-185: the weights of the reweighted least squares.
 - [Montage's M101 tutorial][montage-planes] illustrates background fitting on overlaps.
-- SWarp (E. Bertin, Institut d'Astrophysique de Paris, https://www.astromatic.net/software/swarp):
-  its user guide.
+- SWarp (E. Bertin, Institut d'Astrophysique de Paris, https://www.astromatic.net/software/swarp),
+  its user guide: the same map from the box to the field.
 - P. F. Felzenszwalb and D. P. Huttenlocher, "Distance transforms of sampled functions", Theory
   of Computing 8 (2012), 415-428.
 

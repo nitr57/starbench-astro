@@ -406,8 +406,8 @@ The time goes into finding and measuring the stars. The page
 
 ## Sources
 
-The code names these sources as read for the study of mosaics and for this process; no code was taken
-from any.
+The code names these sources for the study of mosaics and for this process; no code was taken from
+any.
 
 - [S1] M. Brown and D. G. Lowe, "Automatic panoramic image stitching using invariant features",
   International Journal of Computer Vision 74 (2007), 59-73. Used for: gains by least squares over

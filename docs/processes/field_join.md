@@ -232,7 +232,7 @@ A chosen GPU device changes nothing for this process. The page
 - [S3] The cubic Hermite step of computer graphics, named so in the code, without a publication. Used
   for: the smooth step.
 
-The programs read for all mosaic methods are listed under the sources of
+The sources of all mosaic methods are listed on the page
 [Mosaic placement](../methods/mosaic-placement.md).
 
 ## See also
