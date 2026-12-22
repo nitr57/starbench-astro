@@ -251,19 +251,15 @@ any tools used to write code.
   "Introduction to Numerical Analysis", Springer 2002); Siril's curves offer one as well and were
   read for the comparison. No code was taken from any of them.
 - The range of tones of Curves uses the value, weight and Invert of Range Selection
-  (`engine/src/process/tone_range.h`). For the comparison were read: the range masking of
-  Siril's curves (`GPL-3.0-or-later`, https://gitlab.com/free-astro/siril,
-  `src/filters/curve_transform.c`, and
-  https://siril.readthedocs.io/en/latest/processing/stretching.html); the parametric masks of
-  darktable (`GPL-3.0-or-later`, darktable user manual, "parametric masks",
+  (`engine/src/process/tone_range.h`). The idea of limiting a curve to a range of tones inside the
+  tool is that of the range masking of Siril's curves (`GPL-3.0-or-later`,
+  https://gitlab.com/free-astro/siril, `src/filters/curve_transform.c`) and of the parametric masks
+  of darktable (`GPL-3.0-or-later`, darktable user manual, "parametric masks",
   https://docs.darktable.org/usermanual/stable/en/darkroom/masking-and-blending/masks/parametric/);
-  the mask creation of Seti Astro Suite Pro (`GPL-3.0`, F. Marek,
-  https://github.com/setiastro/setiastrosuitepro, `mask_creation.py`). See also
-  [Siril's masking guide](https://siril.readthedocs.io/en/latest/processing/masks.html).
-  Also read for comparison: the forum thread "Range selection ranges" of PixInsight
-  (Pleiades Astrophoto,
-  https://pixinsight.com/forum/index.php?threads/range-selection-ranges.11428/). No code was
-  taken from any of them.
+  the value, the transitions at the limits and the defaults are Starbench's own. Read for comparison
+  as well: the mask creation of Seti Astro Suite Pro (`GPL-3.0`, F. Marek,
+  https://github.com/setiastro/setiastrosuitepro, `mask_creation.py`). No code was taken from any of
+  them.
 - SCNR (`engine/src/processes/green_cast_removal.cpp`). The four protection methods (average
   neutral, maximum neutral, additive mask, maximum mask), their formulas and the defaults (average
   neutral, amount 1, lightness preserved as CIE L\*) are those of the Siril documentation:
@@ -334,21 +330,24 @@ any tools used to write code.
   `VeraLux/VeraLux_StarComposer.py`, read in version 2.1.2 on 2026-12-20); its Profile hardness
   has the name of that script's setting but is Starbench's own curve. No code was taken.
 - Detail-Preserving Stretch (`engine/src/processes/detail_preserving_stretch.cpp`) is Starbench's
-  own method, built from published papers (the scale selection of E. Reinhard, M. Stark,
-  P. Shirley and J. Ferwerda, ACM Transactions on Graphics 21 (2002), 267-276; the
-  semi-saturation of E. Reinhard and K. Devlin, IEEE Transactions on Visualization and Computer
-  Graphics 11 (2005), 13-24; the starlet transform of J.-L. Starck and F. Murtagh; the colour
-  ratios of R. Lupton et al., PASP 116 (2004), 133-137), with its knee, gate and the bound that
-  keeps its curves rising derived for it. Read as well, nothing taken: J. Conejero,
-  "MultiscaleAdaptiveStretch Released", PixInsight Development (Pleiades Astrophoto), 30 December
-  2025, https://pixinsight.net/dev/index.php?articles/multiscaleadaptivestretch-released.7/; V.
-  Peris, "The MultiscaleAdaptiveStretch Tool", same site, 30 December 2025,
+  own method, built from published papers (the scale selection of E. Reinhard, M. Stark, P. Shirley
+  and J. Ferwerda, ACM Transactions on Graphics 21 (2002), 267-276; the semi-saturation of E.
+  Reinhard and K. Devlin, IEEE Transactions on Visualization and Computer Graphics 11 (2005), 13-24;
+  the starlet transform of J.-L. Starck and F. Murtagh; the colour ratios of R. Lupton et al., PASP
+  116 (2004), 133-137), with its knee, gate and the bound that keeps its curves rising derived for
+  it. Read as well, nothing taken: J. Conejero, "MultiscaleAdaptiveStretch Released", PixInsight
+  Development (Pleiades Astrophoto), 30 December 2025,
+  https://pixinsight.net/dev/index.php?articles/multiscaleadaptivestretch-released.7/; V. Peris,
+  "The MultiscaleAdaptiveStretch Tool", same site, 30 December 2025,
   https://pixinsight.net/dev/index.php?articles/the-multiscaleadaptivestretch-tool.6/; and V. Peris,
-  "MultiscaleAdaptiveStretch Version 1.1 Released", same site, 27 January 2026,
-  [release notes][mas-notes].
-  Also compared: WaveScale HDR and Statistical Stretch of Seti Astro Suite Pro (GPL-3.0, address
-  above) and the stretches of Siril (`GPL-3.0-or-later`, address above). Nothing was taken from any
-  of them; the shared sky measure comes from Statistical Stretch (`processes/sky_measure.h`).
+  "MultiscaleAdaptiveStretch Version 1.1 Released", same site, 27 January 2026, [release
+  notes][mas-notes]. Also compared: WaveScale HDR and Statistical Stretch of Seti Astro Suite Pro
+  (GPL-3.0, address above) and the stretches of Siril (`GPL-3.0-or-later`, address above). Nothing
+  else was taken from any of them. The shared sky measure (`processes/sky_measure.h`) is that of
+  Starbench's Statistical Stretch: the idea of measuring the noise of the sky on the darker half of
+  the samples, and the black point a number of noise widths below the median and not below the
+  darkest sample, are those of Statistical Stretch of Seti Astro Suite Pro; the noise width from the
+  distance of the two medians is Starbench's own.
 - The black point, white point and the midtone transfer function of Histogram Stretch and the
   stretches that use it (`engine/src/processes/midtone_transfer.h`) are as described in the Siril
   documentation, "Image stretching", section "Midtone Transfer Function Transformation (MTF)",
@@ -367,13 +366,14 @@ any tools used to write code.
   https://github.com/setiastro/setiastrosuitepro, read 2026-12-12.
 - The blend modes of layers (`engine/src/document/blending.cpp`) follow the W3C specification
   "Compositing and Blending Level 1" and ISO 32000-1 with the Adobe Supplement of 2009. For linear
-  burn, linear light, vivid light and pin light, which these do not define, the layer modes of GIMP
-  (`GPL-3.0-or-later`, app/operations/layer-modes/gimpoperationlayermode-blend.c,
-  https://gitlab.gnome.org/GNOME/gimp) and the composite functions of Krita (`LGPL-2.1-or-later`,
-  libs/pigment/compositeops/KoCompositeOpFunctions.h, https://invent.kde.org/graphics/krita) were
-  read for their formulas, and the blend modes of Seti Astro Suite Pro (GPL-3.0,
-  src/setiastro/saspro/layers.py, address above) for comparison. No code was taken from any of
-  them; the rules for samples outside 0 to 1 are Starbench's.
+  burn, linear light, vivid light and pin light, which these do not define, the formulas were
+  checked against the layer modes of GIMP (`GPL-3.0-or-later`,
+  app/operations/layer-modes/gimpoperationlayermode-blend.c, https://gitlab.gnome.org/GNOME/gimp)
+  and the composite functions of Krita (`LGPL-2.1-or-later`,
+  libs/pigment/compositeops/KoCompositeOpFunctions.h, https://invent.kde.org/graphics/krita), and
+  the blend modes of Seti Astro Suite Pro (GPL-3.0, src/setiastro/saspro/layers.py, address above)
+  were read for comparison. No code was taken from any of them; the rules for samples outside 0 to 1
+  are Starbench's.
 - Switching a mask of a layer (`engine/src/document/document.cpp`). Read on 2026-12-12, nothing
   taken: Seti Astro Suite Pro (GPL-3.0, Franklin Marek,
   https://github.com/setiastro/setiastrosuitepro, `src/setiastro/saspro/layers_dock.py` and
@@ -415,8 +415,11 @@ any tools used to write code.
   on adding H-alpha to RGB (JoLo, PixInsight Forum, thread "Are narrowband and RGB workflows
   mutually exclusive?", 30 October 2015,
   https://pixinsight.com/forum/index.php?threads/are-narrowband-and-rgb-workflows-mutually-exclusive.8845/).
-  The script's code was not read, and its name, options, wording and layout are not taken over. No
-  code was taken from any of them.
+  Adding the line less its median, times a factor, to red is the same as in that forum post, and
+  screening a narrowband image coloured by a hue into a colour image is the same as in
+  `narrowbandintegration.py`; the clipped median as the background and its use in all three blends
+  are Starbench's own. The script's code was not read, and its name, options, wording and layout are
+  not taken over. No code was taken from any of them.
 - LRGB Combination (`engine/src/processes/lrgb_combination.cpp`, `engine/src/channels/lrgb.h`).
   Replacing the lightness in CIE L\*a\*b\* is as Siril's documentation of RGB composition describes
   it (https://siril.readthedocs.io/en/latest/processing/rgbcomp.html). The luminance weight as a
