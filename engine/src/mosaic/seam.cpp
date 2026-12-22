@@ -15,16 +15,17 @@
 // difference over 3 x 3 pixels is small against its noise) and towards the middle of the
 // overlap. Stars (discs of 2 FWHM + 2 pixels, twice that for a saturated star, widened by half
 // the band, found in both fields of every overlap) are basins: the level rises from 0 at a star
-// to star_levels at the rim of its disc, below every other level of the overlap, so the first
-// front to reach a disc, or a group of discs that touch, takes all of it before any other front
-// moves on. Only a group that reaches the parts of two fields that one field covers alone is
-// shared, along its lowest ridge between stars. Within seam_band + 8 pixels of the edge of the
-// shallower field's data where the deeper one goes on, the level is edge_level, just above the
-// discs: the deeper field's front takes that strip first, so no line runs along the edge of a
-// field's data. Pixels that no front
-// reaches (a pocket a field's front cannot enter for want of data) take the deepest field with
-// data there. Any number of fields meet this way, corners of 2 x 2 and 3 x 3 included: every pixel
-// with data gets exactly one field that has data there, so there are no holes.
+// to star_levels at the rim of its disc, below every level near the middle of the overlap, so as
+// a rule the first front to reach a disc, or a group of discs that touch, takes all of it before
+// any other front moves on. Far from the middle, where the fields disagree, the level can be as
+// low as in a disc, and another front can move first. A group that reaches the parts of two fields
+// that one field covers alone is shared, along its lowest ridge between stars. Within seam_band +
+// 8 pixels of the edge of the shallower field's data where the deeper one goes on, the level is
+// edge_level, just above the discs: the deeper field's front takes that strip first, so no line
+// runs along the edge of a field's data. Pixels that no front reaches (a pocket a field's front
+// cannot enter for want of data) take the deepest field with data there. Any number of fields meet
+// this way, corners of 2 x 2 and 3 x 3 included: every pixel with data gets exactly one field that
+// has data there, so there are no holes.
 //
 // The band: a pixel within seam_band / 2 + 1 of another field's part mixes the fields by shares
 // smooth_step((seam_band / 2 + delta) / seam_band), delta the signed distance to the line, which

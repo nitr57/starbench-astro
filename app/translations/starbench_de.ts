@@ -32770,7 +32770,7 @@ Das Mittel ist linear und erhält die Helligkeit von Feldern, die übereinstimme
 
 Die Felder müssen auf einem Raster liegen und dieselbe Zahl von Kanälen haben. Erstellen Sie bei Monodaten ein Mosaik je Filter, auf einem Raster, und kombinieren Sie die Kanäle danach. Das Fenster zeigt vor dem Zusammenfügen die Größe des Ergebnisses und den Speicher, den es braucht, und lehnt ein Mosaik ab, das nicht in den Speicher passen würde; Abdeckungs- und Feldkarten fügt ein Bild hinzu, wie viele Felder jedes Pixel abdecken, und eines des Feldes, das dort am meisten zählt.
 
-Naht (standardmäßig aus, also Gewichtetes Mittel): Nahtlinien legt stattdessen eine Linie durch jede Überlappung, wo die Felder übereinstimmen, und um jeden Stern herum, sodass jedes Pixel abseits der Linien, und jeder Stern ganz, aus einem Feld stammt; quer zu einer Linie werden die beiden Felder über ein schmales Band von 8 Pixeln gemischt, nach ihren Rauschgewichten. Das hält Sterne scharf, wo sich die Felder in Sterngröße oder Sternlage unterscheiden, und zeigt keine Naht, wo die Felder übereinstimmen. Der Preis ist das Signal-Rausch-Verhältnis: Wo das Mittel zwei Felder gleichen Rauschens mitteln würde, hat ein Pixel nun das Rauschen eines Feldes, sqrt(2) = 1.41-mal so viel wie das Mittel (2-mal, wo sich vier Felder an einer Ecke treffen). Die Konsole gibt für jede Überlappung das Rauschen des Ergebnisses dort an, den Anteil davon, der aus einem Feld stammt, und wie viele ihrer Sterne ein Band kreuzt.
+Naht (standardmäßig aus, also Gewichtetes Mittel): Nahtlinien legt stattdessen eine Linie durch jede Überlappung, wo die Felder übereinstimmen, und um jeden Stern herum, sodass jedes Pixel abseits der Linien, und in der Regel jeder Stern ganz, aus einem Feld stammt; quer zu einer Linie werden die beiden Felder über ein schmales Band von 8 Pixeln gemischt, nach ihren Rauschgewichten. Das hält Sterne scharf, wo sich die Felder in Sterngröße oder Sternlage unterscheiden, und zeigt keine Naht, wo die Felder übereinstimmen. Der Preis ist das Signal-Rausch-Verhältnis: Wo das Mittel zwei Felder gleichen Rauschens mitteln würde, hat ein Pixel nun das Rauschen eines Feldes, sqrt(2) = 1.41-mal so viel wie das Mittel (2-mal, wo sich vier Felder an einer Ecke treffen). Die Konsole gibt für jede Überlappung das Rauschen des Ergebnisses dort an, den Anteil davon, der aus einem Feld stammt, und wie viele ihrer Sterne ein Band kreuzt.
 
 Auf ein Bild angewendet, fügt der Prozess das Bild mit den genannten Feldern zusammen, und das Bild wird zum Mosaik.</translation>
     </message>
@@ -32803,8 +32803,8 @@ Auf ein Bild angewendet, fügt der Prozess das Bild mit den genannten Feldern zu
         <translation>Nahtlinien</translation>
     </message>
     <message>
-        <source>Each pixel and each star from one field; a band of 8 pixels across each line.</source>
-        <translation>Jedes Pixel und jeder Stern aus einem Feld; ein Band von 8 Pixeln quer zu jeder Linie.</translation>
+        <source>Each pixel and, as a rule, each star from one field; a band of 8 pixels across each line.</source>
+        <translation>Jedes Pixel und in der Regel jeder Stern aus einem Feld; ein Band von 8 Pixeln quer zu jeder Linie.</translation>
     </message>
     <message>
         <source>Feather width</source>

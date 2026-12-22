@@ -57,8 +57,8 @@ ProcessDeclaration field_join_declaration() {
         "\n"
         "Seam (off by default, Feathered mean): Seam lines instead lays a line through every "
         "overlap, where the fields agree and round every star, so that each pixel away from the "
-        "lines, and each star whole, comes from one field; across a line the two fields are "
-        "mixed over a narrow band of 8 pixels, by their noise weights. This keeps stars sharp "
+        "lines, and as a rule each star whole, comes from one field; across a line the two fields "
+        "are mixed over a narrow band of 8 pixels, by their noise weights. This keeps stars sharp "
         "where the fields differ in star size or placement, and shows no seam where the fields "
         "agree. The price is signal to noise ratio: where the mean would average two fields of "
         "equal noise, a pixel now has one field's noise, sqrt(2) = 1.41 times as much as the "
@@ -108,8 +108,8 @@ ProcessDeclaration field_join_declaration() {
                                          "edges."},
                                 {.identifier = "seam_line",
                                  .label = "Seam lines",
-                                 .help = "Each pixel and each star from one field; a band of 8 "
-                                         "pixels across each line."}},
+                                 .help = "Each pixel and, as a rule, each star from one field; a "
+                                         "band of 8 pixels across each line."}},
                     .default_value = "mean"},
         },
         ParameterDeclaration{
