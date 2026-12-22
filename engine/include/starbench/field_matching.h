@@ -213,6 +213,9 @@ struct MatchedField {
     /// overlaps do not lie on both sides of its centre along that axis.
     bool slope_x_held = false;
     bool slope_y_held = false;
+    /// With FieldBackground::curved, whether the terms x^2, x y and y^2 (in this order) were held
+    /// at 0: a slope they need is held, or the overlaps leave out the middle along that axis.
+    std::array<bool, 3> curvature_held{};
     /// The noise of each channel before the correction (the multiscale estimate of its own
     /// pixels, as Join Fields measures it) and after it (times the gain).
     std::vector<double> noise;

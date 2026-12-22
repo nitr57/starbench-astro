@@ -247,7 +247,7 @@ pin a term outweigh them.
 Here $k$ is the number of the term, with $P_0 = 10^6$, $P_1 = P_2 = 10$ and
 $P_3 = P_4 = P_5 = 3$: the solution expects slopes of up to about ten times the noise, and smaller
 bends. A term that the overlaps of a field cannot show is held at 0. The cells of the first channel
-decide:
+decide for all channels, so that every channel of a field has the same terms:
 
 | Term | Free if the field has |
 |---|---|
@@ -264,7 +264,8 @@ from which a cell counts as lying on one side is the same as there, and the numb
 Starbench's choice: the code gives no reason.
 
 A field at the end of a row, with its cells on one side only, therefore has no slope along the row.
-The report names held gains and held slopes, but not held bends.
+The report names the held gains, the held slopes and, with Curved, the held bends as `x^2`, `x y` and
+`y^2`.
 
 ### What stays in place
 

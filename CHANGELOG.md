@@ -54,6 +54,7 @@ Help › What's New.
 - The windows of Debayer and Cosmetic Correction use as much memory as the other frame processes.
 - Cosmetic Correction writes DEFHOT, DEFCOLD, DEFNAN and its sources and limits into the header.
 - `calibrate --series-defects` prints how many defects were found and replaced.
+- The report of Match Fields names the bends of a curved background that were held at 0.
 
 ### Fixed
 

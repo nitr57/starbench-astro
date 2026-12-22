@@ -37,7 +37,8 @@
 // in the coordinates of its box; each cell gives B_first - B_second = -D with the weight of its
 // uncertainty. A slope along x is free where at least 4 cells of the field's overlaps lie at
 // u < -1/3 and 4 at u > 1/3 (likewise along y); a square term where its slope is free and 4 cells
-// lie at |u| <= 1/3 as well; the cross term where both slopes are free. Held terms are 0. Free
+// lie at |u| <= 1/3 as well; the cross term where both slopes are free. The cells of the first
+// channel decide this for all channels. Held terms are 0. Free
 // slopes have a prior of 10 times the field's noise, curvature (the regularisation of the second
 // degree) one of 3 times its noise, the constant one of 10^6 times: data that pin a term outweigh
 // it. Reweight as for the gains, with one plain solve and two Huber solves, followed here by
@@ -779,7 +780,9 @@ FreeTerms free_terms(const Field& field, std::size_t index, const std::vector<Ov
         if (overlap.a != index && overlap.b != index) {
             continue;
         }
-        // The cells of the first channel: every channel has them at the same places.
+        // The cells of the first channel decide for all, so that the channels of a field solve the
+        // same terms. The others have them at the same places, but for a cell that the clipping
+        // leaves too few pixels in one channel only.
         for (const Cell& cell : overlap.cells.empty() ? std::vector<Cell>{} : overlap.cells[0]) {
             const double u = field.u(cell.x);
             const double w = field.w(cell.y);
@@ -1559,6 +1562,9 @@ FieldMatch match_fields(std::span<const FieldImage> inputs, const MatchOptions& 
                             groups[group_of[k]].size() > 1 && (mean_gauge || !fixed[k]);
         matched.slope_x_held = solves && !free[k][1];
         matched.slope_y_held = solves && !free[k][2];
+        if (solves && options.background == FieldBackground::curved) {
+            matched.curvature_held = {!free[k][3], !free[k][4], !free[k][5]};
+        }
         FieldCorrection correction;
         correction.name = fields[k].name;
         correction.box = fields[k].box;
@@ -1778,6 +1784,18 @@ std::vector<std::string> match_report_lines(const MatchReport& report) {
                     (field.slope_x_held && field.slope_y_held ? "the slopes across x and y"
                      : field.slope_x_held                     ? "the slope across x"
                                                               : "the slope across y");
+        }
+        std::vector<std::string> bends;
+        for (std::size_t t = 0; t < field.curvature_held.size(); ++t) {
+            if (field.curvature_held[t]) {
+                bends.emplace_back(std::array{"x^2", "x y", "y^2"}[t]);
+            }
+        }
+        for (std::size_t i = 0; i < bends.size(); ++i) {
+            line += (i == 0                  ? "; curvature held at 0: "
+                     : i + 1 == bends.size() ? " and "
+                                             : ", ") +
+                    bends[i];
         }
         line += "; noise " + list_text(field.noise, -1) + " before, " +
                 list_text(field.corrected_noise, -1) + " after; misfit " +
