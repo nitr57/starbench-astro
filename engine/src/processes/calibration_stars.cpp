@@ -90,6 +90,9 @@ CalibrationStars gather_calibration_stars(const Image& image, const StarRequest&
     const std::size_t height = image.height();
     const WorldCoordinatesReading reading = read_world_coordinates(image.metadata());
     result.solution = reading.solution;
+    if (!reading.note.empty()) {
+        context.report_caution("The solution of the image: " + reading.note + ".");
+    }
     if (!result.solution) {
         if (!request.solve_first) {
             std::string why = "The image has no astrometric solution";

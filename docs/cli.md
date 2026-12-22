@@ -117,8 +117,8 @@ starbench-cli info <file> [--image <index or id>]
 
 Reads an image file and prints the images it holds, the image used, the note of a project,
 format, size, channels, sample format, keywords, when it was written, the display function, the
-astrometric solution (centre, scale, rotation, radius, SIP order) or why there is none, and the
-pointing, scale and epoch of the header. An `--image` that the file does not hold is an error
+astrometric solution (centre, scale, rotation, radius, SIP order, and a note on distortion terms that
+are not read) or why there is none, and the pointing, scale and epoch of the header. An `--image` that the file does not hold is an error
 ("--image names no image of ...").
 
 ### stats

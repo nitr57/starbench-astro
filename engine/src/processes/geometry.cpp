@@ -869,6 +869,10 @@ void move_world_coordinates(ImageMetadata& metadata, const GeometryPlan& plan,
     }
     const WorldCoordinatesReading reading = read_world_coordinates(metadata);
     if (reading.solution) {
+        if (!reading.note.empty()) {
+            context.report_caution(label + ": " + reading.note +
+                                   ", and they are gone from the header of the result.");
+        }
         write_world_coordinates(metadata,
                                 with_pixels_moved(*reading.solution, map.matrix, map.offset));
         return;

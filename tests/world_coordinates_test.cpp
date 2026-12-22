@@ -9,6 +9,7 @@
 #include "test_support.h"
 
 #include <starbench/document.h>
+#include <starbench/header_keywords.h>
 #include <starbench/image_io.h>
 #include <starbench/layer_transform.h>
 #include <starbench/process.h>
@@ -365,6 +366,74 @@ TEST_CASE("Other forms of the linear transformation are read", "[world_coordinat
         metadata.keywords.push_back({"EQUINOX", 2000.0, ""});
         CHECK(starbench::read_world_coordinates(metadata).solution);
     }
+}
+
+TEST_CASE("Distortion terms that CTYPE does not announce are named", "[world_coordinates]") {
+    ImageMetadata plain;
+    write_world_coordinates(plain, sample_solution());
+    const auto note = [](const ImageMetadata& metadata) {
+        CHECK(read_world_coordinates(metadata).solution.has_value());
+        for (const starbench::ImageProperty& property :
+             starbench::image_properties(metadata, 100, 80, 1)) {
+            if (property.identifier == "Astrometry:Note") {
+                return property.value;
+            }
+        }
+        return std::string();
+    };
+    const auto with = [&](std::vector<HeaderKeyword> keywords) {
+        ImageMetadata metadata = plain;
+        metadata.keywords.insert(metadata.keywords.end(), keywords.begin(), keywords.end());
+        return metadata;
+    };
+    CHECK(note(plain).empty());
+
+    // A polynomial in PVi_j, and SIP terms without -SIP; the first ones are named.
+    CHECK_THAT(note(with({{"PV1_1", 1.0, ""}, {"PV1_5", 2.0e-4, ""}, {"PV2_1", 1.0, ""}})),
+               ContainsSubstring("(PV1_5)"));
+    CHECK_THAT(note(with({{"PV1_0", 1.0e-3, ""}, {"PV2_1", 1.001, ""}})),
+               ContainsSubstring("(PV1_0, PV2_1)"));
+    const ImageMetadata sip = with({{"A_ORDER", std::int64_t{2}, ""},
+                                    {"B_ORDER", std::int64_t{2}, ""},
+                                    {"A_2_0", 1.0e-6, ""},
+                                    {"A_1_1", 1.0e-6, ""},
+                                    {"A_0_2", 0.0, ""},
+                                    {"B_2_0", 1.0e-6, ""},
+                                    {"b_1_1", 1.0e-6, ""}});
+    CHECK_THAT(note(sip), ContainsSubstring("(A_2_0, A_1_1, B_2_0 and 1 more)"));
+
+    // No distortion: the reference point and the poles in PV1_1 to PV1_4, a polynomial that
+    // changes nothing, terms of 0, and SIP terms that CTYPE announces.
+    CHECK(note(with({{"PV1_1", 0.0, ""},
+                     {"PV1_2", 90.0, ""},
+                     {"PV1_3", 180.0, ""},
+                     {"PV1_4", 90.0, ""}}))
+              .empty());
+    CHECK(note(with({{"PV1_0", 0.0, ""},
+                     {"PV1_1", 1.0, ""},
+                     {"PV1_7", 0.0, ""},
+                     {"PV2_1", 1.0, ""},
+                     {"PV2_2", 0.0, ""}}))
+              .empty());
+    CHECK(note(with({{"A_ORDER", std::int64_t{2}, ""}, {"A_2_0", 0.0, ""}})).empty());
+    ImageMetadata announced;
+    write_world_coordinates(announced, distorted_solution());
+    CHECK(note(announced).empty());
+
+    // A step that writes the solution anew says that the terms are gone from the header.
+    starbench::Image image(100, 80, 1);
+    image.metadata() = sip;
+    const starbench::Process* rotate = starbench::find_process("rotate");
+    REQUIRE(rotate != nullptr);
+    starbench::ParameterSet parameters(rotate->declaration());
+    parameters.set("operation", starbench::ParameterValue{std::string("clockwise")});
+    std::vector<std::string> cautions;
+    starbench::ExecutionContext context;
+    context.cautions = [&](std::string_view message) { cautions.emplace_back(message); };
+    rotate->apply(image, parameters, context);
+    CHECK(keyword(image.metadata(), "A_2_0") == nullptr);
+    REQUIRE(cautions.size() == 1);
+    CHECK_THAT(cautions.front(), ContainsSubstring("A_2_0, A_1_1, B_2_0 and 1 more"));
 }
 
 TEST_CASE("Crop keeps the solution on the sky", "[world_coordinates]") {

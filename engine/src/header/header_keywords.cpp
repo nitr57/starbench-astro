@@ -1511,6 +1511,10 @@ std::vector<ImageProperty> image_properties(const ImageMetadata& metadata, std::
                                   list_text({centre.ra, centre.dec}),
                                   "right ascension and declination of the image centre, degrees"});
         }
+        if (!reading.note.empty()) {
+            properties.push_back({"Astrometry:Note", "String", "", reading.note,
+                                  "what of the world coordinate keywords the solution leaves out"});
+        }
     } else if (!reading.problem.empty()) {
         properties.push_back(
             {"Astrometry:Problem", "String", "", reading.problem,

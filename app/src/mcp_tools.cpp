@@ -5873,24 +5873,29 @@ QJsonArray make_definitions() {
 
 /// An image's astrometric solution for image_info and plate_solve, or nothing.
 std::optional<QJsonObject> solution_info(const Document& document) {
-    const auto solution = read_world_coordinates(document.metadata()).solution;
+    const WorldCoordinatesReading reading = read_world_coordinates(document.metadata());
+    const auto& solution = reading.solution;
     if (!solution) {
         return std::nullopt;
     }
     const SkyPosition centre = solution->field_centre(document.width(), document.height());
-    return QJsonObject{
-        {QStringLiteral("ra"), centre.ra},
-        {QStringLiteral("dec"), centre.dec},
-        {QStringLiteral("centre"),
-         right_ascension_text(centre.ra) + QLatin1Char(' ') + declination_text(centre.dec)},
-        {QStringLiteral("pixel_scale"), solution->pixel_scale()},
-        {QStringLiteral("rotation"), solution->rotation()},
-        {QStringLiteral("mirrored"), solution->mirrored()},
-        {QStringLiteral("field_width"),
-         static_cast<double>(document.width()) * solution->pixel_scale() / 3600.0},
-        {QStringLiteral("field_height"),
-         static_cast<double>(document.height()) * solution->pixel_scale() / 3600.0},
-        {QStringLiteral("distortion_order"), solution->distortion.a.order()}};
+    auto info =
+        QJsonObject{{QStringLiteral("ra"), centre.ra},
+                    {QStringLiteral("dec"), centre.dec},
+                    {QStringLiteral("centre"), right_ascension_text(centre.ra) + QLatin1Char(' ') +
+                                                   declination_text(centre.dec)},
+                    {QStringLiteral("pixel_scale"), solution->pixel_scale()},
+                    {QStringLiteral("rotation"), solution->rotation()},
+                    {QStringLiteral("mirrored"), solution->mirrored()},
+                    {QStringLiteral("field_width"),
+                     static_cast<double>(document.width()) * solution->pixel_scale() / 3600.0},
+                    {QStringLiteral("field_height"),
+                     static_cast<double>(document.height()) * solution->pixel_scale() / 3600.0},
+                    {QStringLiteral("distortion_order"), solution->distortion.a.order()}};
+    if (!reading.note.empty()) {
+        info.insert(QStringLiteral("note"), to_qstring(reading.note));
+    }
+    return info;
 }
 
 /// Whether the program shows its own texts in English: then the messages of its steps are

@@ -176,6 +176,10 @@ struct WorldCoordinatesReading {
     /// "the projection SIN is not supported"); empty when there is a solution or the header has
     /// no such keywords.
     std::string problem;
+    /// With a solution: which distortion terms of the header are not in it, because CTYPE does not
+    /// announce them (PVi_j, or SIP terms without -SIP), a sentence without its full stop;
+    /// empty when there are none.
+    std::string note;
 };
 
 /// Reads the solution from header keywords: CTYPE1 RA---TAN and CTYPE2 DEC--TAN (or both with

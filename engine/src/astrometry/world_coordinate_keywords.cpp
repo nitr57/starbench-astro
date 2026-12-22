@@ -20,6 +20,7 @@
 #include <stdexcept>
 #include <string>
 #include <variant>
+#include <vector>
 
 namespace starbench {
 
@@ -227,6 +228,45 @@ WorldCoordinates read_solution(const ImageMetadata& metadata) {
     return solution;
 }
 
+/// The distortion terms of the header that read_solution leaves out, as WorldCoordinatesReading
+/// ::note says them; sip is whether the solution took the SIP terms.
+std::string distortion_note(const ImageMetadata& metadata, bool sip) {
+    // PV1_1 to PV1_4 alone can restate the reference point and the poles. Any other PVi_j has no
+    // meaning for TAN: they are then the coefficients of a polynomial, all of them.
+    const bool polynomial = std::any_of(
+        metadata.keywords.begin(), metadata.keywords.end(), [](const HeaderKeyword& keyword) {
+            const std::string name = detail::to_upper_ascii(keyword.name);
+            return double_indexed(name, "PV") && name != "PV1_0" && name != "PV1_1" &&
+                   name != "PV1_2" && name != "PV1_3" && name != "PV1_4";
+        });
+    std::vector<std::string> terms;
+    for (const HeaderKeyword& keyword : metadata.keywords) {
+        const std::string name = detail::to_upper_ascii(keyword.name);
+        const bool pv = polynomial && double_indexed(name, "PV");
+        const bool sip_term = !sip && (double_indexed(name, "A_") || double_indexed(name, "B_"));
+        if (!pv && !sip_term) {
+            continue;
+        }
+        // The polynomial that changes nothing has the linear term 1 and all others 0.
+        const double unchanged = name == "PV1_1" || name == "PV2_1" ? 1.0 : 0.0;
+        if (const auto value = number(metadata, name); value && *value != unchanged) {
+            terms.push_back(name);
+        }
+    }
+    if (terms.empty()) {
+        return {};
+    }
+    constexpr std::size_t named = 3;
+    std::string text = "distortion terms of the header that CTYPE does not announce are not read (";
+    for (std::size_t i = 0; i < std::min(terms.size(), named); ++i) {
+        text += (i == 0 ? "" : ", ") + terms[i];
+    }
+    if (terms.size() > named) {
+        text += " and " + std::to_string(terms.size() - named) + " more";
+    }
+    return text + ")";
+}
+
 void append_number(ImageMetadata& metadata, std::string name, double value, std::string comment) {
     metadata.keywords.push_back({std::move(name), value, std::move(comment)});
 }
@@ -297,6 +337,9 @@ WorldCoordinatesReading read_world_coordinates(const ImageMetadata& metadata) {
     }
     try {
         reading.solution = read_solution(metadata);
+        const bool sip = text_value(metadata, "CTYPE1").value_or("").ends_with("-SIP") ||
+                         text_value(metadata, "CTYPE2").value_or("").ends_with("-SIP");
+        reading.note = distortion_note(metadata, sip);
     } catch (const Unusable& unusable) {
         reading.problem = unusable.problem;
     }

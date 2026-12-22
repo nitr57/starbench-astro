@@ -1806,6 +1806,9 @@ void print_astrometry(const starbench::ImageMetadata& metadata, std::size_t widt
         if (!wcs.distortion.empty()) {
             std::cout << "sip order: " << wcs.distortion.a.order() << '\n';
         }
+        if (!reading.note.empty()) {
+            std::cout << "note:      " << reading.note << '\n';
+        }
     } else if (!reading.problem.empty()) {
         std::cout << "solution:  none usable: " << reading.problem << '\n';
     }

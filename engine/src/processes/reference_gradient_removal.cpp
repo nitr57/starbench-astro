@@ -2344,6 +2344,13 @@ class ReferenceGradientRemoval final : public Process {
                                                   reference->channels(), name)) {
             throw ProcessError(std::string(label) + ": " + *problem);
         }
+        for (const auto& [whose, reading] :
+             {std::pair{std::string("the image"), &own}, std::pair{name, &theirs}}) {
+            if (!reading->note.empty()) {
+                context.report_caution(std::string(label) + ", solution of " + whose + ": " +
+                                       reading->note + ".");
+            }
+        }
         const WorldCoordinates& image_solution = *own.solution;
         const WorldCoordinates& reference_solution = *theirs.solution;
         const std::size_t width = input.width();

@@ -7,6 +7,11 @@ Help › What's New.
 
 ## [Unreleased]
 
+### Added
+
+- A note names distortion terms of a header that are not read: `PVi_j`, and SIP terms where `CTYPE`
+  does not end in `-SIP`.
+
 ### Changed
 
 - Integration says before the run, not after it, that a file it would write exists already.

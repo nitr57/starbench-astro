@@ -772,6 +772,9 @@ class Annotate final : public Process {
                 "picture below it has a solution.");
             return output;
         }
+        if (!reading.note.empty()) {
+            context.report_caution("Annotation: " + reading.note + ".");
+        }
         const WorldCoordinates& solution = *reading.solution;
         std::vector<SkyObject> objects;
         const std::vector<std::string> wanted =

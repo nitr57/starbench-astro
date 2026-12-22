@@ -394,6 +394,9 @@ Image reproject_to_sky_grid(const Image& field, std::string_view name, const Sky
     }
     const FieldOutline outline =
         field_outline(name, field.metadata(), field.width(), field.height());
+    if (const std::string note = read_world_coordinates(field.metadata()).note; !note.empty()) {
+        context.report_caution(std::string(name) + ": " + note + ".");
+    }
     const bool on_grid = outline.placement && outline.placement->grid.same_as(grid);
     const PlacementCorrection* correction =
         options.correction && !options.correction->none() ? &*options.correction : nullptr;
