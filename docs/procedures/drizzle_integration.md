@@ -261,8 +261,10 @@ I = \frac{\sum_j a_j w_j d_j}{W}, \qquad W = \sum_j a_j w_j
 $$
 
 Code: `engine/src/frames/drizzle.cpp`, functions `drop_frame` and `drizzle_frames`.
-Source: [S1]; leaving out its factor for the area of an output pixel, here $1 / z^2$, is Starbench's
-choice: the result keeps the level of the samples, so a sky of 0.1 stays 0.1 at every scale.
+Source: [S1]; [S6], [S7] for a mosaic drizzled sample by sample, and [S7] for each frame's own
+pattern and offsets; leaving out the factor of [S1] for the area of an output pixel, here $1 / z^2$,
+is Starbench's choice: the result keeps the level of the samples, so a sky of 0.1 stays 0.1 at every
+scale.
 
 $W$ is the weight map. A frame whose weight equals that of the reference adds 1 where its drops cover
 the whole output pixel. The noise of a pixel falls as $W$ grows, so an uneven map means uneven noise.
@@ -300,7 +302,7 @@ g(u, v) = e^{-(u^2 + v^2) / (2 \beta^2)}, \qquad \beta = \frac{p}{\sqrt{12}}
 $$
 
 Code: `engine/src/frames/drizzle.cpp`, functions `drop_frame` and `gaussian_map`.
-Source: [S6], [S7] for a Gaussian as an option; its width is Starbench's choice: it has the second
+Source: [S3] for a Gaussian as an option; its width is Starbench's choice: it has the second
 moment of the square drop.
 
 The sum runs over the output pixels whose centres lie within $3\beta$. If there is none, the whole
@@ -333,7 +335,8 @@ neighbours. The frames are integrated without weights, with the method and limit
 the normalisation `rejection_normalisation`.
 
 Code: `engine/src/frames/drizzle.cpp`, functions `first_pass_samples` and `first_pass_options`.
-Source: [S2], [S3] for comparing with a robust first result; making it without weights is Starbench's
+Source: [S2], [S3] for comparing with a robust first result; [S7] for an ordinary integration run
+first; making it without weights is Starbench's
 choice: resampling smooths the noise of a frame by an amount that depends on its shift, and a weight
 measured on it would follow the shift.
 
@@ -522,15 +525,16 @@ Code: `engine/src/preprocessing/preprocessing_run.cpp`, function `drizzle`;
 - [S2] A. M. Koekemoer et al., "MultiDrizzle: An Integrated Pyraf Script for Registering, Cleaning and
   Combining Images", The 2002 HST Calibration Workshop, 337. Used for: finding outliers by a first
   result that is mapped back into every frame.
-- [S3] The documentation of AstroDrizzle, Space Telescope Science Institute, step "driz_cr". Used for:
-  the form of the limit.
+- [S3] The documentation of AstroDrizzle, Space Telescope Science Institute, its kernels and the step
+  "driz_cr". Used for: a Gaussian as an option, and the form of the limit.
 - [S4] I. E. Sutherland and G. W. Hodgman, "Reentrant polygon clipping", Communications of the ACM 17
   (1974), 32. Used for: the area a drop shares with an output pixel.
 - [S5] Stacking Suite of Seti Astro Suite Pro, Franklin Marek, GPL-3.0,
   https://github.com/setiastro/setiastrosuitepro. Used for: the idea of the share of the frames for the
   area they cover.
-- [S6] Siril, named below. Used for: a Gaussian as an option.
-- [S7] Seti Astro Suite Pro, named below. Used for: the same.
+- [S6] Siril, named below. Used for: raw colour frames drizzled straight from their mosaic.
+- [S7] Seti Astro Suite Pro, named below. Used for: the same, an ordinary integration run first for
+  the rejection, and each frame's own pattern and offsets.
 
 **Published method.** [Fruchter and Hook](https://arxiv.org/abs/astro-ph/9808087)
 describe weighted reconstruction from dithered frames. [STScI's AstroDrizzle][astrodrizzle]
@@ -539,9 +543,10 @@ Siril (team free-astro, GPL-3.0-or-later,
 https://siril.org; its drizzle files are the BSD-3-Clause code of the Association of Universities
 for Research in Astronomy) and Seti
 Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro) were read. No code of either is used here.
-Taken from them: the exact square as the default and a Gaussian as an option, a first result from
-an ordinary integration for the rejection, the frame's own pattern and offsets for mosaics, and
-the weight map beside the result.
+As in both, raw colour frames are drizzled straight from their mosaic. As in Seti Astro Suite Pro,
+an ordinary integration is run first for the rejection, and each frame is drizzled with its own
+pattern and offsets. The exact square as the default, a Gaussian as an option and the weight map
+beside the result are those of the published method.
 
 [astrodrizzle]: https://drizzlepac.readthedocs.io/en/deployment/astrodrizzle.html
 

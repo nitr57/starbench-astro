@@ -407,6 +407,15 @@ any tools used to write code.
   https://pixinsight.net/dev/index.php?articles/mars-dr2.18/.
   No reference data from these comparisons were fetched or inspected. For survey cutouts see
   [CDS hips2fits](https://alasky.cds.unistra.fr/hips-image-services/hips2fits).
+- Drizzle Integration (`engine/src/frames/drizzle.cpp`, `engine/src/frames/drizzle_geometry.cpp`)
+  is written from A. S. Fruchter and R. N. Hook, PASP 114 (2002), 144, and the documentation of
+  AstroDrizzle (Space Telescope Science Institute): the exact square as the default, a Gaussian as
+  an option and the weight map beside the result are those of the published method. Siril (team
+  free-astro, GPL-3.0-or-later; its drizzle files are the BSD-3-Clause code of the Association of
+  Universities for Research in Astronomy) and Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+  address above) were read. As in both, raw colour frames are drizzled straight from their mosaic.
+  As in Seti Astro Suite Pro, an ordinary integration is run first for the rejection, and each
+  frame is drizzled with its own pattern and offsets. No code of either is used.
 - The area all frames cover (`engine/src/frames/common_area.cpp`) is Starbench's own: the
   footprints from the samples or from the exact outline, the count per pixel and the largest
   rectangle under a histogram (the textbook method), the share of the frames, the limiting frames,

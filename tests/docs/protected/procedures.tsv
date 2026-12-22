@@ -11,7 +11,7 @@ P-P02	A	docs/procedures/preprocess.md	words	1	504	cfa1cce5091b30f1c8e6147ddd479b
 P-A09	A	docs/procedures/cosmetic_correction.md	words	1	196	9fa20fd5fb72049213b535797f9dfc08dfc6961c86df22acecf121ad1cb97bb8	-	-	Judging a candidate by its neighbours of the	code origin
 P-A12	A	docs/procedures/debayer.md	words	1	996	f5254b9e354361b32e5bec54f8c326a6f8f88aa3676551a4b9ef8ef382066116	-	-	- `rcd`, the default: ratio corrected demosaicing by	code origin
 P-A13	A	docs/procedures/debayer.md	words	1	75	986487a879246d86759773b090615428308020882c8a03f646df90cc9ba01f48	-	-	The ports of RCD and VNG were checked	code origin
-P-A16	A	docs/procedures/drizzle_integration.md	words	1	259	ebb68b184908d578129c6a075aa001deaf5c1932a822a6498272f79c9d1202a3	-	-	No code of either is used here. Taken	code origin
+P-A16	A	docs/procedures/drizzle_integration.md	words	1	376	924430d663c811e3dad0a89173777e01ec334bea05f2eb826df13efc4d770f85	-	-	No code of either is used here. As	code origin
 P-A17	A	docs/procedures/common_area.md	words	1	160	f6a5c8fa974a7dd50ae535a8b778b14c414ed21764e27251e6008e12737ca4f5	-	-	Taken from them: a share of the frames	code origin
 P-A18	A	docs/procedures/common_area.md	words	1	1050	fd93a86dfdf452f860334ad2359a68ed3652ba5d7778a0214975c03c58cfa635	-	siril-register=https://siril.readthedocs.io/en/latest/preprocessing/registration.html	**Sources.** Read for comparison, no code taken: Siril	code origin
 P-A19	A	docs/procedures/field_illumination.md	words	1	1091	0bed5b489f914b0a99d544cfbbb2a1ddceb1b047ee8bca29d715913dea5eac72	-	-	**Sources.** D. B. Goldman and J.-H. Chen, "Vignette	code origin
