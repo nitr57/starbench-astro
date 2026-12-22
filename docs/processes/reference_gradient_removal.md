@@ -193,9 +193,9 @@ at H-alpha (Gaustad et al. 2001, section 2.2), so where the 658.3 nm line is as 
 third of the measured brightness can be [N II]; the VTSS filter is 1.75 nm wide. The map is served
 by the CDS as the HiPS CDS/P/Finkbeiner (order 3, tiles of 128 pixels, so about 3.4' per pixel)
 under ODbL-1.0 (DOI 10.26093/cds/aladin/3a4t-avb); NASA's SkyView states the map itself as public
-domain. The credits the paper and the CDS ask for are in the About window,
-`cmake/StarbenchNotices.cmake` (entry `halpha-map`), and the process's credit lines
-(`CreditKind::data`).
+domain. The credits the paper and the CDS ask for are in the About window and
+`cmake/StarbenchNotices.cmake` (entry `halpha-map`); the process's credit lines
+(`CreditKind::data`) name the paper, its three surveys and the CDS.
 
 **What the step does with it.** The access is that of the star catalogue
 (`ExecutionContext::catalogue`, `StarCatalogue::survey_cutout`): its cache folder (subfolder
