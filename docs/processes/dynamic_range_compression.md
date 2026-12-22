@@ -375,7 +375,7 @@ $$
 
 Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `hsl_lightness` and
 `with_hsl_lightness`.
-Source: [S10] and [S11], which the code names together.
+Source: [S10], whose double cone has this height; (max + min) / 2 follows from its geometry.
 
 Each channel keeps its place between the smallest and the largest, which keeps the hue. A grey has
 $S = 0$.
@@ -487,10 +487,8 @@ blocks are taken from:
 - [S8] K. M. Lam, "Metamerism and colour constancy", PhD thesis, University of Bradford 1985. Used
   for: the Bradford transform.
 - [S9] B. Lindbloom, "RGB/XYZ Matrices", brucelindbloom.com. Used for: the matrix to seven decimals.
-- [S10] A. R. Smith, "Color gamut transform pairs", SIGGRAPH 1978. Named in the code, together with
-  [S11], for the lightness of HSL.
-- [S11] G. H. Joblove and D. Greenberg, "Color spaces for computer graphics", SIGGRAPH 1978. Named
-  in the code, together with [S10], for the lightness of HSL.
+- [S10] G. H. Joblove and D. Greenberg, "Color spaces for computer graphics", SIGGRAPH 1978, p. 22,
+  equation 4 and figure 5. Used for: the lightness of HSL as the height in a double cone.
 
 ## See also
 
