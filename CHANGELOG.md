@@ -25,6 +25,8 @@ Help › What's New.
 - Gaussian Blur up to radius 100, Unsharp Mask and other smoothings take less time on images with
   samples without a value, such as the empty borders of registered frames, on the processor and
   with the exact results of the graphics card. The results are the same.
+- Curves with several curves in one step takes less time on the graphics card, which now computes
+  them together instead of one after another. The results are the same.
 - The slider of an integer parameter now moves on the steps of the parameter, so it no longer
   gives values between them, such as a Region Size that is not a multiple of 4, or a number of
   stars such as Most stars of Flux Calibration that is not a multiple of 10.

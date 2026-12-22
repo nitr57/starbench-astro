@@ -291,28 +291,26 @@
 // limits, read from the input.
 //
 // On a GPU device the kernel curves.comp evaluates the same curve with the same coefficients,
-// operation for operation, in the prelude's 64-bit arithmetic, and gives the CPU's results
-// bit for bit (tolerance 0); the kernel explains why it evaluates rather than looks up. A step
-// with several curves of the modes the kernel takes (the channels, RGB and the luminance) runs
-// it once per curve, in the order above, each pass on the float result of the one before, so
-// that it still gives the CPU's bits; the curves of one channel are not composed into one,
-// which would skip the rounding in between. A step with a curve of the modes lightness, chroma,
-// relative chroma, a*, b*, hue or saturation runs on the CPU as a whole. Those modes run on the
-// CPU: they need the sRGB
-// transfer function (a power of 2.4) and the cube root, which the kernels' arithmetic would
-// repeat bit for bit only with functions of their own, and the CPU results would then no longer
-// be those of the lightness of Channels. The fast variant for previews, curves_fast.comp,
-// evaluates curves whose secants are at most fast_steepest_secant in 32-bit floating point in
-// the mode "RGB" (each_channel), within fast_curves_tolerance; for the cubic spline and the
-// straight lines only where every piece keeps the bounds of the kernel's error analysis
-// (ToneCurve::keeps_fast_bounds), in steps of that one curve. Other curves, steps of several
-// curves and the luminance and single-channel modes go to curves.comp there too, the modes of
-// L*a*b* and HSV to the CPU. Both kernels get the
-// coefficients of the pieces from the host and do not know which interpolation gave them: the
-// two new curves needed no change of either kernel. A step of one curve with a range mixes in
-// either kernel, with the weight of the CPU bit for bit (the prelude's tone_range.glsl), unless
-// limited by lightness, blurred or painted. These cases and steps with several curves run
-// the curves on the device and mix on the CPU, keeping the tolerance of each path.
+// operation for operation, in the prelude's 64-bit arithmetic, and gives the CPU's results bit for
+// bit (tolerance 0); the kernel explains why it evaluates rather than looks up. A step with several
+// curves of the modes the kernel takes (the channels, RGB and the luminance) runs it once: each
+// pixel goes through the curves in the order above, each on the float result of the one before, so
+// that it still gives the CPU's bits; the curves of one channel are not composed into one, which
+// would skip the rounding in between. A step with a curve of the modes lightness, chroma, relative
+// chroma, a*, b*, hue or saturation runs on the CPU as a whole. Those modes run on the CPU: they
+// need the sRGB transfer function (a power of 2.4) and the cube root, which the kernels' arithmetic
+// would repeat bit for bit only with functions of their own, and the CPU results would then no
+// longer be those of the lightness of Channels. The fast variant for previews, curves_fast.comp,
+// evaluates curves whose secants are at most fast_steepest_secant in 32-bit floating point in the
+// mode "RGB" (each_channel), within fast_curves_tolerance; for the cubic spline and the straight
+// lines only where every piece keeps the bounds of the kernel's error analysis
+// (ToneCurve::keeps_fast_bounds), in steps of that one curve. Other curves, steps of several curves
+// and the luminance and single-channel modes go to curves.comp there too, the modes of L*a*b* and
+// HSV to the CPU. Both kernels get the coefficients of the pieces from the host and do not know
+// which interpolation gave them: the two new curves needed no change of either kernel. A step with
+// a range mixes in the kernel it runs in, with the weight of the CPU bit for bit (the prelude's
+// tone_range.glsl), unless limited by lightness, blurred or painted. These cases run the curves on
+// the device and mix on the CPU, keeping the tolerance of each path.
 
 #include "channels/colour_spaces.h"
 #include "channels/lightness.h"
@@ -962,7 +960,7 @@ class ToneCurve {
 
     [[nodiscard]] std::size_t point_count() const noexcept { return x_.size(); }
 
-    /// The curve as the constant buffer of curves.comp holds it: the doubles x, y, a, b, c, low,
+    /// The curve as the constants of curves.comp hold it: the doubles x, y, a, b, c, low,
     /// high, f(0), f(1) - 1 and the luminance weights, as words at the kernel's offsets.
     [[nodiscard]] std::vector<std::uint32_t> kernel_constants() const {
         constexpr std::size_t places = 16;
@@ -1871,14 +1869,14 @@ class Curves final : public Process {
         const Limit limit = limit_of(parameters);
         const auto& strokes = parameters.text(mask_strokes_key);
         if (stages.empty() || (!limit.range.limits() && strokes.empty())) {
-            return curves_on_gpu(input, stages, context);
+            return run_exact(input, stages, context, nullptr);
         }
-        if (limit.range.blur == 0.0 && strokes.empty() && stages.size() == 1 &&
+        if (limit.range.blur == 0.0 && strokes.empty() &&
             limit.source != detail::RangeSource::lightness) {
             // The kernel mixes as it goes.
-            return run_exact(input, stages.front().mode, stages.front().curve, context, &limit);
+            return run_exact(input, stages, context, &limit);
         }
-        Image output = curves_on_gpu(input, stages, context.part(0.0, curves_share));
+        Image output = run_exact(input, stages, context.part(0.0, curves_share), nullptr);
         detail::apply_tone_range(input, output, limit.source, limit.range,
                                  context.part(curves_share, 1.0), strokes);
         return output;
@@ -1966,33 +1964,6 @@ class Curves final : public Process {
                                  }
                              });
         return output;
-    }
-
-    /// The curves of a step by curves.comp, one pass per curve, without the range.
-    [[nodiscard]] static Image curves_on_gpu(const Image& input, const std::vector<Stage>& stages,
-                                             const ExecutionContext& context) {
-        if (stages.empty()) {
-            return run_exact(
-                input, Mode::each_channel,
-                ToneCurve(PointList{{0.0, 0.0}, {1.0, 1.0}}, PointCurve::monotone_cubic), context);
-        }
-        // One pass of the kernel per curve, in their order: each gives the bits of the CPU. Each
-        // reports its share of the progress.
-        const auto part = [&context, count = stages.size()](std::size_t index) {
-            ExecutionContext own = context;
-            if (context.progress) {
-                own.progress = [&context, index, count](double fraction) {
-                    context.progress((static_cast<double>(index) + fraction) /
-                                     static_cast<double>(count));
-                };
-            }
-            return own;
-        };
-        Image image = run_exact(input, stages.front().mode, stages.front().curve, part(0));
-        for (std::size_t i = 1; i < stages.size(); ++i) {
-            image = run_exact(image, stages[i].mode, stages[i].curve, part(i));
-        }
-        return image;
     }
 
     /// The curve of the mode "RGB" by curves_fast.comp, with the range if limit is not null.
@@ -2099,33 +2070,43 @@ class Curves final : public Process {
         return output;
     }
 
-    /// The step of one curve in its mode by curves.comp, which gives the bits of compute_one.
-    [[nodiscard]] static Image run_exact(const Image& input, Mode mode, const ToneCurve& curve,
-                                         const ExecutionContext& context,
-                                         const Limit* limit = nullptr) {
+    /// The curves of a step by curves.comp in one run, with the range if limit is not null: the
+    /// bits of compute.
+    [[nodiscard]] static Image run_exact(const Image& input, const std::vector<Stage>& stages,
+                                         const ExecutionContext& context, const Limit* limit) {
         // The kernel's own parameters, member for member as in curves.comp.
         struct KernelParameters {
-            std::uint32_t form;
-            std::uint32_t count;
-            std::uint32_t channel;
+            std::uint32_t stages;
+            std::uint32_t whole_pixels;
             std::uint32_t range;
             std::uint32_t range_invert;
         };
-        std::uint32_t form = 1;
-        const std::optional<std::size_t> channel = single_channel(mode);
-        if (curve.is_identity()) {
-            form = 0;
-        } else if (input.channels() == 3 && mode == Mode::luminance) {
-            form = 2;
-        } else if (channel && input.channels() >= 3) {
-            form = 3;
-        }
-        std::vector<std::uint32_t> constants = curve.kernel_constants();
+        // The range, four words per stage, and the curves of the stages.
+        std::vector<std::uint32_t> constants;
         put_range(constants, limit);
+        std::vector<std::uint32_t> curves;
+        const std::size_t curves_begin = constants.size() + 4 * stages.size();
+        bool whole_pixels = false;
+        for (const Stage& stage : stages) {
+            std::uint32_t form = 1;
+            const std::optional<std::size_t> channel = single_channel(stage.mode);
+            if (input.channels() == 3 && stage.mode == Mode::luminance) {
+                form = 2;
+                whole_pixels = true;
+            } else if (channel && input.channels() >= 3) {
+                form = 3;
+            }
+            constants.push_back(form);
+            constants.push_back(static_cast<std::uint32_t>(stage.curve.point_count()));
+            constants.push_back(static_cast<std::uint32_t>(channel.value_or(0)));
+            constants.push_back(static_cast<std::uint32_t>(curves_begin + curves.size()));
+            const std::vector<std::uint32_t> words = stage.curve.kernel_constants();
+            curves.insert(curves.end(), words.begin(), words.end());
+        }
+        constants.insert(constants.end(), curves.begin(), curves.end());
         const std::vector<std::vector<std::byte>> blocks{detail::tile_parameters(
-            KernelParameters{.form = form,
-                             .count = static_cast<std::uint32_t>(curve.point_count()),
-                             .channel = static_cast<std::uint32_t>(channel.value_or(0)),
+            KernelParameters{.stages = static_cast<std::uint32_t>(stages.size()),
+                             .whole_pixels = whole_pixels ? 1U : 0U,
                              .range = range_code(limit),
                              .range_invert = limit != nullptr && limit->range.invert ? 1U : 0U})};
         const detail::TileKernel kernel{.name = "curves",

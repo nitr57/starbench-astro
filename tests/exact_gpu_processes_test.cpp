@@ -34,6 +34,7 @@
 #include <starbench/convolution_kernel.h>
 #include <starbench/gpu.h>
 #include <starbench/image.h>
+#include <starbench/mask_brush.h>
 #include <starbench/process.h>
 
 #include <catch2/catch_test_macros.hpp>
@@ -439,7 +440,7 @@ TEST_CASE("the GPU curves give the CPU's bits for several curves in one step", "
         unsigned seed = 101;
         for (const char* interpolation : {"monotone", "akima", "spline", "linear"}) {
             for (std::size_t i = 0; i + 2 < shapes.size(); ++i) {
-                // The channels, RGB and the luminance run on the GPU, one pass per curve; a
+                // The channels, RGB and the luminance run on the GPU in one run; a
                 // curve of L*a*b* or HSV beside them sends the step to the CPU.
                 ParameterSet parameters = curves.default_parameters();
                 parameters.set("interpolation", std::string(interpolation));
@@ -456,6 +457,56 @@ TEST_CASE("the GPU curves give the CPU's bits for several curves in one step", "
                 parameters.set("points_relative_chroma", shapes[i + 1]);
                 check_exact(curves, colour_pixels(seed++), parameters, device);
             }
+        }
+    });
+}
+
+namespace {
+
+constexpr const char* range_sources[] = {"luminance", "lightness", "red",     "green",
+                                         "blue",      "maximum",   "minimum", "saturation"};
+
+} // namespace
+
+TEST_CASE("the GPU curves give the CPU's bits for every set of curves in one step",
+          "[curves][gpu]") {
+    const Process& curves = process("curves");
+    const std::vector<PointList> shapes = test_curves();
+    const char* const lists[] = {"points", "points_red", "points_green", "points_blue",
+                                 "points_luminance"};
+    on_each_float64_way([&](GpuDevice& device) {
+        unsigned seed = 501;
+        for (unsigned set = 0; set < 32; ++set) {
+            ParameterSet parameters = curves.default_parameters();
+            for (std::size_t i = 0; i < 5; ++i) {
+                if ((set >> i & 1U) != 0) {
+                    // Not the first shape, the straight line, which is no stage.
+                    parameters.set(lists[i], shapes[1 + (set + i) % (shapes.size() - 1)]);
+                }
+            }
+            for (const bool limited : {false, true}) {
+                if (limited) {
+                    parameters.set("range_lower", 0.2);
+                    parameters.set("range_upper", 0.7);
+                    parameters.set("range_source", std::string(range_sources[set % 8]));
+                    parameters.set("range_invert", set % 3 == 0);
+                }
+                CAPTURE(set, limited);
+                for (const std::size_t channels :
+                     {std::size_t{1}, std::size_t{2}, std::size_t{3}, std::size_t{4}}) {
+                    const Image image = adversarial_image(53, 41, channels, seed++);
+                    check_exact(curves, image, parameters, device);
+                    check_exact(curves, image, parameters, device, 211);
+                }
+                check_exact(curves, colour_pixels(seed++), parameters, device);
+            }
+            // A blurred range, and one with a painted stroke, which are mixed on the CPU.
+            const Image image = adversarial_image(53, 41, 3, seed++);
+            ParameterSet painted = parameters;
+            painted.set(starbench::mask_strokes_key, std::string("+ 3 1 1 1 2 4 5"));
+            check_exact(curves, image, painted, device);
+            parameters.set("range_blur", 1.5);
+            check_exact(curves, image, parameters, device);
         }
     });
 }
@@ -502,9 +553,6 @@ void set_range(ParameterSet& parameters, const TestRange& range, const char* sou
     parameters.set("range_source", std::string(source));
 }
 
-constexpr const char* range_sources[] = {"luminance", "lightness", "red",     "green",
-                                         "blue",      "maximum",   "minimum", "saturation"};
-
 } // namespace
 
 TEST_CASE("the GPU curves limited to a range give the CPU's bits", "[curves][gpu]") {
@@ -515,7 +563,7 @@ TEST_CASE("the GPU curves limited to a range give the CPU's bits", "[curves][gpu
         for (const TestRange& range : test_ranges) {
             for (const char* source : range_sources) {
                 for (const char* mode : {"each_channel", "red", "luminance", "lightness", "hue"}) {
-                    // One curve in one pass, mixed in the kernel (or after it, by lightness);
+                    // One curve, mixed in the kernel (or after it, by lightness);
                     // the curves of L*a*b* and HSV run on the CPU.
                     ParameterSet parameters = curves.default_parameters();
                     parameters.set("points", points);
@@ -529,7 +577,7 @@ TEST_CASE("the GPU curves limited to a range give the CPU's bits", "[curves][gpu
                     }
                     check_exact(curves, colour_pixels(seed++), parameters, device);
                 }
-                // Several curves, in several passes, mixed with the input after the last.
+                // Several curves in one run, mixed in the same way.
                 ParameterSet several = curves.default_parameters();
                 several.set("points", points);
                 several.set("points_green", PointList{{0.0, 0.0}, {0.5, 0.7}, {1.0, 1.0}});

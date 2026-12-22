@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The curve of the process curves on the GPU: every channel through the curve, one channel
-// through it and the others copied, or the luminance of each pixel with its channels scaled
-// together. The modes of L*a*b* and HSV run on the CPU (curves.cpp says why). The curves, their
-// published descriptions (the monotone one of M. Steffen, Astronomy and Astrophysics 239 (1990),
-// 443-450, the rounder one of H. Akima, Journal of the ACM 17 (1970), 589-602, the natural cubic
-// spline, and straight lines) and the CPU reference are in curves.cpp; the host computes the
-// coefficients of the pieces and the limits of their values there, once, in double precision,
-// and passes them here bit for bit in the constant buffer. The kernel is the same for every
-// curve.
+// The curves of a step of the process curves on the GPU, one stage after another at each pixel:
+// every channel through the curve of the stage, one channel through it and the others copied, or
+// the luminance of each pixel with its channels scaled together. Each stage takes the float result
+// of the one before, rounded as a step of that curve alone rounds it. The modes of L*a*b* and HSV
+// run on the CPU (curves.cpp says why). The curves, their published descriptions (the monotone one
+// of M. Steffen, Astronomy and Astrophysics 239 (1990), 443-450, the rounder one of H. Akima,
+// Journal of the ACM 17 (1970), 589-602, the natural cubic spline, and straight lines) and the CPU
+// reference are in curves.cpp; the host computes the coefficients of the pieces and the limits of
+// their values there, once, in double precision, and passes them here bit for bit in the constant
+// buffer. The kernel is the same for every curve.
 //
 // The curve is evaluated, not looked up in a table: a table would add an interpolation error
 // that depends on the steepness of the curve, which the control points can make almost
@@ -25,13 +26,12 @@
 // coefficients overflow. The CPU side keeps this order of operations: the engine is compiled
 // without fusing a product and a sum into one operation (engine/CMakeLists.txt).
 //
-// With a range (range above 0), a step of one curve mixes each result with its input by the
-// weight of the input pixel in the range, by tone_range_value, tone_range_weight and
+// With a range (range above 0), the result of the last stage is mixed with the input of the
+// first by the weight of the input pixel in the range, by tone_range_value, tone_range_weight and
 // tone_range_mix of the prelude (process/tone_range.glsl), which repeat apply_tone_range of
-// process/tone_range.h bit for bit; the host passes the limits and the softness as doubles after
-// the curve. The range's value is read from the input of the pass, which is the step's input:
-// a step of several curves, or one limited by the lightness, runs its passes without a range and
-// mixes on the CPU (curves.cpp).
+// process/tone_range.h bit for bit; the host passes the limits and the softness as doubles
+// before the curves. A step limited by the lightness, or by a blurred or painted range, runs
+// without a range here and mixes on the CPU (curves.cpp).
 
 #version 450
 
@@ -39,26 +39,31 @@ layout(local_size_x = 16, local_size_y = 8) in;
 
 layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; };
 layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
-// The curve as doubles (two words each, low word first), at the word offsets below.
+// The range, the table of the stages and their curves, at the word offsets below; doubles are
+// two words each, low word first.
 layout(std430, set = 0, binding = 2) readonly buffer Constants { uint curve_words[]; };
 
 layout(push_constant) uniform Parameters {
     STARBENCH_TILE_HEADER
-    // 0: copy the bits (the straight line from (0, 0) to (1, 1)). 1: each channel. 2: the
-    // luminance of three channels. 3: the channel below alone, the others copied bit for bit.
-    uint form;
-    // Number of points, 2 to 16.
-    uint count;
-    // The channel of form 3.
-    uint channel;
+    // Number of stages; 0 copies the bits.
+    uint stages;
+    // Whether a stage has form 2: one invocation then computes the three channels of a pixel.
+    uint whole_pixels;
     // 0: no range. Else 1 + the number of the value the range reads (tone_range.glsl).
     uint range;
     // Whether the range is inverted.
     uint range_invert;
 } p;
 
-// Word offsets in curve_words: the points (16 places), the coefficients of the pieces (15
-// places each), and single values.
+// The lower and the upper limit and the softness of the range, as doubles.
+const uint range_words = 0u;
+// Four words per stage: the form, the number of points (2 to 16), the channel of form 3 and the
+// word at which its curve begins. Form 1: each channel through the curve. 2: the luminance of
+// three channels. 3: the channel given alone, the others kept bit for bit.
+const uint stage_words = 6u;
+
+// Word offsets in a curve: the points (16 places), the coefficients of the pieces (15 places
+// each), and single values.
 const uint x_words = 0u;
 const uint y_words = 32u;
 const uint a_words = 64u;
@@ -69,17 +74,33 @@ const uint high_words = 184u;
 const uint at_zero_word = 214u;      // f(0)
 const uint above_one_word = 216u;    // f(1) - 1
 const uint weight_words = 218u;      // the three luminance weights
-const uint range_words = 224u;       // the lower and the upper limit and the softness
+
+// The stage that select_stage read last.
+uint stage_form;
+uint stage_count;
+uint stage_channel;
+uint stage_curve;
+
+void select_stage(uint index) {
+    uint at = stage_words + 4u * index;
+    stage_form = curve_words[at];
+    stage_count = curve_words[at + 1u];
+    stage_channel = curve_words[at + 2u];
+    stage_curve = curve_words[at + 3u];
+}
 
 uvec2 constant_double(uint word) { return uvec2(curve_words[word], curve_words[word + 1u]); }
 
-uvec2 point_x(uint i) { return constant_double(x_words + 2u * i); }
+// A double of the curve of the stage.
+uvec2 curve_double(uint word) { return constant_double(stage_curve + word); }
 
-uvec2 point_y(uint i) { return constant_double(y_words + 2u * i); }
+uvec2 point_x(uint i) { return curve_double(x_words + 2u * i); }
+
+uvec2 point_y(uint i) { return curve_double(y_words + 2u * i); }
 
 // ToneCurve::within: the curve at v within 0 to 1.
 uvec2 within(uvec2 v) {
-    uint last = p.count - 1u;
+    uint last = stage_count - 1u;
     if (f64_less_equal(v, point_x(0u))) {
         return point_y(0u);
     }
@@ -95,12 +116,12 @@ uvec2 within(uvec2 v) {
         i = k;
     }
     uvec2 dx = f64_sub(v, point_x(i));
-    uvec2 value = f64_add(f64_mul(constant_double(a_words + 2u * i), dx),
-                          constant_double(b_words + 2u * i));
-    value = f64_add(f64_mul(value, dx), constant_double(c_words + 2u * i));
+    uvec2 value = f64_add(f64_mul(curve_double(a_words + 2u * i), dx),
+                          curve_double(b_words + 2u * i));
+    value = f64_add(f64_mul(value, dx), curve_double(c_words + 2u * i));
     value = f64_add(f64_mul(value, dx), point_y(i));
-    return f64_clamp(value, constant_double(low_words + 2u * i),
-                     constant_double(high_words + 2u * i));
+    return f64_clamp(value, curve_double(low_words + 2u * i),
+                     curve_double(high_words + 2u * i));
 }
 
 // ToneCurve::operator(): the curve at any v.
@@ -109,10 +130,10 @@ uvec2 curve(uvec2 v) {
         return v;
     }
     if (f64_less(v, uvec2(0u))) {
-        return f64_add(v, constant_double(at_zero_word));
+        return f64_add(v, curve_double(at_zero_word));
     }
     if (f64_less(uvec2(0u, 0x3FF00000u), v)) {
-        return f64_add(v, constant_double(above_one_word));
+        return f64_add(v, curve_double(above_one_word));
     }
     return within(v);
 }
@@ -132,38 +153,28 @@ uvec2 range_weight(uint x, uint y) {
                              constant_double(range_words + 4u), p.range_invert != 0u);
 }
 
-// The result's bits, mixed with the input by the weight where there is a range.
-uint finished(uint c, uint x, uint y, uint bits, uvec2 weight) {
-    return p.range == 0u ? bits : tone_range_mix(input_at(c, x, y), bits, weight);
-}
+// A sample through the curve of the stage, rounded to float.
+uint curve_sample(uint bits) { return f64_to_float(curve(f64_from_float(bits))); }
 
-void store(uint c, uint x, uint y, uvec2 value, uvec2 weight) {
-    output_bits[(c * p.core_height + y) * p.core_width + x] =
-        finished(c, x, y, f64_to_float(value), weight);
-}
-
-// colour_pixel of curves.cpp.
-void colour_pixel(uint x, uint y) {
-    uvec2 weight = p.range == 0u ? uvec2(0u) : range_weight(x, y);
-    uvec2 r = f64_from_float(input_at(0u, x, y));
-    uvec2 g = f64_from_float(input_at(1u, x, y));
-    uvec2 b = f64_from_float(input_at(2u, x, y));
-    uvec2 luminance = f64_add(f64_add(f64_mul(constant_double(weight_words), r),
-                                      f64_mul(constant_double(weight_words + 2u), g)),
-                              f64_mul(constant_double(weight_words + 4u), b));
+// colour_pixel of curves.cpp, rounded to floats.
+uvec3 colour_pixel(uvec3 bits) {
+    uvec2 r = f64_from_float(bits.x);
+    uvec2 g = f64_from_float(bits.y);
+    uvec2 b = f64_from_float(bits.z);
+    uvec2 luminance = f64_add(f64_add(f64_mul(curve_double(weight_words), r),
+                                      f64_mul(curve_double(weight_words + 2u), g)),
+                              f64_mul(curve_double(weight_words + 4u), b));
     if (!f64_is_finite(luminance)) {
-        store(0u, x, y, curve(r), weight);
-        store(1u, x, y, curve(g), weight);
-        store(2u, x, y, curve(b), weight);
-        return;
+        for (uint c = 0u; c < 3u; ++c) {
+            bits[c] = curve_sample(bits[c]);
+        }
+        return bits;
     }
     uvec2 target = curve(luminance);
     if (!f64_less(uvec2(0u), luminance)) {
         uvec2 shift = f64_sub(target, luminance);
-        store(0u, x, y, f64_add(r, shift), weight);
-        store(1u, x, y, f64_add(g, shift), weight);
-        store(2u, x, y, f64_add(b, shift), weight);
-        return;
+        return uvec3(f64_to_float(f64_add(r, shift)), f64_to_float(f64_add(g, shift)),
+                     f64_to_float(f64_add(b, shift)));
     }
     uvec2 factor = f64_div(target, luminance);
     uvec2 out_r = f64_mul(r, factor);
@@ -178,9 +189,34 @@ void colour_pixel(uint x, uint y) {
         out_g = f64_add(target, f64_mul(keep, f64_sub(out_g, target)));
         out_b = f64_add(target, f64_mul(keep, f64_sub(out_b, target)));
     }
-    store(0u, x, y, out_r, weight);
-    store(1u, x, y, out_g, weight);
-    store(2u, x, y, out_b, weight);
+    return uvec3(f64_to_float(out_r), f64_to_float(out_g), f64_to_float(out_b));
+}
+
+// Writes a sample of the result, mixed with the input by the weight where there is a range.
+void store(uint c, uint x, uint y, uint bits, uvec2 weight) {
+    output_bits[(c * p.core_height + y) * p.core_width + x] =
+        p.range == 0u ? bits : tone_range_mix(input_at(c, x, y), bits, weight);
+}
+
+// The three channels of a pixel through every stage.
+void whole_pixel(uint x, uint y) {
+    uvec3 bits = uvec3(input_at(0u, x, y), input_at(1u, x, y), input_at(2u, x, y));
+    for (uint i = 0u; i < p.stages; ++i) {
+        select_stage(i);
+        if (stage_form == 2u) {
+            bits = colour_pixel(bits);
+            continue;
+        }
+        for (uint c = 0u; c < 3u; ++c) {
+            if (stage_form == 1u || c == stage_channel) {
+                bits[c] = curve_sample(bits[c]);
+            }
+        }
+    }
+    uvec2 weight = p.range == 0u ? uvec2(0u) : range_weight(x, y);
+    for (uint c = 0u; c < 3u; ++c) {
+        store(c, x, y, bits[c], weight);
+    }
 }
 
 void main() {
@@ -190,16 +226,18 @@ void main() {
     if (x >= p.core_width || y >= p.core_height) {
         return;
     }
-    if (p.form == 2u) {
-        // One invocation per pixel computes its three channels.
+    if (p.whole_pixels != 0u) {
         if (c == 0u) {
-            colour_pixel(x, y);
+            whole_pixel(x, y);
         }
         return;
     }
     uint bits = input_at(c, x, y);
-    bool copied = p.form == 0u || (p.form == 3u && c != p.channel);
-    uint result = copied ? bits : f64_to_float(curve(f64_from_float(bits)));
-    output_bits[(c * p.core_height + y) * p.core_width + x] =
-        p.range == 0u ? result : finished(c, x, y, result, range_weight(x, y));
+    for (uint i = 0u; i < p.stages; ++i) {
+        select_stage(i);
+        if (stage_form == 1u || c == stage_channel) {
+            bits = curve_sample(bits);
+        }
+    }
+    store(c, x, y, bits, p.range == 0u ? uvec2(0u) : range_weight(x, y));
 }
