@@ -68,8 +68,7 @@ release makes the packages anew. The packages are not signed (macOS: an ad-hoc s
 are not installers.
 
 CPack names a package `starbench-<version>-<system>-<architecture>`. A generator with several
-configurations, such as Visual Studio, needs `--config Release` for the build and `-C Release` for
-`cpack`.
+configurations needs `--config Release` for the build and `-C Release` for `cpack`.
 
 What a package holds:
 

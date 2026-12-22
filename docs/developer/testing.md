@@ -75,7 +75,8 @@ The tests of the graphical program have a second guard, `app/tests/test_main.cpp
 - A request for a file is cancelled when the test does not answer it, and no file is handed to a program
   of the system.
 - The search for outside programs is off.
-- Qt runs on its `offscreen` platform, so that no window appears.
+- Qt runs on its `offscreen` platform, so that no window appears. `ctest` always sets it; a test
+  program started by hand sets it only where `QT_QPA_PLATFORM` is empty.
 
 ## What a test run needs
 
@@ -115,7 +116,7 @@ validation layer on Linux (`.github/workflows/ci.yml`).
 
 | File | Plays |
 |---|---|
-| `tests/fake_external_tool.cpp` | the outside programs behind the bridges. It reads the command lines the bridges build and writes 0.5 × input + 0.25 for every sample. `STARBENCH_FAKE_TOOL` makes it print progress, fail, crash, wait or write something wrong; the list is at the top of the file |
+| `tests/fake_external_tool.cpp` | the outside programs behind the bridges. It reads the command lines the bridges build and writes 0.5 × input + 0.25 as the result and 0.5 × input as the stars. `STARBENCH_FAKE_TOOL` makes it print progress, fail, crash, wait or write something wrong; the list is at the top of the file |
 | `tests/fake_curl.cpp` | the program curl. Some host names make it fail, wait or ignore a range |
 | `tests/catalogue_test_support.h` | the archive of the star catalogue, with a made-up sky, and a writer of FITS tables |
 | `tests/survey_test_support.h` | the service of sky surveys |

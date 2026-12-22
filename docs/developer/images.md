@@ -80,8 +80,9 @@ and the order of the rows do not travel with the image. `load_image` leaves the 
 1. `detect_format` finds the format from the first 80 bytes. The name decides for raw files alone: a file
    with a raw extension is read as raw if it begins like a TIFF file, as most raw files do, or like none
    of the formats.
-2. The format reads the samples. Integers are divided by the largest number of their type.
-   Floating-point samples are taken as stored.
+2. The format reads the samples. Integers are divided by the largest number of their type, signed
+   ones by that of the unsigned type of the same width. Floating-point samples are taken as stored;
+   in a FITS file its zero point and scale are applied to them.
 3. Problems become `ImageIoError` with the name of the file. A format throws `FormatError` without the
    name; `with_file_context` adds it. A cancellation stays `ProcessCancelled`.
 
@@ -184,9 +185,10 @@ count for each frame. What the user sees is in
 [Value ranges](../methods/value-ranges.md#what-starbench-reports).
 
 **XISF.** A library writes the file. It has no display function and no weights of the channels, so
-`engine/src/io/xisf_format.cpp` adds these elements to the header on the way to the file and moves the
-attached blocks. The result is read back with the checks of the reader. The numbers of the display
-function are written in the shortest text that reads back as the same double.
+`engine/src/io/xisf_format.cpp` adds these elements to the header on the way to the file and moves
+the attached blocks. If a display function was added, the header is read back with the checks of the
+reader and the display function compared. The numbers of the display function are written in the
+shortest text that reads back as the same double.
 
 ### Progress and the disk
 

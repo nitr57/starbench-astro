@@ -292,7 +292,8 @@ with the name tab at the left. It lies in a `QMdiSubWindow` of the workspace.
 or a preview. The engine converts the visible rectangle with `render_display`
 (`engine/include/starbench/display.h`) into 8-bit pixels at the zoom of the view. Zoomed out, a
 screen pixel is the mean of the samples it covers after the display transfer; zoomed in, it is the
-nearest sample. A NaN shows in a fixed colour. There is no colour management and no path on the
+nearest sample. A NaN shows in a fixed colour; zoomed out it is left out of the mean, and the colour
+shows only where a channel has no other sample. There is no colour management and no path on the
 GPU. What lies over the image is drawn after the conversion: the selection overlay, the marks, the
 outlines of tools. The cost of a paint depends on the size of the view, not on that of the image.
 
@@ -562,8 +563,8 @@ other in the same frame, and `take_over_from` carries over what they share. The 
 favourites and places know only the first process.
 
 **Processes without a window.** `applies_at_once` holds for a process without parameters that runs
-no outside program. `DirectProcesses` makes one `QAction` for each. It stands in the menus and
-applies the process to the active image. `MainWindow::open_entry` sends the process there.
+no outside program and no script. `DirectProcesses` makes one `QAction` for each. It stands in the
+menus and applies the process to the active image. `MainWindow::open_entry` sends the process there.
 
 **Processes that read other images.** The form lists open images by name (`set_image_names`), and
 the window reads them through the sources that the main window sets (`set_image_source`).
@@ -709,13 +710,13 @@ An icon of a process is a `ProcessStep` with a name, a position and the choices 
 window. It is applied through a process window: `ProcessIconWorkspace` loads the settings and
 choices into it, fixes it on the image and applies as the button Apply does. A process that
 `applies_at_once` accepts, one without parameters that runs no outside program and no script, goes
-to `ImageSession::apply` directly. Each icon of a process makes one step, except one that makes a
-mask image, which opens as a new image. Applying several runs them one after the other and stops at
-the first that fails. Icons are written in the format of [Process icon
-files](../formats/process-icon.md). Reading a file never runs a process. Apart from a saved
-workspace, which holds its icons, they are kept between runs only if the user chose it
-(`Settings::keep_process_icons`), in the data folder of the program; `keep_icons_as_set`, which
-only `main` calls, connects them to that file.
+to `ImageSession::apply` directly. Each icon of a process makes one step, or three if it adds the
+removed part as a layer. One that makes a mask image makes none; the image opens as a new one.
+Applying several runs them one after the other and stops at the first that fails. Icons are written
+in the format of [Process icon files](../formats/process-icon.md). Reading a file never runs a
+process. Apart from a saved workspace, which holds its icons, they are kept between runs only if the
+user chose it (`Settings::keep_process_icons`), in the data folder of the program;
+`keep_icons_as_set`, which only `main` calls, connects them to that file.
 
 **Icons of commands.** An `IconCommand` is a row of a table in `app/src/command_icons.cpp`: the
 declaration of the options, the fields that are no parameters, the lists of files and the paths.

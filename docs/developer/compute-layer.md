@@ -146,7 +146,7 @@ budget:
 `select_ranks` (`engine/src/radix_selection.h`) finds the sample of a rank without sorting. It maps the
 values to whole numbers of the same order, counts the top 16 bits in a histogram, and looks in the next
 pass only at the bin that holds the rank. When at most $2^{18}$ keys are left, `std::nth_element` selects
-among them. It keeps no buffer of keys.
+among them. It keeps no buffer of all keys, only of those left at the end.
 
 `engine/src/statistics_range.h` builds on it: the median and the median absolute deviation of the samples
 in a range (`range_statistics`), a sample of a given rank, the clipped background. The masters take their
@@ -281,9 +281,9 @@ same tiles, each with a margin of the reach of its smoothings
 
 `engine/src/processes/halo_removal.cpp`; the comment at its top lists the steps with every threshold.
 
-- Every measurement takes each pixel out to 256 pixels from its centre and one in $k^2$ beyond, $k$ the
-  radius over 256. A hash of the position chooses it, so no periodic pattern of the image falls on a grid.
-  The statistics so need little memory for any reach.
+- Every measurement takes each pixel closer than 512 pixels to its centre and one in $k^2$ beyond,
+  $k$ the radius over 256, rounded down. A hash of the position chooses it, so no periodic pattern
+  of the image falls on a grid. The statistics so need little memory for any reach.
 - The trials of a free halo centre run on the threads, as many at once as 256 MiB of working memory allows.
 - The rings are gathered in a fixed order, and the fit of the reflection disc runs on one thread.
 - With several stars, each is measured on the image less the latest models of the others.
@@ -301,12 +301,14 @@ How a declaration names other images is on [Process declarations](process-declar
 - **Add Narrowband** (`engine/src/processes/add_narrowband.cpp`) depends on its source throughout and
   settles nothing.
 
-The check of `measure_continuum` compares the medians $q_1$ and $q_2$ of measured over fitted light in the
-fainter half of the stars used, $n_1$ of them, and in the brighter half, $n_2$. $S$ is the scatter of the fit.
-With at least 10 stars it warns if
+The check of `measure_continuum` compares the medians $q_1$ and $q_2$ of measured over fitted light
+in the fainter half of the stars used by their fitted light, $n_1$ of them, and in the brighter
+half, $n_2$, which has one more if their number is odd. $S$ is the scatter of the fit. With at least
+10 stars it warns if
 
 $$
-\left\lvert \ln \frac{q_2}{q_1} \right\rvert > \max\left(0.1, \thinspace 3 \cdot 1.2533 \thinspace S \sqrt{\frac{1}{n_1} + \frac{1}{n_2}}\right)
+\left\lvert \ln \frac{q_2}{q_1} \right\rvert > \max\left(0.1, \thinspace 3 \sqrt{\frac{\pi}{2}}
+\thinspace S \sqrt{\frac{1}{n_1} + \frac{1}{n_2}}\right)
 $$
 
 Code: `engine/src/spectra/continuum_fit.cpp`, function `measure_continuum`.

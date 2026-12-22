@@ -44,8 +44,9 @@ If Qt or Python is missing, the configuration stops and names the option that le
 | `windows-mingw` | Release | Ninja | Windows programs made on Linux, without the Python interface |
 | `windows-mingw-package` | Release | Ninja | the package of those, see [Packaging](packaging.md#windows-build-with-mingw) |
 
-All five serve `cmake --preset` and `cmake --build --preset`. `ctest --preset` knows the first three.
-Without a preset and without `CMAKE_BUILD_TYPE` the build type is Release.
+All five serve `cmake --preset` and `cmake --build --preset`. `ctest --preset` knows the first
+three. Without a preset and without `CMAKE_BUILD_TYPE` the build type is Release, if the generator
+has only one configuration.
 
 An option is added to the preset on the command line, for example
 `cmake --preset dev -DSTARBENCH_WITH_TIFF=OFF`.
@@ -64,7 +65,7 @@ An option is added to the preset on the command line, for example
 | `STARBENCH_WITH_VULKAN` | `ON`, on macOS `OFF` | GPU support |
 | `STARBENCH_WITH_PYTHON` | `ON` | the Python interface |
 | `STARBENCH_WITH_APP` | `ON` | the graphical program |
-| `STARBENCH_WITH_TRANSLATIONS` | `ON` | the translations of the graphical program; without them it shows English only |
+| `STARBENCH_WITH_TRANSLATIONS` | `ON` | the translations of the graphical program; without them its own texts are English only |
 
 FITS files, and the export as PNG and JPEG, are always built in.
 

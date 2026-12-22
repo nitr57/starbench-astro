@@ -144,9 +144,10 @@ where the process has no implementation for a GPU device or leaves these paramet
 `gpu` or `tool_chooses` instead, and `device` is null unless it is the CPU.
 
 `accuracy` is `reference` unless the call asks for `fast`. With `fast`, a process whose declaration
-says that its fast variant may be kept (`may_be_kept` of `fast_gpu`) is computed on a GPU device
-with that variant, and the image keeps the result. The other processes are computed with the reference in both cases.
-What the two paths promise is on the page [GPU exactness](../methods/gpu-exactness.md).
+says that its fast variant may be kept (`may_be_kept` of `fast_gpu`) is computed with that variant
+if the device is a GPU device, and the image keeps the result. The other processes are computed with
+the reference in both cases. What the two paths promise is on the page
+[GPU exactness](../methods/gpu-exactness.md).
 
 ### The console
 
@@ -299,12 +300,13 @@ descriptions in the definitions say more, and they are what an assistant reads.
 the history. An argument that belongs to another action is refused.
 
 **`apply_process`** refuses combinations that say two things at once: `all_layers`, `keep_model`,
-`keep_removed`, `common_area` and `new_image` with each other, and `name` without `new_image`. Only
-`pixel_math`, `lrgb_combination`, `dual_band_separation` and `field_join` take `new_image`
-(`ChannelCommands::makes_new_images`), and only `crop` takes `common_area`. `keep_removed` needs a
-process that takes a part out with these parameters (`Process::takes_out`), `keep_model` one that fits
-a model (`Process::fitted_model`), and both need the pixels of a layer as the target. A process whose
-outside program `licence_pending` reports is refused.
+`keep_removed`, `common_area` and `new_image` with each other, `device` or `accuracy` `fast` with
+`new_image`, and `name` without `new_image`. Only `pixel_math`, `lrgb_combination`,
+`dual_band_separation` and `field_join` take `new_image` (`ChannelCommands::makes_new_images`), and
+only `crop` takes `common_area`. `keep_removed` needs a process that takes a part out with these
+parameters (`Process::takes_out`), `keep_model` one that fits a model (`Process::fitted_model`), and
+both need the pixels of a layer as the target. A process whose outside program `licence_pending`
+reports is refused.
 
 What a process measured comes back under a name of its own, such as `found` for `linear_fit` or
 `halo` for `halo_removal`: `run_process` looks at the type of the findings of the step and turns it

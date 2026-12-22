@@ -86,8 +86,9 @@ own line:
 
 - `read_vdb` takes the J2000 position of the star that lights the nebula from the Bright Star Catalogue, by
   its HD number. Without that star it takes the galactic position.
-- `read_abell` takes the redshift z of the cluster. The size is the Abell radius, 1.7/z arcminutes [S7], as
-  a diameter of at most three degrees. A cluster without a redshift gets the median of its distance class.
+- `read_abell` takes the redshift z of the cluster. The size is the Abell radius, 1.7/z arcminutes
+  [S7], as a diameter of at most three degrees. A cluster without a redshift gets the median of its
+  distance class, the upper one of two middle values, and no size if the class has no redshift.
 
 ### Older positions
 

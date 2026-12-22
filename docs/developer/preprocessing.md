@@ -319,7 +319,7 @@ budget changes how many frames or rows are held at once and never the result.
 | Calibration | The masters, then whole frames, each with the most it holds at one time |
 | Cosmetic Correction | Whole frames, each four times its samples, eight with the line pattern; before them the series and its frames |
 | Debayer | Whole frames, each twelve times its mosaic |
-| Star Alignment | Whole frames: per pixel 8 bytes for each channel and 48 for the detection |
+| Star Alignment | Whole frames: per pixel 8 bytes for each channel and 48 for the detection, with `align_channels` 8 more |
 | Local Normalisation | The reference, then whole frames: per pixel 40 bytes and 4 for each channel, besides the frame |
 | Drizzle Integration | The frames measured at once for their statistics, and the integration of the first result; the drizzle itself holds one or two frames |
 
@@ -386,8 +386,9 @@ Files: `engine/src/frames/calibration.cpp`, `engine/src/frames/calibration_vecto
 - A frame counts for the budget as the most it holds at one time: the frame, and the largest of what reading,
   correcting defects, the noise and the PSF signal need. The noise and the PSF signal take the threads
   divided by the frames in progress, so the last frames of a batch get more.
-- The fit of an optimised dark takes 58 bytes per measured sample (`optimisation_frame_size`). Its sums run in
-  the order of the samples, so the factor does not depend on the threads.
+- The fit of an optimised dark takes 58 bytes per measured sample, or 16 where the samples are not
+  measured against neighbours (`optimisation_frame_size`). Of two sets of samples the larger counts.
+  Its sums run in the order of the samples, so the factor does not depend on the threads.
 - There is no kernel for a device.
 
 ## Defective pixels
@@ -428,9 +429,10 @@ Files: `engine/src/frames/registration.cpp`, `engine/src/frames/star_matching.cp
   BAYERPAT.
 - `FrameAcceptance` leaves frames out (`RegisteredFrame::Status::rejected`). A frame left out does not count
   as a failure and never stops the run.
-- With `RegistrationOutput::write_images` off, only the record is written, and one must be named.
-  `write_registration_record` and `read_registration_record` (`starbench/registration_record.h`) write and
-  read it.
+- With `RegistrationOutput::write_images` off, no frames are written. A record must then be named,
+  unless the images are returned (`return_images`) or handed over (`receive` of the option `io`).
+  `write_registration_record` and `read_registration_record` (`starbench/registration_record.h`)
+  write and read it.
 - The correction of the distortion is computed on a grid and interpolated between its points while a frame is
   resampled; see [Distortion spline](../methods/distortion-spline.md).
 - `align_image` aligns one image in memory onto another with the same steps.
@@ -470,8 +472,10 @@ Files: `engine/src/frames/drizzle.cpp`, `engine/src/frames/drizzle_geometry.h`,
   measured already. The registered frames are not used for it.
 - **Early decision.** A sample well inside its limits is judged without the spread and the curvature, which
   only widen the limits. The test keeps the plain form of the judgement and compares the masks.
-- **Sums that do not overflow.** A sample counts as missing beyond $2^{100}$, normalised and weighted. That
-  leaves the 32-bit sums, largest about $2^{128}$, room for the drops of many frames.
+- **Sums that do not overflow.** A sample counts as missing if it lies beyond $2^{100}$ as read,
+  normalised, or normalised and weighted. In the weighted test a value below 1 counts as 1, and the
+  Gaussian kernel also counts the area of the drop if it is above 1. That leaves the 32-bit sums,
+  largest about $2^{128}$, room for the drops of many frames.
 - **Memory.** The sums and the weights of the output become the result and the weight map in place. One frame
   is read while another is worked on. The frames resampled for the first result go to temporary files. With
   open images or results in memory only, they stay in memory if they fit into half the budget.

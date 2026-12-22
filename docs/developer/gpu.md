@@ -173,10 +173,11 @@ over a tile go to the device in one submission; a kernel with separately compile
 submission for each.
 
 **Size of a tile.** At most 2^24 pixels per channel with the margin (`preferred_tile_pixels`), or
-fewer if the largest buffer or the memory allowance asks for it. `GpuExecution::max_tile_pixels` can
-lower it. A limit too small for the margin throws `GpuError` with the numbers, or `GpuMemoryError`
-where the free memory is the limit. On one device the result does not depend on the size of the tiles;
-the tests compare the bits.
+fewer if the largest buffer or the memory allowance asks for it. `GpuExecution::max_tile_pixels`
+sets another number in place of 2^24, also a larger one, within the same two limits. A limit too
+small for the margin throws `GpuError` with the numbers, or `GpuMemoryError` where the free memory
+is the limit. On one device the result does not depend on the size of the tiles; the tests compare
+the bits.
 
 ### What a tile kernel gets
 

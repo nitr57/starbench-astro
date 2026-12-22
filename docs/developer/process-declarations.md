@@ -48,7 +48,7 @@ struct.
 
 | Field | Meaning |
 |---|---|
-| `keeps_size` | the result has the width, height and channels of the input. `Process::apply` checks it |
+| `keeps_size` | the result has the width, height and channels of the input, with `makes_selection` one channel. `Process::apply` checks it |
 | `makes_selection` | the result is one channel of weights |
 | `header_only` | only the header changes; the process computes metadata and no samples |
 | `keeps_linearity`, `changes_linearity_with`, `stretches` | see [Linearity and stretches](#linearity-and-stretches) |
@@ -290,12 +290,14 @@ any.
   the target, unless `images_of_any_size` is set, and pass `check_read_image` of the process.
 - `needs_solution` marks a process that refuses an image without an astrometric solution.
 
-With `settles_images`, which is the default, `settle_with_images` reads the images and writes what it
-found into the parameters. Linear Fit writes the lines it fitted, Reproject to Sky Grid the grid, Match
-Fields its whole solution. The step can then be computed again without the other images, and a process
-icon made from it carries the result. A process with `settles_images` false reads the images in the step
-itself. Its history keeps the result instead of a recipe, its parameters keep the names, and a replay
-reads the images that are open under those names then.
+With `settles_images`, which is the default, `settle_with_images` reads the images and writes what
+it found into the parameters. Linear Fit writes the lines it fitted, Reproject to Sky Grid the grid,
+Match Fields its whole solution. The step can then be computed again without the other images, and a
+process icon made from it carries the result. Where the settled parameters still name images, as
+with Continuum Subtraction, the step reads them and the history keeps its result. A process with
+`settles_images` false reads the images in the step itself. Its history keeps the result instead of
+a recipe, its parameters keep the names, and a replay reads the images that are open under those
+names then.
 
 A layer is computed at every change, so a process that reads other images cannot be one. The flag
 `layer_without_images` allows it for parameters that read none, as an expression of Pixel Math without

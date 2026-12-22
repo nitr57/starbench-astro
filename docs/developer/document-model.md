@@ -198,9 +198,11 @@ by the window would be lost to an undo that removes it.
 `Implementation::apply_to_state` runs a step on one target in this order:
 
 1. It checks the size rule, the parameters and the target.
-2. It settles the parameters: what a process reads from a catalogue, from other images or from
-   files is written into them (`Process::settle`), so that the step can run again without those
-   sources. The reference model of Gradient Removal, for example, becomes text in its parameters.
+2. It settles the parameters: what a process reads from a catalogue, from other images or from files
+   is written into them (`Process::settle`), so that the step can run again without those sources.
+   Settled parameters that still read other images, as those of Continuum Subtraction do, are the
+   exception: the history keeps the result of the step. The reference model of Gradient Removal, for
+   example, becomes text in its parameters.
 3. It calls `compute_step` on a copy of the target. With a selection, the result is mixed with the
    original by the weights of the selection. A process that measures the selection itself, such as
    Gradient Removal with sampling inside or outside, receives it instead, and nothing is mixed.
@@ -422,10 +424,11 @@ limit has no setting there. The command line can name a folder for one run, whic
 
 `process_sequence` returns the replayable steps, or a part of them, as a `ProcessSequence`:
 identifiers, labels and parameters, with nothing tied to the document. `replay` runs a sequence on a
-document. A `ProcessResolver` finds the process for each identifier. All steps are checked before the
-first runs, and if one fails, none is kept. Without a target, steps that change the size act on the
-whole image and the others on the target of the rule, which is evaluated once at the start. With a
-target, a step that changes the size is refused.
+document. A `ProcessResolver` finds the process for each identifier. All steps are checked before
+the first runs, and if one fails, none is kept. Steps recorded for the selection, for all layers or
+for the header act on those again. Of the others, without a target, steps that change the size act
+on the whole image and the rest on the target of the rule, which is evaluated once at the start.
+With a target, a step that changes the size is refused.
 
 ## Project files
 

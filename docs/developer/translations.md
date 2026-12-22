@@ -47,8 +47,9 @@ After a change of the texts in the source, `cmake --build <build folder> --targe
 brings the file up to date. New texts come in without a translation, and texts that no longer exist
 are taken out. Qt Linguist or a text editor fills in the new ones.
 
-`-DSTARBENCH_WITH_TRANSLATIONS=OFF` builds a program that shows English only and needs no Linguist
-tools.
+`-DSTARBENCH_WITH_TRANSLATIONS=OFF` builds a program whose own texts are English only and needs no
+Linguist tools. Standard buttons can still be translated where Qt is installed with its
+translations.
 
 ## Writing a text in the source
 

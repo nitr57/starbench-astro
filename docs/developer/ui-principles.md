@@ -324,18 +324,18 @@ told by its size and ring, so the accent is kept there.
   request and opens a separate image.
 - A process window opens with an "Auto" button and one or two sliders. Everything else is folded
   away.
-- A process without settings, such as Invert, has no process window to set it up, since the
-  window would hold only its Apply button. Choosing it in the Process menu, in the tool panel or
-  by its shortcut (Ctrl+I for Invert) applies it at once to what processes act on in the active
-  image (the active layer, or its mask with Edit Mask, through the selection), as one step that
-  undo takes back; the status line says what was done and the console records it. Dragged from
-  the tool panel onto an image it is applied to that image, and a double-click on its process
-  icon applies the icon, whose menu then offers Apply rather than Open. Its entry is one action
-  wherever the menus list it, with its shortcut beside it, and is disabled, with the reason as
-  its tip, while no image is open, while a step runs on the active image and where there is no
-  target. Its window opens only for an adjustment layer of it, where it names the layer and
-  flattens it; a step of it in the history has no settings to open again. A process that runs an
-  external program keeps its window even without settings, for its progress and Cancel.
+- A process without settings, such as Invert, has no process window to set it up, since the window
+  would hold only its Apply button. Choosing it in the Process menu, in the tool panel or by its
+  shortcut (Ctrl+I for Invert) applies it at once to what processes act on in the active image (the
+  active layer, or its mask with Edit Mask, through the selection), as one step that undo takes
+  back; the status line says what was done and the console records it. Dragged from the tool panel
+  onto an image it is applied to that image, and a double-click on its process icon applies the
+  icon, whose menu then offers Apply rather than Open. Its entry is one action wherever the menus
+  list it, with its shortcut beside it, and is disabled, with the reason as its tip, while no image
+  is open, while a step runs on the active image and where there is no target. Its window opens only
+  for an adjustment layer of it, where it names the layer and flattens it; a step of it in the
+  history has no settings to open again. A process that runs an external program or a script keeps
+  its window even without settings, for its progress and Cancel.
 - A process with many settings shows them in a few sections of related settings, each under a
   section title with a fold arrow on the bar colour (see Look). A click on the title or the
   arrow, or Space or Enter while it has the focus, folds the section to its title and unfolds it
@@ -369,8 +369,8 @@ told by its size and ring, so the accent is kept there.
   middle grey. Editing a setting, clicking the eye again or turning off Preview leaves that
   view. Apply always uses the enabled rows and the chosen result. Adjustment layers have no
   separate preview, so their eyes are disabled.
-- A setting that the current choices do not use stays in its place, disabled, with its value;
-  its help says when it applies.
+- A setting that the current choices do not use keeps its value and stays in its place, disabled, or
+  is hidden where its declaration says so; its help says when it applies.
 - A command that takes another open image (Selection from Image, New Layer from Another Image)
   lists every other open image; one that does not fit stays listed, disabled, and says why. New
   Layer from Another Image is disabled, with the reason as its tip, when none fits.
@@ -821,7 +821,7 @@ told by its size and ring, so the accent is kept there.
 - Keep as Icon is the same button in every window that has it. A click (or the keyboard) keeps the
   icon in a free place; dragged, the button is the icon with these settings, and every place
   treats it as it treats such an icon dragged from the workspace: the workspace makes the icon
-  where it is let go, an image applies it as one step (an icon of a command that works on files
+  where it is let go, an image applies it (an icon of a command that works on files
   is refused with its message), and another window of the process, or the window of the command,
   takes the settings. Its own window, any other place and Escape do nothing. The pointer carries
   the icon as the workspace would show it. Settings that fail the process's check are not

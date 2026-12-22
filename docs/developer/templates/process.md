@@ -97,8 +97,9 @@ and the MCP server.>
     its own. Where it is the only GPU path, write `CPU, fast variant`.
   - `CPU only`: there is no GPU path.
 - **When to use it.** Situations the reader recognises, and where the process is the wrong choice.
-- **In the program.** What the window offers beyond its parameters. A process without parameters has
-  no window: it applies at once when it is chosen. Say that here.
+- **In the program.** What the window offers beyond its parameters. A process without parameters
+  that runs no outside program and no script has no window: it applies at once when it is chosen.
+  Say that here.
 - **Parameters.** The table between the markers is generated. Below it stands only what the
   table cannot hold, such as how two parameters act together.
 - **Method.** The steps in words, for a reader who skips the mathematics. Each step names the

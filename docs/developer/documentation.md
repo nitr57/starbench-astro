@@ -52,8 +52,8 @@ change. A subject is described in one place, and other pages link to it.
   words and its source cited; see [Provenance](../provenance.md).
 - **Examples** hold no real paths, names or observing sites; see
   [Privacy and support](../privacy.md). Write a home folder as `~/`: the check before a release
-  (`packaging/compliance.py`) reports every path under `/home/`, `/Users/` or `C:\Users\` that has a
-  name, an invented one too.
+  (`packaging/compliance.py`) reports a path under `/home/`, `/Users/` or `C:\Users\` in which a
+  name and a further slash follow, an invented name too.
 - The first line is the SPDX comment, followed by an empty line and the title, the only heading of
   the first level.
 
@@ -142,7 +142,7 @@ Each check written in Python also runs without a build, for example
 | `docs.links` | Relative links and images lead to files, and every reference link has one definition, which is used |
 | `docs.anchors` | The `#fragment` of a link names a heading of its target; in a file that is not Markdown it is a line, `#L12` |
 | `docs.source_references` | Documents named in the code, the build files and the texts of the program exist, and a section named beside `docs/architecture.md` is a row of its table of former sections |
-| `docs.code_references` | The file of a line `Code:` exists and has the functions and types the line names; the sources a page uses and those it lists are the same; paths of the repository in backticks exist. It does not notice a formula without its two lines, or a choice without its reason |
+| `docs.code_references` | The file of a line `Code:` exists, and the words of the names on the line stand somewhere in it, be it in a comment; the sources a page uses and those it lists are the same; paths of the repository in backticks exist. It does not notice a formula without its two lines, or a choice without its reason |
 | `docs.checker` | The names of `restricted_names` in `tests/credits_test.cpp` stand in citations only, or nowhere; and wording that compares, such as "like", "as in" or "faster than", is reported beside the name of another program. It does not check where outside programs are named |
 | `docs.protected_blocks` | Protected statements stand unchanged where they belong, visible to the reader, as whole sentences and with the same links |
 | `docs.structure` | The state of a page; its first line, title, headings of the template and markers; no other HTML comments; the backslashes in formulas; its entry in the index, with its title and, for a process, its group of the menu |
