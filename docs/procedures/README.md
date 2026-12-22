@@ -2,75 +2,89 @@
 
 # Procedures
 
-This page holds text moved from the former documentation and is not rewritten yet.
+A procedure is work that is not a process: it handles lists of frames, combines several images,
+measures one, or changes only what the screen shows. This index has the page of each, under the place
+where you find it in the program. What changes an image in one step is mostly a process; see
+[Processes](../processes/README.md).
+
+[Preprocessing](../user/preprocessing.md) in the user guide describes the window that runs all steps
+from the raw frames to the stack.
+
+## File › Preprocessing
+
+| Procedure | What it does |
+|---|---|
+| [Preprocessing](preprocess.md) | Takes all frames of one or more nights and makes finished stacks of them |
+| [Masters](masters.md) | Combines many bias, dark or flat frames into one image of the same kind; also opens from Calibration |
 
 ## Preprocessing
 
-- [Frame Review](frame_review.md)
-- [Calibration](calibration.md)
-- [Cosmetic Correction](cosmetic_correction.md)
-- [Debayer](debayer.md)
-- [Star Alignment](star_alignment.md)
-- [Local Normalisation](local_normalisation.md)
-- [Integration](integration.md)
-- [Drizzle Integration](drizzle_integration.md)
+These commands are in the first group of the Process menu, in this order.
+
+| Procedure | What it does |
+|---|---|
+| [Frame Review](frame_review.md) | Shows many frames one after another, so that you find the bad ones before you stack them |
+| [Calibration](calibration.md) | Takes the bias, the dark current and the unevenness of the light path out of raw frames |
+| [Cosmetic Correction](cosmetic_correction.md) | Finds defective pixels and cosmic-ray hits and replaces each by the median of its neighbours |
+| [Debayer](debayer.md) | Makes a colour image of each raw frame of a colour camera |
+| [Star Alignment](star_alignment.md) | Lays frames onto a reference by their stars |
+| [Local Normalisation](local_normalisation.md) | Notes, place by place, how each frame has to change so that its stars and sky agree with a reference |
+| [Integration](integration.md) | Combines registered frames into a single image, the stack |
+| [Drizzle Integration](drizzle_integration.md) | Combines the frames of a registration onto a finer grid, without interpolating them |
 
 ## Channels
 
-- [Combine Channels, Split Channels, Extract Luminance](channels.md)
+These commands are in the Process menu and also under File › Channels.
+
+| Procedure | What it does |
+|---|---|
+| [Combine Channels, Split Channels, Extract Luminance](channels.md) | Makes one colour image from images in grey, or images in grey from a colour image |
 
 ## Astrometry
 
-- [Plate Solve](plate_solve.md)
+| Procedure | What it does |
+|---|---|
+| [Plate Solve](plate_solve.md) | Recognises the stars of an image and writes into it where on the sky it was taken |
 
 ## Stretch
 
-- [Display Stretch](display_stretch.md)
+The window is also under View › Adjust Display Stretch..., and the switch under View › Display Stretch.
+
+| Procedure | What it does |
+|---|---|
+| [Display Stretch](display_stretch.md) | Brightens a linear image on the screen and leaves its samples as they are |
 
 ## Information
 
-- [Statistics](statistics.md)
-- [Star Measurement and Aberration Inspector](star_measurement.md)
-- [Field Illumination](field_illumination.md)
+| Procedure | What it does |
+|---|---|
+| [Statistics](statistics.md) | Shows how bright an image is, how much its samples vary, how strong the noise is and what is clipped |
+| [Star Measurement and Aberration Inspector](star_measurement.md) | Measures how wide and how round the stars are, and shows how this changes over the field |
+| [Field Illumination](field_illumination.md) | Measures how evenly an image is lit, and tests how well a flat corrected it |
 
-## Other
+## The menu Astronomy
 
-- [Masters](masters.md)
-- [Preprocessing](preprocess.md)
-- [The area all frames cover](common_area.md)
-- [Star catalogue](star_catalogue.md)
-- [Spectral curves](spectral_curves.md)
-- [Astronomy tools](astronomy_tools.md)
-- [Retouching](retouching.md)
-- [Line profile](line_profile.md)
-- [Channel alignment](channel_alignment.md)
+| Procedure | What it does |
+|---|---|
+| [Astronomy tools](astronomy_tools.md) | Tools that answer a question about your images or make a new image from several |
 
-## Frame lists and calibration
+## The Layer menu and the painting tools
 
-<!-- MOVED FROM docs/architecture.md 1937-1961 -->
+| Procedure | What it does |
+|---|---|
+| [Retouching](retouching.md) | Changes an image or a mask by hand with brush, eraser, clone stamp, healing brushes, gradient and fill |
 
-Raw frames are worked on as lists of files rather than as images in memory, so that a list of any
-length fits into a memory budget: `combine_frames` (`starbench/frame_combination.h`) makes a master
-bias, dark or flat, `make_superbias` (`starbench/superbias.h`) models a master bias without its
-noise, `calibrate_frames` and `CalibrationMasters` (`starbench/calibration.h`)
-calibrate frames with masters, `make_defect_map` (`starbench/defects.h`) marks the defective pixels
-of a master dark, `measure_stars` (`starbench/star_measurement.h`) finds and measures the stars of
-an image, and `register_frames` (`starbench/registration.h`) registers frames onto a reference by
-their stars and `align_image` one image onto another. `cosmetic_correct_frames`
-(`starbench/cosmetic_correction.h`) replaces the defective pixels of frames and `debayer_frames`
-(`starbench/debayer.h`) makes raw colour frames into colour images (Cosmetic correction,
-Debayering frames). The code is in `engine/src/frames/` and `engine/src/stars/`; the command line
-has `combine`, `superbias`, `calibrate`, `defect-map`, `cosmetic-correction`, `debayer`, `stars`
-and `register`, Python `combine_frames`, `make_superbias`, `calibrate_frames`, `make_defect_map`,
-`cosmetic_correct_frames`, `debayer_frames`, `measure_stars`, `register_frames` and
-`align_image`. A registration can keep its transformations in a registration record
-(`starbench/registration_record.h`, docs/formats/registration-record.md). Stacking of light
-frames builds on the same frame list and combination.
-`integrate_frames` (`starbench/integration.h`) integrates registered frames with a choice of
-normalisation, weights and rejection (Integrating frames); the command line has `integrate`.
-`compute_local_normalisation` (`starbench/local_normalisation.h`) brings registered frames to a
-reference pixel by pixel and writes what it found per frame into a data file that integration
-reads (Normalising frames locally); the command line has `normalise`, Python
-`normalise_frames_locally`.
-`drizzle_frames` (`starbench/drizzle.h`) drizzles the frames of a registration record onto a finer
-grid (Drizzle integration); the command line has `drizzle`.
+## Without a window of their own
+
+These pages describe what several commands and processes use, or what has no window.
+
+| Page | What it is about |
+|---|---|
+| [Channel alignment](channel_alignment.md) | Laying the stacks of different filters onto each other, with Star Alignment |
+| [The area all frames cover](common_area.md) | The rectangle of a stack in which enough frames have data, and cropping to it |
+| [Line profile](line_profile.md) | The values of an image along a line, read by an assistant connected to the program |
+| [Spectral curves](spectral_curves.md) | The curves of filters, sensors and light sources that several colour processes choose from |
+| [Star catalogue](star_catalogue.md) | How Starbench finds the catalogue stars of an image, and which of its stores it asks first |
+
+How the code runs these commands is on the developer page
+[Preprocessing](../developer/preprocessing.md).
