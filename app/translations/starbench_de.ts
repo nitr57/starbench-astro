@@ -11442,8 +11442,8 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Zwischenstand löschen</translation>
     </message>
     <message>
-        <source>Delete this snapshot?</source>
-        <translation>Diesen Zwischenstand löschen?</translation>
+        <source>Delete this snapshot? This cannot be undone.</source>
+        <translation>Diesen Zwischenstand löschen? Das lässt sich nicht rückgängig machen.</translation>
     </message>
     <message>
         <source>There is no earlier snapshot on this branch.</source>
@@ -26319,8 +26319,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Variante löschen</translation>
     </message>
     <message>
-        <source>Delete “%1”? Its branches will be kept.</source>
-        <translation>„%1“ löschen? Die davon abgezweigten Varianten bleiben erhalten.</translation>
+        <source>Delete “%1”? Its branches will be kept. This cannot be undone, and the variant&apos;s own undo history goes with it.</source>
+        <translation>„%1“ löschen? Die davon abgezweigten Varianten bleiben erhalten. Das lässt sich nicht rückgängig machen, und das eigene Protokoll der Variante geht mit verloren.</translation>
     </message>
     <message>
         <source>Current · Main</source>

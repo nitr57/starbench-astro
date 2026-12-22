@@ -25,6 +25,7 @@ Help › What's New.
   images, or tables beside its image.
 - FITS and TIFF files of several images are counted, and saving over them asks, as for XISF.
 - Cancel is the default answer to "Save the flattened image?".
+- The questions before deleting a snapshot or a variant say that it cannot be undone.
 
 ### Fixed
 

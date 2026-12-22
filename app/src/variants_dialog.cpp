@@ -196,7 +196,9 @@ VariantsDialog::VariantsDialog(HistoryPanel& panel)
             const auto id = saved->variant->id;
             if (QMessageBox::question(
                     this, tr("Delete Variant"),
-                    tr("Delete “%1”? Its branches will be kept.").arg(to_qstring(saved->name)),
+                    tr("Delete “%1”? Its branches will be kept. This cannot be undone, and the "
+                       "variant's own undo history goes with it.")
+                        .arg(to_qstring(saved->name)),
                     QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes &&
                 session_)
                 session_->remove_variant(id);

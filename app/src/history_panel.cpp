@@ -852,7 +852,8 @@ void HistoryPanel::snapshot_menu(QMenu& menu, std::size_t index) {
     menu.addAction(tr("Delete Snapshot…"), this,
                    [this, source, index, valid] {
                        if (QMessageBox::question(this, tr("Delete Snapshot"),
-                                                 tr("Delete this snapshot?"),
+                                                 tr("Delete this snapshot? This cannot be "
+                                                    "undone."),
                                                  QMessageBox::Yes | QMessageBox::No,
                                                  QMessageBox::No) == QMessageBox::Yes &&
                            valid())
