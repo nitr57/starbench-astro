@@ -2,34 +2,75 @@
 
 # Dual-Band Separation
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`dual_band_separation` · Menu: Channels · Linear data: yes · GPU: CPU only
 
-`dual_band_separation` · Menu: Channels · Linear data: not written yet · GPU: not written yet
+A dual-band filter lets the light of H-alpha and of O III onto a colour camera at the same time.
+Dual-Band Separation takes the two lines apart again. The result is a colour image with H-alpha in
+red and O III in green and blue, or one image for each line.
 
 ## When to use it
 
+- You photographed a nebula with a colour camera and a dual-band filter, and want to process its two
+  lines separately.
+- The H-alpha of such an image shows shapes that belong to O III, or the other way round.
+
+The colour filters on the pixels of a camera overlap. Red sees a little O III, green and blue see a
+little H-alpha. Splitting the channels leaves this crosstalk in. The process works out how much of
+each line each channel sees and takes it off.
+
+Use it on the linear image, after [Gradient Removal](gradient_removal.md) and before any stretch.
+
+### Where the responses come from
+
+**Mixing** says how the process learns what the channels see:
+
+| Mixing | Take it when | Crosstalk |
+|---|---|---|
+| Coefficients | you know nothing about the camera, or have measured the six numbers yourself | With the defaults it stays: H-alpha is red, O III is the mean of green and blue, weighted by their noise. |
+| Curves, filter by its bands | you know the sensor and the widths printed on the filter | taken off |
+| Curves, filter as a curve | you also have the transmission curve of the filter | taken off |
+
+With curves, **Kind of camera** is best set to **Colour camera** with your sensor. **Not known**
+takes ideal channels that do not overlap, which is only a rough start. The list **Sensor** offers
+the colour sensors whose curves the program has; see [Spectral
+curves](../procedures/spectral_curves.md).
+
+### Which debayering to take
+
+[Debayer](../procedures/debayer.md) with **Bilinear** or **Superpixel**. Both keep the noise of the
+three channels apart. **RCD** and **VNG** interpolate across the channels and mix their noise. The
+weights below are then no longer the best and the noise stated is too low; a warning says so.
+
+The separation starts from the debayered image, not from the raw mosaic ([S8], [S9]). A photosite
+sees one channel only, so its neighbours are needed in any case.
+
 ## In the program
 
-<!-- MOVED FROM README.md 1776-1793 -->
+**Result**, above the settings, chooses between **Change the target image** and **Open the lines as
+new images**. The second leaves the target as it is and opens two images, named after it with `_Ha`
+and `_OIII`. They have its header and plate solution. Their `FILTER` keywords tell [Combine
+Channels](../procedures/channels.md) which line is which.
 
-Process › Channels › Dual-Band Separation separates H-alpha and O III in a linear colour image
-taken through a dual-band filter. Every channel of a colour camera sees some of both lines; choose
-your camera (its sensor by maker and model, and its protective glass) and the filter's two bands
-(or its curve) and the process takes that
-crosstalk off, solving each pixel from all three channels weighted by their measured noise, after
-each channel's background. Use Curves of Its Calibration takes the camera and factors of the
-image's Spectrophotometric Colour Calibration; for an image saved and opened again, the curves its
-header remembers, and you give the factors. With Result "Change the target image", Apply puts
-H-alpha into red and O III into green and blue; with "Open the lines as new images" it opens them
-as new images, `NAME_Ha` and `NAME_OIII`, with the header and plate solution, for Combine
-Channels, Pixel Math or Linear Fit. The console says how much noise the separation costs and
-warns about curves that hardly tell the lines apart. Without curves the defaults take H-alpha
-from red and O III from green and blue, weighted by their noise. Debayer the image with the
-bilinear or superpixel method: RCD and VNG mix the noise of the channels, and the console warns
-when it finds that. `starbench-cli separate-dual-band` and `starbench.separate_dual_band` do the
-same. A step or an adjustment layer keeps the imported curves it uses as they were when it was
-made, so importing a curve again or removing it changes nothing of it; the layer's window says
-when an imported curve differs now or is gone, and Take Imported Curves takes the imported one.
+The rows of the camera appear only when they are needed. The rows of the filter, the coefficients
+and the factors that the chosen **Mixing** does not use are greyed out. Below the settings are:
+
+- a suggestion for the camera, if the header of the image names one;
+- **Import Curve...**, for the curve of a filter, a channel or a sensor from a text file; see
+  [Spectral curves](../procedures/spectral_curves.md);
+- **Use Curves of Its Calibration**, which takes the camera and the factors from the image's latest
+  [Spectrophotometric Colour Calibration](spectrophotometric_colour_calibration.md). For an image
+  that was saved and opened again it takes the curves its header remembers. The header holds no
+  factors, so give those yourself. The button also takes the filter in front of the camera, if the
+  calibration had one, and then sets **Mixing** to **Curves, filter as a curve**. Without such a
+  filter it changes **Coefficients** to **Curves, filter by its bands**.
+
+The preview computes the whole image at full size. The process can also be an adjustment layer. The
+console shows the report: the responses, the backgrounds, the noise, what the separation costs in
+noise, and warnings.
+
+A step or a layer keeps the imported curves it uses. If you import a curve again or remove it, the
+result does not change. The window of such a layer then says which curves differ or are gone, and
+**Take Imported Curves** takes the present ones.
 
 ## Parameters
 
@@ -66,127 +107,249 @@ when an imported curve differs now or is gone, and Take Imported Curves takes th
 
 <!-- END GENERATED PARAMETERS dual_band_separation -->
 
+The factors matter only if the channels were multiplied after the exposure, for example by a colour
+calibration. The camera's curves describe the image as it was taken.
+
+**Balmer decrement** acts only if the filter passes H-beta. Dust dims H-beta more than H-alpha, so
+the value is higher for a nebula behind dust.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 7975-8066 -->
-
-A colour camera behind a dual-band filter records H-alpha mostly in red and O III mostly in green
-and blue, but each channel sees some of both lines: the colour filters of a Bayer sensor overlap.
-`starbench/dual_band.h` (`engine/src/channels/dual_band.cpp`) separates the two lines with the
-response of each channel to each line, and the process `dual_band_separation`
-(`engine/src/processes/dual_band_separation.cpp`) offers it with its parameters.
-
-**The lines.** H-alpha (656.28 nm) is one unknown, with H-beta (486.13 nm), where the filter passes
-it, at 1 / the Balmer decrement of its light (2.86 for Case B recombination at 10^4 K, Osterbrock
-and Ferland, *Astrophysics of Gaseous Nebulae and Active Galactic Nuclei*, 2006; more behind dust,
-a parameter). O III is the other, [O III] 500.68 nm with 495.89 nm at 1 / 2.98 of it where the
-band reaches it (the ratio of their transition probabilities, Storey and Zeippen 2000, MNRAS 312,
-813). The [N II] lines at 654.80 and 658.34 nm lie in every H-alpha band and count as H-alpha:
-they cannot be told from it with three channels whose response is the same there. The other
-lines of the table (He I 587.6, [O I] 630.0, [S II] 671.6 and 673.1 nm) are not separated; one that
-a filter passes (above 1 % of its largest transmission) gets a warning that says how much of a
-unit of it ends up in each result.
-
-**The matrix.** With r_c(l) = l x channel_c(l) x filter(l) x sensor(l) x k_c (the factor l
-counts photons of the same energy; k_c is a factor the channel was multiplied by since, such as
-that of a colour calibration), A_cH = r_c(656.28) + r_c(486.13) / decrement and A_cO = r_c(500.68)
-+ r_c(495.89) / 2.98, scaled so that the largest entry is 1. Both results are then on one scale:
-their ratio is that of the lines' energy in front of the filter. The curves are those of the
-colour calibration (`starbench/spectral_curves.h`), described the same way (`camera`: not
-known, a colour camera by its sensor with its glass, or curves of each channel, which the old
-settings imply; `engine/src/processes/camera_description.h`), with the glass as a last factor.
-The window takes the camera and factors of the image's latest colour calibration step, or
-without one the curves its header keywords remember (CALSENS, CALFRONT, CALRED, CALGREEN,
-CALBLUE, CALGLASS), which keep no factors; a colour sensor's three curves with a flat sensor
-become that colour camera. A step or an adjustment layer keeps the imported curves it reads with
-its settings ("Settled curves" above), so that a curve imported again or removed afterwards changes
-nothing of it; the window of such a layer names the kept curves, says in one line which differ
-from the imported ones of the same identifier now or are gone, and Take Imported Curves puts the
-imported ones in place of those that differ, one step that computes the layer again. The filter
-is a curve, or
-two bands of a centre and width (`dual_band_filter`). The six numbers can also be given directly;
-their defaults, each line in its own channels only (red for H-alpha, green and blue for O III),
-make the plain assignment with noise weights, which is the default of the process: the curves
-take the crosstalk off and are chosen on purpose. No table of the responses of particular
-sensors is part of Starbench; such tables were not taken from other programs.
-
-**The solution.** Each channel's background is its clipped median (the median and 1.4826 x MAD
-of the samples within 3 sigma, repeated until it settles, as `neutral_background` measures it)
-and is taken off first. Every pixel is then solved for (H, O) by weighted least squares:
-x = (A^T W A)^-1 A^T W (y - b). The weights are 1 / variance of each channel's noise at the scale
-of blocks of s x s pixels, s = min(width, height) / 32 between 1 and 8, from the MAD of the
-differences of horizontally neighbouring background blocks (blocks whose means lie within 3
-times the spread of all block means of the clipped median in every channel); the noise of single
-pixels would weight a debayered image wrongly, since interpolation smooths red and blue, whose
-photosites are a quarter of the sensor's, more than green, whose photosites are half. The same
-differences give the correlation of each pair of channels (from the spreads of the sums and
-differences of the normalised differences, Gnanadesikan and Kettenring 1972); above 0.5 a warning
-says that the debayering mixed the channels' noise. The result's noise is that of the pixel noise
-through the solution, and the amplification sqrt((N^-1)_kk N_kk) says how much the separation
-multiplies it against a line alone; 2 or more gives a warning, 10 or more, or a singular matrix,
-a refusal (also before the image is measured, with equal weights). A channel that sees neither
-line (both entries below 0.01) takes no part, with a warning.
-
-**Background and the sign.** Nothing is clipped: a pixel is the solution, negative or not, plus a
-pedestal, the same in both results, of 5 x the larger result noise (a parameter, 0 to 100), so
-that the background of each result lies at the pedestal and its noise stays above 0. A sample
-that is not finite in any channel gives NaN in both results.
-
-**The continuum.** Light of stars and reflection nebulae passes the same two bands and counts in
-the band it passes, as two mono filters of those bands would record it. A flat continuum as a third
-unknown is solvable in principle with three channels, but its column is nearly a combination of
-the other two: the report states the factor by which its noise would grow (about 50 for the
-made-up camera of the tests), so the continuum is not solved for. The plain assignment, H-alpha =
-red, leaves the O III band's starlight that red sees in H-alpha; the separation moves it to O III.
-
-**Outputs.** The process keeps the size and the linearity and puts H-alpha into red and O III into
-green and blue (HOO), with the report as the step's messages and the solution as its findings
-(`DualBandSolution`; MCP's `apply_process` returns it as `dual_band`). `separate_dual_band` gives
-the two lines as one-channel images with the colour image's header and astrometric solution,
-FILTER `Ha` and `OIII` and a HISTORY entry: `starbench-cli separate-dual-band <input> <folder>`
-writes `NAME_Ha` and `NAME_OIII`, `starbench.separate_dual_band(image, **parameters)` returns them
-with the solution's numbers, and the process window's Result "Open the lines as new images" opens
-them as new images, by the path LRGB Combination's "Make a new image" takes
-(`ChannelCommands::make_new_images`). Their FILTER keywords let Combine Channels' presets find
-them; Linear Fit brings one line to the level of the other. There is no GPU kernel: the
-measurement dominates, and the solution is a 3 x 3 affine map.
-
-**Raw mosaic or debayered.** A photosite sees one channel, so no pixel of a raw mosaic can be
-solved by itself; neighbours are needed either way. The separation is linear, so with a linear
-debayering (Debayer's `superpixel` and `bilinear`) it gives the same expectation as a separation
-of the mosaic's 2 x 2 cells; the difference is the noise. Superpixels keep the channels' noise
-independent at half the resolution, bilinear interpolation smooths it per channel (which the block
-weights take into account), and the methods that interpolate red and blue by colour differences
-(`rcd`, `vng`) correlate it and add their own patterns, which the correlation warning catches and
-names. So separating a debayered image costs nothing
-over the mosaic when the debayering is linear, and Starbench separates debayered images
-(Buades and Duran 2018, arXiv:1812.11207, on demosaicking noisy images; Guo et al. 2024,
-arXiv:2408.06684, on joint demosaicking and denoising).
-
-<!-- MOVED FROM docs/architecture.md 8079-8096 -->
-
-**Tests** (`tests/dual_band_test.cpp`, `python/tests/test_dual_band.py`,
-`app/tests/dual_band_window_test.cpp`, the CLI tests in `tests/CMakeLists.txt`) build a field of a
-made-up camera (overlapping Gaussian channels with floors) behind a filter of two bands: H-alpha
-in a disc, O III in a ring, both in a second disc, a sky per channel, 40 stars of black bodies
-from 3000 to 12000 K through the same curves, and Gaussian noise of different levels per channel.
-They check the matrix against a hand computation (with and without 495.9 nm, with H-beta at two
-decrements) and the lines passed; each line back to the noise the channels' noise gives through
-the solution (within 4 %) and the stated noise (within 8 %) in every region; no trace of one line
-in the other's region beyond 4 standard errors; the background at the pedestal but for the error
-of the measured backgrounds (within 0.15 of the noise in the field with nebulae over a fifth of
-it); the plain assignment's leaks (11.5 % of O III in H-alpha and 8.3 % of H-alpha in O III for
-that camera) and its noise (H-alpha 1 % lower, O III 14 % higher than the separation's); no ring
-around stars, also with wider star profiles in green and blue, deeper than the plain
-assignment's beyond 1 % of a star's peak; weights of about 2 : 1 for green on a bilinearly
-debayered mosaic of uniform noise; the correlation warning; singular and nearly singular
-matrices refused and a poor one warned about; a blind channel; a mono image refused; given
-coefficients; threads, cancellation, special values; and the header, filters and solution of the
-two images.
+1. The response of each channel to each line is read off the curves, or taken from the coefficients.
+   Code: `engine/src/channels/dual_band.cpp`, function `dual_band_matrix`.
+2. The sky level of each channel is measured.
+   Code: `engine/src/channels/dual_band.cpp`, function `solve_dual_band`.
+3. The noise of each channel is measured on blocks of pixels in the sky. It gives the weights: a
+   channel with less noise counts more.
+   Code: `engine/src/channels/dual_band.cpp`, function `block_noise`.
+4. Responses and weights give six fixed factors, the same for every pixel. The process stops here if
+   the channels cannot tell the lines apart.
+   Code: `engine/src/channels/dual_band.cpp`, functions `normal_equations` and `solve_dual_band`.
+5. In every pixel the sky level is taken off and the two lines are computed with these factors. Both
+   get the same small offset, so that the noise of the sky stays above 0.
+   Code: `engine/src/channels/dual_band.cpp`, function `apply_dual_band`.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $c$ | channel: red, green or blue |
+| $y_c$, $b_c$ | sample of the channel, and its background |
+| $H$, $O$ | light of H-alpha and of O III in the pixel |
+| $A_{cH}$, $A_{cO}$ | response of channel $c$ to the two lines, 0 to 1; together the matrix $A$ |
+| $\lambda$ | wavelength in nanometres |
+| $r_c(\lambda)$ | response of channel $c$ to light of this wavelength |
+| $K_c$, $F$, $Q$, $G$ | curves of the channel, the dual-band filter, the sensor and the glass |
+| $k_c$ | parameters `red_factor`, `green_factor`, `blue_factor` |
+| $D$ | parameter `balmer_decrement` |
+| $M$ | largest of the six responses before they are scaled |
+| $n$ | edge length of a block in pixels |
+| $\delta_c$ | difference of the means of two neighbouring blocks in channel $c$ |
+| $\sigma_c$, $\tau_c$ | noise of channel $c$ from the blocks, and from single pixels |
+| $w_c$, $W$ | weight of channel $c$, and the diagonal matrix of the three |
+| $N$, $P$ | matrix of the normal equations, and the matrix of the six factors |
+| $\rho$ | correlation of the noise of two channels |
+| $\nu_H$, $\nu_O$ | noise of the two results |
+| $g_H$, $g_O$ | factor by which the separation raises the noise of a line |
+| $t$, $z$ | parameter `pedestal`, and the offset of both results |
+
+### What a channel sees
+
+The light of the two lines adds up in a linear image:
+
+$$
+y_c - b_c = A_{cH} \thinspace H + A_{cO} \thinspace O + \text{noise}
+$$
+
+Code: `engine/src/channels/dual_band.cpp`, functions `solve_dual_band` and `apply_dual_band`.
+Source: [S6] for the idea of solving the channels for the two lines; that all three channels enter
+one model is Starbench's choice: the code gives no reason.
+
+With curves, the response at one wavelength is their product. As in [Synthetic
+photometry](../methods/synthetic-photometry.md#the-signal-of-a-channel), the factor $\lambda$ turns
+energy into photons:
+
+$$
+r_c(\lambda) = k_c \thinspace \lambda \thinspace K_c(\lambda) \thinspace F(\lambda) \thinspace Q(\lambda) \thinspace G(\lambda)
+$$
+
+$$
+A_{cH} = \frac{1}{M} \left( r_c(656.28) + \frac{r_c(486.13)}{D} \right), \qquad
+A_{cO} = \frac{1}{M} \left( r_c(500.68) + \frac{r_c(495.89)}{2.98} \right)
+$$
+
+Code: `engine/src/channels/dual_band.cpp`, functions `response_at` and `dual_band_matrix`.
+Source: [S1] for the decrement, 2.86 by default; [S2] for the ratio 2.98; the sum over the lines is
+Starbench's derivation: from the signal of a channel, for light at single wavelengths of fixed
+ratio.
+
+- H-beta at 486.13 nm comes from the same hydrogen as H-alpha. Where the filter passes it, it counts
+  as H-alpha.
+- The two O III lines have a fixed ratio.
+- $M$ makes the largest response 1. Both results are then on one scale: their ratio is that of the
+  energy of the two lines in front of the filter.
+
+A curve is made of straight lines between its points and is 0 outside them. With **Curves, filter by
+its bands**, $F$ is 1 in the two bands and 0 elsewhere. A band is `ha_centre` and `oiii_centre` plus
+and minus half of `ha_width` and `oiii_width`. The camera puts in:
+
+| Kind of camera (`camera`) | $K_c$ | $Q$ | $G$ |
+|---|---|---|---|
+| Not known | blue 400 to 500 nm, green 500 to 600 nm, red 600 to 700 nm | 1 | 1 |
+| Colour camera | the three curves of `colour_sensor` | 1, as the curves contain it | `glass` |
+| Curves of each channel | `red_filter`, `green_filter`, `blue_filter` | `sensor` | `glass` |
+
+With **Coefficients** the six numbers `red_ha` to `blue_oiii` are used in place of the $r_c$ sums,
+divided by the largest of them. No table of the responses of particular sensors is part of
+Starbench; such tables were not taken from other programs.
+
+### Background and weights
+
+$b_c$ and $\tau_c$ are the level and the noise width of the [clipped
+median](../methods/sky-background.md#the-clipped-median) of the channel, with $k = 3$ and the
+parameter `ceiling` as $c$ of that page.
+
+Code: `engine/src/channels/dual_band.cpp`, function `solve_dual_band`.
+Source: [S7], through [Sky background](../methods/sky-background.md)
+
+The noise of single pixels would weight a debayered image wrongly. Interpolation smooths red and
+blue, which have a quarter of the photosites each, more than green, which has half. So the noise is
+measured on means of $n \times n$ pixels. $n$ is a 32nd of the shorter side of the image in whole
+pixels, at least 1 and at most 8. Only blocks of sky count: in every channel, their mean lies within
+three noise widths of the clipped median of all block means.
+
+$$
+\sigma_c = \frac{n}{\sqrt{2}} \cdot 1.4826 \thinspace \mathrm{MAD}(\delta_c), \qquad
+w_c = \frac{1}{\sigma_c^2}
+$$
+
+Code: `engine/src/channels/dual_band.cpp`, functions `block_noise`, `spread` and `solve_dual_band`.
+Source: [S4] for the MAD as a width; the rest is Starbench's derivation: a difference of two means
+has twice the variance of one, and a mean of $n^2$ independent pixels $1/n^2$ of that of a pixel.
+
+Differences of neighbours do not change with a smooth background. With fewer than 32 pairs of
+neighbouring sky blocks, as in a very small image, $\sigma_c = \tau_c$.
+
+If two channels share their noise, the weights are no longer right. The same differences show it.
+Each is divided by its own spread, which gives $u$ and $v$:
+
+$$
+\rho = \frac{S_+^2 - S_-^2}{S_+^2 + S_-^2}, \qquad
+S_\pm = 1.4826 \thinspace \mathrm{MAD}(u \pm v)
+$$
+
+Code: `engine/src/channels/dual_band.cpp`, function `block_noise`.
+Source: [S5]
+
+Above 0.5 in size, a warning names the two channels.
+
+### The two lines
+
+Three channels give three equations for two unknowns. The [least-squares
+solution](../methods/least-squares.md#normal-equations) with the weights $w_c$ is a fixed matrix:
+
+$$
+P = N^{-1} A^{\mathsf{T}} W, \qquad N = A^{\mathsf{T}} W A
+$$
+
+$$
+H_{\text{out}} = \sum_c P_{Hc} \thinspace (y_c - b_c) + z, \qquad
+O_{\text{out}} = \sum_c P_{Oc} \thinspace (y_c - b_c) + z
+$$
+
+Code: `engine/src/channels/dual_band.cpp`, functions `normal_equations`, `solve_dual_band` and
+`apply_dual_band`.
+Source: [S3], chapter 1
+
+The noise of the results follows from that of the pixels:
+
+$$
+\nu_H = \sqrt{\sum_c P_{Hc}^2 \thinspace \tau_c^2}, \qquad
+\nu_O = \sqrt{\sum_c P_{Oc}^2 \thinspace \tau_c^2}, \qquad
+z = t \thinspace \max(\nu_H, \nu_O)
+$$
+
+Code: `engine/src/channels/dual_band.cpp`, function `solve_dual_band`.
+Starbench's derivation: the variances of independent channels add up. The offset is Starbench's
+choice: the noise of the background is to stay above 0.
+
+Nothing is clipped. With $t = 5$ and normally distributed noise, about 3 in 10 million samples of
+the noisier sky lie below 0.
+
+### What the separation costs
+
+Two channels that see the lines in nearly the same ratio tell them apart badly, and the noise grows.
+The report states the factor for each line, against the noise it would have if the other line did
+not exist:
+
+$$
+g_H = \sqrt{(N^{-1})_{HH} \thinspace N_{HH}}, \qquad g_O = \sqrt{(N^{-1})_{OO} \thinspace N_{OO}}
+$$
+
+Code: `engine/src/channels/dual_band.cpp`, function `normal_equations`.
+Starbench's derivation: $(N^{-1})_{HH}$ is the variance of $H$ in the least-squares solution, and
+$1 / N_{HH}$ is that variance with $H$ as the only unknown, both up to the scale of the weights.
+
+From 2 on there is a warning. From 10 on the process stops, and also if $N$ has no inverse.
+
+### Other lines and starlight
+
+- The [N II] lines at 654.80 and 658.34 nm lie so close to H-alpha that the filter mostly passes
+  them too. The channels see them as they see H-alpha, so they cannot be told from it and count as
+  H-alpha.
+- He I at 587.56 nm, [O I] at 630.03 nm and [S II] at 671.64 and 673.08 nm are not separated. If the
+  filter passes one, a warning says how much of its light ends up in each result. For the line at
+  $\lambda$ this is $\sum_c P_{Hc} \thinspace r_c(\lambda) / M$ in H-alpha, and with $P_{Oc}$ in O
+  III. A line counts as passed if the filter transmits more than 1 % of what it transmits at the
+  best of all ten lines.
+- Stars and reflection nebulae shine at all wavelengths. Their light counts in the band it passes,
+  as it would with a mono camera and two filters. The starlight of the O III band that red sees goes
+  to O III. To take it off, use [Continuum Subtraction](continuum_subtraction.md) on the single
+  lines.
+
+A third unknown for the starlight is not solved for. Its column of responses is nearly a mixture of
+the other two, so its noise would grow many times over: more than 20 times for the made-up camera of
+`tests/dual_band_test.cpp`. The report states the factor for your curves.
+
+### Accuracy
+
+The CPU computes in 64-bit arithmetic and rounds each sample once to a 32-bit float. The result does
+not depend on the number of threads, bit for bit. `tests/dual_band_test.cpp` measures the separation
+in a simulation: a made-up camera with overlapping channels, areas with one line, both and none, 40
+stars and different noise in each channel.
+
+- Each line comes back with the noise that follows from that of the channels, within 4 %. The noise
+  stated in the report is right within 8 %.
+- Where only one line shines, the other result shows no trace of it beyond four standard errors. For
+  this camera, a plain split into red and into green plus blue leaves about 12 % of the O III in
+  H-alpha and 8 % of the H-alpha in O III.
+- If the stars are wider in green and blue than in red, a faint dark ring around stars can appear in
+  H-alpha. In the test it is at most 1 % of the peak of the star deeper than with the plain split.
+- On a bilinearly debayered mosaic with even noise, green gets about twice the weight of red and
+  blue.
+
 ## Edge cases, NaN and colour
+
+- NaN and infinite samples: if one channel of a pixel is not finite, both results are NaN there.
+  Such samples are left out of the measurements, and so is a block that contains one.
+- Values outside 0 to 1: nothing is clipped. Samples above `ceiling` do not count as background but
+  are separated like all others.
+- Mono images and masks: an image of one channel is refused. A mono camera takes each line through
+  its own filter and needs no separation.
+- Further channels: only images with three channels are accepted.
+- No background: if a channel has no sample up to `ceiling`, the process stops and asks for a higher
+  one.
+- A line that no channel sees is refused, and so are two bands that overlap or stand in the wrong
+  order. The O III band must lie wholly below the H-alpha band.
+- A weak channel: if a channel responds to both lines with less than 1 % of the largest response, a
+  warning asks you to check its curve. It is still used, with its small responses. A channel with
+  two responses of 0 adds nothing.
+- A nebula that fills most of the frame is taken for the sky. Lower **Ceiling** to just above the
+  sky.
+- Selection and mask: everything is measured on the whole image. A selection mixes the result with
+  the old sample by its weight, and a pixel outside it keeps its bits.
+- Flux calibration: the process does not count as one that keeps the scale, so the keywords of [Flux
+  Calibration](flux_calibration.md) are removed from the result.
 
 ## GPU
 
@@ -196,18 +359,57 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU dual_band_separation -->
 
+[GPU exactness](../methods/gpu-exactness.md) describes the general rule. Most of the time goes into
+measuring the background and the noise. The separation itself takes only a few additions and
+multiplications per pixel.
+
 ## From the command line and Python
+
+- `starbench-cli apply dual_band_separation input.xisf output.xisf --matrix filter_bands --camera colour --colour-sensor spcc.sony_imx477`
+  gives one colour image; see [Command line](../cli.md).
+- `starbench-cli separate-dual-band input.xisf lines` with the same options saves the two lines in
+  the folder `lines`, as `input_Ha` and `input_OIII`. The report goes to the error stream.
+- `starbench.dual_band_separation(image, matrix="filter_bands", camera="colour", colour_sensor="spcc.sony_imx477")`
+  changes the image in place; see [Python](../python.md).
+- `starbench.separate_dual_band(image, matrix="filter_bands", camera="colour", colour_sensor="spcc.sony_imx477")`
+  leaves the image as it is. It returns the two lines as `h_alpha` and `oiii`, with the matrix, the
+  weights, the noise and the warnings.
+
+Each single line has the header and the plate solution of the colour image, `FILTER` as `Ha` or
+`OIII`, and a `HISTORY` entry.
 
 ## Sources
 
-<!-- MOVED AND REWORDED FROM docs/architecture.md 8068-8077 segments 1, 2 reworded, 3, 4, 5 reworded -->
+- [S1] D. E. Osterbrock and G. J. Ferland, "Astrophysics of Gaseous Nebulae and Active Galactic
+  Nuclei", 2nd edition, 2006. Used for: the Balmer decrement 2.86, for Case B at 10 000 K and 100
+  electrons per cubic centimetre.
+- [S2] P. J. Storey and C. J. Zeippen, MNRAS 312 (2000), 813. Used for: the ratio of the O III
+  lines.
+- [S3] C. L. Lawson and R. J. Hanson, "Solving Least Squares Problems", Prentice-Hall, 1974, chapter
+  1. Used for: the solution of all three channels.
+- [S4] P. J. Rousseeuw and C. Croux, JASA 88 (1993). Used for: the MAD as a width of the noise.
+- [S5] R. Gnanadesikan and J. R. Kettenring, Biometrics 28 (1972), 81. Used for: the correlation
+  from the spreads of sums and differences.
+- [S6] VeraLux Alchemy, described in the next paragraph. Used for: the idea of removing the
+  crosstalk.
+- [S7] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", A&AS 117 (1996), 393.
+  Used for: the background of a channel.
+- [S8] Buades and Duran 2018, arXiv:1812.11207, on demosaicking noisy images.
+- [S9] Guo et al. 2024, arXiv:2408.06684, on joint demosaicking and denoising.
 
 **Sources.** Other dual-band extractions were studied in their published documentation and, for
 open-source ones, their code: Siril's `extract_HaOIII` (`src/algos/extraction.c`, GPL-3.0-or-later,
-https://gitlab.com/free-astro/siril); VeraLux Alchemy (R. Paterniti,
-GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts, folder VeraLux) solves a 2 x 2
-system from a table of sensor responses, which gave the idea of removing the crosstalk but whose
-table and code were not taken; Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
-https://github.com/setiastro).
+https://gitlab.com/free-astro/siril); VeraLux Alchemy (R. Paterniti, GPL-3.0-or-later,
+https://gitlab.com/free-astro/siril-scripts, folder VeraLux) solves a 2 x 2 system from a table of
+sensor responses, which gave the idea of removing the crosstalk but whose table and code were not
+taken; Seti Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro).
 
 ## See also
+
+- [Combine Channels, Split Channels, Extract Luminance](../procedures/channels.md), to make a
+  palette from the two lines
+- [Continuum Subtraction](continuum_subtraction.md), to take the starlight off one line
+- [Linear Fit](linear_fit.md), to bring O III to the level of H-alpha
+- [Spectrophotometric Colour Calibration](spectrophotometric_colour_calibration.md), where the
+  camera is described in the same way
+- [Least squares](../methods/least-squares.md) and [Sky background](../methods/sky-background.md)

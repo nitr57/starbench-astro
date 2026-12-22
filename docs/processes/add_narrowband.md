@@ -2,28 +2,52 @@
 
 # Add Narrowband
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`add_narrowband` · Menu: Channels · Linear data: either · GPU: CPU only
 
-`add_narrowband` · Menu: Channels · Linear data: not written yet · GPU: not written yet
+Add Narrowband colours a black and white image, such as an H-alpha stack, and puts it into a colour
+image. You choose the colour by its hue and say how strongly it goes in.
 
 ## When to use it
 
+- You have an RGB image of a nebula or galaxy and a separate H-alpha image, and want the red gas to
+  stand out.
+- You want to add O III in turquoise to an image that already has its stars and its colours.
+- To make a palette from narrowband images alone, use [Combine Channels](../procedures/channels.md).
+  It makes a new image; Add Narrowband changes one that exists.
+- A narrowband image also holds starlight. Take it out first with [Continuum
+  Subtraction](continuum_subtraction.md) if the stars and galaxies of the colour image are to keep
+  their colours.
+
+The narrowband image must show the same field at the same size, pixel on pixel. Register it with
+[Star Alignment](../procedures/star_alignment.md) first.
+
+### Which blend to take
+
+| Blend | For | What it does |
+|---|---|---|
+| Add (linear) | linear images | Light adds up, as on the sensor. Bright parts can go above 1; the stretch that follows brings them back. |
+| Screen (stretched) | stretched images | Brightens, but white stays white. An image from 0 to 1 stays in this range. |
+| Lighten | both | Only pixels where the coloured source is brighter than the channel change. |
+
+A red filter already lets H-alpha through, so the red channel holds this light, and **Add** counts
+it a second time. **Lighten** does not. It compares the source without its background with the
+channel as it is, sky included, so a faint nebula below the sky level of the channel does not show.
+
 ## In the program
 
-<!-- MOVED FROM README.md 874-923 segment 4 -->
+**Source** lists the open images. **Hue** and **Strength** set the colour: a hue of 0 is red, for
+H-alpha or S II; about 210 is turquoise, for O III. **Source background** and **Saturation** are in
+the folded section **Fine tuning**.
 
-Add Narrowband, a process as well, puts
-a one-channel image such as H-alpha or O III into a colour image in a colour you choose by hue
-and strength, as one step of that image's history: Add for linear images, Screen for stretched
-ones, Lighten where it should only brighten; the source's sky level is measured and taken off
-first, so that it does not tint the image.
+The preview shows the result on the target. It computes the whole image at full size, with the
+source as it is open at that moment. If the source has another size or more than one channel, a line
+in the window says so, and **Apply** is off. Without a source, **Apply** leaves the image as it is
+and says so.
 
-<!-- MOVED FROM docs/architecture.md 14676-14679 -->
-
-- **Add Narrowband** is a process window of its own, built from the declaration as every process
-  window is: Source lists the open images, Hue and Strength are number and slider rows,
-  Blend a choice, Source background and Saturation under Fine tuning; Preview shows the
-  result on the target while the settings change, as for LRGB Combination.
+The step stands in the history of the colour image. It keeps the name of the source and the result,
+so undo and redo work after the source is closed. A process icon reads the image that is open under
+this name when you apply it. The process cannot be an adjustment layer, because a layer would have
+to read the source again and again.
 
 ## Parameters
 
@@ -40,90 +64,127 @@ first, so that it does not tint the image.
 
 <!-- END GENERATED PARAMETERS add_narrowband -->
 
+**Strength** is the weight of the strongest channel, not the brightness for the eye. At the same
+strength, a green source looks brighter than a blue one.
+
+Leave **Source background** at **Measured** unless the sky of the source is at 0 already, for
+example after [Gradient Removal](gradient_removal.md) with **Keep background level** off. Otherwise
+the grey sky of the source goes in as well and tints the whole image in the chosen colour.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 7756-7814 -->
-
-`add_narrowband` (`engine/src/processes/add_narrowband.cpp`, `starbench/narrowband_colour.h`) puts a
-one-channel image, such as an H-alpha or O III stack, in a colour into a colour image in one step:
-H-alpha in red into an RGB image, O III in turquoise. It is a process on the colour image whose
-parameter `source` names the one-channel image (`TextParameter::names_image`), which it reads
-through `ExecutionContext::images` as LRGB Combination and Pixel Math read theirs: in the program an
-open image (the process window lists them), on the command line a file (`apply add_narrowband in
-out --source Ha.fits`), in Python `add_narrowband_image(image, source, ...)`, over MCP
-`apply_process` with the name of an open image. Its result depends on the source throughout, so it
-does not settle the image it reads (`settles_images` false): the step is one entry of the image's
-history, undone and redone like any other without the source, and a replay or a process icon reads
-the image of that name again. It cannot be an adjustment layer. Without a source the image stays as
-it is, with a caution.
-
-The colour is that of Combine Channels (`channel_colour_weights` above): w_k = strength x the
-hexcone colour of the hue, mixed towards white by the saturation (Fine tuning). Per channel k with
-w_k != 0, v = w_k (s - b) with s the source's sample and b its background level, in double
-precision, rounded once to float, by the setting Blend (`blend`; not `combination`, which the
-Python Document reserves for its own argument):
-
-    add       x_k + v                                   linear images (the default)
-    screen    x_k + c (1 - x_k), c = v limited to 0..1  stretched images
-    lighten   max(x_k, v)                               only where it brightens
-
-A channel with w_k = 0 is copied bit for bit, as is every sample where screen's c is 0 or lighten
-keeps the channel. Adding is the arithmetic of linear data, where light adds; it may take bright
-parts above 1, which the stretch that follows handles, and it is the default. Screen is the
-combination of two exposures on one frame: a colour image within 0 to 1 stays within it, which is
-what a stretched image needs. Lighten takes the coloured source only where it is brighter than the
-channel: a broadband channel already holds the line's light, which adding counts twice; it suits
-both kinds of data. Added to an image of zeros, a source in a colour gives what Combine Channels
-gives with that colour, bit for bit (tested).
-
-The background. A source's sky added in a colour would tint the whole image. With Source
-background Measured (the default) b is the clipped median of neutral_background (E. Bertin and S.
-Arnouts, A&AS 117, 1996, 393: the median and 1.4826 MAD of the samples up to 1, then of those
-within 3 widths of the median, until the set or the level settles; P. J. Rousseeuw and C. Croux,
-JASA 88, 1993): stars and nebula drop out, b is taken off, the sky then adds nothing on average and
-its noise stays (nothing is clipped). The messages say the level. With None the source is used as
-it is, for a source whose background is removed already (a continuum-subtracted line, a gradient
-removal to 0). The help tells the user: linear colour image and linear, background-free or
-measured source with Add, then stretch; stretched images with Screen; Lighten for either.
-
-Special values: a NaN in the source makes the channels its colour reaches NaN; a NaN in the image
-stays; infinities follow the formulas (add gives infinity, screen 1, lighten infinity); a sum too
-large for a float becomes infinite. Sizes: the source must have one channel and the image's width
-and height (`check_images`: the same message as for LRGB Combination and Linear Fit, with the
-advice to register), the image three channels (a one-channel image is refused with the advice to
-use Combine Channels). Every pixel is computed from its own samples in blocks of a fixed size, so
-the result does not depend on the number of threads; it runs on the CPU.
-
-Why a process and not a source of Combine Channels. Of the two ways, (a) Combine
-Channels taking one colour image as a base besides one-channel sources would make a new image,
-leaving the colour image and its history behind, and would need a second kind of source in the
-window, the command line and Python; (b) a process on the colour image that reads the other image
-by name keeps the image, its history and undo, and the process mechanism carries it as it carries
-LRGB Combination and Linear Fit (`uses_images`, a document keeps the result of the step, process
-icons, the command line's `apply` with files, MCP's `apply_process` with open images), with a
-preview in its window. Starbench does (b). (a) can be had with (b): the image a combination made,
-then Add Narrowband on it.
-
-<!-- MOVED FROM docs/architecture.md 7825-7838 -->
-
-**Tests.** `tests/add_narrowband_test.cpp`: the declaration, and the image left as it is without a
-source; add in red and in hue 210 at strength 2 against sums by hand, values above 1 kept and
-channels of weight 0 bit for bit; a source in a colour added to zeros equal to Combine Channels
-with that colour; screen and lighten against values by hand, screen within 0 to 1 at strength 4;
-the measured background of a sky with a nebula (its level in the messages, the sky adding nothing,
-and None tinting by the sky); NaN, infinities and overflow in each combination; sizes, channels,
-a missing name and no images refused with their messages, before anything is read as well; equal
-results for 1, 7, 8 and 9 threads; and a document step that keeps the name, undo, redo and no
-adjustment layer. `tests/channel_colours_test.cpp`: the six principal hues, turns either way,
-hues between (30, 100, 210, 330), strength and saturation, weights back to colours, the presets as
-colours equal to the presets as weights bit for bit, the refusals, and a combination with colours.
-`app/tests/channels_test.cpp` and `app/tests/add_narrowband_window_test.cpp`, the command line
-(`tests/CMakeLists.txt`) and `python/tests/test_channels.py` cover the window, `--colours`,
-`colours=`, `add_narrowband_image` and the process applied with a file.
+1. Hue, strength and saturation become one weight for each of red, green and blue.
+   Code: `engine/src/channels/channels.cpp`, function `channel_colour_weights`.
+2. With **Measured**, the sky level of the source is measured. A message states it.
+   Code: `engine/src/processes/add_narrowband.cpp`, function `background_level`.
+3. In every pixel this level is taken off the source, the rest is multiplied by the weight of the
+   channel and blended with it. A channel with the weight 0 is copied.
+   Code: `engine/src/processes/add_narrowband.cpp`, function `compute`.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $h$ | parameter `hue`, in degrees; 360 counts as 0 |
+| $a$ | parameter `strength` |
+| $p$ | parameter `saturation`, the purity of the colour |
+| $i$, $\varphi$ | sector of the colour wheel, 0 to 5, and the place in it, from 0 up to 1 |
+| $r_c$ | share of channel $c$ in the pure colour of the hue, 0 to 1 |
+| $w_c$ | weight of channel $c$ |
+| $s$ | sample of the image named in `source` |
+| $b$ | background of the source |
+| $v$ | what the source brings to the channel |
+| $x$, $x'$ | sample of the colour image in channel $c$, before and after |
+
+### The colour
+
+The colour wheel has six sectors of 60 degrees. At each border one or two channels are full and the
+others empty; between the borders one channel rises or falls in a straight line:
+
+$$
+i = \lfloor h / 60 \rfloor, \qquad \varphi = h / 60 - i
+$$
+
+| Sector $i$ | Hues | $(r_R, r_G, r_B)$ |
+|---|---|---|
+| 0 | red to yellow | $(1, \varphi, 0)$ |
+| 1 | yellow to green | $(1 - \varphi, 1, 0)$ |
+| 2 | green to cyan | $(0, 1, \varphi)$ |
+| 3 | cyan to blue | $(0, 1 - \varphi, 1)$ |
+| 4 | blue to magenta | $(\varphi, 0, 1)$ |
+| 5 | magenta to red | $(1, 0, 1 - \varphi)$ |
+
+$$
+w_c = a \thinspace (r_c + (1 - p)(1 - r_c))
+$$
+
+Code: `engine/src/channels/channels.cpp`, function `channel_colour_weights`.
+Source: [S1]
+
+These are the colours of [HSV](../methods/colour-spaces.md#hsv) at the value $a$. Hue 0 gives the
+weights $(1, 0, 0)$ at strength 1, hue 210 gives $(0, 0.5, 1)$. A saturation below 1 fills the empty
+channels, and at 0 all three weights are $a$.
+
+[Combine Channels](../procedures/channels.md) uses the same weights. With **Source background** at
+**None**, a source added to a black image gives exactly what Combine Channels gives with this
+colour.
+
+### The background
+
+With **Measured**, $b$ is the [clipped median](../methods/sky-background.md#the-clipped-median) of
+the source, with $k = 3$ and the ceiling $c = 1$ of that page. With **None**, $b$ is 0.
+
+Code: `engine/src/processes/add_narrowband.cpp`, function `background_level`.
+Source: [S2], through [Sky background](../methods/sky-background.md)
+
+The clipped median leaves out stars and nebula. The sky of the source then adds nothing on average,
+while its noise stays.
+
+### The blend
+
+$$
+v = w_c \thinspace (s - b)
+$$
+
+| Blend | $x'$ |
+|---|---|
+| Add | $x + v$ |
+| Screen | $x + t \thinspace (1 - x)$, with $t = \min(\max(v, 0), 1)$ |
+| Lighten | $\max(x, v)$ |
+
+Code: `engine/src/processes/add_narrowband.cpp`, function `compute`.
+Source: [S3]
+
+Screen is the combination of two exposures on one frame: what is left up to white, $1 - x$, shrinks
+by the factor $1 - t$. See also [Blend modes](../methods/blend-modes.md).
+
+### Accuracy
+
+The CPU computes in 64-bit arithmetic and rounds each sample once to a 32-bit float. The result does
+not depend on the number of threads, bit for bit. `tests/add_narrowband_test.cpp` checks this, the
+three blends against values computed by hand, and that a source added to a black image equals the
+result of Combine Channels bit for bit on the CPU.
+
 ## Edge cases, NaN and colour
+
+- NaN: a NaN in the source makes the channels NaN that its colour reaches; a channel with the weight
+  0 is not touched. A NaN in the image stays.
+- Infinite samples in the source: Add and Lighten give infinity, Screen gives 1 in an image from 0
+  to 1.
+- Values outside 0 to 1: Add clips nothing. In Lighten, noise below the background never wins
+  against a channel above 0. Screen limits only what the source brings: a sample of the image that
+  is above 1 already is pulled towards 1.
+- Dark pixels: where $v$ is 0 or below, Screen keeps the sample bit for bit. Add makes the pixel
+  darker there, as noise has to.
+- Background: if the source has no finite sample up to 1, such as an image in data numbers, nothing
+  is taken off and a message says so.
+- Mono images: an image of one channel is refused; make a colour image with Combine Channels first.
+- Further channels: only images with three channels are accepted. The source must have one.
+- Another width or height of the source is refused. The process does not resample.
+- Selection and mask: a selection mixes the result with the old sample by its weight, and a pixel
+  outside it keeps its bits. The background is always measured on the whole source.
+- Flux calibration: the process does not count as one that keeps the scale, so the keywords of [Flux
+  Calibration](flux_calibration.md) are removed from the result.
 
 ## GPU
 
@@ -133,15 +194,42 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU add_narrowband -->
 
+[GPU exactness](../methods/gpu-exactness.md) describes the general rule. The process reads a second
+image, which keeps it out of adjustment layers. It has no path for a GPU device. A pixel takes only
+a few additions and multiplications, so the speed of the memory sets the pace.
+
 ## From the command line and Python
+
+- `starbench-cli apply add_narrowband input.xisf output.xisf --source ha.xisf --hue 0 --strength 2`;
+  the source is given as a path. See [Command line](../cli.md).
+- `starbench.add_narrowband_image(image, ha, hue=0, strength=2)` returns a new image and leaves
+  `image` as it is; see [Python](../python.md). `blend`, `background` and `saturation` are arguments
+  too.
+- `starbench.colour_weights(210)` returns the three weights of a hue.
 
 ## Sources
 
-<!-- MOVED AND REWORDED FROM docs/architecture.md 7816-7823 segments 1 reworded, 2, 3 reworded, 4, 6 -->
+- [S1] A. R. Smith, "Color gamut transform pairs", SIGGRAPH 1978. Used for: the colour of a hue.
+- [S2] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", A&AS 117 (1996), 393;
+  P. J. Rousseeuw and C. Croux, JASA 88 (1993). Used for: the background of the source.
+- [S3] The published HaRGB recipes named in the next paragraph. Used for: the three blends.
 
-Read (sources above, under Channels): Siril's composition and Seti Astro Suite Pro's narrowband integration (`narrowbandintegration.py`, its `_screen` of `a + b - ab`). Published
-HaRGB recipes (reference documents above, under Channels) add the brightened line less its median
-to red, screen it into a stretched image, or take the larger of the two. Add, Screen and Lighten
-with a measured background are those three arithmetics; no code of any program is used.
+Read (sources above, under Channels): Siril's composition and Seti Astro Suite Pro's narrowband
+integration (`narrowbandintegration.py`, its `_screen` of `a + b - ab`). Published HaRGB recipes
+(reference documents above, under Channels) add the brightened line less its median to red, screen
+it into a stretched image, or take the larger of the two. Add, Screen and Lighten with a measured
+background are those three arithmetics; no code of any program is used.
+
+The two programs were read for comparison. The sources and reference documents "under Channels" are
+listed on the page [Combine Channels, Split Channels, Extract
+Luminance](../procedures/channels.md#sources).
 
 ## See also
+
+- [Combine Channels](../procedures/channels.md), a new colour image from several images
+- [Continuum Subtraction](continuum_subtraction.md), only the light of the line from a narrowband
+  image
+- [Dual-Band Separation](dual_band_separation.md), H-alpha and O III from one colour image
+- [LRGB Combination](lrgb_combination.md), a deeper brightness for a colour image
+- [Pixel Math](pixel_math.md), for a blend of your own
+- [Sky background](../methods/sky-background.md), how the level of the source is measured

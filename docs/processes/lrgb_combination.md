@@ -2,40 +2,70 @@
 
 # LRGB Combination
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`lrgb_combination` · Menu: Channels · Linear data: either · GPU: CPU only
 
-`lrgb_combination` · Menu: Channels · Linear data: not written yet · GPU: not written yet
+LRGB Combination gives a colour image the brightness of a second, deeper image and keeps its colour.
+It can also put the colour together from three separate images for red, green and blue.
 
 ## When to use it
 
+- You took a long exposure through a clear filter (the luminance, L) and shorter ones through red,
+  green and blue. The luminance has the fine detail and little noise; the colour image needs to
+  supply only the colour.
+- You have red, green and blue as three separate images and want to combine them with the luminance
+  in one step.
+- The colour of an image is grainy while its brightness is clean. The noise reduction of this
+  process smooths only the colour, also without a luminance image.
+- To combine red, green and blue without a luminance, or narrowband images into a palette, use
+  [Combine Channels](../procedures/channels.md).
+- To put a single H-alpha or O III image into a finished colour image, use [Add
+  Narrowband](add_narrowband.md).
+
+The images must show the same field at the same size, pixel on pixel. Register them with [Star
+Alignment](../procedures/star_alignment.md) first and crop them alike.
+
+### Which method to take
+
+| Your images | Method | Why |
+|---|---|---|
+| stretched | CIE L\*a\*b\* (stretched) | It exchanges the brightness as the eye sees it. Only this method has the curves for lightness and saturation and the noise reduction. |
+| linear | Luminance ratio (linear) | It scales each pixel as a whole, so the proportions of red, green and blue stay. Stretch the result afterwards. |
+
+Stretch the luminance and the colour image to about the same brightness before you use the first
+method. A luminance that is much brighter than the colour makes the colours pale, a much darker one
+makes them heavy. **Match the luminance** evens out such a difference in the middle tones.
+
+On linear images the first method runs too, but its lightness and colour are then not those you see
+on the screen. The program cannot tell a linear image from a stretched one and gives no warning.
+
+The luminance ratio multiplies dark pixels by large and uneven factors, because their own brightness
+is close to 0. The colour noise of a dark background grows with that.
+
 ## In the program
 
-<!-- MOVED FROM README.md 874-923 segment 2 -->
+**Luminance image**, **Red image**, **Green image** and **Blue image** list the open images, each
+with **None** at the top. A colour without an image stays that of the target. So you can exchange
+the luminance alone, or a single colour.
 
-Beside them is LRGB Combination, a process: it gives a colour image the lightness of a luminance
-image and the colour of red, green and blue images chosen among the open images, with curves for
-the lightness and the saturation and a noise reduction of the colour, or makes a new colour image
-from them; a luminance ratio method suits linear images. Its process icons keep the names of the
-images and read the images open under those names when they are applied.
+**Result**, above the settings, says what **Apply** does:
 
-<!-- MOVED FROM docs/architecture.md 14652-14667 -->
+- **Change the target image** changes the colour image, as one step of its history.
+- **Make a new image** needs no target. It takes red, green and blue from the images chosen, and the
+  luminance if you name one, and opens the result as a new image. Its history starts with a line
+  that names the images it was made of. There is no preview for this choice.
 
-- **LRGB Combination** is a process in the group Channels, beside Combine Channels; its window is
-  a process window whose Luminance, Red, Green and Blue images are rows of the form that list the
-  open images, as Linear Fit's reference does (`ParameterForm::set_image_names`, from
-  `MainWindow::open_image_names`), with "None" always offered (`image_optional`). The window
-  checks the open images that the settings name against the target (`Process::check_images`,
-  through `ProcessWindow::set_image_source`, from `MainWindow::open_image_named`), and a
-  one-channel target with images named, in the problem line. The preview reads the open images
-  as they are when it is asked for (`ImageSession::show_preview`), and Apply as they are when the
-  step starts (`ImageSession::apply`). A Result choice above the settings offers "Change the
-  target image" or "Make a new image"; with the latter the window needs no target and has no
-  preview: Apply asks `ChannelCommands::make_lrgb_image` to run `lrgb_combine` on the pool with
-  the open images named and the headers of their documents (`MainWindow::open_session_named`),
-  and open the result as "LRGB", its history starting with "Copy of the LRGB combination of
-  M42_L, M42_R, M42_G, M42_B"; the window's message line and the console say how it ended. Keep
-  as Icon keeps the names. `app/tests/lrgb_window_test.cpp` covers the rows, the preview, the
-  step, the refusals, the new image and the catalogue entry.
+The sections **Channels**, **Colour Noise Reduction** and **Fine tuning** are folded when the window
+opens. The curves and the noise reduction are greyed out while the method is **Luminance ratio
+(linear)**, and the two layer counts while **Noise reduction** is off.
+
+If a chosen image has another size or more than one channel, a line in the window names it, and
+**Apply** is off. The preview computes the whole image at full size with the open images as they are
+at that moment.
+
+A step keeps the names of the images and its result. Undo and redo therefore work after you have
+closed them. A process icon keeps the names as well and reads the images that are open under these
+names when you apply it. The process cannot be an adjustment layer, because a layer would have to
+read the other images again and again.
 
 ## Parameters
 
@@ -63,170 +93,210 @@ images and read the images open under those names when they are applied.
 
 <!-- END GENERATED PARAMETERS lrgb_combination -->
 
+**Lightness** and **Saturation** work like the midtone slider of a stretch: below 0.5 is more, above
+0.5 is less. A luminance that brightens the image also pales its colours. A **Saturation** a little
+under 0.5 brings them back.
+
+The weights **Red**, **Green** and **Blue** act on the images named above only. To change the
+balance of the target's own channels, use [Colour Balance](colour_balance.md) first.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 7572-7677 -->
-
-`lrgb_combination` (`engine/src/processes/lrgb_combination.cpp`, the pixel arithmetic in
-`engine/src/channels/lrgb.h`, the public part in `starbench/lrgb_combine.h`) gives a colour
-image the lightness of a one-channel luminance image (L) and the colour of one-channel red, green
-and blue images (R, G, B), with transfer curves for the lightness and the saturation and a
-noise reduction of the colour. Unlike the functions above it is a process: it changes one
-document, the colour image, as a step that undo takes back. It reads the other images as Linear
-Fit reads its reference (see "Processes that read other images" in the engine overview): the
-text parameters `luminance`, `red`, `green` and `blue` name them, each optional, and the context
-gives them by name (`ExecutionContext::images`); it does not settle them (`settles_images` is
-false), so a document keeps the result of its step. `lrgb_combine` makes a new image from red,
-green and blue instead: it reads each named image once, applies the process to a black image of
-their size with the header of the first image given (`result_metadata`; the caller may give the
-headers, as the program gives those of the documents) and a HISTORY entry ("Starbench
-lrgb_combination: M42_L M42_R M42_G M42_B, lightness 0.5, saturation 0.5"). The command line
-applies the process to a colour image with `apply` (`--luminance L.fits`, files by path, as for
-Linear Fit) and makes a new image with `lrgb`; Python has `lrgb_combine` (keywords `red`,
-`green`, `blue`, `luminance`, `colour`, `parameters`, `names`) and the generated
-`starbench.lrgb_combination(image)` for the image's own channels; the MCP tool `apply_process`
-takes the names of open images among the parameters.
-
-**Colour space.** The samples are taken as sRGB-encoded values with the primaries, the D65 white
-and the transfer function of IEC 61966-2-1:1999, *Multimedia systems and equipment - Colour
-measurement and management - Part 2-1: Default RGB colour space - sRGB*, as everywhere in the
-program: linear RGB to CIE XYZ through the matrix of `channels/lightness.h`, normalised to the
-white, and CIE 1976 L\*a\*b\* as CIE 15:2004, *Colorimetry*, 3rd edition, section 8.2.1, and
-ISO/CIE 11664-4:2019, *Colorimetry - Part 4: CIE 1976 L\*a\*b\* colour space*, define it:
-L\* = 116 f(Y/Yn) - 16, a\* = 500 (f(X/Xn) - f(Y/Yn)), b\* = 200 (f(Y/Yn) - f(Z/Zn)), with the
-chroma C\* = sqrt(a\*² + b\*²) and the hue angle h = atan2(b\*, a\*) of CIE L\*C\*h. The lightness
-of a one-channel sample l is that of the grey (l, l, l), as `replace_lightness` and
-`extract_luminance` take it. The luminance of the ratio method is Y = 0.2126 R + 0.7152 G +
-0.0722 B of the samples as they are (ITU-R BT.709-6).
-
-**Method.** CIE L\*a\*b\* (the default, for stretched images), for every pixel:
-
-1. The colour. Each of R, G, B that is given replaces its channel, multiplied by its weight; with
-   Uniform RGB ranges the three weights are first divided by the largest of them. A channel
-   without an image is the colour image's own.
-2. The lightness. f(Y/Yn) moves the fraction w_L (Luminance weight) of the way to that of the
-   luminance sample; with w_L = 1 the pixel takes the luminance image's L\*. Then L\*/100 goes
-   through the midtones balance curve with m_L (Lightness).
-3. The colour's chroma. a\* and b\* stay as the colour has them, smoothed first by the noise
-   reduction if it is on; C\*/200 (the c of L\*c\*h\* as `split_channels` writes it) goes through
-   the midtones balance curve with m_S (Saturation), and a\* and b\* are scaled by the same factor,
-   so that h stays exactly.
-4. Back through XYZ to linear RGB, encoded. With Keep within 0 to 1 a colour outside the range
-   (widened to the colour's own samples and the new luminance, so that neither is cut) moves in
-   linear RGB towards the grey of its luminance just as far as needed (`move_into_range`): L\* and
-   the hue stay, the saturation drops. Without it nothing is limited.
-
-The luminance ratio (for linear images) multiplies the colour of step 1 by Y'/Y, where Y' is Y
-moved the fraction w_L of the way to the luminance sample: the pixel gets the luminance Y' and
-keeps the ratios of its channels, and so hue and saturation in linear light. A pixel with Y <= 0
-becomes the grey Y'. The range rule is that of step 4 on the samples; the transfers and the noise
-reduction belong to L\*a\*b\* and are not used (their controls are hidden).
-
-Match the luminance multiplies the luminance image by the ratio of the median of the colour's
-own lightness sample (or Y) to its own median, before anything else, so that both have the same
-brightness in the middle; when either median is not above 1e-8 nothing is matched, and the
-messages say what was done. The midtones balance curve is the midtone transfer function of the
-stretches, f(x) = (m - 1) x / ((2m - 1) x - m), continued beyond 0 and 1 along its tangents;
-m = 0.5 is the identity bit for bit, lower values raise, higher ones lower.
-
-The noise reduction works on the a\* and b\* planes of step 1's colour, each decomposed with the
-starlet transform (`multiscale/starlet.h`); the noise sigma comes from the multiresolution
-support (`multiscale/noise_estimate.h`), sigma_j = sigma e_j in layer j. The Smoothed layers
-finest layers are taken away, except that in the Protected layers finest of them a coefficient
-above 3 sigma_j stays (the colour of small stars). The lightness is not touched.
-
-**Parameters.**
-
-| Parameter | Range (default) | Meaning |
-|---|---|---|
-| `luminance`, `red`, `green`, `blue` | names (empty) | The other images: open images by name in the program, files on the command line; empty for none. |
-| `method` | `lab`, `luminance_ratio` (`lab`) | CIE L\*a\*b\* for stretched images, or the luminance ratio for linear ones. |
-| `lightness` | 0.001 to 0.999 (0.5) | Midtones balance of the new L\*; below 0.5 brighter. L\*a\*b\* only. |
-| `saturation` | 0.001 to 0.999 (0.5) | Midtones balance of the chroma; below 0.5 more saturated. L\*a\*b\* only. |
-| `luminance_weight` | 0 to 1 (1) | The share of the luminance image in the new lightness. |
-| `match_luminance` | on, off (off) | Scale the luminance image to the colour's median brightness. |
-| `red_weight`, `green_weight`, `blue_weight` | 0 to 1 (1) | Factors of the R, G, B images; unused for a channel without an image. |
-| `uniform_rgb` | on, off (on) | Divide the three weights by the largest. |
-| `chrominance_noise_reduction` | `off`, `on` (`off`) | Smooth a\* and b\* at the finest scales. L\*a\*b\* only. |
-| `smoothed_layers` | 1 to 6 (4) | Starlet layers taken away. |
-| `protected_layers` | 0 to 5 (2) | Of those, the finest that keep coefficients above 3 sigma; at most `smoothed_layers`. |
-| `keep_in_range` | on, off (on) | Keep the result within 0 to 1 by lowering the saturation. |
-
-The named images are each one channel of the size of the image; `check_images` refuses another
-size ("register them onto each other first, and crop them alike"; there is no resampling) and
-another number of channels, naming the image. A one-channel image is returned as it is when no
-image is named, and refused (`check_size`) when one is.
-
-**Linear images, special values, range.** L\*a\*b\* and the sRGB encoding are meant for
-stretched samples; the description says so and offers the ratio method. The engine cannot tell a
-linear image from a stretched one, so it does not warn. A pixel with a sample that is not finite,
-in the image or in an input that takes part, is NaN in all three channels and takes no part in the
-noise reduction (normalised convolution). With Keep within 0 to 1 the result lies within 0 to 1
-where the colour's samples and the new luminance do (wider where they are wider); without it the
-result is not limited. Results are computed in double precision, rounded once to float, and do not
-depend on the number of threads. Progress: matching 15 %, noise reduction 60 % (when used), the
-pixels the rest; the process stops between blocks when cancelled.
-
-**Not on the GPU.** The pixel needs the sRGB transfer (a power), the cube root of L\*a\*b\* and the
-hypotenuse of a\* and b\*, which a kernel reproduces only through the double-double functions of
-the dynamic range compression kernel, within a tolerance, and the noise reduction needs the
-starlet transform and a median on whole planes, which have no GPU path of their own. The process
-runs on the CPU, and the CLI and the program say so as for any process without a GPU
-implementation.
-
-<!-- MOVED FROM docs/architecture.md 7729-7752 -->
-
-**The other images in a step.** The step's parameters keep the names, so the history shows which
-images were read; the step has no recipe (the history keeps its result, so undo and redo need the
-images no more); a replay (`process_sequence`, `Document::replay`) reads the images of those
-names again where the context gives images, and is refused where it does not; a process icon
-keeps the names and reads the images open under them when it is applied. The process cannot be
-an adjustment layer, since a layer would read the other images at every render.
-
-**Tests.** `tests/lrgb_combination_test.cpp`: the midtones balance curve (identity at 0.5, the
-tangents, monotony); the image's own lightness, or its own R, G, B, give the image back within
-2e-6, as do no images; the result's L\* is the luminance's within 2e-6, and a weight of 0.25 a
-quarter of the way within 1e-3; the lightness transfer follows the curve within 1e-3; the hue
-stays within 1e-4 rad while the chroma follows its curve within 2e-3; weights and uniform ranges
-(bit for bit against the halved image); a channel without an image is the image's own; the
-refusals and their messages; the noise reduction on a flat grey with colour noise (sigma 0.02):
-the spread of a\* falls from 3.73 to 0.58 and of b\* from 3.65 to 0.56 (below a fifth) while
-L\* moves less than 1e-3, and a coloured star of 4 x 4 pixels keeps about half its chroma with
-two protected layers (41 of 76) and almost none without (2.2); NaN and infinities; equal results
-for 1 and many threads, both methods, with matching and noise reduction; the ratio method on a
-doubled luminance within 1e-6 and its range rule; matching a luminance three times as bright
-gives the image back; `check_images` for both `lrgb_combination` and `linear_fit`, and the
-refusals of a name the context does not give and of no images at all; `lrgb_combine` with the
-header and HISTORY, each image read once; and a step that keeps the name, undo, redo, a replay on
-another image that reads the image again (and is refused without images), and no adjustment
-layer. The catalogue-wide tests of `process_test.cpp` cover it as every process.
-
-## What is reconstruction
-
-<!-- MOVED FROM docs/architecture.md 7679-7696 -->
-
-**What is reconstruction.** [Siril RGB Composition][siril-rgbcomp] describes replacing
-lightness in CIE L\*a\*b\*. For stretched images Starbench offers lightness and chroma
-transfers and optional chrominance noise reduction. A balance of 0.5 is neutral.
-Lower values brighten the image or increase chroma at constant hue.
-Starbench makes the following choices in `channels/lrgb.h` and `processes/lrgb_combination.cpp`:
-
-- the curve of each transfer (the midtone transfer function on L\*/100 and on C\*/200, with
-  tangents beyond 0 and 1);
-- the luminance weight as the share of the luminance in f(Y/Yn), not a factor of the luminance
-  image;
-- Uniform RGB ranges as division by the largest weight;
-- the order of noise reduction and saturation (noise first), the wavelet (starlet, B3 spline),
-  the noise estimate (from the multiresolution support) and the use of each layer's
-  noise width in the protection test,
-- the range rule (towards the grey of the luminance in linear RGB).
-
-The luminance ratio and the median match follow published ideas of two open-source programs
-(GPL-3.0); no code of theirs is used.
+1. The colour of each pixel is put together. A named red, green or blue image replaces the channel
+   of the target, multiplied by its weight.
+   Code: `engine/src/processes/lrgb_combination.cpp`, functions `rgb_weights` and `colour_source`.
+2. With **Match the luminance**, the luminance image is multiplied by one factor, so that its median
+   equals that of the colour's own brightness. A message states the factor.
+   Code: `engine/src/processes/lrgb_combination.cpp`, function `matching_factor`.
+3. With **Noise reduction** on, the finest structures of the two colour axes a\* and b\* are
+   smoothed over the whole image. The lightness takes no part in this.
+   Code: `engine/src/processes/lrgb_combination.cpp`, function `reduce_chrominance`.
+4. Each pixel gets its new brightness and keeps its colour. With CIE L\*a\*b\* the curves for the
+   lightness and for the saturation act here, after the noise reduction.
+   Code: `engine/src/channels/lrgb.h`, functions `lrgb_pixel` and `lrgb_ratio_pixel`.
+5. With **Keep within 0 to 1**, a colour that no longer fits moves towards grey just far enough. Its
+   brightness stays.
+   Code: `engine/src/channels/lightness.h`, function `move_into_range`.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $c$ | channel: red, green or blue |
+| $S_c$ | sample of the image named for channel $c$; parameters `red`, `green`, `blue` |
+| $w_c$ | weight of that image (`red_weight`, `green_weight`, `blue_weight`) |
+| $q_c$ | factor that multiplies it |
+| $R$, $G$, $B$ | samples of the colour after step 1 |
+| $\ell_0$, $\ell$ | sample of the image named in `luminance`, before and after the matching |
+| $\mu$ | factor of the matching (`match_luminance`) |
+| $s$ | share of the luminance image in the new brightness; parameter `luminance_weight` |
+| $Y$ | relative luminance of the colour in linear light |
+| $f$ | function of CIE L\*a\*b\* |
+| $f_Y$ | value of $f$ for the new lightness |
+| $L^*$, $L^*_1$, $L^*_2$ | lightness of the colour, after the luminance image, and after the curve |
+| $a^*$, $b^*$, $C^*$ | colour axes and chroma of the colour, after the noise reduction if it is on |
+| $T_m(x)$ | midtone curve with the balance $m$ |
+| $m_L$, $m_S$ | balance of the lightness and of the chroma; parameters `lightness`, `saturation` |
+| $k$ | factor of the chroma |
+| $\bar{Y}$, $\bar{Y}_2$ | luminance of the samples as they are, before and after |
+| $u$ | sample of the plane of $a^*$ or $b^*$ before the noise reduction |
+| $d_j$, $\sigma_j$ | detail layer $j$ of this plane, 0 for the finest, and its noise |
+| $g_j$ | part of layer $j$ that is taken away |
+| $J$, $P$ | number of layers smoothed and protected; parameters `smoothed_layers`, `protected_layers` |
+
+### The colour
+
+$$
+q_c = \begin{cases}
+w_c / \max(w_R, w_G, w_B) & \text{with Uniform RGB ranges} \cr
+w_c & \text{without}
+\end{cases}
+$$
+
+Code: `engine/src/processes/lrgb_combination.cpp`, function `rgb_weights`.
+Starbench's choice: divided by the largest weight, the strongest channel is used at full scale and
+the ratios between the three stay.
+
+The new sample of the channel is $q_c S_c$. A channel without an image keeps its own sample, and its
+weight does not act; it still counts for the largest. If all weights are 0, they stay 0.
+
+### Matching the luminance
+
+$$
+\ell = \mu \ell_0, \qquad
+\mu = \frac{\text{median of the colour's own brightness}}{\text{median of } \ell_0}
+$$
+
+Code: `engine/src/processes/lrgb_combination.cpp`, function `matching_factor`.
+Source: [S7]
+
+The own brightness of a pixel is $\bar{Y}$ (below) for the luminance ratio. For CIE L\*a\*b\* it is
+the sample of the grey that has the same lightness, which is what [Extract
+Luminance](../procedures/channels.md) gives. The medians are taken over all finite samples. If one
+of them is not above $10^{-8}$, $\mu$ is 1 and a message says so. Without the matching, $\mu$ is 1.
+
+### CIE L\*a\*b\*
+
+The samples are taken as sRGB-encoded. [Colour
+spaces](../methods/colour-spaces.md#decoding-and-encoding-srgb) holds the decoding, the way to [CIE
+L\*a\*b\*](../methods/colour-spaces.md#cie-lab-and-lch) and the way back, and [why the lightness is
+mixed through $f$](../methods/colour-spaces.md#replacing-the-lightness). With $\ell'$ for the
+decoded luminance sample, the new lightness is
+
+$$
+f_Y = (1 - s) \thinspace f(Y) + s \thinspace f(\ell'), \qquad L^*_1 = 116 f_Y - 16
+$$
+
+$$
+L^*_2 = 100 \thinspace T_{m_L}\left(\frac{L^*_1}{100}\right)
+$$
+
+Code: `engine/src/channels/lrgb.h`, functions `lrgb_pixel` and `lrgb_lightness_transfer`.
+Source: [S1] and [S2] for the colour space, [S3] for replacing the lightness in it, [S4] for the
+share $s$ of the lightness; the curve on $L^*$ is Starbench's choice: it is the midtone curve of the
+stretches.
+
+$T_m$ is the [midtone curve continued beyond 0 and
+1](../methods/midtone-transfer.md#continued-beyond-0-and-1), with $m_L$ or $m_S$ as its $m$. Black
+and white stay where they are.
+
+Without a luminance image, $s$ is 0. $a^*$ and $b^*$ keep their values while the lightness changes.
+The saturation curve multiplies both by the same factor, so the hue angle stays:
+
+$$
+C^* = \sqrt{{a^*}^2 + {b^*}^2}, \qquad
+k = \frac{T_{m_S}(C^* / 200)}{C^* / 200}, \qquad
+(a^*, b^*) \to (k a^*, k b^*)
+$$
+
+Code: `engine/src/channels/lrgb.h`, functions `lrgb_pixel` and `lrgb_chroma_factor`.
+Source: [S1] for the chroma; the curve on it is Starbench's choice: with 200 as the scale, 1 lies
+beyond every colour of sRGB.
+
+A grey pixel has $C^* = 0$ and takes $k = 1$. From $f_Y$ of the new lightness $L^*_2$ and the new
+$a^*$ and $b^*$ the way back leads to the samples.
+
+### Luminance ratio
+
+Here the samples are used as they are, without decoding:
+
+$$
+\bar{Y} = 0.2126 R + 0.7152 G + 0.0722 B, \qquad
+\bar{Y}_2 = (1 - s) \bar{Y} + s \ell
+$$
+
+$$
+(R, G, B) \to \frac{\bar{Y}_2}{\bar{Y}} \thinspace (R, G, B)
+$$
+
+Code: `engine/src/channels/lrgb.h`, functions `linear_luminance` and `lrgb_ratio_pixel`.
+Source: [S5] for the weights of the luminance; [S7] for the ratio.
+
+A pixel with $\bar{Y} \le 0$ has no ratio to scale by. If its brightness is to change, it becomes
+the grey $\bar{Y}_2$.
+
+### Keeping the range
+
+The rule is on the page [Colour spaces](../methods/colour-spaces.md#colours-outside-the-range): the
+pixel moves in a straight line towards the grey of its new luminance. The range is 0 to 1, widened
+to the samples of the colour and to the new luminance. So a new brightness is never cut, and a
+sample outside 0 to 1 stays possible. The ratio method applies the rule to the samples as they are.
+
+### Noise reduction of the colour
+
+The planes of $a^*$ and $b^*$ are split into [starlet
+layers](../methods/starlet-transform.md#the-layers), each on its own, and the finest ones are taken
+away:
+
+$$
+u_{\text{new}} = u - \sum_{j=0}^{J-1} g_j, \qquad
+g_j = \begin{cases}
+0 & j < P \text{ and } \lvert d_j \rvert > 3 \sigma_j \cr
+d_j & \text{otherwise}
+\end{cases}
+$$
+
+Code: `engine/src/processes/lrgb_combination.cpp`, function `reduce_chrominance`.
+Source: [S6] for three noise widths as the limit; the wavelet, the noise estimate and the order
+(before the saturation curve) are Starbench's choice: the code gives no reason.
+
+This is the [hard threshold](../methods/detail-layer-thresholds.md#hard-threshold) in the protected
+layers, so that small stars and sharp edges keep their colour, and plain smoothing in the others.
+$\sigma_j$ is the noise of the plane [from the multiresolution
+support](../methods/noise-estimation.md#from-the-multiresolution-support), times the [factor of the
+layer](../methods/starlet-transform.md#the-noise-of-a-layer).
+
+### Accuracy
+
+The CPU computes in 64-bit arithmetic and rounds each sample once to a 32-bit float; the planes of
+$a^*$ and $b^*$ are 32-bit as well. The result does not depend on the number of threads, bit for
+bit.
+
+`tests/lrgb_combination_test.cpp` measures the noise reduction in a simulation: a flat grey of 0.4
+with independent noise of 0.02 in each channel. With four smoothed layers, two of them protected,
+the spread of $a^*$ falls from 3.73 to 0.58 and that of $b^*$ from 3.65 to 0.56, while $L^*$ moves
+by less than 1e-3. A coloured star of 4 × 4 pixels keeps 41 of its 76 units of chroma with two
+protected layers, and only 2.2 without them.
+
 ## Edge cases, NaN and colour
+
+- NaN and infinite samples: if a sample of the pixel is not finite, in the image or in an image that
+  takes part, the pixel becomes NaN in all three channels. The noise reduction leaves such pixels
+  out of the smoothing of their neighbours.
+- Values outside 0 to 1: without **Keep within 0 to 1** nothing is limited. With it, the result lies
+  from 0 to 1 where the samples of the colour and the new luminance do.
+- Mono images: an image of one channel stays as it is if no other image is named. With images named
+  the process refuses it, because there is no colour to keep.
+- Further channels: an image with two channels, or with more than three, is refused.
+- The other images must have one channel each and the size of the target. The process does not
+  resample; it stops with a message that names the image.
+- Protected layers: more protected than smoothed layers are refused while the noise reduction is on.
+- Selection and mask: a selection mixes the combined sample with the old one by its weight, and a
+  pixel outside it keeps its bits.
+- Stretched or not: the program counts the result as stretched, also after the luminance ratio on a
+  linear image. The image itself is then still linear.
+- Flux calibration: the process does not count as one that keeps the scale, so the keywords of [Flux
+  Calibration](flux_calibration.md) are removed from the result.
 
 ## GPU
 
@@ -236,30 +306,67 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU lrgb_combination -->
 
+[GPU exactness](../methods/gpu-exactness.md) describes the general rule. The colour space needs a
+power, a cube root and the length of $(a^*, b^*)$ for each pixel, which a GPU device reproduces only
+within a tolerance. The noise reduction needs a starlet transform and a median of whole planes, and
+these have no GPU path of their own.
+
 ## From the command line and Python
+
+- `starbench-cli apply lrgb_combination input.xisf output.xisf --luminance luminance.xisf`; the
+  other images are given as paths. See [Command line](../cli.md).
+- `starbench-cli lrgb output.xisf --red red.xisf --green green.xisf --blue blue.xisf --luminance luminance.xisf`
+  makes a new image.
+- `starbench.lrgb_combine(colour=image, luminance=luminance)` returns a new image and leaves `image`
+  as it is. With `red`, `green` and `blue` in place of `colour` it makes the image from these.
+  Further settings go into `parameters`, such as `parameters={"saturation": 0.4}`. See
+  [Python](../python.md).
+- `starbench.lrgb_combination(image, saturation=0.4)` reads no other images. It applies the curves
+  and the noise reduction to the image's own colour and changes it in place.
+
+A new image takes over the header entries on which its images agree and their [astrometric
+solution](../methods/world-coordinates.md). A `HISTORY` entry names the images and the settings.
 
 ## Sources
 
-<!-- MOVED FROM docs/architecture.md 7714-7727 -->
+- [S1] CIE 15:2004, "Colorimetry", 3rd edition, section 8.2.1; ISO/CIE 11664-4:2019, "Colorimetry -
+  Part 4: CIE 1976 L\*a\*b\* colour space". Used for: $L^*$, $a^*$, $b^*$ and the chroma.
+- [S2] IEC 61966-2-1:1999, "Multimedia systems and equipment - Colour measurement and management -
+  Part 2-1: Default RGB colour space - sRGB". Used for: the transfer function, the primaries and the
+  white.
+- [S3] [Siril RGB Composition][siril-rgbcomp] describes replacing lightness in CIE L\*a\*b\*. Used
+  for: replacing the lightness.
+- [S4] PixInsight Forum (Pleiades Astrophoto), reply by Juan Conejero of 5 May 2009 in the thread
+  *L-(L)RGB Combines*, <https://pixinsight.com/forum/index.php?threads/l-l-rgb-combines.1092/>. Used
+  for: the luminance weight as a share of the lightness.
+- [S5] Recommendation ITU-R BT.709-6 (2015), item 3.2. Used for: the weights of the luminance.
+- [S6] U.-L. Pen (1999), <https://arxiv.org/abs/astro-ph/9904170>, p. 2. Used for: three noise
+  widths as an example of a wavelet threshold.
+- [S7] The documentation of two open-source programs on RGB composition and luminance recombination.
+  Used for: the luminance ratio and the matching of the luminance by the ratio of medians. The
+  luminance ratio and the median match follow published ideas of two open-source programs (GPL-3.0);
+  no code of theirs is used.
 
-**Reference documents.** [U.-L. Pen, p. 2][pen-filter] gives three noise widths as
-an example of a wavelet threshold. Other sources include the replies in the PixInsight Forum
-(Pleiades Astrophoto) by Juan Conejero on 5 May 2009 in the
-thread *L-(L)RGB Combines*
-(https://pixinsight.com/forum/index.php?threads/l-l-rgb-combines.1092/), of 26 October 2010 in
-*LRGB combination* (https://pixinsight.com/forum/index.php?threads/lrgb-combination.2409/) and
-of 17 January 2011 in *Brain dead, I think*
-(https://pixinsight.com/forum/index.php?threads/brain-dead-i-think.2667/), and the thread *LRGB
-Blows Up Star Colors while Channel Combination Does Not?* of October 2023
-(https://pixinsight.com/forum/index.php?threads/21958/); the tutorial *Combining Monochrome R, G
-and B Images into a Colour RGB Image and applying Luminance* of Light Vortex Astronomy
-(https://www.lightvortexastronomy.com, no longer served, read in the copy of 2023-03-28 at
-https://web.archive.org); and the documentation of two open-source programs on RGB composition
-and luminance recombination.
+Other sources include:
 
-<!-- LINK DEFINITIONS FROM docs/architecture.md 15170, 15171 -->
+- PixInsight Forum (Pleiades Astrophoto), replies by Juan Conejero of 26 October 2010 in *LRGB
+  combination* (<https://pixinsight.com/forum/index.php?threads/lrgb-combination.2409/>) and of 17
+  January 2011 in *Brain dead, I think*
+  (<https://pixinsight.com/forum/index.php?threads/brain-dead-i-think.2667/>)
+- the thread *LRGB Blows Up Star Colors while Channel Combination Does Not?* of October 2023
+  (<https://pixinsight.com/forum/index.php?threads/21958/>)
+- the tutorial *Combining Monochrome R, G and B Images into a Colour RGB Image and applying
+  Luminance* of Light Vortex Astronomy (<https://www.lightvortexastronomy.com>, no longer served,
+  read in the copy of 2023-03-28 at <https://web.archive.org>)
 
 [siril-rgbcomp]: https://siril.readthedocs.io/en/latest/processing/rgbcomp.html
-[pen-filter]: https://arxiv.org/pdf/astro-ph/9904170#page=2
 
 ## See also
+
+- [Combine Channels, Split Channels, Extract Luminance](../procedures/channels.md), to make a colour
+  image, or the luminance of one
+- [Add Narrowband](add_narrowband.md), one line in a colour of your choice
+- [Curves](curves.md), curves for the lightness and the chroma drawn by hand
+- [Saturation](saturation.md), a stronger or weaker colour for the finished image
+- [Wavelet Noise Reduction](wavelet_noise_reduction.md), noise reduction of brightness and colour
+- [Colour spaces](../methods/colour-spaces.md), the mathematics of the lightness
