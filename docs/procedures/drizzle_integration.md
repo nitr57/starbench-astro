@@ -202,9 +202,10 @@ taken.
 ## Method
 
 1. The frames of the record are found and checked (`find_recorded_frame`, `drizzle_frames`).
-2. Median, scale and noise of every frame are measured on sky that all frames see
-   (`measure_common_sky`), those of a mosaic for each colour (`measure_mosaic_noise`). Weights and
-   normalisation follow as in Integration.
+2. Median and scale of every frame are measured on sky that all frames see (`measure_common_sky`). If
+   that sky gives any frame fewer than 1000 samples in a channel, all frames are measured without this
+   limit. The noise comes from the header or is measured on the frame, in a mosaic always measured, for
+   each colour (`measure_mosaic_noise`). Weights and normalisation follow as in Integration.
 3. With a rejection and at least three frames, the frames are resampled onto the grid of the reference
    and integrated. This is the first result (`first_pass_samples`, `first_pass_options`).
 4. Every frame is read again. Each sample is compared with the first result at its place, and outliers
