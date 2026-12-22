@@ -135,7 +135,8 @@ boost strengthens that noise too; a lower limit in **Range** protects the dark p
 1. Every curve that is not the straight line from 0,0 to 1,1 is applied, in this order: red, green
    and blue, RGB, luminance, L\*, a\*, b\*, chroma, relative chroma, hue, saturation. Each one works
    on what the one before has left, rounded to a 32-bit float. On the CPU, one step with several
-   curves therefore gives bit for bit what the single curves give one after another in this order.
+   curves therefore gives bit for bit what the single curves give one after another in this order, as
+   long as no range, mask or selection limits them.
 
    Code: `engine/src/processes/curves.cpp`, functions `stages_of` and `stage_pixel`.
 
