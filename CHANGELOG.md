@@ -7,6 +7,10 @@ Help › What's New.
 
 ## [Unreleased]
 
+### Changed
+
+- Integration says before the run, not after it, that a file it would write exists already.
+
 ### Fixed
 
 - Drizzle Integration no longer replaces one of its own frames or the registration record, neither

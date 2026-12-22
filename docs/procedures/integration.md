@@ -54,8 +54,9 @@ and the **Output folder**. The section Region restricts the run to a rectangle.
 
 - **New images**, the setting at first: the result and the rejection maps open as new, unsaved images.
 - **Files:** they are written into the output folder as `Integration.fits`, `Rejection_low.fits` and
-  `Rejection_high.fits`. Existing files are not replaced. The run notices them only when it writes,
-  after the whole integration: it then ends with a message, and the result is lost.
+  `Rejection_high.fits`. Existing files are not replaced: if one of the files to be written is there
+  already, the run ends with a message before it reads a frame. If one appears during the run, the run
+  ends with a message when it writes, and the result is lost.
 - **Files and new images** does both.
 
 **Running.** **Integrate** is switched off as long as something is missing, and the line below the
