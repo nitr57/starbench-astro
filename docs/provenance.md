@@ -1,8 +1,9 @@
 # Provenance
 
-Starbench is written from scratch. Everything in the repository must be free of other people's rights
-that would conflict with `GPL-3.0-or-later`. These rules apply to maintainers, contributors and to
-any tools used to write code.
+Starbench is written from scratch, apart from code ported from projects with a compatible licence,
+which this document and [Licensing](licensing.md#code-in-this-repository) name. Everything in the
+repository must be free of other people's rights that would conflict with `GPL-3.0-or-later`. These
+rules apply to maintainers, contributors and to any tools used to write code.
 
 ## Code
 
