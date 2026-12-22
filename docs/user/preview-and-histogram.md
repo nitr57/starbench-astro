@@ -2,115 +2,94 @@
 
 # Preview and histogram
 
-This page holds text moved from the former documentation and is not rewritten yet.
+A preview shows what a process would do without changing the image. The Preview switch is in the
+process window. The histogram panel (View › Histogram) shows the values of the active image.
 
-## Preview
+## Preview a process
 
-<!-- MOVED FROM README.md 342-368 segment 3 -->
+1. Switch on Preview in the process window.
+2. Change the settings. The view follows.
+3. Press Apply. Apply always computes the whole image.
 
-Preview shows the result of a process without changing the
-image, marked with a dashed border and the words "Preview: not applied". On a large image a
-preview first follows a slider on a reduced copy of the whole image, layers and masks included,
-at the preview resolution of View › Preview Resolution (Automatic, about as many pixels as the
-view shows; 1/2, 1/4, 1/8; or Full); the title bar and the process window then say so ("preview
-1/4 of 6000 × 4000"), and the full preview follows once the settings rest, or with Full Preview
-where it would take long. Apply always computes the whole image.
+The view has a dashed border and says "Preview: not applied". While a newer result is computed it
+says "(updating)". If a preview cannot be computed, the view shows the image unchanged with
+"Preview failed", the reason, and the process window says why.
 
-<!-- MOVED FROM README.md 383-461 segment 2 -->
+Ctrl+P (View › Preview On or Off) compares before and after. It switches the preview of the
+process window in front. While an image window is in front, it switches the preview that is on,
+or that of the process window opened last.
 
-A
-preview that cannot be computed says so in the image and in the process window, with the reason.
-Ctrl+P (View › Preview On or Off) switches the Preview of the process window in front on and
-off, to compare before and after from the keyboard; while an image window is in front, it
-switches the Preview that is on, or that of the process window opened last.
+An image has one preview at a time. A preview from another window replaces it. Undo and redo
+keep it and compute it again.
 
-## Histogram panel
+## Preview large images
 
-<!-- MOVED FROM README.md 342-368 segment 7 -->
+On a large image, many processes first follow a slider on a reduced copy of the whole image,
+layers and masks included. The title bar
+("preview 1/4 of 6000 × 4000"), the mark in the view and the process window ("Preview: reduced
+to 1/4") say so. The full preview follows when the settings rest. If it would take long, the
+window shows a Full Preview button; press it.
 
-Below the history, the histogram panel (View › Histogram) always shows
-the histogram of the active image as you see it, a preview
-included, with a Log switch in its header, the share of clipped samples, each channel's median
-and, under the pointer, the value and each channel's share there.
+Choose how fine the quick pass is in View › Preview Resolution. The setting is kept and applies to
+all images.
 
-## Estimates and clipping warnings
+| Choice | What you get |
+|---|---|
+| Automatic | About as many pixels as the view shows (default). |
+| 1/2, 1/4, 1/8 | Blocks of 2, 4 or 8 pixels a side; coarser where the view shows fewer pixels, finer where a fine setting would show too little. |
+| Full | No quick pass. |
 
-<!-- MOVED FROM README.md 370-381 -->
+Some processes work only on the full image, so they show no quick pass. A fine effect may look
+weaker in a reduced preview. The full preview can differ from the result of Apply by the small
+amounts described in [GPU results](../methods/gpu-exactness.md).
 
-During a quick preview, ≈ marks an estimate across the whole field. Pointwise processes use
-up to 384 × 384 samples spread across the image, independent of zoom. Processes that scale
-use their reduced whole image. The full preview replaces the estimate with exact counts.
-In Curves the faint histogram shows the input to the selected curve and the brighter one
-shows the preview in the same colour coordinate.
+<a id="histogram-panel"></a>
 
-The triangles in Curves and the Histogram panel switch on the same warnings for an image.
-Blue marks shadows at or below 0, red marks highlights at or above 1, and magenta marks both.
-Choose RGB or a single channel for the percentages and the overlay. **New only** compares
-each channel to the same pixel before the preview when their dimensions and channels match.
-Reduced previews compare blocks, so a small bright star may only appear in the full preview.
-Warnings use the values before display stretch and leave saved images unchanged.
+## Read the histogram
 
-## The graphical program
+The histogram panel shows the image as its view shows it, with all layers and a preview. It counts
+the values from 0 to 1 of the whole image, before the display stretch and whatever is selected.
+During a quick preview it shows an estimate across the whole image, marked ≈, until the full
+preview replaces it with exact counts.
 
-<!-- MOVED FROM docs/architecture.md 12633-12665 -->
+- The Log switch in the header draws it on a logarithmic scale.
+- The first line gives the share of samples clipped at 0 and at 1.
+- The second gives the median of each channel, or under the pointer the value and each
+  channel's share there. If most samples lie above 1, as data numbers do, it says that the image
+  is not scaled to 0 to 1.
+- Nothing is counted while the panel is hidden, folded or behind a tab.
 
-- **Histogram panel** (`histogram_panel.{h,cpp}`). A panel at the right below the history (View ›
-  Histogram; it folds with the column) shows the histogram of the active image as its view shows
-  the document: the image of `ImageSession::shown()`, the render of its layers or, while a process
-  window shows a preview, the preview's whole result. It counts the sample values from 0 to 1 of
-  the whole image, before the display stretch and whatever is selected, with
-  `fine_sample_histogram` in the bins of the process windows (`histogram_plot.h`), and draws them
-  with the compact `HistogramPlot`, the three channels of a colour image in their colours and one
-  curve for a grey image. During the quick pass of a pointwise preview, which covers only the
-  pixels in view, `Shown::image` is the last whole result (or the render), and the panel shows
-  that until the exact result is there. The counting runs on the global thread pool, one
-  computation at a time: the changes that come while it runs (`shown_changed`,
-  `quick_preview_changed`, a few milliseconds apart while a slider is dragged) are coalesced, and
-  when it ends the state shown then is counted. A result is shown only for the image the panel
-  follows and when it is newer than the one shown, so a result of another image or of a closed
-  one never replaces what is shown; tests replace the computation
-  (`HistogramPanel::set_computation`) to end computations in the order they choose. While the
-  panel is hidden, folded or behind another panel's tab nothing is counted; shown again it counts
-  the state of then. The compact plot draws each channel as an area at 22 % of its colour,
-  composed with Screen in the dark theme and Multiply in the light one so that the areas add up
-  where they overlap, under its outline in the channel's pattern, with a solid grid in the
-  divider colour and the values of its edges and quarters below the area. One line below the
-  plot gives the share of all samples at 0 or below and at 1 or above, from the histogram's
-  counts beyond and at its ends; one more gives, for the column under the pointer, its value and
-  each channel's share of its samples, from the counts, and otherwise each channel's median from
-  the statistics the session keeps with what it shows, a colour image's channels after a short
-  bar of their colour (drawn where the line fits, its plain text otherwise). Log is a switch in
-  the panel's header (`PanelHeader::add_switch`), stored in the settings
-  (`histogram_panel/logarithmic`). Without an image the panel says "No image" in the muted line
-  of every empty panel (`empty_panel_line`). `histogram_panel_test.cpp` checks its place and
-  View entry, following the active image, a step, undo, a preview and closing, colour and grey
-  images and the lines, the stored Log switch in the header, the clipped share and the line of
-  values, that nothing is counted while it is hidden or folded, an arrangement stored without
-  the panel, and that late results never replace newer ones.
+## Warn about clipping
 
-<!-- MOVED FROM docs/architecture.md 13387-13410 -->
+The triangles in the Histogram panel and in [Curves](../processes/curves.md) switch warnings on
+for an image. Blue marks shadows at or below 0, red highlights at or above 1, magenta both.
+Choose RGB or one channel for the percentages and the overlay (colour images only).
 
-- **Preview.** A process window with Preview on asks the session of its target for a preview. The
-  preview is the document's render after applying the process, computed as the step computes it
-  (`Document::apply`, then `Document::render`) on a copy of the document, so that a preview and the
-  applied result are the same, also with layers above or below the target. A process with a fast
-  variant is previewed with it (`ComputeDevices::preview`): on the chosen GPU device, or, while the
-  CPU is chosen, on the discrete or integrated device of the automatic choice if the variant
-  outweighs the copies; such a preview agrees with the step within the declared tolerance. If the
-  variant fails with `GpuError`, or there is no such device (a build without Vulkan, macOS), the
-  preview is computed exactly as the step. Apply can adopt a completed full reference preview
-  together with its document copy, history step, statistics, findings and messages. This requires
-  the same request, source layers, target, metadata, selection and project revision. A different
-  device, a fast or reduced pass, a fallback, external inputs or additional outputs require a new
-  computation. The normal step completion code records the change and reports it.
-  An image has at most one preview; another window's
-  preview replaces it. Undo and redo keep the preview and compute it again from the new state. The
-  view marks a preview with a dashed border in the accent colour and the words "Preview: not
-  applied", "not applied, computing" before its first result, or "(updating)" while a newer result
-  is computed and the last one stays shown, so that a preview that changes the size does not show
-  the full image in between. A preview that fails (the process refuses the image, a GPU device
-  fails) or that the process window cannot ask for (the parameters do not fit the image) shows the
-  image unchanged with the words "Preview failed: the image is shown unchanged" and the reason below
-  them and in the tooltip (`ImageSession::Shown::preview_failed`); the process window says why in
-  its message line, or, for parameters that do not fit, in its problem line. The state ends when the
-  parameters change or the preview is switched off.
+New only counts just what the preview adds: each channel is compared with the same pixel before
+the preview. It is available while a preview of the same size and channels is shown. A reduced
+preview compares blocks, so a small bright star may appear only in the full preview. The
+warnings use the values before the display stretch and do not change saved images.
+
+In Curves the faint histogram shows the input of the selected curve and the brighter one the
+preview. Switch on Preview for live counts.
+
+## Limits
+
+- There is no Preview switch in the window of an adjustment layer or of
+  [Image Header](../processes/image_header.md), [Linear Fit](../processes/linear_fit.md),
+  [Continuum Subtraction](../processes/continuum_subtraction.md),
+  [Gradient Removal](../processes/reference_gradient_removal.md) with the method By reference,
+  [Match Fields](../processes/field_match.md),
+  [Reproject to Sky Grid](../processes/sky_grid_reprojection.md),
+  [Spectrophotometric Colour Calibration](../processes/spectrophotometric_colour_calibration.md),
+  [Broadband Star Colour](../processes/broadband_star_colour.md) and
+  [Flux Calibration](../processes/flux_calibration.md). Apply, and undo if the result does not
+  suit.
+- Preview is greyed out for processes that run an outside program, for a script until you allow
+  it to run, while the result is a new image (except a mask image) and with no image open.
+
+## See also
+
+- [Process windows](process-windows.md)
+- [Image windows](image-windows.md)
+- [Selections and tools](selections-and-tools.md)
