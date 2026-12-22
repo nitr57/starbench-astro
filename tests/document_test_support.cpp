@@ -192,8 +192,7 @@ float reference_blend(BlendMode mode, float below, float layer) {
     const double s = layer;
     // The black and white of the dodge and burn family, and keeping a value between two others
     // (NaN stays NaN).
-    // Black is positive zero even when the sample below is negative zero.
-    const double lo = std::min(0.0, b) + 0.0;
+    const double lo = std::min(0.0, b);
     const double hi = std::max(1.0, b);
     const auto keep = [](double value, double low, double high) {
         if (std::isnan(low) || std::isnan(high)) {
@@ -218,7 +217,9 @@ float reference_blend(BlendMode mode, float below, float layer) {
             const double value = std::isinf(t) ? 1.0 - (1.0 - b) / t : (b - (1.0 - t)) / t;
             return keep(value, lo, hi);
         }
-        return b < 1.0 ? lo : b;
+        // At the burn pole, both +0 and -0 below give +0. On ARM64 the
+        // floating-point minimum above can retain the sign of negative zero.
+        return b < 0.0 || b >= 1.0 ? b : 0.0;
     };
     double result = 0.0;
     switch (mode) {
