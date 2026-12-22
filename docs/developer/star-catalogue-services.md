@@ -69,7 +69,7 @@ These rules hold throughout:
 | `IncompleteAnswer` | a table that ends too early; a kind of `CatalogueTimeout` | next service |
 | `CatalogueServiceError` | a fault of the service | next service |
 | `CatalogueError` | any other failure, such as a refusal or an answer in another form | next service |
-| `BulkLeftOut` | the user or the limit did not allow the files | next service; not remembered as a failure |
+| `BulkLeftOut` | the user or the limit did not allow the files | next service, for the rest of the query or download; not remembered as a failure after it |
 | `CatalogueCancelled` | the user cancelled | the query ends |
 
 When every service failed, `ask_chain` throws a `CatalogueServiceError` if one of the failures was a
@@ -232,12 +232,12 @@ the files themselves:
   files read for spectra every spectrum. Tiles and spectra record the origin "the files of Gaia
   DR3".
 - How much may be read: `BulkFilePolicy` (`CatalogueSettings::bulk_files`,
-  `CatalogueDownloadControl::bulk_files`). The lengths of the files are asked for first (a range
-  of one byte); a request that would read more than `ask_above` (500 MB by default) calls `ask`,
-  and without one, or with the answer no, the files are left out of that request and VizieR is
-  asked, which is no failure of the files. The program asks the user with the sizes (Edit ›
-  Settings › Star Catalogue: "Ask before downloading more than", in MB, 0 for every time); the
-  command line takes `--bulk-limit <MB>`; Python reads within the default. 500 MB lets a field
+  `CatalogueDownloadControl::bulk_files`). The lengths of the files are asked for first (a range of
+  one byte); a request that would read more than `ask_above` (500 MB by default) calls `ask`, and
+  without one, or with the answer no, the files are left out for the rest of that query or download
+  and VizieR is asked, which is no failure of the files. The program asks the user with the sizes
+  (Edit › Settings › Star Catalogue: "Ask before downloading more than", in MB, 0 for every time);
+  the command line takes `--bulk-limit <MB>`; Python reads within the default. 500 MB lets a field
   far from the Milky Way through (one or two files of stars) and asks for a field in its plane,
   which can touch five files and more.
 - The progress says the path and its size before the files are read: "Downloading Gaia's stars
