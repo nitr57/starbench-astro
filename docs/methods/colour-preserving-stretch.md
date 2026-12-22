@@ -182,8 +182,9 @@ Starbench's choice: highlights turn white instead of changing their hue; $s$ set
 without changing the brightness.
 
 Here $u_i$ is channel $i$ after the saturation. The second term of the minimum counts only where a
-$u_i$ is above 1, the third only where one is below 0. With $s = 1$ the saturation stays, 0 gives a
-grey image, and values above 1 strengthen the colours.
+$u_i$ is above 1, the third only where one is below 0. $\lambda$ is never below 0, and each $z_i$ is
+cut to the range 0 to 1, so a pixel with $L$ above 1 becomes white. With $s = 1$ the saturation
+stays, 0 gives a grey image, and values above 1 strengthen the colours.
 
 LRGB Combination multiplies the colour by the ratio of the new luminance to the old one and uses the
 rule `move_into_range`, which [Colour spaces](colour-spaces.md) describes.
