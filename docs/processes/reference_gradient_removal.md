@@ -578,15 +578,16 @@ device is chosen. The page [GPU exactness](../methods/gpu-exactness.md) gives th
 ## Sources
 
 **Sources.** The idea of comparing an image with a wide-field reference at large scales after a
-multiscale median transform, and of scaling the two by their flux calibrations: V. Peris,
-"Multiscale Gradient Correction", tutorial, Pleiades Astrophoto, 8 April 2020,
-https://pixinsight.com/tutorials/multiscale-gradient-correction/, and V. Peris and J. Conejero, "The
-New MultiscaleGradientCorrection Tool", PixInsight Forum, from 30 November 2024,
+multiscale median transform: V. Peris, "Multiscale Gradient Correction", tutorial, Pleiades
+Astrophoto, 8 April 2020, https://pixinsight.com/tutorials/multiscale-gradient-correction/. The idea
+of bringing the two to one scale through their flux calibrations: V. Peris, posts of 30 November
+2024 in "The New MultiscaleGradientCorrection Tool", PixInsight Forum,
 https://pixinsight.com/forum/index.php?threads/the-new-multiscalegradientcorrection-tool.24528/
-(descriptive text only). The survey gradient correction of Seti Astro Suite Pro (Franklin Marek,
-GPL-3.0, https://github.com/setiastro/setiastrosuitepro, `survey_gradient.py`) was read for the
-study; the least coverage of a quarter is taken from it and credited in the process. No code was
-taken from either.
+(descriptive text only); Starbench fits the scale from the structures both images show and takes the
+ratio of the flux factors only where these do not fix it. The least coverage of a quarter of the
+field is taken as a value from the survey gradient correction of Seti Astro Suite Pro (Franklin
+Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro, `survey_gradient.py`) and credited
+in the process. No code was taken from either.
 
 For the survey: D. P. Finkbeiner, "A Full-Sky H-alpha Template for Microwave Foreground Prediction",
 ApJS 146 (2003), 407; J. E. Gaustad et al., "A Robotic Wide-Angle H-alpha Survey of the Southern

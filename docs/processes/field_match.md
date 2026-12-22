@@ -154,8 +154,8 @@ w = \frac{y - Y + \frac{1}{2} - \frac{H}{2}}{H/2}
 $$
 
 Code: `engine/src/mosaic/match.cpp`, functions `corrected_sample` and `field_background`.
-Source: [S3] for a scale and an offset per image, solved together; [S4] for planes; the terms of the
-second degree are Starbench's choice: they suit fields whose overlaps surround them.
+Source: [S3] for planes; the terms of the second degree are Starbench's choice: they suit fields
+whose overlaps surround them.
 
 `background` at Constant uses $b_0$ alone, at Plane $b_0$ to $b_2$, at Curved all six.
 
@@ -187,7 +187,7 @@ $$
 $$
 
 Code: `engine/src/mosaic/match.cpp`, function `solve_gains`.
-Source: [S1] for the solution over all overlaps with a prior on gains of 1; [S5] and [S6] for the
+Source: [S1] for the solution over all overlaps with a prior on gains of 1; [S4] and [S5] for the
 weights $\omega_i$; the star pairs are Starbench's choice: the sky around each star is taken off, so
 the gains do not depend on the backgrounds; the logarithms and the width 0.3 of the prior are
 Starbench's choice: the code gives no reason.
@@ -239,8 +239,8 @@ L_f = \max\left(\sigma_f, \thinspace \frac{\operatorname{med} \lvert v \rvert}{1
 $$
 
 Code: `engine/src/mosaic/match.cpp`, functions `solve_backgrounds` and `match_fields`.
-Source: [S4] for planes from the differences of overlapping images, solved together; [S2] for weak
-priors; [S5] and [S6] for the weights $\omega_j$; the widths $P_k$ are Starbench's choice: data that
+Source: [S3] for planes from the differences of overlapping images, solved together; [S2] for weak
+priors; [S4] and [S5] for the weights $\omega_j$; the widths $P_k$ are Starbench's choice: data that
 pin a term outweigh them.
 
 Here $k$ is the number of the term, with $P_0 = 10^6$, $P_1 = P_2 = 10$ and
@@ -300,7 +300,7 @@ A_f = \operatorname{med}_s \ln \frac{F_{f,s}}{E_s}, \qquad
 $$
 
 Code: `engine/src/mosaic/anchor.cpp`, function `catalogue_anchors`.
-Source: [S7] for tying every field of a mosaic to one scale through spectra; the median is
+Source: [S6] for tying every field of a mosaic to one scale through spectra; the median is
 Starbench's choice: the code gives no reason. $\eta_f$ is the
 [error of a median](../methods/robust-statistics.md).
 
@@ -416,18 +416,15 @@ from any.
   <https://github.com/setiastro/setiastrosuitepro>), `mosaic_master.py`,
   `solve_global_panel_match`. Used for: a gain only where the overlaps pin it to 2 %, a slope only
   along an axis with overlaps on both sides of the centre, and weak priors for the rest.
-- [S3] Siril 1.4 (Team free-astro, GPL-3.0-or-later, <https://gitlab.com/free-astro/siril>),
-  `src/stacking/normalization.c`. Used for: scale and offset over all pairs of images by weighted
-  least squares.
-- [S4] Montage (California Institute of Technology, BSD-3-Clause,
+- [S3] Montage (California Institute of Technology, BSD-3-Clause,
   <http://montage.ipac.caltech.edu>), `mBgModel`, and its
   [tutorial](https://irsa.ipac.caltech.edu/Montage/docs/m101tutorial.html). Used for: planes fitted
   to the differences of overlapping images and solved together.
-- [S5] P. J. Huber, "Robust estimation of a location parameter", Annals of Mathematical Statistics 35
+- [S4] P. J. Huber, "Robust estimation of a location parameter", Annals of Mathematical Statistics 35
   (1964), 73-101. Used for: the first weights.
-- [S6] A. E. Beaton and J. W. Tukey, "The fitting of power series, meaning polynomials, illustrated
+- [S5] A. E. Beaton and J. W. Tukey, "The fitting of power series, meaning polynomials, illustrated
   on band-spectroscopic data", Technometrics 16 (1974), 147-185. Used for: the last weights.
-- [S7] J. Conejero, PixInsight Forum, thread "The New MultiscaleGradientCorrection Tool", post of
+- [S6] J. Conejero, PixInsight Forum, thread "The New MultiscaleGradientCorrection Tool", post of
   2024-12-03 (prose only; no code read). Used for: the tie of every field to one flux scale through
   spectra.
 

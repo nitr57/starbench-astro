@@ -29,7 +29,7 @@ P-A28	A	docs/processes/reference_gradient_removal.md	words	1	166	45c2af942203198
 P-A29	A	docs/processes/reference_gradient_removal.md	words	1	2907	ae8799d6cf37ee27b6b9df08149ed9491672c2e125c8b1859523b1c44c1e414d	-	-	Reference: H-alpha all-sky map takes, in place of	data terms
 P-A30	A	docs/processes/reference_gradient_removal.md	words	1	388	45e51e6cbafc61df5e7053f3b7010577457448e48115f3f541971ef34dc8db11	-	-	**What the step does with it.** The access	service
 P-A31	A	docs/processes/reference_gradient_removal.md	words	1	800	bf7d0d63c7fd215563928467f49de16522584b3282810bc2fde28a9551552508	-	-	The step settles like any other: the history,	service
-P-A32	A	docs/processes/reference_gradient_removal.md	words	1	851	46e893480cd273690ea7e8364b6489ec8efe0b02d8db6f067b7430c74f1e43ae	-	-	**Sources.** The idea of comparing an image with	code origin
+P-A32	A	docs/processes/reference_gradient_removal.md	words	1	992	1d3c35ba2218f8249a8e1cb0e9e956971dca9ee73c635c10adc06363825dc934	-	-	**Sources.** The idea of comparing an image with a	code origin
 P-A36	A	docs/processes/lrgb_combination.md	words	1	288	d6029e9fa81281b977038e07b69d4b3082ff2a9697a87f2215db8a3776768b58	-	-	[S7] Seti Astro Suite Pro (Franklin Marek, GPL-3.0,	code origin
 P-A37	A	docs/processes/add_narrowband.md	words	1	292	c6db2d9432421c48abe246b9eafafdbabc00436866d2854a0611cd1bdb1df96d	-	-	Published HaRGB recipes (reference documents above, under	code origin
 P-A38	A	docs/processes/pixel_math.md	words	1	51	9679ebc77ace20bdb0cffcba14962d7aed9b2c4838617c0a42e9750ae2397c74	-	-	The syntax and the rules above are Starbench's	code origin

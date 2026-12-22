@@ -156,7 +156,7 @@ s = \min_f s_f
 $$
 
 Code: `engine/src/mosaic/sky_grid.cpp`, function `plan_sky_grid`.
-Source: [S1].
+Source: [S1] for the centre; the finest scale is Starbench's own.
 
 North up means $\theta = 0$. Smallest area looks for the $\theta$ with the least
 
@@ -318,9 +318,9 @@ A chosen GPU device changes nothing for this process. The page
 
 ## Sources
 
-- [S1] Siril 1.4 (GPL-3.0-or-later), `src/registration/astrometric.c`, read for the mosaic study made
-  for Starbench; no code taken. Used for: the centre and scale of the automatic grid and the box of
-  the smallest area.
+- [S1] Siril 1.4 (GPL-3.0-or-later), `src/registration/astrometric.c`; no code of it is used. Used
+  for: the rotation of the smallest box, as an idea, and the centre of the automatic grid, the mean
+  direction of the fields' centres, which is the same as there; the finest scale is Starbench's own.
 - [S2] Siril 1.4 (GPL-3.0-or-later), `src/registration/applyreg.c`, read for the study; no code used.
   Used for: the map from the pixel of the result to the image.
 - [S3] SWarp; no code used. Used for: the same map.

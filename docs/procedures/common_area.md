@@ -222,15 +222,11 @@ if area["usable"]:
 
 - [S1] Seti Astro Suite Pro, by Franklin Marek (GPL-3.0,
   https://github.com/setiastro/setiastrosuitepro, commit f7ae9f47),
-  `src/setiastro/saspro/stacking_suite.py`. Used for: a share of the frames in place of all of them.
+  `src/setiastro/saspro/stacking_suite.py`. Used for: a share of the frames in place of all of
+  them, the largest rectangle of a count of the frames per pixel, and the drizzled result cropped
+  alike. No code of that program is used.
 - [S2] The largest rectangle under a histogram, a textbook method; the code names no publication. Used
   for: the search for the rectangle.
-
-Read, at their versions of 2026-12-12: Siril (team free-astro, GPL-3.0-or-later), Seti Astro Suite
-Pro (Franklin Marek, GPL-3.0) and DeepSkyStacker (BSD-3-Clause,
-https://github.com/deepskystacker/DSS). Taken from them: a share of the frames rather than all (Seti
-Astro Suite Pro), the largest rectangle of a coverage count, and the drizzled result cropped alike.
-No code was taken.
 
 ## See also
 

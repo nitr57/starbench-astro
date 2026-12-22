@@ -190,7 +190,7 @@ R_c = \frac{\sum_f w_{f,c} v_{f,c}}{\sum_f w_{f,c}}
 $$
 
 Code: `engine/src/mosaic/join.cpp`, function `join_fields`.
-Source: [S5] for the weighted mean with a smooth feather and the inverse variance of the noise; the
+Source: [S5] for the weighted mean with a feather and the inverse variance of the noise; the
 share $s_f$ in place of the feather is Starbench's choice: outside the band every pixel is to come
 from one field.
 
@@ -261,9 +261,8 @@ same field within $10^{-6}$ of its value.
   of Computing 8 (2012), 415-428. Used for: the depth.
 - [S4] The cubic Hermite step of computer graphics, named so in the code, without a publication.
   Used for: the smooth step across a line.
-- [S5] The join of the mosaic study made for Starbench. Its sources are Siril 1.4,
-  `src/stacking/blending.c` and `median_and_mean.c`, and Seti Astro Suite Pro, `mosaic_master.py`,
-  both GPL-3.0, read for the study; no code of either is used. Used for: the weighted mean.
+- [S5] Siril 1.4 (GPL-3.0-or-later), `src/stacking/blending.c` and `median_and_mean.c`; no code of
+  it is used. Used for: the weighted mean.
 
 The programs read for the mosaic methods are listed under the sources of
 [Mosaic placement](mosaic-placement.md).

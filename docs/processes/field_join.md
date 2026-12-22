@@ -116,7 +116,7 @@ $$
 
 Code: `engine/src/mosaic/join.cpp`, functions `join_fields`, `smooth_step` and
 `squared_distance_line`.
-Source: [S1] for the mean with a smooth feather and the noise weights; [S2] for the distances; [S3]
+Source: [S1] for the mean with a feather and the noise weights; [S2] for the distances; [S3]
 for the smooth step.
 
 The sums go over the fields that have data at the pixel. The weight of a field rises from its edge
@@ -223,10 +223,10 @@ A chosen GPU device changes nothing for this process. The page
 
 ## Sources
 
-- [S1] The join of the mosaic study made for Starbench. Its sources are Siril 1.4,
-  `src/stacking/blending.c` and `median_and_mean.c`, and Seti Astro Suite Pro, `mosaic_master.py`,
-  both GPL-3.0, read for the study; no code of either is used. Used for: the weighted mean with a
-  smooth feather and the inverse of the noise variance.
+- [S1] Siril 1.4 (GPL-3.0-or-later), `src/stacking/blending.c` and `median_and_mean.c`. Used for:
+  the weighted mean with a feather that rises with the distance from the edge of the data and the
+  inverse of the noise variance as a second weight; the shape of the ramp, its width and the exact
+  distances are Starbench's own, and no code of it is used.
 - [S2] P. F. Felzenszwalb and D. P. Huttenlocher, "Distance transforms of sampled functions", Theory
   of Computing 8 (2012), 415-428. Used for: the distance to the nearest pixel without data.
 - [S3] The cubic Hermite step of computer graphics, named so in the code, without a publication. Used
