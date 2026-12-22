@@ -339,8 +339,6 @@ pixels and 50 %.
 - [S6] ISO 32000-1:2008 (PDF), section 8.7.4.5, shading types 2 and 3. Used for: linear and radial
   gradients.
 
-The code names no source for the healing brushes.
-
 ## See also
 
 - [Selections and tools](../user/selections-and-tools.md) and
