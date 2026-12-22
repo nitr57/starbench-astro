@@ -63,6 +63,7 @@ Help › What's New.
 - Range Selection, Curves, Wavelet Noise Reduction, Calibration and Cosmetic Correction refuse a
   setting between 0 and its least value when it is set, not only when they run.
 - Process icons with such a value are read with the least value, and a message says so.
+- A preview of Annotation reads the objects again after Catalogues changed, as Apply does.
 
 ### Fixed
 
@@ -130,6 +131,8 @@ Help › What's New.
 - The Process menu shows why Invert is greyed.
 - Annotation, Poster: where leaders cross, one of those objects is left out, not another one.
 - Annotation: the name of a constellation lies wholly inside it.
+- Annotation: Boundaries is no longer shown as unused when only the names are drawn.
+- Annotation: no warning of a linear picture for one without any finite value.
 
 ## [0.2.1] - 2026-12-22
 

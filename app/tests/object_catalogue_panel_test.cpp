@@ -7,12 +7,14 @@
 
 #include "app_test_support.h"
 #include "compute_devices.h"
+#include "image_session.h"
 #include "object_catalogue_panel.h"
 #include "parameter_form.h"
 #include "process_window.h"
 #include "test_support.h"
 
 #include <starbench/annotation.h>
+#include <starbench/document.h>
 #include <starbench/process.h>
 #include <starbench/world_coordinates.h>
 
@@ -20,6 +22,7 @@
 
 #include <QAction>
 #include <QMenu>
+#include <QObject>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QToolButton>
@@ -139,6 +142,61 @@ TEST_CASE("object catalogue panel: in the window of Annotation, and the objects 
     const starbench::Process& stretch = starbench::app::test::process("midtone_stretch");
     CHECK(starbench::app::with_field_objects(stretch, stretch.default_parameters(), metadata, 200,
                                              100) == stretch.default_parameters());
+}
+
+TEST_CASE("object catalogue panel: a preview draws the objects of the catalogues named, not those "
+          "kept from others",
+          "[app][annotate]") {
+    const CatalogueFolder catalogue("preview");
+    const starbench::Process& annotate = starbench::app::test::process("annotate");
+    starbench::Image image(300, 200, 1);
+    std::fill(image.samples().begin(), image.samples().end(), 0.2F);
+    starbench::write_world_coordinates(
+        image.metadata(),
+        starbench::WorldCoordinates::from_pointing({150.0, 20.0}, 300, 200, 5.0, 0.0, false));
+    const auto drawn = [&](const starbench::ParameterSet& parameters) {
+        starbench::Image result = image;
+        annotate.apply(result, parameters);
+        return result;
+    };
+    const auto same = [](const starbench::Image& a, const starbench::Image& b) {
+        return std::equal(a.samples().begin(), a.samples().end(), b.samples().begin(),
+                          b.samples().end());
+    };
+    // An object kept from the object catalogue alone, and then a further catalogue named. That
+    // one is not stored here, so the picture is drawn without objects.
+    starbench::ParameterSet kept = annotate.default_parameters();
+    kept.set("objects", std::string("galaxy | NGC 1 | | | 150 | 20 | | 3 | | |\n"));
+    starbench::ParameterSet other = kept;
+    other.set("catalogues", std::string("sharpless"));
+    starbench::ParameterSet anew = other;
+    anew.set("objects", std::string());
+    REQUIRE_FALSE(same(drawn(kept), drawn(anew)));
+
+    starbench::app::test::SessionEnvironment environment;
+    auto session = environment.session(image);
+    session->set_preview_resolution(starbench::app::PreviewResolution::full);
+    QObject owner;
+    const auto cpu = starbench::app::ComputeDevices::cpu();
+    const auto wait_for_result = [&] {
+        REQUIRE(wait_until([&] { return !session->preview_busy(); }));
+        REQUIRE(session->shown().preview_result);
+    };
+    session->show_preview(&owner, annotate, kept, cpu);
+    wait_for_result();
+    CHECK(same(*session->shown().image, drawn(kept)));
+    session->show_preview(&owner, annotate, other, cpu);
+    wait_for_result();
+    CHECK(same(*session->shown().image, drawn(anew)));
+    session->end_preview(&owner);
+
+    // The settings of a layer likewise.
+    REQUIRE(session->add_adjustment_layer(nullptr, annotate, kept));
+    REQUIRE(wait_until([&] { return !session->busy(); }));
+    REQUIRE(session->document().layer_count() == 2);
+    session->show_adjustment_preview(&owner, session->document().active_layer(), other, cpu);
+    wait_for_result();
+    CHECK(same(*session->shown().image, drawn(anew)));
 }
 
 TEST_CASE("object catalogue panel: further catalogues are asked for one by one",

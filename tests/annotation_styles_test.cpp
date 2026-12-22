@@ -716,6 +716,25 @@ TEST_CASE("the style brings its legend and constellations unless they are given"
             CHECK(parameter_used(parameter, chart));
         }
     }
+    // The boundaries serve the borders and, where the style draws them, the names.
+    const auto declared = process->declaration().parameters;
+    const auto boundaries = std::find_if(declared.begin(), declared.end(), [](const auto& p) {
+        return p.identifier == "constellations";
+    });
+    REQUIRE(boundaries != declared.end());
+    CHECK_FALSE(parameter_used(*boundaries, quiet));
+    CHECK(parameter_used(*boundaries, chart));
+    for (const std::string look : {"quiet", "poster", "chart"}) {
+        INFO(look);
+        ParameterSet names = process->default_parameters();
+        names.set("style", look);
+        names.set("constellation_borders", false);
+        names.set("constellation_names", true);
+        CHECK(parameter_used(*boundaries, names) == (look != "poster"));
+        names.set("constellation_borders", true);
+        names.set("constellation_names", false);
+        CHECK(parameter_used(*boundaries, names));
+    }
     // The summary of a step names a style other than Quiet.
     CHECK(process->change_summary(poster) == "poster, normal labels");
     CHECK(process->change_summary(quiet) == "normal labels");

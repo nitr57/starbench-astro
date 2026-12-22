@@ -1574,7 +1574,7 @@ void ImageSession::show_preview(QObject* owner, const Process& process,
                                 const ParameterSet& parameters, const PreviewChoice& choice,
                                 SelectionCombination combination, bool all_layers) {
     PreviewRequest request{&process,
-                           parameters,
+                           without_other_objects(process, parameters),
                            choice.device.gpu_index,
                            combination,
                            choice.fast_gpu_index,
@@ -1626,7 +1626,7 @@ void ImageSession::show_adjustment_preview(QObject* owner, LayerId layer,
     // The layer is computed as the document renders it after the change: with the fast variant
     // of a process that may keep it where the session's accuracy says so (render_device).
     PreviewRequest request{document_.layer(layer).process(),
-                           parameters,
+                           without_other_objects(*document_.layer(layer).process(), parameters),
                            choice.device.gpu_index,
                            SelectionCombination::replace,
                            std::nullopt,

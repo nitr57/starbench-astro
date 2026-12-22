@@ -98,7 +98,7 @@ appear only when switched on, and a photographer's name only when typed in.
 | Constellation borders | `constellation_borders` | Grid | `true` or `false` | `false` | | Draws the borders of the constellations as the IAU drew them, dashed. Needs the catalogue of the boundaries, fetched once with your consent. |
 | Constellation names | `constellation_names` | Grid | `true` or `false` | `false` | `style` is `quiet` or `chart` | Names each constellation of the picture once, in spaced capitals, where it covers no label, marker or star; names give way to every label. |
 | Constellation lines | `constellation_lines` | Grid | `true` or `false` | `false` | | Draws the figures of the constellations: thin solid lines from star to star, under the markers and labels, each stopping short of the stars it joins. Needs the figure lines of the constellations, fetched once with your consent (Catalogues, below the settings); without them the picture is drawn without the lines and the message says so. |
-| Boundaries | `constellations` | Grid | text of at most 32000 bytes | empty | `constellation_borders` is `true` | The boundaries of the constellations about the picture's field, one constellation per line: its abbreviation and the corners of its outline at the equinox of B1875 (right ascension in hours, declination in degrees); filled in when the layer is made, so that it draws the same without the catalogue. Empty: they are read from the stored boundaries.<br>Examples: `ORI 4.68333 15.5, 6.21667 15.5, 6.21667 -11, 4.68333 -11` |
+| Boundaries | `constellations` | Grid | text of at most 32000 bytes | empty | `constellation_borders` is `true`, or (`constellation_names` is `true`, and `style` is `quiet` or `chart`) | The boundaries of the constellations about the picture's field, one constellation per line: its abbreviation and the corners of its outline at the equinox of B1875 (right ascension in hours, declination in degrees); filled in when the layer is made, so that it draws the same without the catalogue. Empty: they are read from the stored boundaries.<br>Examples: `ORI 4.68333 15.5, 6.21667 15.5, 6.21667 -11, 4.68333 -11` |
 | Figures | `figures` | Grid | text of at most 32000 bytes | empty | `constellation_lines` is `true` | The figure lines of the constellations about the picture's field, a row per line: the constellation's abbreviation and the stars the line joins, each right ascension in hours and declination in degrees (J2000), separated by commas; filled in when the layer is made, so that it draws the same without the stored lines. Empty: they are read from the stored figure lines.<br>Examples: `Ori 5.919529 7.407064, 5.418851 6.349703` |
 | Compass | `compass` | Grid | `true` or `false` | `true` | | Shows north and east. |
 | Scale bar | `scale_bar` | Grid | `true` or `false` | `true` | | Shows a bar of a round angular length. |
@@ -204,7 +204,8 @@ Starbench's choice: the median of a linear picture is near black.
 
 $R$, $G$ and $B$ are the first three channels of a pixel; in a picture of fewer than three channels,
 $Y$ is the first channel. In a large picture the median goes over a regular sample of 20000 to 40000
-pixels. Pixels without a finite value are left out.
+pixels. Pixels without a finite value are left out; a picture without any finite value gets no
+warning.
 
 ## Edge cases, NaN and colour
 
@@ -214,9 +215,9 @@ pixels. Pixels without a finite value are left out.
   picture is drawn without its objects. On the command line and in Python a warning says what is
   missing.
 - The objects kept in the settings can come from other catalogues than `catalogues` names. On a
-  picture with a solution, Apply, New Adjustment Layer and a change of a layer's settings then read
-  the objects again. A preview, the command line and Python draw the kept ones; on the command line
-  and in Python a warning says to empty Objects.
+  picture with a solution, a preview, Apply, New Adjustment Layer and a change of a layer's settings
+  then read the objects again. The command line and Python draw the kept ones, and a warning says to
+  empty Objects.
 - If the lines of the constellations are not stored when the program applies the step or makes a
   layer, the settings keep that. No lines are drawn, and a warning says so. Once they are stored,
   empty Figures to have them drawn.

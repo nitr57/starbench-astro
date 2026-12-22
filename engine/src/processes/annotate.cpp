@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -522,7 +523,9 @@ ProcessDeclaration annotate_declaration() {
             parameter.used_when = ParameterCondition{.parameter = "stars"};
         }
         if (parameter.identifier == "constellations") {
-            parameter.used_when = ParameterCondition{.parameter = "constellation_borders"};
+            parameter.used_when =
+                ParameterCondition{.parameter = "constellation_borders",
+                                   .any = {ParameterCondition{.parameter = "constellation_names"}}};
         }
         if (parameter.identifier == "figures") {
             parameter.used_when = ParameterCondition{.parameter = "constellation_lines"};
@@ -602,7 +605,7 @@ detail::annotation::Settings settings_of(const ParameterSet& parameters) {
     return settings;
 }
 
-/// The median of the picture's luminance, from a sample of its pixels.
+/// The median of the picture's luminance, from a sample of its pixels; NaN where none is finite.
 double median_luminance(const Image& image) {
     const std::size_t count = image.width() * image.height();
     const std::size_t step = std::max<std::size_t>(1, count / 20000);
@@ -618,7 +621,7 @@ double median_luminance(const Image& image) {
         }
     }
     if (values.empty()) {
-        return 0.0;
+        return std::numeric_limits<double>::quiet_NaN();
     }
     const auto middle = values.begin() + static_cast<std::ptrdiff_t>(values.size() / 2);
     std::nth_element(values.begin(), middle, values.end());

@@ -156,6 +156,18 @@ ParameterSet with_field_objects(const Process& process, const ParameterSet& para
     return settled;
 }
 
+ParameterSet without_other_objects(const Process& process, const ParameterSet& parameters) {
+    if (process.declaration().identifier != annotate_identifier ||
+        parameters.text("objects").empty() || process.check(parameters) ||
+        object_list_sets(parameters.text("objects")) ==
+            object_catalogue_set_list(parameters.text("catalogues"))) {
+        return parameters;
+    }
+    ParameterSet emptied = parameters;
+    emptied.set("objects", std::string());
+    return emptied;
+}
+
 QString object_catalogue_consent_text() {
     return QCoreApplication::translate(
                "starbench::app::ObjectCataloguePanel",

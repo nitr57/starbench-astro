@@ -66,6 +66,13 @@ class ParameterForm;
                                               const ImageMetadata& metadata, std::size_t width,
                                               std::size_t height);
 
+/// The parameters for a preview of annotate: objects kept from other sets than catalogues names
+/// are emptied, so that the process reads them from the catalogues, as with_field_objects does for
+/// the step. Nothing is read here, and a missing catalogue does not refuse: the preview is then
+/// drawn without its objects. Unchanged for another process.
+[[nodiscard]] ParameterSet without_other_objects(const Process& process,
+                                                 const ParameterSet& parameters);
+
 /// The text of the question before a download: each file with its server, size and licence.
 [[nodiscard]] QString object_catalogue_consent_text();
 
