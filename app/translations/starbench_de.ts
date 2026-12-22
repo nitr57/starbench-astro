@@ -25873,8 +25873,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Der gezeigte Helligkeitsbereich.</translation>
     </message>
     <message>
-        <source>Clipped: how many samples become pure black or pure white, counted over all channels, from the histogram.</source>
-        <translation>Beschnitten: wie viele Werte rein schwarz oder rein weiß werden, über alle Kanäle gezählt, aus dem Histogramm.</translation>
+        <source>Clipped: how many samples lie at or below the black point and at or above the white point, counted over all channels, from the histogram.</source>
+        <translation>Beschnitten: wie viele Werte auf oder unter dem Schwarzpunkt und auf oder über dem Weißpunkt liegen, über alle Kanäle gezählt, aus dem Histogramm.</translation>
     </message>
     <message>
         <source>Targets: the stretch of every channel alike (RGB) or of the red, green or blue channel alone (R, G, B), which acts before it. The plot and the settings are those of the target chosen; the changed stretches of the others are drawn pale. Underlined: changed.</source>
