@@ -2,11 +2,11 @@
 
 # Getting started
 
-This page holds text moved from the former documentation and is not rewritten yet.
+This page takes you from the download to a first processed image: get the program, start it, open an
+image, apply a process and save the result. [Using the program](user/README.md) describes the windows
+in detail.
 
 ## Downloads
-
-<!-- MOVED FROM README.md 83-104 -->
 
 There are no releases yet. A release will be on the repository's Releases page with the packages
 of the three systems, `SHA256SUMS` with their checksums, and the sources of the libraries
@@ -32,8 +32,6 @@ The popup opens the release or CI run in your browser on request. Download and i
 the package yourself using the instructions below.
 
 ## Installing
-
-<!-- MOVED FROM README.md 106-129 -->
 
 - `starbench-<version>-linux-x86_64.AppImage` is a single executable file. Make it executable
   and start it as shown below. Add `--cli` before any command-line arguments to run the CLI.
@@ -61,8 +59,6 @@ an editable copy, run with `--appimage-extract` in an empty directory and start
 `./squashfs-root/AppRun`. The two Linux downloads contain the same programs and Qt libraries.
 
 ## Package contents and requirements
-
-<!-- MOVED FROM README.md 131-167 -->
 
 A package holds the programs, the Qt libraries they use, the licence (`LICENSE.txt`) and
 `THIRD-PARTY-NOTICES.txt`, which names every piece of software of other authors in the package
@@ -102,60 +98,102 @@ What each package needs from the system:
   graphics driver on Windows and with Mesa (`mesa-vulkan-drivers`) or the vendor's driver on Linux.
   Without one, Starbench runs on the CPU.
 
-## Tutorials
+## Building from source
 
-<!-- MOVED FROM README.md 298-340 -->
+You can also build Starbench yourself. You need CMake 3.24 or newer, a C and a C++20 compiler, for
+the graphical program Qt 6.4 or newer, and for the Python package Python 3.10 or newer with its
+development files (`-DSTARBENCH_WITH_PYTHON=OFF` leaves the package out). The `release` preset also
+needs Ninja:
 
-### Graphical program
+```sh
+cmake --preset release
+cmake --build --preset release
+```
 
-To try Starbench without an image of your own, choose **Help › Tutorials** or **Start with a
-tutorial** on the empty workspace. The Fundamentals picker shows how many tutorials
-you have completed on this computer and marks each completed tutorial with a tick.
-Choose **Continue** to return to the current exercise while its practice image is still open.
-Each new tutorial starts with a simulated star field.
-
-1. **Navigating the image** takes you from the whole field to a pair of stars and back.
-   Zoom around the pointer with the wheel and drag the image to explore the nebula.
-2. **Buttons on the image edge** highlights each of the four buttons at the bottom left.
-   Fit the image into the workspace, inspect individual pixels, fit the window around the
-   image and return to a whole ratio. Each click also reveals the keyboard shortcut.
-   Right-click the name tab and choose **Duplicate**, or drag the tab onto empty workspace.
-   Double-click the copy’s name tab, enter a new name and press Enter.
-3. **Discover the nebula** guides you through finding a faint nebula, comparing two views,
-   applying the display stretch and undoing and redoing the edit. Click the highlighted
-   **Display Stretch** in the image title bar to toggle it or right-click to adjust it.
-   The optional exercise explores exporting the brightened view. You can also go straight
-   to **Next tutorial**.
-4. **Your first process preview** lets you try a midtone setting on the simulated nebula,
-   switch the preview off for comparison and apply the result as a single edit.
-5. **Working with layers** uses a duplicate with Screen blending. Change its opacity and hide
-   and show the copy to see how much it contributes.
-6. **Understanding masks** starts with a selection around the arc. Duplicate the layer and
-   turn the selection into a mask on the copy. Preview and apply Histogram Stretch to the
-   copy. Hide the tint to inspect the sky. Switch the mask off to see the brightened sky,
-   then on to reveal the original sky again. Show the tint, select the mask thumbnail and
-   invert the mask to see the brightening move from the arc to the sky.
-7. **Reading the histogram** shows how many pixels appear black as you move the black point.
-   Recover the shadows and adjust the midtone, all in the display.
-8. **Preprocessing and stacking** uses five simulated lights and three frames each of dark,
-   bias and flat. Step through the four previews to spot sensor glow, electronic banding,
-   vignetting and a dust shadow. Each preview has its own display stretch. On Masters, see
-   which frames go into each master and what the program subtracts from the flats. Follow
-   the marked pages through calibration, star alignment, integration and the check. Run the
-   plan, read the reports and compare the stack with the first light.
-   The practice window uses its own temporary folder and leaves your saved arrangement alone.
-   Closing it removes the temporary files. Save the new image to keep the stack.
-
-Switching to another image pauses the instructions. Close hides the Learn panel and leaves
-your images open. The completion marks persist across restarts. The practice images and the
-current step stay in this session.
+The graphical program is then in `build/release/app` and `starbench-cli` in `build/release/cli`.
+[Building](developer/building.md) says which libraries and packages are needed and describes the
+options.
 
 ## First start
 
-<!-- MOVED FROM README.md 342-368 segment 1 -->
+Start the program as described under [Installing](#installing). On the command line you can name files
+to open them at once: `starbench <file>...`.
 
-`starbench [file...]` opens the files; the build puts the program into `<build>/app`.
+- A start picture shows while the program loads. You can switch it off in
+  [Settings](user/settings.md#appearance).
+- The first start asks whether Starbench should check for updates, as described under
+  [Downloads](#downloads).
+- The workspace is where image windows open. While no image is open, it says how to open one and
+  offers **Start with a tutorial**.
+- The **Device** menu chooses whether the computer's processor (CPU) or a graphics card (GPU)
+  computes. See [Settings](user/settings.md#device).
 
-<!-- LINK DEFINITIONS FROM README.md 169 -->
+## Open an image
+
+Choose **File › Open...** (Ctrl+O), double-click the empty workspace or drop a file on the window.
+**File › Open Recent** lists images opened before, and **File › Browse Files...** shows the files of
+a folder with what their headers say. Starbench reads FITS, XISF and TIFF images and the raw files of
+cameras. See [Opening and saving](user/opening-and-saving.md) and
+[Image files](formats/image-files.md).
+
+A stacked image is linear: its values are proportional to the light, and it looks almost black.
+**View › Display Stretch** (Ctrl+A), or a click on the display stretch cell in the image window's bar,
+brightens what you see and changes no sample of the image. See
+[Display stretch](procedures/display_stretch.md).
+
+## Apply a first process
+
+[Auto Stretch](processes/auto_stretch.md) makes a linear image visible in the image itself:
+
+1. Click the image window you want to change.
+2. Choose **Process › Stretch › Auto Stretch**. A window with the settings opens. The **?** button
+   explains them.
+3. Tick **Preview** to see the result first.
+4. Press **Apply**.
+
+**Edit › Undo** takes the step back and **Edit › Redo** makes it again. Most other processes work
+the same way; see [Process windows](user/process-windows.md) and the [list of
+processes](processes/README.md). To make a stack from your own frames, see
+[Preprocessing](user/preprocessing.md).
+
+## Save and export
+
+- **File › Save** (Ctrl+S) or **File › Save As...** writes a FITS, XISF or TIFF file, or a Starbench
+  project that keeps your layers.
+- **File › Export...** writes a PNG or JPEG copy for sharing. The image keeps its own file.
+
+See [Opening and saving](user/opening-and-saving.md).
+
+## Tutorials
+
+To try Starbench without an image of your own, choose **Help › Tutorials**, or **Start with a
+tutorial** on the empty workspace. The window lists eight tutorials on simulated images and ticks
+those you have completed on this computer. Your own images stay open.
+
+| Tutorial | What you do |
+|---|---|
+| 1. Navigating the image | Zoom in on a pair of stars, pan across the nebula and return to the whole image |
+| 2. Buttons on the image edge | Try the four view buttons, then use the name tab to duplicate and rename an image |
+| 3. Discover the nebula | Reveal a faint nebula, apply the display stretch and try Undo and Redo |
+| 4. Your first process preview | Adjust the midtone, compare the preview with the original and apply the result |
+| 5. Working with layers | Duplicate a layer and control its effect with blending, opacity and visibility |
+| 6. Understanding masks | Turn a selection into a mask, stretch the top layer and see how the mask keeps the sky dark |
+| 7. Reading the histogram | See how the black point clips shadows and how midtones reveal faint detail |
+| 8. Preprocessing and stacking | Look at lights, darks, bias frames and flats, make masters, calibrate the lights and stack five aligned exposures |
+
+The **Learn** panel gives the steps. It pauses when you switch to another image, and **Close** hides
+it and leaves your images open. **Continue** returns to the current exercise while its practice image
+is still open. The marks for completed tutorials are kept; practice images and the current step are
+not.
+
+The last tutorial opens a practice window of Preprocessing with its own temporary folder. It leaves
+your saved arrangement alone, and closing it removes the temporary files. Save the new image if you
+want to keep the stack.
+
+## See also
+
+- [Using the program](user/README.md)
+- [Command line](cli.md) and [Python](python.md)
+- [Privacy and support](privacy.md)
 
 [vc-runtime]: https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist

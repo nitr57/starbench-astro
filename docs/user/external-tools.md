@@ -2,80 +2,22 @@
 
 # External tools
 
-This page holds text moved from the former documentation and is not rewritten yet.
+This page says how to set up the programs of other authors that some processes run, and what you see
+when one is missing. The settings are in **Edit › Settings... › External Tools**. A process that
+runs one of these programs is called a bridge here.
 
-<!-- MOVED FROM docs/architecture.md 11004-11063 -->
-
-**Finding a tool** (`starbench/external_tools.h`). For each tool the first of these decides: the
-path set in the program's settings (Edit › Settings › External Tools), with `--external-tool
-<tool>=<program>` on the command line or `starbench.set_external_tool_path` in Python; the
-environment variable `STARBENCH_<TOOL>` (`STARBENCH_GRAXPERT`, `STARBENCH_STARNET`,
-`STARBENCH_DEEPSNR`, `STARBENCH_SIRIL`, `STARBENCH_RC_ASTRO`, `STARBENCH_SKYSHOT`,
-`STARBENCH_PYTHON`); the program's usual names on `PATH`;
-the places where the tool's installer puts it. A path that is set but is not an executable file
-makes the tool not found; another program is never taken instead. Finding a program does not run
-it. Its version is learnt by running its version option on request (the Test button,
-`starbench-cli tools`, `starbench.probe_external_tool`). `STARBENCH_EXTERNAL_TOOL_DISCOVERY=0`
-turns off the search on `PATH` and in the usual places; the tests use it, so that they never find a
-real tool by themselves.
-
-**Unavailable.** A bridge whose program is not found is unavailable (`Process::unavailable_reason`):
-it fails before reading anything, with a message that names the tool, says that it is not part of
-Starbench, where it comes from and where to set its path. The process window shows the message and
-disables Apply; `starbench-cli apply` fails before reading the input; replaying a history with such
-a step fails before the first step runs.
-
-**Licence acceptance** (`starbench/external_tool_licences.h`, `engine/src/external/licences.cpp`).
-A tool whose description says `needs_licence_acceptance` (StarNet, DeepSNR) runs only after the
-user has accepted the licence agreement of their copy (docs/licensing.md says why). The engine
-uses an explicit file choice first, then a saved manual choice, then automatic discovery.
-After resolving links to the program it checks the parent of its directory for
-`share/licenses/<name>`, `lib/<name>` and `share/doc/<name>` in order, using the tool's registered
-program name. It also recognises a product directory such as `StarNet2` containing the program
-directly or in `bin`. A generic licence in a shared directory is only a suggestion. The user
-must choose the original agreement explicitly before it can be accepted.
-The installed file's path and the SHA-256 of its text must match the acceptance. The engine
-removes a byte order mark and normalises line ends to `\n`. Manually selected agreements also
-bind the program's hash. Starbench rereads the text before use and rejects missing or unreadable
-agreements and files larger than 1 MiB.
-Only the availability preview may reuse a program hash by path, size and modification time.
-A licence decision, version probe or launch reads the program again for a manual agreement.
-
-An acceptance is the tool, the fingerprint, the date (ISO 8601, in UTC) and the agreement's
-path. A store keeps them (`LicenceAcceptanceStore`): `FileLicenceAcceptanceStore` writes a small
-JSON file (`{"format":1,"acceptances":[...]}`, replaced through a temporary file, read on every
-question, so that the program, `starbench-cli` and Python see each other's acceptances), and
-`MemoryLicenceAcceptanceStore` keeps them for a test. The caller sets the store and the advice that
-a refusal gives (`set_licence_acceptance`); there is no store until a caller sets one, and then
-nothing counts as accepted and nothing can be recorded. The program, the command line and the
-Python module use `default_licence_acceptance_file()`, `licence-acceptances.json` in Starbench's
-folder for user data (`$XDG_DATA_HOME/Starbench/Starbench` on Linux, `~/Library/Application
-Support/Starbench/Starbench` on macOS, `%APPDATA%\Starbench\Starbench` on Windows), the folder of
-the imported response curves. `starbench-cli --licence-file` and
-`starbench.set_licence_acceptance_file` name another file; no setting turns the check off.
-
-`external_tool_licence` gives the state (no acceptance needed, no program, accepted, not accepted,
-terms changed) with the agreement and the acceptance. `accept_external_tool_licence` takes the
-agreement that was shown and refuses when the terms have changed since it was read;
-`withdraw_external_tool_licence` removes the acceptance. A bridge without acceptance is unavailable
-(`Process::unavailable_reason`, checked again just before the program starts), and
-`probe_external_tool` does not run its version option: the message names the tool, says that it
-runs only once its agreement is accepted (or that the agreement changed since the date it was
-accepted) and gives the caller's advice. In the program the process window keeps Apply enabled
-for such a bridge and shows a note instead; Apply, an applied icon and the External Tools tab
-(Choose, Test, a path stored with OK, Review Agreement) open the licence dialog
-(`app/src/licence_dialog.h`), and the MCP tool `apply_process` refuses with a message that only
-the user can accept.
-
-<!-- MOVED FROM docs/architecture.md 11189-11191 -->
-
-**Limits.** Bridges see the image only as a whole file; they cannot act on a selection or a mask by
-themselves. A tool that downloads models on its first run does so on its own when the bridge runs
-it; Starbench neither downloads nor installs a tool or a model.
+The processes are [Background Extraction (GraXpert)](../processes/graxpert_background_extraction.md),
+[Denoising (GraXpert)](../processes/graxpert_denoising.md),
+[Star Removal (StarNet)](../processes/starnet_star_removal.md),
+[Noise Reduction (DeepSNR)](../processes/deepsnr_noise_reduction.md),
+[Denoise (Siril)](../processes/siril_denoise.md),
+[Green Noise Removal (Siril)](../processes/siril_green_noise_removal.md),
+[Unclip Stars (Siril)](../processes/siril_unclip_stars.md),
+[Star Removal (StarXTerminator)](../processes/rc_astro_star_removal.md),
+[Noise Reduction (NoiseXTerminator)](../processes/rc_astro_noise_reduction.md) and
+[Deconvolution (BlurXTerminator)](../processes/rc_astro_deconvolution.md).
 
 ## Installing a tool
-
-<!-- MOVED FROM README.md 1174-1214 -->
 
 Some processes run a program of another author: GraXpert (background extraction, denoising),
 StarNet (star removal), DeepSNR (noise reduction), Siril (denoising, green noise removal, unclipping
@@ -119,34 +61,146 @@ and Starbench never downloads or installs them or their models:
    which the program, the command line and Python share. An assistant over the MCP server
    cannot accept for you.
 
+## How Starbench finds a program
+
+For each program the first of these decides:
+
+1. A path you set: in **Edit › Settings... › External Tools**, with `--external-tool
+   <tool>=<program>` on the command line, or with `starbench.set_external_tool_path` in Python.
+2. The environment variable `STARBENCH_<TOOL>`, such as `STARBENCH_STARNET` or `STARBENCH_PYTHON`.
+3. The program's usual names on `PATH`, then the places where its installer puts it. Setting
+   `STARBENCH_EXTERNAL_TOOL_DISCOVERY=0` turns this search off.
+
+A path that is set but is not an executable file makes the program not found; another program is
+never taken instead. Finding a program does not run it.
+
+## The External Tools tab
+
+There is one box each for GraXpert, StarNet2, Siril, RC-Astro, DeepSNR, Skyshot and Python.
+
+| Part | What it shows or does |
+|---|---|
+| Status line | **Found**, with the path, how it was found and the version once known; or **Not found** |
+| Program | The path. Left empty, Starbench looks for the program |
+| **Choose…** | Picks the program |
+| **Test** | Runs the program's version option and shows what it reports, or why it failed |
+
+Below the boxes, **Time limit** sets how many minutes a run of any of these programs may take, 60 at
+first. 0 means **No limit**.
+
+StarNet2 and DeepSNR also have a line on their licence agreement, **Review Agreement…** and
+**Withdraw Acceptance**. Until you have accepted, the dialog of an agreement has **Choose
+Agreement...**, **Accept** and **Decline**; **Accept** is on once an agreement is shown. Afterwards
+it has only **Close**. Skyshot has an **Index:** field. Skyshot is the blind solver of [Plate
+Solve](../procedures/plate_solve.md#blind-solving).
+
+**OK** keeps the paths and the time limit, **Cancel** drops them. Accepting an agreement or
+withdrawing it takes effect at once, whatever you press here.
+
+## The tool panel
+
+In the tool panel, a process of these programs that cannot run has a grey row, tagged **not found**
+or **unavailable**, and its tooltip says why.
+
+## When a tool is missing
+
+**Unavailable.** A bridge whose program is not found is unavailable (`Process::unavailable_reason`):
+it fails before reading anything, with a message that names the tool, says that it is not part of
+Starbench, where it comes from and where to set its path. The process window shows the message and
+disables Apply; `starbench-cli apply` fails before reading the input; replaying a history with such
+a step fails before the first step runs.
+
 ## Running a tool
 
-<!-- MOVED FROM README.md 1221-1231 -->
-
 Such a step runs the program on a copy of the image in a temporary folder that is removed
-afterwards. Cancel stops the program and everything it started, and so does the time limit (one
-hour unless set otherwise in the same tab). The history keeps the result, so undo and redo never run
-the program again. Tools that use the graphics card (RC-Astro and GraXpert unless set to the
-processor, StarNet, DeepSNR) run one at a time: a second run waits for the first, and its image
-says which run it waits for, until it starts or you cancel it. If a tool still runs out of
-graphics memory, the message says so and what to try. StarNet, DeepSNR and the RC-Astro tools take
-samples from 0 to 1 only, so Starbench limits the image to that range before they see it; where
-that changed samples, the step says how many were above 1 (with the highest), below 0 or without a
-value, that what lay above 1 is lost to the tool's result, and how to keep those values: scale the
-image down with Pixel Math before the step and back up after it.
+afterwards. Images have 1 or 3 channels; [Green Noise Removal
+(Siril)](../processes/siril_green_noise_removal.md) and model 1 of [Noise Reduction
+(DeepSNR)](../processes/deepsnr_noise_reduction.md) take colour images only. **Cancel** stops the
+program and everything it started, and so does the time limit. The history keeps the result, so undo
+and redo never run the program again.
+
+Tools that use the graphics card (RC-Astro and GraXpert unless set to the processor, StarNet2,
+DeepSNR) run one at a time: a second run waits for the first, and its image says which run it waits
+for, until it starts or you cancel it. If a tool still runs out of graphics memory, the message
+says so and what to try.
+
+StarNet2, DeepSNR and the RC-Astro tools take samples from 0 to 1 only, so Starbench limits the
+image to that range before they see it. Where that changed samples, the step says how many were
+above 1 (with the highest), below 0 or without a value, and that what lay above 1 is lost to the
+tool's result. To keep those values, scale the image down with Pixel Math before the step and back
+up after it.
 
 ## Keeping the stars
 
-<!-- MOVED FROM README.md 1233-1243 -->
+A star removal can keep the stars it takes away. The row **Stars** in its window stands at
+**As a layer above, screened**: one run gives the starless image as the layer and the stars as a
+layer of their own directly above it, so that both together show the image as it was. It can be set
+while **Result** is **Starless image** and the process acts on the pixels of one layer.
 
-A star removal keeps the stars it takes away: Stars in its window stands at "As a layer above,
-screened", and one run gives the starless image as the layer and the stars as a layer of their own
-directly above it, so that both together show the image as it was; "added" keeps them as the
-plain difference instead, which fits a linear image, and "Not kept" keeps the starless image
-alone. Work on the starless layer, then on the stars, and hide or
-fade either. Choose "As a separate image" instead and the stars open as a new image beside the
-starless one, in the same two forms, for work that needs them apart. To put such a stars image
-back, or one from another program, make the starless image the active one, choose Layer › New
-Layer from Another Image › *the stars image*, and set Blend below the layers list to Add for a
-linear image or Screen for a stretched one: the new layer starts as Normal and covers the
-starless image until then.
+| Stars | What you get |
+|---|---|
+| As a layer above, added | The plain difference as a layer, which fits a linear image |
+| As a layer above, screened | A layer for screen blending, which fits a stretched image |
+| As a separate image, added or screened | The same two forms as a new image beside the starless one |
+| Not kept | The starless image alone |
+
+Work on the starless layer, then on the stars, and hide or fade either. To put a separate stars
+image, or one from another program, back, make the starless image the active one, choose **Layer ›
+New Layer from Another Image** and the stars image, and set the blend mode above the layers list to
+**Add** for a linear image or **Screen** for a stretched one. The new layer starts as **Normal** and
+covers the starless image until then. See [Removed part](../methods/removed-part.md).
+
+## The licence check
+
+**Licence acceptance** (`starbench/external_tool_licences.h`, `engine/src/external/licences.cpp`).
+A tool whose description says `needs_licence_acceptance` (StarNet, DeepSNR) runs only after the
+user has accepted the licence agreement of their copy (docs/licensing.md says why). The engine
+uses an explicit file choice first, then a saved manual choice, then automatic discovery.
+After resolving links to the program it checks the parent of its directory for
+`share/licenses/<name>`, `lib/<name>` and `share/doc/<name>` in order, using the tool's registered
+program name. It also recognises a product directory such as `StarNet2` containing the program
+directly or in `bin`. A generic licence in a shared directory is only a suggestion. The user
+must choose the original agreement explicitly before it can be accepted.
+The installed file's path and the SHA-256 of its text must match the acceptance. The engine
+removes a byte order mark and normalises line ends to `\n`. Manually selected agreements also
+bind the program's hash. Starbench rereads the text before use and rejects missing or unreadable
+agreements and files larger than 1 MiB.
+Only the availability preview may reuse a program hash by path, size and modification time.
+A licence decision, version probe or launch reads the program again for a manual agreement.
+
+An acceptance is the tool, the fingerprint, the date (ISO 8601, in UTC) and the agreement's
+path. A store keeps them (`LicenceAcceptanceStore`): `FileLicenceAcceptanceStore` writes a small
+JSON file (`{"format":1,"acceptances":[...]}`, replaced through a temporary file, read on every
+question, so that the program, `starbench-cli` and Python see each other's acceptances), and
+`MemoryLicenceAcceptanceStore` keeps them for a test. The caller sets the store and the advice that
+a refusal gives (`set_licence_acceptance`); there is no store until a caller sets one, and then
+nothing counts as accepted and nothing can be recorded. The program, the command line and the
+Python module use `default_licence_acceptance_file()`, `licence-acceptances.json` in Starbench's
+folder for user data (`$XDG_DATA_HOME/Starbench/Starbench` on Linux, `~/Library/Application
+Support/Starbench/Starbench` on macOS, `%APPDATA%\Starbench\Starbench` on Windows), the folder of
+the imported response curves. `starbench-cli --licence-file` and
+`starbench.set_licence_acceptance_file` name another file; no setting turns the check off.
+
+`external_tool_licence` gives the state (no acceptance needed, no program, accepted, not accepted,
+terms changed) with the agreement and the acceptance. `accept_external_tool_licence` takes the
+agreement that was shown and refuses when the terms have changed since it was read;
+`withdraw_external_tool_licence` removes the acceptance. A bridge without acceptance is unavailable
+(`Process::unavailable_reason`, checked again just before the program starts), and
+`probe_external_tool` does not run its version option: the message names the tool, says that it
+runs only once its agreement is accepted (or that the agreement changed since the date it was
+accepted) and gives the caller's advice. In the program the process window keeps Apply enabled
+for such a bridge and shows a note instead; Apply, an applied icon and the External Tools tab
+(Choose, Test, a path stored with OK, Review Agreement) open the licence dialog
+(`app/src/licence_dialog.h`), and the MCP tool `apply_process` refuses with a message that only
+the user can accept.
+
+## Limits
+
+**Limits.** Bridges see the image only as a whole file; they cannot act on a selection or a mask by
+themselves. A tool that downloads models on its first run does so on its own when the bridge runs
+it; Starbench neither downloads nor installs a tool or a model.
+
+## See also
+
+- [Licensing](../licensing.md#other-programs)
+- [Privacy and support](../privacy.md)
