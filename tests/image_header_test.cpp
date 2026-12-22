@@ -538,6 +538,53 @@ TEST_CASE("Header edits: a solution is kept whole or removed whole", "[image_hea
     CHECK(applied(unsolved, "set CRVAL1 = 11.0")[9].value == HeaderValue{11.0});
 }
 
+TEST_CASE("Header edits: a solution that is read stays readable", "[image_header]") {
+    // EQUINOX is no world coordinate keyword, but says what FK5 or no reference system means.
+    ImageMetadata solved = sample_header();
+    write_world_coordinates(solved, made_up_solution());
+    ImageMetadata fk5 = solved;
+    ImageMetadata unnamed = solved;
+    std::erase_if(unnamed.keywords,
+                  [](const HeaderKeyword& keyword) { return keyword.name == "RADESYS"; });
+    for (HeaderKeyword& keyword : fk5.keywords) {
+        if (keyword.name == "RADESYS") {
+            keyword.value = std::string("FK5");
+        }
+    }
+    for (const ImageMetadata& metadata : {fk5, unnamed}) {
+        REQUIRE(read_world_coordinates(metadata).solution);
+        const auto edits =
+            edits_of("set EQUINOX = 2000.0 / kept\nset EQUINOX = 1950.0\nset EXPTIME = 1");
+        const HeaderEditResult result = apply_header_edits(metadata, edits);
+        REQUIRE(result.problem);
+        CHECK_THAT(*result.problem, ContainsSubstring("astrometric solution"));
+        CHECK_THAT(*result.problem, ContainsSubstring("equinox 1950"));
+        CHECK(result.failed_edit == 1);
+        // The result is there to be shown, as for a solution changed in part.
+        CHECK(result.solution_rule);
+        CHECK(result.keywords != metadata.keywords);
+
+        // What leaves the solution readable is free, and so is the edit once it is removed.
+        CHECK(
+            read_world_coordinates(ImageMetadata{applied(metadata, "set EQUINOX = 2000.0"), {}, {}})
+                .solution);
+        std::string remove_all = "set EQUINOX = 1950.0\n";
+        for (const auto& keyword : metadata.keywords) {
+            if (is_world_coordinate_keyword(keyword.name)) {
+                remove_all += "remove " + keyword.name + "\n";
+            }
+        }
+        applied(metadata, remove_all);
+    }
+    // ICRS has no equinox: the solution is read whatever the keyword says.
+    applied(solved, "set EQUINOX = 1950.0");
+    // A header without a solution that is read is free.
+    ImageMetadata old = fk5;
+    old.keywords.push_back({"EQUINOX", 1950.0, ""});
+    REQUIRE_FALSE(read_world_coordinates(old).solution);
+    applied(old, "set EQUINOX = 1975.0");
+}
+
 // --- Keywords Starbench reads --------------------------------------------------------------------
 
 TEST_CASE("Keyword uses: the table says who reads a keyword", "[image_header]") {

@@ -15,6 +15,7 @@ Help › What's New.
 ### Changed
 
 - Integration says before the run, not after it, that a file it would write exists already.
+- Image Header refuses an `EQUINOX` that would make the astrometric solution unreadable.
 
 ### Fixed
 

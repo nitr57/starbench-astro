@@ -1022,10 +1022,37 @@ HeaderEditResult apply_header_edits(const ImageMetadata& metadata,
         }
     }
 
-    // A solution may only be kept as it is or removed as a whole.
+    // A solution may only be kept as it is, and readable, or removed as a whole.
     if (read_world_coordinates(metadata).solution) {
         const auto before = solution_keywords(metadata.keywords);
         const auto after = solution_keywords(records.keywords);
+        // EQUINOX is not one of its keywords, but can make its reference system unreadable.
+        if (!after.empty() && before == after) {
+            ImageMetadata changed;
+            changed.keywords = records.keywords;
+            const WorldCoordinatesReading reading = read_world_coordinates(changed);
+            if (!reading.solution) {
+                std::size_t index = edits.empty() ? 0 : edits.size() - 1;
+                for (std::size_t i = edits.size(); i-- > 0;) {
+                    if (normal_keyword_name(edits[i].keyword.name) == "EQUINOX" ||
+                        normal_keyword_name(edits[i].new_name) == "EQUINOX") {
+                        index = i;
+                        break;
+                    }
+                }
+                // Shown as a solution changed in part is (below).
+                result.keywords = std::move(records.keywords);
+                result.origins = std::move(records.origins);
+                result.problem = "the astrometric solution of the image could not be read any "
+                                 "more: " +
+                                 reading.problem +
+                                 ". Leave EQUINOX as it is, or remove all world coordinate "
+                                 "keywords to remove the solution.";
+                result.failed_edit = index;
+                result.solution_rule = true;
+                return result;
+            }
+        }
         if (!after.empty() && before != after) {
             const std::string name = first_difference(before, after);
             std::size_t index = edits.empty() ? 0 : edits.size() - 1;

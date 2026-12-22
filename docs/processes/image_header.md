@@ -143,12 +143,14 @@ ordinary keyword.
    Code: `engine/src/header/header_keywords.cpp`, functions `apply_header_edits` and `apply_edit`.
 
 3. If the header held an astrometric solution Starbench can read, its keywords are compared with those
-   before. They must be unchanged in name and value, or all be gone.
+   before. They must be unchanged in name and value, or all be gone. If they are unchanged, the solution
+   must still be readable.
 
    Code: `engine/src/header/header_keywords.cpp`, functions `apply_header_edits` and
    `solution_keywords`.
 
-4. If an edit cannot run, or the solution would be changed in part, the header stays as it was. The
+4. If an edit cannot run, or the solution would be changed in part or become unreadable, the header stays
+   as it was. The
    message names the edit and the reason.
 
    Code: `engine/src/processes/image_header.cpp`, type `ImageHeader`, function `compute_metadata`.
@@ -170,10 +172,10 @@ There is no mathematics in this process: it edits a list of records.
   comments changed, or all of them removed. Every other change of them is refused, because a solution
   changed in part would be a wrong one. Without such a solution, keywords such as `CRVAL1` are edited
   like any others.
-- Beside the solution: `EQUINOX` is not protected. If the header names `FK5` or no reference system, an
-  `EQUINOX` other than 2000 makes the solution unreadable. The keywords of the pointing and the optics,
-  such as `RA`, `DEC` and `FOCALLEN`, are not part of it either; Plate Solve can start its search from
-  them. What each keyword means is on the page [World
+- `EQUINOX` with a solution: if the header names `FK5` or no reference system, an `EQUINOX` other than
+  2000 would make the solution unreadable, and such an edit is refused. With `ICRS` it is free.
+- Beside the solution: the keywords of the pointing and the optics, such as `RA`, `DEC` and `FOCALLEN`,
+  are not part of it; Plate Solve can start its search from them. What each keyword means is on the page [World
   coordinates](../methods/world-coordinates.md#which-keywords-are-read).
 - The flux calibration: it stays, because no pixel changes. Its
   [keywords](../methods/flux-scale.md#the-keywords), such as `PHOTZP`, are protected by no rule, and
