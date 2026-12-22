@@ -291,11 +291,9 @@ with four frames. The price has two parts:
 - Outliers raise the factor of their row, a trail along the row most of all. There the method finds
   less.
 
-Starbench departs from [S2] in three points. It judges the samples after the normalisation. It leaves
-out pixels whose median is 0 or less, where the source takes at least 1 data number, which normalised
-samples do not have. It goes on while more than three samples remain, as in sigma clipping, where the
-source needs at least three. The threshold of 16 is Starbench's choice: below it a row tells too
-little about its noise.
+Not from [S2] are: judging the samples after the normalisation; leaving out pixels whose median is 0
+or less; and going on while more than three samples remain, as in sigma clipping. The threshold of
+16 is Starbench's choice: below it a row tells too little about its noise.
 
 ## Sensor noise clipping
 

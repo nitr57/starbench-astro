@@ -200,8 +200,8 @@ $$
 
 Code: `engine/src/processes/sky_measure.cpp`, function `sky_black_point`.
 Source: [S3] for a black point a number of noise widths below the median and not below the darkest
-sample. Starbench departs from it in the noise width above, which is the standard deviation of the
-noise, and in counting only samples above 0.
+sample. Not from it are: the noise width above, which is the standard deviation of the noise, and
+counting only samples above 0.
 
 The factor $h$ is **Shadow clipping** (`shadow_clipping`). Statistical Stretch measures the sky of
 each channel or of the luminance, and Detail-Preserving Stretch that of the brightness of each
@@ -216,9 +216,9 @@ b = \max\left(0, \min_{\text{channels}} (m - h w)\right)
 $$
 
 Code: `engine/src/processes/arcsinh_stretch.cpp`, function `sky_black_point`.
-Source: [S4] for finding the black point from the sky. Starbench departs from it in measuring on the
-darker half, which also works where the sky is a very narrow peak in the histogram, and in taking
-the lowest of the channels.
+Source: [S4] for finding the black point from the sky. Not from it are: measuring on the darker
+half, which also works where the sky is a very narrow peak in the histogram, and taking the lowest
+of the channels.
 
 The result is rounded to the decimals of its **Black point** (`black_point`) and kept within the
 range of that setting.

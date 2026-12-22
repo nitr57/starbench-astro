@@ -257,22 +257,21 @@ profiles, those with another than `Moffat4` are measured anew. If all name the s
 their values are used, with a remark in Integration. A frame without the values counts as `Moffat4`,
 because it would be measured so. Values without a named profile count as a profile of their own.
 
-### What Starbench does differently
+### What is not from the source
 
-Starbench departs from [S2] in these points:
+Not from [S2] are:
 
-- The background comes from medians of cells and not from medians around every pixel.
-- The profile is always the Moffat profile of exponent 4. There is no automatic choice between the
-  exponents 2.5, 4, 6 and 10 and a Gaussian.
-- The stars come from Starbench's own [star detection](star-detection.md).
-- The noise is that of the
+- The background from medians of cells.
+- A profile that is always the Moffat profile of exponent 4, with no choice of another.
+- The stars from Starbench's own [star detection](star-detection.md).
+- The noise of the
   [multiresolution support](noise-estimation.md#from-the-multiresolution-support).
-- The light of the stars is not cleaned by robust Chauvenet rejection [S3]. A few bright stars carry
-  most of the light of a field. A rejection cuts just these, and how many changes with the noise. On
-  synthetic fields of one scene the weight then moved by up to 30 % from one noise pattern to the
-  next, and by less than 2 % without the rejection. A rejection on the ratio of measured to fitted
-  light still switched between no star and a seventh of the stars, a fifth of the light
-  (`engine/src/frames/psf_signal.cpp`).
+- The light of the stars kept as measured, without robust Chauvenet rejection [S3]. A few bright
+  stars carry most of the light of a field. A rejection cuts just these, and how many changes with
+  the noise. On synthetic fields of one scene the weight then moved by up to 30 % from one noise
+  pattern to the next, and by less than 2 % without the rejection. A rejection on the ratio of
+  measured to fitted light still switched between no star and a seventh of the stars, a fifth of
+  the light (`engine/src/frames/psf_signal.cpp`).
 
 Hot pixels, hits of cosmic rays and failed fits are left out by the star detection already.
 
