@@ -2543,7 +2543,8 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
     plan.reduction_x = 1.0 / options.scale;
     plan.reduction_y = 1.0 / options.scale;
     if (options.scale != 1.0) {
-        detail::move_header(metadata, plan, "Drizzle integration", context);
+        detail::move_header(metadata, record.reference_width, record.reference_height, plan,
+                            "Drizzle integration", context);
     }
     std::erase_if(metadata.keywords, [](const HeaderKeyword& keyword) {
         return is_weight_keyword(keyword.name) || keyword.name == "NCOMBINE" ||

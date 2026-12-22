@@ -153,10 +153,9 @@ lies inside it. Later steps treat the record like this:
 
 - [Crop](../processes/crop.md), [Rotate](../processes/rotate.md) and
   [Resample](../processes/resample.md) move the rectangle along as long as rows and columns stay
-  upright: a cut, a scale, a quarter turn, a mirror. Parts of pixels at its edge are left out. They do
-  not compare CAREANX and CAREANY with the image, and write its new size there. A record that belongs to
-  an image of another size is therefore moved too, and counts as valid afterwards.
-- After any other turn, or if nothing of the rectangle is left, the record is removed.
+  upright: a cut, a scale, a quarter turn, a mirror. Parts of pixels at its edge are left out.
+- After any other turn, or if nothing of the rectangle is left, the record is removed. So is a record
+  whose CAREANX and CAREANY are not the size of the image before the step.
 - Registration of the stack onto another image removes it too.
 
 Code: `engine/src/frames/common_area.cpp`, functions `write_common_area`, `read_common_area` and
@@ -171,14 +170,14 @@ An image from elsewhere, or a mosaic of [Join Fields](../processes/field_join.md
 then looks at the samples:
 
 1. A pixel is empty if the sample of any channel is NaN or infinite. If no such pixel lies at the
-   edge, pixels that are exactly 0 in every channel count as empty instead.
+   edge, pixels that are exactly 0 in every channel count as empty too.
 2. If no empty pixel lies at the edge, the area is the whole image.
 3. Empty pixels that hang together with the edge are outside, also over a corner. So is a hole of more
    than 64 pixels inside. Smaller holes stay in the picture.
 4. The area is the largest rectangle without pixels outside.
 
-A border of zeros is accepted only if the picture itself has hardly any zeros: no hole of more than
-64 pixels, and at most $10^{-5}$ of its pixels. Otherwise black sky and border look the same, and Crop
+A border of zeros is accepted only if the picture itself has hardly any zeros: no hole with more than
+64 of them, and at most $10^{-5}$ of its pixels. Otherwise black sky and border look the same, and Crop
 refuses with a message.
 
 Code: `engine/src/frames/common_area.cpp`, functions `find_area_with_values` and `fill_from_edge`.

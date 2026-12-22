@@ -68,6 +68,8 @@ Help › What's New.
   that give it as an element.
 - A save or export that fails after its image was closed is reported.
 - Quitting waits for files being saved, and stays open if one could not be written.
+- Crop, Rotate and Resample remove a record of the common area that belongs to another image size.
+- Crop to the common area leaves out holes without values also inside a border of zeros.
 
 ## [0.2.1] - 2026-12-22
 

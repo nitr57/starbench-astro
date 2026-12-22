@@ -163,7 +163,10 @@ read_common_area(const ImageMetadata& metadata, std::size_t width, std::size_t h
 /// and cuts it to the result; a map that keeps rows and columns upright (quarter turns, mirror
 /// images, a scale) maps its corners, keeping only whole pixels of the result; any other map
 /// (a turn by another angle) removes it, since the area is no upright rectangle of the result.
-void move_common_area(ImageMetadata& metadata, const GeometryPlan& plan);
+/// width and height are those of the image before the plan: a record of another image size, which
+/// read_common_area does not take, is removed.
+void move_common_area(ImageMetadata& metadata, std::size_t width, std::size_t height,
+                      const GeometryPlan& plan);
 
 // --- What Crop takes -------------------------------------------------------------------------
 
@@ -198,8 +201,8 @@ struct SampleArea {
 inline constexpr std::size_t largest_kept_hole = 64;
 
 /// The search from the samples: pixels with a NaN or infinite sample in any channel are without
-/// a value; where no pixel at the edge is, pixels exactly 0 in every channel are, if the
-/// picture inside their border has no such pixel at all (otherwise zeros cannot be told from
+/// a value; where no pixel at the edge is, pixels exactly 0 in every channel are too, if the
+/// picture inside their border has hardly any such pixel (otherwise zeros cannot be told from
 /// black sky, and the search refuses). Pixels without a value joined to the edge, and holes of
 /// more than largest_kept_hole pixels, lie outside; the result is the largest upright rectangle
 /// of the rest. A stack shows by its samples only where no frame has data, not where fewer frames

@@ -1014,11 +1014,12 @@ void follow_colour_filter_array(const Image& input, ImageMetadata& metadata,
 
 } // namespace
 
-void move_header(ImageMetadata& metadata, const GeometryPlan& plan, const std::string& label,
+void move_header(ImageMetadata& metadata, std::size_t width, std::size_t height,
+                 const GeometryPlan& plan, const std::string& label,
                  const ExecutionContext& context) {
     move_world_coordinates(metadata, plan, label, context);
     scale_pixel_keywords(metadata, plan, label, context);
-    move_common_area(metadata, plan);
+    move_common_area(metadata, width, height, plan);
 }
 
 Image apply_geometry(const Image& input, const GeometryPlan& plan, const std::string& label,
@@ -1043,7 +1044,7 @@ Image apply_geometry(const Image& input, const GeometryPlan& plan, const std::st
     }
     move_world_coordinates(metadata, plan, label, context);
     scale_pixel_keywords(metadata, plan, label, context);
-    move_common_area(metadata, plan);
+    move_common_area(metadata, input.width(), input.height(), plan);
     output.metadata() = std::move(metadata);
     return output;
 }

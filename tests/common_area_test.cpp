@@ -393,6 +393,26 @@ TEST_CASE("Common area: the record in the header, read and moved by geometric pr
         const starbench::CropArea crop = starbench::crop_area(other);
         CHECK(crop.source == starbench::CropAreaSource::samples);
     }
+    SECTION("a record of another image size does not become valid by a crop, a turn or a scale") {
+        const auto none_left = [](const Image& result) {
+            return std::none_of(
+                result.metadata().keywords.begin(), result.metadata().keywords.end(),
+                [](const HeaderKeyword& k) { return starbench::is_common_area_keyword(k.name); });
+        };
+        Image other(60, 40, 1);
+        other.metadata() = image.metadata();
+        Image cropped = other;
+        process("crop").apply(cropped, starbench::crop_parameters(PixelRectangle{10, 2, 30, 30}));
+        CHECK(none_left(cropped));
+        Image turned_image = other;
+        starbench::ParameterSet rotate = process("rotate").default_parameters();
+        rotate.set("operation", std::string("anticlockwise"));
+        process("rotate").apply(turned_image, rotate);
+        CHECK(none_left(turned_image));
+        Image scaled = other;
+        process("resample").apply(scaled, process("resample").default_parameters());
+        CHECK(none_left(scaled));
+    }
 }
 
 TEST_CASE("Common area: the crop is a step that undo takes back and a replay repeats, and the "
@@ -673,6 +693,37 @@ TEST_CASE("Common area: the search from the samples alone and its refusals", "[c
         const starbench::CropArea crop = starbench::crop_area(image);
         CHECK_FALSE(crop.usable());
         CHECK_THAT(crop.refusal, Catch::Matchers::ContainsSubstring("black sky"));
+    }
+    SECTION("inside a border of zeros, pixels that are not finite hold no value either") {
+        Image image = sky_frame(width, height);
+        auto plane = image.plane(0);
+        for (std::size_t y = 0; y < height; ++y) {
+            for (std::size_t x = 0; x < width; ++x) {
+                if (x < 3 || y > 20) {
+                    plane[y * width + x] = 0.0F;
+                }
+            }
+        }
+        // A defect stays in the picture.
+        plane[5 * width + 20] = nan_value;
+        const starbench::SampleArea defect = starbench::find_area_with_values(image);
+        CHECK(defect.refusal.empty());
+        CHECK(defect.kept_empty_pixels == 1);
+        CHECK(defect.rectangle == PixelRectangle{3, 0, 27, 21});
+        // A hole of 9 x 9 pixels lies outside.
+        for (std::size_t y = 6; y < 15; ++y) {
+            for (std::size_t x = 5; x < 14; ++x) {
+                plane[y * width + x] = nan_value;
+            }
+        }
+        const starbench::SampleArea holed = starbench::find_area_with_values(image);
+        CHECK(holed.border == starbench::EmptyBorder::zero);
+        CHECK(holed.refusal.empty());
+        CHECK(holed.kept_empty_pixels == 1);
+        CHECK(holed.rectangle == PixelRectangle{14, 0, 16, 21});
+        // Zeros in the picture are refused as without the hole, also at its edge.
+        plane[10 * width + 14] = 0.0F;
+        CHECK_FALSE(starbench::find_area_with_values(image).refusal.empty());
     }
     SECTION("an image without any value") {
         Image image(4, 3, 1);
