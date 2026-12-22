@@ -72,7 +72,9 @@ How the bytes travel depends on the memory of the device (`engine/src/gpu/vulkan
 `detail::write_buffer` and `detail::read_buffer` hand the parts of a transfer to a function of the
 caller. So the bytes go straight between an image and the mapped or staging memory, without a buffer
 of the tile's size in main memory. The measurements behind the numbers stand in comments in
-`engine/src/gpu/vulkan/vulkan_device.cpp`.
+`engine/src/gpu/vulkan/vulkan_device.cpp`. With a 460 MB image on a device with memory of its own, and a
+64-thread processor busy with other work, the bus carried 24 GB/s each way. With the copies
+in main memory on one thread, writing reached 9 to 13 GB/s and reading 8 to 10 GB/s; on four threads both reached 15 GB/s.
 
 ### Kernels
 

@@ -222,6 +222,10 @@ a peak of 0.6 ends at 0.836 after 100 steps, and at 0.994 after one midtone curv
 background. Its width at half of the peak grows from 3.5 to 8.1 pixels with the steps, and to 8.6
 with the one curve. Between 100 and 1000 steps no sample of this field changes by more than 0.0021.
 
+A brighter star gives the clearer case: with 100 steps one with a peak of 0.9 ends at about 0.93, where
+a single curve to the same sky takes it to 1, and its width at half of the peak comes out about a tenth
+smaller (help text in `engine/src/processes/masked_stretch.cpp`).
+
 ## Edge cases, NaN and colour
 
 - NaN: stays NaN. A channel without a value is left out of the protection, and the other channels

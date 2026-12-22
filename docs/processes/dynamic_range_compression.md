@@ -441,10 +441,21 @@ fits into the memory of the device. The whole process runs on the device if the 
 colour image of 24 megapixels needs 1.9 GB. If only single planes fit, device and CPU share the
 work.
 
+The whole image takes 48 bytes for each pixel of a mono image and 80 for a colour image, or 56 with
+**Lightness** or Intensity, and 16 more if there are NaN or infinite samples. That is 1.15 GB for 24
+and 2.9 GB for 60 megapixels in mono, 1.9 GB and 4.8 GB in colour. Beyond four channels treated, each
+further one takes 4 bytes more for each pixel (`engine/src/processes/dynamic_range_compression.cpp`).
+
 The bound of 2e-7 applies when the whole image is on the device and a step needs a power, a cube
 root, the transfer function of sRGB or the hue: with **Overdrive** between 0 and 1, **Lightness**,
 **Preserve hue**, or **Lightness mask** with Red, green and blue. Otherwise the result has the bits
 of the CPU. `tests/dynamic_range_compression_gpu_test.cpp` checks both.
+
+On synthetic images of 24 megapixels the results had the bits of the CPU with **Overdrive**. With
+**Lightness** and **Preserve hue** they were at most 1.5e-8 apart, in at most five samples of 72
+million. Single precision throughout would not do. It differed by up to 3e-6 after one iteration on
+images with large areas close to white, by 5e-5 after three, and by 6e-4 with **Preserve hue**, ten
+layers and two iterations (`engine/src/processes/dynamic_range_compression.cpp`).
 
 ## From the command line and Python
 

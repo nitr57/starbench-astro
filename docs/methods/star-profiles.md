@@ -243,6 +243,11 @@ Code: `engine/src/stars/star_measurement.cpp`, functions `wider_than_window` and
 Starbench's choice: if the half maximum lies outside the window, its pixels cannot tell a high, wide
 star on a low background from a small one on a high background.
 
+Without this limit, in two made-up fields of `tests/star_measurement_test.cpp`, the fit of a faint star
+beside the wings of a bright pair or on a sloping sky ran out to the widest profile allowed. Its
+background lay 17 and 15 % below the sky, and it came first in the list as the brightest star of the
+frame.
+
 **A second try.** A broad star may be found only in part, so its first window is too small. If a
 Gaussian fit fails because it is wider than its window, it is made once more. The new window follows
 from the width found, $W' = W_1$; the start is a round profile of that width on the border of the

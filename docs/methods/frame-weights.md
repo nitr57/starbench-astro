@@ -171,7 +171,15 @@ background do not count. Of the others the 24576 brightest are taken.
 
 The fixed exponent matters. With an exponent fitted for each star, the fit of a faint star near
 bright ones could run wide and take in their light. In one scene of the tests this gave one of six
-frames 2.4 times the weight of the others.
+frames 2.4 times the weight of the others and 5.5 times their PSF signal to noise ratio. With the
+exponent 4 the six agree within 5 and 8 %. These figures stand in a comment in
+`tests/psf_signal_test.cpp`; the test asks that no frame falls below 1/1.15 of the highest.
+
+A fit with the exponent 4 can run wide as well, on a background below the sky, and then adds up the sky
+over its wide ellipse. Such a fit fails because it is
+[wider than its window](star-profiles.md#the-window-and-its-limits). Counted, one gave its frame 2.3
+times the PSF signal of the others beside the wings of a bright pair. On a sky that rises by half
+across the frame such fits gave 1.6 to 8 times the right one (a comment in the same file).
 
 ### The background
 
@@ -262,7 +270,9 @@ Starbench departs from [S2] in these points:
 - The light of the stars is not cleaned by robust Chauvenet rejection [S3]. A few bright stars carry
   most of the light of a field. A rejection cuts just these, and how many changes with the noise. On
   synthetic fields of one scene the weight then moved by up to 30 % from one noise pattern to the
-  next, and by less than 2 % without the rejection.
+  next, and by less than 2 % without the rejection. A rejection on the ratio of measured to fitted
+  light still switched between no star and a seventh of the stars, a fifth of the light
+  (`engine/src/frames/psf_signal.cpp`).
 
 Hot pixels, hits of cosmic rays and failed fits are left out by the star detection already.
 

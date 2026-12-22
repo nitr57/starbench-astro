@@ -190,8 +190,10 @@ Code: `engine/src/processes/faint_stars.cpp`, functions `add_source` and `plane_
 Starbench's choice: for a star of width 0.7 the six hold 1.2 to 1.3 times the height of the
 brightest sample, for a hot pixel, a pair or a line of three nothing.
 
-The share $l$, from 0 to 1, is the one that gives the six the least noise: about 0.3 for white noise
-and 1 for noise blurred by 1 pixel or more.
+The share $l$, from 0 to 1, is the one that gives the six the least noise: about 0.3 for white noise,
+0.94 for noise blurred by 0.7 pixels and 1 for noise blurred by 1 pixel or more. It is reckoned for a
+star whose left and right neighbours are the two set aside. For other pairs it leaves at most 0.2 %
+more variance than their own best share (`engine/src/processes/faint_stars.cpp`).
 
 ### Height and gain
 
@@ -271,12 +273,21 @@ These numbers come from simulations with stars, noise and defects on made-up ima
 
 - Noise: at a threshold of 5 fewer than one false star per megapixel, at 4 about 15 to 22.
 - Shape: for widths of 1 to 2.25 pixels the light within three widths gains as the peak does, to
-  within 3.4 %.
+  within 3.4 %. The half width changes by at most 2.6 % at Amount 2 and by at most 3.9 % at Amount 4.
 - Sharp stars: well above the noise, a star of width 0.6 gains about 2.05 times its light at Amount
-  2. At 0.5 it gains 1.36 times when centred on a pixel, and at 0.4 nothing there.
+  2. At 0.5 it gains 1.36 times when centred on a pixel, 1.74 times between two and 2.07 times between
+  four. At 0.4 it gains nothing on a pixel or between two, and 2.07 times between four.
 - Broad stars gain less from a width of about 2.3 pixels and nothing from about 3.
 - Pairs and lines of three bright pixels: those of 15 noise widths stay as they are, apart from rare
-  cases on blurred noise. Of those of 10 noise widths a few in a thousand are lifted.
+  cases on blurred noise. Of those of 10 noise widths a few in a thousand are lifted. For each noise
+  3840 of them were tried, on 20 made-up fields, and counted as lifted if they gained more than half a
+  noise width. Of 15 noise widths this was none on white noise, and 2, 3 and 1 on noise blurred by 0.5,
+  0.7 and 1 pixel, by up to 4.1 noise widths, all at one place where the noise itself forms a lump. With
+  $R$ alone in place of $Q$ it was 35 and 117 on noise blurred by 0.7 and 1 pixel, by up to 13 and 18
+  noise widths. Of 10 noise widths it was 8 on white noise and 22, 19 and 12 on blurred noise, by up to
+  11 noise widths, and with $R$ alone 13 and 58, 148 and 166.
+- Stars of 15 noise widths gain with $Q$ as they would with $R$ alone from a width of 0.8 pixels on,
+  within 1.2 % at 0.7 and 0.2 to 9 % less at 0.6.
 - A hot pixel within 2 or 3 pixels of a star can be lifted together with it.
 
 ## Edge cases, NaN and colour

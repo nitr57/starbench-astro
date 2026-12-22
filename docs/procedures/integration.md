@@ -366,6 +366,11 @@ noise:
 - For frames shifted by parts of a pixel, $\sigma$ stays the same if the header gives the noise. The
   noise measured on the result is then more than 15 % too low. So is $\sigma$ without those keywords.
 
+With a sloped local normalisation, `tests/local_normalisation_test.cpp` integrates only the right eighth of
+four frames of noise alone. The factor is about 1.22 there and 1 at the middle of the frames. $\sigma$ is
+within 5 % of the noise measured on the result. Reckoned with the factor at the middle of the frames, it
+would be more than 15 % too low for this region.
+
 The pages named above give the accuracy of the rejection, the normalisation and the weights.
 
 ## Edge cases, NaN and colour

@@ -704,6 +704,94 @@ that count are those in the sections above and in the tests.
 >    improve the corners there: the rejection of pairs beyond 3.5 standard deviations already leaves
 >    out the few faint stars with poor positions, and the common scatter of all stars dominates.
 
+**Distortion spline: accuracy.** From [Distortion spline](../methods/distortion-spline.md), `docs/architecture.md` lines 4633-4635:
+
+> In the test with a cubic distortion of up to 1.8 pixels and a turn of 179.3 degrees the
+> matrix alone is 0.9 pixels off the true map at worst and 0.2 as root mean square; with the spline
+> 0.06 and 0.02.
+
+**Distortion spline: lopsided stars.** From [Distortion spline](../methods/distortion-spline.md), `docs/architecture.md` lines 4645-4656:
+
+> […] on synthetic frames with coma growing to the corners around an axis off the
+> centre, turned by 180 degrees, the projective matrix was 0.06 pixels off the true map as root mean
+> square (0.17 at worst), with the spline 0.065 (0.23 at worst). The
+> paired test […] [of the spline against the matrix, on pairs the spline was not fitted to]
+> now leaves the matrix there on frames of the usual noise and keeps a spline for
+> a real lens distortion across the flip (0.01 to 0.02 pixels from the true map against 0.05 to 0.1
+> for the matrix), but on frames of very low noise the coma's field is measured as clearly as a
+> distortion and the spline is kept. Positions measured on the core alone (a centroid weighted by a
+> Gaussian narrower than the star) take less of the coma: a window of 0.85 times the star's width
+> lowered the error across the flip from 0.033 to 0.028 pixels, one of 0.5 times to 0.020, but on
+> symmetric stars the same windows widened the scatter of each position by 5 to 60 % (a window as
+> wide as the star is the maximum-likelihood position of a Gaussian, as the fit), so the positions
+> stay those of the fit.
+
+**Clamp of a widened kernel.** From [Interpolation](../methods/interpolation.md), `docs/architecture.md` lines 4685-4703:
+
+> The value of a
+> widened kernel is an average over that lobe [its central lobe]; held to the four nearest samples it
+> could lie far
+> from it ([…] the light made
+>   could not be taken back: the mean of binary noise rose by 0.047 of its standard deviation at a
+>   reduction by 4, 0.006 at 3; periodic patterns of periods 2 to 10 rose by up to 0.11 at 4, 0.05
+>   at 3 and 0.004 at 2, nothing measurable below 2). With floor(f) [samples on each side, f the widening]
+>   every one of those patterns and
+>   noises keeps the unclamped kernel's sum to rounding, at reductions by 1.3 to 4. Below a
+>   widening of 2, which covers registration at ordinary scales, the result is the same as with the
+>   four nearest samples, bit for bit; round(f) would also take samples from the negative lobes from
+>   1.5 on, ceil(f) already at 1.03 (rings next to a 500 σ star 5 % deeper there). Measured with
+>   Lanczos-3 and t = 0.3 [t is the ringing limit] at reductions by 1.5 / 2 / 3 / 4 (by 1.5 the rule is
+>   that of the four
+>   nearest): the level of Gaussian and Poisson noise within 0.0001 of the result's standard
+>   deviation of the unclamped kernel's and its standard deviation within 0.1 % of it (0.9995
+>   of it at 4 with the four nearest); the light of Gaussian stars of FWHM 1.2 to 8 on a flat sky
+>   kept exactly (with the plain clamp 1.18 / 1.34 / 1.52 / 1.59 at FWHM 1.2); next to 500 σ stars
+>   of FWHM 1.2 on noise the darkest pixel within 6 result pixels −3.5 / −5.6 / −8.8 / −13.3 times
+>   the result's noise (the four nearest −3.5 / −4.9 / −7.0 / −10.4, the clamp alone −4.5 / −6.5 /
+>   −10.1 / −14.8, the unclamped kernel −25 / −29 / −26 / −21), the light within 8 pixels that of the
+>   unclamped kernel (the four nearest kept 0.4 % more at 3).
+
+**Compensated clamp: where nothing is taken.** From [Compensated clamp](../methods/compensated-clamp.md), `docs/architecture.md` lines 4715-4721:
+
+> Where less lies above the bound [the lower bound of the clamp, within the reach]
+>   in all than the light to be taken, nothing is taken and the pixel keeps the clamped value, rather
+>   than going below the bound: where a star's core lies beyond the result's edge or in a hole, and
+>   in the interior wherever a pixel is lifted to its bound among pixels that all lie at or near
+>   theirs. The rule does not exclude the last, but none was found: on periodic patterns of periods 2
+>   to 10, binary and uniform noise at reductions by 1.3 to 4, Gaussian and Poisson noise, Gaussian
+>   stars and 500 σ stars on noise the sum of the result is the unclamped kernel's to rounding.
+
+**Compensated clamp: pixels below their own bound.** From [Compensated clamp](../methods/compensated-clamp.md), `docs/architecture.md` lines 4724-4729:
+
+> Keeping every pixel at its own bound would take a plane of bounds as large as
+>   the result and leave made light untaken (0.01 to 0.06 % of the light of 500 σ stars of FWHM 1 to
+>   1.2), while the pixels that end below their own bound (0.1 to 1.6 % of them) lie little below
+>   it: on a real frame of 2048 × 2048 pixels shifted, turned and scaled, at most 1.1 times the noise
+>   for pixels whose bound lies near the sky (3.2 times on the flank of a star, 12 times the noise
+>   above the sky), next to 500 σ stars of FWHM 1 to 2 at most 0.17 times.
+
+**Compensated clamp: light and shape of the stars.** From [Compensated clamp](../methods/compensated-clamp.md), `docs/architecture.md` lines 4732-4749:
+
+> It [the pass that gives the light back] keeps the sum of every channel to rounding
+>   (the unclamped kernel's), the light of every star (a
+>   shift exactly, a turn or a scale within the aliasing of the kernel itself, half a per cent per
+>   star for a star of 1 pixel), a hot pixel's light and the ratios of colour channels, and adds no
+>   ring: next to a 500 σ star of FWHM 1.2 on noise the darkest pixels lie where the clamp put them
+>   (−1.58 σ with t = 0.3 [t is the ringing limit]), and the light within 8 pixels is kept to 0.06 %
+>   (the plain clamp kept
+>   7.5 % more). Measured on Gaussian stars over sub-pixel shifts (`tests/clamped_light_test.cpp` and
+>   the measurements behind this section), with t = 0.3: peak against the plain clamp's 0.92 at FWHM
+>   1, 0.96 at 1.2, the same from 1.6 on (1 % higher at 2), the FWHM within 1 % of the plain clamp's;
+>   sky level unbiased (within 0.0003 σ, also on Poisson noise of mean 3, which the plain clamp raised
+>   by 0.003 to 0.004 σ) and noise estimate unchanged (within 0.1 %). Whole-pixel moves, flips and
+>   quarter turns still copy the samples bit for bit. Frames registered or reprojected before differ
+>   in star light: with the plain clamp a Gaussian star of 1 pixel kept on average 9 % more light than
+>   it had (−1 to +21 % per star), of 1.2 pixels 5 % (−2 to +14 %), of 1.6 pixels 0.5 % (−7 to +3 %),
+>   from 2 pixels on −0.4 % (down to −5 %); stars of Moffat profile (β = 4) less than half of that;
+>   only stars brighter than about 100 times the noise at the peak. Bicubic changed about half as
+>   much. The colour ratios of stars changed where the channels' seeing differs (red against green
+>   +3 % in a stack with 1.2, 1.5 and 1.9 pixels).
+
 ### Background
 
 **Black point from the darker half.** From [Sky background](../methods/sky-background.md), `docs/architecture.md` lines 349-370:
@@ -712,6 +800,54 @@ that count are those in the sections above and in the tests.
 >     synthetic skies (12 seeds; narrow, quantised and dark sky peaks, nebulae, gradients) the
 >     statistic of the darker half met the pedestal less k noise widths within 0.4 noise widths
 >     except under a gradient […]
+
+**Pull of the noise on the scale.** From [Background surfaces](../methods/background-surfaces.md), `docs/architecture.md` lines 6819-6822:
+
+> […] the reference's noise e in X [the reference, with H the smoother that gives the gradient and
+> sigma_i the noise at place i] adds E[e_i (e - H e)_i] = sigma_i^2 (1 -
+> H_ii) to every diagonal product and would pull the scale towards 0 (by 10 to 20 % in the noisy
+> synthetic references of the tests).
+
+**The reference's own gradient.** From [Gradient Removal by Reference](../processes/reference_gradient_removal.md), `docs/architecture.md` lines 6846-6848:
+
+> In the synthetic test (rho = 4 [the reference's field is rho times as wide as the image's], a
+> reference gradient of a
+> plane plus a dome), as shares of the nebula's peak: As it is 0.41 against the bound A_R [the amplitude
+> of the reference's gradient over its field] / rho of
+> 0.40, a plane 0.31 against the dome's A_R / rho^2 term of 0.32, a curved surface 0.07.
+
+**Error of the scale and the vignetting part.** From [Gradient Removal by Reference](../processes/reference_gradient_removal.md), `docs/architecture.md` lines 6879-6892:
+
+> Noise in the reference is corrected for in the mean, but not all of its effect is in the
+>   stated error: in the synthetic colour test with the default reference's noise, the channels
+>   with 0.8 and 0.6 of the structure's contrast came out 9 and 11 % high, several stated errors
+>   (2 % for the full contrast; within 1 % without noise). […]
+>
+> Vignetting part: the fall of B [the scale, which this part lets vary over the field] is fixed by
+> the structures, which in a field with one central
+>   nebula weigh unevenly; in the test the fitted range 0.76 to 1.10 stands against 0.78 to 1.11,
+>   and a field without vignetting gives 0.96 to 1.02 rather than 1.
+
+**Accuracy with an open reference image.** From [Gradient Removal by Reference](../processes/reference_gradient_removal.md), `docs/architecture.md` lines 6898-6907:
+
+> […] one invented sky of a large faint nebula, clumps
+> and stars seen as a 900 x 600 image at 4 arcseconds with a gradient and as a reference four times
+> as wide at 12 arcseconds, turned, with wider stars, 0.6 times the gain, saturated stars and noise.
+> As shares of the nebula's peak, the departure of the fitted background from the gradient added
+> (largest, rms): 0.07, 0.010 here against 0.64, 0.28 for Gradient Removal's flexible surface and
+> 1.05, 0.27 for its polynomial; saturation in either image 0.07; about 60 % coverage 0.05 over the
+> covered part; a mirrored reference whose solution says so 0.04. […]
+> vignetting (largest departure 0.06 with the part, 0.11 without) […]
+
+**Accuracy with a survey as the reference.** From [Gradient Removal by Reference](../processes/reference_gradient_removal.md), `docs/architecture.md` lines 7015-7021:
+
+> […] The process, [in the tests, with an invented sky and an invented map in place of the survey's,]
+> on a field of 4.5 x 3 degrees at 18 arcseconds with a nebula of 0.67 degrees (sigma), stars,
+> noise and a gradient, against the map of the same sky without stars at 6': the departure of the
+> fitted background from the gradient (largest, rms, as shares of the nebula's peak) is 0.05,
+> 0.015, against 0.95, 0.28 for Gradient Removal's flexible surface and 0.52, 0.15 for its
+> polynomial; the scale comes out 0.00105 for 0.001 (0.00101 on the Python test's field of 5 x 3.4
+> degrees at 90 arcseconds, where the clumps of 4' to 8' are near the size of a star).
 
 ### Calibration and cosmetic correction
 
@@ -825,6 +961,54 @@ that count are those in the sections above and in the tests.
 > | Raw colour frame, each colour: rows narrower than 8 lines,  | < 0.2          | 0.06 to 0.11  |
 > | what is left over what there was                            |                |               |
 > | Raw colour frame: level of each colour moved                | < 0.02 sigma   | < 0.002 sigma |
+
+**Star test: least sharpness of a star.** From [Cosmetic Correction](../procedures/cosmetic_correction.md), `docs/architecture.md` lines 3752-3757:
+
+> For a given FWHM a Gaussian puts more light into its centre than
+> the profiles of A. F. J. Moffat (Astronomy and Astrophysics 3, 1969, 455-461), so it is the safe
+> bound: at f = 1 [f is the FWHM in pixels], ρ [the smallest ratio of the third brightest neighbour to
+> the pixel itself in a star] is 0.086 for a Gaussian and 0.164 for a Moffat profile with β = 2.5. ρ is
+> 0.019
+> at f = 0.7, 0.154 at 1.2, 0.27 at 1.5 and 0.59 at 2.5. With 0.8 ρ and the margin 2σ, a lone hot
+> pixel on a flat background is found only above 2 / (0.8 ρ) noise units: 29 at f = 1, 9 at 1.5,
+> 4.3 at 2.5.
+
+**Weak hot pixels in undersampled frames.** From [Cosmetic Correction](../procedures/cosmetic_correction.md), `docs/architecture.md` lines 3763-3768:
+
+> In undersampled frames the test […] [of the third brightest neighbour, without the finer one of the
+> direct neighbours] finds almost
+> none of the weak hot pixels: at the automatic f [the FWHM in pixels] of 1.1 to 1.2 that such frames
+> get, a lone pixel
+> needs about 20 noise units, and the third brightest of eight neighbours lies about half a noise
+> unit above the background by noise alone, which raises the bound further. Pixels of 5 to 9 noise
+> units, which a sensor's warm pixels give in some frames and not in others (so that the series
+> detection rightly leaves them out), stay in each frame and add to the noise of the stack.
+
+**The finer star test.** From [Cosmetic Correction](../procedures/cosmetic_correction.md), `docs/architecture.md` lines 3775-3791:
+
+> q(f) is the smallest ratio of the mean of the four direct neighbours to the pixel in a star of
+> FWHM f, found as ρ is [for a Gaussian star, the least over all positions of its centre in a pixel]
+> (0.157 at f = 1, 0.240 at 1.2, 0.365 at 1.5, 0.539 at 2, 0.746 at 3) […]
+>
+> The
+> test is left out where one of the four is missing or not valid or lies more than 3 noise units
+> below the background: a dead or cold pixel beside a star's peak pulls m [the mean of the four direct
+> neighbours] down, and the third
+> brightest neighbour alone keeps the star as before. A median of the four instead of the mean
+> finds more pairs of hot pixels but fails in that case too; weighting the diagonal neighbours in
+> raised the share of weak pixels found by at most 3 points.
+
+**Map pixels in stars.** From [Cosmetic Correction](../procedures/cosmetic_correction.md), `docs/architecture.md` lines 3843-3845:
+
+> Stars drift and are dithered over the sensor, so some fall on a hot pixel
+> of the map. Its median of neighbours then cuts the star's peak: in a test on real frames, pixels
+> of the map in the cores of faint stars took up to a third of the star's flux.
+
+**Hot pixels in a series: fewer than 8 frames.** From [Cosmetic Correction](../procedures/cosmetic_correction.md), `docs/architecture.md` lines 4113-4115:
+
+> […] with 6
+> frames the vote no longer kept a chance agreement of the noise apart from a defect (false marks 10
+> and a star cut in the study [the passage "Hot pixels in a series: the choices"]).
 
 ### Normalisation, weights and integration
 
@@ -1059,6 +1243,72 @@ that count are those in the sections above and in the tests.
 >   rising heights (the largest rectangle under a histogram), O(W H) in all: 75 ms for 6000 x 4000
 >   pixels with 50 or 200 frames.
 
+**Noise that is correlated.** From [Statistics](../procedures/statistics.md), `docs/architecture.md` lines 1791-1793:
+
+> It [the noise estimate of Statistics] assumes noise that is independent from pixel to pixel, as in a
+> linear image before
+> any smoothing: noise correlated by interpolation (demosaicing, registration, resampling) has less
+> power in the first layer and reads low, by about half after bilinear-like interpolation.
+
+**Noise of registered frames.** From [Integration](../procedures/integration.md), `docs/architecture.md` lines 2401-2403:
+
+> Registered frames were resampled, which correlates their noise from pixel to
+> pixel, so that a measurement on them reads low (by 10 to 30 % for a Lanczos-3 shift of half a
+> pixel).
+
+**Star fits that ran wide.** From [Frame weights](../methods/frame-weights.md), `docs/architecture.md` lines 2513-2517:
+
+> That fit [with β fitted per star, of a faint star beside bright ones] had already run wide at the
+> Gaussian stage (FWHM 21 pixels in a window of 11), and so did fits with β = 4 on other scenes: a
+> star fitted with its background below the sky sums the sky over its wide ellipse, and one such
+> star doubled Σf [the sum of the light of the stars] of its frame, beside the wings of a bright pair,
+> and gave up to 8 times Σf on a
+> sky that rises by half across the frame.
+
+**Averaged sigma clipping.** From [Pixel rejection](../methods/pixel-rejection.md), `docs/architecture.md` lines 2601-2609:
+
+> On synthetic rows of 4000 pixels with Poisson noise and 0.2 % of the pixels carrying one outlier
+>   of 6 to 60 noise widths, 3 to 10 frames at limits 4 and 3: measured per pixel no outlier went;
+>   measured per row 98 to 100 %, and 0.07 to 0.14 % of the good samples (winsorised sigma clipping:
+>   10 % of the outliers with 3 frames, 97 to 100 % from 4, and 0.7 to 1.6 % of the good samples).
+>   Outliers raise g [the noise over the root of the signal, measured on each row] of their row: with 2
+>   % of the pixels carrying one, 93 to 100 % went; a trail
+>   along a row raises it most. About the median of few samples g reads low, 0.89 of the noise for
+>   four frames, so that without outliers 0.7 % (3 frames) to 0.3 % (10 frames) of the good samples go
+>   at limits of 4 and 3 (winsorised sigma clipping: 0.8 to 1.6 %), and outliers, which raise g, lower
+>   that share.
+
+**Sensor noise model.** From [Pixel rejection](../methods/pixel-rejection.md), `docs/architecture.md` lines 2623-2626:
+
+> On synthetic
+>   registered frames with the exact model and seeing from 2.2 to 5 pixels this [clipping by the
+>   sensor's noise model] rejects 0.11 to
+>   0.14 % of clean sky samples (0.14 % for limits 4 and 3) and keeps the stars' flux within 1 %
+>   of no rejection.
+
+**Noise under a sloped local normalisation.** From [Integration](../procedures/integration.md), `docs/architecture.md` lines 2780-2782:
+
+> Taken at the frames'
+> middle instead, the noise of the right tenth of four frames of 1000 pixels whose k rises by 0.1 %
+> per pixel [k is the factor of the local normalisation] would read 0.005 where it is 0.00725 […]
+
+**Drizzle integration: the total light.** From [Drizzle Integration](../procedures/drizzle_integration.md), `docs/architecture.md` lines 5041-5043:
+
+> […] the result keeps the level of the
+> samples (a sky of 0.1 stays 0.1 at every scale) and the total light, the integral of I [the result] over the
+> grid, is that of the frames (tested to 2e-3, 2e-4 in practice).
+
+**Drizzle integration: normalisation of the rejection.** From [Drizzle Integration](../procedures/drizzle_integration.md), `docs/architecture.md` lines 5135-5137:
+
+> On three exposures of a flat sky at 0.1, 0.2 and 0.3
+> with additive rejection normalisation and none for the output, a hot pixel is the only sample
+> rejected (judged as they are, two thirds of the samples would be).
+
+**Drizzle integration: what the rejection leaves.** From [Drizzle Integration](../procedures/drizzle_integration.md), `docs/architecture.md` lines 5230-5231:
+
+> Satellite trails, cosmic-ray hits and hot pixels
+> are gone in the tests, a faint blob keeps 99 % of its light and the stars lose less than 0.5 %.
+
 ### Illumination, halos and dark structures
 
 **Dust shadows.** From [Field Illumination](../procedures/field_illumination.md), `docs/architecture.md` lines 5605-5706:
@@ -1181,6 +1431,103 @@ that count are those in the sections above and in the tests.
 > field's relation reaches 0.07 in a field whose A types start abruptly at 7500 K (the tolerance
 > asked was 0.03), and A types measured in their own light keep a bias of about 0.13 and 0.27
 > whichever anchor, since a single gain per channel cannot take out what only A stars show.
+
+**Synthetic photometry: straight lines between the samples.** From [Synthetic photometry](../methods/synthetic-photometry.md), `docs/architecture.md` lines 5927-5932:
+
+> What remains is the error of taking a spectrum
+> sampled every h = 2 nm as straight lines between its samples: over a band from a to b it is
+> h^2 / 12 (F'(b) - F'(a)) [F is the function integrated] to leading order (the error of the trapezoidal
+> rule), a relative error
+> of about h^2 / (12 L^2) for a spectrum that changes on a scale of L nm: 3.7e-6 for L = 300 nm,
+> and 4.5e-6 for a black body of 5772 K through 400 to 700 nm (tested against Simpson's rule every
+> 0.01 nm).
+
+**Star colours without spectra.** From [Star colour temperature](../methods/star-colour-temperature.md), `docs/architecture.md` lines 6132-6137:
+
+> On synthetic fields of black-body stars whose catalogue BP - RP follows the table, the colour
+> indices alone give factors within 0.05 % (red) and 0.21 % (blue) of those of the spectra. With
+> 40 % of the stars having a spectrum, the stars without it make the field's 26 usable stars 67,
+> and the factors come within 0.08 % instead of 0.36 % of the truth. With every star reddened by
+> 1.5 magnitudes, the relation [between BP - RP and temperature, fitted to the field's stars with a
+> spectrum] keeps the error at 0.10 % where plain black bodies give 0.26 %
+> (and 7 to 11 % without any star with a spectrum, which cannot see the reddening).
+
+**Flux calibration: zero points.** From [Flux Calibration](../processes/flux_calibration.md), `docs/architecture.md` lines 6612-6615:
+
+> [In the tests, with invented stars, an invented sky and invented instruments:]
+> Each instrument's zero points come
+> back within 0.01 mag (the stated errors are 0.0003 to 0.003), the sky's brightness within 0.02
+> mag, and the samples scaled to Jy/arcsec^2 show every instrument the same sky within three
+> stated errors and the noise of the median.
+
+**Linear Fit.** From [Linear Fit](../processes/linear_fit.md), `docs/architecture.md` lines 6721-6725:
+
+> […] synthetic fields with known lines and noise in the reference only
+>   (noise in the image would flatten any fit of y on x), from which the lines come back within
+>   2e-4 of the slope and 1e-5 of the offset; a reference with stars of another filter on 3 % of
+>   the pixels and a satellite trail, which moves the L1 slope by about 1e-4 of itself and the
+>   least-squares slope by about 2 % […]
+
+**Rounding at the edge of the gamut.** From [Colour spaces](../methods/colour-spaces.md), `docs/architecture.md` lines 7477-7481:
+
+> A sample outside the range by no more than 2^-18 is rounding
+> of the components to float and is put on the limit instead: moving the colour would spread the
+> error of a bright colour on the edge of the gamut, such as the yellow (1, 1, 0), to its dark
+> channel, multiplied by Y / (1 - Y) and by the slope 12.92 of the sRGB encoding near 0 (up to 2e-5
+> measured before this was added).
+
+**Dual-band separation: the continuum.** From [Dual-Band Separation](../processes/dual_band_separation.md), `docs/architecture.md` lines 8038-8041:
+
+> A flat continuum as a third
+> unknown is solvable in principle with three channels, but its column is nearly a combination of
+> the other two: the report states the factor by which its noise would grow (about 50 for the
+> made-up camera of the tests), so the continuum is not solved for.
+
+### Stretching and detail
+
+**Detail-Preserving Stretch: limits.** From [Detail-Preserving Stretch](../processes/detail_preserving_stretch.md), `docs/architecture.md` lines 699-704:
+
+> Limits, measured there [in `tests/detail_preserving_stretch_test.cpp`] on synthetic fields: unsaturated
+>     stars come out about a tenth wider than with the plain stretch, as their peaks are
+>     compressed; a star on a bright area keeps only the contrast of the smooth-area curve; with
+>     a high target or no Contrast recovery a faint ring up to 0.01 darker than the sky can form
+>     4 to 7 pixels from a star, as the first layers let the star's wing through as noise; the
+>     faint end keeps 0.75 to 0.9 of the plain stretch's contrast.
+
+**Multiscale Detail: thresholds of a boost.** From [Multiscale Detail](../processes/multiscale_detail.md), `docs/architecture.md` lines 1251-1255:
+
+> A boost keeps the threshold t_s = threshold_s sigma_s of the sky, so that a nebula's
+>     detail is boosted as much as one on the sky and the gain needs no larger amount, which would
+>     deepen the rings and raise the sky noise (on the made-up scenes of the study with f [the noise at
+>     the level of the pixel over that of the sky] in the
+>     boost too, the boost of 1 and 2 pixels needed up to twice the ring depth and 4 to 8 % more
+>     sky noise for the same gain) […]
+
+### Geometry and mosaics
+
+**Turning and scaling an image.** From [Geometric transforms](../methods/geometric-transforms.md), `docs/architecture.md` lines 8369-8374:
+
+> The tests (`tests/geometry_test.cpp`) measure on synthetic images: a turn by 17.3
+> degrees and back keeps a smooth field within 0.3 % of its features' amplitude (Lanczos, bicubic;
+> 2 % bilinear, which smooths); reduction keeps the mean within 0.2 % and enlargement the flux of a
+> star within 1 %; reducing a zone plate to a quarter leaves at most 1.2 % RMS of its amplitude
+> beyond the new limit (bilinear; 0.1 to 1 % for the others), against 40 % or more for nearest
+> neighbour, which picks samples and aliases […]
+
+**Reproject to Sky Grid.** From [Reproject to Sky Grid](../processes/sky_grid_reprojection.md), `docs/architecture.md` lines 8441-8444:
+
+> The accuracy on the made-up skies of `tests/sky_mosaic_test.cpp`: largest
+> error below 4e-4 of the peak and star positions within 0.002 pixel for fields of the grid's
+> scale, 0.007 for a scale 1.3 times coarser, and 0.014 (0.022 pixel) with a third-order
+> distortion.
+
+**Match Fields: one solution over every overlap.** From [Match Fields](../processes/field_match.md), `docs/architecture.md` lines 8567-8571:
+
+> The corrections come from one solution over every
+> overlap at once, never field by field along a chain: an error of one overlap then spreads over
+> all fields instead of piling up along a row (on a row of 8 made-up fields the error of the last
+> is about five times smaller than when each is matched to its neighbour,
+> `tests/field_match_test.cpp`).
 
 ### Document and program
 
@@ -1390,3 +1737,54 @@ that count are those in the sections above and in the tests.
 > On 6000 x 4000 x 3 with 64 threads: scales 4 to 16 in
 > 1.7 s, 4 to 64 in 3.4 s, 4 to 256 in 12 s, at a peak of 1.1, 1.2 and 1.7 GB with the
 > image read and the result (median alone: 1.6, 3.2, 10.9 s).
+
+**Count of implausible samples.** From [Images](images.md), `docs/architecture.md` lines 1613-1616:
+
+> […] the
+> count [of the samples far outside the bounds of the file] is made by the reading threads on each block
+> while it is in the cache, and adds a few per
+> cent at most to the time an uncompressed master takes to load, nothing measurable to a compressed
+> one.
+
+**Count of the samples at the extremes.** From [Statistics](../procedures/statistics.md), `docs/architecture.md` lines 1752-1755:
+
+> The samples at the extremes are counted in that pass: a count that starts anew at
+> each new extreme, behind one comparison per extreme that almost every sample fails, so that it
+> costs a few per cent of that pass on one thread and nothing measurable when the pass is limited by
+> memory […]
+
+**Time to measure the star width of a cosmetic correction.** From [Cosmetic Correction](../procedures/cosmetic_correction.md), `docs/architecture.md` lines 3835-3836:
+
+> The measurement costs some 40 ms per frame on many threads, and does not depend on
+> them [the threads].
+
+**Time of the star matching.** From [Star matching](../methods/star-matching.md), `docs/architecture.md` lines 4526-4555:
+
+> 40 stars give 9880 triangles, and
+> the vote takes milliseconds.
+>
+> […] a frame of another part of the sky costs the second search [for frames that overlap only partly]
+> too (tens of
+> milliseconds) before it fails.
+
+**Copy of an image.** From [Document model](document-model.md), `docs/architecture.md` lines 11999-12003:
+
+> A copy […]
+> has all layers with their masks, groups and adjustment
+>   layers, the selection, the display stretch and the zoom of its source; its pixels are shared,
+>   so that it costs no memory until one of the two changes: copying the 6224 × 4168 RGB image with
+>   three layers takes 4 ms and no measurable resident memory.
+
+**Display of a selection.** From [GUI](gui.md), `docs/architecture.md` lines 12078-12082:
+
+> The
+>   selection's samples are converted for the screen by the engine at the view's zoom and position
+>   and composed with the frame, so the cost depends on the size of the view only: 3 to 7 ms for a
+>   614 × 545 view of the 6224 × 4168 RGB image at 10 %, 100 % and 400 % (the frame with overlay
+>   6 to 19 ms).
+
+**Picture of a convolution kernel.** From [GUI](gui.md), `docs/architecture.md` lines 13366-13368:
+
+> […] a shape larger
+>   than the picture is drawn from weights some taps apart, computed without the others, so that
+>   a kernel of 2001 x 2001 taps costs fewer than 9,000 weights per change.

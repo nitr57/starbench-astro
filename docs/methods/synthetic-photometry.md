@@ -96,7 +96,9 @@ weights are computed once per camera, and each star costs only one sum per chann
 ### What the sampling costs
 
 A curved spectrum differs from the straight lines between its samples. The error grows with the
-square of the step and with the change of the spectrum's slope across the band. At 2 nm it is small:
+square of the step and with the change of the spectrum's slope across the band. For the integral of $F$
+over a band from $a$ to $b$, sampled at the step $h$, it is $h^2 (F'(b) - F'(a)) / 12$ to leading order;
+`tests/spectral_curves_test.cpp` checks this on a smooth spectrum. At 2 nm it is small:
 for a black body of 5772 K, close to the Sun, from 400 to 700 nm the relative error is within
 $5 \cdot 10^{-6}$ (`tests/spectral_curves_test.cpp`).
 

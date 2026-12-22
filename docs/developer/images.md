@@ -100,7 +100,9 @@ and its reason are in [Value ranges](../methods/value-ranges.md#images-in-data-n
 
 **Damaged samples.** While an XISF image is read, its floating-point samples are counted against the
 bounds that the file declares (`ImplausibleSamples`). If any lies too far outside, the context gets one
-caution and the counts as findings. The other formats declare no bounds.
+caution and the counts as findings. No honest overshoot and no unscaled data of up to 32 bits come near
+the limit, while bytes read from the wrong place give such values for about a third of the samples
+(`engine/include/starbench/image_io.h`). The other formats declare no bounds.
 
 ### Headers alone
 

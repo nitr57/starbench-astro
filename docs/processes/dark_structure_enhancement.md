@@ -26,10 +26,17 @@ When the view is zoomed out, a quick preview on a reduced copy may appear first,
 divided to match. The exact one follows. In the study in
 `tests/dark_structure_enhancement_test.cpp`, on made-up scenes at a half to an eighth of the size
 and with the default settings, the two differed by at most 0.32 of 255 brightness levels in root
-mean square and by 7 at a single pixel of the view. With **Layers** set to Median it was up to 24
+mean square and by 7 at a single pixel of the view. In all, the preview deepened lanes and spots 0.96
+to 1.01 times as much. With **Layers** set to Median it was up to 24 levels at a single pixel
 where the border of the image cuts a star. The structure mask differed by 1 level in root mean
 square and by up to 37 at single pixels, because it shows darkened noise more strongly. With
 **Smallest scale** below 4 pixels only the exact preview is shown.
+
+The quick preview measures the noise of each layer on the copy. For white noise and Median-wavelet it
+agrees with the noise of the layer of the same size in the image within 3 % from the third layer of the
+copy on; the two finer ones are noisier. With Median the layers of the copy but the finest are 0.6 to 0.9
+times as noisy, so that the preview deepens lanes up to a fifth more
+(`engine/src/processes/dark_structure_enhancement.cpp`).
 
 The process can also be an adjustment layer.
 

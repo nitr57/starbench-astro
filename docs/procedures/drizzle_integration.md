@@ -424,6 +424,11 @@ outlier does not widen its own limit.
 
 $S$ is 0 for $n < 3$ and where nothing is left but rounding.
 
+An example from `tests/drizzle_test.cpp`: three frames hold 0.1, 0.1 and 0.19 at a point, the fourth has no
+sample there, and the limits are 3. Taken out of the three samples, 0.19 leaves two without any spread and
+is rejected. Taken out as one of four, it would leave a spread of 0.041 and so a high limit of 0.12, beyond
+its own deviation of 0.06, and it would stay.
+
 **Neighbours.** With `grow_rejection` the eight neighbours of a rejected sample go too if they lie
 beyond half of their own limit on the same side.
 
@@ -438,7 +443,8 @@ Starbench's choice: these are the edges of trails and of cosmic-ray hits.
 - **Sharpness.** 16 dithered frames of stars with a FWHM of 0.94 pixels, at scale 2, are compared with
   a stack of the same frames resampled with Lanczos-3 onto the same grid. The FWHM is at least 3 %
   smaller and the peaks, for the same light, at least 4 % higher, as the median over the stars. The
-  stars lie within 0.06 pixels of their true places.
+  stars lie within 0.06 pixels of their true places. The light of the field, without a border of
+  16 pixels of the result, is within 0.2 % of the true one.
 - **Star cores.** In 24 frames with drops of 0.9 whose seeing varies by 20 % to both sides, at most
   0.2 % of the stars lose more than 5 % of the peak they have without rejection. The stars have a FWHM
   from 1.2 to 3 pixels, in mosaics of 1.5 and 2.5.

@@ -246,7 +246,8 @@ Code: `engine/src/frames/defects.cpp`, functions `correct_defects_judging` and `
 Starbench's choice: the first part of $s^2$ is the noise of the sky in $m$, $v$ and $b$, the second the shot
 noise of the star, taken for a sky noise of 2 electrons because the gain is not known.
 
-$q(w)$ is the smallest ratio of $m$ to the pixel in such a star, and $\sigma_1$ the noise of one pixel. The
+$q(w)$ is the smallest ratio of $m$ to the pixel in such a star, 0.157 for $w = 1$
+(`tests/defect_test.cpp`), and $\sigma_1$ the noise of one pixel. The
 test is left out if one of the four is missing, invalid or more than $3 \sigma$ below $b$.
 
 #### Raw colour frames
@@ -370,7 +371,9 @@ Limits of tests on made-up frames:
   leaves it out.
 - **More than 1 % of the pixels** marked by a dark or found in a frame gives a warning: a limit is too low, or
   the file is no dark.
-- **Fewer than 8 frames:** `series` finds nothing, and the report says so.
+- **Fewer than 8 frames:** `series` finds nothing, and the report says so. The average would be less than
+  about 2.8 times less noisy than one frame, and with 6 frames the vote could no longer keep a cosmic-ray
+  hit and a chance agreement of the noise apart from a defect (`engine/include/starbench/defects.h`).
 - **Colour images** are corrected channel by channel. A source with one channel serves all.
 - **Values outside 0 to 1** are kept in floating-point files.
 

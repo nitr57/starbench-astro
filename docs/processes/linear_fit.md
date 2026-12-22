@@ -162,7 +162,9 @@ once to a 32-bit float.
 **Accuracy.** `tests/linear_fit_test.cpp` makes an image from a known line, with noise in the
 reference only. The fit finds the factor within 0.1 % and the constant within $10^{-4}$. With other
 stars on 3 % of the pixels and a satellite trail in the reference, the factor is still right within
-0.1 %. These are simulations. The number of threads does not change the line.
+0.1 %. Measured there, a factor of 2 comes out $1.5 \cdot 10^{-4}$ off, where the least-squares line is
+0.031 off; the constant is $2 \cdot 10^{-5}$ off, against 0.016. These are simulations. The number of
+threads does not change the line.
 
 ## GPU
 

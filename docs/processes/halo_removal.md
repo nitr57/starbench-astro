@@ -30,7 +30,10 @@ buttons:
   the process looks for the star within 16 pixels. Esc or the button ends picking.
 - **Add on Image**: every click adds a star, until Esc or the button ends it.
 - **Find Stars**: looks for the brightest stars with a halo worth removing, at most eight, and adds
-  those that are not in the list yet.
+  those that are not in the list yet. A halo is worth removing if it stands at least 10 noise widths
+  above the sky at twice the radius where the rings begin, and reaches at least 4 times the radius of the
+  core. Stars without a halo reach about 5 on the
+  test frames, the brightest stars of real frames 70 to 150.
 
 The row **Stars** lists the stars and stands in place of **More stars**. The star chosen there is
 the one the plot and the marks show, and the one **Pick on Image** moves. **Remove** takes it off
@@ -451,8 +454,9 @@ $\Lambda$ is the sum minimised for the falling glow, taken over the $N$ rings of
 best $A$ and $b$ for the given shape. $\Lambda_{\text{own}}$ is its value for the star's own curve.
 The brightness of each star then comes from its inner rings, those with $y_k$ of at least 5, by a
 weighted median as above. A star keeps its own shape if the shared one fits it worse by more than 1
-per ring, or if it has too few rings. If fewer than two stars are left, nothing is shared, and a
-warning says so.
+per ring, or if it has too few rings. Stars of one shape stay below 0.5 on the test frames and on real
+frames (`engine/include/starbench/halo_findings.h`). If fewer than two stars are left, nothing is
+shared, and a warning says so.
 
 ### The pixel clamp
 

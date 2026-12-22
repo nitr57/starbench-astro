@@ -247,7 +247,9 @@ Each kernel of a kernel image with the image's channels takes its own way.
     mean of two medians overshoots the sky more.
   - `median_scratch_bytes` bounds the working memory: so many bytes per pixel, or where that is less, one
     block for every thread, at most 512 MiB. Without that floor the threads would share one block on a small
-    plane at a large radius. The bound changes the time and not the result.
+    plane at a large radius: on 1024 x 1024 pixels at radius 64 that took 35 times as long. A thread's block
+    takes about 0.7 MB at radius 64, 2.4 MB at 128 and 8.3 MB at 256, as the header states. The bound
+    changes the time and not the result.
 
 ## Parts of single processes
 

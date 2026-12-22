@@ -112,6 +112,10 @@ Code: `engine/src/multiscale/compact_sources.cpp`, function `compact_source_mode
 `ring_offsets`.
 Starbench's choice: the limits were chosen on made-up star fields.
 
+$\sigma$ is the measured noise of one sample, not what the noise of the finest layer would give for
+white noise, $\sigma_0 / e_0(0)$. For noise blurred by a width of 1 pixel that would be only about 0.47
+of $\sigma$ (`engine/src/multiscale/compact_sources.h`).
+
 ## Step 5: the model
 
 Inside the window the sources are kept sharp where they stand well above the noise, and smoothed

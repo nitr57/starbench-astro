@@ -229,6 +229,10 @@ The first slope is the [weighted median](robust-statistics.md#weighted-median) o
 weight may exceed 5 % of their sum; larger ones are lowered to that share. The intercept is the
 median of $y_i - bx_i$.
 
+The limit keeps a single pixel from deciding. `tests/dark_optimisation_test.cpp` has 19 pixels of dark
+current 1 to 19 and one of 1000, on which a star adds another 1000; the true factor is 1. Without the
+limit the result would be 2.01, with it the factor is within 0.001 of 1.
+
 Then follow least-squares lines through the pixels within $3 \cdot 1.4826\ldots$ MAD of the last
 line, until the same pixels stay, or 50 times. The slope of the last one is the dark scale; a
 negative slope counts as 0.

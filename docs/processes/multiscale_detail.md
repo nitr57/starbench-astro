@@ -157,6 +157,10 @@ The parameter Layers (`layers`) chooses between the
 median of one disc, and the [starlet transform](../methods/starlet-transform.md#the-layers) [S1] [S3].
 The layer of scale $s = 2^j$ is layer $j$ on those pages. It holds structures of $s$ to $2s$ pixels.
 
+With the mean of the medians of two discs, which Dark Structure Enhancement takes, a strengthening of the
+scales of 1 and 2 pixels dug a ring about twice as deep around the brightest star
+(`engine/src/processes/multiscale_detail.cpp`).
+
 ### Noise and thresholds
 
 $\sigma$ and $b$ are measured
@@ -255,6 +259,10 @@ light is that within 8 pixels of a bright star, as the median over the stars.
 
 The noise of the sky grows by 0.9 % in the first row and by 1.7 % in the second. In the last two rows a dark
 lane within 40 pixels of a star deepens 1.00 to 1.02 times as much as without the star.
+
+On made-up star fields a strengthening of 1 and 2 pixels with Median-wavelet to a contrast of 1.5 times
+raises the light of bright stars within 8 pixels 1.4 to 3 times, unless Protect stars keeps it
+(`engine/src/processes/multiscale_detail.cpp`).
 
 No limit acts on the rings. They become deeper with larger amounts and beside saturated areas, whose flat
 top the medians keep in the smoothing. A white square of 5 × 5 pixels on black, with the scale of 1 pixel

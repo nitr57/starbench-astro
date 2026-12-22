@@ -420,6 +420,11 @@ An image split into components and combined again has each sample from 0 to 1 wi
 original for HSV and HSI, and within 5e-6 for the CIE spaces (`tests/channel_spaces_test.cpp`). The
 largest differences occur in the dark channel of a bright colour.
 
+The test takes 40960 colours, nearly all random, with the primaries, their mixtures, greys, black and
+white among them. The largest differences measured are 1.8e-7 for HSV, 2.4e-7 for HSI, 1.4e-6 for XYZ,
+1.1e-6 for L\*a\*b\* and 2.6e-6 for L\*c\*h\*. In the CIE spaces the rounding of the components to
+floats goes through the inverse matrix, and the encoding of sRGB multiplies it by up to 12.92 near black.
+
 `tests/channels_test.cpp` checks the replaced lightness. At strength 1 each pixel has the new $L^*$
 within $10^{-4}$. At strength 0 the image comes back within one unit in the last place of a float. A
 grey pixel stays grey bit for bit on the CPU.
