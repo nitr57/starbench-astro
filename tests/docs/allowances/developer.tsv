@@ -10,4 +10,3 @@ allow	checker	docs/developer/ui-principles.md	the name of {{other programs}}' to
 allow	checker	docs/developer/ui-principles.md	but never above {{other programs}}, has no entry	-	the windows of the desktop, above which a process window does not stay; no comparison
 allow	code_references	docs/developer/annotation-data.md	data/constellations.lines.json	-	a file of d3-celestial, not of this repository
 allow	code_references	docs/developer/annotation-data.md	data/readme.md	-	a file of d3-celestial, not of this repository
-allow	code_references	docs/developer/annotation-data.md	data/constellations.csv	-	a file of Siril, not of this repository

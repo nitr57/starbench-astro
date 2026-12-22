@@ -241,9 +241,7 @@ https://siril.readthedocs.io/en/latest/preprocessing/drizzle.html; Seti Astro Su
 Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro, commit f7ae9f47),
 `src/setiastro/saspro/stacking_suite.py` and `src/setiastro/saspro/docs/stacking_suite.html`;
 DeepSkyStacker (BSD-3-Clause, https://github.com/deepskystacker/DSS, commit 51b86ddb),
-`DeepSkyStackerKernel/StackingEngine.cpp` (`computeSmallestRectangle`). Read as well, nothing
-taken: Pleiades Astrophoto, "ImageIntegration", generated 2014-02-18, copy of 2024-04-19,
-https://web.archive.org/web/20240419123811/https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html.
+`DeepSkyStackerKernel/StackingEngine.cpp` (`computeSmallestRectangle`).
 [Siril's registration guide][siril-register] describes cropping to the common area with
 `-framing=min`. No code was taken. The largest rectangle under a histogram is the textbook method.
 

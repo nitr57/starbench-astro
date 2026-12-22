@@ -311,13 +311,9 @@ on 2026-12-04 that the IAU's data are credited under their own licence, CC BY 4.
 form the program uses, without naming the lines he changed; the
 IAU's page of the constellations
 (https://www.iau.org/public/themes/constellations/, read in the Internet Archive's copy of
-2025-01-08, the page itself being gone) and its copyright page (copy of 2024-12-17). Read:
-Siril (Team free-astro, GPL-3.0-or-later; its documentation of annotations,
-https://siril.readthedocs.io/en/latest/astrometry/annotations.html, and `data/constellations.csv`
-with `src/io/annotation_catalogues.c` of its repository); Seti Astro Suite Pro
-(Franklin Marek, GPL-3.0, commit f7ae9f4 of 2026-12-09,
-`src/setiastro/saspro/skychart_engine.py` and the data readme beside it). Starbench takes d3-celestial's lines because their origin and licence are
-stated by their source; no code of either program was used.
+2025-01-08, the page itself being gone) and its copyright page (copy of 2024-12-17).
+Starbench takes d3-celestial's lines because their origin and licence are
+stated by their source.
 The [d3-celestial data inventory][sky-lines] lists the constellation lines separately.
 
 [sky-lines]: https://github.com/ofrohn/d3-celestial/blob/master/readme.md

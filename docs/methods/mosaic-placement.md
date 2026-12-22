@@ -289,9 +289,6 @@ no code taken:
 - Siril 1.4, `src/stacking/normalization.c`.
 - Montage (California Institute of Technology, BSD-3-Clause, http://montage.ipac.caltech.edu):
   `mBgModel`.
-- For the placement and the seam lines, Siril 1.4.5 (addresses above):
-  `src/registration/astrometric.c`, `applyreg.c` and `distorsion.c` and `src/stacking/blending.c`;
-  Seti Astro Suite Pro 2.2.3 (addresses above), `src/setiastro/saspro/mosaic_master.py`. Read, nothing taken; the placement solves all fields together.
 - F. Meyer and S. Beucher, "Morphological segmentation", Journal of Visual Communication and
   Image Representation 1 (1990), 21-46: the watershed by flooding from markers; P. Soille,
   "Morphological image compositing", IEEE Transactions on Pattern Analysis and Machine
@@ -302,11 +299,6 @@ no code taken:
 - P. J. Huber, Annals of Mathematical Statistics 35 (1964), 73-101, and A. E. Beaton and J. W.
   Tukey, Technometrics 16 (1974), 147-185: the weights of the reweighted least squares.
 - [Montage's M101 tutorial][montage-planes] illustrates background fitting on overlaps.
-- PixInsight's PhotometricMosaic script as described by its author (J. Murphy, PixInsight
-  Forum), and, for the
-  catalogue as the gauge, the use of PixInsight's SpectrophotometricFluxCalibration for the
-  tiles of a mosaic as J. Conejero describes it (PixInsight Forum, thread "The New
-  MultiscaleGradientCorrection Tool", 2024-12-03): read, nothing taken.
 - SWarp (E. Bertin, Institut d'Astrophysique de Paris, https://www.astromatic.net/software/swarp):
   its user guide.
 - P. F. Felzenszwalb and D. P. Huttenlocher, "Distance transforms of sampled functions", Theory

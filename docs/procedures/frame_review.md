@@ -262,12 +262,7 @@ The same in full, with what was read for the window:
   https://free-astro.org/siril_doc-en/co/Images_list.html) and Seti Astro Suite Pro (Franklin
   Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro,
   `src/setiastro/saspro/docs/blink.html` and `src/setiastro/saspro/blink_comparator_pro.py`).
-  No code was taken. For the image list and its entry among the processes, at their versions
-  of 2026-12: Siril's documentation of conversion (Team free-astro, GPL-3.0-or-later, 1.4.4,
-  https://siril.readthedocs.io/en/stable/preprocessing/conversion.html) and Seti Astro Suite Pro
-  (Franklin Marek, GPL-3.0, commit f7ae9f4 of 2026-12-09,
-  `src/setiastro/saspro/blink_comparator_pro.py`, `src/setiastro/saspro/gui/main_window.py`,
-  `src/setiastro/saspro/stacking_suite.py`).
+  No code was taken.
 
 ## See also
 

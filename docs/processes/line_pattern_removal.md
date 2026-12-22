@@ -319,9 +319,7 @@ For frame files, `starbench-cli cosmetic-correction` has the option `--line-patt
 
 **Sources.** L. Shao et al., Research in
 Astronomy and Astrophysics 24 (2024), 025021, doi:10.1088/1674-4527/ad1793 (row offsets of CMOS
-sensors as an additive read-out offset); B. J. Rauscher, PASP 136 (2024), 015001 (NSClean); the
-JWST pipeline's Clean Flicker Noise,
-https://jwst-pipeline.readthedocs.io/en/latest/jwst/clean_flicker_noise/main.html; A. J. Scott
+sensors as an additive read-out offset); B. J. Rauscher, PASP 136 (2024), 015001 (NSClean); A. J. Scott
 and M. Knott, Biometrics 30 (1974), 507-512; D. V. Hinkley, Biometrika 57 (1970), 1-17.
 
 - Siril documents [banding reduction][siril-banding] and [defect correction][siril-defects].

@@ -223,16 +223,6 @@ The option runs on the CPU. `tests/channel_alignment_test.cpp` checks on synthet
   https://lensfun.github.io/calibration-tutorial/lens-tca.html: measured scale differences of the
   colours of camera lenses.
   Used for: the size of the lateral colour.
-- Read as well, nothing taken: Pleiades Astrophoto, PixInsight forum, thread "WBPP - Is this a bug
-  in the new option to debayer separate RGB channels for CFA images?", 2022-07-05 and 2022-07-06,
-  https://pixinsight.com/forum/index.php?threads/wbpp-is-this-a-bug-in-the-new-option-to-debayer-separate-rgb-channels-for-cfa-images.18778/;
-  Pleiades Astrophoto, PixInsight forum, thread "Artifacts at bright stars", 2023-11-13 and
-  2023-11-14, https://pixinsight.com/forum/index.php?threads/artifacts-at-bright-stars.22082/.
-- Read, nothing taken: Siril source (commit 6eda4f8d, 2026-12-11),
-  `src/compositing/align_rgb.c`, `src/registration/applyreg.c`, and its documentation pages
-  on the RGB composition, the registration and the commands (https://siril.readthedocs.io);
-  Seti Astro Suite Pro source (commit f7ae9f47, 2026-12-09), `src/setiastro/saspro/rgbalign.py`,
-  `planetary_stacker.py`, `ser_stacker.py`.
 
 Read for the colours of a colour frame, from their documentation and
 source: Siril (team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril) and Seti Astro Suite Pro (Franklin Marek, GPL-3.0,

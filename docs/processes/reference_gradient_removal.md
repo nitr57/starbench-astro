@@ -588,9 +588,6 @@ GPL-3.0, https://github.com/setiastro/setiastrosuitepro, `survey_gradient.py`) w
 study; the least coverage of a quarter is taken from it and credited in the process. No code was
 taken from either.
 
-The survey gradient correction of Seti Astro Suite Pro was read for how it reads the map; no code
-was taken.
-
 For the survey: D. P. Finkbeiner, "A Full-Sky H-alpha Template for Microwave Foreground Prediction",
 ApJS 146 (2003), 407; J. E. Gaustad et al., "A Robotic Wide-Angle H-alpha Survey of the Southern
 Sky", PASP 113 (2001), 1326, section 2.2; L. M. Haffner et al., ApJS 149 (2003), 405; the properties

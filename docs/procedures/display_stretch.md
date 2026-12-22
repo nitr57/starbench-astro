@@ -312,12 +312,6 @@ stretch, without one, or with that of its window.
   stretch set by a clipping of the shadows in noise widths below the background and a target for the
   background.
 
-  Sources. Read, nothing taken: Free-Astro Team, Siril documentation, "Main Toolbar",
-  https://siril.readthedocs.io/en/stable/GUI/toolbar.html, read 2026-12-12; Siril source,
-  `src/filters/mtf.c` (GPL-3.0-or-later), https://gitlab.com/free-astro/siril, read 2026-12-12;
-  Franklin Marek, Seti Astro Suite Pro, `src/setiastro/saspro/imageops/stretch.py` (GPL-3.0),
-  https://github.com/setiastro/setiastrosuitepro, read 2026-12-12.
-
 - [S2] P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", Journal of the
   American Statistical Association 88 (1993), 1273-1283, section 1. Used for: the noise width from
   the MAD.

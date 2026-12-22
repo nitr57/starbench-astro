@@ -413,7 +413,6 @@ The MCP server has the tool `cosmetic_correct_frames`; see [Assistants](../user/
   margins are Starbench's.
 - Siril, https://siril.org, GPL-3.0-or-later, its documentation of cosmetic correction. Used for: joining several
   sources of defects.
-- Read: Siril and Seti Astro Suite Pro (sources in `engine/src/frames/calibration.cpp`).
 
 ## See also
 

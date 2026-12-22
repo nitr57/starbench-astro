@@ -350,9 +350,6 @@ The process runs on the CPU only.
   Collaboration, P. Montegriffo et al., "Gaia Data Release 3: The Galaxy in your preferred
   colours: Synthetic photometry from Gaia low-resolution spectra", A&A 674 (2023), A33,
   doi:10.1051/0004-6361/202243709: the accuracy of the XP spectra's absolute fluxes.
-- Read, nothing taken: Siril (free-astro team, GPL-3.0-or-later,
-  https://gitlab.com/free-astro/siril), `src/algos/spcc.c`, `src/algos/photometric_cc.c` and
-  `src/io/fits_keywords.c`.
 
 ## See also
 

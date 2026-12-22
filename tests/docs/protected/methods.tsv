@@ -5,16 +5,11 @@ id	class	file	compare	times	length	sha256	links	references	first words	kind
 P-R18	A	docs/methods/star-colour-temperature.md	words	1	1146	cf246287c7a0206b3b50d60e1ec9d8a0a42c4bb7e300186ffbb0fc2556bef35c	docs/methods/star-colour-temperature.md#stars-without-a-spectrum	bp-rp=https://www.aanda.org/articles/aa/pdf/2021/09/aa40717-21.pdf#page=11	The default BP−RP temperature estimate uses [Montalto et	data terms
 P-A08	A	docs/methods/pixel-rejection.md	words	1	427	c992189dd63977e0e3a3862faf76cef9f69d1c93167225a19c71e016b13696a9	-	-	A public description of the method was not	code origin
 P-A14	A	docs/methods/channel-alignment.md	words	1	100	75bc2f1ba18c2404e8a6313581a060d5a389cc69be0dfe8e7a215b02a843d2b9	-	-	No code of either is used here. Taken	code origin
-P-A15	A	docs/methods/channel-alignment.md	words	1	901	884bb2d86d6c6bf075cf8af550050d7a7a0b2b00975a6e9dd1bf3ac1f8767457	-	-	- Read as well, nothing taken: Pleiades Astrophoto,	code origin
 P-A42	A	docs/methods/mosaic-placement.md	words	1	900	c1dfb4f1d47acf66704485a190fc49267b03f4d2ac29ee1699fe0b0330bd04d5	-	-	**Sources.** The method is that of a study	code origin
-P-A42b	A	docs/methods/mosaic-placement.md	words	1	1412	c9d64d4d2372759a96afe555c206c126b7eb4c9349f9dcd7aabdf040a92367cb	-	montage-planes=https://irsa.ipac.caltech.edu/Montage/docs/m101tutorial.html	- F. Meyer and S. Beucher, "Morphological segmentation",	code origin
+P-A42b	A	docs/methods/mosaic-placement.md	words	1	1060	49323d28094172e5638a9bb0f5d0a24e62d8b2865cc497d7a0f51fad63437cca	-	montage-planes=https://irsa.ipac.caltech.edu/Montage/docs/m101tutorial.html	- F. Meyer and S. Beucher, "Morphological segmentation",	code origin
 P-A60	A	docs/methods/blend-modes.md	words	1	932	4569821d9ceb703359c7017e45a30af2074e64d9c6c4ebbdf67935b942ba2592	-	-	Sources: W3C, "Compositing and Blending Level 1", Candidate	code origin
 P-A88	A	docs/methods/channel-alignment.md	words	1	155	a1b22f8ced61eb800e0e11802e8c9342288683d2b5a30b311482641f465bb767	-	-	Read for the colours of a colour frame,	code origin
 P-A89	A	docs/methods/channel-alignment.md	words	1	94	7aea20fbace223a160133e4d50207a5654cdbcbc799de4f1c68b1b9ff2e465f8	-	-	Seti Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro)	code origin
-P-A106	A	docs/methods/mosaic-placement.md	words	1	136	cfea10846bcf068d6974878358731b5aec11111f94ec8640d535a292209ff91d	-	-	- For the placement and the seam lines,	code origin
-P-A107	A	docs/methods/mosaic-placement.md	words	1	29	b3125d58222d072090c0ada86bf7ee767d4fc99d5895fbdd9ffa2f949b4472e3	-	-	and `src/stacking/blending.c`	code origin
-P-A108	A	docs/methods/mosaic-placement.md	words	1	85	6d28976fe210dae6170b7c484bde9765771a470be0dcfbf333678bb65eda55c9	-	-	Seti Astro Suite Pro 2.2.3 (addresses above), `src/setiastro/saspro/mosaic_master.py`	code origin
-P-A109	A	docs/methods/mosaic-placement.md	words	1	19	4f088f6da278a3c39f5cf0768046d19f75947906356fc2a08e5daa301dd91774	-	-	Read, nothing taken	code origin
 P-A127	A	docs/methods/star-colour-temperature.md	words	1	608	9487dadf78da6d60ade5b56ff23b8cd87766fde7f610fb2d51498a4f5890fe69	-	-	- A local table overrides the formula. Its	stored
 P-A153	A	docs/methods/annotation-layout.md	words	1	263	7f724b112bb1286a415ff262a46daf9789be21a5e3feaea35c42c308a16cebe7	-	-	It holds a title (the most important object	data terms
 P-A184	A	docs/methods/pixel-rejection.md	words	1	267	469061a6cd3c1b2734f8daff6d5f1d6c3baf9720d336051fcccd1e9d377ce7e2	-	-	Sources: the automatic rejection by the number of	code origin

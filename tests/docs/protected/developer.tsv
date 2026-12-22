@@ -17,7 +17,7 @@ P-A47	A	docs/developer/annotation-data.md	words	1	1059	3b97e9d8637d2bf199641a092
 P-A48	A	docs/developer/annotation-data.md	words	1	313	ebd3af1ecd4203f22d570d96d5e7452fdb0b7f40fd9e4ba13170171293bdaa9f	-	-	- **Letters** (`glyph_table.cpp`, `text.*`). The outlines, advances and	licence
 P-A49	A	docs/developer/annotation-data.md	words	1	1165	ae17f71737dd34d4852203307d51c73e2a785992266ad900a10929b0d6fb9c93	-	-	- **Tests of the figure lines** (`tests/annotation_figures_test.cpp`, all	data terms
 P-A51	A	docs/developer/annotation-data.md	words	1	755	297c20b0d885bec2f2965a6a4d95db923e8d31ed2ed32e5033cc2325bca941b4	-	-	Sources of the figure lines. The data: O.	code origin
-P-A52	A	docs/developer/annotation-data.md	words	1	133	7ce29bc43783c7d6e1a1fb60e6a0c09624001238744d7cafeb41be71f64cf3ab	-	-	Starbench takes d3-celestial's lines because their origin and	code origin
+P-A52	A	docs/developer/annotation-data.md	words	1	97	abd33caf21fe5b9724b5716caef3642be8d990ec2b442913f5f72ef9b01ab597	-	-	Starbench takes d3-celestial's lines because their origin and	code origin
 P-A53	A	docs/developer/star-catalogue-services.md	words	1	823	48dfff44c84018d321b78fe33be78915420bb5f32876c9d72cc0cb0a2b4340bc	-	-	**The chain of services.** The archive's two services	service
 P-A54	A	docs/developer/star-catalogue-services.md	words	1	995	32532daa55347c349cfb14c928c2e1209ec1ea79c9142cfb7d107dd146403ec4	-	-	The engine form is the same from either	data terms
 P-A55	A	docs/developer/star-catalogue-services.md	words	1	1525	f89d4eb6d3d728d1e50efeae7549164c97e798a4a9631ada00b2a8dc5d3c8414	-	-	**HTTPS.** The engine has no TLS of its	service
@@ -27,7 +27,6 @@ P-A61	A	docs/developer/document-model.md	words	1	171	a45a6bd2662da57ca2c62caada9
 P-A64	A	docs/developer/bridges.md	words	1	220	897d0ca0edda79835a451af8a485f7f8e9617d504f9cb2cbee3782a795cb51c2	-	-	Other tools (GraXpert, StarNet, DeepSNR, Siril, RC-Astro) are	shipped
 P-A68	A	docs/developer/script-host.md	words	1	125	fdc952d9a9d187141d6a8bb25d97d0e1f4d222019657c571d7043d9337836a05	-	-	Starbench installs nothing and reaches no network for	shipped
 P-A69	A	docs/developer/script-host.md	words	1	376	306451c9b7d5ad2f27abdd53914ae76286cba0d8beb7aef0cd28c30416770af9	-	-	- **Siril's Python module.** A file that imports	code origin
-P-A73	A	docs/developer/gui.md	words	1	491	2d9d3d2629e40ac9d8cef2e0ac8f93bb3e6294b2db0bbf4805f6785385e7006b	-	-	Sources. Read as well, nothing taken: Pleiades Astrophoto,	code origin
 P-A77	A	docs/developer/mcp-server.md	words	1	811	a9dfe27925ed31870b3127dca8e8c16a19819c606eab14239b39de4f003b2a6b	-	-	**Security.** The server listens on the loopback interface	privacy
 P-A78	A	docs/developer/packaging.md	words	1	330	e8008b38f87afd77effbd9eeafea588ec8bf80adc140ca9615cb67edd7479d8a	-	-	With `STARBENCH_PACKAGE=ON` the install rules and CPack make	shipped
 P-A79	A	docs/developer/packaging.md	words	1	849	0c5f0802e19a329f05ce5f6a6806e07d01aed1e0574b037ae15b5fa828f36a40	-	-	With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`)	shipped
@@ -36,8 +35,6 @@ P-A81	A	docs/developer/packaging.md	words	1	1657	ef7953c306b13c186974c8322ea624c
 P-A82	A	docs/developer/packaging.md	words	1	132	2d3227c83a2d212efbf6d4dde92588ee2c29668e01d485a17be11724c1028c2b	-	-	- **Not in a package.** The Python interface,	shipped
 P-A85	A	docs/developer/bridges.md	words	1	789	c20c239ed121a31d64ef203d66cd4673f8ed0f1db210afa37fb7128c1d0409d2	-	-	**RC-Astro.** The three bridges share the model version	licence
 P-A87	A	docs/developer/bridges.md	words	1	276	b16d9cf82281ea340ffc4ca582d5646cf7026a1e32dfaf7ddc83b26c9838f207	-	-	After the wait the program and the acceptance	consent
-P-A110	A	docs/developer/annotation-data.md	words	1	236	d69941d88683b12c094052e9aca9fdbd199c03cdd11bf09551be18c60cffaafa	-	-	Read: Siril (Team free-astro, GPL-3.0-or-later; its documentation of	code origin
-P-A111	A	docs/developer/annotation-data.md	words	1	149	70a56e5960d7e9867471a02db426f08d055dc17226c5049712b99c0707f26b20	-	-	Seti Astro Suite Pro (Franklin Marek, GPL-3.0, commit	code origin
 P-A113	A	docs/developer/star-catalogue-services.md	words	1	79	c64770f586cf53e94f58ccae9b1bac884782e5247bd6c9797f13986628163afd	-	-	**Tests.** No test uses the network, except one	service
 P-A114	A	docs/developer/star-catalogue-services.md	words	1	412	793df052eece40fc025bb92feb104896dbd7764f20697566c3bdcabff4a3f954	-	-	VizieR's reader is checked against answers in the	data origin
 P-A115	A	docs/developer/document-model.md	words	1	128	bbe0a0ef6521d2f6c07526d4adf8a8e30224d4ed28845af211d9c3e83d13d515	-	-	Pleiades Astrophoto, "Using Masks in PixInsight", https://www.pixinsight.com/doc/legacy/LE/15_masks/using_masks/using_masks.html	code origin

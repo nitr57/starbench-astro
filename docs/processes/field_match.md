@@ -429,8 +429,6 @@ from any.
 - [S7] J. Conejero, PixInsight Forum, thread "The New MultiscaleGradientCorrection Tool", post of
   2024-12-03 (prose only; no code read). Used for: the tie of every field to one flux scale through
   spectra.
-- J. Murphy, PixInsight Forum, thread "PhotometricMosaic 4.0", the author's description of the
-  PhotometricMosaic script: read, nothing taken.
 
 ## See also
 

@@ -13,7 +13,7 @@ P-A12	A	docs/procedures/debayer.md	words	1	996	f5254b9e354361b32e5bec54f8c326a6f
 P-A13	A	docs/procedures/debayer.md	words	1	75	986487a879246d86759773b090615428308020882c8a03f646df90cc9ba01f48	-	-	The ports of RCD and VNG were checked	code origin
 P-A16	A	docs/procedures/drizzle_integration.md	words	1	259	ebb68b184908d578129c6a075aa001deaf5c1932a822a6498272f79c9d1202a3	-	-	No code of either is used here. Taken	code origin
 P-A17	A	docs/procedures/common_area.md	words	1	160	f6a5c8fa974a7dd50ae535a8b778b14c414ed21764e27251e6008e12737ca4f5	-	-	Taken from them: a share of the frames	code origin
-P-A18	A	docs/procedures/common_area.md	words	1	1278	6c6cccd4d22136ed1a7a553ea487f44a9389697c65189a82acb725331918fe42	-	siril-register=https://siril.readthedocs.io/en/latest/preprocessing/registration.html	**Sources.** Read for comparison, no code taken: Siril	code origin
+P-A18	A	docs/procedures/common_area.md	words	1	1050	fd93a86dfdf452f860334ad2359a68ed3652ba5d7778a0214975c03c58cfa635	-	siril-register=https://siril.readthedocs.io/en/latest/preprocessing/registration.html	**Sources.** Read for comparison, no code taken: Siril	code origin
 P-A19	A	docs/procedures/field_illumination.md	words	1	1091	0bed5b489f914b0a99d544cfbbb2a1ddceb1b047ee8bca29d715913dea5eac72	-	-	**Sources.** D. B. Goldman and J.-H. Chen, "Vignette	code origin
 P-A20	A	docs/procedures/spectral_curves.md	words	1	131	c648f606f3e2959c7bf0f9992f75816e5710d0f519e71eea9453775741e964d6	-	-	**Built-in curves.** The built-in curves are computed from	data terms
 P-A21	A	docs/procedures/spectral_curves.md	words	1	1683	ca5728e9962eaaf211a1fdd26b2d9c0206eca689b998526fdadd581783e75c74	-	-	*Measured white references.* The solar spectrum and the	data terms
@@ -26,8 +26,7 @@ P-A35	A	docs/procedures/channels.md	words	1	717	d178335e29d1bdb37b8fd9a23e9d2823
 P-A43	A	docs/procedures/plate_solve.md	words	1	197	218cb214dffc8d6a94a78e73dff9dcaa07c4815c0a27adf283ce1bbd612480fb	-	-	That question goes to the stored sky tiles	service
 P-A44	A	docs/procedures/plate_solve.md	words	1	1121	5575661d4016c6a7895cb93839170c9d142d0733f4c2232066549cf633bfcbd8	-	-	**Blind solving** (`starbench/blind_solver.h`, `engine/src/external/skyshot.cpp`; `PlateSolveLimits::blind`). Skyshot (A. Jesionkiewicz,	licence
 P-A57	A	docs/procedures/star_catalogue.md	words	1	499	ba126bb8c94c4f9ab82d95b64b796b782c0459988a625e5053befc96b10eb62d	-	-	The download uses the synchronous TAP interface, as	service
-P-A72	A	docs/procedures/display_stretch.md	words	1	422	0e2b36c801998750c446f80846b186f4e48bde50e4a65f1b0ede4c8097b0d466	-	-	Sources. Read, nothing taken: Free-Astro Team, Siril documentation,	code origin
-P-A76	A	docs/procedures/frame_review.md	words	1	1112	e8e0aab8b1771de6c3f34bdc13412f23eb6ab54aee7325687e1b130386602976	-	-	- **Sources.** The airmass from the altitude: G.	code origin
+P-A76	A	docs/procedures/frame_review.md	words	1	664	b451648fc33638b21d4726f094676f0def9a2d2901f32e42fae88c178ffe5aa0	-	-	- **Sources.** The airmass from the altitude: G.	code origin
 P-A83	A	docs/procedures/star_catalogue.md	words	1	85	b74a07e81202dd8ada43f0e2d70e503231f6f1e9b78ca161cbabc33fdb1da74e	-	-	- **Plan.** `plan_catalogue_download` runs before anything is sent	service
 P-A84	A	docs/procedures/star_catalogue.md	words	1	163	dd5eea40be48bbbca0a0d9d9a3a76046fc63898caef65061385a0ad0c8a5f20a	-	-	Spectra of the whole sky are refused before	service
 P-A90	A	docs/procedures/drizzle_integration.md	words	1	166	39ac0d0b5bd89ce42015f4bc5b5ab9ac09740926207b7569db231f1ee0f38317	-	-	Siril (team free-astro, GPL-3.0-or-later, https://siril.org; its drizzle files	code origin

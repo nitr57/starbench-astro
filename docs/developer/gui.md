@@ -1069,14 +1069,3 @@ Two programs are not tests. `starbench_app_tour` (`app/tests/app_tour.cpp`) take
 main window for a review; `STARBENCH_TOUR_ACCENT` and `STARBENCH_TOUR_THEME` choose their accent
 scheme and theme. `app/tests/interactive_benchmark.cpp` measures the time from an input to the
 picture. How to run the tests is on [Testing](testing.md).
-
-## Sources
-
-  Sources. Read as well, nothing taken: Pleiades Astrophoto, PixInsight Class Library
-  reference, class `pcl::ProcessInterface` (descriptive text only),
-  https://pixinsight.com/developer/pcl/doc/html/classpcl_1_1ProcessInterface.html (read
-  2026-12-11). Siril (GPL-3.0),
-  "Region of Interest Processing",
-  https://siril.readthedocs.io/en/latest/GUI/roi.html; Seti Astro Suite Pro (Franklin Marek,
-  GPL-3.0), `src/setiastro/saspro/curve_editor_pro.py`,
-  https://github.com/setiastro/setiastrosuitepro.
