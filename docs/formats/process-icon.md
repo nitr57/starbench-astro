@@ -310,7 +310,8 @@ Names are cleaned: control characters become spaces, runs of spaces become one, 
 to 200 characters.
 
 When the program's own file has problems or is of a newer version, the icons that could be read are shown,
-and the file is copied to `process-icons-unread-<date>-<time>.sbicons` beside it before it is written again.
+and the file is copied to `process-icons-unread-<date>-<time>.sbicons` beside it: at the start of the program
+if it has problems, else before it is first written again.
 The program log names the copy. If the copy cannot be made, the log says so and the file is left as it is.
 Each later change of an icon tries the copy again. Until one succeeds, changes of the icons are not kept for
 the next start.

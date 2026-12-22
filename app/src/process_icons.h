@@ -125,7 +125,8 @@ class ProcessIcons : public QObject {
     /// change to it from now on. A missing file is not a problem; it is written at the first
     /// change. An empty path stops writing. Returns what reading gave. A file that is not read
     /// whole is copied under another name beside it; while no copy succeeds it is not written
-    /// (store_failed), and each later write tries the copy again.
+    /// (store_failed), and each later write tries the copy again. A file of a newer format version
+    /// that is read without another problem is copied before the first write (store_kept_aside).
     ProcessIconReading set_store_file(const QString& path);
     /// Writes every change to the file from now on, as set_store_file does, without reading it:
     /// the icons there are replace what it holds, written soon if there are any; with none, the

@@ -394,9 +394,6 @@ ProcessIconReading ProcessIcons::set_store_file(const QString& path) {
     ProcessIconReading reading;
     if (!path.isEmpty() && QFileInfo::exists(path)) {
         reading = read_process_icon_file(path);
-        if (reading.error.isEmpty() && !reading.newer_version.isEmpty()) {
-            reading.problems << newer_icon_file_text(reading.newer_version);
-        }
         if (!reading.error.isEmpty() || !reading.problems.isEmpty()) {
             // Writing the icons that could be read would lose the others: the file is kept
             // under another name first.
@@ -405,6 +402,13 @@ ProcessIconReading ProcessIcons::set_store_file(const QString& path) {
             reading.problems << (store_unread_ ? no_copy_text(path)
                                                : tr("The file as it was is kept as %1.")
                                                      .arg(QDir::toNativeSeparators(kept)));
+        } else if (!reading.newer_version.isEmpty()) {
+            // Read whole but for what this version does not know: copied before the first write
+            // only, so that a start without a change leaves no copy.
+            store_unread_ = true;
+        }
+        if (reading.error.isEmpty() && !reading.newer_version.isEmpty()) {
+            reading.problems.prepend(newer_icon_file_text(reading.newer_version));
         }
         add_all(std::move(reading.icons));
         reading.icons.clear();

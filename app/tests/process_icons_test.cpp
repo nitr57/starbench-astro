@@ -315,9 +315,11 @@ TEST_CASE("process icons: a store file of a newer format version is kept aside",
     ProcessIcons icons;
     const auto reading = icons.set_store_file(store);
     CHECK(icons.size() == 1);
-    REQUIRE(reading.problems.size() == 2);
+    REQUIRE(reading.problems.size() == 1);
     CHECK(reading.problems.front().contains(QStringLiteral("1.99")));
-    CHECK(reading.problems.back().contains(QStringLiteral("is kept as")));
+    // A start without a change leaves no copy.
+    icons.write_store();
+    CHECK(QDir(path_text(directory)).entryList(QDir::Files).size() == 1);
     icons.add(icon_of("crop", QStringLiteral("New")));
     icons.write_store();
     CHECK_FALSE(contents_of(store).contains("1.99"));
