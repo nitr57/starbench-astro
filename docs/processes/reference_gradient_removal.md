@@ -157,23 +157,22 @@ For an H-alpha image without a reference image of its own, Reference: H-alpha al
 composite H-alpha map of D. P. Finkbeiner (2003), made from the surveys VTSS, SHASSA and WHAM, as
 the reference. It is fetched for the image's field from hips2fits, the cutout service of the CDS in
 Strasbourg (alasky.cds.unistra.fr, or its mirror alaskybis.cds.unistra.fr), through the star
-catalogue's settings: its cache keeps the cutout, so the same field is asked for once, and with
-online queries off only the cache is used. Sent are the centre, size and orientation of the image's
-field and the program's name and version, nothing else; the console says so before it asks. The map
-resolves 6' where VTSS or SHASSA cover the sky and only about 1 degree where WHAM alone does, so it
-serves wide fields: at least 3.2 degrees along the longer side, and 32 degrees where the map is at 1
-degree, which the step tells from the cutout and says. It shows H-alpha only: a colour, luminance or
-other narrowband image is refused, and in SHASSA's southern fields up to a third of its brightness
-can be [N II]. The image's flux calibration does not apply; the scale comes from the structures both
-show.
-`starbench-cli apply reference_gradient_removal <input> <output> --reference-source halpha_survey`
-(with `--cache` and `--offline`), in Python
-`starbench.remove_gradient_by_reference(image, "halpha_survey")`, over MCP `apply_process` with
-`reference_source` set to `halpha_survey`. Work that uses the result should repeat the
-acknowledgements that Help › About Starbench lists under Acknowledgements: the paper of the map, the
-three surveys and the CDS's hips2fits and HiPS (doi:10.26093/cds/aladin/3a4t-avb). See [Sharing a
-result](../licensing.md#sharing-a-result) for a sample notice and the survey's guidance on
-displaying its images.
+catalogue's settings: its cache keeps the cutout, so the same field is asked for again only when the
+cutout is no longer there, and with online queries off only the cache is used. Sent are the centre,
+size and orientation of the image's field and the program's name and version, nothing else; the
+console says so before it asks. The map resolves 6' where VTSS or SHASSA cover the sky and only
+about 1 degree where WHAM alone does, so it serves wide fields: at least 3.2 degrees along the
+longer side, and 32 degrees where the map is at 1 degree, which the step tells from the cutout and
+says. It shows H-alpha only: a colour, luminance or other narrowband image is refused, and in
+SHASSA's southern fields up to a third of its brightness can be [N II]. The image's flux calibration
+does not apply; the scale comes from the structures both show. `starbench-cli apply
+reference_gradient_removal <input> <output> --reference-source halpha_survey` (with `--cache` and
+`--offline`), in Python `starbench.remove_gradient_by_reference(image, "halpha_survey")`, over MCP
+`apply_process` with `reference_source` set to `halpha_survey`. Work that uses the result should
+repeat the acknowledgements that Help › About Starbench lists under Acknowledgements: the paper of
+the map, the three surveys and the CDS's hips2fits and HiPS (doi:10.26093/cds/aladin/3a4t-avb). See
+[Sharing a result](../licensing.md#sharing-a-result) for a sample notice and the survey's guidance
+on displaying its images.
 
 ### The map
 
