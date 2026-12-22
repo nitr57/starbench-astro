@@ -18,7 +18,9 @@ structure instead of turning white.
   of the stars and objects. Calibrate the colours first.
 - For the same curve everywhere, use [Statistical Stretch](statistical_stretch.md) or
   [Histogram Stretch](midtone_stretch.md).
-- An image whose sky is already at Background target or above stays as it is, with a message. To
+- An image whose sky is still at Background target or above after the black point is taken off stays
+  as it is, with a message. An image stretched before can have its sky below that and is then
+  stretched again. To
   compress the bright parts of a stretched image, use
   [Dynamic Range Compression](dynamic_range_compression.md).
 
