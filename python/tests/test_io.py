@@ -208,7 +208,8 @@ def test_other_formats_have_no_display_function(tmp_path, file_format):
     image = starbench.Image(make_image())
     image.display_function = display_function_for_test()
     path = tmp_path / f"image{EXTENSIONS[file_format]}"
-    starbench.save_image(image, path)
+    with pytest.warns(UserWarning, match="does not hold the display function"):
+        starbench.save_image(image, path)
     assert starbench.load_image(path).display_function is None
 
 

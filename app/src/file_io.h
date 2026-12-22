@@ -75,17 +75,7 @@ namespace starbench::app {
 [[nodiscard]] QString implausible_samples_text(const QString& file_name,
                                                const ImplausibleSamples& samples);
 
-/// For a single-channel image whose file records the pattern of its colour filter array in a way
-/// that its header alone does not give (the ColorFilterArray element of an XISF file, BAYERPAT of
-/// a FITS file stored bottom up): BAYERPAT set to the pattern of the image as loaded, without
-/// XBAYROFF and YBAYROFF. The header then names the pattern of the pixels as they are, as the
-/// program's steps read it and as every file written of the image keeps it, and the steps that
-/// move the pixels move it with them. Where the file's ColorFilterArray element names a pattern
-/// that is no Bayer pattern known (and overrides any BAYERPAT of the header), BAYERPAT is set to
-/// that element's pattern, without the offsets: the image has no pattern, as its file has none,
-/// and is read as a mosaic of a pattern not known, as its file is. file is the description of
-/// the file (inspect_image). Whether the header was changed.
-bool name_cfa_pattern_as_loaded(Image& image, const ImageFileInfo& file);
+using starbench::name_cfa_pattern_as_loaded;
 
 /// An image read from a file: the document made from it, with its render and the render's
 /// statistics.

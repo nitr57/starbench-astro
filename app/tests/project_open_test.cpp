@@ -48,6 +48,7 @@
 #include <cstring>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using starbench::Document;
@@ -298,6 +299,33 @@ TEST_CASE("main window: every image of an XISF file of several opens in a window
     const auto* failed = window.findChild<QMessageBox*>(QStringLiteral("open_images_failed"));
     REQUIRE(failed != nullptr);
     CHECK(failed->informativeText().contains(QStringLiteral("unit (complex)")));
+}
+
+TEST_CASE("main window: a FITS file of two images opens the first and knows of the other",
+          "[app][images]") {
+    const auto directory = starbench::test::fresh_directory("app_two_fits_images");
+    const auto path = directory / "two.fits";
+    starbench::test::FitsBuilder fits;
+    for (const std::string_view first :
+         {"SIMPLE  =                    T", "XTENSION= 'IMAGE   '"}) {
+        fits.record(first)
+            .record("BITPIX  =                    8")
+            .record("NAXIS   =                    2")
+            .record("NAXIS1  =                    2")
+            .record("NAXIS2  =                    1")
+            .end_header();
+        fits.u8(0).u8(255).end_data();
+    }
+    fits.write(path);
+
+    QThreadPool pool;
+    TestSettings settings(QStringLiteral("two-fits-images"));
+    MainWindow window(pool, settings.settings);
+    window.set_confirm_discard(false);
+    open_and_wait(window, {file_name(path)});
+    REQUIRE(window.image_windows().size() == 1);
+    // Saving over the file asks with this number (may_replace_own_file).
+    CHECK(window.image_windows().front()->session().file_image_count() == 2);
 }
 
 TEST_CASE("main window: a file of many images asks whether to open all of them", "[app][images]") {

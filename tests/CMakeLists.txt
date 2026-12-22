@@ -825,13 +825,16 @@ set_tests_properties(cli.apply_pixel_math_outside_range_kept PROPERTIES
     FIXTURES_REQUIRED cli_pixel_math_outside)
 
 # Saved with integer samples, the same samples (as stored: most lie above 1, which opening would
-# take for data numbers) are limited, with one warning line that counts them; floating point keeps
-# them and says nothing.
+# take for data numbers) are limited, with one warning line that counts them, and one for the header
+# keywords, which TIFF does not hold; floating point keeps the samples and FITS and XISF the
+# keywords, so that nothing is said.
 string(CONCAT _saved_outside_warning
     "^starbench-cli: warning: pixel_math_outside_u16\\.tif: written with integer samples \\(u16\\), "
     "which hold 0 to 1 only, so saving limited 74 samples above 1 \\(the highest 9\\) to 1 and 10 "
     "below 0 \\(the lowest -3\\) to 0\\. Written all the same; a floating-point format \\(f32\\) "
-    "keeps such samples\\.\n$")
+    "keeps such samples\\.\n"
+    "starbench-cli: warning: pixel_math_outside_u16\\.tif: TIFF does not hold 4 header keywords; "
+    "save as FITS( or XISF)? to keep them\\.\n$")
 starbench_cli_test(convert_outside_range_u16 EXIT_CODE 0
     ARGS convert "${_cli_dir}/pixel_math_outside.fits" "${_cli_dir}/pixel_math_outside_u16.tif"
         --samples u16 --as-stored

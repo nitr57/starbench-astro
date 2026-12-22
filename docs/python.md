@@ -60,8 +60,8 @@ keeps the samples from before.
 
 | Call | Returns and raises |
 |---|---|
-| `load_image(path, *, as_stored=False, image=None)` | The `Image` of a FITS, XISF, TIFF or camera raw file. Integer samples are divided by the largest number of the unsigned type of their size; signed ones can give negative samples. Floating-point samples stored as data numbers (more than half of the finite samples above 1) are divided by 65535 with a `UserWarning`; `as_stored=True` keeps them. `image` is an index from 0 or an id (`IndexError` if absent). A project loads as its composite. `ImageIoError` |
-| `save_image(image, path, *, samples=None, format=None, quality=None, longest_side=None)` | Writes FITS, XISF, TIFF, PNG or JPEG, the format from `format` or the extension. `ImageIoError`; a failed save leaves an existing file untouched |
+| `load_image(path, *, as_stored=False, image=None)` | The `Image` of a FITS, XISF, TIFF or camera raw file. Integer samples are divided by the largest number of the unsigned type of their size; signed ones can give negative samples. Floating-point samples stored as data numbers (more than half of the finite samples above 1) are divided by 65535 with a `UserWarning`; `as_stored=True` keeps them. `image` is an index from 0 or an id (`IndexError` if absent). A project loads as its composite. `BAYERPAT` of a raw colour frame names the colours [as loaded](formats/image-files.md#the-colour-pattern-of-a-raw-frame). `ImageIoError` |
+| `save_image(image, path, *, samples=None, format=None, quality=None, longest_side=None)` | Writes FITS, XISF, TIFF, PNG or JPEG, the format from `format` or the extension. A `UserWarning` names what the format does not hold and what a replaced file held beside its image; see [Image files](formats/image-files.md#what-a-file-keeps). `ImageIoError`, also for an existing file with several images or tables; a failed save leaves an existing file untouched |
 | `list_images(path)` | Per image of the file a dict with `index`, `id`, `width`, `height`, `channels`, `samples`, `problem` |
 | `read_header(path, *, image=None)` | The keywords without the pixels |
 | `file_written(path, *, image=None)` | FITS `DATE` or XISF `XISF:CreationTime` as text without time zone conversion, or `None`; `DATE-OBS` stays in the header |
@@ -574,7 +574,6 @@ exception of `progress` cancels the run.
 | No kernel image can be handed to Convolution | [Convolution](processes/convolution.md) |
 | Broadband Star Colour has no catalogue, so it takes measured colours only | [Broadband Star Colour](processes/broadband_star_colour.md) |
 | `pixel_math` refuses a formula that names other images; use `pixel_math_images` | [Pixel Math](processes/pixel_math.md) |
-| `debayer_image` reads the pattern from `BAYERPAT` and its offsets only | [Debayer](procedures/debayer.md) |
 | `drizzle_frames` has no `local` normalisation and no `open_result` or `overwrite` | [Drizzle Integration](procedures/drizzle_integration.md) |
 | Removing stars gives one result per call, not stars and starless at once | [Star Removal (StarNet)](processes/starnet_star_removal.md), [Star Removal (StarXTerminator)](processes/rc_astro_star_removal.md) |
 | There is no line profile; take a row or column of `samples` | [Line profile](procedures/line_profile.md) |

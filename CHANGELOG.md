@@ -13,12 +13,17 @@ Help › What's New.
   does not end in `-SIP`.
 - Python's `read_project` warns when it leaves something of a project out.
 - Loading process icons of a newer Starbench says so, and saving over such a file asks first.
+- The command line and Python name what a file format does not hold of the image, and which one
+  does.
 
 ### Changed
 
 - Integration says before the run, not after it, that a file it would write exists already.
 - Image Header refuses an `EQUINOX` that would make the astrometric solution unreadable.
 - Files of process icons have format version 1.6.
+- `convert`, `apply`, `solve` and Python's `save_image` refuse to replace a file that holds several
+  images, or tables beside its image.
+- FITS and TIFF files of several images are counted, and saving over them asks, as for XISF.
 
 ### Fixed
 
@@ -32,6 +37,8 @@ Help › What's New.
 - A file of process icons that could not be read whole is never overwritten without a copy.
 - Switching on "Keep the process icons between runs" first copies the icons kept before.
 - `catalogue clear-cache --cache` no longer deletes the downloaded catalogue.
+- The command line and Python keep the right Bayer pattern of bottom-up FITS files and of XISF files
+  that give it as an element.
 
 ## [0.2.1] - 2026-12-22
 

@@ -377,6 +377,58 @@ Hdu find_image_hdu(InputFile& file) {
     }
 }
 
+// What the file holds beside the image HDU: the HDUs with data before and after it. An image is
+// an array of two axes or more (a profile or a list stored as an IMAGE extension of one axis is
+// none), also one that is tile-compressed. Whatever follows the last HDU that can be read, such as
+// special records (3.5) or damage, ends the count, since the image itself can be read all the same.
+struct Contents {
+    std::size_t images = 1;
+    std::size_t tables = 0;
+    std::size_t extensions = 0;
+    std::size_t primary_keywords = 0;
+};
+
+Contents contents_beside(InputFile& file, const Hdu& image) {
+    constexpr std::size_t most_hdus = 10000;
+    Contents contents;
+    // An image in the primary HDU has nothing before it.
+    std::uint64_t offset =
+        image.primary ? checked_add(image.data_offset, padded_to_blocks(image.data_size)) : 0;
+    for (std::size_t index = image.primary ? 1 : 0; index < most_hdus; ++index) {
+        const bool primary = index == 0;
+        if (!primary && !starts_with_xtension(file, offset)) {
+            break;
+        }
+        try {
+            const Hdu hdu = describe_hdu(read_header(file, offset), primary, offset);
+            const bool is_table = hdu.extension_type == "TABLE" || hdu.extension_type == "BINTABLE";
+            if (hdu.data_offset == image.data_offset) {
+                // The image itself.
+            } else if (primary) {
+                const auto& keywords = hdu.header.keywords;
+                contents.primary_keywords = static_cast<std::size_t>(
+                    std::count_if(keywords.begin(), keywords.end(), [](const auto& keyword) {
+                        return !is_structural_name(keyword.name) &&
+                               !(keyword.name.empty() && keyword.comment.empty());
+                    }));
+            } else if (hdu.data_size > 0) {
+                if ((hdu.extension_type == "IMAGE" && hdu.axes.size() > 1) ||
+                    (is_table && logical_is_true(hdu.header, "ZIMAGE"))) {
+                    ++contents.images;
+                } else if (is_table) {
+                    ++contents.tables;
+                } else {
+                    ++contents.extensions;
+                }
+            }
+            offset = checked_add(hdu.data_offset, padded_to_blocks(hdu.data_size));
+        } catch (const FormatError&) {
+            break;
+        }
+    }
+    return contents;
+}
+
 // --- Image description ------------------------------------------------------------------------
 
 struct ImageLayout {
@@ -956,9 +1008,23 @@ ImageFileInfo inspect_fits(const std::filesystem::path& path) {
         info.row_order = layout.row_order;
     }
     // Without load options only a file that says so is bottom-up, as in read_fits.
+    bool solution_lost = false;
     if (layout.row_order_known && layout.row_order == RowOrder::bottom_up) {
+        solution_lost = !read_world_coordinates(info.metadata).problem.empty();
         reverse_world_coordinate_rows(info.metadata, layout.height);
     }
+    const Contents beside = contents_beside(file, hdu);
+    info.image_count = beside.images;
+    const auto left_out = [&info](LeftOutKind kind, std::size_t count) {
+        if (count > 0) {
+            info.left_out.push_back({kind, count});
+        }
+    };
+    left_out(LeftOutKind::images, beside.images - 1);
+    left_out(LeftOutKind::tables, beside.tables);
+    left_out(LeftOutKind::extensions, beside.extensions);
+    left_out(LeftOutKind::primary_keywords, beside.primary_keywords);
+    left_out(LeftOutKind::solution, solution_lost ? 1 : 0);
     return info;
 }
 

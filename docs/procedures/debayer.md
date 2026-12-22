@@ -442,10 +442,9 @@ These are limits of the test on made-up frames without noise, not measurements o
 - **Small and uniform frames.** VNG needs at least 7 × 7 pixels and RCD at least 19 × 19; smaller
   frames get the bilinear result. So does a frame in RCD whose samples are all equal.
 - **Channels.** An image with more than one channel is refused, also one with an alpha channel.
-- **Images in memory.** Apply to Active Image reads BAYERPAT, into which Starbench wrote the pattern when
-  it opened the file. `starbench.debayer_image` in Python has only BAYERPAT and its offsets: name the
-  pattern yourself for an XISF file with a colour filter array and for a FITS file stored from the
-  bottom up.
+- **Images in memory.** Apply to Active Image and `starbench.debayer_image` in Python read BAYERPAT, into
+  which Starbench wrote the pattern of the pixels when it
+  [opened the file](../formats/image-files.md#the-colour-pattern-of-a-raw-frame).
 - **Selection and mask** have no effect; the whole frame is debayered.
 
 ## GPU

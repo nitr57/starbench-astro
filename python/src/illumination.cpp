@@ -56,7 +56,7 @@ struct Source {
     [[nodiscard]] bool given() const { return path || image; }
     const Image* get() {
         if (!image && path) {
-            image = load_image(*path);
+            image = load_image_with_pattern(*path);
         }
         return image ? &*image : nullptr;
     }

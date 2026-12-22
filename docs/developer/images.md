@@ -13,6 +13,8 @@ the files is on the pages [Image files](../formats/image-files.md),
 |---|---|
 | `engine/include/starbench/image.h` | `Image`, `ImageMetadata`, `HeaderKeyword`, `DisplayFunction` |
 | `engine/include/starbench/image_io.h`, `engine/src/io/image_io.cpp` | loading, saving, inspecting; `ImageRowReader`; the table of formats |
+| `engine/src/io/opened_image.cpp` | the colour pattern of an image that leaves its file |
+| `engine/src/io/format_notes.cpp` | what a format does not hold, and what a replaced file held |
 | `engine/src/io/format.h` | the interface between that and a format: `FormatHandler`, `RowAccess`, `FormatError` |
 | `engine/src/io/fits_format.cpp`, `engine/src/io/tiff_format.cpp`, `engine/src/io/xisf_format.cpp`, `engine/src/io/raw_format.cpp` | one format each |
 | `engine/src/io/xisf_header.h` | the header and the data blocks of an XISF file, shared with the project file |
@@ -71,7 +73,10 @@ A raw frame of a colour camera is an image of one channel. Its pattern is in the
 in an element of an XISF file that comes as `ImageFileInfo::cfa_pattern`. `read_cfa_pattern`
 (`starbench/colour_filter_array.h`) gives the pattern on the pixel grid as loaded. When the program
 opens a file, `name_cfa_pattern_as_loaded` writes that pattern into the keyword, because the element
-and the order of the rows do not travel with the image. `load_image` leaves the keywords as they are.
+and the order of the rows do not travel with the image. `load_image_with_pattern` is `load_image` with
+that step, for the command line and Python. `load_image` itself leaves the keywords as they are, for the
+steps on frames, which give `read_cfa_pattern` the description of the file; for an image whose keyword is
+already set, that would count the order of the rows twice.
 
 ## Reading a file
 

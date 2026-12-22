@@ -662,6 +662,8 @@ struct CheckedImage {
     /// The bounds attribute (11.5) as two numbers, lower below upper; nothing without one or
     /// with one that cannot be read.
     std::optional<std::pair<double, double>> bounds;
+    /// What the file holds beside the image and its metadata.
+    std::vector<LeftOut> left_out;
 };
 
 // The bounds attribute of an image (11.5): "lower:upper", two numbers with lower below upper.
@@ -680,6 +682,50 @@ std::optional<std::pair<double, double>> image_bounds(const XmlElement& image) {
         return std::nullopt;
     }
     return std::pair{*lower, *upper};
+}
+
+// What the unit holds that neither the image nor its metadata carry (ImageFileInfo::left_out).
+// weight is the property the weights were read from, if any.
+std::vector<LeftOut> left_out_of(const CheckedUnit& unit, const XmlElement& image,
+                                 const CheckedImage& checked, std::optional<std::size_t> weight) {
+    const std::vector<XmlElement>& elements = unit.header.elements;
+    std::size_t properties = 0;
+    std::size_t previews = 0;
+    bool resolution = false;
+    for (const std::size_t child : image.children) {
+        const XmlElement& element = elements[child];
+        if (element.name == "Property") {
+            // The exposure keyword names the property it was read from (exposure_keyword).
+            const bool read =
+                child == weight ||
+                (checked.exposure &&
+                 checked.exposure->comment == "from the property " + text_of(element, "id"));
+            properties += read ? 0 : 1;
+        } else if (element.name == "Thumbnail") {
+            ++previews;
+        } else if (element.name == "Resolution") {
+            resolution = true;
+        }
+    }
+    const std::string orientation(trim(text_of(image, "orientation")));
+    const bool project = find_project_element(unit.header).has_value();
+    std::vector<LeftOut> parts;
+    const auto add = [&parts](LeftOutKind kind, std::size_t count) {
+        if (count > 0) {
+            parts.push_back({kind, count});
+        }
+    };
+    add(LeftOutKind::images, unit.images.size() - 1);
+    add(LeftOutKind::layers, project ? 1 : 0);
+    add(LeftOutKind::previews, previews);
+    add(LeftOutKind::properties, properties);
+    // Starbench names the composite of a project itself.
+    add(LeftOutKind::id, checked.id.empty() || project ? 0 : 1);
+    add(LeftOutKind::resolution, resolution ? 1 : 0);
+    add(LeftOutKind::orientation, orientation.empty() || orientation == "0" ? 0 : 1);
+    add(LeftOutKind::bounds,
+        checked.bounds.value_or(std::pair{0.0, 1.0}) == std::pair{0.0, 1.0} ? 0 : 1);
+    return parts;
 }
 
 std::string image_count_text(std::size_t count) {
@@ -715,6 +761,7 @@ CheckedImage check_image_at(const CheckedUnit& unit, std::size_t index) {
     checked.properties = image_properties(elements, image);
     checked.bounds = image_bounds(image);
     bool found_profile = false;
+    std::optional<std::size_t> weight;
     for (const std::size_t child : image.children) {
         const auto& property = elements[child];
         if (property.name == "Property" && text_of(property, "id") == "PCL:ImageWeight" &&
@@ -729,6 +776,7 @@ CheckedImage check_image_at(const CheckedUnit& unit, std::size_t index) {
                 text_of(property, "length") == std::to_string(checked.layout.channels) &&
                 (order.empty() || order == "little" || order == "big")) {
                 checked.weights = block;
+                weight = child;
             }
         }
         if (elements[child].name == "ICCProfile" && !found_profile) {
@@ -737,6 +785,7 @@ CheckedImage check_image_at(const CheckedUnit& unit, std::size_t index) {
             checked.icc_profile = unit.blocks[child];
         }
     }
+    checked.left_out = left_out_of(unit, image, checked, weight);
     return checked;
 }
 
@@ -873,6 +922,7 @@ ImageFileInfo info_of(const CheckedUnit& unit, const CheckedImage& checked,
     info.properties = checked.properties;
     info.project = find_project_element(unit.header).has_value();
     info.written = creation_time(unit.header);
+    info.left_out = checked.left_out;
     return info;
 }
 

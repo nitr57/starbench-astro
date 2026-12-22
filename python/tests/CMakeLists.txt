@@ -31,6 +31,7 @@ set(_test_files
     test_document.py
     test_execution.py
     test_external.py
+    test_file_contents.py
     test_flux_calibration.py
     test_frames.py
     test_header.py

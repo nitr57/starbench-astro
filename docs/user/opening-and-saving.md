@@ -13,8 +13,8 @@ This page is about File › Open, Save, Save As and Export, and what each file k
 - Drop image files from your file manager onto the main window. Folders and other files dropped with
   them are left out, and the console says how many. A drop without any image file is ignored without
   a message.
-- A file with several images opens each in its own window. With more than 8, Starbench asks whether
-  to open all or only the first.
+- An XISF or raw file with several images opens each in its own window. With more than 8, Starbench
+  asks whether to open all or only the first. Of a FITS or TIFF file only the first image is opened.
 
 A file that cannot be opened is reported. Floating-point files with counts up to 65535 are scaled to
 0 to 1 with a notice; see [Value ranges](../methods/value-ranges.md). Which forms of each format are
@@ -48,10 +48,10 @@ the status line and the console say how many; see [Value ranges](../methods/valu
 For a file chosen in Save As, Starbench asks before it replaces an existing one. A later Save writes
 over the same file without that question, but Starbench warns if the file on disk changed since you
 opened or saved it (Save, Save As or Cancel). Starbench warns once more in two cases, when you save
-over the XISF file the image came from: the file holds several images, or it is a project that was
-opened as a flat picture. For the further images and tables of a FITS file, or the further images of
-a TIFF file, there is only the question whether to replace the existing file. They are gone after
-the save.
+over the file the image came from: the file holds several images, or it is a project that was
+opened as a flat picture. For the tables of a FITS file there is only the question whether to replace
+the existing file. They are gone after the save. See
+[What a file keeps](../formats/image-files.md#what-a-file-keeps).
 
 ## What counts as unsaved
 

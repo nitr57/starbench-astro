@@ -118,7 +118,7 @@ removed.
 
 | Keyword | Type | Meaning | Written by | Read by |
 |---|---|---|---|---|
-| `BAYERPAT` | text | colours of a raw colour frame: the top row and then the row below, `RGGB`, `BGGR`, `GRBG` or `GBRG` | camera raw files, Calibration, Make Master, defect maps; moved with the pixels by Crop and by the quarter turns and mirrors of Rotate; the graphical program for an XISF file that gives the pattern as an element | [Debayer](../procedures/debayer.md#the-bayer-pattern), Calibration, Cosmetic Correction, Star Alignment, Drizzle Integration, Preprocessing, Field Illumination, geometry processes, camera suggestions, File Browser |
+| `BAYERPAT` | text | colours of a raw colour frame: the top row and then the row below, `RGGB`, `BGGR`, `GRBG` or `GBRG` | camera raw files, Calibration, Make Master, defect maps; moved with the pixels by Crop and by the quarter turns and mirrors of Rotate; opening a frame whose file gives the pattern as an element or stores the rows bottom up | [Debayer](../procedures/debayer.md#the-bayer-pattern), Calibration, Cosmetic Correction, Star Alignment, Drizzle Integration, Preprocessing, Field Illumination, geometry processes, camera suggestions, File Browser |
 | `XBAYROFF`, `YBAYROFF` | whole number | columns and rows by which the pattern is moved; missing or not whole: 0 | | with `BAYERPAT` |
 | `COLORTYP` | text | kind of colour data; counts only where it names a pattern | | camera suggestions |
 | `FILTER` | text | filter in front of the camera | [Dual-Band Separation](../processes/dual_band_separation.md): `Ha`, `OIII` | Preprocessing, Combine Channels, filter suggestions, Gradient Removal by Reference, Field Illumination, Match Fields, Narrowband Studio |

@@ -46,7 +46,9 @@ header take FITS and XISF only; PNG and JPEG are written by `convert` alone. A c
 `--overwrite` refuses an existing output without it ("the file exists already; use --overwrite to
 replace it") and never writes onto one of its inputs. `apply`, `convert`, `solve`,
 `illumination`'s `--background` and `--flattened`, `aberration`'s `--mosaic` and `stars`' `--csv`
-have no such option and replace an existing file.
+have no such option and replace an existing file. The commands that write an image refuse one that holds
+several images, or tables beside its image. What the output format does not hold, and what was lost with
+a replaced file, is said in warning lines; see [Image files](formats/image-files.md#what-a-file-keeps).
 
 **Common options.** Where a command has them, `--threads <n>` limits the processor threads (0, the
 default, is one per core), `--memory <MiB>` (at least 1) the memory budget (by default a quarter of
@@ -711,8 +713,8 @@ Ranges and defaults: `--radius` above 0 up to 90 degrees; `--limit` G from -2 to
 `--most-spectra` 20000; `--epoch` 2016.0 by default; `--bulk-limit` 0 to 10000000 MB (500). `--csv` prints the stars as CSV on the standard output; the summary then goes to the error stream.
 A whole-sky download goes down to
 G = 16 at most. An action refuses the options of another ("catalogue X does not take Y");
-`download` takes no `--offline`. Without `--cache`, `clear-cache` refuses the folder of the downloaded
-catalogue; with `--cache <folder>` it clears whatever folder is given, also that one.
+`download` takes no `--offline`. `clear-cache` never deletes the downloaded catalogue in its standard
+folder, also not with `--cache`; to remove that catalogue, delete its folder yourself.
 A download that fails or is stopped exits with 1. Terms: [Distribution review of bundled
 data](data-licences.md); what is sent: [Privacy](privacy.md); the folders:
 [Star catalogue](procedures/star_catalogue.md).

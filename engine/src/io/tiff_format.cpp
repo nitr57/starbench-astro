@@ -1216,6 +1216,27 @@ ImageFileInfo inspect_tiff(const std::filesystem::path& path) {
     // TIFF has no header keywords; the ICC profile is the only metadata kept.
     info.metadata.icc_profile = read_icc_profile(tif);
     messages.check("cannot read the TIFF directory");
+    // The further pages, by their directories alone. A page marked as a reduced copy
+    // (NewSubfileType, TIFF 6.0 section 8) is no image of its own. libtiff ends the walk at a
+    // directory it cannot read and at a loop; the image read above is good all the same.
+    constexpr std::size_t most_pages = 65535;
+    std::size_t previews = 0;
+    for (std::size_t page = 1; page < most_pages && TIFFReadDirectory(tif) != 0; ++page) {
+        const auto kind = defaulted_field<std::uint32_t>(tif, TIFFTAG_SUBFILETYPE, 0);
+        if ((kind & FILETYPE_REDUCEDIMAGE) != 0) {
+            ++previews;
+        } else {
+            ++info.image_count;
+        }
+    }
+    const auto left_out = [&info](LeftOutKind kind, std::size_t count) {
+        if (count > 0) {
+            info.left_out.push_back({kind, count});
+        }
+    };
+    left_out(LeftOutKind::images, info.image_count - 1);
+    left_out(LeftOutKind::previews, previews);
+    left_out(LeftOutKind::channels, layout.samples_per_pixel - layout.colour_channels);
     return info;
 }
 

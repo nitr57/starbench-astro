@@ -199,6 +199,9 @@ constexpr std::array commands{
             "error stream says how many there were, with the highest and lowest; the file is\n"
             "written all the same.\n"
             "The display function of an XISF file is kept when the output is XISF.\n"
+            "Warning lines name what the output format does not hold, such as the header\n"
+            "keywords in a TIFF file, and which format does. An existing output is replaced,\n"
+            "but not one that holds several images, or tables beside its image.\n"
             "A floating-point input whose samples are data numbers (more than half of them\n"
             "above 1) is divided by 65535 to the range 0 to 1, as the program opens it, with a\n"
             "note; --as-stored keeps the samples as the file has them.\n"
@@ -269,7 +272,8 @@ constexpr std::array commands{
             "stretched twice. The output format follows the output file name extension; the\n"
             "samples are stored as 32-bit floating point unless --samples says otherwise.\n"
             "Integer samples limit those outside 0 to 1, with a warning line that says how\n"
-            "many; the output is written all the same.\n"
+            "many; the output is written all the same. An existing output is replaced, but not\n"
+            "one that holds several images, or tables beside its image.\n"
             "\n"
             "--device chooses where the process runs:\n"
             "  cpu          on the processor, with all its cores (the default);\n"
@@ -1662,7 +1666,7 @@ starbench::Image open_image(const std::filesystem::path& path, bool as_stored,
     reading.cautions = [](std::string_view message) {
         std::cerr << "starbench-cli: warning: " << message << '\n';
     };
-    starbench::Image image = starbench::load_image(path, options, reading);
+    starbench::Image image = starbench::load_image_with_pattern(path, options, reading);
     if (!as_stored) {
         const starbench::DataNumberScaling scaling = starbench::scale_data_numbers(image);
         if (scaling.scaled()) {
@@ -2105,6 +2109,17 @@ starbench::ExecutionContext saving_context() {
     return context;
 }
 
+/// Saves an image a command made, and says on the error stream what the file does not hold
+/// (starbench::saving_notes), each a warning line. The exit status stays that of the save.
+void save_output(const starbench::Image& image, const std::filesystem::path& path,
+                 const starbench::SaveOptions& options = {}) {
+    const std::vector<std::string> notes = starbench::saving_notes(image, path, options);
+    starbench::save_image(image, path, options, saving_context());
+    for (const std::string& note : notes) {
+        std::cerr << "starbench-cli: warning: " << note << '\n';
+    }
+}
+
 /// The options of convert for an export to PNG or JPEG (starbench/image_export.h).
 starbench::ExportOptions export_options(const ParsedArguments& parsed,
                                         starbench::ExportFormat format) {
@@ -2154,6 +2169,7 @@ int run_convert(Arguments arguments) {
     expect_positional(parsed, 2, command);
 
     const std::filesystem::path output = path_from_argument(parsed.positional[1]);
+    starbench::check_replaces_one_image(output);
     if (const auto format = starbench::export_format_from_extension(output)) {
         const starbench::ExportOptions options = export_options(parsed, *format);
         const std::filesystem::path input = path_from_argument(parsed.positional[0]);
@@ -2179,7 +2195,7 @@ int run_convert(Arguments arguments) {
     const std::filesystem::path input = path_from_argument(parsed.positional[0]);
     const starbench::Image image = open_image(input, parsed.flag("--as-stored"),
                                               chosen_image(input, parsed.option("--image")));
-    starbench::save_image(image, output, options, saving_context());
+    save_output(image, output, options);
     return EXIT_SUCCESS;
 }
 
@@ -2803,6 +2819,7 @@ int run_apply(Arguments arguments) {
 
     const bool as_stored = parsed.flag("--as-stored");
     const std::filesystem::path input = path_from_argument(parsed.positional[1]);
+    starbench::check_replaces_one_image(path_from_argument(parsed.positional[2]));
     starbench::Image image =
         open_image(input, as_stored, chosen_image(input, parsed.option("--image")));
     if (common_area) {
@@ -2864,8 +2881,7 @@ int run_apply(Arguments arguments) {
         // would be shown stretched twice. The program saves none for a stretched state either.
         image.metadata().display_function.reset();
     }
-    starbench::save_image(image, path_from_argument(parsed.positional[2]), save_options,
-                          saving_context());
+    save_output(image, path_from_argument(parsed.positional[2]), save_options);
     return EXIT_SUCCESS;
 }
 
@@ -5119,6 +5135,9 @@ int run_aberration(Arguments arguments) {
     std::signal(SIGINT, &on_interrupt);
     std::signal(SIGTERM, &on_interrupt);
     const std::filesystem::path path = path_from_argument(parsed.positional[0]);
+    if (mosaic_path) {
+        starbench::check_replaces_one_image(path_from_argument(*mosaic_path));
+    }
     const starbench::Image image = starbench::load_image(path);
     starbench::StarFieldReport report;
     std::optional<starbench::Mosaic> mosaic;
@@ -5200,7 +5219,7 @@ int run_aberration(Arguments arguments) {
     }
     std::cout << "verdict:   " << evaluation.verdict << '\n';
     if (mosaic) {
-        starbench::save_image(mosaic->image, path_from_argument(*mosaic_path));
+        save_output(mosaic->image, path_from_argument(*mosaic_path));
         std::cout << "mosaic:    " << path_text(path_from_argument(*mosaic_path)) << '\n';
     }
     return EXIT_SUCCESS;
@@ -5281,6 +5300,11 @@ int run_illumination(Arguments arguments) {
     std::signal(SIGINT, &on_interrupt);
     std::signal(SIGTERM, &on_interrupt);
     const std::filesystem::path path = path_from_argument(parsed.positional[0]);
+    for (const std::string_view name : {"--background", "--flattened"}) {
+        if (const auto output = parsed.option(name)) {
+            starbench::check_replaces_one_image(path_from_argument(*output));
+        }
+    }
     const starbench::Image image = open_image(path, as_stored);
     const starbench::IlluminationHeader header =
         starbench::read_illumination_header(image.metadata());
@@ -5460,12 +5484,12 @@ int run_illumination(Arguments arguments) {
         flattened = starbench::illumination_flattened(image, report, options.offset, context);
     }
     if (background) {
-        starbench::save_image(*background, path_from_argument(*parsed.option("--background")));
+        save_output(*background, path_from_argument(*parsed.option("--background")));
         std::cout << "background: " << path_text(path_from_argument(*parsed.option("--background")))
                   << '\n';
     }
     if (flattened) {
-        starbench::save_image(*flattened, path_from_argument(*parsed.option("--flattened")));
+        save_output(*flattened, path_from_argument(*parsed.option("--flattened")));
         std::cout << "flattened:  " << path_text(path_from_argument(*parsed.option("--flattened")))
                   << '\n';
     }
@@ -5782,7 +5806,7 @@ int run_defect_map(Arguments arguments) {
                                  ": the file exists already; use --overwrite to replace it");
     }
 
-    const starbench::Image dark = starbench::load_image(dark_path);
+    const starbench::Image dark = starbench::load_image_with_pattern(dark_path);
     ProgressPrinter progress("defect-map", parsed.flag("--quiet"));
     starbench::ExecutionContext context;
     context.cancel = &interrupted;
@@ -5796,7 +5820,7 @@ int run_defect_map(Arguments arguments) {
     } catch (const starbench::ParameterError& failure) {
         throw UsageError(failure.what());
     }
-    starbench::save_image(map.image, output);
+    save_output(map.image, output);
     progress.finish();
 
     const starbench::DefectMapReport& report = map.report;
@@ -6467,12 +6491,12 @@ int run_combine_channels(Arguments arguments) {
     starbench::Image result;
     try {
         if (colour_text) {
-            result = starbench::load_image(path_from_argument(*colour_text));
+            result = starbench::load_image_with_pattern(path_from_argument(*colour_text));
         } else {
             std::vector<starbench::Image> images;
             images.reserve(sources.size());
             for (const SourceArgument& source : sources) {
-                images.push_back(starbench::load_image(source.path));
+                images.push_back(starbench::load_image_with_pattern(source.path));
             }
             std::vector<starbench::ChannelSource> channel_sources;
             std::vector<starbench::ChannelFilter> filters;
@@ -6496,7 +6520,7 @@ int run_combine_channels(Arguments arguments) {
         }
         if (luminance_text) {
             const std::filesystem::path luminance_path = path_from_argument(*luminance_text);
-            const starbench::Image luminance = starbench::load_image(luminance_path);
+            const starbench::Image luminance = starbench::load_image_with_pattern(luminance_path);
             const std::string colour_name =
                 colour_text ? path_text(path_from_argument(*colour_text).filename())
                             : std::string("the combined image");
@@ -6509,7 +6533,7 @@ int run_combine_channels(Arguments arguments) {
     } catch (const starbench::ParameterError& failure) {
         throw UsageError(failure.what());
     }
-    starbench::save_image(result, output);
+    save_output(result, output);
     std::cout << "size:      " << result.width() << " x " << result.height() << '\n';
     return EXIT_SUCCESS;
 }
@@ -6588,10 +6612,10 @@ int run_lrgb(Arguments arguments) {
     };
     context.images = [](std::string_view name) {
         return std::make_shared<const starbench::Image>(
-            starbench::load_image(path_from_argument(std::string(name))));
+            starbench::load_image_with_pattern(path_from_argument(std::string(name))));
     };
     const starbench::Image result = starbench::lrgb_combine(parameters, context);
-    starbench::save_image(result, output);
+    save_output(result, output);
     for (const std::string_view identifier :
          {starbench::lrgb_luminance_parameter, starbench::lrgb_red_parameter,
           starbench::lrgb_green_parameter, starbench::lrgb_blue_parameter}) {
@@ -6695,7 +6719,7 @@ int run_match_fields(Arguments arguments) {
     };
     context.images = [](std::string_view name) {
         return std::make_shared<const starbench::Image>(
-            starbench::load_image(path_from_argument(std::string(name))));
+            starbench::load_image_with_pattern(path_from_argument(std::string(name))));
     };
     const std::vector<starbench::FieldImage> fields =
         starbench::named_field_images(parameters, context);
@@ -6726,7 +6750,7 @@ int run_match_fields(Arguments arguments) {
             starbench::correct_field(*fields[k].image, match.solution,
                                      context.part(0.8 + share * static_cast<double>(k),
                                                   0.8 + share * static_cast<double>(k + 1)));
-        starbench::save_image(corrected, outputs[k]);
+        save_output(corrected, outputs[k]);
         std::cout << path_text(outputs[k]) << '\n';
     }
     return EXIT_SUCCESS;
@@ -6812,10 +6836,10 @@ int run_join_fields(Arguments arguments) {
     };
     context.images = [](std::string_view name) {
         return std::make_shared<const starbench::Image>(
-            starbench::load_image(path_from_argument(std::string(name))));
+            starbench::load_image_with_pattern(path_from_argument(std::string(name))));
     };
     const starbench::JoinedFields joined = starbench::join_named_fields(parameters, context);
-    starbench::save_image(joined.mosaic, output);
+    save_output(joined.mosaic, output);
     if (parsed.flag("--maps")) {
         starbench::save_image(joined.coverage, beside("_coverage"));
         starbench::save_image(joined.field_index, beside("_fields"));
@@ -6866,7 +6890,7 @@ int run_split_channels(Arguments arguments) {
         starbench::split_channels(colour, path_text(input.filename()), space);
     std::filesystem::create_directories(folder);
     for (std::size_t c = 0; c < channels.size(); ++c) {
-        starbench::save_image(channels[c], outputs[c]);
+        save_output(channels[c], outputs[c]);
         std::cout << name_column(space_info.components[c].identifier, 7) << path_text(outputs[c])
                   << '\n';
     }
@@ -6894,7 +6918,7 @@ int run_extract_luminance(Arguments arguments) {
     const starbench::Image colour = starbench::load_image(input);
     const starbench::Image result = starbench::extract_luminance(
         colour, path_text(input.filename()), kind, interruptible_context(threads));
-    starbench::save_image(result, output);
+    save_output(result, output);
     return EXIT_SUCCESS;
 }
 
@@ -6979,9 +7003,9 @@ int run_separate_dual_band(Arguments arguments) {
         std::cerr << sentence << '\n';
     }
     std::filesystem::create_directories(folder);
-    starbench::save_image(separated.h_alpha, outputs[0]);
+    save_output(separated.h_alpha, outputs[0]);
     std::cout << name_column("ha", 7) << path_text(outputs[0]) << '\n';
-    starbench::save_image(separated.oiii, outputs[1]);
+    save_output(separated.oiii, outputs[1]);
     std::cout << name_column("oiii", 7) << path_text(outputs[1]) << '\n';
     return EXIT_SUCCESS;
 }
@@ -7198,9 +7222,9 @@ int run_header(Arguments arguments) {
             options.sample_format = stored;
         }
     }
-    starbench::Image image = starbench::load_image(input);
+    starbench::Image image = starbench::load_image_with_pattern(input);
     process.apply(image, parameters);
-    starbench::save_image(image, output, options, saving_context());
+    save_output(image, output, options);
     return EXIT_SUCCESS;
 }
 
@@ -8196,8 +8220,12 @@ int run_solve(Arguments arguments) {
         set_tool_option(*value);
     }
 
+    if (parsed.positional.size() == 2) {
+        starbench::check_replaces_one_image(path_from_argument(parsed.positional[1]));
+    }
     // The hint: the header's, with what the options give instead.
-    starbench::Image image = starbench::load_image(path_from_argument(parsed.positional[0]));
+    starbench::Image image =
+        starbench::load_image_with_pattern(path_from_argument(parsed.positional[0]));
     starbench::PlateSolveHint hint = starbench::hint_from_metadata(image.metadata());
     if (parsed.option("--centre")) {
         hint.centre = centre_option(parsed);
@@ -8291,7 +8319,7 @@ int run_solve(Arguments arguments) {
         std::cout << "blind:     position from " << result.blind->solver << '\n';
     }
     if (parsed.positional.size() == 2) {
-        starbench::save_image(image, path_from_argument(parsed.positional[1]));
+        save_output(image, path_from_argument(parsed.positional[1]));
     }
     return EXIT_SUCCESS;
 }
