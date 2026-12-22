@@ -259,8 +259,8 @@ same field within $10^{-6}$ of its value.
   Machine Intelligence 28 (2006), 673-683. Used for: the watershed as the seam of a mosaic.
 - [S3] P. F. Felzenszwalb and D. P. Huttenlocher, "Distance transforms of sampled functions", Theory
   of Computing 8 (2012), 415-428. Used for: the depth.
-- [S4] The cubic Hermite step of computer graphics, named so in the code, without a publication.
-  Used for: the smooth step across a line.
+- [S4] D. S. Ebert et al., "Texturing and Modeling: A Procedural Approach", chapter 2. Used for: the
+  smooth step across a line.
 - [S5] Siril 1.4 (free-astro team, GPL-3.0-or-later, <https://gitlab.com/free-astro/siril>),
   `src/stacking/blending.c` and `median_and_mean.c`; no code of it is used. Used for: the weighted
   mean.

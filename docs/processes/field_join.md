@@ -230,8 +230,8 @@ A chosen GPU device changes nothing for this process. The page
   no code of it is used.
 - [S2] P. F. Felzenszwalb and D. P. Huttenlocher, "Distance transforms of sampled functions", Theory
   of Computing 8 (2012), 415-428. Used for: the distance to the nearest pixel without data.
-- [S3] The cubic Hermite step of computer graphics, named so in the code, without a publication. Used
-  for: the smooth step.
+- [S3] D. S. Ebert et al., "Texturing and Modeling: A Procedural Approach", chapter 2. Used for: the
+  smooth step.
 
 ## See also
 
