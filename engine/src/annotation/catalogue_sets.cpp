@@ -584,7 +584,8 @@ std::vector<SkyObject> read_vdb(std::string_view text, const std::map<int, SkyPo
                 position = star->second;
             }
         }
-        const double radius = std::max(real(line, 71, 75), real(line, 77, 81));
+        // The larger of the radii on the blue and the red plate; fmax passes over a missing one.
+        const double radius = std::fmax(real(line, 71, 75), real(line, 77, 81));
         objects.push_back(made(SkyObjectKind::reflection_nebula, "vdB " + std::to_string(*number),
                                position, 2.0 * radius));
     }

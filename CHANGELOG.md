@@ -133,6 +133,7 @@ Help › What's New.
 - Annotation: the name of a constellation lies wholly inside it.
 - Annotation: Boundaries is no longer shown as unused when only the names are drawn.
 - Annotation: no warning of a linear picture for one without any finite value.
+- Annotation: van den Bergh nebulae with only a red radius have their size.
 
 ## [0.2.1] - 2026-12-22
 

@@ -215,15 +215,20 @@ TEST_CASE("each table of the optional sets is read in its layout", "[annotation]
                                  {71, "  3.0"},
                                  {77, "  5.0"}}) +
                             "\n" + row({{2, " 52"}, {25, "  0.0"}, {30, "  0.0"}, {71, "  1.0"}}) +
-                            "\n";
+                            "\n" + row({{2, " 53"}, {25, "  9.0"}, {30, "  0.0"}, {77, "  2.0"}}) +
+                            "\n" + row({{2, " 54"}, {25, " 19.0"}, {30, "  0.0"}}) + "\n";
     objects = read_catalogue_set("vdb", texts_of("vdb", {vdb}), bright_stars_by_hd(bright_stars));
-    REQUIRE(objects.size() == 2);
+    REQUIRE(objects.size() == 4);
     CHECK(objects[0].designation == "vdB 51");
     CHECK(objects[0].kind == SkyObjectKind::reflection_nebula);
     CHECK(objects[0].major == Approx(10.0));
     CHECK(separation(objects[0].position, {(5.0 + 37.0 / 60.0 + 38.7 / 3600.0) * 15.0,
                                            21.0 + 8.0 / 60.0 + 33.0 / 3600.0}) < 1e-9);
     CHECK(separation(objects[1].position, {266.40499, -28.93617}) < 2.0 / 3600.0);
+    // One of the two radii alone gives the size, whichever it is; without both there is none.
+    CHECK(objects[1].major == Approx(2.0));
+    CHECK(objects[2].major == Approx(4.0));
+    CHECK(std::isnan(objects[3].major));
 
     // Arp's galaxy under its own designation, with Arp's number besides.
     const std::string arp = row({{1, " 77"},

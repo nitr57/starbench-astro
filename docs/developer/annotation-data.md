@@ -71,7 +71,7 @@ while its size and time stay the same (`file_matches`).
 | Set | Reader | Kind | Position in the table | Size | Precision |
 |---|---|---|---|---|---|
 | `sharpless` | `read_sharpless` | emission nebula | B1950 | diameter | 0.5′ |
-| `vdb` | `read_vdb` | reflection nebula | of its star, else galactic | twice the larger radius | 4′ |
+| `vdb` | `read_vdb` | reflection nebula | of its star, else galactic | twice the larger radius, or the only one given | 4′ |
 | `barnard` | `read_barnard` | dark nebula | B1875 | diameter | 1′ |
 | `lbn` | `read_lbn` | nebula of unknown kind | galactic | two axes | 1′ |
 | `ldn` | `read_ldn` | dark nebula | galactic | circle of the area | 1′ |
