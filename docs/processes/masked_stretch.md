@@ -2,13 +2,43 @@
 
 # Masked Stretch
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`masked_stretch` · Menu: Stretch · Linear data: yes · GPU: bit-equal, fast variant
 
-`masked_stretch` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
+Masked Stretch brightens a linear image in many small steps until its sky has the brightness you ask
+for. In each step a pixel is held back by its own brightness, so the sky rises by a large factor,
+and the brighter a pixel already is, the smaller its factor. A pixel near white hardly changes.
+Stars end smaller and, unless they are white already, less bright than with one strong curve to the
+same sky.
 
 ## When to use it
 
+- As the first stretch of a linear image, when the stars should stay smaller and further from white
+  than under one strong curve.
+- Not as the only step. The result looks flat, because bright parts rise by a smaller factor than
+  dark ones. Give it contrast afterwards with [Curves](curves.md) or
+  [Histogram Stretch](midtone_stretch.md).
+- To keep the ratios between the colour channels, use [Arcsinh Stretch](arcsinh_stretch.md) or
+  [Detail-Preserving Stretch](detail_preserving_stretch.md).
+
 ## In the program
+
+For most images it is enough to choose **Background target** and press **Apply**.
+
+- If a galaxy or nebula fills much of the frame, it raises the median that stands for the sky. Set
+  **Measured on** to **Rectangle** and give the rectangle of a dark patch with **Left**, **Top**,
+  **Width** and **Height**. These rows are switched off for **Whole image**.
+- If the process says that the sky lies above **Ceiling**, raise Ceiling to the value it suggests.
+  This happens under a bright sky.
+- Borders of 0, as registration leaves them, do not count as sky, since they are not above
+  **Floor**.
+
+After Apply the process reports the black point, the level of the background and the midtone of the
+steps.
+
+The preview shows the image as Apply leaves it, without the display stretch. On a mask and in the
+window of an adjustment layer, the display stretch stays as it is. The preview computes the whole
+image. Applying the stretch to the pixels switches the display stretch of the window off, so that
+the image is not brightened twice. Undo switches it on again.
 
 ## Parameters
 
@@ -30,90 +60,220 @@ This page holds text moved from the former documentation and is not rewritten ye
 
 <!-- END GENERATED PARAMETERS masked_stretch -->
 
+Floor must lie below Ceiling, and the rectangle must lie inside the image. Otherwise the process
+refuses to run.
+
+The midtone in the report tells whether the curve rises everywhere. Below a midtone of about 0.047
+it falls over part of its range, and a brighter part of a star can end darker than a fainter part
+around it. This can happen with few steps, a dark sky or a high **Background target**. If the
+midtone is lower than that, raise **Steps**: more steps give a higher midtone.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 371-372; 373-384 segment 1; 385-458 -->
+1. **Black point.** The samples of all channels together are sorted. The value below which the share
+   **Clipped to black** (`clipped_to_black`) lies becomes black, but never less than 0. The rest is
+   spread so that 1 stays 1.
 
-  - `masked_stretch`: each pass towards the requested sky level uses the current pixel
-    brightness to limit the midtone correction. The effect is strongest on the faint sky,
-    while bright stellar cores change little.     The midtone transfer function is
-    f(x) = ((m - 1) x) / ((2m - 1) x - m) of `processes/midtone_transfer.h`, as described in the
-    Siril documentation, "Image stretching", section "Midtone Transfer Function Transformation
-    (MTF)". The method:
-    1. Black point b: the sample at rank floor(share * count) of all finite samples of all
-       channels, at least 0 (Clipped to black, 0.05 % by default); every sample becomes
-       x = (v - b) / (1 - b), limited to 0..1.
-    2. Background: per channel, the exact median of the samples of the background area (the whole
-       image, or a rectangle of it with Left, Top, Width and Height, 0 reaching the edge) above
-       Floor (0) and at or below Ceiling (0.05), spread as in 1.
-    3. One midtone m for all steps, found by bisection so that Steps steps (100, 1 to 1000) take a
-       pixel at the background levels to a mean of Background target (0.125, 0.001 to 0.99).
-    4. Steps: at every pixel, the protection k is the mean of its channels or, with Protect by
-       Brightest channel, the largest; every channel x becomes t + k (x - t) with t = f(x). Every
-       channel goes through the same steps, so colours are kept.
+   Code: `engine/src/processes/masked_stretch.cpp`, functions `plan_for` and `black_point_rank`.
 
-    Documented are the iterated masked transfer functions, the point operation, the parameters
-    and their defaults, the black point by fraction, the background between limits, one midtones
-    balance for all steps and the mix by the pixel's brightness. Reconstructed (written so that
-    it agrees with all of that, and kept in small functions of `processes/masked_stretch.h` so
-    that it can be changed): the mix as t + k (x - t) with k taken before the step, the rank of
-    the black point, the target for a colour image as the mean of the channels' backgrounds, the
-    lower limit exclusive and the upper inclusive, and the bisection. The announcement says that
-    the tool computes the curves of its steps otherwise than the earlier script, not how. An image
-    stretched before is left as it is, with a message: its background is at or above the target,
-    or its background area has no sample between the limits but brighter ones whose median (the
-    mean over the channels) lies at or above the target (so that applying the process twice, or
-    as an adjustment layer above a stretch, does no harm). An area without
-    any sample above Floor, a background at the black point, or a target the steps cannot reach
-    is refused. So is a channel whose sky lies above Ceiling: fewer than half of the area's
-    samples above Floor lie at or below it, and those are the faint end of the sky's noise (fewer
-    than 5 %, or their median nearer Ceiling than 1.35 times its distance from their lower
-    quartile; for normally distributed noise that ratio is 1.08 to 1.27 with Ceiling 0.5 to 4
-    noise widths below the sky, and a sky of its own below Ceiling gives 2 or more), or none
-    does, while another channel has a background between the limits or the sky lies below the
-    target (a linear sky above Ceiling with little noise, which was once taken for a stretched
-    one and left unchanged). The message
-    names the measured sky, the share and Ceiling, and suggests twice the sky. The public
-    descriptions leave open whether the limits apply before or after the black point. After it,
-    they would catch a flat sky above Ceiling, but not one whose black point is 0 (borders) or
-    far below it (a gradient), and the result would not show it; Starbench applies them to the
-    image as it is and says so where they miss the sky. Each pixel goes
-    through its steps in double precision on
-    its own and is rounded once, so the result does not depend on the threads; NaN stays NaN and
-    takes no part in a pixel's protection. The CPU computes several pixels side by side in the
-    vector extensions of GCC and Clang (`processes/masked_steps_lanes.h`: two doubles per register
-    on every x86-64 and AArch64 processor, on x86-64 also AVX2 and AVX-512F in files of their own
-    compiled for them and chosen at run time, the build's instruction set unchanged), with the
-    same operations in the same order as for one pixel, so with the same bits; the scalar steps
-    stay the reference, and a test compares every path with them.
-    On a GPU device the statistics and the midtone come
-    from the CPU (the medians without the MAD, which the process does not use, and the counts on
-    all threads) and a kernel makes the steps, bit for bit (images with more than four channels
-    run on the CPU): `masked_stretch.comp`, in either way of the prelude's 64-bit arithmetic
-    (see "Exact kernels in two ways" below; the mean of three channels is corrected from a
-    product with 1/3). It runs on tiles of a fixed size and splits the steps of a tile over
-    several kernel runs that keep the doubles in the tile's scratch planes, so that a large
-    device stays busy and a run stays short with many steps. The program computes its
-    previews and steps on a GPU device with the fast variant `masked_stretch_fast.comp` instead
-    (see "Fast variants" below): the same measurements on the CPU, the steps in 32-bit floats,
-    which divide and add the change to whichever of x and 1 - x is smaller so that nothing
-    cancels, with a bound on the error carried through the steps per pixel; a pixel whose bound
-    passes 8e-5 (subnormal samples just above the black point, for instance) is computed again
-    on the CPU, so every sample lies within the declared 1e-4 of the exact result, about 6.5
-    levels of 16-bit data. A one-channel image whose samples take few distinct values (8-bit and
-    16-bit data) is computed on the CPU from a table of those values (`masked_steps_table.h`),
-    exactly, on every path; the table is decided on a sample of the image, and floating-point
-    images, almost all of whose values are distinct, keep the steps per pixel. The
-    process measures the whole image, so it is not pointwise, and it can be an adjustment layer.
-    With 100 steps a star of peak 0.9 ends at 0.93 instead of 1.0 after one midtone stretch to
-    the same background, and its width at half maximum is about a tenth smaller. A single strong
-    step (or two on a very dark background) makes the curve fall over part of the range, so that
-    a star's brighter ring ends darker than its fainter one; from three steps on it rises
-    everywhere.
+2. **Background.** In each channel the median of the samples above Floor and up to Ceiling is the
+   level of the sky. It is measured in the whole image or in the rectangle, on the image as it is.
+   The black point is then applied to it.
+
+   Code: `engine/src/processes/masked_stretch.cpp`, function `plan_for`;
+   `engine/src/processes/background_area.h`, functions `background_area_in` and `area_samples`.
+
+3. **Midtone.** One midtone is found for all steps, so that a pixel as bright as the sky has the
+   value **Background target** (`background_target`) after the last one.
+
+   Code: `engine/src/processes/masked_stretch.cpp`, functions `step_midtone_for` and `mean_after`.
+
+4. **Steps.** Each step computes the midtone curve for the pixel and mixes it with the value the
+   pixel had. The brighter the pixel is at that moment, the more of its old value stays. This is
+   repeated **Steps** (`steps`) times.
+
+   Code: `engine/src/processes/masked_stretch.cpp`, functions `protection`, `masked_step` and
+   `masked_steps`.
+
+Besides the black point and the midtone, which hold for the whole image, a pixel uses only its own
+values and not those of its neighbours.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $v$ | a sample of the image |
+| $N$ | number of finite samples of all channels together |
+| $v_{(i)}$ | the finite sample at rank $i$, counted from 0 for the smallest |
+| $p$ | share clipped to black: Clipped to black (`clipped_to_black`), given in per cent, divided by 100 |
+| $b$ | black point |
+| $x$ | a sample after the black point, from 0 to 1, and its value from step to step |
+| $\lfloor \cdot \rfloor$ | rounded down |
+| $F$, $H$ | Floor (`background_floor`) and Ceiling (`background_ceiling`) |
+| $q_c$ | level of the sky in channel $c$, before the black point |
+| $m$ | the midtone of every step |
+| $r$ | rank of the black point |
+| $x_c$ | $x$ in channel $c$ |
+| $t$ | $x$ after the midtone curve of the step, before the mix |
+| $k$ | protection of a pixel in a step, from 0 (none) to 1 (full) |
+| $u_c$ | lower quartile of the samples of channel $c$ between Floor and Ceiling |
+| $n$ | Steps (`steps`) |
+| $B$ | Background target (`background_target`) |
+| $C$, $C_s$ | number of channels that have a value at the pixel, and of those that have a sky level |
+
+### The black point
+
+$$
+b = \max\left(0, v_{(r)}\right), \qquad r = \min(\lfloor pN \rfloor, N - 1)
+$$
+
+Code: `engine/src/processes/masked_stretch.cpp`, functions `black_point_rank` and `plan_for`.
+Source: [S2] for a black point by a share of the samples; its rank and the limit at 0 are
+Starbench's choice: the code gives no reason. A black point below 0 would lift samples of 0.
+
+$$
+x = \begin{cases}
+0 & v \le b \cr
+\dfrac{v - b}{1 - b} & b < v < 1 \cr
+1 & v \ge 1
+\end{cases}
+$$
+
+Code: `engine/src/processes/masked_stretch.h`, function `masked_normalised`.
+Source: [S1], through `engine/src/processes/midtone_transfer.h`, with the white point at 1.
+
+### The background
+
+$$
+q_c = \text{median} \lbrace v \text{ in channel } c : F < v \le H \rbrace
+$$
+
+Code: `engine/src/processes/masked_stretch.cpp`, function `plan_for`.
+Source: [S2] for a background between two limits; the median and the place of the limits are
+Starbench's choice: with limits on the image as it is, a sky above Ceiling is noticed whatever the
+black point is. For the median the code gives no reason.
+
+The median is exact, the mean of the two middle values for an even number of samples; see
+[Robust statistics](../methods/robust-statistics.md#median-the-mean-of-the-two-middle-values). A
+channel without a sample above Floor is left out.
+
+### One step
+
+The step uses the
+[midtone transfer](../methods/midtone-transfer.md#black-point-white-point-and-curve) with the
+midtone $m$. The protection $k$ comes from the values $x_c$ of the pixel's channels before the step:
+
+$$
+k = \frac{1}{C}\sum_c x_c \quad \text{(mean)}, \qquad k = \max_c x_c \quad \text{(brightest)}
+$$
+
+Code: `engine/src/processes/masked_stretch.cpp`, function `protection`.
+Source: [S2] for a mask made of the image as the step before left it; one weight for all channels is
+Starbench's choice: their order stays.
+
+$$
+t = \frac{(m - 1)x}{(2m - 1)x - m}, \qquad x \leftarrow t + k(x - t)
+$$
+
+Code: `engine/src/processes/masked_stretch.cpp`, function `masked_step`.
+Source: [S1] for $t$, through `engine/src/processes/midtone_transfer.h`, and [S2] for masking it by
+the image; the form of the mix is Starbench's choice: with $k = 0$ the pixel takes the whole step,
+with $k = 1$ it stays.
+
+Which of the two weights is used is set by **Protect by** (`protect_by`). The brightest channel is
+never below the mean, so it holds a pixel back more: coloured stars end darker and more saturated
+than with the mean.
+
+### The midtone
+
+$m$ is the value between $10^{-12}$ and $1/2$ for which a pixel that starts at the sky levels ends,
+after $n$ steps, with
+
+$$
+\frac{1}{C_s}\sum_c x_c = B
+$$
+
+Code: `engine/src/processes/masked_stretch.cpp`, functions `step_midtone_for` and `mean_after`.
+Source: [S2] for steps towards a chosen background; one midtone for all steps, found by bisection on
+the levels of all channels, is Starbench's choice: the sky then ends at the target.
+
+In a colour image the mean of the channels reaches the target, not each single channel.
+
+A few steps cannot reach every target, because each one spares the sky by its own brightness.
+
+### Where the curve falls
+
+In a mono image, and in a grey pixel, $k = x$, and one step becomes
+
+$$
+x \leftarrow t(1 - x) + x^2
+$$
+
+Code: `engine/src/processes/masked_stretch.cpp`, function `masked_step`.
+Starbench's derivation: the formula of a step with $k = x$, sorted by $t$.
+
+For a small midtone $t$ is near 1 almost everywhere. What remains is $1 - x + x^2$, which falls up
+to $x = 1/2$. The curve falls somewhere if $m$ is below about 0.047, for any number of steps.
+
+### Measured on a star field
+
+`tests/masked_stretch_test.cpp` stretches a made-up star field to a background of 0.125. A star with
+a peak of 0.6 ends at 0.836 after 100 steps, and at 0.994 after one midtone curve to the same
+background. Its width at half of the peak grows from 3.5 to 8.1 pixels with the steps, and to 8.6
+with the one curve. Between 100 and 1000 steps no sample of this field changes by more than 0.0021.
+
 ## Edge cases, NaN and colour
+
+- NaN: stays NaN. A channel without a value is left out of the protection, and the other channels
+  are still stretched.
+- Values outside 0 to 1: are clipped. Minus infinity becomes 0 and plus infinity becomes 1. An image
+  kept in data numbers (more than half of the samples of a channel above 1) is refused with a
+  message.
+- Colour: all channels of a pixel take a step with the same weight, so the brightest channel stays
+  the brightest. The ratios between the channels do change. Each channel goes through the curve on
+  its own, which makes colours paler in the parts that rise much.
+- Alpha and further channels: are treated like colour channels. They count for the black point, the
+  sky and the protection.
+- Selection and mask: a selection mixes the stretched sample with the old one by its weight, and a
+  pixel outside it keeps its bits. The measurements use the whole image, or the rectangle, in any
+  case.
+- As an adjustment layer the process measures the picture below it, and measures it again when that
+  changes.
+
+The process leaves the image as it is, with a message, if the image looks stretched already:
+
+- the sky after the black point is at or above the target; or
+- no sample of the area lies between Floor and Ceiling, but the median of those above Floor, as the
+  mean of the channels, is at or above the target.
+
+It stops with a message, and changes nothing, in these cases:
+
+- The image has no finite sample, or the area has none above Floor.
+- The sky is at or below the black point.
+- The target cannot be reached in the given number of steps.
+- The sky of a channel lies above Ceiling.
+
+### How a sky above Ceiling is noticed
+
+If Ceiling lies below the sky, only the dark end of its noise is left between the limits, and the
+background would be measured too low. A channel is refused when fewer than half of its samples above
+Floor lie at or below Ceiling, and one of these holds as well:
+
+- they are fewer than 5 % of those samples;
+- they crowd against Ceiling:
+
+$$
+H - q_c < 1.35 \thinspace (q_c - u_c)
+$$
+
+Code: `engine/src/processes/masked_stretch.cpp`, function `sky_above_ceiling`.
+Starbench's choice: for a sky with normally distributed noise the ratio of the two distances is 1.08
+to 1.27 with Ceiling 0.5 to 4 noise widths below the sky, and at least 2 with Ceiling one noise
+width above it.
+
+A channel with no sample between the limits is refused too, if another channel has a sky there or
+the sky lies below the target. The message names the measured sky and suggests about twice its value
+for Ceiling, at most 1.
 
 ## GPU
 
@@ -125,26 +285,66 @@ The process has a fast variant for a GPU device, which computes in 32-bit floati
 
 <!-- END GENERATED GPU masked_stretch -->
 
+The page [GPU exactness](../methods/gpu-exactness.md) says in general which path runs when. Masked
+Stretch is the one process whose fast variant the program may also keep. With a GPU device chosen in
+the Device menu, previews, Apply and adjustment layers all use it. With the CPU chosen the preview
+runs on the CPU as well, so that it shows what Apply gives. The command line and Python take the
+bit-equal path with `--device gpu` or `device="gpu"`, unless you ask for the fast one. The MCP
+server does the same.
+
+The black point, the sky and the midtone are always measured on the CPU. The steps go to the device,
+with these exceptions:
+
+- Images of more than four channels are computed on the CPU, and the process says so.
+- In a one-channel image with few different values, as 8-bit and 16-bit data have, each value is
+  computed once on the CPU and looked up. This is exact.
+
+Where rounding could take the fast variant too far, a pixel is computed again on the CPU. So every
+sample stays within 0.0001 of the exact result, about 6.5 levels of 16-bit data.
+
+Code: `engine/src/processes/masked_stretch.cpp`, functions `compute_on_gpu`, `compute_fast_on_gpu`,
+`by_value` and `masked_steps_fast_on_device`.
+
 ## From the command line and Python
+
+- `starbench-cli apply masked_stretch input.xisf output.xisf --background-target 0.1`; see
+  [Command line](../cli.md). A display function stored in the input is left out of the output,
+  because it would brighten the result a second time.
+- `starbench.masked_stretch(image, background_target=0.1)`; see [Python](../python.md). The image is
+  changed in place.
 
 ## Sources
 
-<!-- MOVED AND REWORDED FROM docs/architecture.md 373-384 segments 2, 3 reworded -->
+- [S1] Siril documentation, "Image stretching", section "Midtone Transfer Function Transformation
+  (MTF)", <https://siril.readthedocs.io/en/stable/processing/stretching.html>. Used for: the curve
+  of a step, with its black point.
+- [S2] The following public descriptions. Used for: repeated weaker curves, each masked by the image
+  the one before left; a background target; a black point by a share of the samples; limits for the
+  background and a region to measure it in; the default values. No code was read.
 
 The public sources include the announcement of
-    the tool MaskedStretch of
-    PixInsight 1.8.1 by Juan Conejero (Pleiades Astrophoto), thread "New MaskedStretch Tool" of
-    the PixInsight Forum, 23 January 2014,
-    https://pixinsight.com/forum/index.php?threads/new-maskedstretch-tool.6420/ (weaker midtone
-    transfer functions one after another, each masked with the result of the previous one, a
-    point operation, up to a target background, which a region of interest may measure);
-    V. Peris, "Dynamic Range and Local Contrast", tutorial, Pleiades Astrophoto,
-    https://pixinsight.com/tutorials/NGC7023-HDR/ (masked histogram transformations repeated up
-    to a chosen mean background). [C. van den Berge, CEDIC 2017, slide 30][cedic-masked]
-    shows target, iteration count, mask type and limits.
-
-<!-- LINK DEFINITIONS FROM docs/architecture.md 15156 -->
+the tool MaskedStretch of
+PixInsight 1.8.1 by Juan Conejero (Pleiades Astrophoto), thread "New MaskedStretch Tool" of
+the PixInsight Forum, 23 January 2014,
+https://pixinsight.com/forum/index.php?threads/new-maskedstretch-tool.6420/ (weaker midtone
+transfer functions one after another, each masked with the result of the previous one, a
+point operation, up to a target background, which a region of interest may measure);
+V. Peris, "Dynamic Range and Local Contrast", tutorial, Pleiades Astrophoto,
+https://pixinsight.com/tutorials/NGC7023-HDR/ (masked histogram transformations repeated up
+to a chosen mean background). [C. van den Berge, CEDIC 2017, slide 30][cedic-masked]
+shows target, iteration count, mask type and limits.
 
 [cedic-masked]: https://www.cedic.at/arc/c17/dwn/pub/CEDIC17_L04_Christian_vd_Berge.pdf#page=30
 
+The announcement says that the tool computes the curves of its steps otherwise than the earlier
+script, not how. The announcement credits the technique to Carlos Sonnenstein.
+
+The descriptions leave open how a step mixes, whether the limits act before or after the black
+point, and how the midtone is found. These parts are Starbench's own, as marked above.
+
 ## See also
+
+- [Midtone transfer](../methods/midtone-transfer.md), the curve of a step
+- [Sky background](../methods/sky-background.md#measuring-in-a-rectangle), measuring in a rectangle
+- [Detail-Preserving Stretch](detail_preserving_stretch.md), a curve that follows the surroundings
+- [Faint Stars](faint_stars.md), to lift faint stars after the stretch

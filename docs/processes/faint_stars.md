@@ -2,29 +2,52 @@
 
 # Faint Stars
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`faint_stars` · Menu: Stretch · Linear data: no · GPU: CPU only
 
-`faint_stars` · Menu: Stretch · Linear data: not written yet · GPU: not written yet
+Faint Stars makes the small, faint stars of a stretched image brighter and leaves the bright stars
+and the sky as they are. It measures the light of each small star above its surroundings and adds
+some of that light again, in the shape and colour of the star.
 
 ## When to use it
 
+- After the stretch, when faint stars look weak and a stronger stretch would make the bright ones
+  too large.
+- To see or keep only the light added, set **Result** to **Lifted stars**. The rest is black.
+- Not on a linear image that you want to measure or calibrate later. The lift changes the brightness
+  of the stars against each other, and the result counts as stretched.
+
 ## In the program
 
-<!-- MOVED FROM README.md 1356-1368 -->
+Start with the default settings. **Amount** sets how much light is added: at 2, a star far below
+**Limit** that stands clear of the noise about doubles its light. **Limit** is the height above the
+sky from which on a star gains nothing. For a star that peaks at 0.4 on a sky of 0.1, that height is
+0.3. If specks of noise show up, raise **Detection threshold**.
 
-### Protecting individual stars
+### Protecting and adding single stars
 
-After stretching, open Faint Stars and turn on **Mark stars** for a single layer. On the full
-preview, green circles show lifted stars and dashed yellow circles mark stars at or above the
-brightness limit. Click a misidentified galaxy or nebula knot to protect it (red minus), or
-click again to restore it. Drag a rectangle or a freehand outline to protect a group.
-Shift-click near a missed star to add it (blue plus). It must still have a compact profile,
-enough contrast and a peak below the limit.
+Turn on **Mark stars** to see what was found. This switches the preview on, and the marks appear
+when the full preview is ready. They are available for a single layer, not for all layers together
+or for an adjustment layer.
 
-Right-click a mark to inspect the peak above the sky, the model gain and estimates of width
-and eccentricity. Hide the marks to inspect the result. **Clear edits** restores automatic
-detection. The process records the edits by pixel position and image dimensions. Only reuse
-them where the same objects occupy the same pixels.
+| Mark | Meaning |
+|---|---|
+| green circle | the star is lifted |
+| dashed yellow circle | the star is at or above Limit |
+| red minus | you protected this star |
+| blue plus | you added this star |
+
+- Click a mark to protect the star, for example a small galaxy or a knot of a nebula that was taken
+  for one. Click it again to take that back.
+- Drag a **Rectangle** or a **Freehand** outline to protect a group.
+- Shift-click near a star that was missed to add it. It still needs a compact shape, enough contrast
+  and a peak below Limit. Otherwise the window says that there is no such star near this point.
+- Right-click a mark to see the height of the peak above the sky, the gain, and estimates of the
+  width at half of the peak and the eccentricity, made from the light within 5 pixels.
+- **Clear edits** removes all your marks.
+
+Turn Mark stars off to judge the result. Your edits stay active, and the window says so. They are
+stored with the process as positions in the image. Use them again only on an image whose stars lie
+on the same pixels. An image of another size is refused.
 
 ## Parameters
 
@@ -40,117 +63,243 @@ them where the same objects occupy the same pixels.
 
 <!-- END GENERATED PARAMETERS faint_stars -->
 
+The row of `star_edits` does not appear in the window, because Mark stars writes it.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 551-653 -->
+1. **Brightness and noise.** The mean of red, green and blue is the brightness, or the channel
+   itself in a mono image. Its noise is estimated from neighbouring samples, together with how
+   strongly neighbours share their noise and how the noise grows with the brightness.
 
-  - `faint_stars` lifts small stars after a stretch. On the brightness I1 (the mean of red,
-    green and blue, the channel itself for mono; the first channel of two and the first three of
-    more, whose other channels such as a transparency keep their values) it uses the same noise
-    of neighbours, noise per starlet layer, factor f for noise that grows with the level and
-    model S of compact sources as `multiscale_detail`. A centre is
-    where the model's core weight is 1. Only centres with a complete disc of radius 5 pixels
-    take part. Missing and infinite samples keep their bits. A measured noise of 0 (no
-    differences outside areas without noise, or most of them 0 as for noise far below the steps
-    of integer data) lifts nothing, at once and with the result Image or Lifted stars as
-    otherwise. The image must lie in 0 to 1 (`assumes_unit_range`): `require_unit_range`
-    refuses it when more than half of the finite samples of a channel lie above 1, except as
-    an adjustment layer, which takes the composite below as it is.
-    - The contrast C is the mean in the central 3 by 3 less that in the ring from 4 to 5
-      pixels. For the weights w of this difference its variance is the sum over pairs i,j
-      of w_i w_j times the covariance of the samples. The covariance is the sky variance
-      times f squared at the centre times the product of the fitted correlations at the
-      horizontal and vertical lags. Confidence rises from 0 to 1 from Detection threshold
-      (default 5) to one noise width above it, in widths of C. All transitions here use
-      3u² − 2u³ with u limited to 0 to 1.
-    - A ridge falls away in only one direction. For each of four pairs of opposite sectors
-      of the ring measure the contrast against that pair alone. Confidence falls from full to
-      zero as the least of these falls from 0.75 C to 0.55 C. It also falls from full to zero
-      as the mean of S at radius 3 rises from 0.40 to 0.55 of the peak. Small galaxies and
-      compact knots can pass both checks. A broad star or a close companion can fail them.
-    - A hot pixel keeps its light to itself. About the brightest sample of the central 3 by 3,
-      the six neighbours left after setting aside the two brightest hold 1.2 to 1.3 of its
-      height for a star of Gaussian width 0.7 pixels and nothing for a single pixel, a pair or
-      a line of three. Confidence rises from 0 to 1 as this share rises from 0.5 to 0.9. Both
-      are measured above a base of (1 − l) times the mean of the sky ring plus l times the mean
-      of the 16 samples two steps from the brightest sample, l in 0 to 1 the share that gives
-      the six the least variance under the fitted noise when the two set aside are the left and
-      right neighbours (about 0.3 for white noise, 0.94 for noise blurred by 0.7 pixels, 1 from
-      1 pixel; for other pairs set aside it leaves at most 0.2 per cent more variance than their
-      own best share): noise that neighbours share lifts the samples two steps out with the six.
-      Over the grid fields of seeds 1 to 20 of `tests/faint_stars_test.cpp`, 3840 pairs,
-      diagonal pairs and lines of three of 15 noise widths for each noise, none got more than
-      half a noise width of light on white noise, and 2, 3 and 1 on noise blurred by 0.5, 0.7 and
-      1 pixel, up to 4.1 noise widths, all at one place of one field where the noise forms a lump
-      (against the sky ring alone 35 and 117 did on noise blurred by 0.7 and 1 pixel, up to 13
-      and 18); of 10 noise widths 8 did on white noise and 22, 19 and 12 on blurred noise, up to
-      about 11. So such defects mostly stay, not always. Stars of 15 noise widths over seeds 1
-      to 12 gained as against the sky ring alone from width 0.8, within 1.2 per cent at 0.7 and
-      0.2 to 9 per cent less at 0.6. A star whose light lies in one or two
-      pixels cannot be told from a defect: of equal light far above the noise, width 0.4 gains
-      nothing centred on a pixel or between two and 2.07 times its light between four; width
-      0.5 gains 1.36, 1.74 and 2.07; from 0.6 about 2.05 at each place.
-    - Height h is the peak of S in the disc, raised if the observed peak above the ring is
-      higher. Check also against the ring at twice the distances where complete, since wings
-      can reach the first ring. Limit L is a height in image values, by default 0.25. For
-      t = h/L below 1 map t to t (1 + (a − 1) (1 − t²)²) with a = min(Amount, 2). For
-      Amount above 2 apply the same map again with a = Amount/2. Each map has a derivative
-      of at least 0.2 and joins the identity with slope 1. The curve keeps the order of measured
-      heights and never lifts a height past L. Noise and blends can change which heights
-      are measured. At and above L the source's own gain is 1, but it keeps its window in the
-      weights below (with an extra gain of 0), so that a fainter neighbour's gain stays off a
-      bright star's surroundings as it does off a brighter source's below L, and the result
-      does not jump when L crosses a height. A fainter centre whose window reaches it can still
-      add a little there, as where one star is found at two centres on either side of L.
-    - Give the source the resulting gain, with a weight equal to the product of the four
-      confidences tapered from full at radius 2 s to zero at 5 s. The scale s is the Gaussian
-      width that gives the mean of S at radius 3 relative to the height, at least 1 and at most
-      2.8, so that the light within three widths of a star gains as its peak does (within 3.4
-      per cent for widths 1 to 2.25 at Amount 2 and 4 over the three noise fields of the test of
-      broad stars; the half width changes by at most 2.6 per cent at Amount 2 and 3.9 at Amount
-      4). Beyond 2 pixels a
-      sample of any window takes part only if it lies nearer the centre than every brighter
-      local maximum of S (one no lower than its eight neighbours); a sample as near such a
-      maximum as the centre is the maximum's. The maxima are sought out to twice the window's
-      radius, the farthest one can lie and still be as near a sample of the window. A brighter
-      maximum within a squared distance of 8 (about 2.8 pixels) counts as the centre's own, as
-      the peak of S for a star in noise can lie off its centre: a brighter star or a defective
-      pixel that close is lifted with the centre as one source, with the gain of the greater
-      height and the confidence of the centre's checks. Beyond the
-      disc a sample takes part only while S there stays within twice the star's own Gaussian.
-      Share the extra gain between
-      channels in proportion to their positive contrasts, scaled to mean 1. This keeps the
-      colour of the star above its own sky without dividing by the brightness of a nearly
-      black pixel. Where windows meet, take the weighted mean of these extra gains times
-      the union of the windows (one minus the product of their complements). Centres within
-      five pixels of a bright peak see its height too. Multiply S by the result and add it
-      to the image without clipping, or return just this addition for Lifted stars.
-    - The full preview reports these centres, including the ones at or above the limit.
-      The overlay reads the height and model gain before blending and estimates FWHM and
-      eccentricity from the second moments of S in the disc. Shift-click picks an additional
-      centre below the chosen threshold if C exceeds three noise widths, C is at least 0.2 h
-      and the same shape checks pass. The brightness limit still applies. Whether an edit counts
-      does not depend on Detection threshold: an addition needs C of at least 0.2 h also where
-      the centre passes the threshold (without it the centre stays as the detector finds it),
-      and a protected centre that passes the checks of every source stays protected and listed
-      at every threshold. Protecting a centre removes its contribution and multiplies the union
-      of the other windows by one minus a plain disc about it (smooth_step((5 - d) / 3): full to
-      2 pixels, zero at 5, whatever the star's width and without the checks that give a sample
-      to a brighter maximum). Nothing is added within 2 pixels of it whichever source a sample
-      belongs to, a sample 3 pixels out keeps 0.26 of what the other windows add, and from 5
-      pixels out the result is unchanged.
-      `star_edits` records the width and height followed by signed, zero-based pixel indices in
-      row order. A different image size fails the check. The marks themselves stay in the view.
-    - Amount 1 with Image keeps every sample and the flux calibration. All other settings
-      change linearity and the flux scale. The full plane sets the noise and single pixels
-      matter, so the CPU computes the whole image even for a preview. The tests in
-      `tests/faint_stars_test.cpp` measure the lift, half width, colour, order, false peaks,
-      changes on a nebula, hot pixels, broad stars, bright neighbours, borders, gaps and
-      channel counts on made-up fields with white and correlated noise.
+   Code: `engine/src/processes/faint_stars.cpp`, function `lift`;
+   `engine/src/multiscale/neighbour_noise.cpp`, function `neighbour_noise`;
+   `engine/src/multiscale/noise_level.cpp`, function `measure_noise_level`.
+
+2. **Model of the stars.** A model of all [compact sources](../methods/compact-sources.md) holds
+   their light without the sky and the nebula. Its centres are the candidates.
+
+   Code: `engine/src/multiscale/compact_sources.cpp`, function `compact_source_model`.
+
+3. **Checks.** Each candidate is checked for contrast, roundness, compactness, and for being a hot
+   pixel. Every check gives a confidence from 0 to 1.
+
+   Code: `engine/src/processes/faint_stars.cpp`, function `add_source`.
+
+4. **Gain.** The height of the star above the sky sets how much of its light is added: most for a
+   star far below Limit, nothing from Limit on.
+
+   Code: `engine/src/processes/faint_stars.cpp`, function `extra_gain`.
+
+5. **Window.** The gain acts in a soft window around the star. Pixels nearer to a brighter star are
+   left out.
+
+   Code: `engine/src/processes/faint_stars.cpp`, function `add_source`.
+
+6. **Adding.** The model, multiplied by the gain, is added to the image or returned alone. The
+   result is not clipped.
+
+   Code: `engine/src/processes/faint_stars.cpp`, function `lift`.
 
 ## Mathematics
 
+All soft transitions use the same step, with $u$ limited to 0 to 1:
+
+$$
+q(u) = 3u^2 - 2u^3
+$$
+
+Code: `engine/src/processes/faint_stars.cpp`, function `smooth_step`.
+Starbench's choice: the code gives no reason. The step joins 0 and 1 without a corner.
+
+| Symbol | Meaning |
+|---|---|
+| $P$, $S$ | brightness of a pixel, and the model of the compact sources |
+| $\sigma$, $\rho(k)$ | noise width of $P$, and correlation of the noise at a distance of $k$ pixels |
+| $f$ | factor of the noise at the brightness of the star, at least 1 |
+| $C$, $\sigma_C$ | contrast of a candidate, and its noise width |
+| $C_e$ | contrast in channel $e$ |
+| $\alpha_i$ | weight of sample $i$ in the contrast |
+| $z$ | Detection threshold (`threshold`); 3 for a star you added |
+| $K_1$ to $K_4$ | the four confidences |
+| $R$ | mean of $P$ in the ring 4 to 5 pixels from the centre |
+| $R_{\max}$ | mean in the brightest of four pairs of opposite sectors of that ring |
+| $h$ | height of the star above the sky |
+| $H$ | Limit (`limit`) |
+| $A$ | Amount (`amount`) |
+| $E$ | extra gain; the star's light is multiplied by $1 + E$ |
+| $p$ | mean of $S$ about 3 pixels from the centre, divided by $h_S$ |
+| $h_S$ | largest value of $S$ within 5 pixels |
+| $s$ | Gaussian width of the star, in pixels |
+| $r$ | distance from the centre, in pixels |
+| $w$ | weight of a star's window at a pixel |
+| $n$ | number of channels lifted, 1 or 3 |
+| $P_0$ | the brightest sample of the central $3 \times 3$ |
+| $R_2$ | mean of $P$ over the 16 samples two steps from $P_0$ |
+| $Q$, $l$ | what the surroundings are taken to be, and the share of $R_2$ in it |
+
+A Gaussian width of $s$ is a full width at half maximum of $2.35 s$.
+
+### Contrast
+
+$$
+C = \frac{1}{9}\sum_{r^2 \le 2} P - \frac{1}{36}\sum_{16 \le r^2 \le 25} P = \sum_i \alpha_i P_i
+$$
+
+Code: `engine/src/processes/faint_stars.cpp`, functions `aperture` and `add_source`.
+Starbench's choice: nine samples hold the core of a small star, and the ring of 36 samples the sky.
+
+Neighbours can share their noise, so the noise of $C$ counts every pair of samples, with $\Delta x$
+and $\Delta y$ as their distances in columns and rows:
+
+$$
+\sigma_C = f \sigma \sqrt{\sum_i \sum_j \alpha_i \alpha_j \thinspace \rho(\lvert \Delta x \rvert) \thinspace \rho(\lvert \Delta y \rvert)}
+$$
+
+Code: `engine/src/processes/faint_stars.cpp`, functions `contrast_noise` and `add_source`.
+Starbench's derivation: the variance of a weighted sum of correlated values. $\sigma$, $\rho$ and
+$f$ are those of [Noise estimation](../methods/noise-estimation.md#from-neighbouring-samples).
+
+$$
+K_1 = q\left(\frac{C}{\sigma_C} - z\right)
+$$
+
+Code: `engine/src/processes/faint_stars.cpp`, function `add_source`.
+Starbench's choice: full confidence is reached one noise width above the threshold.
+
+### Roundness, compactness and hot pixels
+
+$$
+K_2 = q\left(\frac{0.45 - (R_{\max} - R)/C}{0.2}\right), \qquad
+K_3 = q\left(\frac{0.55 - p}{0.15}\right)
+$$
+
+Code: `engine/src/processes/faint_stars.cpp`, function `add_source`.
+Starbench's choice: a ridge of a nebula falls away in one direction only, so one pair of sectors
+stays bright; a broad knot is still bright 3 pixels from its centre.
+
+A star shares its light with its neighbours. A hot pixel, a pair or a short line does not. The
+brightest sample $P_0$ of the central $3 \times 3$ is compared with its eight neighbours, of which
+the two brightest are set aside. $Q$ is what the surroundings of the pixel are taken to be:
+
+$$
+K_4 = q\left(\frac{1}{0.4}\left(\frac{\sum_{6} (P_i - Q)}{P_0 - Q} - 0.5\right)\right), \qquad
+Q = l \thinspace R_2 + (1 - l) R
+$$
+
+Code: `engine/src/processes/faint_stars.cpp`, functions `add_source` and `plane_noise`.
+Starbench's choice: for a star of width 0.7 the six hold 1.2 to 1.3 times the height of the
+brightest sample, for a hot pixel, a pair or a line of three nothing.
+
+The share $l$, from 0 to 1, is the one that gives the six the least noise: about 0.3 for white noise
+and 1 for noise blurred by 1 pixel or more.
+
+### Height and gain
+
+$h$ is the larger of $h_S$ and the highest sample within 5 pixels less the sky. The sky is $R$, or
+the same ring at twice the distance if that is darker, because the light of a star can reach the
+first ring. The gain falls with $h/H$. For $A \le 2$ it is one map $\gamma$, for a larger Amount two
+in a row:
+
+$$
+\gamma(t, a) = 1 + (a - 1)(1 - t^2)^2, \qquad t_1 = \frac{h}{H}, \qquad
+t_2 = t_1 \thinspace \gamma(t_1, \min(A, 2))
+$$
+
+$$
+1 + E = \gamma(t_1, \min(A, 2)) \cdot \gamma\left(t_2, \max\left(1, \frac{A}{2}\right)\right)
+$$
+
+Code: `engine/src/processes/faint_stars.cpp`, function `extra_gain`.
+Starbench's choice: the lifted height rises with $h$, with a slope of at least 1/5 for each map, and
+meets $h$ smoothly at $H$. So stars of the same shape, clear of the noise and of other stars, keep
+the order of their measured heights, and none is lifted past Limit. Noise and blends can change
+which heights are measured.
+
+From $h = H$ on, $E = 0$. A star far below Limit that stands clear of the noise gains the full
+Amount.
+
+### The window
+
+The width $s$ follows from how far the star has fallen at 3 pixels. The 16 samples measured there
+have a mean squared distance of 37/4:
+
+$$
+s = \sqrt{-\frac{37}{8 \ln p}}, \qquad 1 \le s \le 2.8, \qquad
+w = K_1 K_2 K_3 K_4 \thinspace q\left(\frac{5s - r}{3s}\right)
+$$
+
+Code: `engine/src/processes/faint_stars.cpp`, function `add_source`.
+Starbench's derivation: $p = e^{-37/(8s^2)}$ for a Gaussian, solved for $s$.
+
+The window is full up to $2s$ and ends at $5s$. Three rules cut it:
+
+- More than 2 pixels from the centre, a pixel that is as near to a brighter peak of $S$ belongs to
+  that peak. A peak within $\sqrt{8}$ pixels counts as the star itself.
+- More than 5 pixels from the centre, a pixel counts only while $S$ is at most twice the Gaussian of
+  the star there.
+- Pixels without a value are left out.
+
+### Adding the light
+
+Windows can overlap. At each pixel the weighted mean of the gains is taken, times the part of the
+pixel that the windows cover together. The light $L_e$ added to channel $e$ is
+
+$$
+L_e = S \cdot \frac{\sum w E \thinspace n \thinspace C_e^{+} / \sum_e C_e^{+}}{\sum w} \cdot
+\left(1 - \prod (1 - w)\right), \qquad C_e^{+} = \max(0, C_e)
+$$
+
+Code: `engine/src/processes/faint_stars.cpp`, functions `add_source` and `lift`.
+Starbench's choice: two centres on one star do not lift it twice, and sharing the light by the
+contrast of the channels keeps the colour the star has above its own sky.
+
+The sums and the product without an index run over the stars whose window reaches the pixel. Around
+a star you protected, the covered part is multiplied by
+
+$$
+1 - q\left(\frac{5 - r}{3}\right)
+$$
+
+Code: `engine/src/processes/faint_stars.cpp`, functions `add_source` and `lift`.
+Starbench's choice: nothing is added within 2 pixels, whichever star the light would come from, and
+the lift is unchanged from 5 pixels on.
+
+### What the checks achieve
+
+These numbers come from simulations with stars, noise and defects on made-up images
+(`engine/src/processes/faint_stars.cpp` and `tests/faint_stars_test.cpp`):
+
+- Noise: at a threshold of 5 fewer than one false star per megapixel, at 4 about 15 to 22.
+- Shape: for widths of 1 to 2.25 pixels the light within three widths gains as the peak does, to
+  within 3.4 %.
+- Sharp stars: well above the noise, a star of width 0.6 gains about 2.05 times its light at Amount
+  2. At 0.5 it gains 1.36 times when centred on a pixel, and at 0.4 nothing there.
+- Broad stars gain less from a width of about 2.3 pixels and nothing from about 3.
+- Pairs and lines of three bright pixels: those of 15 noise widths stay as they are, apart from rare
+  cases on blurred noise. Of those of 10 noise widths a few in a thousand are lifted.
+- A hot pixel within 2 or 3 pixels of a star can be lifted together with it.
+
 ## Edge cases, NaN and colour
+
+- NaN and infinite samples: keep their values, in both settings of Result. A candidate with such a
+  sample within 5 pixels is skipped, and so is one less than 5 pixels from the edge of the image.
+- Values outside 0 to 1: are not clipped, neither before nor after. An image kept in data numbers
+  (more than half of the samples of a channel above 1) is refused with a message. As an adjustment
+  layer the process takes what lies below it as it is.
+- Colour, alpha and further channels: with three or more channels the first three are lifted, with
+  two only the first. The others, such as an alpha channel, keep their values.
+- No measurable noise: nothing is lifted. This happens when the noise is far below the steps of the
+  stored values.
+- Small galaxies and bright knots can pass as stars. Close stars can count as one, and then share
+  the gain of the brighter one.
+- A star at or above Limit gains nothing itself. A fainter star close beside it can still add a
+  little to it.
+- **Amount** 1 with Result set to **Image** leaves the image as it is, bit for bit. Only then does a
+  linear image stay linear and keep its flux calibration.
+- Star edits: whether an edit counts does not depend on Detection threshold. A star you add needs
+  $C > 3\sigma_C$, $C \ge 0.2h$ and a pass in the other checks.
+- Selection and mask: a selection mixes the result with the old image by its weight, and a pixel
+  outside it keeps its bits. The noise is measured on the whole image in any case.
 
 ## GPU
 
@@ -160,8 +309,24 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU faint_stars -->
 
+The noise needs the whole image and single pixels matter, so the preview computes the whole image as
+well.
+
 ## From the command line and Python
+
+- `starbench-cli apply faint_stars input.xisf output.xisf --amount 2.5 --limit 0.2`; see
+  [Command line](../cli.md).
+- `starbench.faint_stars(image, amount=2.5, limit=0.2)`; see [Python](../python.md). The image is
+  changed in place.
 
 ## Sources
 
+The process is Starbench's own construction; the code names no published method for it. The sources
+of the noise estimate and of the model of compact sources are on their method pages, linked below.
+
 ## See also
+
+- [Compact sources](../methods/compact-sources.md), the model of the stars
+- [Noise estimation](../methods/noise-estimation.md), the noise and how neighbours share it
+- [Multiscale Detail](multiscale_detail.md), which uses the same model and noise
+- [Star Stretch](star_stretch.md), to stretch an image of stars alone
