@@ -255,9 +255,9 @@ struct ApproximatePointing {
     double binning = 1.0;
     std::string binning_keyword;
     /// Arcseconds per pixel: 206.265 times pixel_size divided by focal_length, else PIXSCALE or
-    /// SCALE as the header gives them. A program that writes the pixel size before binning makes
-    /// the first the scale of the unbinned sensor; a solver that does not succeed at this scale
-    /// can try it multiplied by the binning.
+    /// SCALE as the header gives them; a value outside 0.01 to 3600 counts as none. A program that
+    /// writes the pixel size before binning makes the first the scale of the unbinned sensor; a
+    /// solver that does not succeed at this scale can try it multiplied by the binning.
     std::optional<double> pixel_scale;
     /// The keywords the scale comes from: "FOCALLEN/XPIXSZ" (or another pixel size keyword),
     /// "PIXSCALE" or "SCALE".

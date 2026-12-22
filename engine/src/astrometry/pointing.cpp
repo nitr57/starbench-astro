@@ -247,15 +247,21 @@ ApproximatePointing approximate_pointing(const ImageMetadata& metadata) {
         pointing.binning = *binning;
         pointing.binning_keyword = "XBINNING";
     }
+    // No camera has a scale outside this range, which is also the plate solver's.
+    const auto possible = [](double scale) { return scale >= 0.01 && scale <= 3600.0; };
     if (pointing.focal_length && pointing.pixel_size) {
         // 206.265 = 206264.8 arcseconds per radian times 1e-3 (micrometres over millimetres).
-        pointing.pixel_scale = 206.264806247 * *pointing.pixel_size / *pointing.focal_length;
-        pointing.scale_keywords = "FOCALLEN/" + pointing.pixel_size_keyword;
-    } else {
+        const double scale = 206.264806247 * *pointing.pixel_size / *pointing.focal_length;
+        if (possible(scale)) {
+            pointing.pixel_scale = scale;
+            pointing.scale_keywords = "FOCALLEN/" + pointing.pixel_size_keyword;
+        }
+    }
+    if (!pointing.pixel_scale) {
         // The scale itself, in arcseconds per pixel, as some programs write it.
         for (const std::string_view name : {"PIXSCALE", "SCALE"}) {
             const auto scale = detail::numeric_keyword(metadata, name);
-            if (scale && *scale >= 0.01 && *scale <= 3600.0) {
+            if (scale && possible(*scale)) {
                 pointing.pixel_scale = scale;
                 pointing.scale_keywords = std::string(name);
                 break;

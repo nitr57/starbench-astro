@@ -378,7 +378,8 @@ one radian is 206264.806247 arcseconds, and a micrometre is a thousandth of a mi
 
 Binning (`XBINNING`) is reported but not multiplied in, because most programs write into `XPIXSZ` the
 size after binning, as [S5] defines it. Without focal length or pixel size, `PIXSCALE` or `SCALE` is
-taken as the scale, if it lies between 0.01 and 3600.
+taken as the scale. A scale counts only if it lies between 0.01 and 3600; if the one from focal length
+and pixel size does not, `PIXSCALE` or `SCALE` is taken too.
 
 ## The epoch of the observation
 

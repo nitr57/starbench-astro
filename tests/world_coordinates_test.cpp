@@ -893,6 +893,15 @@ TEST_CASE("The approximate pointing comes from acquisition keywords", "[world_co
         ImageMetadata odd;
         odd.keywords = {{"SCALE", 0.0, ""}};
         CHECK_FALSE(starbench::approximate_pointing(odd).pixel_scale);
+        // So it is with one from the optics: a focal length that no optics has.
+        odd.keywords = {{"FOCALLEN", 0.0001, ""}, {"XPIXSZ", 5.0, ""}};
+        pointing = starbench::approximate_pointing(odd);
+        CHECK_FALSE(pointing.pixel_scale);
+        CHECK(pointing.scale_keywords.empty());
+        CHECK(pointing.focal_length == 0.0001);
+        odd.keywords.push_back({"PIXSCALE", 1.25, ""});
+        CHECK(starbench::approximate_pointing(odd).pixel_scale == 1.25);
+        CHECK(starbench::approximate_pointing(odd).scale_keywords == "PIXSCALE");
     }
 }
 

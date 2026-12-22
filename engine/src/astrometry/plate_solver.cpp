@@ -1404,8 +1404,8 @@ PlateSolveHint hint_from_metadata(const ImageMetadata& metadata) {
     hint.centre = pointing.centre;
     hint.pixel_scale = pointing.pixel_scale;
     // Only a scale from the pixel size may have left the binning out.
-    if (pointing.pixel_scale && pointing.binning > 1.0 && pointing.pixel_size &&
-        pointing.focal_length) {
+    if (pointing.pixel_scale && pointing.binning > 1.0 &&
+        pointing.scale_keywords.starts_with("FOCALLEN")) {
         hint.scale_factors.push_back(pointing.binning);
     }
     return hint;
