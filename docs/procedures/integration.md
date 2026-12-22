@@ -110,7 +110,8 @@ for one frame only is replaced:
 - HISTORY names every method with its limits, the reference and the number of frames left out.
 
 Calibration, Integration and Annotate read DIT before EXPTIME as the exposure of one frame when they
-compare or name exposures. Only the weights `exposure_time` take the total of a stack.
+compare or name exposures. Only the weights take the total of a stack: `exposure_time`, and
+`exposure` in a weight formula.
 
 Code: `engine/src/frames/integration.cpp`, functions `integrate_frames`, `write_observation_keywords`
 and `history`.
