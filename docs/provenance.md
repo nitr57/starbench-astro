@@ -441,11 +441,20 @@ any tools used to write code.
   (E. Bertin, https://www.astromatic.net/software/swarp). The map from the box to the field
   (`engine/src/mosaic/reprojection.cpp`) is the one of the montage reprojection in Siril 1.4
   (`src/registration/applyreg.c`) and of SWarp, which go from the output pixel to the input; no code
-  of either is used. The distance transform of the feather is written from P. F. Felzenszwalb and D.
-  P. Huttenlocher, Theory of Computing 8 (2012), 415-428; the projection from the FITS papers cited
-  on [World coordinates](methods/world-coordinates.md#sources). No code was taken from any of them;
-  [Join Fields](processes/field_join.md), [Mosaic placement](methods/mosaic-placement.md) and
-  [Seams](methods/seams.md) describe the method in Starbench's terms.
+  of either is used. The idea of turning the automatic grid to the rotation of the smallest box is
+  that of Siril's maximum framing (`src/registration/astrometric.c`) and is credited in the process;
+  the centre of the automatic grid, the mean direction of the fields' centres, is the same as there.
+  The finest scale, north up as the default and the search for the rotation are Starbench's own. The
+  weighted mean of the join, with a feather that rises with the distance from the edge of the data
+  and the inverse of the noise variance as a second weight, follows Siril's stacking
+  (`src/stacking/blending.c`, `median_and_mean.c`); Seti Astro Suite Pro blends its panels by a
+  distance feather as well, without a noise weight. The shape of the ramp, its width and the exact
+  distances are Starbench's own. The distance transform of the feather is written from P. F.
+  Felzenszwalb and D. P. Huttenlocher, Theory of Computing 8 (2012), 415-428; the projection from
+  the FITS papers cited on [World coordinates](methods/world-coordinates.md#sources). No code was
+  taken from any of them; [Join Fields](processes/field_join.md), [Mosaic
+  placement](methods/mosaic-placement.md) and [Seams](methods/seams.md) describe the method in
+  Starbench's terms.
 - Match Fields (`engine/src/mosaic/match.cpp`) follows the joint matching of gains and planes over
   all overlaps: M. Brown and D. G. Lowe, International Journal of Computer Vision 74 (2007), 59-73,
   and Montage's `mBgModel` (California Institute of Technology, BSD-3-Clause,
@@ -579,31 +588,36 @@ any tools used to write code.
   least squares smoothing to the sky background of astronomical images is an idea after VeraLux Nox
   1.0.1 by Riccardo Paterniti (GPL-3.0-or-later), https://gitlab.com/free-astro/siril-scripts; no
   code of it was taken.
-- Gradient Removal by Reference (`engine/src/processes/reference_gradient_removal.cpp`) is
-  written from published papers: the joint fit of a scale and a smooth background of C. Alard and
-  R. H. Lupton, ApJ 503 (1998), 325-331; the scale fitted on band-passed maps of M.-A.
-  Miville-Deschenes and G. Lagache, ApJS 157 (2005), 302-323, and A. M. Meisner and D. P.
-  Finkbeiner, ApJ 781 (2014), 5; the Whittaker smoother of P. H. C. Eilers (2003) already used by
-  Gradient Removal; the errors-in-variables correction of W. A. Fuller, "Measurement Error
-  Models" (1987); the diagonal estimator of M. F. Hutchinson (1990) and C. Bekas, E. Kokiopoulou
-  and Y. Saad (2007). The comparison at large scales after a multiscale median transform follows
-  the published description of V. Peris, "Multiscale Gradient Correction", tutorial, Pleiades
-  Astrophoto, 2020-04-08, https://pixinsight.com/tutorials/multiscale-gradient-correction/
-  (descriptive text only). Read as well, nothing taken: V. Peris and J. Conejero, "The New
-  MultiscaleGradientCorrection Tool", PixInsight Forum, from 2024-11-30. For the study the survey gradient correction of Seti Astro Suite Pro (GPL-3.0,
-  Franklin Marek, address above; `src/setiastro/saspro/survey_gradient.py`) was read; its least
-  coverage of a quarter is taken as an idea and credited in the process. No code was taken from
-  any of them; [Gradient Removal by Reference](processes/reference_gradient_removal.md) describes
-  the method in Starbench's terms. Its survey reference (`engine/src/catalogue/sky_survey.cpp`) is
-  written from the paper of the map (D. P. Finkbeiner, ApJS 146 (2003), 407), the properties of
-  the HiPS CDS/P/Finkbeiner, the description of the CDS's service hips2fits and the FITS Standard
-  4.0; how Seti Astro Suite Pro reads the map was read in `survey_gradient.py`, and no code was
-  taken. Read as well, nothing taken: V. Peris, J. Conejero et al., "The Multiscale All-Sky
-  Reference Survey Project", 2023-11-12, https://pixinsight.com/doc/docs/MARS/MARS.html. Read as
-  well, nothing taken: Pleiades Astrophoto, "MARS DR2", 2026-06-21,
-  https://pixinsight.net/dev/index.php?articles/mars-dr2.18/.
-  No reference data from these comparisons were fetched or inspected. For survey cutouts see
-  [CDS hips2fits](https://alasky.cds.unistra.fr/hips-image-services/hips2fits).
+- Gradient Removal by Reference (`engine/src/processes/reference_gradient_removal.cpp`) is written
+  from published papers: the joint fit of a scale and a smooth background of C. Alard and R. H.
+  Lupton, ApJ 503 (1998), 325-331; the scale fitted on band-passed maps of M.-A. Miville-Deschenes
+  and G. Lagache, ApJS 157 (2005), 302-323, and A. M. Meisner and D. P. Finkbeiner, ApJ 781 (2014),
+  5; the Whittaker smoother of P. H. C. Eilers (2003) already used by Gradient Removal; the
+  errors-in-variables correction of W. A. Fuller, "Measurement Error Models" (1987); the diagonal
+  estimator of M. F. Hutchinson (1990) and C. Bekas, E. Kokiopoulou and Y. Saad (2007). The
+  comparison at large scales after a multiscale median transform follows the published description
+  of V. Peris, "Multiscale Gradient Correction", tutorial, Pleiades Astrophoto, 2020-04-08,
+  https://pixinsight.com/tutorials/multiscale-gradient-correction/ (descriptive text only). The idea
+  of bringing image and reference to one scale through their flux calibrations is that of the forum
+  thread "The New MultiscaleGradientCorrection Tool" (PixInsight Forum, posts by V. Peris of
+  2024-11-30,
+  https://pixinsight.com/forum/index.php?threads/the-new-multiscalegradientcorrection-tool.24528/;
+  prose only); Starbench fits the scale from the structures both images show and takes the ratio of
+  the flux factors only where these do not fix it. For the study the survey gradient correction of
+  Seti Astro Suite Pro (GPL-3.0, Franklin Marek, address above;
+  `src/setiastro/saspro/survey_gradient.py`) was read; its least coverage of a quarter of the field
+  is taken as a value and credited in the process; the caution below 99 % coverage and the working
+  grid of 1024 pixels are the same as there. No code was taken from any of them; [Gradient Removal
+  by Reference](processes/reference_gradient_removal.md) describes the method in Starbench's terms.
+  Its survey reference (`engine/src/catalogue/sky_survey.cpp`) is written from the paper of the map
+  (D. P. Finkbeiner, ApJS 146 (2003), 407), the properties of the HiPS CDS/P/Finkbeiner, the
+  description of the CDS's service hips2fits and the FITS Standard 4.0; how Seti Astro Suite Pro
+  reads the map was read in `survey_gradient.py`, and no code was taken. Read as well, nothing
+  taken: V. Peris, J. Conejero et al., "The Multiscale All-Sky Reference Survey Project",
+  2023-11-12, https://pixinsight.com/doc/docs/MARS/MARS.html. Read as well, nothing taken: Pleiades
+  Astrophoto, "MARS DR2", 2026-06-21, https://pixinsight.net/dev/index.php?articles/mars-dr2.18/. No
+  reference data from these comparisons were fetched or inspected. For survey cutouts see [CDS
+  hips2fits](https://alasky.cds.unistra.fr/hips-image-services/hips2fits).
 - Drizzle Integration (`engine/src/frames/drizzle.cpp`, `engine/src/frames/drizzle_geometry.cpp`)
   is written from A. S. Fruchter and R. N. Hook, PASP 114 (2002), 144, and the documentation of
   AstroDrizzle (Space Telescope Science Institute): the exact square as the default, a Gaussian as
@@ -613,17 +627,19 @@ any tools used to write code.
   address above) were read. As in both, raw colour frames are drizzled straight from their mosaic.
   As in Seti Astro Suite Pro, an ordinary integration is run first for the rejection, and each
   frame is drizzled with its own pattern and offsets. No code of either is used.
-- The area all frames cover (`engine/src/frames/common_area.cpp`) is Starbench's own: the footprints
-  from the samples or from the exact outline, the count per pixel and the largest rectangle under a
-  histogram (the textbook method), the share of the frames, the limiting frames, the record CAREAX..
-  and the search from the samples with its refusal. Read for comparison, no code taken: Siril
-  (GPL-3.0-or-later, Team free-astro, commit 6eda4f8d of 2026-12-11, `src/registration/applyreg.c`,
-  function `compute_framing`, and the documentation of registration, commands, stacking and drizzle
-  at https://siril.readthedocs.io/en/latest/), Seti Astro Suite Pro (GPL-3.0, Franklin Marek, commit
-  f7ae9f47, `src/setiastro/saspro/stacking_suite.py`, whose share of the frames is taken as an idea
-  and credited in the two processes) and DeepSkyStacker (BSD-3-Clause, commit 51b86ddb,
-  `DeepSkyStackerKernel/StackingEngine.cpp`, function `computeSmallestRectangle`). Read as well,
-  nothing taken: Pleiades Astrophoto, "ImageIntegration", generated 2014-02-18, copy of 2024-04-19,
+- The area all frames cover (`engine/src/frames/common_area.cpp`) is Starbench's own in the
+  footprints from the samples or from the exact outline, the limiting frames, the record CAREAX..
+  and the search from the samples with its refusal; the search for the largest rectangle under a
+  histogram is the textbook method. Read for comparison, no code taken: Siril (GPL-3.0-or-later,
+  Team free-astro, commit 6eda4f8d of 2026-12-11, `src/registration/applyreg.c`, function
+  `compute_framing`, and the documentation of registration, commands, stacking and drizzle at
+  https://siril.readthedocs.io/en/latest/), Seti Astro Suite Pro (GPL-3.0, Franklin Marek, commit
+  f7ae9f47, `src/setiastro/saspro/stacking_suite.py`, whose share of the frames, largest rectangle
+  of a count of the frames per pixel and equal crop of the drizzled result are taken as ideas; the
+  share is credited in the two processes) and DeepSkyStacker (BSD-3-Clause,
+  https://github.com/deepskystacker/DSS, commit 51b86ddb, `DeepSkyStackerKernel/StackingEngine.cpp`,
+  function `computeSmallestRectangle`). Read as well, nothing taken: Pleiades Astrophoto,
+  "ImageIntegration", generated 2014-02-18, copy of 2024-04-19,
   https://web.archive.org/web/20240419123811/https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html;
   Pleiades Astrophoto, PixInsight forum, "WBPP 2.5.4 released", 2022-11-21,
   https://pixinsight.com/forum/index.php?threads/wbpp-2-5-4-released.19604/. See also [The area all
