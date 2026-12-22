@@ -2583,9 +2583,13 @@ TEST_CASE("mcp tools: save_image names what is lost and keeps files of several i
         CAPTURE(name);
         const auto two = fixture.directory / name;
         fits.write(two);
-        const McpToolResult refused = save(two, overwrite);
-        CHECK(refused.error);
-        CHECK(Fixture::text(refused).contains(QStringLiteral("2 images")));
+        // Neither refusal recommends overwrite, which would not help.
+        for (const QJsonObject& more : {QJsonObject{}, overwrite}) {
+            const McpToolResult refused = save(two, more);
+            CHECK(refused.error);
+            CHECK(Fixture::text(refused).contains(QStringLiteral("2 images")));
+            CHECK_FALSE(Fixture::text(refused).contains(QStringLiteral("overwrite")));
+        }
         CHECK(starbench::test::read_file(two) == fits.bytes());
     }
 }

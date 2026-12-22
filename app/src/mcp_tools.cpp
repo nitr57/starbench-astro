@@ -3412,9 +3412,9 @@ QJsonArray make_definitions() {
             "image with layers, a selection, applied steps, snapshots or a workflow then stays "
             "modified until saved as a project. XISF records the display "
             "stretch. An existing file is replaced only with overwrite true, and never one that "
-            "holds several images, or tables beside its image. notes says what the format does not "
-            "hold of the image, with the formats that do, and what the replaced file held beside "
-            "its image. "
+            "holds several images, or tables beside its image. notes, not given for exports, says "
+            "what the format does not hold of the image, with the formats that do, and what the "
+            "replaced file held beside its image. "
             "Integer sample formats map 0..1 to the full range of the type and clip values outside "
             "it; "
             "float32 keeps every value. Where the integers clipped samples, the result holds "
@@ -6974,6 +6974,16 @@ void McpTools::save_image(Call& call) {
     }
     const bool replaces = info.exists();
     ImageSession& session = *image->session;
+    if (replaces) {
+        // Nobody is asked here, so overwrite does not cover the other contents of such a file.
+        try {
+            check_replaces_one_image(to_path(clean));
+        } catch (const ImageIoError& error) {
+            refuse(call, QStringLiteral("Nothing was written: %1.")
+                             .arg(to_qstring(std::string_view(error.what()))));
+            return;
+        }
+    }
     if (replaces && !overwrite) {
         QString refusal = QStringLiteral("%1 exists. Choose another path, or pass overwrite true "
                                          "to replace it.")
@@ -6985,16 +6995,6 @@ void McpTools::save_image(Call& call) {
         }
         refuse(call, refusal);
         return;
-    }
-    if (replaces) {
-        // Nobody is asked here, so overwrite does not cover the other contents of such a file.
-        try {
-            check_replaces_one_image(to_path(clean));
-        } catch (const ImageIoError& error) {
-            refuse(call, QStringLiteral("Nothing was written: %1.")
-                             .arg(to_qstring(std::string_view(error.what()))));
-            return;
-        }
     }
     const int id = image->id;
     const bool can_project = format == FileFormat::xisf && sample->format == SampleFormat::float32;

@@ -1417,6 +1417,7 @@ void MainWindow::open_loaded(LoadedImage loaded, std::function<void(ImageWindow&
         auto* box =
             new QMessageBox(QMessageBox::Information, tr("Open"), unread, QMessageBox::Close, this);
         box->setObjectName(QStringLiteral("project_layers_not_read"));
+        box->setTextFormat(Qt::PlainText);
         box->setAttribute(Qt::WA_DeleteOnClose);
         box->open();
     }
@@ -3358,6 +3359,7 @@ MainWindow::Replacing MainWindow::confirm_replacing(const ImageSession& session,
     QMessageBox box(warns ? QMessageBox::Warning : QMessageBox::Question, title,
                     texts.join(QStringLiteral("\n\n")), QMessageBox::Save | QMessageBox::Cancel,
                     this);
+    box.setTextFormat(Qt::PlainText);
     const QAbstractButton* other =
         warns ? box.addButton(save_as_action_->text(), QMessageBox::ActionRole) : nullptr;
     box.setDefaultButton(QMessageBox::Cancel);

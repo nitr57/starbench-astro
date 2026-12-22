@@ -444,8 +444,8 @@ on request, as its composite.
 `MainWindow::confirm_replacing` asks once before a file is replaced, whatever the reasons: the file was
 chosen in Save As, it changed on disk, or more than its image is lost with it (`replacing_text` in
 `app/src/save_losses.cpp`). What the format does not hold and what the replaced file held is found in the
-background work of `save_as` and told with its end: always in `StepResult::notes`, in the message and
-the console only where the same image did not hear it with its last save.
+background work of `save_as` and told with its end: always in `StepResult::notes`, and in the message and
+the console, where a loss of the format that the image already heard with its last save is left out.
 
 **Opening.** `load_in_background` reads a file on the pool. `MainWindow::open_files` calls it for
 each file. What of a project was not read goes with the image (`UnreadParts`,

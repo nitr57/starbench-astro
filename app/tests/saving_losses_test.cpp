@@ -256,6 +256,15 @@ TEST_CASE("saving losses: a file with more than its image is replaced after one 
     asked = fixture.save({}, save_as);
     REQUIRE(asked.size() == 1);
     CHECK(asked.front().startsWith(QStringLiteral("Replace the existing file")));
+
+    // Another program writes the first contents again: Save names both reasons in one question.
+    write_fits(path, images, table);
+    asked = fixture.save({});
+    REQUIRE(asked.size() == 1);
+    CHECK(asked.front().contains(QStringLiteral("has changed on disk")));
+    CHECK(asked.front().contains(QStringLiteral("holds 2 images")) == images);
+    CHECK(asked.front().contains(QStringLiteral("table")) == table);
+    CHECK(read_file(path) == before);
 }
 
 TEST_CASE("saving losses: a save says what the format does not hold, once",

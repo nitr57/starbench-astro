@@ -33,8 +33,8 @@ Help › What's New.
 - `convert`, `apply`, `solve` and Python's `save_image` refuse to replace a file that holds several
   images, or tables beside its image.
 - FITS and TIFF files of several images are counted, and saving over them asks, as for XISF.
-- One question before a file is replaced names everything that would be lost: several images,
-  tables, parts of a project that were not read.
+- One question before a file is replaced names several images and tables in it, and what of the
+  image's own project was not read.
 - Assistants (MCP): `save_image` never replaces a file with several images or tables.
 - Cancel is the default answer to "Save the flattened image?".
 - The questions before deleting a snapshot or a variant say that it cannot be undone.
