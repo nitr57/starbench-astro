@@ -2,870 +2,1075 @@
 
 # GUI
 
-This page holds text moved from the former documentation and is not rewritten yet.
+This page describes the code of the graphical program `starbench`: which files and classes make up
+its windows, how data and control pass between them, and where a new window, panel, editor or tool
+goes. It is for a developer who changes the program. What the program looks like and why is in
+[User interface principles](ui-principles.md). What a user does with it is in the [user
+guide](../user/README.md).
 
-## Windows
+The sources are in `app/src/`, the tests in `app/tests/`, the translations in `app/translations/`.
+The program is built with Qt Widgets, from Qt 6.4 on, when the option `STARBENCH_WITH_APP` is on,
+which is the default. All of it except `app/src/main.cpp` is the library `starbench_app_core`,
+which the tests link as well. The engine does not depend on Qt. The leading comment of each header
+in `app/src/` specifies the behaviour of its part in detail; this page gives the overview and the
+rules that span several files.
 
-<!-- MOVED FROM docs/architecture.md 11301-11308 -->
+## Overview
 
-Image windows float inside the workspace of the main window. They are not operating-system
-windows, because Wayland does not let an application position or restore those. Process windows,
-and the other tool windows opened like them, are windows of the workspace where they lie within
-it and operating-system windows of their own above the main window elsewhere, also on a second
-screen; minimised, they lie in the workspace as minimised windows (Floating process windows,
-below). Process windows do not dock. The panels around the workspace
-are dock widgets of the main window and can float as windows of their own (Panels and their
-arrangement, below).
+| Part | Main classes |
+| --- | --- |
+| Main window | `MainWindow` owns the workspace, the panels and the services shared by the windows |
+| One open image | `ImageSession` holds the document and runs all work on it; `ImageWindow` and `ImageView` show it |
+| Processes | `ProcessWindow` and `ParameterForm`, generated from the declaration of a process |
+| Commands | Windows of their own for work on files, channels and measurements; `CatalogueCommand` lists them |
+| Panels | `ToolPanel`, `LayersPanel`, `HistoryPanel`, `HistogramPanel`, `ConsolePanel` |
+| Tools on the image | `SelectionTools` and the classes for painting, gradients and moving |
 
-## The graphical program
+Four rules hold across all parts:
 
-<!-- MOVED FROM docs/architecture.md 11312-11314 -->
+- **Only `ImageSession` starts work on image data of an open image.** A window asks the session for
+  a preview or a step. It does not call `Process::apply` or `Document::apply` on the document.
+- **The session's document is used on the GUI thread.** Work in the background gets a copy.
+- **No `QObject` is touched from a thread of the engine.** Results come back through
+  `run_in_background`; see [Threads](#threads-and-what-runs-where).
+- **Each text for the user goes through `tr()`.** `app/CMakeLists.txt` switches off the silent
+  conversion from C strings to `QString`, so that a forgotten text does not compile.
 
-The program `starbench` (directory `app/`) is built with Qt 6 Widgets, from Qt 6.4 on, when
-`STARBENCH_WITH_APP` is on (the default). It uses only the public headers of the engine; the
-engine has no Qt dependency.
+## Start of the program
 
-<!-- MOVED FROM docs/architecture.md 11547-11554 -->
+Files: `app/src/main.cpp`, `app/src/command_line.{h,cpp}`, `app/src/start_picture.{h,cpp}`,
+`app/src/log.{h,cpp}`, `app/src/program_log.{h,cpp}`, `app/src/branding.{h,cpp}`.
 
-- **Identity** (`branding.{h,cpp}`, `branding_drawing.{h,cpp}`). The program draws its mark and
-  the lock-up with "starbench astro" itself, as vector paths, so that they are sharp at every
-  size and pixel ratio without Qt SVG: `packaging/icons/generate.py` reads the mark (line, star,
-  the light under the curve, the glow) from `icon.svg` and the lettering from `logo-on-dark.svg`
-  and writes them as streams of path operations with their colours into `branding_drawing.cpp`
-  (`generate.py --drawing` writes only that file and needs neither Inkscape nor Pillow).
-  `paint_lockup()` draws the lock-up into a rectangle in given colours, flat or with the mark
-  glowing as the large icon shows it; any window that shows the logo can use it.
+`main` works in this order:
 
-<!-- MOVED FROM docs/architecture.md 11651-11733 -->
+1. It sets up the memory allocator (see [Compute
+   layer](compute-layer.md#memory-over-a-long-session)) and parses the command line, before a
+   `QApplication` exists.
+2. It catches the messages of Qt, sets the font and the style, and opens the `QSettings`.
+3. It installs the translations and makes `Settings`, which applies the stored theme and accent.
+4. It shows the start picture and makes `MainWindow` with the global thread pool.
+5. It loads the process icons that are kept between runs, and starts the program log.
+6. It restores the arrangement of the main window, shows it and opens the files of the command
+   line.
 
-- **Icons** (`icons.{h,cpp}`). Every symbol of the program comes from one set of line icons that
-  the program draws itself as vectors: the tools, the eye, chevrons and arrows, the folder of a
-  group and the mark of an adjustment layer, the target and its pin, the sliders of a process
-  without a symbol of its own (process symbols, below), the marks of where a state of the
-  history is kept, the points of a layer's frame, the mark of the selection on the image and the
-  symbols a window frame needs, the question mark of a help button included. They are designed
-  on a
-  grid of 16 by 16 units with about 1.5 units of air, in lines 1.4 units wide with round caps and
-  joins; only what must be solid is filled, and the selection tools draw their shapes in dashes
-  that divide each edge or curve evenly. `draw_icon()` draws an icon into a box in a given
-  colour, for rows and overlays that paint themselves; at 16 pixels on a ratio of 1 it places
-  lines along the axes on pixel centres (on pixel edges where a line is an even number of device
-  pixels wide), and where the colour is translucent it draws on a layer of its own, so that
-  crossing lines do not show darker. `line_icon()` makes a `QIcon` whose engine draws the icon at
-  the size in device pixels that Qt asks for, in a colour of the application's palette read at
-  that moment (button text; bright text when hovered or on, as for a checked tool; highlighted
-  text when selected; disabled button text, which the style lifts to a lighter grey on a selected
-  row of a disabled list, where it would fall below 3:1), so that buttons, menus and lists need no
-  prepared pixmaps and follow a changed palette; an icon can have a drawing of its own for the
-  state On (the pin, upright when the target is fixed). The tool bars hold undo and redo (the
-  actions of the Edit menu, whose tooltips name the step) and the tools in groups: pointer and
-  move, the selection tools, the painting tools, with buttons of 30 pixels and icons of 18. The mouse
-  pointers of the tools (crosses with a badge, white over black so that they show on any image)
-  and the pictures of curves in the examples menus are drawn where they are used, since they are
-  not symbols of the set. `starbench_app_tour --symbols` draws a sheet of every icon at 16, 20 and
-  32 pixels in each ink for review.
-- **Process symbols** (`process_symbols.{h,cpp}`). Every process of the engine, and every command
-  the tool panel lists among them, has a symbol of its own, keyed by the identifier and drawn in
-  the hand of the icons: the same grid,
-  line width, caps and joins, placed on the device's pixels by the same `IconSnap` and drawn by
-  `draw_icon_drawing()`, the two things `icons.h` offers for drawings outside its file. Each
-  pictures what the process does: crop marks for Crop; a rising line brought down to a level
-  line for Gradient Removal and three levels joined into one for Neutral Background; for the
-  commands on channels a row of three solid tiles (one-channel images) led into a wide outlined
-  rectangle (a colour image) for Combine Channels and out of it for Split Channels, and a sun
-  with its rays for Extract Luminance; three
-  overlapping circles for Colour Balance, three bars with the middle one pushed down for Green
-  Cast Removal and a drop filled to half for Saturation; for the stretches a histogram, pushed to
-  the right for Auto Stretch, with the black, midtone and white points under it for Histogram
-  Stretch, the curve of the inverse hyperbolic sine on its axes for Arcsinh Stretch, a curve
-  that is steepest above its one marker for Generalised Hyperbolic Stretch, the bell of the sky
-  cut at the black point on its flank, the median marked, for Statistical Stretch, a cumulative
-  histogram between black and white for Balanced Stretch, a steep curve from black, a flatter
-  one below it and a small star in a ring for Detail-Preserving Stretch,
-  a star beside an arrow up from the base line for Star Stretch and a group of bright and
-  faint stars for Faint Stars. A tone curve through two points in its square for Curves,
-  a dark square and a light one under an
-  arrow that points both ways for Invert; for the processes of noise and detail a
-  profile of brightness along a row of pixels (grainy turning smooth for Wavelet Noise
-  Reduction, the Mexican-hat wavelet of the finest scale for Wavelet Sharpening, an edge with
-  its overshoots for Unsharp Mask, the bell curve for Gaussian Blur); for the selections their
-  result (a star in a dashed ring, a range of a histogram filled, a square and the outline a disk
-  grows it to); a sum sign for Pixel Math. A bridge to an external tool has a picture of its own
-  purpose, different from the built-in process of the same purpose and from the other bridges,
-  and one common mark: an arrow leaving at the top right, that says another program does the
-  work; no symbol imitates a product's mark. A process without a symbol of its own gets the
-  sliders. `draw_process_symbol()` draws a symbol in a given colour; `process_symbol_icon()`
-  makes a `QIcon` whose engine draws it in the ink of `icon_ink()` for the mode and state, as
-  `line_icon()` does, so that a symbol takes the colours of the line icons beside it: in a row
-  of the tool panel the button text, and the highlighted text when the row is selected (the
-  style lifts it on a disabled selected row as for every icon); in a menu the button text, also
-  under the pointer, and the disabled ink for a disabled entry. The symbols are shown in the rows
-  of the tool panel (also among the recently used and in search results), in the entries of the
-  Process menu, on the process icons of the workspace and before the title in the bar of a
-  process window, floating or minimised: the main window names it with the property
-  `title_symbol_property` (`title_bar_contents.h`) on a window whose place key has a symbol, and
-  the style draws it at 16 pixels at the bar's inset in the secondary grey (muted while the
-  window is inactive) and moves the title's label 22 pixels to the right
-  (`section_title_test.cpp`).
-  `process_symbols_test.cpp` checks that every process of the engine and every command of the
-  list has a symbol and no other identifier has one, and every bridge, and only a bridge, the mark
-  (a process added without one fails it); that each command's symbol draws at 16, 24 and 48
-  pixels and is not the sliders; that each paints
-  inside its box in a share of it between a fortieth and a half, in its ink and nothing else;
-  that at 16 pixels each differs from every other process symbol and from every icon of the set
-  in at least 40 pixels by more than 96 of alpha, as the selection tools must differ; that at a
-  ratio of 2 each is the same drawing with four times the pixels and its ink in the same place;
-  the fallback; the ink of every mode and state; and that the rows of the tool panel, the
-  entries of the Process menu and the process icons carry the symbol of their process.
-  `starbench_app_tour --symbols` draws the process symbols with their names in the same sheets
-  as the icons, the symbols beside their names at 16 pixels as the tool panel lists them, and
-  the Process menu at 1366 × 768 with the submenus Channels, Noise and Detail and External Tools
-  open in turn.
+`--self-test` makes and draws the main window with temporary settings and exits. After the event
+loop ends, `main` waits for the work of the global thread pool.
 
-<!-- MOVED FROM docs/architecture.md 11883-11895 -->
+`StartPicture` is a `QSplashScreen` that `StartRun` keeps up to date. The main window reports its
+steps with `report_start_step`. The picture stays at least `start_picture_least_time`, unless files
+or `--mcp` are given on the command line; a click or a key ends the wait. It is not shown on the
+offscreen and minimal platforms, in a self-test, or with `STARBENCH_NO_START_PICTURE` set.
+`STARBENCH_START_PICTURE_STEP_TIME` holds each step for looking at it. The clock of a `StartRun` is
+passed in, so its test runs without waiting.
 
-  - *How the button is made.* The bar of a `QMdiSubWindow` is a complex control of the style
-    whose buttons are its parts. The button is one part more that only the program's style has
-    (`MinimisedWindows::face_button`, `QStyle::SC_CustomBase`): the style places it, narrows the
-    title by it, draws it and finds it under the pointer (`hitTestComplexControl`) for a
-    minimised window with a picture of a workspace that `MinimisedWindows` looks after (it marks
-    the window with a property). The floating window then shows it under the pointer and pressed
-    with the fills of its own buttons, as it asks the style for the part under the pointer, and
-    does nothing when it is clicked, which `MinimisedWindows` turns into the switch. A press on
-    it never drags the window; a double click on it switches once and does not restore the
-    window, which the floating window would do, as it does not know the part. This keeps the
-    button one of the bar's buttons in every respect with the least code; a child widget laid
-    over the bar would have needed the style to narrow the title all the same, and would have
-    had to copy the look of the drawn buttons and follow the bar's states itself.
+The mark and the lettering are drawn as vector paths from `app/src/branding_drawing.cpp`.
+`packaging/icons/generate.py --drawing` writes that file from the SVG sources. `paint_lockup` draws
+them into a rectangle.
 
-<!-- MOVED FROM docs/architecture.md 11944-11966 -->
+`Log` holds the messages of a session. The console panel shows them. The program log
+(`app/src/program_log_window.{h,cpp}`) also shows details: the facts of the start and the warnings
+of Qt, which a message handler collects from every thread and passes on to the handler before it.
+The log keeps the last 10000 entries. When it is full, the oldest tenth goes.
 
-- **Scroll bars.** `ImageViewLayout` (`image_view_layout.{h,cpp}`) shares the room right of the
-  strip between the view, a horizontal and a vertical scroll bar and the plain corner between
-  them; all are children of the image window, so the view keeps its place and the overlays of the
-  tools, children of the view, their coordinates. A bar shows exactly when the image at the zoom,
-  rounded up as Fit Window to Image rounds it (`ImageView::size_for`), is larger than the room in
-  its direction, or than the room less the other bar where that one shows
-  (`scroll_bars_needed`): a function of the room, the zoom and the image size alone, so a bar
-  cannot swing in and out. The fitting commands and the least zoom fit the room
-  (`ImageView::room`), not the view the bars leave, so a fitted image has no bar and a bar never
-  changes the zoom; a bar that appears takes its room as a smaller window would, keeping the image
-  point at the view's top left corner. The view is kept within the image at the size the bars it
-  needs leave it (`ImageView::laid_out_size`, from the room and the bars' thickness the layout
-  gives it), also before they are laid out, so the look a new window takes from its source
-  (`ImageView::set_look`) keeps an origin at the far end. The bars count widget pixels at the
-  zoom (range how far the view can move, rounded up so the far edge is reached; page step the
-  view's extent; value its position) and are set without signals on every `ImageView::view_changed`; only a bar the
-  user moves moves the view (`ImageView::set_origin`). They take no focus. `image_window.h`
-  measures the window's sizes (Fit Window to Image, Zoom to Fit, new windows) by the room, and
-  the room's least size is the view's former least size, so the window's least size is
-  unchanged. `image_scroll_bars_test.cpp` checks when the bars show, each direction alone, range,
-  page step and value, panning by a bar at several zooms, the zoom and corner kept when bars
-  appear, the boundary sizes without swinging, and the window in the workspace, maximised and
-  minimised.
+## Main window and workspace
 
-<!-- MOVED FROM docs/architecture.md 12398-12426 -->
+Files: `app/src/main_window.{h,cpp}`, `app/src/workspace_menu.cpp`, `app/src/workspace_file.cpp`,
+`app/src/workspace_background.{h,cpp}`, `app/src/astronomy_menu.cpp`.
 
-- **Live preview of Free Transform** (`transform_preview.{h,cpp}`). While the window is open
-  (Preview, on by default), the image shows the result before Apply, computed on a worker
-  thread of its own at the resolution of the screen: a grid of blocks of k × k image pixels (k
-  the whole number of image pixels per screen pixel, larger if the visible area would need too
-  many blocks) over the visible part of the image and a margin. Each layer's pixels are reduced
-  to block means once and kept in a small cache; the layers below the active one are composited
-  once per grid into a proxy document. With groups the proxy documents have the same groups
-  (hidden ones left out unless the active layer is in them; opacities, and masks reduced like
-  layer masks), and what is composited once is what lies below the outermost group around the
-  active layer: the layers below it in its groups stay layers, since a group mixes its layers'
-  result with what lies below it; the active layer goes back into its group at its index. For
-  each request the active layer is sampled through the
-  inverse transform (bilinear, or nearest when that is the interpolation), its coverage of each
-  block estimated from the distance to the frame's edges and applied as `transform_layer` applies
-  it (to the pixels of the bottom layer, the one at position 0 in a group or not, as a mask, or
-  to the layer's own mask), and
-  the proxy document with the transformed layer and the layers above is rendered by
-  `Document::render`, so masks, opacities, blend modes and adjustment layers apply. The view
-  draws the result as a stand-in (`ImageView::set_stand_in`) over its own conversion with the
-  display stretch of the image before the transform, marked "Preview of the transform: not
-  applied". The stand-in carries the transformed layer's mask, including any new coverage mask,
-  so the overlay uses the same grid and position as the preview. The session and history stay
-  unchanged. Removing the preview restores the original view. A pending request is replaced
-  by any newer one, so at most one result is late; panning or zooming beyond the computed area
-  asks again. Approximations: the interpolation (bilinear at screen resolution instead of the
-  chosen one at full resolution), adjustment layers above the layer computed on block means
-  (the window says so when there are any), and the display stretch of the image before. On the
-  6224 × 4168 test image a change of the fields is shown after 5 to 10 ms (16 to 18 ms for the
-  first request, which reduces the layers).
+`MainWindow` builds the menus and panels, opens every window and answers the requests that parts of
+the program send through signals. It knows the active image and tells the others of a change with
+`active_image_changed` and `open_images_changed`. Commands that need several open images ask it by
+name: `open_session_named`, `open_image_named` and `open_image_names`.
 
-<!-- MOVED FROM docs/architecture.md 12824-12913 -->
+The workspace is a `QMdiArea`. It holds the image windows, minimised windows of every kind and tool
+windows that lie within it. Image windows are not windows of the operating system, because Wayland
+does not let a program place or restore those. The workspace also has a layer for the process icons
+that covers the whole viewport.
 
-- **Process icons of commands** (`app/src/command_icons.{h,cpp}`). A `ProcessIcon` holds either an
-  engine process (`process`) or an `IconCommand` (`command`), never both. An `IconCommand` is a row
-  of a small table: the identifier of a `CatalogueCommand`, the declaration of the options its
-  window shows in a `ParameterForm` (`calibration::options_declaration`,
-  `cosmetic_correction_declaration`, `debayer_declaration`, `star_alignment_declaration`,
-  `local_normalisation_declaration`, `integration_declaration`, `drizzle_declaration`) or
-  in fields of its own (`plate_solve_declaration`), its fields, the window's settings that are no
-  parameters, each a text with a key (in Calibration, Cosmetic Correction, Debayer, Star
-  Alignment, Local Normalisation, Integration and Drizzle Integration the object name of the
-  window's field), a label in the window's words, the text of a new window, a longest length and
-  whether it names a file, and whether its icons are applied to an image (`applies_to_image`, with
-  `image_note`, the tooltip's sentence on what comes from the image). The icon's `parameters` are
-  a full set of that declaration and `fields` holds every field by key, so the description, the
-  summary (`parameter_differences` and the fields that differ from a new window's, a file by its
-  path in the tooltip and by its name in the status line), renaming, duplicating, moving,
-  selecting, deleting, the store file and the files of icons work for both kinds without a branch.
-  `ProcessIcon::identifier` and `label` give the process's or the command's for the symbol and the
-  second line of the chip. In the file (version 1.2) such an icon names `command` instead of
-  `process`, its options under `parameters` in the text form the windows keep in the settings
-  (`preprocessing::add_option_texts`), and `fields`; reading checks them against the declaration
-  and the table and leaves out, with a sentence, an icon of a command this version does not keep
-  (also a command of the catalogue without a row, such as `split_channels`), an unknown or
-  over-long field, or a refused option. Calibration keeps the keyword of the input pedestal, the
-  suffix and the five masters; Star Alignment the suffix; Local Normalisation the reference file
-  and the suffix of the normalised frames; Integration and Drizzle Integration the weight
-  keyword. The masters and the reference are kept because they are what a user reuses from
-  night to night. From version 1.5 an icon also holds what the window works on, as it holds it:
-  `lists` (`IconCommand::lists`; the lights, the frames, each an `IconListFile` with its path,
-  whether it is used and whether it is the one marked as the reference) and `paths`
-  (`IconCommand::paths`; the output folder or file, Drizzle's record and weight-map file,
-  Integration's folder of local normalisation data). Unlike the fields they are held only where
-  the window had them, so an icon of an earlier version, or one kept from an empty window,
-  leaves the window's as they are when it is opened. What a window measures of its files is not
-  kept: it reads it again as for files added. Reading never looks at the file system; a file
-  that is not there is reported when the icon is opened (`CommandIconWindow::load_icon` names it
-  in `IconMissing`, the workspace shows the message): a master or a path stays in its field,
-  where the window's problems name it too; a file of a list is left out, as Add Files leaves it
-  out, since these lists mark no file as not there; a frame of Drizzle's record stays in the
-  list, marked as not found, as for any record.
-  The windows are `CommandIconWindow`s: `icon_command`, `icon` (the settings as the window has
-  them), `load_icon` (refused while a run goes on) and `keep_button`, a `ProcessIconHandle` at the
-  left of the command row that emits `keep_as_icon_requested`, which the main window connects to
-  `ProcessIconWorkspace::keep`; the window stays open. `ProcessIconWorkspace::open_window` opens a
-  process window for an icon of a process and `open_command` for one of a command:
-  `MainWindow::open_command_window` opens or raises the one window (as its catalogue entry does)
-  and the icon's settings replace the window's, with a status line when it was open with other
-  settings, as an icon applied in an open process window says. The files the window works on are
-  replaced by those the icon holds.
-  An icon of a command dropped on the window of its command, floating or minimised, loads there;
-  for Calibration, Cosmetic Correction, Debayer, Star Alignment, Local Normalisation and
-  Integration every way to an image
-  (`apply`, which drops, Apply in the menu and Apply Selected in Order go through) refuses before
-  anything runs, with a message that names the icon and says that the command works on files, and
-  the menu's Apply is disabled with "Apply: Calibration works on files". `ProcessIcon::step` is only
-  for icons of processes, and nothing turns an icon of a command into a step of an engine process or
-  an adjustment layer. No MCP tool and no part of the Python API reads or lists process icons. The
-  channel commands have no settings to keep.
-  Plate Solve (`plate_solve_declaration` in `plate_solve_window.{h,cpp}`) keeps as options the
-  scale (`image`, `pixel_scale`, `optics`, `unknown`) with the pixel scale, the focal length and
-  the pixel size in the window's units and ranges, the search radius and the distortion order
-  (`none`, `order_2` to `order_5`), and as fields the right ascension and the declination as
-  typed. `PlateSolveWindow` notes what its fields held when it last filled them from an image
-  (`fill_centre`, `fill_scale`, called by `fill_hint`); `icon` keeps a centre or a scale only where
-  the fields differ from that, so what the header or the image's solution gave stays "from the
-  image" (empty centre fields, scale `image`) rather than becoming numbers, and the numbers of a
-  scale from the image stay at their defaults. `load_icon` fills what the icon leaves to the
-  image from the hint of the window's image as it is now (`set_target` keeps it). The window's
-  Keep as Icon is at the left of the row of Run; `PlateSolveCommand::open_window` connects it,
-  and `MainWindow::open_command_window` opens the window as the catalogue entry does (not without
-  an image). An icon of Plate Solve is applied to an image: `apply` refuses only icons of commands
-  that do not have `applies_to_image`, and `Run::step` hands an icon of a command to
-  `PlateSolveCommand::apply_icon`, which activates the image's window (the window of Plate Solve
-  follows the active image), opens or raises the window, loads the icon, takes the window's `job`
-  and runs `solve` as Run does, showing the result in the window; a run that cannot start (a solve
-  runs already, no centre) shows why there and ends at once. The run follows the solve through
-  the callback of `solve`, which comes when the step that writes the solution has ended (or when
-  the image had that solution already), not through `step_finished` of the session, whose step
-  belongs to the command; it advances when the solution was written and otherwise stops with the
-  command's message. Cancel is the window's. The command line and the MCP tool `plate_solve` take
-  the same hint from the header with what is given instead, so the icon needs no answer from the
-  user beyond what Run may ask (the catalogue access, which may ask before going online).
-  `app/tests/command_icons_test.cpp` covers the file format with every option and field, files
-  of versions 1.0 and 1.1, unknown commands and fields, mutated files, the words, the model (rename,
-  duplicate, delete, select, store, save and load), Keep as Icon in both windows and the icons
-  opened again (closed, open with other settings, running, a missing master), drops on the windows
-  and the refusals on the image paths; `app/tests/plate_solve_icon_test.cpp` covers the icons of
-  Plate Solve: the declaration and the file with every setting, older files, the words, Keep as
-  Icon with what the image gave left to the image and opened on another image, drops on the
-  window, and applying to an image from the menu, in order with a process icon, dropped on an
-  image window and from the window's handle, with a failure, a refusal and Cancel.
+Three functions open windows:
 
-<!-- MOVED FROM docs/architecture.md 12973-13007 -->
+- `open_process_window` for a process,
+- `open_tool_window` for a window of a command, with a key under which its place is kept, and
+- `open_made_image` for a new image that a command computed. It opens unsaved, and its history
+  starts with a sentence that names its origin.
 
-- **Explanations in tooltips** (`app/src/help_tip.{h,cpp}`). A window or side panel explains
-  the part under the pointer in its tooltip, so that the explanation takes no room. Its
-  `HelpTip`, scoped to the window, holds the explanation the window keeps up to date as the
-  pointer moves (the help of a watched control on `Enter` and `Leave`, the part of a plot or a
-  row of a list). An application-wide event filter answers `QEvent::ToolTip` for the widgets of
-  the scope: it lets the widget and its parents show what they would on their own (the event is
-  sent again while no tip handles it), then shows that text first and the explanation below it,
-  the same text once, as rich text that wraps at words; a tooltip on screen follows a new
-  explanation while the pointer stays on its widget. A fallback (what the window does, how a
-  panel's list is used) shows where the pointer rests on the scope or a plain container and
-  nothing else explains the place; of nested scopes the innermost explains. The keyboard focus
-  shows no explanation. What concerns the image while the pointer is over it (what a click does
-  while Halo Removal or Colour Ranges picks, what the frame of Crop does there, what keeps
-  picking from working) is the process window's `image_hint`, which the main window shows in its
-  status line, as it shows what letting go of a process dragged from the tool panel does, since
-  no tooltip shows during a drag.
-- **Texts that change without moving anything** (`app/src/steady_text.{h,cpp}`). Every text that
-  changes while a window is used is a `SteadyText`: problem and message lines, the states of the settings panels (external
-  tools, star catalogue, MCP server), the progress and result texts of Plate Solve and the
-  catalogue download, the notes of Spectrophotometric Colour Calibration and the clipping line of
-  the stretch editor. A `SteadyText` is a word-wrapping `QLabel` whose size hints do not depend
-  on its text: it asks for the width of a short line, takes what the layout gives, and is as high
-  as its `TextReserve` at that width, the most of a stated number of lines and the lines of the
-  tallest of the texts it can show (`set_possible_texts`, built from the translated wordings
-  with the largest figures), bounded by `set_most_lines` where set. It measures again when its
-  width, font or style changes, never on `setText`, and signals `reserve_changed` when its
-  height does. A text longer than the place is laid out with `QTextLayout` (at words, and within
-  a word longer than a line, such as a path), cut at the end of the last line that fits with an
-  ellipsis, and shown whole in its tooltip. `SteadyTextPlace` gives several texts that come and go (a
-  problem and a message) one such place: it keeps its height whether any shows, and lays out the
-  ones shown one below the other, the last taking the rest. Lines shown only at times that are
-  not in such a place either keep their room while hidden (`QSizePolicy::retainSizeWhenHidden`)
-  or, in the side panels, take their room from the list above the buttons. Labels of one line
-  whose width would follow their text (counts, the target of Free Transform, the range of the
-  stretch editor) ask for the width of their longest text or are an `ElidedLabel`.
+`open_entry` decides which of these an entry of the process list gets. The tool panel, the Process
+menu and the search all call it.
 
-<!-- MOVED FROM docs/architecture.md 13066-13204 -->
+`WorkspaceBackgroundPainter` filters the paint events of the viewport and draws the logo and, while
+no image is open, a line about opening images and the last images used (`RecentImages`). It draws
+them once into a pixmap per size, pixel ratio and scheme. It takes clicks from the layer of the
+process icons, which covers it.
 
-- **Size of a process window.** The form reports whether it has a part that gains from room (a
-  histogram plot, a curve editor, a text editor: `ParameterForm::gains_from_room`), and the
-  process window passes it on (`ProcessWindow::resizable`). A floating window without such a
-  part has a fixed size, what its contents need, and no band to resize it from; no floating
-  window has a maximise button. A minimised one lies in a sub-window without the maximise hint
-  and with `Qt::MSWindowsFixedSizeDialogHint`, which the sub-window takes as "not resizable" and
-  `WindowEdgeGrip` as "no band". The workspace does not carry a maximised state to the next
-  window activated (`QMdiArea::DontMaximizeSubWindowOnActivation`); the main window does so for
-  image windows alone. Process windows are not restored at a start; the size kept for a
-  resizable kind gives only the width of a process window, whose height follows its contents.
-- **Settings that scroll.** The rows of a `ParameterForm` lie in a frameless scroll area (object
-  names `rows` and `rows_area`) below the stretch editor, which stays outside it. The area's
-  size hint is that of the rows, so a form that fits looks and measures as it would without it;
-  only a form in a process window may scroll (`ParameterForm::allow_scrolling`, so the forms of
-  the preprocessing window keep their least size), and its least height is then that of the
-  rows replaced by what the area keeps (the stretch editor's least height or a scroll bar's).
-  The host already caps a process window at the screen's available room
-  (`FloatingProcessWindow::fit_to_contents`), at least at the window's least size, so this
-  lower least size is all that the rule needs: below what the contents want the plot gives
-  way first, then the rows, and the box layout leaves the plot at its least height once the
-  total is below everyone's least. A form that may scroll gives the height its rows need at its
-  width (a steady text among them, such as the credits) as its size hint and not as a height
-  for its width, which a box layout would take for its least height: the window's panels and
-  texts would give way before the rows scroll. The target line and the command row are outside the form and keep their height. A window without a part
-  that gains from room keeps its fixed size and gets a scroll bar only where the screen is too
-  low for it. When the user unfolds a section of a form that scrolls, it is scrolled into view,
-  queued after the host has resized the window.
-- **Floating process windows** (`app/src/floating_process_window.{h,cpp}`). Every process window
-  lies in a `FloatingProcessWindow`, its frame; so do the other tool windows that the main window
-  opens like it (`MainWindow::open_tool_window`: Plate Solve, Combine Channels, Split Channels,
-  Preprocessing, Integration, Statistics). The frame is held by the workspace or floats (below).
-  Minimised, the same widget moves into a `QMdiSubWindow` of the workspace that is shown
-  minimised (`minimise_process_window`, `add_minimised_sub`); restored, it moves back into a new
-  frame (`restore_process_window`). Moving the widget (`QMdiSubWindow::setWidget(
-  nullptr)` and `FloatingProcessWindow::take_contents` give it up without destroying it) carries
-  its parameters, target, pin, preview, sections, a change that waits and a running step
-  untouched; nothing is copied.
-  - *Held or floating.* A frame that lies wholly within the visible workspace is held
-    (`FloatingProcessWindow::held`): it is the widget of a `QMdiSubWindow` of the workspace with
-    `Qt::FramelessWindowHint` (`holder`; a frameless sub-window takes no other flag, so the holder
-    of a frame of fixed size gets that fixed size, and the band of `window_edge_grip.h` leaves it
-    alone), so `QMdiArea` stacks
-    it with the image windows by activation and gives it the keyboard as it does for them, and
-    `MinimisedWindows` keeps the minimised windows in front of it as of every other window. Any
-    other frame floats as a window of its own (*Window flags*). The change (`hold`,
-    `float_free`) gives the frame itself another parent, never its contents, so the widgets keep
-    their state, sizes and scroll positions; the frame keeps its place on the desktop and its
-    size, and the widget that had the keyboard focus gets it back. It happens only when the frame
-    is moved by its bar or shown: a held frame dragged so that it would leave the workspace
-    floats at once and the bar grabs the pointer (`QWidget::grabMouse`) so that the drag goes on
-    in the new window; a floating frame let go within the workspace is held there; a frame
-    opened or restored (`show_at`) is held where it lies within the workspace. In all three
-    cases one whose height follows its contents counts as within the workspace also where only
-    its least height fits below its top (`lies_within_workspace`): let go or opened low, its
-    height gives way and its settings scroll, so that a window is not left floating in front of
-    the images for the rows that would reach below the workspace. Floating while it is dragged
-    out keeps the drag free of the workspace's clipping; holding it only when it is let go never
-    makes it jump while the pointer holds it. A held frame stays at its place in the viewport
-    (`place_held`): it moves back when the workspace scrolls it, is moved in as far as needed when
-    the viewport becomes smaller and goes back when it grows, as minimised windows do. Where the
-    system places the windows (Wayland) no workspace is given to the frame (`set_workspace`), and
-    every frame floats. The workspace's list of windows has the holders: the image
-    windows are those whose widget is an `ImageWindow` (`image_windows`), so Next and Previous
-    Image, the lists of open images and the active image never meet a tool window; the main
-    window has no tile or cascade command, and the workspace is set never to maximise a window
-    that becomes active (`DontMaximizeSubWindowOnActivation`), so a held frame is never
-    maximised and a maximised image stays maximised behind or in front of it.
-  - *Window flags.* A floating frame is a child of the main window with `Qt::Tool |
-    Qt::FramelessWindowHint`, which makes the main window its transient parent. On X11 that is a
-    window of type UTILITY with `WM_TRANSIENT_FOR`: the window manager keeps it above the main
-    window and only above it, gives it no task bar entry, and minimises it with its group. On
-    Windows it is an owned tool window: above its owner, no task bar button, hidden with it. On
-    macOS it is a floating panel that hides while the program is not active. Qt's shortcut map
-    keeps a window-wide shortcut of the parent working while a tool child is the active window,
-    as for the floating panels, so the menus' shortcuts act on the active image. `Qt::Dialog`
-    was not taken: dialogs are centred over their parent by some window managers and may go
-    behind it on macOS, and their frame offers no way to minimise onto the workspace. A plain
-    window with a transient parent was not taken either: it gets a task bar entry on X11 and can
-    go behind the main window on macOS. `Qt::WindowStaysOnTopHint` is never set, so the windows
-    are never above other programs.
-  - *Our own bar.* It draws its own bar with the style's `CC_TitleBar`, the same code that draws
-    a sub-window's bar, rather than taking the system's frame: it looks the same on every system,
-    holds exactly the buttons it needs (minimise onto the workspace, close; no maximise) and
-    matches the floating panels and tool bars, which have no system frame either; held, it looks
-    active while its holder is the workspace's active window. The bar moves the window itself
-    (`QWidget::move`, or the holder's move, from the pointer's offset) and a resizable floating
-    one is resized by hand from a band inside its frame line, a held one from the workspace's
-    band (`WindowEdgeGrip`), none of it snapping: the frame goes exactly where the pointer puts
-    it. On Wayland, where a client can neither place its windows nor learn where they are
-    (`FloatingProcessWindow::system_places_windows`, the platform name), the bar asks the system
-    to move (`QWindow::startSystemMove`) and to resize (`startSystemResize`), and no place is
-    remembered or restored; the window
-    opens where the compositor puts it, and every other part (minimise, restore, the key, drops,
-    sizes) works as elsewhere. Moving across monitors needs nothing of its own: the frame is in
-    global coordinates and `fit_to_contents` takes the room of the screen it lies on most.
-  - *Size.* A window without a part that gains from room has a fixed size (`setFixedSize`),
-    which also tells the system not to resize it; `fit_to_contents` sets it again whenever the
-    contents ask for another height (`ProcessWindow::size_hint_changed`,
-    `PlateSolveWindow::size_hint_changed`, connected queued in `make_floating`) and whenever
-    their layout changed without saying so (a line of text set or hidden posts a layout request
-    to the floating window, which queues one fit for all of them), at least as wide
-    as its contents ask, no taller than the room between its top and the lower edge of its
-    room (`FloatingProcessWindow::room`: the visible workspace while it is held, its screen while
-    it floats) as far as its contents give way, moved up only by what they need at the least so
-    that its command row stays in that room. A resizable process window keeps its width and
-    follows its contents in height as well; one whose contents take any height (the table of
-    Image Header) and the other resizable tool windows (Combine Channels, Preprocessing) keep the
-    size they were given (`FloatingProcessWindow::keeps_size`).
-  - *Minimise and restore.* The bar's minimise button, a double click on its title, Minimise in
-    its menu and View › Minimise Process Window (Ctrl+M, `FloatingProcessWindow::
-    minimise_shortcut`) emit `minimise_requested`; the main window keeps the frame on the desktop
-    on the widget (property `starbench_floating_frame`), removes the frame and its holder
-    (`FloatingProcessWindow::dismiss`) and puts the widget into a new minimised sub-window, which
-    `MinimisedWindows` keeps in front of the image windows and the held frames. Where the user
-    left it minimised is kept on the widget too (`starbench_minimised_place`) and given to
-    `MinimisedWindows::move_to` once the workspace has minimised it, since `MinimisedWindows`
-    keeps places per sub-window and each minimising makes a new one. The main window filters
-    those sub-windows: a `WindowStateChange` out of the minimised state, from whatever restores
-    it (a double click, the restore button, the system menu, `showNormal`), is taken and the
-    widget gets a frame again, queued, at its kept frame brought onto a screen, held where that
-    lies within the workspace, so a restored tool window never shows as a restored window of the
-    workspace with the workspace's own bar. It comes back as the active window, unless another
-    window became the workspace's active one since the restore began (Restore Selected makes the
-    window whose menu was used the active one): then a held frame comes back behind it. Ctrl+M
-    on the minimised one in front restores it; its text then reads Restore Process Window.
-  - *Activation.* Activating a floating window deactivates the main window, and the workspace
-    reports no active sub-window; activating a held one makes its holder the workspace's active
-    window. The main window takes only image windows from those reports for the active image
-    (`sub_window_activated`), so the image a tool window acts on stays the active one in both
-    cases, and the menus, undo and redo, the status line and the other tool windows go on
-    speaking of it. After minimising, the main window becomes active again with the image
-    activated last. What File › Close and View › Minimise Process Window act on is the frame that
-    is active, held or floating (`FloatingProcessWindow::active`, `current_tool_window`), else
-    the workspace's active window if it is a minimised tool window; the actions follow
-    `QGuiApplication::focusWindowChanged`, the workspace's activation and `held_changed`. Closed,
-    a held frame closes its holder, so that the workspace activates the window behind it. The
-    main window shows tooltips while another window of the program is active
-    (`Qt::WA_AlwaysShowToolTips`), as the floating frames do, so a held frame's tooltips show
-    while a floating one is active.
+`app/src/workspace_file.cpp` saves and opens a whole workspace. The file holds references to saved
+images, not the images. It also holds the arrangement of the panels, the process icons and the
+process windows with their settings. On opening, only the active image becomes a document; the
+other windows keep a small picture, their view and their pinned process windows until they are
+needed.
 
-<!-- MOVED FROM docs/architecture.md 13329-13340 -->
+### Panels and tool bars
 
-- **Height of a process window.** A process window opens no taller than the available part of
-  its screen (a histogram plot shrinks to its least height, then the settings scroll: see
-  Settings that scroll), and grows and shrinks with rows shown or hidden after it opened, a
-  section folded or unfolded among them, up to that height, moving up so that the command row
-  stays on the screen. Sections folded only for room open where the screen has room for them.
-  The tests give the offscreen screen the room of a screen of 1366 x 768 and open Points of the
-  hyperbolic stretch (window as high as the room, plot at its least height, settings scrolled to
-  the section, buttons unchanged, and as before when folded again), a
-  window without a plot with all sections open in a low room, a window made lower than its
-  settings, and every process form with and without scrolling at the same size hint. A window
-  kept on the screen stays so even where its least height reaches below the lower edge; one the
-  user left reaching below the edge is not moved.
+Files: `app/src/panel_dock.{h,cpp}`, `app/src/small_widgets.{h,cpp}`,
+`app/src/main_tool_bar.{h,cpp}`, `app/src/status_line.{h,cpp}`.
 
-<!-- MOVED FROM docs/architecture.md 13376-13386 -->
+Each panel lies in a `PanelDock`, a `QDockWidget` whose title bar is the panel's own `PanelHeader`.
+`PanelArrangement` knows all docks and tool bars and gives the entries of the View menu
+(`view_action`). A folded panel at the left or right edge becomes a `FoldedPanelStrip`; at the top
+or bottom, or floating, only its header stays. Panels at one edge fold together.
 
-- **Image session.** One session object per open image (`ImageSession`) holds the image's
-  `Document`, made from the file's image without copying its samples, with the document's render
-  and its statistics, the preview, and the step running on it. The windows show the render. It is
-  the only place that starts computations on image data; windows never call `Process::apply` or
-  `Document::apply`. Its interface (the image and statistics shown, preview requests, steps, undo
-  and redo, saving) is the boundary between the windows and the document model. Saving,
-  exporting and Flatten Image take the samples of the render shown, with the document's
-  metadata, and do not render again: after a GPU fallback a new render could differ. A project
-  also keeps the layers. A flat save of layers clears the saved history position so that
-  closing still asks about unsaved changes. Each save started in the main window has a progress
-  bar in the status line until it succeeds or fails.
+The tools lie in four `SectionBar`s: undo and redo, pointer and move, selection tools, and painting
+tools. Each can move to another edge or float. The bar with the options of the active tool stays at
+the top. `MainToolBar` adds labelled buttons to the first bar. It is an option, on by default. Each
+button takes the action of the menu as its default action, so text, shortcut and state stay those
+of the menu.
 
-<!-- MOVED FROM docs/architecture.md 13411-13503 -->
+`PanelArrangement::store` writes geometry, state and folding to the settings when the window
+closes. `MainWindow::restore_arrangement` reads them back. `main` calls it, not the constructor, so
+that tests start from the default arrangement. The stored state has a version. A state of another
+version is not used, and a panel that the state does not name is shown at its default place. A
+window that would lie on no screen is moved onto one.
 
-- **Quick pass of previews.** A preview of a pointwise process (`ProcessDeclaration::pointwise`)
-  shows within milliseconds, whatever the size of the image, a result for the pixels the view shows,
-  and the exact preview of the whole image replaces it (`app/src/quick_preview.h`,
-  `ImageSession::show_view_area`). The view tells the session, at every frame, which part of the
-  image it shows at which zoom (`ViewArea`). The quick pass takes the view's route from samples to
-  the screen (display conversion) on blocks of the image: blocks of k by k pixels, the stride
-  k = floor(1 / scale) (with a rounding margin, so that it is k at the view's whole ratio 1:k) or 1
-  from 50 % up, that start at the multiples of k and hold a pixel of the part shown or of a margin
-  of an eighth of it on each side, cut at the image's edges. The whole document reduced to the
-  means of those blocks (`Document::reduced_copy` with `block_means`, of the document's own linear
-  samples, a NaN taking no part; at k = 1 its pixels; every layer's pixels, every mask and the
-  selection, each image once) is a small document of its own, made once per grid and state; each
-  request applies the process to a copy of it with `Document::apply`, or gives an adjustment layer
-  its new settings, and renders it. At k = 1 its samples are exactly those of the exact result
-  while every adjustment layer is pointwise (layers, masks, opacities, blend modes and the
-  selection mix pixel by pixel). The view draws them over the image shown, each output pixel the
-  mean of the blocks that start in its span (or the block that holds a span in which none
-  starts), summed in the order of `render_display`. With Automatic and pointwise layers, the
-  picture is exact from 50 % up if the measurements still apply. Below 50 % the quick pass
-  usually applies the process to a block mean. The exact
-  picture averages the processed pixels. With a strong stretch a single bright pixel can lift
-  the mean enough to turn the entire block almost white in the quick pass.
-  When editing a pointwise adjustment layer in a pointwise stack, the quick pass therefore
-  splits each block into two groups. Each pixel goes into the brighter group if its brightest
-  display channel in the current document render exceeds the block average of that value.
-  All layers, masks and the selection use the same groups. The reduced document holds two
-  adjacent samples per block, one mean per group. After the render, each contributes in
-  proportion to its pixel count. This keeps small stars distinct from the background while
-  the reduced picture remains approximate. A layer that needs spatial neighbours still uses
-  one mean per block.
-  Showing a coarse result first and refining it follows progressive refinement (L. Bergman, H.
-  Fuchs, E. Grant and S. Spach, Image rendering by adaptive refinement, SIGGRAPH 1986). The quick
-  pass is used for previews of processes, on the target or on all layers, and of adjustment
-  layers' settings whose reduced preview is exact or scaled (see "Preview resolution" below)
-  while every other adjustment layer that takes part is exact, scales (the whole quick result is
-  then one that scales, with the layer's lengths scaled as well) or measures the image and can run
-  with a kept measurement; processes that make a selection or change the size, a preview
-  resolution of Full and all other cases compute only the exact result. Kept measurements: a
-  process that measures what it receives and can run with that measurement again
-  (`Process::runs_measured`) reports it in every render. Auto Stretch reports the channel
-  statistics including the median and MAD. Balanced Stretch reports the mean median, lowest
-  fitted foot, maximum and its count. Statistical Stretch reports the sky of each channel
-  and, where needed, the luminance (`ExecutionContext::measurements`, with the
-  layer as `LayerFindings`); the session keeps the last few of each adjustment layer with the key
-  of its input then (`Document::adjustment_input_key`), and the reduced copy runs the layer with
-  the one of its input now (`ExecutionContext::measured`, a `LayerMeasurements` for the render),
-  on which the process is pointwise. Where the previewed change cannot reach that input
-  (`Document::adjustment_input_depends_on`: a layer above it or outside its unit, or the layer's
-  own settings, which a measurement serves as long as it holds what they act on) the quick
-  result can be exact at stride 1. Where it can reach that input, the result is approximate
-  even at stride 1 (`QuickPreview::approximate`), marked
-  as a scaled one is ("approximate" in the marker and the process window, "reduced preview" in
-  the readout). Without a kept measurement of the input as it is (an image opened from cached
-  composites, which measured nothing) or for a measuring process that cannot run with one (every
-  other: Detail Preserving Stretch, Masked Stretch, Arcsinh Stretch and Pixel Math
-  where they measure the image, Dynamic Range Compression, Gradient Removal, Neutral Background
-  and the like), the exact result alone is
-  computed as before; a measuring process previewed on its target or on all layers also stays on
-  the exact pass. Only the adjustment layers whose process the render runs decide this
-  (`Document::adjustment_runs_in_render`, from the render's own plan): not one that is hidden,
-  clipped to a hidden base or below a layer that covers everything below it. It needs no
-  statistics of its result:
-  a preview is shown with
-  the display stretch of the document's state, whose transfers the view applies to each sample of
-  the reduced copy exactly as `render_display` does (`display_values`) before it averages.
-  This preserves exact results at stride 1. At larger strides the display stretch acts on
-  the rendered blocks. The exact preview starts once the parameters have
-  rested for 150 ms, so that while a curve point is dragged (the editor reports at most every 60 ms)
-  the threads compute quick results; started at once it would compete with them and be cancelled by
-  the next request. If storing an adjustment cancels the exact preview, the quick picture
-  stays visible until the session adopts the stored result. A new request for the same grid
-  and state reuses the reduced document and group proportions even if the previous render was
-  cancelled. A pan within the margin needs nothing new. A pan beyond it or a zoom to another
-  stride reduces again. Zooming and panning ask for a quick result of the new area until the exact
-  result is there;
-  where the view reaches beyond the quick result's grid, the state under it shows only until that
-  result arrives. Both passes follow latest wins. While the quick result is shown the marker says
-  "(for the view; the whole image follows)", or "(reduced to 1/4 for the view; the exact one
-  follows)" below 50 %, and the session is busy with the preview (`preview_busy`). The readers of
-  values (the readout of the title bar, the colour pickers of the painting tools) take the samples
-  of the state shown from `ImageSession::shown_samples`, which computes the asked pixels as the
-  quick pass does at stride 1, also where the view shows blocks' means: the step's values, not a
-  block's.
-  No quick result enters the document, its history, a saved file, a copy of the image or the MCP
-  server's answers; Apply computes the step with the reference. A fast GPU variant computes the
-  exact result as for other previews; the quick result is the CPU reference's.
-  `app/tests/quick_preview_test.cpp` checks the route against `render_display` bit for bit at stride
-  1, below 50 % the blocks' means within the samples about each span at random zooms and the exact
-  picture within a level at whole ratios, a single bright pixel that fills no pixel of the screen,
-  the quick result shown first and the exact one replacing it (held back by `hold_exact_preview`,
-  without waiting for a time), latest wins in both passes, the view's pictures at Zoom to Fit, 1:1,
-  400 %, 1:4 and after a pan, the selection, every case that falls back, the readers, and that
-  ending the preview, undo, redo, Apply, a copy and closing leave no quick result anywhere.
+`PanelArrangement::set_locked` holds the arrangement. It stops each gesture where it begins: the
+dock widgets lose the features for moving, `SectionBar` ignores its handle, and an event filter
+takes the presses on the separators, for which Qt has no switch. The sizes of the panels are not
+fixed, because fixed heights in a column would hold the height of the main window.
 
-<!-- MOVED FROM docs/architecture.md 13567-13605 -->
+`StatusLine` is the status bar. It shows the first there is of a message, an explanation of what is
+under the pointer, and the hint of the active tool. Explanations reach it as `QStatusTipEvent` or
+through `set_explanation`, so they never wipe out a message.
 
-- **Kept preview.** When a preview ends while it shows the exact result of its latest request
-  (Preview switched off, the window following another image, the window closed, the settings of
-  an adjustment layer back at the stored ones), the session keeps that result with its findings,
-  the request it answered (process or adjustment layer, parameters, devices, accuracies) and the
-  document's state, identified as the reduced copy identifies it (`QuickSource::same`). The same
-  preview asked again shows it at once and computes nothing, neither pass
-  (`ImageSession::end_preview`, `show_preview`). Any change of the document, another preview
-  that computes, a step that ends the preview and the image's closing drop it; so does the render
-  cache's limit, beside whose composites it must fit, and it counts in `render_cache_memory`. A
-  quick result, a failure, a result still computing (cancelled as before) and a preview that
-  reads other open images are not kept. An eligible reference still serves Apply after the
-  preview ends (`app/tests/preview_keep_test.cpp`).
-- **Repeated measurements.** Document steps and adjustment layers identify exact working copies
-  by a weak reference to the immutable original. Auto Stretch keeps channel statistics and the
-  two wavelet processes share noise estimates and optional background medians between CPU and
-  device runs. Channel and opponent planes have separate entries. Each cache holds at most eight
-  entries and keeps no image alive. Standalone wavelet calls use a full sample fingerprint.
-  On Qt builds, `engine_benchmark interactive <process> cpu|gpu 24|60 1|3 [profile|sweep]` runs
-  five synthetic images through full preview, a parameter change and Apply. Use `auto_stretch`,
-  `wavelet_noise_reduction` or `wavelet_sharpening`. The optional profile waits for each device
-  dispatch to measure transfers and kernels separately. Compare timings without this option.
-  The sweep times five consecutive slider changes after a first preview of the same image.
-- **Threads.** Previews, steps, opening and saving run on threads of a thread pool; the results
-  come back to the GUI thread through Qt's future watchers, and no Qt object is touched from
-  engine threads. The session's document is used by the GUI thread only. Each piece of work gets
-  its own copy of the document, made when it starts; copying a document copies no image, only the
-  bookkeeping of its layers and history. A step changes its copy and renders it, and when it has
-  succeeded the copy and its render replace the session's document and what is shown; a step
-  that fails or is cancelled is dropped, which leaves the document, its history and what is shown
-  as they were. While a step runs, the windows keep showing the last render, an immutable image
-  held by shared pointers, and the GUI thread reads the history for the labels of the Edit menu.
-  Each preview computation has its own cancellation flag, which the engine polls. A new preview
-  request sets the flag of the running computation and waits for it; only the latest waiting
-  request is computed next, and a result is shown only if no newer request came and the document
-  did not change meanwhile (latest wins). Statistics of a render are kept with it, so that undo
-  and redo, which hand back an image the history holds, do not measure them again; the session
-  also keeps them by history position, since a state read back or recomputed is a new image with
-  the same samples, and uses them when the render is the state's pixel layers as they are
-  (`render_is_exact`).
+### Arranging windows
 
-## Workspace, style and theme
+Files: `app/src/window_snap.{h,cpp}`, `app/src/window_edge_grip.{h,cpp}`,
+`app/src/window_arrangement.{h,cpp}`.
 
-<!-- MOVED FROM docs/architecture.md 11316-11411 -->
+`WindowSnap` lets the edge of an image window jump to an edge of another window or of the workspace
+within 8 pixels; Shift switches it off. A minimised window takes only other minimised windows and
+the workspace. Tool windows do not take part. `WindowEdgeGrip` gives a window of the workspace a
+band for resizing that reaches 8 pixels outside its frame and 3 inside. A window that is minimised,
+rolled up to its bar or maximised, or that has a fixed size, has none. It takes the click at the
+`QWindow` of the main window, because Qt gives the focus to the widget under the pointer before an
+event filter of the application sees the press. `arranged_frames` computes side by side, grid and
+cascade as a rule on rectangles, which the tests check without a workspace.
 
-- **Workspace.** The main window holds the workspace, in which image windows float and minimised
-  process windows lie, and around it the panels: by default below it a console that shows the
-  log (each message after its time, its further lines under its first), at the left the tool
-  panel and at the right the layers panel with the history panel and the histogram panel below
-  it. The menus include File (Open, Preprocessing, Save, Save As, Export (PNG and JPEG for sharing,
-  `export_dialog.{h,cpp}`; the image is not changed, `ImageSession::export_image`),
-  Close, Duplicate, Duplicate with History, Rename, Channels, Save and Load Process Icons, Quit),
-  Edit (Undo and Redo of the
-  active image), View (Fit Window to Image, Zoom to Fit, Zoom to Whole-Ratio Fit, Actual Pixels,
-  zoom in and out, display stretch and how it takes the colour channels, console, history, layers,
-  histogram, tool panel, Workflows, Tool Bars,
-  Default Arrangement, Lock Arrangement, Find Process, Minimise Process Window, Next Image and
-  Previous Image
-  (Ctrl+Page Down and Ctrl+Page Up, also Ctrl+Tab and Ctrl+Shift+Tab: the images in the order
-  they were opened, around the ends, minimised ones passed over, `MainWindow::step_image`),
-  Process Icons in Front, Arrange Icons), Process
-  (one submenu per group of the tool panel, from the same table in `process_catalogue.cpp`, in the
-  same order and under the same names and with the same symbols, also for a group of one process,
-  the commands on channels included), Selection (below), Layer (below), Device and Help
-  (including [Tutorials](ui-principles.md#easy-to-learn)). Under the menus
-  is one row: the four tool bars, and after them the options of the active tool in a bar of their
-  own; with the labelled buttons on (an option, below) the first bar is the main tool bar in a row
-  of its own above it. At the bottom one status line (`status_line.{h,cpp}`, the window's
-  `QStatusBar`) holds the hints and explanations of the main window, with the device at its right;
-  it shows the first there is of: a message (`showMessage`, the result of an action or a problem,
-  for its time), an explanation of what is under the pointer or has the keyboard focus (the status
-  tips of menus, of the tool bars' buttons and of controls, taken from the `QStatusTipEvent`s that
-  reach the window so that they never wipe out a message, and what the side panels and the process
-  icons say about the row under the pointer, through `StatusLine::set_explanation`, gone when the
-  pointer leaves), and at rest the hint of the active tool. A text that does not fit is cut at its
-  end with an ellipsis and whole in the line's tooltip. Process windows keep their own explanation
-  line. The look is the program's own style (`style.{h,cpp}`, `style_controls.{h,cpp}`,
-  `style_windows.cpp`): a QProxyStyle over Fusion that draws every control, menu, bar and floating
-  window title itself, with a palette of grey steps and one accent colour. The greys come from a
-  theme (`Theme`: dark, the default, or light) whose values (`ThemeTones`: the surfaces, lines,
-  text greys, the problem colour, the slider knob, the channel colours and the palette's light
-  and shadow, the workspace grey and the greys of what lies on it) are defined in `style.cpp`;
-  the workspace is near black in the dark theme and a mid grey in the light one, and the accent
-  schemes have tones of their own for what lies on it (`workspace_accent_colour` and the focus and
-  muted tones beside it, which the style uses for the frames of the windows of the workspace).
-  `set_theme` sets the palette of the application and the tooltips again, gives every widget with
-  a palette of its own the colours of the new theme (a role equal to the old application palette
-  inherits again, another is looked up among the named colours of the old theme and takes the
-  same name's value in the new one; a widget on the old workspace grey takes the new one, its
-  text looked up among the colours of what lies on the workspace first), gives a `QMdiArea` on
-  the old workspace grey the new one, recolours the text of read-only text views and the extra
-  selections of editors the same way, and has every widget drawn again; an image view and a
-  thumbnail draw their pixels again when the workspace grey around the image is another; `Settings`
-  stores the theme under
-  `appearance/theme` and applies it when it is made, before the accent scheme. The accent is a named
-  scheme (`AccentScheme`: teal, the default, or violet, the first look) whose tones (`AccentTones`:
-  the accent, its fill under the pointer and pressed, the text on it, the focus, the muted frame of
-  the active window, and the tint and shares of selected rows and checked buttons) are defined in
-  one place in `style.cpp` for each theme; every widget asks `style.h` for them when it paints, none
-  keeps a copy.
-  `set_accent_scheme` sets the palette of the application again (the selection of text, the links)
-  and has every widget drawn again, so a choice in Edit › Settings › Appearance
-  (`appearance_panel.{h,cpp}`) shows at once in every window; `Settings` stores it under
-  `appearance/accent` and applies the stored scheme when it is made, before the main window. The
-  named colours, the contrast functions and the looks of buttons (normal, primary, quiet, and the
-  switch look of check boxes) are in `style.h`; `style_test.cpp` checks the contrast ratios and
-  draws the controls to check their pixels, `accent_scheme_test.cpp` checks the tones of both
-  schemes, the restyling of open windows and that no widget paints violet under teal
-  (`STARBENCH_TEST_ACCENT=violet` runs the whole app test program in the violet scheme),
-  `theme_test.cpp` checks every named colour, the steps and the contrast ratios in both themes and
-  both schemes, the controls drawn in the light theme, the stored choice and the restyling of open
-  windows, panels, process windows and tooltips (`STARBENCH_TEST_THEME=light` starts the app test
-  program in the light theme), and `starbench_app_tour --style` shows a gallery of all controls in
-  all states (in the scheme of `STARBENCH_TOUR_ACCENT`, teal unless it says violet, and the theme
-  of `STARBENCH_TOUR_THEME`, dark unless it says light). The frame of a floating window is two
-  pixels
-  wide, so the windows are resized from a band along it that is not drawn, 8 pixels outside the
-  frame and 3 within it, the line included (`window_edge_grip.{h,cpp}`, an event filter of the
-  application): it belongs to the topmost window at that place, moves both edges near a corner,
-  keeps a window's least size, and takes the click from what lies under it. That click is taken
-  where the window system delivers it, at the main window's `QWindow`: Qt gives the keyboard focus
-  to the widget under the pointer before the application's event filters see a press, and a
-  window below that got the focus became the active one, came to the front over the band and got
-  the press instead of the resize. The moved edges of an image window snap, and so does one
-  moved by its bar
-  (`window_snap.{h,cpp}`): an edge within 8 pixels of an edge of another window beside it or of
-  the visible workspace jumps flush to it, computed anew from the pointer at every movement, so
-  moving on lets go; Shift held switches it off. The workspace moves a window by its bar itself
-  (`QMdiSubWindow`); `WindowSnap` follows the press on the bar to its release and corrects the
-  window's place whenever it moves in between. Minimised windows snap among themselves when
-  `MinimisedWindows` moves them. A tool window snaps to nothing and is none of the windows an
-  image window snaps to (`WindowSnap::snaps(const QMdiSubWindow&)`: not the holder of a
-  `FloatingProcessWindow`), held or floating: it lies over the images wherever the pointer puts
-  it (Floating process windows, below). View › Arrange Windows (`window_arrangement.{h,cpp}`)
-  computes the frames of side by side, grid and cascade on the viewport as a rule on rectangles
-  alone (`arranged_frames`, tested without a workspace) and applies them to the image windows
-  the main window hands it (shown, not minimised, in opening order), restoring a maximised one
-  first, as the workspace keeps every window maximised while one is. The interface font is
-  carried with the program
-  (`program_font.{h,cpp}`, the files under `app/fonts` as a Qt resource) and set at the size the
-  system chooses, so that the program looks the same on every system.
+### Tool windows
 
-## Tool panel
+Files: `app/src/floating_process_window.{h,cpp}`, `app/src/process_window_places.{h,cpp}`.
 
-<!-- MOVED FROM docs/architecture.md 12666-12726 -->
+Process windows and the windows of the commands lie in a `FloatingProcessWindow`, their frame. The
+frame is in one of three states:
 
-- **Tool panel.** A panel at the left (View › Tool Panel, Ctrl+Shift+T; it folds to a narrow
-  strip) lists the processes in groups (`app/src/tool_panel.h`). The groups come from one table
-  in `app/src/process_catalogue.cpp` that names the processes of each group; a process the table
-  does not name is listed under "Other", so a new process appears without a change of the panel.
-  Above the groups, while nothing is searched, are the favourites (`FavouriteProcesses`, kept in
-  the settings by identifier in the user's order) and the five entries opened last that are no
-  favourites (`RecentProcesses` keeps twenty, so that five remain). Folded groups are kept by
-  their untranslated titles (`CatalogueGroup::key`). Each row of a process starts with the symbol
-  of the process (process symbols, above) at 16 pixels; the rows are as high as the font needs,
-  at least 20 pixels (`ToolPanelMeasures`), a title as high after the room before it, and a label
-  too long for the panel's width is cut at its end. The rows are drawn by `ToolPanelDelegate`
-  and the tree itself (full width, no indentation, the title of the group in view pinned over
-  the top); the selection fill and accent bar come from `draw_panel_row_background` in
-  `style.h`, shared with the layers and history panels and with `ListRowDelegate`
-  (`list_rows.{h,cpp}`), which draws the rows of the File Browser and of the frame lists of the
-  windows of preprocessing in the same way (20 pixels, the bar in the first cell only, symbols
-  tinted secondary at rest, the columns of metadata muted; `list_rows_test.cpp`). The titles of
-  the groups are drawn by `draw_section_title` (`section_title.h`), and folding a group by a
-  click runs a `FoldTransition` over the list's viewport. A bridge whose program is not found is
-  marked from `external_tool_status`, which finds without running, looked up when the panel is
-  made, when the settings dialog closes and when an entry is opened. A dragged process shows
-  `process_icon_picture`, the process icon it becomes on the workspace. The search field (View ›
-  Find Process, Ctrl+F)
-  keeps the processes whose label, identifier or summary contains every word typed, and makes
-  the first of them current; Enter or
-  a double-click opens a process window, Down goes from the field into the list and Escape
-  clears it. The summary of a process is its tooltip, and the status line shows it while the
-  pointer is on its row, and for the current process while the keyboard is in the list or in the
-  search field with a search typed. The list reaches the bottom of the panel. A process dragged
-  onto the workspace becomes a process icon with its defaults; dragged onto an image window, it
-  opens its process window pinned to that image (one without parameters is applied to it, see
-  below). With both panels unfolded, the workspace at
-  1366 × 768 is 916 pixels wide with the panel's default width of 208 pixels; folding the tool
-  panel gives it 182 more.
+- **Held.** A frame that lies within the visible workspace is the widget of a frameless
+  `QMdiSubWindow`, its `holder`. It is stacked with the image windows.
+- **Floating.** Any other frame is a window of the operating system. It is a child of the main
+  window with `Qt::Tool | Qt::FramelessWindowHint`, so the system keeps it above the main window,
+  gives it no entry in the task bar and hides it with the main window. `Qt::WindowStaysOnTopHint`
+  is never set, so the windows are never above other programs. `Qt::Dialog` was not taken, because
+  some systems centre dialogs or let them go behind the main window.
+- **Minimised.** The contents move into a `QMdiSubWindow` that is shown minimised.
 
-  The panel and the Process menu also list the commands on channels (Combine Channels, Split
-  Channels, Extract Luminance) in a group Channels between Background and
-  Colour, since that is where users look for them (with the process LRGB Combination, which
-  reads other images and so is no adjustment layer), and Integration in a group Preprocessing
-  before all others (Integration, below). An entry of the list is a `CatalogueEntry`
-  (`process_catalogue.h`): an engine process or a `CatalogueCommand`, a row of a small table of
-  identifiers, labels and summaries in the same file, whose texts are also the status tips of
-  File › Channels. Both kinds share what the list needs (identifier, translated label and
-  summary, symbol), so `catalogue_groups`, the search, the panel's rows and the processes used
-  last (stored by identifier; identifiers that are neither a process nor a command are skipped)
-  handle them alike; the menu of adjustment layers passes no commands and gets the processes
-  alone. The panel signals `open_requested(entry)` and the main window decides in one place,
-  `MainWindow::open_entry`: a process window for a process (or the step itself for a process
-  applied at once, below), `ChannelCommands::run(identifier)`
-  for a command, which is also what File › Channels calls, so the three places act alike, with
-  the same status messages when no colour image is active, and note the command as used when it
-  acted. The Process menu's entries stay enabled, as those of the processes do (apart from the
-  processes applied at once, below, which need an image); File › Channels
-  keeps disabling the three commands that need a colour image. A command does less than a
-  process: its row has no drag flag and gives no drag data, and the drop targets look an
-  identifier up among the processes only, so no process icon, process window or step comes of
-  its row (the windows of Calibration, Cosmetic Correction, Debayer, Star Alignment, Local
-  Normalisation, Integration and Plate Solve keep their settings as icons of commands, below); there
-  are no process instances of it, no "apply again" in the history, and it is no MCP tool and no
-  process of the Python API (the channel functions of Python and the command line are separate, see
-  Channels). No command has the identifier of a process, which the tests check.
+A change of state moves the widget and copies nothing, so parameters, preview, folding and a
+running step go on (`hold`, `float_free`, `take_contents`). A frame changes between held and
+floating only when it is moved by its bar or shown. A window dragged out of the workspace floats at
+once; a window is held only when it is let go, so it does not jump under the pointer. Where the
+system places the windows (Wayland, `system_places_windows`), each frame floats, the system moves
+and resizes it, and no place is kept.
 
-## Preview resolution
+The frame draws its bar with `CC_TitleBar` of the style, the code that also draws the bars of the
+image windows. The bar has buttons to minimise and close, but none to maximise.
 
-<!-- MOVED FROM docs/architecture.md 13504-13558 -->
+A window without a part that gains from room has a fixed size. `ParameterForm::gains_from_room`
+says whether there is one, such as a plot or an editor, and `ProcessWindow::resizable` passes it
+on. `fit_to_contents` sets the size again when the contents ask for another height. It keeps the
+command row on the screen. If the room is not enough, the plot shrinks first, then the settings
+scroll.
 
-- **Preview resolution.** How finely the quick pass is computed is one setting for all images,
-  chosen in View › Preview Resolution and kept in the settings (`preview/resolution`,
-  `app/src/preview_resolution.h`): Automatic, the view's stride as above and the default, so that a
-  large image follows a slider without any setting while the full preview follows at rest; 1/2,
-  1/4 and 1/8, blocks of 2, 4 or 8 pixels a side, larger where the view shows fewer pixels
-  (`reduced_stride`), where a span in which no block starts shows the block that holds it;
-  and Full, no quick pass. How a process may be reduced is declared with it
-  (`ProcessDeclaration::reduced_preview`, `reduced_preview_with` in `starbench/process.h`):
-  *exact* for pointwise processes, previewed on one or two means per k by k block of the part
-  shown, bit for bit the step's samples at k = 1 with unchanged measurements;
-  *scaled* for Gaussian Blur, Convolution with a shape, Unsharp Mask and
-  Dark Structure Enhancement (unless
-  `ProcessDeclaration::previewed_full_with` says its values have no counterpart on a copy),
-  local processes whose sizes are lengths in pixels (`ParameterDeclaration::scaling`, `PixelScaling::length`), previewed on the
-  means of k by k blocks of the whole image with the lengths divided by k (`reduced_parameters`,
-  `block_means`), about what the result looks like at that size, with blocks no larger than its
-  lengths allow: a length may declare the shortest it may become on the copy
-  (`ParameterDeclaration::shortest_reduced`, 0.75 px for the radius of Gaussian Blur and of
-  Unsharp Mask), and the stride is then at most the length over it (`largest_reduction`), a
-  divisor of the view's stride or else at most a fifth of it, so that blocks do not reach across
-  the view's spans where its origin lies on the blocks' grid (`limited_stride`; off the grid each
-  span shows the blocks that start in it, shifted by up to a block less one pixel, and a fine
-  effect shows only part of itself until the exact pass replaces it): finer than the view where
-  needed, and below 2 no quick
-  pass at all, since a Gaussian narrower than that hardly reaches the neighbouring block and the
-  copy would show almost none of the effect (at radius 1.5 and a view of 1:4 a copy of blocks of
-  4 showed 0.29 of it). The quick pass takes the smallest reduction limit among the request
-  and all adjustment layers that scale in the render. The preview is *full* for other processes,
-  previewed at full size as before, because a reduced copy would mislead: noise reduction and
-  sharpening judge the noise of single pixels or of the finest scale, star selections and
-  morphology act on stars of a few pixels, stretches, Dynamic Range Compression, Masked Stretch,
-  gradient removal and neutralisation measure the whole image, and the rest change the size, read
-  other images or the catalogue, or run another program. The visible area at full resolution was
-  not taken for them: most measure the whole image, and the others need a margin as wide as their
-  reach. `tests/reduced_preview_test.cpp` checks that every process declares one, that exact is
-  pointwise, that every length of a scaled process scales and nothing else does, that only a
-  length has a shortest length on the copy and how far it lets the copy be reduced, and that a
-  reduced copy renders as the document at its pixels. The exact preview follows at rest only
-  while it is affordable: when the last exact preview of the process on the image, or without one
-  the quick pass scaled by the pixels, took more than 2 s (`set_full_preview_budget`), it waits,
-  the marks say "Full Preview for the exact one", and Full Preview in the process window asks for
-  it (`compute_full_preview`). Asking is for that one preview: the next ones of the process on
-  the image wait again unless the one asked for took no more than a quarter of that time
-  (`full_preview_waits`). The title bar says "preview 1/4 of 6000 × 4000"; the readout gives
-  a pointwise preview's exact values and, for a scaled one, the reduced copy's sample marked
-  "reduced preview". The reduced copy is kept while it serves the same grid, state and kept
-  measurements and is counted with the render cache (`ImageSession::render_cache_memory`), as are
-  the kept measurements; it runs on the CPU, as the
-  quick pass always has, and the exact preview on the device of the Device menu with the same
-  variant rule as before. `app/tests/preview_resolution_test.cpp` checks layers, masks and
-  adjustment layers bit for bit at stride 1 and as the request on the blocks' means below, the
-  chosen strides, the scaled preview against block means, the share of the real effect a fine
-  sharpening shows at views of 1:4 and 1:8 and the strides its radius allows,
-  Full Preview, Apply after a reduced preview, a change of the document, the words of the title
-  bar and the process window, and that the choice is kept.
+Activating a tool window does not change the active image: the main window takes only image windows
+from the activation reports of the workspace. Commands that act on a tool window ask
+`FloatingProcessWindow::active` or `current_tool_window`.
+
+`ProcessWindowPlaces` keeps the place of each kind of window, and the size of a resizable one,
+under `process_windows/<key>/`. The process identifier or the key of the window is the key.
+`process_windows` lists all open process windows, floating or minimised, in the order they were
+opened.
+
+The list of windows of the workspace contains the holders of the tool windows too. Code that means
+images takes `MainWindow::image_windows`.
+
+### Minimised windows
+
+Files: `app/src/minimised_windows.{h,cpp}`, `app/src/image_thumbnail.{h,cpp}`,
+`app/src/style_windows.cpp`.
+
+`MinimisedWindows` decides where every minimised window lies. `QMdiArea` places minimised windows
+in rows from the bottom and does so again on many occasions. The class therefore moves a window
+back whenever something else moved it, and keeps its own stacking order, with the minimised windows
+in front. A window is minimised where its bar was, below other minimised windows that lie there,
+and goes back to that place the next time.
+
+A minimised image window shows a picture of its image. `ImageView::thumbnail` computes it on a
+thread, only while the window is minimised with its picture on, and only when the image changed.
+
+The button that folds the picture is not a widget. It is one more part of the title bar that only
+the program's style knows (`MinimisedWindows::face_button`, `QStyle::SC_CustomBase`). The style
+places it, draws it and finds it under the pointer, and `MinimisedWindows` acts on the click. This
+keeps it one of the buttons of the bar with the least code; a child widget would have to copy the
+look of the drawn buttons and follow the states of the bar itself.
+
+Minimised windows can be selected together, with clicks or the rubber band of the layer of process
+icons. Closing several goes through `MainWindow::confirm_discard`, which asks once for all images.
+
+## Style, icons and shared widgets
+
+Files: `app/src/style.{h,cpp}`, `app/src/style_controls.{h,cpp}`, `app/src/style_windows.cpp`,
+`app/src/spacing.h`, `app/src/form_layout.h`, `app/src/icons.{h,cpp}`,
+`app/src/process_symbols.{h,cpp}`, `app/src/section_title.{h,cpp}`, `app/src/list_rows.{h,cpp}`,
+`app/src/steady_text.{h,cpp}`, `app/src/help_tip.{h,cpp}`.
+
+The style is a `QProxyStyle` over Fusion that draws all controls, menus and window bars itself. Its
+colours come from a theme (`Theme`: dark or light, values in `ThemeTones`) and an accent scheme
+(`AccentScheme`, values in `AccentTones`), both defined in `app/src/style.cpp`.
+
+- A widget asks `app/src/style.h` for a colour when it paints and keeps no copy. `set_theme` and
+  `set_accent_scheme` then change every open window at once.
+- Margins and spacings come from the steps in `app/src/spacing.h`: 4, 8, 12, 16 and 24 pixels.
+  `app/tests/spacing_test.cpp` checks the layouts.
+- The interface font is carried with the program (`program_font.{h,cpp}`, the files under
+  `app/fonts` as a Qt resource) and set at the size the system chooses, so that the program looks
+  the same on every system.
+
+**Icons.** `app/src/icons.cpp` draws each icon as vectors on a grid of 16 by 16 units. `draw_icon`
+draws one into a box; `line_icon` makes a `QIcon` that draws itself in the palette's colour at the
+size asked for. So no pixmaps are prepared, and a changed palette shows at once.
+
+**Process symbols.** `app/src/process_symbols.cpp` holds one symbol per process and command, keyed
+by the identifier, in the hand of the icons. `draw_process_symbol` and `process_symbol_icon` draw
+them in the tool panel, the Process menu, the process icons and the title bars. The symbols of
+bridges carry a common mark, an arrow that leaves at the top right.
+`app/tests/process_symbols_test.cpp` fails for a process without a symbol, and checks that each
+differs from the others at 16 pixels.
+
+**Section titles.** `SectionTitle` and `draw_section_title` give the one title that folds a
+section, in forms, the tool panel and group boxes. `FoldTransition` slides the rows for 120 ms over
+a picture taken before; the layout has its final state at once. The tests switch the transitions
+off.
+
+**Texts that change.** A text that changes while a window is in use is a `SteadyText`: a label
+whose size does not depend on its text. It keeps the room of a stated number of lines or of its
+longest possible text (`set_possible_texts`) and cuts a longer one with an ellipsis, whole in the
+tooltip. `SteadyTextPlace` gives several texts that come and go one such place. So no window moves
+its buttons when a message appears.
+
+**Explanations.** `HelpTip` answers the tooltips of a window. It shows the widget's own tooltip
+first and the explanation of the control below it. During a drag there is no tooltip, and over the
+image it would cover the picture; a process window therefore gives such words as `image_hint`,
+which the main window shows in the status line.
+
+## Image windows and rendering
+
+Files: `app/src/image_window.{h,cpp}`, `app/src/image_view.{h,cpp}`,
+`app/src/image_view_layout.{h,cpp}`, `app/src/image_window_strip.{h,cpp}`,
+`app/src/title_bar_contents.{h,cpp}`, `app/src/image_drops.{h,cpp}`,
+`app/src/image_comparison.{h,cpp}`, `app/src/display_stretch.{h,cpp}`,
+`app/src/selection_overlay.{h,cpp}`.
+
+An `ImageWindow` owns the `ImageSession` of its image, the `ImageView` that shows it, and the strip
+with the name tab at the left. It lies in a `QMdiSubWindow` of the workspace.
+
+**From samples to the screen.** `ImageView` shows `ImageSession::shown`: the render of the document
+or a preview. The engine converts the visible rectangle with `render_display`
+(`engine/include/starbench/display.h`) into 8-bit pixels at the zoom of the view. Zoomed out, a
+screen pixel is the mean of the samples it covers after the display transfer; zoomed in, it is the
+nearest sample. A NaN shows in a fixed colour. There is no colour management and no path on the
+GPU. What lies over the image is drawn after the conversion: the selection overlay, the marks, the
+outlines of tools. The cost of a paint depends on the size of the view, not on that of the image.
+
+**Zoom.** The wheel goes by whole ratios (`ImageView::zoom_steps`), so that each step shows whole
+image pixels or whole screen pixels. `ImageView::Fit` says by which rule a view goes on fitting the
+image until the user zooms or pans. A view remembers its zoom and position for the sizes it showed.
+When a crop is undone or its preview ends, it shows the image as before.
+
+**Scroll bars.** `ImageViewLayout` shares the room between the view, two scroll bars and their
+corner. `scroll_bars_needed` decides from the room, the zoom and the image size alone, so a bar
+cannot swing in and out. Commands that fit the image use the room without bars (`ImageView::room`),
+so a fitted image has none.
+
+**Title bar.** The style draws the bar of a `QMdiSubWindow`, and the bar cannot hold widgets. The
+window publishes its texts through the interface `TitleBarSource`, and the style draws them in the
+place of the title. `title_cells` lets whole cells give way in a narrow window, in a fixed order.
+The title of the window stays the name of the image, which the lists of windows and the MCP tools
+read.
+
+**Names.** `ImageSession::name` is the name of an open image. `name_without_extension`
+(`app/src/file_io.h`) derives it from the file: it cuts only an extension that the engine's table
+of formats knows. Names of open images differ without regard to case;
+`MainWindow::unique_image_name` adds a number in brackets. Renaming is not a step and does not mark
+the image as changed.
+
+**Copies.** `ImageSession::make_copy` copies the current state, or with `with_history` the whole
+document. Both share the samples; see [Copies](document-model.md#copies). A step that runs on the
+original stays with it.
+
+**Drops of a name tab.** `ImageDrops` watches the sub-windows and takes only the data of name tabs,
+so that no widget of the image window has to accept drops. `ImageDrops::zone_at` decides by the
+geometry of the widgets. `ImageDrops::answer` gives, for each move, what a drop would do or why it
+is refused. On the name tab, a drop calls `match_view`, which shows both images at one zoom and
+place; elsewhere it adds a layer, or with Shift sets the selection. `ImageComparison` keeps several
+windows matched through the same `match_view`. A press on a tab makes its window active. If the
+press becomes a drag, `ImageDrops` makes the image active that was so before, so that the layers
+panel keeps showing the target of the drop.
+
+### Display stretch
+
+Files: `app/src/display_stretch.{h,cpp}`, `app/src/display_stretch_window.{h,cpp}`.
+
+The display stretch is a state of the image window and never a step. It has two parts: a switch,
+and a `DisplayStretchChoice` that says how the image is brightened. The choice is automatic, with
+`DisplayStretchSettings`, or a set of transfers given by hand. The automatic transfers come from
+`suggest_display_transfers` in the engine and the statistics of the state shown.
+
+- The program does not guess whether an image is linear. Only one thing changes the switch besides
+  the user: a step whose process declares `ProcessDeclaration::stretches`. It switches the display
+  stretch off, because the image would be brightened twice. `ImageSession` remembers the state that
+  the step made (`stretch_position_`), so an undo switches it on again. When the user sets the
+  switch (`display_stretch_set_by_user`), this ends.
+- A preview is shown with the transfers of the state it starts from, so that the picture changes by
+  what the process does and not by a new measurement. The preview of a stretch is shown without any
+  transfer (`Shown::stretch_preview`), which is the picture that Apply leaves.
+- `ImageView::stretch_for` gives the transfers of a window. Whatever shows or writes the image as
+  the window shows it takes them from there or from `document_display_stretch`.
+- Saving as XISF records the transfers under the names `per_channel_function_name` or
+  `hand_function_name`. A file with such a function opens with the same choice.
+
+The window Display Stretch is a command with a declaration of its own that is never registered as a
+process. So it does not appear among the processes of the command line, Python or the MCP server.
+Its Apply runs Auto Stretch or Histogram Stretch as a step. It refuses where the step would not
+give the picture shown, for example with a selection or several layers.
+
+## The image session
+
+Files: `app/src/image_session.{h,cpp}`, `app/src/image_session_gradient.cpp`,
+`app/src/image_session_transform.cpp`, `app/src/image_session_variants.cpp`,
+`app/src/background.h`, `app/src/file_io.{h,cpp}`.
+
+`ImageSession` is the boundary between the windows and the [document model](document-model.md). It
+holds one `Document`, its render with statistics, the preview, and the step that runs. Its state is
+read through `shown`, `document` and the queries; its signals `shown_changed`, `history_changed`,
+`busy_changed` and `active_layer_changed` say what changed.
+
+### Steps
+
+A step runs in four parts:
+
+1. The session copies the document. This copies the bookkeeping, no samples.
+2. A thread of the pool changes the copy and renders it.
+3. If it succeeded, the copy and its render replace the document and what is shown (`Adoption`).
+4. The end is reported with a `StepResult`, which names what was done, the time, the device and
+   what the process found.
+
+A step that fails or is cancelled is dropped with its copy, so the document and its history stay as
+they were. One step runs on an image at a time; another is refused with a message. Undo, redo and
+moves in the history are steps too, because restoring a state can read or compute. While a step
+runs, the windows show the last render and the GUI thread may read the history.
+
+**Progress.** `app/src/step_feedback.h` holds how a running step and its end look: the ring in the
+title bar of a process window, and the mark on the image, which appears only for a step that takes
+longer than a moment. `StepActivity` (`app/src/step_activity.{h,cpp}`) shows the running step in
+the status line with a button that cancels it.
+
+What a process reads besides its image comes through sources that the main window sets: the star
+catalogue, other open images by name (`set_image_source`), their headers, and the device
+(`set_device_source`). They are read on the GUI thread when a step starts.
+
+**Devices.** A step runs on the device of the Device menu. If the device fails, the step fails, and
+the process window offers to repeat it on the CPU. Rendering the layers is different:
+`run_on_device` repeats the render on the CPU and warns, because the image must not stay without a
+picture. When the choice of device changes, only those images are rendered again whose render
+depends on it (`Document::depends_on_accuracy`).
+
+**The removed part.** A process can name a part it takes out of the image (`Process::takes_out`),
+such as the stars. `RemovedPart` says what becomes of it. As a layer it is added in the same run,
+as two more steps of the history: the new layer and its blend mode. As a separate image it is
+handed to the main window through `part_taken_out`, which opens it with `open_made_image`. A new
+window starts at `standard_removed_part`, a layer above in mode Screen. The formulas are on
+[Removed part](../methods/removed-part.md).
+
+**Unsaved changes.** The session compares the current state with the position at which the image
+was opened or saved, and also the visibility of layers and the switches of masks, which are no
+steps. Changes of snapshots, variants, comments of steps and the workflow count as well
+(`project_changed`).
+
+**Closing.** Closing an image asks a question only if the image has unsaved changes
+(`MainWindow::confirm_discard`). Quitting (`MainWindow::closeEvent`) asks about a running download
+of the star catalogue, about process icons changed since the open workspace was saved, and about
+images with unsaved changes. Neither asks about a running step. The destructor of the session sets
+the cancel flags of the step and of the preview, and nothing that still runs is delivered, so the
+result of the step is lost. Saving, exporting and opening a snapshot have no cancel flag. They run
+to their end, and `main` waits for them, but an error is no longer reported. An image with unsaved
+changes counts as changed until the end of its save arrives, so closing it before that still asks.
+
+**Saving.** Saving and exporting write the render that is shown and do not render again, because
+after a change of the device a new render could differ. `save_as` checks the target against the
+identity of the file recorded at the last opening or saving. `propose_save_file` and
+`with_save_extension` choose the name and the format. A layered image is saved as a project or, on
+request, as its composite.
+
+**Opening.** `load_in_background` reads a file on the pool. `MainWindow::open_files` calls it for
+each file. A project gets the whole budget of the render cache for its first render; see
+[Settings](#settings-and-help).
+
+### New images from an image
+
+`layer_image` gives the pixels of a layer for New Image from Layer. A group gives what its layers
+make over black, through `Document::merge_group` on a copy. `app/src/mask_images.{h,cpp}` makes a
+grey image from a selection. In the other direction, `layer_from_image_problem`,
+`mask_from_image_problem` and `selection_from_image_problem` decide once whether another image can
+become a layer, a mask or the selection. Menus, drops, the session and the MCP tools all ask these
+functions, so they refuse with the same words. A layer needs the same size, the same pixel scale
+within `pixel_scale_tolerance` where both images have one, and a number of channels that fits.
+
+## Preview and histogram
+
+Files: `app/src/image_session.{h,cpp}`, `app/src/quick_preview.{h,cpp}`,
+`app/src/preview_resolution.{h,cpp}`, `app/src/histogram_panel.{h,cpp}`,
+`app/src/live_histogram.{h,cpp}`, `app/src/histogram_plot.{h,cpp}`.
+
+A window with Preview on calls `ImageSession::show_preview`; one bound to an adjustment layer calls
+`show_adjustment_preview`. An image has one preview at a time. It is a render of a copy of the
+document, computed as the step computes it. No preview enters the document, a saved file or the
+history.
+
+Two passes answer a request:
+
+1. **The quick pass** shows within a short time an approximate or exact result for the part in
+   view.
+2. **The exact pass** computes the whole image. It starts when the parameters have rested for 150
+   ms and no mouse button is held, so that it does not compete with quick passes while a slider
+   moves.
+
+Both follow the rule that the latest request wins. A new request sets the cancel flag of the
+running one, and of the requests that wait only the last is computed. A result is shown only if no
+newer request came and the document did not change.
+
+If the last exact preview of the process on this image took more than 2 seconds, or is expected to,
+the exact pass waits until the user asks for it (`full_preview_waits`, `compute_full_preview`).
+
+### The quick pass
+
+The view tells the session which part it shows at which zoom (`ViewArea`). The quick pass reduces
+the whole document, with layers, masks and selection, to the means of blocks of k by k pixels
+(`Document::reduced_copy`, `block_means`). It applies the process to this small document and
+renders it on the CPU. The view then draws the blocks through the same route as the image. The
+reduced document is kept while the area, the zoom and the state stay the same.
+
+`ProcessDeclaration::reduced_preview` says what a process allows:
+
+| Kind | Processes | Quick pass |
+| --- | --- | --- |
+| exact | Those that work pixel by pixel | On the blocks in view. At k = 1, from a zoom of 50 % up, the samples are those of the exact result, bit for bit. |
+| scaled | Gaussian Blur, Convolution with a shape, Unsharp Mask and Dark Structure Enhancement: local, with sizes that are lengths in pixels | On blocks of the whole image, with the lengths divided by k (`reduced_parameters`). |
+| full | All others | None: a reduced copy would mislead, for example about the noise of single pixels. |
+
+- For a scaled process, `largest_reduction` limits k, so that a length does not become shorter than
+  its declaration allows (`shortest_reduced`). Below k = 2 there is no quick pass.
+- In a pointwise stack, an adjustment layer is previewed on two means per block, one for the
+  brighter and one for the darker pixels (`split_adjustment_blocks`). A single star would otherwise
+  turn a whole block white under a strong stretch.
+- An adjustment layer whose process measures its input and can run with a given measurement
+  (`Process::runs_measured`) uses the one kept from an exact render, for the same input
+  (`Document::adjustment_input_key`). Without one, and for such a process previewed on its target,
+  only the exact pass runs.
+- A result that is only about right says so (`QuickPreview::approximate`). Readers of values, such
+  as the readout of the title bar, take them from `shown_samples`, which computes the pixel asked
+  for.
+- Where the previewed change can reach what a measuring layer above it receives, the result is
+  approximate also at k = 1 (`Document::adjustment_input_depends_on`).
+
+`PreviewResolution` is the user's choice for all images: automatic, blocks of 2, 4 or 8 pixels a
+side, or no quick pass. The blocks are larger where the view shows fewer pixels, and smaller where
+a length of a scaled process would become too short (`limited_stride`). `Settings` keeps the choice
+under `preview/resolution`.
+
+Showing a coarse result first and refining it follows progressive refinement (L. Bergman, H. Fuchs,
+E. Grant and S. Spach, Image rendering by adaptive refinement, SIGGRAPH 1986).
+
+### Reuse of a preview
+
+- **By Apply.** An exact preview computed with the reference can become the step: the session
+  adopts the copy with its new history step, statistics and messages. Request, layers, target,
+  metadata, selection and state must be the same. A preview from another device or a fast variant,
+  or one that read other images, is computed anew.
+- **By the same preview.** When a preview ends while it shows its exact result, the session keeps
+  it (`preview_kept`). The same request then shows it at once. Any change of the document drops it.
+  It is kept only while it fits beside the composites within the limit of the render cache, and it
+  counts in `render_cache_memory`. The result of a quick pass, of a failed preview or of one that
+  read other open images is not kept.
+- **By the document.** Composites that a preview computed below the layer it changes go back to the
+  cache of the document (`Document::take_composites`).
+
+### Histogram
+
+`HistogramPanel` counts the samples of the whole image shown, before the display stretch and
+without regard to the selection. `LiveHistogram::of` gives the one worker for an image that the
+panel, the curve editor and the views share. During a quick pass it counts an estimate, which the
+exact pass replaces. One computation runs at a time; changes that come meanwhile are joined, and
+nothing is counted while the panel is hidden. `HistogramPlot` draws the plot here and in the
+editors.
+
+## Process windows and editors of parameters
+
+Files: `app/src/process_window.{h,cpp}`, `app/src/parameter_form.{h,cpp}`,
+`app/src/target_line.{h,cpp}`, `app/src/section_memory.{h,cpp}`, `app/src/process_help.{h,cpp}`,
+`app/src/direct_processes.{h,cpp}`, `app/src/layer_input.{h,cpp}`.
+
+`ProcessWindow` is one class for every process. It takes everything from the
+[declaration](process-declarations.md) of its process: `ParameterForm` makes one control per
+parameter, in sections by group, and `Process::check` and `Process::check_for` decide what is
+refused. Below the form stand the target line, a `SteadyTextPlace` for problems and messages, and
+one command row.
+
+A window opens with the defaults of its process and nothing of an earlier window. Whoever opens it
+for an icon, a step of the history or an adjustment layer sets the parameters afterwards
+(`show_parameters`). `Settings` removes keys that older versions stored for this.
+
+**Target.** A window follows the active image or is pinned to one (`set_pinned`). The pin is not
+kept for the next start. The layer is always the one the image's layers panel chooses; see
+[Targets](document-model.md#targets-and-applying-a-process). `bind_to_adjustment_layer` binds a
+window to a layer instead. Such a window has no Apply and no pin. A change shows at once and is
+stored in the layer 400 ms after the last one, when no mouse button is held. The stores of one
+editing run are one step.
+
+**What the window measures.** A panel or editor that needs samples works on what the process
+receives: the pixels or mask of the target, or for an adjustment layer
+`Document::adjustment_input`, which `app/src/layer_input.h` computes on a thread and only when it
+changed.
+
+**Processes that share a window.** `WindowMethod` in `app/src/process_catalogue.h` lets two
+processes appear as one window with a choice of method, as both kinds of Gradient Removal do. Each
+window is still a `ProcessWindow` of one process. `MainWindow::switch_method` replaces one by the
+other in the same frame, and `take_over_from` carries over what they share. The process list,
+favourites and places know only the first process.
+
+**Processes without a window.** `applies_at_once` holds for a process without parameters that runs
+no outside program. `DirectProcesses` makes one `QAction` for each. It stands in the menus and
+applies the process to the active image. `MainWindow::open_entry` sends the process there.
+
+**Processes that read other images.** The form lists open images by name (`set_image_names`), and
+the window reads them through the sources that the main window sets (`set_image_source`).
+`MainWindow::notify_open_images_changed` tells the windows when an image opens, closes, changes or
+is renamed. The parameters hold the name only, so an icon works with whatever image has that name.
+
+**Results as new images.** Some windows have a choice Result, for example for a selection made as a
+mask image, or LRGB Combination and Pixel Math. For a new image the window asks
+`ChannelCommands::make_new_images`, which computes on the pool and opens the result.
+
+### Form and sections
+
+`ParameterForm` starts a section where the group of the next parameter differs. All sections share
+the columns of one grid, and the width is measured with every section open, so the window keeps its
+width when one is folded. A section of advanced parameters, or one named in `folded_groups`, starts
+folded. `SectionMemory` keeps what the user folded, per process; what the program unfolds is not
+kept.
+
+A parameter that the values do not use (`used_when`) keeps its value. Its row is disabled, or
+hidden where the condition says so (`ParameterCondition::hide`). A value set from outside stays
+exact until the user changes it, also where the field shows fewer decimals.
+
+The rows lie in a scroll area whose size hint is that of the rows, so a form that fits looks as it
+would without one. Only a form in a process window may scroll (`allow_scrolling`).
+
+### Editors
+
+| Kind of parameter | Editor |
+| --- | --- |
+| Number, switch, choice | Rows in `app/src/parameter_form.cpp` |
+| List of points | `CurveEditor` (`app/src/curve_editor.{h,cpp}`) |
+| Text | `ExpressionEditor` (`app/src/expression_editor.{h,cpp}`) |
+| Text that holds a matrix | `MatrixEditor` (`app/src/matrix_editor.{h,cpp}`) |
+| Limits and points of a stretch, limits of a range | `StretchEditor` (`app/src/stretch_editor.{h,cpp}`) above the rows |
+| A real parameter in small steps | `FineAdjustment` (`app/src/fine_adjustment.{h,cpp}`) |
+| Layers of Multiscale Detail | `MultiscaleEditor` (`app/src/multiscale_editor.{h,cpp}`) |
+
+- **Curve editor.** Limits, decimals, examples and the way the points are joined come from the
+  declaration. The engine computes the curve drawn (`point_curve_values`), by the code of the
+  process. `PointListEditing` holds the rules for moving points, without widgets. During a drag the
+  editor reports at most every 60 ms. Where the parameter has mask strokes, `MaskBrushTool`
+  (`app/src/mask_brush_tool.{h,cpp}`) paints them on the image and gives the text back.
+- **Stretch editor.** One table in `app/src/stretch_editor.cpp`, keyed by the identifier of the
+  process, binds parameters to handles and names the curve. The declarations know nothing of it.
+  `StretchEditor::create` returns an editor for a process in the table. The curves come from
+  `engine/include/starbench/stretch_curve.h` and `engine/include/starbench/selection_curve.h`. The
+  histogram has fine bins that follow the float format (`FloatBins`), so the histogram of the
+  result is computed from the bins and follows each move without reading the image. The rows and
+  the handles both go through the same parameters.
+- **Expression editor.** It reports a change when typing pauses for 300 ms. The mistake that
+  `Process::check_problem` returns is underlined at its place. A window can add entries to the
+  reference list (`set_inserted_entries`), as Pixel Math does with the open images of the same
+  size.
+- **Matrix editor and kernel view.** The engine reads the text (`read_convolution_matrix`) and
+  gives the weights that `KernelView` (`app/src/kernel_view.{h,cpp}`) draws, both from
+  `engine/include/starbench/convolution_kernel.h`. A text set from outside stays word for word
+  until a field changes.
+- **Fine adjustment.** Its slider springs back to the centre and changes the parameter in
+  proportion to the distance.
+- **Multiscale editor.** The eye of a layer shows that layer alone. It previews
+  `multiscale_detail_preview`, a process outside the process list with an identifier of its own, so
+  its result can never be taken for a prepared step.
+
+### Panels of single processes
+
+Some processes have a panel or an overlay on the image besides the form. `ProcessWindow` makes it
+by the identifier of the process:
+
+| Process | Class and file |
+| --- | --- |
+| Crop, Rotate, Resample | `GeometryPanel`, `app/src/geometry_panel.{h,cpp}`; the geometry of the crop frame is in `app/src/crop_frame.{h,cpp}` |
+| Halo Removal | `HaloPanel`, `app/src/halo_panel.{h,cpp}` |
+| Gradient Removal | `GradientGrid`, `app/src/gradient_grid.{h,cpp}` |
+| Faint Stars | `FaintStarPanel`, `app/src/faint_star_panel.{h,cpp}` |
+| Colour Ranges | `ColourRangesPanel`, `app/src/colour_ranges_panel.{h,cpp}` |
+| Statistical Stretch | `BlackPointLine`, `app/src/black_point_line.{h,cpp}` |
+| Spectrophotometric Colour Calibration, Broadband Star Colour | `ColourCalibrationPanel`, `app/src/colour_calibration_panel.{h,cpp}` |
+| Dual-Band Separation | `DualBandPanel`, `app/src/dual_band_panel.{h,cpp}` |
+| Continuum Subtraction | `ContinuumPanel`, `app/src/continuum_panel.{h,cpp}` |
+| Annotate | `ObjectCataloguePanel`, `app/src/object_catalogue_panel.{h,cpp}` |
+| Match Fields | `MatchPanel`, `app/src/match_panel.{h,cpp}` |
+| Image Header | `HeaderEditor`, `app/src/header_editor.{h,cpp}`, in place of the form |
+
+What these parts have in common:
+
+- **Findings.** A panel measures nothing of its own where the process reports what it found. The
+  computation of the preview hands its findings to the session (`preview_findings`), a step hands
+  them over in `StepResult::findings`. The panel keeps them with the settings and the samples they
+  belong to and dims them when either changed. `GradientGrid` and `FaintStarPanel` draw the
+  findings of the exact preview only.
+- **Picking on the image.** `HaloOverlay` is a child of the view that lets the mouse through unless
+  picking is on. Switching it on in one window switches it off in another on the same view, so that
+  one picker owns the click. While the target shows the preview of another window, whose
+  coordinates may differ, picking does not start.
+- **Edits as text.** `HeaderEditor` and `GradientGrid` write their edits into a text parameter. So
+  Keep as Icon, Reset and the history work as for any other parameter.
+- **Suggestions.** `CameraSuggestionBox` (`app/src/camera_suggestion_box.{h,cpp}`) shows what the
+  header says about sensor and filter. A form takes only the kind of camera by itself, and only
+  while the user has set nothing. A sensor or filter is taken with the button alone, since a wrong
+  one changes the result.
+
+## Process icons
+
+Files: `app/src/process_icons.{h,cpp}`, `app/src/process_icon_file.{h,cpp}`,
+`app/src/process_icon_layer.{h,cpp}`, `app/src/process_icon_workspace.{h,cpp}`,
+`app/src/process_icon_handle.{h,cpp}`, `app/src/command_icons.{h,cpp}`.
+
+A `ProcessIcon` keeps the settings of a process, or of a command, under a name on the workspace.
+
+| Class | Task |
+| --- | --- |
+| `ProcessIcons` | The icons as data: names, positions, selection, storage between runs |
+| `ProcessIconLayer` | Draws them on a layer over the workspace and takes the mouse and keys |
+| `ProcessIconWorkspace` | Opens, applies, loads and drops them; menus and files |
+| `ProcessIconHandle` | The button Keep as Icon of each window; dragged, it carries an icon |
+
+An icon of a process is a `ProcessStep` with a name, a position and the choices of the process
+window. It is applied through a process window: `ProcessIconWorkspace` loads the settings and
+choices into it, fixes it on the image and applies as the button Apply does. A process that
+`applies_at_once` accepts, one without parameters that runs no outside program and no script, goes
+to `ImageSession::apply` directly. Each icon of a process makes one step, except one that makes a
+mask image, which opens as a new image. Applying several runs them one after the other and stops at
+the first that fails. Icons are written in the format of [Process icon
+files](../formats/process-icon.md). Reading a file never runs a process. Apart from a saved
+workspace, which holds its icons, they are kept between runs only if the user chose it
+(`Settings::keep_process_icons`), in the data folder of the program; `keep_icons_as_set`, which
+only `main` calls, connects them to that file.
+
+**Icons of commands.** An `IconCommand` is a row of a table in `app/src/command_icons.cpp`: the
+declaration of the options, the fields that are no parameters, the lists of files and the paths.
+The icon stores the options as parameters, so descriptions, renaming, storage and the file format
+work for both kinds without a branch. The windows implement `CommandIconWindow`: `icon` gives the
+settings, `load_icon` takes them and names the files that are missing. An icon of a command that
+works on files is refused on an image.
+
+Two commands are applied to an image. An icon of Display Stretch sets the display stretch without a
+step. An icon of Plate Solve is run by `PlateSolveCommand::apply_icon`, which opens the window,
+loads the icon and solves as Run does. It keeps a centre or scale only where the user changed what
+the image gave, so on another image the values come from that image. Cancel is the window's. The
+command line and the MCP tool `plate_solve` take the same hint from the header with what is given
+instead, so the icon needs no answer from the user beyond what Run may ask (the catalogue access,
+which may ask before going online).
+
+## Tool panel and process list
+
+Files: `app/src/tool_panel.{h,cpp}`, `app/src/process_catalogue.{h,cpp}`.
+
+`app/src/process_catalogue.cpp` holds the table of groups. The tool panel, the Process menu and the
+search all read it through `catalogue_groups`. A process that no group names appears under Other,
+so a new process shows without a change here; processes of scripts are in the group Scripts.
+
+An entry is a `CatalogueEntry`: a process of the engine or a `CatalogueCommand`. A command has an
+identifier, a label and a summary, and opens a window or acts at once. It is not a process: it has
+no step of its own in the history, and the lists of processes of Python, the command line and the
+MCP server do not contain it. No command has the identifier of a process, which the tests check.
+`on_image` says that its row can be dropped on an image, and `search_words` gives further words to
+find it by.
+
+`FavouriteProcesses` and `RecentProcesses` keep identifiers in the settings. An identifier that
+this version does not know is skipped. A row of a process, or of a command whose settings an icon
+can keep, becomes a process icon with default settings when it is dropped on the workspace. A
+process dropped on an image window opens its process window pinned to that image. One without
+parameters is applied to the image at once (`applies_at_once`).
+
+## Layers panel and history panel
+
+Files: `app/src/layers_panel.{h,cpp}`, `app/src/layer_actions.{h,cpp}`,
+`app/src/history_panel.{h,cpp}`, `app/src/history_text.{h,cpp}`, `app/src/variants_dialog.{h,cpp}`.
+
+`LayersPanel` lists the layers of the active image. `LayerActions` owns the actions on layers,
+which the Layer menu, the buttons of the panel and its context menu share. The names and refusals
+come from the engine where it has them (`flatten_problem`, `merge_down_problem`, `clip_problem`),
+so that a disabled entry gives the reason of the step it would make.
+
+- Each action is a step of the session on a worker thread. Showing a layer and switching a mask
+  also run there but add no entry to the history.
+- Choosing a layer calls `ImageSession::set_active_layer`, which is not a step.
+- `suits_adjustment_layer` decides from the declaration which processes the menu offers as
+  adjustment layers. A process whose defaults cannot run (`defaults_incomplete`) is not offered.
+- Drops: a name tab on a row becomes the mask of that layer (`mask_drop`), a process or icon
+  becomes an adjustment layer (`process_drop`), and a row dropped on the empty workspace becomes a
+  new image.
+- Folding a group is a state of the panel, not of the document.
+
+`HistoryPanel` shows a `HistoryModel`, an item model, so it stays fast with many steps. It lists
+the archived steps first, then the steps of the session. `step_description` in
+`app/src/history_text.h` gives the words for a step in menus, log and panel; it leaves out the
+layer while the image has only one. `HistoryPanel` moves with `ImageSession::move_to` and shows
+from `Document::state_info` where a state is kept. Icons kept from the panel go to the main window
+by a signal, so the panel does not know the workspace.
+
+## Tools on the image
+
+Files: `app/src/selection_tools.{h,cpp}`, `app/src/selection_menu.{h,cpp}`,
+`app/src/magic_wand.{h,cpp}`, `app/src/paint_tools.{h,cpp}`, `app/src/clone_stamp.{h,cpp}`,
+`app/src/brush_adjustment.h`, `app/src/gradient_tool.{h,cpp}`, `app/src/move_tool.{h,cpp}`,
+`app/src/transform_window.{h,cpp}`, `app/src/transform_handles.{h,cpp}`,
+`app/src/transform_preview.{h,cpp}`, `app/src/selection_overlay.{h,cpp}`.
+
+`SelectionTool` names every tool, also those that paint. `SelectionTools` owns the actions as one
+exclusive group across the tool bars, the options bar and the hint for the status line. The tools
+that draw shapes are in the same file; the others have classes of their own.
+
+All tools work in the same way:
+
+1. While the mouse moves, the tool draws an outline or a cheap preview over the view, in image
+   coordinates.
+2. On release it calls the session, for example `paint_stroke`, `select_similar` or
+   `transform_layer`. The session runs one step on a worker thread.
+3. If the tool cannot act, the hint says why, for example on a hidden layer. `transform_problem`
+   gives the reason to the hint, the window of Free Transform and the MCP tool alike.
+
+A stroke released while the last one is still computed waits for it. Any other running step refuses
+new strokes.
+
+- **Modifier keys** held at the press choose how a selection combines. Later they change the shape,
+  and count only after they were released once.
+- **Alt and a drag** change the size or hardness of the brush (`BrushAdjustment`). Holding Ctrl as
+  well does the same, because some window managers take Alt with a mouse button for themselves. For
+  the same reason either mouse button works.
+- **Arrow keys** move the layer while Move is the tool. An event filter of `MoveTools` catches them
+  anywhere in the main window except in widgets that use arrows themselves.
+- **The selection overlay** is converted by the engine at the zoom of the view, so its cost depends
+  on the view only. `Shown::mask` says what it shows: the selection, or without one the mask of the
+  active layer.
+
+The healing brushes find or fit their source in the engine (`engine/src/document/brush.cpp`). While
+a worker looks for the source, a tint marks the stroke.
+
+**Free Transform.** `TransformPreview` computes what Apply would give, at the resolution of the
+screen, on a thread of its own. It reduces the layers to a small proxy document of block means,
+transforms the active layer in it and renders it with `Document::render`, so masks, groups and
+blend modes take part. The view draws the result as a stand-in (`ImageView::set_stand_in`), and the
+document stays unchanged. The preview is approximate: it interpolates bilinearly, or with the
+nearest pixel, and computes adjustment layers above the layer on block means.
+`app/src/transform_handles.h` holds the geometry of the handles without widgets.
+
+## Channel and information windows
+
+Files: `app/src/channel_commands.{h,cpp}`, `app/src/channel_dialog.{h,cpp}`,
+`app/src/channel_split_window.{h,cpp}`, `app/src/plate_solve.{h,cpp}`,
+`app/src/plate_solve_window.{h,cpp}`, `app/src/statistics_window.{h,cpp}`,
+`app/src/star_field_window.{h,cpp}`, `app/src/star_measurement_window.{h,cpp}`,
+`app/src/aberration_inspector_window.{h,cpp}`, `app/src/field_illumination_window.{h,cpp}`,
+`app/src/field_contours.{h,cpp}`.
+
+**Commands that make images.** `ChannelCommands` runs combining, splitting and the extractions,
+also LRGB Combination and Pixel Math when their result is a new image. File › Channels and the
+process list both call `ChannelCommands::run`. The work runs on the pool, on the composite of the
+image without the display stretch. The results open unsaved, and their history starts with a
+sentence that says what they were made from.
+
+**Plate Solve.** `PlateSolveCommand` is a command because it asks the star catalogue and because it
+changes the header; [Plate Solve](../procedures/plate_solve.md) describes its use. Its window hands
+the settings to the command, which writes the solution as one step.
+
+**Information windows.** Statistics, Star Measurement, Aberration Inspector and Field Illumination
+change nothing and make no step. They share one pattern:
+
+- They measure the render of the document (`ImageSession::image`), not a preview and not the
+  display stretch. They follow the active image or one that is pinned.
+- A change of the image or the options makes a request after a short pause. A new request cancels
+  the running one, and only the result of the newest is shown.
+- The old values stay, dimmed, while a computation runs. The cells of the tables have the width of
+  the widest value, so nothing moves.
+
+`StarFieldWindow` is the common base of the two windows that measure stars. In it, in Statistics
+and in Field Illumination, `set_computation` lets a test end computations in an order of its
+choice. `field_contours` computes the bands and lines of the maps.
+
+The menu Astronomy (`app/src/astronomy_menu.cpp`) opens further tools for looking and planning,
+such as Live Comparison and Narrowband Studio.
+
+## Files and the File Browser
+
+Files: `app/src/file_io.{h,cpp}`, `app/src/file_dialogs.{h,cpp}`,
+`app/src/file_browser_window.{h,cpp}`, `app/src/file_browser_files.{h,cpp}`,
+`app/src/file_targets.{h,cpp}`.
+
+`app/src/file_dialogs.h` has the only calls that ask the user for files or a folder. They take and
+return what the functions of `QFileDialog` do. Behind them stands the File Browser in a choosing
+mode or the dialog of the system, as the settings say. In a sandbox the dialog of the system is the
+default, because it is the way to files outside.
+
+The File Browser has two layers. `app/src/file_browser_files.h` lists folders, reads headers, keeps
+the cache and applies filters without widgets. `FileBrowserWindow` shows them. A file that the
+system would run rather than show (`runs_when_opened`) is never handed to the system by the browser
+itself.
+
+`FileTargets` is a relay between the browser and the windows that take frames. A window adds itself
+while it exists, and its Browse... button asks through the relay, so neither side knows the other
+or the main window.
+
+When a file is opened or saved, the session keeps what the file says about its time of writing
+(`ImageSession::file_written`). The Image Header window and the File Browser show it.
+
+## Preprocessing windows
+
+Files: `app/src/pipeline_window.{h,cpp}`, `app/src/pipeline_pages.cpp`,
+`app/src/preprocessing_frames.{h,cpp}`, `app/src/calibration_window.{h,cpp}`,
+`app/src/master_dialog.{h,cpp}`, `app/src/frame_batch_window.{h,cpp}`,
+`app/src/star_alignment_window.{h,cpp}`, `app/src/local_normalisation_window.{h,cpp}`,
+`app/src/integration_window.{h,cpp}`, `app/src/drizzle_window.{h,cpp}`,
+`app/src/frame_workspace.{h,cpp}`, `app/src/open_image_input.{h,cpp}`.
+
+What the engine does is on [Preprocessing](preprocessing.md).
+
+### Windows for one operation
+
+Calibration, Cosmetic Correction, Debayer, Star Alignment, Local Normalisation, Integration and
+Drizzle Integration are commands, not processes: they work on lists of frames and change no open
+image. So they have no target line, no preview and no step in a history. Cosmetic Correction and
+Debayer are one class, `FrameBatchWindow`, to which `CosmeticCorrectionWindow` and `DebayerWindow`
+give the options, texts and work. Drizzle Integration is a command of its own and not a mode of
+Integration, because it takes a registration record and half of the options of Integration mean
+nothing for it.
+
+They are built alike:
+
+- **Options** are a `ParameterForm` of a declaration that only the window and its icons use, such
+  as `integration_declaration`. A file next to the window, such as
+  `app/src/integration_run.{h,cpp}`, holds the declaration, turns the parameters into the options
+  of the engine and writes the report. The MCP tool uses the same functions.
+- **What keeps a run from starting** stands in a `SteadyText` that is also the tooltip of the
+  disabled button.
+- **A run** goes to the pool, with progress and Cancel in the place of the primary button. Closing
+  the window cancels it.
+- **Kept:** the options and the suffix or keyword, in the settings under the identifier of the
+  command. A value that the declaration refuses stays at its default. The frames are kept only in a
+  process icon.
+
+**Open images as inputs.** `FrameWorkspace` is the part of a frame window that offers open images
+as inputs and new images as outputs. Until a run begins, a choice follows its session. `begin`
+takes the renders and headers on the GUI thread into a `FrameIO`, which the worker reads instead of
+files. It shares only immutable images and the buffers for the results. `finish` hands the results
+on through `image_made`. Star Alignment does the same with `OpenImageChoice` from
+`app/src/open_image_input.h`.
+
+### The Preprocessing window
+
+`PipelineWindow` holds an arrangement of frames and settings. The engine makes the plan, checks it
+and runs it. The pages are in `app/src/pipeline_pages.cpp`. Checks of earlier runs and of changed
+files happen in the background, and a result that belongs to an output folder no longer chosen is
+dropped.
+
+### Frame Review
+
+Files: `app/src/frame_review_window.{h,cpp}`, `app/src/frame_review_frames.{h,cpp}`,
+`app/src/frame_review_cache.{h,cpp}`, `app/src/frame_review_rules.{h,cpp}`,
+`app/src/frame_review_rules_panel.{h,cpp}`, `app/src/frame_review_view.{h,cpp}`,
+`app/src/frame_review_plot.{h,cpp}`, `app/src/frame_review_link.{h,cpp}`.
+
+There is one Frame Review in the program. Windows with a list of frames hold a `FrameReviewButtons`
+and ask through the relay `FrameReviews`. Leave Out goes back through hooks that each list provides
+(`review_hooks`).
+
+- **Reading.** `read_reduced` makes a copy of a frame from the means of blocks, a band of rows at a
+  time where the file allows it. The full frame is read only when the view shows more than the copy
+  holds.
+- **Cache.** `FrameCache` reads on a pool of its own: the frame shown first, then those ahead in
+  the direction of travel. Its budget is half the budget of the render caches, at least 256 MB. The
+  window never waits for a read.
+- **Measuring.** Several frames are measured at once. Where a frame has many stars, a sample of 500
+  is fitted (`review_sample_stars`). Tests tagged `[star_field]` in `tests/star_field_test.cpp`
+  compare the medians of a sample with those of all stars.
+- **Numbers** are kept by path, size and time of change in a file of the cache folder,
+  `NumbersStore`. A lock file guards it against another run of the program.
+- **Rules** are the engine's, so a preprocessing run applies the same ones.
+  `app/src/frame_review_rules.h` adds the words for the user.
+- **Marks** are kept by path for the session. Moving rejected files uses `QFile::rename`, which
+  never writes over a file, and nothing is deleted.
+
+## Settings and help
+
+Files: `app/src/settings.{h,cpp}`, `app/src/settings_dialog.{h,cpp}`,
+`app/src/render_cache_budget.{h,cpp}`, `app/src/compute_devices.{h,cpp}`,
+`app/src/about_dialog.{h,cpp}`, `app/src/whats_new.{h,cpp}`, `app/src/update_checker.{h,cpp}`,
+`app/src/guided_panel.{h,cpp}`, `app/src/learning_panel.{h,cpp}`, `app/src/workflow_panel.{h,cpp}`.
+
+`Settings` holds what the user sets in Edit › Settings, stores it with `QSettings` and applies it
+at once. Options of the command line, such as `--history-directory`, hold for one run and are not
+stored. Other parts of the program add their own pages to `SettingsDialog`.
+
+**Render cache budget.** `RenderCacheBudget` shares one amount of memory between the render caches
+of all open images. By default it is a quarter of the physical memory, at least 2 GiB. The images
+are ordered by use. The active one may hold the whole budget, each further one what those before it
+leave. The limits are set again when a history, the active image or the budget changes. The engine
+alone, as the command line and Python use it, keeps its own limit of 2 GiB for each document.
+
+**Device.** `ComputeDevices` lists the CPU and the GPU devices and holds the choice of the Device
+menu. The first start takes the device the engine would choose if it is a discrete or integrated
+GPU (`default_device`). A software driver is not offered (`offered_device`), since it computes on
+the same processor as the code for the CPU, only slower; tests reach it through
+`ComputeDevices::choose`. A `MainWindow` made without `DeviceAtStart::stored`, as in the tests,
+starts on the CPU. `ComputeDevices::preview` decides when a preview uses the fast variant of a
+process. The path on the GPU is on [GPU](gpu.md).
+
+**Help.** `ProcessHelpView` shows the help of a process from its declaration. The dialog of the
+Help menu shows version, changes and licences; `CHANGELOG.md` is compiled in as a resource.
+`UpdateChecker` (`app/src/update_checker.{h,cpp}`) looks for a newer version; see [Update
+checks](../privacy.md#update-checks). `GuidedPanel` is the base of `LearningPanel`, for exercises
+on a generated image, and of `WorkflowPanel`, for a sequence of steps on the user's image.
+
+Further windows are described with their subject: assistants on [MCP server](mcp-server.md),
+scripts on [Script host](script-host.md), outside programs on [Bridges](bridges.md) and the star
+catalogue on [Star catalogue services](star-catalogue-services.md).
+
+## Texts of the engine in the program
+
+Files: `app/src/language.{h,cpp}`, `app/src/engine_texts.cpp`, `app/src/source_texts.{h,cpp}`,
+`app/src/pipeline_texts.{h,cpp}`.
+
+The engine knows no translations; its labels, help and messages are English. The program translates
+them when it shows them, with `translated_engine_text`. `app/src/engine_texts.cpp` is generated
+from the declarations, so that the tools of Qt find the texts. A test fails when it is out of date.
+Texts with values in them, such as messages of a preprocessing run, go through `engine_text`. The
+MCP server gives its answers in English in every language of the program. How to add texts and
+languages is on [Translations](translations.md#texts-of-the-engine).
+
+## Threads and what runs where
+
+File: `app/src/background.h`.
+
+| Thread | Work |
+| --- | --- |
+| GUI thread | All widgets, all `QObject`s, every session's `Document`, the conversion of the visible part for the screen |
+| Global `QThreadPool` | Steps, previews, loading and saving, histograms, statistics, runs on frames |
+| Pool of `TransformPreview` | The preview of Free Transform |
+| Pools of the File Browser and of Frame Review | Listing folders, reading headers and frames, previews of files, measuring, moving files. They are never destroyed, so leaving the program does not wait for a drive that does not answer. |
+| Pool of the practice window of the stacking lesson (`app/src/stacking_lesson.cpp`) | The work of its `PipelineWindow` |
+| Threads of `app/src/quick_preview.cpp` and `app/src/transform_preview.cpp` | The parallel parts of a quick pass and of the preview of Free Transform |
+| Thread of `CatalogueDownloader` | A download of the star catalogue, which goes on while the user works |
+| Threads of the engine | The parallel parts of one computation; see [Compute layer](compute-layer.md) |
+
+`run_in_background` is the way from the GUI thread to a worker and back. It takes the pool, a
+receiver, the work and a function for the end. The rules:
+
+- The work runs engine code on data it owns through shared pointers or copies. It touches no
+  `QObject`.
+- The end and each report of progress arrive on the thread of the receiver. If the receiver is
+  gone, nothing is delivered.
+- An exception becomes a `Failure` that says whether the work failed, was cancelled, a GPU device
+  failed, or memory ran out. Only a failure of the GPU leads to the offer to run on the CPU.
+- Cancelling sets a flag that the engine reads (`ExecutionContext::cancel`).
+
+The callbacks of the engine for progress and finished frames may come from several of its threads
+at once. A window passes them on as progress or as queued calls.
+
+## How to add something
+
+**A process.** Write it in the engine; see [Process declarations](process-declarations.md). The
+program shows it without further code. Then:
+
+1. Add its identifier to a group in `app/src/process_catalogue.cpp`; without this it appears under
+   Other.
+2. Add a symbol in `app/src/process_symbols.cpp`. The test fails without one.
+3. Generate `app/src/engine_texts.cpp` again; see
+   [Translations](translations.md#texts-of-the-engine).
+
+**An editor for a kind of parameter.** Write the widget without knowledge of a process: it takes
+its limits from the declaration, has a function that sets the value and a signal that reports an
+edit. Make it in `app/src/parameter_form.cpp`. For a stretch, a row in the table of
+`app/src/stretch_editor.cpp` is enough. If the editor gains from room, let
+`ParameterForm::gains_from_room` say so.
+
+**A panel for one process.** Make it in the constructor of `ProcessWindow`, by the identifier, as
+the panels above. Give it the form and let it write only through parameters.
+
+**A command with a window.**
+
+1. Add a `CatalogueCommand` to `app/src/process_catalogue.cpp` and a symbol.
+2. Open the window from `MainWindow::open_entry` with `open_tool_window` and a key for its place.
+3. If its settings can be an icon, add a row to `app/src/command_icons.cpp`, implement
+   `CommandIconWindow`, use a `ProcessIconHandle`, and add the window to
+   `MainWindow::open_command_window` and `MainWindow::command_window`.
+4. If it takes frames, use `FrameWorkspace`, add it to `FileTargets` and put `FrameReviewButtons`
+   above its list.
+
+**A panel of the main window.** Give the widget a `PanelHeader`, put it into a `PanelDock` and make
+it known to `PanelArrangement`. Follow the signal `active_image_changed`.
+
+**A tool on the image.** Add a value to `SelectionTool`, and its action, icon, key and hint in
+`app/src/selection_tools.cpp`. Handle the mouse in a class of its own, and let `ImageSession` make
+the step.
+
+For looks, words and behaviour, follow [User interface principles](ui-principles.md).
+
+## Tests
+
+The tests in `app/tests/` run with a `QApplication` on the offscreen platform.
+`app/tests/test_main.cpp` starts it. `app/tests/app_test_support.{h,cpp}` has the helpers, among
+them `TestSettings`, settings in a file of the test's own, and `ScreenRoom`, which gives the test a
+screen of a chosen size. The environment variables `STARBENCH_TEST_ACCENT` and
+`STARBENCH_TEST_THEME` run the tests in another accent scheme or theme. Most files are named after
+the source they test, such as `app/tests/curve_editor_test.cpp`. The others by subject:
+
+| Subject | Files |
+| --- | --- |
+| Session and steps | `app/tests/image_session_test.cpp`, `app/tests/history_move_test.cpp`, `app/tests/copy_history_test.cpp`, `app/tests/size_change_test.cpp` |
+| Previews | `app/tests/quick_preview_test.cpp`, `app/tests/quick_preview_layers_test.cpp`, `app/tests/preview_resolution_test.cpp`, `app/tests/preview_keep_test.cpp`, `app/tests/fast_preview_test.cpp` |
+| Display stretch | `app/tests/display_stretch_test.cpp`, `app/tests/display_stretch_channels_test.cpp`, `app/tests/display_function_test.cpp`, `app/tests/display_stretch_window_test.cpp` |
+| Windows and panels | `app/tests/floating_windows_test.cpp`, `app/tests/minimised_windows_test.cpp`, `app/tests/window_snap_test.cpp`, `app/tests/panel_dock_test.cpp` |
+| Layers and masks | `app/tests/layers_test.cpp`, `app/tests/layer_cache_test.cpp`, `app/tests/layer_device_test.cpp`, `app/tests/mask_images_test.cpp`, `app/tests/mask_switch_test.cpp` |
+| Icons | `app/tests/process_icons_test.cpp`, `app/tests/process_icon_file_test.cpp`, `app/tests/command_icons_test.cpp` |
+| Open images as inputs | `app/tests/open_image_inputs_test.cpp` |
+| Translations | `app/tests/language_test.cpp` |
+
+`app/tests/quick_preview_test.cpp` and `app/tests/preview_resolution_test.cpp` compare quick and
+exact results bit for bit where the table under [The quick pass](#the-quick-pass) says so.
+`tests/reduced_preview_test.cpp` checks what each process declares for a reduced preview.
+
+Two programs are not tests. `starbench_app_tour` (`app/tests/app_tour.cpp`) takes pictures of the
+main window for a review; `STARBENCH_TOUR_ACCENT` and `STARBENCH_TOUR_THEME` choose their accent
+scheme and theme. `app/tests/interactive_benchmark.cpp` measures the time from an input to the
+picture. How to run the tests is on [Testing](testing.md).
 
 ## Sources
-
-<!-- MOVED AND REWORDED FROM docs/architecture.md 13559-13566 segments 1, 2 reworded, 3 -->
 
   Sources. Read as well, nothing taken: Pleiades Astrophoto, PixInsight Class Library
   reference, class `pcl::ProcessInterface` (descriptive text only),
