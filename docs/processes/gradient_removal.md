@@ -366,7 +366,8 @@ MCP tool `apply_process` has the same argument. The command line writes one imag
 - [S4] P. H. C. Eilers, "A perfect smoother", Analytical Chemistry 75 (2003), 3631-3636. Used for:
   the flexible surface.
 - [S5] P. H. C. Eilers and H. F. M. Boelens, "Baseline correction with asymmetric least squares
-  smoothing" (2005). Used for: the weights that let the flexible surface pass under objects.
+  smoothing", report, Leiden University Medical Centre, 2005. Used for: the weights that let the
+  flexible surface pass under objects.
 - [S6] Riccardo Paterniti, VeraLux Nox 1.0.1 (GPL-3.0-or-later),
   <https://gitlab.com/free-astro/siril-scripts>. Used for: the idea of applying [S5] to the sky
   background. No code was taken.

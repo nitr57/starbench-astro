@@ -185,7 +185,8 @@ and back returns to within $10^{-8}$ degrees.
 
 - [S1] ESA, "The Hipparcos and Tycho Catalogues", SP-1200, 1997, volume 1, section 1.5.3. Used for:
   the rotation between galactic coordinates and ICRS.
-- [S2] Lieske, 1979. Used for: the length of the year in the Besselian epoch.
+- [S2] J. H. Lieske, Astronomy and Astrophysics 73 (1979), 282. Used for: the length of the year in
+  the Besselian epoch.
 - [S3] J. H. Lieske, T. Lederle, W. Fricke and B. Morando, "Expressions for the Precession
   Quantities Based upon the IAU (1976) System of Astronomical Constants", Astronomy and Astrophysics
   58 (1977), 1-16. Used for: the angles of precession.

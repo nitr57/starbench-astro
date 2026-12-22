@@ -320,7 +320,8 @@ Code: `engine/src/annotation/object_catalogue.cpp` (`download_object_catalogue`,
   galactic positions.
 - [S4] P. F. Felzenszwalb and D. P. Huttenlocher, "Distance Transforms of Sampled Functions", Theory of
   Computing 8 (2012), 415-428. Used for: the halo.
-- [S5] Web Content Accessibility Guidelines (WCAG) 2.x. Used for: the contrast.
+- [S5] W3C, "Web Content Accessibility Guidelines (WCAG) 2.2", W3C Recommendation, 12 December
+  2024, https://www.w3.org/TR/WCAG22/. Used for: the contrast.
 - [S6] G. M. Machado, M. M. Oliveira and L. A. F. Fernandes, "A Physiologically-based Model for Simulation of
   Color Vision Deficiency", IEEE Transactions on Visualization and Computer Graphics 15 (2009), 1291-1298.
   Used for: colour vision.
