@@ -52,19 +52,14 @@ in the folders `output` under `tests`, `app/tests` and `python/tests`.
 Programs and tests read and write the user's folders for settings, data and caches. On Linux the XDG
 variables name these folders. A file in the build folder points them elsewhere, so that no run touches
 the settings, the downloaded catalogue or the scripts of the person who develops. The repository does
-not hold the file, because `build/` is ignored by git. Make it once, at the top of the repository:
+not hold the file, because `build/` is ignored by git. A script makes it, with the folders it names:
 
 ```sh
-mkdir -p build/xdg/runtime && chmod 700 build/xdg/runtime
-cat > build/xdg/env.sh <<END
-export XDG_CONFIG_HOME="$PWD/build/xdg/config"
-export XDG_DATA_HOME="$PWD/build/xdg/data"
-export XDG_CACHE_HOME="$PWD/build/xdg/cache"
-export XDG_STATE_HOME="$PWD/build/xdg/state"
-export XDG_RUNTIME_DIR="$PWD/build/xdg/runtime"
-export STARBENCH_EXTERNAL_TOOL_DISCOVERY=0
-END
+sh tests/make_environment.sh
 ```
+
+It sets `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME` and `XDG_RUNTIME_DIR` to
+folders under `build/xdg/`, and `STARBENCH_EXTERNAL_TOOL_DISCOVERY` to 0.
 
 Read it with `. build/xdg/env.sh` in every shell that runs `ctest`, a test program or the program itself.
 
