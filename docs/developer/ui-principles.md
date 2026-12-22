@@ -638,26 +638,26 @@ told by its size and ring, so the accent is kept there.
   largest scale of the surroundings in layers; **Background target** and **Shadow clipping** are
   those of Statistical Stretch. The texts say **surroundings** (German: "Umgebung") for what the
   curve follows, never "local mean" or "adaptation level", which stay words of the code.
-- **Gradient Removal by Reference** (German: "Gradientenentfernung mit Referenzbild") stands
-  beside Gradient Removal in the group Background, named for what it does and with what, so that
-  the two are found together and told apart. Its **reference** (German: "Referenzbild") is the
-  other image of the same sky, never "survey" (most references are the user's own wide-field
-  frames) nor "template"; its **scale** (German: "Maßstab der Referenz", in the texts "scale")
-  is the factor between the two, never "gain" or "weight", which name other things; its
-  **coverage** (German: "Abdeckung") is the share of the image the reference covers, and the
-  **field ratio** (German: "Feldverhältnis") how many times as wide the reference's field is.
-  The alternatives weighed were "Reference Gradient Removal" (reads as removing the reference's
-  gradient, which Reference gradient does as one of its settings) and "Survey Gradient Removal"
-  (too narrow, see above). Its setting **Reference** (German: "Referenz") chooses between
-  **Image** (German: "Bild"), an open image, and the **H-alpha all-sky map** (German:
-  "H-Alpha-Himmelskarte"), the composite map of Finkbeiner (2003); the texts call it "the H-alpha
-  all-sky map" and name its source once, never "MARS", "template" or the identifier of its HiPS
-  outside the credits. What the step fetches is a **cutout** (German: "Ausschnitt") of the map
+- **Gradient Removal by Reference** (German: "Gradientenentfernung mit Referenzbild") is the method
+  **By reference** in the window of Gradient Removal and has no entry of its own in the group
+  Background. It is named for what it does and with what, so that the two are told apart. Its
+  **reference** (German: "Referenzbild") is the other image of the same sky, never "survey" (most
+  references are the user's own wide-field frames) nor "template"; its **scale** (German: "Maßstab
+  der Referenz", in the texts "scale") is the factor between the two, never "gain" or "weight",
+  which name other things; its **coverage** (German: "Abdeckung") is the share of the image the
+  reference covers, and the **field ratio** (German: "Feldverhältnis") how many times as wide the
+  reference's field is. The alternatives weighed were "Reference Gradient Removal" (reads as
+  removing the reference's gradient, which Reference gradient does as one of its settings) and
+  "Survey Gradient Removal" (too narrow, see above). Its setting **Reference** (German: "Referenz")
+  chooses between **Image** (German: "Bild"), an open image, and the **H-alpha all-sky map**
+  (German: "H-Alpha-Himmelskarte"), the composite map of Finkbeiner (2003); the texts call it "the
+  H-alpha all-sky map" and name its source once, never "MARS", "template" or the identifier of its
+  HiPS outside the credits. What the step fetches is a **cutout** (German: "Ausschnitt") of the map
   for the image's field from **hips2fits at the CDS** (German: "hips2fits am CDS"), kept in the
-  **cache** (German: "Cache") of the star catalogue; the map's **resolution** (German:
-  "Auflösung", "6'" or "about 1 degree") is what it resolves, never "beam" in the texts (BMAJ
-  stays a keyword). The **surveys** (German: "Durchmusterungen") are VTSS, SHASSA and WHAM, named
-  as such only where the texts say where the map is fine or coarse.
+  **cache** (German: "Cache") of the star catalogue; the map's **resolution** (German: "Auflösung",
+  "6'" or "about 1 degree") is what it resolves, never "beam" in the texts (BMAJ stays a keyword).
+  The **surveys** (German: "Durchmusterungen") are VTSS, SHASSA and WHAM, named as such only where
+  the texts say where the map is fine or coarse.
 - The **area all frames cover** (German: "der von allen Aufnahmen abgedeckte Bereich") is the
   largest upright rectangle of a stack in which the frames have data; Crop's button **To the Area
   All Frames Cover** (German: "Auf den von allen Aufnahmen abgedeckten Bereich") takes it, and
