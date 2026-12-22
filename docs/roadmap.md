@@ -58,7 +58,7 @@ between nights. See [Halo Removal](processes/halo_removal.md).
 ## Further uses of the flux calibration
 
 Match Fields could start each field's gain from the ratio of two images' factors (a `FieldAnchor`
-of log ratio ln(F_a / F_b) with the zero points' errors), so that fields no overlap ties share one
-scale without asking the catalogue again. Linear Fit and integration could normalise frames by the
-ratio of their factors, which also takes out transparency, instead of fitting levels. See
-[Flux Calibration](processes/flux_calibration.md).
+from the logarithm of that ratio, with the zero points' errors), so that fields no overlap ties
+share one scale without asking the catalogue again. Linear Fit and integration could normalise
+frames by the ratio of their factors, which also takes out transparency, instead of fitting levels.
+See [Flux Calibration](processes/flux_calibration.md).
