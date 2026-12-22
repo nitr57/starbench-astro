@@ -229,7 +229,8 @@ struct ProjectReading {
 /// Reads a project file. The document takes the metadata of the file's image (keywords, ICC
 /// profile, display function), so that keywords another program edited in place are kept, and
 /// its history is kept in storage. Throws ImageIoError for a file that is no project, damaged or
-/// truncated, or whose layers break the rules of the document model. Reports the share of the
+/// truncated, or whose layers break the rules of the document model, and where memory ran out, then
+/// with the std::bad_alloc nested in it (std::rethrow_if_nested). Reports the share of the
 /// composite and layer samples read through the context's progress, and stops at its
 /// cancellation flag. In on-demand mode the archive keeps the original file open, and
 /// decoding errors and wrong checksums of snapshot pixels are reported on use or save.

@@ -400,12 +400,14 @@ in [Catalogue geometry](catalogue-geometry.md).
 
 - A solution is used only if all its numbers are finite, the declination lies within ±90 degrees and
   the matrix can be inverted. An invalid one is not written.
-- Distortion terms that `CTYPE` does not announce are not read: `PVi_j` with a plain `TAN`, or
-  `A_p_q` and `B_p_q` without `-SIP`. The solution is used without them, and a note names the first of
-  them: `Astrometry:Note` among the properties in Image Header, `note` of `starbench-cli info` and of the
-  MCP tool `image_info`, and a warning of the steps that place stars, objects or other images by the
-  solution or write it anew. Terms that change nothing give no note, nor do `PV1_1` to `PV1_4` alone,
-  which can restate the reference point and the poles.
+- Distortion terms that `CTYPE` does not announce are not read: `PVi_j` with a plain `TAN`, or `A_p_q`
+  and `B_p_q` without `-SIP`. The solution is used without them, and a note names the first of them:
+  `Astrometry:Note` among the properties in Image Header, `note` of `starbench-cli info` and of the MCP
+  tool `image_info`, a warning in the console when the image is opened, and a warning of the steps that
+  place stars, objects or other images by the solution or write it anew. For a FITS file stored bottom
+  up only the warning on opening names them: its solution is written anew when the rows are turned.
+  Terms that change nothing give no note, nor do `PV1_1` to `PV1_4` alone, which can restate the
+  reference point and the poles.
 - `sky_to_pixel` gives nothing for a direction 90 degrees or more from the reference point, and
   nothing where the distortion cannot be inverted, as can happen far outside the image. The position
   it gives may lie outside the image; the caller checks that.

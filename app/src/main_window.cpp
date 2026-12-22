@@ -29,6 +29,7 @@
 #include "floating_process_window.h"
 #include "frame_review_link.h"
 #include "frame_review_window.h"
+#include "frame_workspace.h"
 #include "gradient_tool.h"
 #include "histogram_panel.h"
 #include "history_panel.h"
@@ -67,6 +68,7 @@
 #include "recent_images.h"
 #include "render_cache_budget.h"
 #include "running_work.h"
+#include "save_losses.h"
 #include "script_processes.h"
 #include "selection_menu.h"
 #include "selection_tools.h"
@@ -76,7 +78,6 @@
 #include "source_texts.h"
 #include "spacing.h"
 #include "star_alignment_window.h"
-#include "frame_workspace.h"
 #include "star_measurement_window.h"
 #include "start_picture.h"
 #include "statistics_window.h"
@@ -1405,8 +1406,12 @@ void MainWindow::open_loaded(LoadedImage loaded, std::function<void(ImageWindow&
         log_->warning(loaded.damage);
         status_line_->showMessage(loaded.damage, 10000);
     }
-    if (const QString unread = unread_project_text(loaded); !unread.isEmpty()) {
-        // Saving it here asks first (may_replace_own_file).
+    if (!loaded.solution_note.isEmpty()) {
+        log_->warning(tr("The astrometric solution of %1 was read without its distortion: %2.")
+                          .arg(QDir::toNativeSeparators(file_path), loaded.solution_note));
+    }
+    if (const QString unread = unread_project_text(file_path, loaded.unread); !unread.isEmpty()) {
+        // Saving it here asks first (confirm_replacing).
         log_->warning(unread);
         status_line_->showMessage(unread, 10000);
         auto* box =
@@ -1424,6 +1429,7 @@ void MainWindow::open_loaded(LoadedImage loaded, std::function<void(ImageWindow&
     session->set_opened_compression(loaded.xisf_compressed);
     session->set_opened_checksums(loaded.xisf_checksums);
     session->set_file_image_count(loaded.image_count);
+    session->set_file_unread(std::move(loaded.unread));
     session->setProperty("file_image_index", static_cast<qulonglong>(loaded.image_index));
     session->setProperty("file_data_numbers_scaled", loaded.data_numbers_scaled);
     session->setProperty("file_layers_chosen", loaded.composite_changed);
@@ -3190,13 +3196,8 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
     const QString title = ask_for_file ? tr("Save Image As") : save_action_->iconText();
     // Confirm only the final path, including any extension supplied after the dialog.
     const auto expected = file_identity(to_path(path));
-    if (expected && ask_for_file) {
-        if (QMessageBox::question(
-                this, title,
-                tr("Replace the existing file “%1”?").arg(QDir::toNativeSeparators(path)),
-                QMessageBox::Save | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Save)
-            return;
-    } else if (expected && expected != session.saved_identity()) {
+    const bool changed = expected && !ask_for_file && expected != session.saved_identity();
+    if (changed) {
         namespace engine = ::starbench::preprocessing;
         // A permission change alone changes the strict identity. Refresh it only after
         // verifying the full content, and only for the same open image and disk revision.
@@ -3223,19 +3224,18 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
                 });
             return;
         }
-        QMessageBox conflict(
-            QMessageBox::Warning, title,
-            tr("“%1” has changed on disk since you opened or saved it. "
-               "Save replaces the newer file. Save As lets you keep both versions.")
-                .arg(QDir::toNativeSeparators(path)),
-            QMessageBox::Save | QMessageBox::Cancel, this);
-        auto* copy = conflict.addButton(save_as_action_->text(), QMessageBox::ActionRole);
-        conflict.setDefaultButton(QMessageBox::Cancel);
-        conflict.exec();
-        if (conflict.clickedButton() == copy && window)
-            save_image_file(window, true);
-        if (conflict.clickedButton() != conflict.button(QMessageBox::Save))
+    }
+    if (expected) {
+        const auto answer = confirm_replacing(session, title, path, ask_for_file, changed);
+        if (!window) {
             return;
+        }
+        if (answer == Replacing::other_file) {
+            save_image_file(window, true);
+        }
+        if (answer != Replacing::yes) {
+            return;
+        }
     }
     if (!window || session.busy())
         return;
@@ -3271,9 +3271,6 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
                       "workflow. Save just the picture?"),
                    QMessageBox::Save | QMessageBox::Cancel,
                    QMessageBox::Cancel) != QMessageBox::Save) {
-        return;
-    }
-    if (!window || !may_replace_own_file(session, path)) {
         return;
     }
     if (!window || session.busy()) {
@@ -3333,28 +3330,42 @@ void MainWindow::save_checked_image(ImageWindow* window, const QString& file_pat
     connect(&session, &QObject::destroyed, progress, &QObject::deleteLater);
 }
 
-bool MainWindow::may_replace_own_file(const ImageSession& session, const QString& file_path) {
-    const QFileInfo own(session.file_path());
-    const QFileInfo chosen(file_path);
-    if (session.file_path().isEmpty() || !chosen.exists() ||
-        own.canonicalFilePath() != chosen.canonicalFilePath()) {
-        return true;
+MainWindow::Replacing MainWindow::confirm_replacing(const ImageSession& session,
+                                                    const QString& title, const QString& file_path,
+                                                    bool chosen, bool changed) {
+    const QString shown = QDir::toNativeSeparators(file_path);
+    // A file this image was saved to, and that did not change since, holds nothing else.
+    const bool look_inside = chosen || changed || !session.last_save();
+    const QString loss = replacing_text(session, file_path, look_inside);
+    QStringList texts;
+    if (changed) {
+        texts << tr("“%1” has changed on disk since you opened or saved it. "
+                    "Save replaces the newer file. Save As lets you keep both versions.")
+                     .arg(shown);
     }
-    QString text;
-    if (session.file_contents() == FileContents::unread_project) {
-        text = tr("%1 is a Starbench project that was opened as a flat picture. Saving here "
-                  "replaces its layers with this image.")
-                   .arg(chosen.fileName());
-    } else if (session.file_image_count() > 1) {
-        text = tr("%1 holds %n images. Saving here replaces all of them with this one image.",
-                  nullptr, static_cast<int>(session.file_image_count()))
-                   .arg(chosen.fileName());
-    } else {
-        return true;
+    if (!loss.isEmpty()) {
+        texts << loss;
     }
-    return QMessageBox::question(
-               this, tr("Save Image As"), text + QStringLiteral("\n\n") + tr("Save anyway?"),
-               QMessageBox::Save | QMessageBox::Cancel, QMessageBox::Cancel) == QMessageBox::Save;
+    if (chosen) {
+        texts << tr("Replace the existing file “%1”?").arg(shown);
+    } else if (!loss.isEmpty() && !changed) {
+        texts << tr("Save anyway?");
+    }
+    if (texts.isEmpty()) {
+        return Replacing::yes;
+    }
+    const bool warns = changed || !loss.isEmpty();
+    QMessageBox box(warns ? QMessageBox::Warning : QMessageBox::Question, title,
+                    texts.join(QStringLiteral("\n\n")), QMessageBox::Save | QMessageBox::Cancel,
+                    this);
+    const QAbstractButton* other =
+        warns ? box.addButton(save_as_action_->text(), QMessageBox::ActionRole) : nullptr;
+    box.setDefaultButton(QMessageBox::Cancel);
+    box.exec();
+    if (box.clickedButton() == box.button(QMessageBox::Save)) {
+        return Replacing::yes;
+    }
+    return other != nullptr && box.clickedButton() == other ? Replacing::other_file : Replacing::no;
 }
 
 void MainWindow::choose_export_file() {

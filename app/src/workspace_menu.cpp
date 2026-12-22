@@ -11,6 +11,7 @@
 #include <QFileInfo>
 #include <QMenu>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QSettings>
 
 namespace starbench::app {
@@ -47,20 +48,44 @@ void MainWindow::add_workspace_actions(QMenu& file) {
         return false;
     };
     const auto save = [this, filter, report](bool choose) {
-        auto path = workspace_path();
-        if (choose || path.isEmpty()) {
-            const auto title = tr("Save Workspace As");
-            path = file_dialogs::save_file(
-                this, title, path.isEmpty() ? remembered_file_folder(settings_.store()) : path,
-                filter, nullptr, false);
-            if (path.isEmpty())
-                return false;
-            if (!path.endsWith(QStringLiteral(".sbworkspace"), Qt::CaseInsensitive))
-                path += QStringLiteral(".sbworkspace");
-            if (!file_dialogs::confirm_save(this, title, path).has_value())
-                return false;
+        for (;;) {
+            const QString& newer = workspace_newer_icons_;
+            auto path = workspace_path();
+            if (choose || path.isEmpty()) {
+                const auto title = tr("Save Workspace As");
+                path = file_dialogs::save_file(
+                    this, title, path.isEmpty() ? remembered_file_folder(settings_.store()) : path,
+                    filter, nullptr, false);
+                if (path.isEmpty())
+                    return false;
+                if (!path.endsWith(QStringLiteral(".sbworkspace"), Qt::CaseInsensitive))
+                    path += QStringLiteral(".sbworkspace");
+                // The question below stands for this one.
+                if ((newer.isEmpty() || path != workspace_path()) &&
+                    !file_dialogs::confirm_save(this, title, path).has_value())
+                    return false;
+            }
+            if (!newer.isEmpty() && path == workspace_path()) {
+                QMessageBox question(
+                    QMessageBox::Warning, tr("Workspaces"),
+                    tr("The process icons in “%1” were written by a newer version of Starbench "
+                       "(format version %2). Saving here loses what this version does not know of "
+                       "them. Save As lets you keep both files.")
+                        .arg(QDir::toNativeSeparators(path), newer),
+                    QMessageBox::Save | QMessageBox::Cancel, this);
+                const QAbstractButton* other =
+                    question.addButton(tr("Save &As..."), QMessageBox::ActionRole);
+                question.setDefaultButton(QMessageBox::Cancel);
+                question.exec();
+                if (question.clickedButton() == other) {
+                    choose = true;
+                    continue;
+                }
+                if (question.clickedButton() != question.button(QMessageBox::Save))
+                    return false;
+            }
+            return report(save_workspace(path));
         }
-        return report(save_workspace(path));
     };
     const auto leave = [this, save] {
         if (workspace_empty() && workspace_path().isEmpty())

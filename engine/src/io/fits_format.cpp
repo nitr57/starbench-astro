@@ -1010,7 +1010,9 @@ ImageFileInfo inspect_fits(const std::filesystem::path& path) {
     // Without load options only a file that says so is bottom-up, as in read_fits.
     bool solution_lost = false;
     if (layout.row_order_known && layout.row_order == RowOrder::bottom_up) {
-        solution_lost = !read_world_coordinates(info.metadata).problem.empty();
+        const WorldCoordinatesReading reading = read_world_coordinates(info.metadata);
+        solution_lost = !reading.problem.empty();
+        info.solution_note = reading.note;
         reverse_world_coordinate_rows(info.metadata, layout.height);
     }
     const Contents beside = contents_beside(file, hdu);

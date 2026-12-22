@@ -100,6 +100,8 @@ See [Privacy and support](../privacy.md).
   it again. The process windows pinned to the original file are not restored then; the program
   asks first.
 - Save Workspace updates the active workspace, including previews still waiting to load.
+- If the process icons in a workspace were written by a newer Starbench, the console says so on
+  opening, and Save Workspace asks before it writes over the file.
 - Close Workspace asks whether to save first. It then returns to your ordinary process icons.
   Clearing the recent list leaves the files on disk.
 

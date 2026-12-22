@@ -55,8 +55,9 @@ format does: "TIFF does not hold 11 header keywords and the astrometric solution
 to keep them." The command line does so with a warning line and the exit status of a success, Python with a
 `UserWarning`. The same is said of keywords that are cut, of characters that are replaced and of the other
 [limits of a FITS record](#fits). Exports to PNG and JPEG and the commands that write frames or stacks say
-nothing. The window does not say it yet; for an image with layers it asks first, see
-[Opening and saving](../user/opening-and-saving.md). Steps that write
+nothing. The window says it in the status line and as a warning in the console, once for an image until the
+loss or the format changes, and the MCP tool `save_image` returns it as `notes`. For an image with layers the
+window asks first, see [Opening and saving](../user/opening-and-saving.md). Steps that write
 frames, such as Calibration and Integration, need the header and write FITS and XISF only.
 
 Some parts of a file are lost as soon as Starbench opens it, because they never become part of the image:
@@ -71,23 +72,25 @@ Some parts of a file are lost as soon as Starbench opens it, because they never 
 If you save such an image over its file, these parts are gone from the file. What happens then depends on
 where you save:
 
-- **The window** warns when you save an image over the file it came from and that file holds several images.
-  Images are counted in XISF, FITS and TIFF files. For the tables of a FITS file there is only the question
-  of Save As whether to replace the existing file.
+- **The window** says so in its question whether to replace the file, when that file holds several images or
+  tables beside its image, whether the image came from it or not. Images are counted in XISF, FITS and TIFF
+  files. Export asks only whether to replace the file.
+- **The MCP tool `save_image`** replaces a file only with `overwrite`, and one with several images or tables
+  not even then.
 - **`starbench-cli convert`, `apply`, `solve`, the images of `illumination` and `aberration`, and Python's
   `save_image`** replace an existing file without asking, but not one that holds several images, or tables
   beside its image: "the file holds 2 images and 1 table, and saving would replace everything in it with one
   image; choose another file name". Nothing is written then.
 - **Any other part** that was in the replaced file is named after the save: "the file that was replaced also
   held 57 properties and the resolution, now lost. Save under another name to keep such a file." This
-  includes the layers of a Starbench project.
+  includes the layers of a Starbench project. The window says it in similar words.
 
 In a FITS file, an extension with an image of two axes or more counts as an image, compressed or not. The
 channels of a colour image are one image. In a TIFF file every page counts, except those marked as a reduced
 copy. An extension that cannot be read ends the count.
 
 Code: `engine/src/io/format_notes.cpp`, functions `format_losses`, `saving_notes` and
-`check_replaces_one_image`.
+`check_replaces_one_image`; `app/src/save_losses.cpp`, functions `format_loss_texts` and `replacing_text`.
 
 ## Samples
 

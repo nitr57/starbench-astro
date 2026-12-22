@@ -50,6 +50,7 @@
 #include <QPointer>
 #include <QRect>
 #include <QString>
+#include <QStringList>
 #include <QThreadPool>
 #include <QTimer>
 
@@ -64,6 +65,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace starbench::app {
@@ -180,9 +182,24 @@ enum class FileContents {
     /// A Starbench project: XISF with the layers, which the image was opened from or saved to.
     project,
     /// A Starbench project whose layers this build could not read (written by a newer
-    /// Starbench, or with a process it does not have), opened as its composite: saving to it
-    /// replaces its layers.
+    /// Starbench, with a process it does not have, or damaged), opened as its composite: saving
+    /// to it replaces its layers.
     unread_project,
+};
+
+/// What of a Starbench project was not read when it was opened, so that saving over its file loses
+/// it (starbench/project_file.h, ProjectReading).
+struct UnreadParts {
+    /// For a project opened as its composite: why this build cannot read its layers, with the
+    /// process and parameter it does not know, or why they are damaged, as the engine says it.
+    ProjectProblem problem = ProjectProblem::none;
+    QString process;
+    QString parameter;
+    QString damage;
+    /// For a project read with its layers: the snapshots and variants left out.
+    std::vector<LeftOutSnapshot> left_out;
+    /// Whether a newer Starbench wrote the file, so that parts of it may have been passed over.
+    bool newer_format = false;
 };
 
 /// What becomes of the part a process takes out of the image (Process::takes_out, the stars of a
@@ -494,6 +511,10 @@ struct StepResult {
     /// ("CPU", the name of the GPU device, or both where the process left part of its work on
     /// the device to the processor); empty otherwise.
     QString computed_on;
+    /// For a save: what the file's format does not hold of the image and what the replaced file
+    /// held beside its image, a sentence each (save_losses.h), in the owner's language. The
+    /// message repeats only what the image was not told before.
+    QStringList notes;
 };
 
 /// The step that runs on an image, for those who decide whether to wait for it or stop it.
@@ -717,6 +738,11 @@ class ImageSession : public QObject {
     /// one); 1 unless the main window says otherwise. Saving to a file of several replaces all.
     [[nodiscard]] std::size_t file_image_count() const noexcept { return file_image_count_; }
     void set_file_image_count(std::size_t count) noexcept { file_image_count_ = count; }
+    /// What of the image's file was not read when it was opened; nothing once a save succeeded.
+    [[nodiscard]] const UnreadParts& file_unread() const noexcept { return file_unread_; }
+    void set_file_unread(UnreadParts unread) { file_unread_ = std::move(unread); }
+    /// Whether the path leads to the image's own file, which is there.
+    [[nodiscard]] bool is_own_file(const QString& path) const;
     /// When the image's file says it was written, as the file gives it (file_written: DATE of a
     /// FITS file, in UTC, XISF:CreationTime of an XISF file); empty without a file and where
     /// the file does not say. The main window sets it for an image it opened, a save reads it
@@ -1791,6 +1817,9 @@ class ImageSession : public QObject {
     std::optional<std::string> saved_digest_;
     FileContents file_contents_ = FileContents::picture;
     std::size_t file_image_count_ = 1;
+    UnreadParts file_unread_;
+    /// What the last save lost for want of a place in its format, which is told once.
+    std::optional<std::pair<FileFormat, std::vector<FormatLoss>>> told_losses_;
     QString file_written_;
     QString name_;
     bool name_chosen_ = false;

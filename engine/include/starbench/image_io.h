@@ -212,6 +212,10 @@ struct ImageFileInfo {
     /// kind once; empty for the files Starbench writes, projects apart, and for raw files, which
     /// are never replaced.
     std::vector<LeftOut> left_out;
+    /// For a FITS file stored bottom up: the distortion terms its solution was read without, as
+    /// WorldCoordinatesReading::note names them; empty for none. Its keywords no longer tell,
+    /// since the solution is written anew with the rows reversed (reverse_world_coordinate_rows).
+    std::string solution_note;
 };
 
 /// One image of a file, as list_images names it.

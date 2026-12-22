@@ -13,6 +13,7 @@
 #include "log.h"
 #include "numbers.h"
 #include "object_catalogue_panel.h"
+#include "save_losses.h"
 #include "saved_samples_text.h"
 #include "source_texts.h"
 
@@ -146,6 +147,47 @@ QString add_limited(StepResult& result, bool owner_english, const QString& file_
         stored_range_caution(findings.file, findings.sample_format, limited));
     result.findings = std::make_shared<const SampleRangeFindings>(std::move(findings));
     return caution;
+}
+
+/// Gives the step that saved an image what the format lost and what the replaced file held besides
+/// (StepResult::notes), and adds it to the message in the owner's language and in English, the
+/// losses of the format only with tell_losses. Returns what was added in the owner's language, as
+/// lines for the log: the losses of the format in one, what the file held in another.
+QStringList add_notes(StepResult& result, bool owner_english, FileFormat format,
+                      const std::vector<FormatLoss>& losses, const std::vector<LeftOut>& replaced,
+                      bool tell_losses) {
+    const auto texts = [&] {
+        return std::pair(format_loss_texts(format, losses), replaced_contents_text(replaced));
+    };
+    const auto lines = [tell_losses](const std::pair<QStringList, QString>& notes) {
+        QStringList told;
+        if (tell_losses && !notes.first.isEmpty()) {
+            told << notes.first.join(QLatin1Char(' '));
+        }
+        if (!notes.second.isEmpty()) {
+            told << notes.second;
+        }
+        return told;
+    };
+    QStringList added;
+    {
+        const SourceTexts scope(owner_english);
+        const auto notes = texts();
+        result.notes = notes.first;
+        if (!notes.second.isEmpty()) {
+            result.notes << notes.second;
+        }
+        added = lines(notes);
+    }
+    const SourceTexts english;
+    const QStringList added_english = lines(texts());
+    for (const QString& line : added) {
+        result.message += QLatin1Char(' ') + line;
+    }
+    for (const QString& line : added_english) {
+        result.english_message += QLatin1Char(' ') + line;
+    }
+    return added;
 }
 
 /// Share of the progress of a step taken by the process; rendering and the statistics of the
@@ -1323,6 +1365,12 @@ void ImageSession::set_name(const QString& name, bool chosen) {
 
 QString ImageSession::file_name() const {
     return file_path_.isEmpty() ? QString() : QFileInfo(file_path_).fileName();
+}
+
+bool ImageSession::is_own_file(const QString& path) const {
+    const QString own =
+        file_path_.isEmpty() ? QString() : QFileInfo(file_path_).canonicalFilePath();
+    return !own.isEmpty() && own == QFileInfo(path).canonicalFilePath();
 }
 
 QString ImageSession::default_name() const { return name_without_extension(file_name()); }
@@ -5152,6 +5200,8 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
     const std::size_t position = document_.history_position();
     const bool flattens = saving_flattens(document_);
     const auto layers = static_cast<int>(document_.layer_count());
+    // The layers of the image's own project are in the program.
+    const bool holds_layers = file_contents_ == FileContents::project && is_own_file(file_path);
     const TranslatedTexts translated;
     emit busy_changed(true);
     emit step_started(owner, step_->text);
@@ -5162,13 +5212,17 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
         std::optional<std::string> identity;
         std::optional<std::string> digest;
         std::string written;
+        /// What the format does not hold of the image, and what the replaced file held.
+        FileFormat format = FileFormat::fits;
+        std::vector<FormatLoss> losses = {};
+        std::vector<LeftOut> replaced = {};
     };
     FileWrites& writes = FileWrites::of(log_);
     run_in_background<Saved>(
         pool_, &writes,
         [document = project ? project_document() : std::make_shared<Document>(document_),
          shown = image_.image, path = to_path(file_path), options,
-         display_function = std::move(display_function), project,
+         display_function = std::move(display_function), project, holds_layers,
          view = std::move(view)](const std::function<void(double)>& progress) {
             const auto start = Clock::now();
             // A retry after a GPU fallback could produce different samples.
@@ -5178,6 +5232,16 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
             // Integer clipping is reported once below with the save result.
             ExecutionContext writing;
             writing.progress = progress;
+            Saved saved;
+            saved.format = project ? FileFormat::xisf
+                                   : options.format.value_or(
+                                         format_from_extension(path).value_or(FileFormat::fits));
+            saved.losses = format_losses(flattened, saved.format);
+            saved.replaced = held_beside_image(path);
+            if (holds_layers) {
+                std::erase_if(saved.replaced,
+                              [](const LeftOut& part) { return part.kind == LeftOutKind::layers; });
+            }
             // Only serialise the check, rename and capture of the new identity. Other
             // windows can render and compress their files concurrently.
             static std::mutex publication;
@@ -5200,18 +5264,19 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
                 project_options.view = view;
                 project_options.replace_existing = options.replace_existing;
                 auto written = save_project(*document, flattened, path, project_options, writing);
-                return Saved{seconds_since(start),
-                             {},
-                             file_identity(path),
-                             std::move(written.digest),
-                             std::move(timestamp)};
+                saved.digest = std::move(written.digest);
+            } else {
+                auto picture = options;
+                picture.before_publish = check;
+                picture.digest = true;
+                SaveResult written = save_image(flattened, path, picture, writing);
+                saved.limited = written.limited;
+                saved.digest = std::move(written.digest);
             }
-            auto picture = options;
-            picture.before_publish = check;
-            picture.digest = true;
-            SaveResult written = save_image(flattened, path, picture, writing);
-            return Saved{seconds_since(start), written.limited, file_identity(path),
-                         std::move(written.digest), std::move(timestamp)};
+            saved.seconds = seconds_since(start);
+            saved.identity = file_identity(path);
+            saved.written = std::move(timestamp);
+            return saved;
         },
         // Delivered also when the image was closed meanwhile: a failure is still reported.
         [this, alive = QPointer<ImageSession>(this), &writes, write = writes.start(file_path),
@@ -5243,6 +5308,7 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
                 }
                 file_contents_ = project ? FileContents::project : FileContents::picture;
                 file_image_count_ = 1;
+                file_unread_ = {};
                 // The new file already contains the displayed samples.
                 setProperty("file_data_numbers_scaled", false);
                 setProperty("file_layers_chosen", false);
@@ -5298,6 +5364,15 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
                     !limited.isEmpty()) {
                     log_.warning(limited);
                 }
+                // What the format does not hold is told once, and again when it changes.
+                const bool told = told_losses_ && told_losses_->first == saved->format &&
+                                  same_losses(told_losses_->second, saved->losses);
+                for (const QString& note :
+                     add_notes(result, wants_source_texts(guarded_owner.data()), saved->format,
+                               saved->losses, saved->replaced, !told)) {
+                    log_.warning(note);
+                }
+                told_losses_.emplace(saved->format, std::move(saved->losses));
             } else {
                 result.kind = StepResult::Kind::failed;
                 set_messages(result, wants_source_texts(guarded_owner.data()), [&] {

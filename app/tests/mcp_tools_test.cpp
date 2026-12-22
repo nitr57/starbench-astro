@@ -44,6 +44,7 @@
 #include <starbench/layer_transform.h>
 #include <starbench/preprocessing_settings.h>
 #include <starbench/process.h>
+#include <starbench/project_file.h>
 #include <starbench/sky_mosaic.h>
 #include <starbench/spectral_curves.h>
 #include <starbench/star_field.h>
@@ -54,6 +55,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QCoreApplication>
 #include <QFile>
@@ -2534,6 +2536,112 @@ TEST_CASE("mcp tools: saving never replaces a file unless asked to", "[app][mcp]
               .contains(QStringLiteral("true or false")));
     CHECK_FALSE(std::filesystem::exists(fixture.directory / "x.fits"));
     CHECK_FALSE(std::filesystem::exists(fixture.directory / "picture.bmp"));
+}
+
+TEST_CASE("mcp tools: save_image names what is lost and keeps files of several images",
+          "[app][mcp][saving_losses]") {
+    Fixture fixture("saving_losses");
+    Image image = starbench::app::test::linear_image(48, 32, 1);
+    image.metadata().keywords.push_back({"OBSERVER", std::string("A. Nobody"), ""});
+    const int id = fixture.open(fixture.write(image, "s.fits"));
+    const auto save = [&](const std::filesystem::path& path, QJsonObject more = {}) {
+        more.insert(QStringLiteral("path"), text_of(path));
+        return fixture.call(QStringLiteral("save_image"), image_arguments(id, more));
+    };
+    const QJsonObject overwrite{{QStringLiteral("overwrite"), true}};
+    const auto notes = [](const McpToolResult& result) {
+        INFO(Fixture::text(result).toStdString());
+        REQUIRE_FALSE(result.error);
+        return result.structured.toObject().value(QStringLiteral("notes")).toArray();
+    };
+
+    // The result names the loss with every save, not only the first.
+    if (starbench::format_available(starbench::FileFormat::tiff)) {
+        for (int i = 0; i < 2; ++i) {
+            const QJsonArray said = notes(save(fixture.directory / "s.tif", overwrite));
+            REQUIRE(said.size() == 1);
+            CHECK(said.at(0).toString().contains(QStringLiteral("TIFF does not hold")));
+            CHECK(said.at(0).toString().contains(QStringLiteral("FITS")));
+        }
+    }
+    CHECK_FALSE(
+        save(fixture.directory / "t.fits").structured.toObject().contains(QStringLiteral("notes")));
+
+    // A file of two images is never replaced, with overwrite either, by an export neither.
+    starbench::test::FitsBuilder fits;
+    for (const std::string_view first :
+         {"SIMPLE  =                    T", "XTENSION= 'IMAGE   '"}) {
+        fits.record(first)
+            .record("BITPIX  =                    8")
+            .record("NAXIS   =                    2")
+            .record("NAXIS1  =                    2")
+            .record("NAXIS2  =                    1")
+            .end_header();
+        fits.u8(0).u8(255).end_data();
+    }
+    for (const char* name : {"two.fits", "two.png"}) {
+        CAPTURE(name);
+        const auto two = fixture.directory / name;
+        fits.write(two);
+        const McpToolResult refused = save(two, overwrite);
+        CHECK(refused.error);
+        CHECK(Fixture::text(refused).contains(QStringLiteral("2 images")));
+        CHECK(starbench::test::read_file(two) == fits.bytes());
+    }
+}
+
+TEST_CASE("mcp tools: a project read in part or as its picture says so",
+          "[app][mcp][project][saving_losses]") {
+    if (!starbench::format_available(starbench::FileFormat::xisf)) {
+        SKIP("XISF is not part of this build");
+    }
+    Fixture fixture("project_in_part");
+    const auto path = fixture.directory / "work.xisf";
+    starbench::Document document(starbench::app::test::linear_image(48, 32, 3));
+    document.add_pixel_layer(starbench::app::test::linear_image(48, 32, 3, 2), "Stars", 1);
+    starbench::save_project(document, document.flattened_image(), path);
+    std::string bytes = starbench::test::read_file(path);
+    const bool damaged = GENERATE(false, true);
+    CAPTURE(damaged);
+    if (damaged) {
+        const auto layer = bytes.find("<sb:Layer ");
+        REQUIRE(layer != std::string::npos);
+        const auto at = bytes.find("attachment:", layer);
+        REQUIRE(at != std::string::npos);
+        bytes.replace(std::stoull(bytes.substr(at + 11)), 16, 16, '\xff');
+    } else {
+        const auto at = bytes.find(R"(format="1.1")");
+        REQUIRE(at != std::string::npos);
+        bytes.replace(at, 12, R"(format="1.9")");
+    }
+    starbench::test::write_file(path, bytes);
+    const QString named =
+        damaged ? QStringLiteral("could not be read") : QStringLiteral("newer Starbench");
+
+    const McpToolResult opened =
+        fixture.call(QStringLiteral("open_image"), {{QStringLiteral("path"), text_of(path)}});
+    INFO(Fixture::text(opened).toStdString());
+    REQUIRE_FALSE(opened.error);
+    CHECK(Fixture::summary(opened).contains(named));
+    const QJsonObject info = opened.structured.toObject();
+    CHECK(info.value(QStringLiteral("file")) ==
+          (damaged ? QStringLiteral("project_opened_as_picture") : QStringLiteral("project")));
+    CHECK(info.value(QStringLiteral("file_not_read")).toString().contains(named));
+
+    // Saving over it needs overwrite, and the refusal says what that would lose.
+    const int id = info.value(QStringLiteral("id")).toInt();
+    const QString refusal =
+        fixture.failure(QStringLiteral("save_image"),
+                        image_arguments(id, {{QStringLiteral("path"), text_of(path)}}));
+    CHECK(refusal.contains(QStringLiteral("overwrite")));
+    CHECK(refusal.contains(damaged ? QStringLiteral("replaces its layers") : named));
+    CHECK(starbench::test::read_file(path) == bytes);
+    const QJsonObject saved = fixture.success(
+        QStringLiteral("save_image"), image_arguments(id, {{QStringLiteral("path"), text_of(path)},
+                                                           {QStringLiteral("project"), true},
+                                                           {QStringLiteral("overwrite"), true}}));
+    CHECK_FALSE(
+        saved.value(QStringLiteral("image")).toObject().contains(QStringLiteral("file_not_read")));
 }
 
 TEST_CASE("mcp tools: only a project saves editable layers", "[app][mcp][layers]") {

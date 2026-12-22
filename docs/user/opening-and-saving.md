@@ -53,10 +53,17 @@ the status line and the console say how many; see [Value ranges](../methods/valu
 
 For a file chosen in Save As, Starbench asks before it replaces an existing one. A later Save writes
 over the same file without that question, but Starbench warns if the file on disk changed since you
-opened or saved it (Save, Save As or Cancel). Starbench warns once more in two cases, when you save
-over the file the image came from: the file holds several images, or it is a project that was
-opened as a flat picture. For the tables of a FITS file there is only the question whether to replace
-the existing file. They are gone after the save. See
+opened or saved it. The same warning names what else would be lost:
+
+- several images in the file, or tables beside its image, whichever file you replace,
+- when you save over the file the image came from: the layers of a project that was opened as a flat
+  picture, or the parts of a project that Starbench did not read (see [Project files](#project-files)).
+
+It then offers **Save**, **Save As…** and **Cancel**, which is the default.
+
+After a save, the status line and the console say what the format does not hold of this image, such as
+the header keywords in TIFF, and which formats do. The same loss is told once for an image, and again
+when it or the format changes. They also name what a replaced file held beside its image. See
 [What a file keeps](../formats/image-files.md#what-a-file-keeps).
 
 ## What counts as unsaved
@@ -104,8 +111,14 @@ program cannot open it, save with **Compress losslessly** off. Details are on
 - A project whose format needs a newer Starbench, or with an adjustment layer whose process or
   setting this one does not know, opens as a flat picture. Saving over that file loses its layers,
   after a question.
-- If only a snapshot or a variant has such an adjustment layer, just that one is left out. It is gone
-  from the file when you save the project over it; see [Project files](../formats/project.md#reading).
+- If only a snapshot or a variant has such an adjustment layer, just that one is left out, and a
+  message names it. It is gone from the file when you save the project over it. Save asks before
+  that.
+- A project of a newer Starbench can open with its layers although this one does not know everything
+  in it. A message says so, and Save asks before it writes over the file.
+- If the layers are damaged but the picture is not, the picture opens as a flat picture, with a
+  message that says why. Save it under another name, so that the layers might still be recovered.
+  See [Project files](../formats/project.md#reading).
 - The title bar of an opened project says "(project)".
 
 ## Export

@@ -441,9 +441,16 @@ target against the identity of the file recorded at the last opening or saving.
 and `with_save_extension` choose the name and the format. A layered image is saved as a project or,
 on request, as its composite.
 
+`MainWindow::confirm_replacing` asks once before a file is replaced, whatever the reasons: the file was
+chosen in Save As, it changed on disk, or more than its image is lost with it (`replacing_text` in
+`app/src/save_losses.cpp`). What the format does not hold and what the replaced file held is found in the
+background work of `save_as` and told with its end: always in `StepResult::notes`, in the message and
+the console only where the same image did not hear it with its last save.
+
 **Opening.** `load_in_background` reads a file on the pool. `MainWindow::open_files` calls it for
-each file. A project gets the whole budget of the render cache for its first render; see
-[Settings](#settings-and-help).
+each file. What of a project was not read goes with the image (`UnreadParts`,
+`ImageSession::file_unread`) until a save succeeds. A project gets the whole budget of the render
+cache for its first render; see [Settings](#settings-and-help).
 
 ### New images from an image
 

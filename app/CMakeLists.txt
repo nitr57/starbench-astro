@@ -333,6 +333,8 @@ add_library(starbench_app_core STATIC
     src/render_cache_budget.h
     src/running_work.cpp
     src/running_work.h
+    src/save_losses.cpp
+    src/save_losses.h
     src/saved_samples_text.cpp
     src/saved_samples_text.h
     src/scoped_parameter_form.cpp

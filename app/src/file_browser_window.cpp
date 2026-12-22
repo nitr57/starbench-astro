@@ -2922,8 +2922,14 @@ void FileBrowserWindow::update_details() {
                           : frame.format == FileFormat::xisf ? tr("XISF, flat picture")
                                                              : format_text(frame.format));
         if (header.image_count > 1) {
-            add(tr("Images"), tr("%n image(s); this describes the first, and Open opens each",
-                                 nullptr, static_cast<int>(header.image_count)));
+            // Of FITS and TIFF files only the first image can be read (list_images).
+            const auto count = static_cast<int>(header.image_count);
+            add(tr("Images"),
+                frame.format == FileFormat::fits || frame.format == FileFormat::tiff
+                    ? tr("%n image(s); this describes the first, the only one Open opens", nullptr,
+                         count)
+                    : tr("%n image(s); this describes the first, and Open opens each", nullptr,
+                         count));
         }
         add(tr("Samples"), browser::sample_format_text(frame.sample_format));
     }

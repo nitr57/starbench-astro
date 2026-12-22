@@ -9,8 +9,8 @@ Help › What's New.
 
 ### Added
 
-- A note names distortion terms of a header that are not read: `PVi_j`, and SIP terms where `CTYPE`
-  does not end in `-SIP`.
+- A note, on opening too, names distortion terms of a header that are not read: `PVi_j`, and SIP
+  terms where `CTYPE` does not end in `-SIP`.
 - Python's `read_project` warns when it leaves something of a project out.
 - Loading process icons of a newer Starbench says so, and saving over such a file asks first.
 - The command line and Python name what a file format does not hold of the image, and which one
@@ -18,6 +18,12 @@ Help › What's New.
 - XISF images and projects can be saved with checksums, so that damage to the file is noticed when
   it is read: **Add checksums** in Save As, `--checksums` on the command line, `checksums` in Python
   and for assistants. Off by default.
+- After a save, the program says what the format does not hold of the image and which formats do,
+  and what a replaced file held beside its image, such as tables or properties.
+- Opening a project that was not read whole names what is missing, and saving over it asks first.
+- Workspaces with process icons of a newer Starbench say so, and saving over them asks first.
+- Assistants (MCP): `open_image` says what of a project was not read, and `save_image` returns notes
+  on what is lost.
 
 ### Changed
 
@@ -27,6 +33,9 @@ Help › What's New.
 - `convert`, `apply`, `solve` and Python's `save_image` refuse to replace a file that holds several
   images, or tables beside its image.
 - FITS and TIFF files of several images are counted, and saving over them asks, as for XISF.
+- One question before a file is replaced names everything that would be lost: several images,
+  tables, parts of a project that were not read.
+- Assistants (MCP): `save_image` never replaces a file with several images or tables.
 - Cancel is the default answer to "Save the flattened image?".
 - The questions before deleting a snapshot or a variant say that it cannot be undone.
 - Loading an arrangement in Preprocessing asks before it replaces one that is not saved.
@@ -45,6 +54,8 @@ Help › What's New.
   written.
 - Projects with two, four or more channels open again when they hold a snapshot or a variant.
 - A project with a step of an unknown kind, written by a newer Starbench, opens as a flat picture.
+- A project with damaged layers opens as its picture, if that is whole.
+- The File Browser no longer says that Open opens every image of a FITS or TIFF file.
 - An unknown process in a snapshot or variant leaves out only that one, not all layers.
 - A file of process icons that could not be read whole is never overwritten without a copy.
 - Switching on "Keep the process icons between runs" first copies the icons kept before.

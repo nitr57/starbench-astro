@@ -558,10 +558,14 @@ class MainWindow : public QMainWindow {
     /// For a project whose picture another program changed: asks whether to open its layers as
     /// saved or the changed picture alone.
     void ask_about_changed_picture(LoadedImage loaded);
-    /// Whether saving the active image to file_path may replace what its own file holds beyond
-    /// the image (the layers of a project it opened as a picture, the other images of a file of
-    /// several): asks first where it would. True to go on.
-    bool may_replace_own_file(const ImageSession& session, const QString& file_path);
+    /// The answer to the question before a save replaces a file.
+    enum class Replacing { yes, no, other_file };
+    /// Asks before saving the image replaces the file at file_path: once, whatever the reasons,
+    /// with Cancel as the default. chosen: the user chose the file in Save As; changed: the
+    /// image's own file changed on disk. A file that loses more than its image with it
+    /// (replacing_text) is named with that. Without a reason it asks nothing.
+    Replacing confirm_replacing(const ImageSession& session, const QString& title,
+                                const QString& file_path, bool chosen, bool changed);
     /// Puts a window for the session (which it takes) into the workspace at the geometry of its
     /// frame, and makes it the active image.
     ImageWindow* add_image_window(ImageSession* session, const QRect& frame);
@@ -663,6 +667,9 @@ class MainWindow : public QMainWindow {
     QMdiArea* workspace_;
     QString workspace_path_;
     std::optional<std::string> workspace_identity_;
+    /// The format version of the process icons in the workspace file where it is newer than this
+    /// build's: saving over the file asks first.
+    QString workspace_newer_icons_;
     ConsolePanel* console_;
     StatusLine* status_line_ = nullptr;
     /// The cell of running steps in the status line, and their end in the background.

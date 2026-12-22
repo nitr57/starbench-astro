@@ -96,11 +96,11 @@ struct LoadedImage {
     /// What the file holds: a picture, or a Starbench project read with its layers or opened as
     /// its composite (problem says why).
     FileContents contents = FileContents::picture;
-    /// For a project opened as its composite: why its layers were not read, with the process
-    /// and parameter this build does not know.
-    ProjectProblem problem = ProjectProblem::none;
-    QString process;
-    QString parameter;
+    /// What of a project was not read, for the question before the file is replaced.
+    UnreadParts unread;
+    /// Which distortion terms of the header are not in its astrometric solution
+    /// (WorldCoordinatesReading::note), for the console; empty for none.
+    QString solution_note;
     /// For a project read with its layers: whether another program changed its picture (see
     /// ProjectReading::composite_changed); the layers are as saved.
     bool composite_changed = false;
@@ -146,9 +146,11 @@ struct OpenRequest {
 /// data numbers are divided by 65535 to the range 0 to 1 first (scale_data_numbers of
 /// starbench/data_numbers.h), and LoadedImage::notice says so. A Starbench project
 /// (starbench/project_file.h) opens with its layers unless request.as_picture asks for its
-/// composite, and as its composite where this build cannot read its layers (LoadedImage::
-/// problem); its samples are never scaled. on_progress, if given, receives the share of the
-/// file read (for a project: its layers read, then its first render) on receiver's thread.
+/// composite, and as its composite where this build cannot read its layers or they are damaged
+/// (LoadedImage::unread), unless memory ran out for them; its samples are never scaled. A file
+/// whose composite cannot be read either fails with the first error. on_progress, if given,
+/// receives the share of the file read (for a project: its layers read, then its first render) on
+/// receiver's thread.
 void load_in_background(QThreadPool& pool, QObject* receiver, const QString& file_path,
                         std::function<void(Outcome<LoadedImage>)> done,
                         bool scale_data_numbers = true, OpenRequest request = {},
@@ -166,9 +168,12 @@ inline constexpr std::size_t images_opened_without_asking = 8;
 /// or "M42 (image 2)".
 [[nodiscard]] QString file_image_name(const QString& file_path, const FileImage& image);
 
-/// The sentence for the console and the message of a project opened as its composite, as
-/// LoadedImage says why; empty when its layers were read.
-[[nodiscard]] QString unread_project_text(const LoadedImage& loaded);
+/// The sentences for the console and the message of a project that was opened as its composite, or
+/// without parts of it: why, and that saving over the file loses them; empty when all was read.
+[[nodiscard]] QString unread_project_text(const QString& file_path, const UnreadParts& unread);
+
+/// The names of the first snapshots and variants left out, as a list for a sentence.
+[[nodiscard]] QString left_out_names(const UnreadParts& unread);
 
 /// A format offered by Save As: a file format with a sample format.
 struct SaveFormat {

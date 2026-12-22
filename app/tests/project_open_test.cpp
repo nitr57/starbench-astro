@@ -324,7 +324,7 @@ TEST_CASE("main window: a FITS file of two images opens the first and knows of t
     window.set_confirm_discard(false);
     open_and_wait(window, {file_name(path)});
     REQUIRE(window.image_windows().size() == 1);
-    // Saving over the file asks with this number (may_replace_own_file).
+    // Saving over the file asks with this number (confirm_replacing).
     CHECK(window.image_windows().front()->session().file_image_count() == 2);
 }
 

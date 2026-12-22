@@ -186,6 +186,9 @@ struct Workspace {
     bool locked = false;
     std::vector<ProcessIcon> icons;
     std::vector<WindowSettings> windows;
+    /// The format version of its process icons where it is newer than this build's
+    /// (ProcessIconReading::newer_version).
+    QString newer_icons;
 };
 
 std::optional<Workspace> read_workspace(const QByteArray& bytes) {
@@ -235,6 +238,7 @@ std::optional<Workspace> read_workspace(const QByteArray& bytes) {
     if (!collection.error.isEmpty() || !collection.problems.isEmpty())
         return {};
     result.icons = std::move(collection.icons);
+    result.newer_icons = collection.newer_version;
     const auto windows = root.value("windows"_L1).toArray();
     if (windows.size() > max_processes)
         return {};
@@ -250,6 +254,8 @@ std::optional<Workspace> read_workspace(const QByteArray& bytes) {
             !read_frame(data.value("frame"_L1)).isValid() ||
             (!target.isEmpty() && !names.contains(target)))
             return {};
+        if (result.newer_icons.isEmpty())
+            result.newer_icons = settings.newer_version;
         result.windows.push_back({std::move(settings.icons.front()), data});
     }
     return result;
@@ -381,6 +387,7 @@ bool MainWindow::close_workspace() {
     icons_->icons().leave_workspace();
     workspace_path_.clear();
     workspace_identity_.reset();
+    workspace_newer_icons_.clear();
     emit workspace_changed();
     return true;
 }
@@ -488,6 +495,7 @@ QString MainWindow::save_workspace(const QString& path) {
         return file.errorString();
     icons_->icons().enter_workspace();
     workspace_path_ = destination;
+    workspace_newer_icons_.clear();
     workspace_identity_ = file_identity(to_path(destination));
     emit workspace_changed();
     status_line_->showMessage(tr("Workspace saved to %1.").arg(destination), 8000);
@@ -511,6 +519,7 @@ QString MainWindow::open_workspace(const QString& path, bool replace) {
                   "workspaces.");
     workspace_path_ = source;
     workspace_identity_ = identity;
+    workspace_newer_icons_ = state->newer_icons;
     arrangement_->set_locked(false);
     restoreState(state->panels);
     for (auto* dock : arrangement_->docks())
@@ -559,6 +568,12 @@ QString MainWindow::open_workspace(const QString& path, bool replace) {
     if (!missing.isEmpty()) {
         const auto message =
             tr("Missing or changed files remain as previews: %1.").arg(missing.join(", "_L1));
+        log_->warning(message);
+        status_line_->showMessage(message, 15000);
+    }
+    if (!workspace_newer_icons_.isEmpty()) {
+        const auto message = tr("%1: %2").arg(QFileInfo(source).fileName(),
+                                              newer_icon_file_text(workspace_newer_icons_));
         log_->warning(message);
         status_line_->showMessage(message, 15000);
     }

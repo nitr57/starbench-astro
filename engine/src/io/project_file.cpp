@@ -35,6 +35,7 @@
 #include <chrono>
 #include <cstring>
 #include <ctime>
+#include <exception>
 #include <fstream>
 #include <functional>
 #include <limits>
@@ -52,7 +53,8 @@ namespace starbench {
 namespace {
 
 // Runs function and turns every exception it throws but a cancellation into ImageIoError naming
-// path.
+// path. Where memory ran out, the std::bad_alloc is nested in it, so that a caller can tell that
+// from a damaged file.
 template <typename Function>
 auto in_file_context(const std::filesystem::path& path,
                      Function&& function) -> decltype(function()) {
@@ -63,7 +65,7 @@ auto in_file_context(const std::filesystem::path& path,
     } catch (const ProcessCancelled&) {
         throw;
     } catch (const std::bad_alloc&) {
-        throw ImageIoError(path, "not enough memory");
+        std::throw_with_nested(ImageIoError(path, "not enough memory"));
     } catch (const std::exception& error) {
         throw ImageIoError(path, error.what());
     } catch (...) {

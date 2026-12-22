@@ -510,7 +510,7 @@ composite would be reused.
 | History and its storage | `tests/document_history_test.cpp`, `tests/document_storage_test.cpp` |
 | Selections | `tests/document_selection_test.cpp`, `tests/selection_shape_test.cpp`, `tests/document_similarity_test.cpp`, `tests/mask_image_test.cpp` |
 | Painting and transforms | `tests/document_paint_test.cpp`, `tests/document_clone_test.cpp`, `tests/document_gradient_test.cpp`, `tests/document_transform_test.cpp` |
-| Projects and variants | `tests/project_file_test.cpp`, `app/tests/project_open_test.cpp`, `app/tests/variants_test.cpp` |
+| Projects and variants | `tests/project_file_test.cpp`, `app/tests/project_open_test.cpp`, `app/tests/saving_losses_test.cpp`, `app/tests/variants_test.cpp` |
 | Cache and history in the program | `app/tests/layer_cache_test.cpp`, `app/tests/render_cache_budget_test.cpp`, `app/tests/settings_test.cpp`, `app/tests/copy_history_test.cpp` |
 
 `tests/document_render_test.cpp` compares the composite with a straightforward implementation written

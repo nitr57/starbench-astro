@@ -323,10 +323,15 @@ leaves an existing file as it was. The program saves on a worker thread from a c
 - **An unknown process in a snapshot or a variant.** Only that snapshot or variant is left out; the current
   layers and the others are read. The tree of variants is joined as if it had been deleted: its children move
   to its parent, the first child of a root takes its place, and for the main variant the open one becomes the
-  main one. The next save writes the project without it. Python's `read_project` warns and names it. If it is
-  the variant that is open, the project opens as a flat picture.
-- **Saving such a picture** to the same file asks first: "… is a Starbench project that was opened as a flat
-  picture. Saving here replaces its layers with this image." Save it under another name to keep the project.
+  main one. The next save writes the project without it. The program and Python's `read_project` name it. If it
+  is the variant that is open, the project opens as a flat picture.
+- **A newer `format` that this reader may read** (its `reader` version is not newer): the layers are read and
+  what the reader does not know is passed over. The program and Python's `read_project` say so.
+- **Saving over a file that was not read whole** asks first, with Cancel as the default: for a flat picture "…
+  is a Starbench project that was opened as a flat picture. Saving here replaces its layers with this image.",
+  for the others that the parts left out are removed from the file. Save under another name to keep the project.
+  The MCP tool `open_image` gives what was not read as `file_not_read`; `save_image` replaces the file only with
+  `overwrite`.
 - **A changed composite.** If the hash differs from the one written, another program changed the picture and
   kept the project element. The program says so and lets the user open the layers as saved or the changed
   picture alone. The layers do not have that change, and saving them drops it from the file.
@@ -334,8 +339,9 @@ leaves an existing file as it was. The program saves on a worker thread from a c
   the current layers is cut off, does not decode or does not match its size or its checksum. So is one
   with a step whose `kind` is no number, also in a snapshot, or with current layers that break the rules of
   the document (sizes, mask values, identifiers, the order of groups, clipping without a base, an active
-  layer that is not there). File › Open does not fall back to the picture. If the header and the
-  composite are whole, the command-line tool and Python's `load_image` still read it.
+  layer that is not there). If the header and the composite are whole, File › Open and the MCP tool
+  `open_image` then open the composite as a flat picture and say why the layers could not be read; they do not
+  when memory ran out. The command-line tool and Python's `load_image` read the composite too.
 - **Damaged snapshots and variants.** The blocks they do not share with the current layers lie behind
   those, and are checked, their checksums included, only when the snapshot or variant is used or the
   project is saved. A file cut off or damaged there opens without a message. The error comes when the

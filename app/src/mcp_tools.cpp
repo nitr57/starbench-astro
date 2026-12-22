@@ -19,6 +19,7 @@
 #include "log.h"
 #include "mcp_schema.h"
 #include "mcp_workspace.h"
+#include "save_losses.h"
 #include "selection_overlay.h"
 #include "source_texts.h"
 #include "star_alignment_run.h"
@@ -3381,7 +3382,8 @@ QJsonArray make_definitions() {
                  "answer says how many (file_images, each with its "
                  "index and id), and \"image\" chooses the one to open, the first by default. "
                  "A Starbench project (XISF with layers) opens with its layers; \"file\" says "
-                 "what the image's file holds."),
+                 "what the image's file holds, and file_not_read what of a project was not read, "
+                 "such as damaged layers, which saving over the file loses."),
              object_schema(
                  {{QStringLiteral("path"),
                    QJsonObject{{QStringLiteral("type"), QStringLiteral("string")},
@@ -3409,7 +3411,10 @@ QJsonArray make_definitions() {
             "only the composite. When layers are flattened, flattened_layers gives their count. An "
             "image with layers, a selection, applied steps, snapshots or a workflow then stays "
             "modified until saved as a project. XISF records the display "
-            "stretch. An existing file is replaced only with overwrite true. "
+            "stretch. An existing file is replaced only with overwrite true, and never one that "
+            "holds several images, or tables beside its image. notes says what the format does not "
+            "hold of the image, with the formats that do, and what the replaced file held beside "
+            "its image. "
             "Integer sample formats map 0..1 to the full range of the type and clip values outside "
             "it; "
             "float32 keeps every value. Where the integers clipped samples, the result holds "
@@ -6718,6 +6723,11 @@ QJsonObject McpTools::image_info(const McpImage& image) {
             info.insert(QStringLiteral("file_image_count"),
                         static_cast<qint64>(session.file_image_count()));
         }
+        const SourceTexts english;
+        if (const QString unread = unread_project_text(session.file_path(), session.file_unread());
+            !unread.isEmpty()) {
+            info.insert(QStringLiteral("file_not_read"), unread);
+        }
     }
     if (session.history_copied()) {
         info.insert(QStringLiteral("history_copied"), true);
@@ -6850,6 +6860,10 @@ void McpTools::open_image(Call& call) {
                                           "opens another.")
                                .arg(images.size());
                 }
+                if (const QString unread = data.value(QStringLiteral("file_not_read")).toString();
+                    !unread.isEmpty()) {
+                    text += QLatin1Char(' ') + unread;
+                }
                 guarded->finish(McpToolResult::data(with_opened_text(text, {image}), data));
                 return;
             }
@@ -6959,13 +6973,29 @@ void McpTools::save_image(Call& call) {
         return;
     }
     const bool replaces = info.exists();
+    ImageSession& session = *image->session;
     if (replaces && !overwrite) {
-        refuse(call, QStringLiteral("%1 exists. Choose another path, or pass overwrite true to "
-                                    "replace it.")
-                         .arg(shown));
+        QString refusal = QStringLiteral("%1 exists. Choose another path, or pass overwrite true "
+                                         "to replace it.")
+                              .arg(shown);
+        // What the window asks about first (MainWindow::confirm_replacing).
+        const SourceTexts english;
+        if (const QString loss = replacing_text(session, clean, false); !loss.isEmpty()) {
+            refusal += QLatin1Char(' ') + loss;
+        }
+        refuse(call, refusal);
         return;
     }
-    ImageSession& session = *image->session;
+    if (replaces) {
+        // Nobody is asked here, so overwrite does not cover the other contents of such a file.
+        try {
+            check_replaces_one_image(to_path(clean));
+        } catch (const ImageIoError& error) {
+            refuse(call, QStringLiteral("Nothing was written: %1.")
+                             .arg(to_qstring(std::string_view(error.what()))));
+            return;
+        }
+    }
     const int id = image->id;
     const bool can_project = format == FileFormat::xisf && sample->format == SampleFormat::float32;
     if (requested_project && !can_project) {
@@ -7002,6 +7032,9 @@ void McpTools::save_image(Call& call) {
             // What the integer samples of the file limited (kind stored).
             if (const QJsonObject range = sample_range_json(result.findings); !range.isEmpty()) {
                 saved.insert(QStringLiteral("sample_range"), range);
+            }
+            if (!result.notes.isEmpty()) {
+                saved.insert(QStringLiteral("notes"), QJsonArray::fromStringList(result.notes));
             }
             call.finish(McpToolResult::data(result.message, saved));
         };

@@ -138,6 +138,7 @@ add_executable(starbench_app_tests
     quick_preview_test.cpp
     recent_images_test.cpp
     render_cache_budget_test.cpp
+    saving_losses_test.cpp
     script_processes_test.cpp
     section_title_test.cpp
     selection_test.cpp

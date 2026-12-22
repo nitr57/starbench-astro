@@ -3,9 +3,11 @@
 #include "app_test_support.h"
 #include "image_view.h"
 #include "image_window.h"
+#include "log.h"
 #include "main_window.h"
 #include "panel_dock.h"
 #include "parameter_form.h"
+#include "process_icon_file.h"
 #include "process_icon_workspace.h"
 #include "process_window.h"
 #include "test_support.h"
@@ -15,9 +17,14 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QAction>
 #include <QFile>
 #include <QMdiSubWindow>
 #include <QPushButton>
+
+#include <algorithm>
+#include <filesystem>
+#include <string>
 
 using starbench::app::MainWindow;
 using starbench::app::test::linear_image;
@@ -155,6 +162,56 @@ TEST_CASE("workspace file: invalid files and unsaved images prevent replacement"
     CHECK_FALSE(main.close_workspace());
     CHECK(main.image_windows().size() == 2);
     CHECK(main.active_image_window() == copy);
+}
+
+TEST_CASE("workspace file: process icons of a newer Starbench are named and asked about",
+          "[app][workspace_file][saving_losses]") {
+    const auto dir = starbench::test::fresh_directory("app_workspace_newer");
+    const auto path = dir / "newer.sbworkspace";
+    QThreadPool pool;
+    TestSettings settings(QStringLiteral("workspace-newer"));
+    MainWindow main(pool, settings.settings);
+    main.show();
+    auto& stretch = process("midtone_stretch");
+    main.add_process_icon(stretch, stretch.default_parameters(), QStringLiteral("Kept"));
+    REQUIRE(main.save_workspace(file_name(path)).isEmpty());
+    std::string text = starbench::test::read_file(path);
+    const std::string own = "\"format_version\":\"" +
+                            std::to_string(starbench::app::process_icon_format_major) + "." +
+                            std::to_string(starbench::app::process_icon_format_minor) + "\"";
+    const auto at = text.find(own);
+    REQUIRE(at != std::string::npos);
+    text.replace(at, own.size(),
+                 "\"format_version\":\"" +
+                     std::to_string(starbench::app::process_icon_format_major) + ".99\"");
+    starbench::test::write_file(path, text);
+
+    REQUIRE(main.open_workspace(file_name(path), true).isEmpty());
+    const auto& entries = main.log().entries();
+    CHECK(std::any_of(entries.begin(), entries.end(), [](const auto& entry) {
+        return entry.level == starbench::app::LogLevel::warning &&
+               entry.text.contains(QStringLiteral("1.99"));
+    }));
+    starbench::app::test::QuestionAnswerer questions;
+    starbench::app::test::FileRequests files;
+    auto* save = main.findChild<QAction*>(QStringLiteral("save_workspace"));
+    REQUIRE(save != nullptr);
+    save->trigger();
+    REQUIRE(questions.texts().size() == 1);
+    CHECK(questions.texts().front().contains(QStringLiteral("1.99")));
+    CHECK(questions.defaults().front() == QStringLiteral("Cancel"));
+    CHECK(starbench::test::read_file(path) == text);
+    questions.set_answer(QStringLiteral("Save As..."));
+    save->trigger();
+    CHECK(questions.texts().size() == 2);
+    CHECK(files.requests.size() == 1);
+    CHECK(starbench::test::read_file(path) == text);
+    questions.set_answer(QStringLiteral("Save"));
+    save->trigger();
+    CHECK(questions.texts().size() == 3);
+    CHECK(starbench::test::read_file(path) != text);
+    save->trigger();
+    CHECK(questions.texts().size() == 3);
 }
 
 TEST_CASE("workspace file: data number scaling follows the image across settings changes",

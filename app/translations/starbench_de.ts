@@ -9254,6 +9254,13 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Bilder</translation>
     </message>
     <message numerus="yes">
+        <source>%n image(s); this describes the first, the only one Open opens</source>
+        <translation>
+            <numerusform>%n Bild; dies beschreibt das erste, das einzige, das Öffnen öffnet</numerusform>
+            <numerusform>%n Bilder; dies beschreibt das erste, das einzige, das Öffnen öffnet</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n image(s); this describes the first, and Open opens each</source>
         <translation>
             <numerusform>%n Bild; dies beschreibt das erste, und Öffnen öffnet jedes</numerusform>
@@ -9280,6 +9287,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>%1 (%2)</translation>
     </message>
     <message>
+        <source>The layers of the Starbench project %1 could not be read; its picture was opened instead, as a flat picture. Saving over the file loses what might still be recovered of the layers. The problem: %2</source>
+        <translation>Die Ebenen des Starbench-Projekts %1 ließen sich nicht lesen; stattdessen wurde sein Bild als flaches Bild geöffnet. Wenn Sie über die Datei speichern, geht verloren, was sich von den Ebenen vielleicht noch retten lässt. Das Problem: %2</translation>
+    </message>
+    <message>
         <source>%1 is a Starbench project written by a newer Starbench; it was opened as a flat picture. Its layers are not kept if you save it here.</source>
         <translation>%1 ist ein Starbench-Projekt, das ein neueres Starbench geschrieben hat; es wurde als flaches Bild geöffnet. Seine Ebenen bleiben nicht erhalten, wenn Sie es hier speichern.</translation>
     </message>
@@ -9290,6 +9301,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>%1 is a Starbench project with an adjustment layer whose setting &quot;%3&quot; of the process &quot;%2&quot; this Starbench does not know or refuses; it was opened as a flat picture. Its layers are not kept if you save it here.</source>
         <translation>%1 ist ein Starbench-Projekt mit einer Einstellungsebene, deren Einstellung &quot;%3&quot; des Prozesses &quot;%2&quot; dieses Starbench nicht kennt oder ablehnt; es wurde als flaches Bild geöffnet. Seine Ebenen bleiben nicht erhalten, wenn Sie es hier speichern.</translation>
+    </message>
+    <message>
+        <source>%1 was written by a newer Starbench. What this one does not know of it was passed over, and is lost if you save the project here.</source>
+        <translation>%1 wurde von einem neueren Starbench geschrieben. Was dieses davon nicht kennt, wurde übergangen und geht verloren, wenn Sie das Projekt hier speichern.</translation>
+    </message>
+    <message>
+        <source>%1 has snapshots or variants with a process or setting that this Starbench does not know: %2. They were left out, and are lost if you save the project here.</source>
+        <translation>%1 hat Zwischenstände oder Varianten mit einem Prozess oder einer Einstellung, die dieses Starbench nicht kennt: %2. Sie wurden weggelassen und gehen verloren, wenn Sie das Projekt hier speichern.</translation>
     </message>
 </context>
 <context>
@@ -16040,17 +16059,6 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Das reduzierte Bild speichern?</translation>
     </message>
     <message>
-        <source>%1 is a Starbench project that was opened as a flat picture. Saving here replaces its layers with this image.</source>
-        <translation>%1 ist ein Starbench-Projekt, das als flaches Bild geöffnet wurde. Wenn Sie hier speichern, werden seine Ebenen durch dieses Bild ersetzt.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%1 holds %n images. Saving here replaces all of them with this one image.</source>
-        <translation>
-            <numerusform>%1 enthält %n Bild. Wenn Sie hier speichern, wird es durch dieses eine Bild ersetzt.</numerusform>
-            <numerusform>%1 enthält %n Bilder. Wenn Sie hier speichern, werden sie alle durch dieses eine Bild ersetzt.</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>Save anyway?</source>
         <translation>Trotzdem speichern?</translation>
     </message>
@@ -16247,6 +16255,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Opened %1 (%2, %3 × %4, %5) in %6 s.</source>
         <translation>%1 geöffnet (%2, %3 × %4, %5) in %6 s.</translation>
+    </message>
+    <message>
+        <source>The astrometric solution of %1 was read without its distortion: %2.</source>
+        <translation>Die astrometrische Lösung von %1 wurde ohne ihre Verzeichnung gelesen: %2.</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -16628,6 +16640,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Save Workspace As</source>
         <translation>Arbeitsbereich speichern unter</translation>
+    </message>
+    <message>
+        <source>The process icons in “%1” were written by a newer version of Starbench (format version %2). Saving here loses what this version does not know of them. Save As lets you keep both files.</source>
+        <translation>Die Prozess-Symbole in „%1“ wurden von einer neueren Version von Starbench geschrieben (Formatversion %2). Beim Speichern geht verloren, was diese Version davon nicht kennt. Mit „Speichern unter“ können Sie beide Dateien behalten.</translation>
     </message>
     <message>
         <source>Close Workspace</source>
@@ -23105,6 +23121,186 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>TIFF, 32-bit floating point (*.tif *.tiff)</source>
         <translation>TIFF, 32-Bit-Gleitkomma (*.tif *.tiff)</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::SaveLosses</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 und %2</translation>
+    </message>
+    <message>
+        <source>Formats that keep it whole: %1.</source>
+        <translation>Formate, die es ganz behalten: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n header keyword(s)</source>
+        <translation>
+            <numerusform>%n Header-Schlüsselwort</numerusform>
+            <numerusform>%n Header-Schlüsselwörter</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>the astrometric solution</source>
+        <translation>die astrometrische Lösung</translation>
+    </message>
+    <message>
+        <source>the image weights</source>
+        <translation>die Bildgewichte</translation>
+    </message>
+    <message>
+        <source>the display function</source>
+        <translation>die Anzeigefunktion</translation>
+    </message>
+    <message>
+        <source>the ICC profile</source>
+        <translation>das ICC-Profil</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 has no room for the whole text of %n header keyword(s), which is cut: %2.</source>
+        <translation>
+            <numerusform>%1 hat nicht genug Platz für den Text von %n Header-Schlüsselwort; er wird gekürzt: %2.</numerusform>
+            <numerusform>%1 hat nicht genug Platz für die Texte von %n Header-Schlüsselwörtern; sie werden gekürzt: %2.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 has no room for the whole comment of %n header keyword(s), which is cut: %2.</source>
+        <translation>
+            <numerusform>%1 hat nicht genug Platz für den Kommentar von %n Header-Schlüsselwort; er wird gekürzt: %2.</numerusform>
+            <numerusform>%1 hat nicht genug Platz für die Kommentare von %n Header-Schlüsselwörtern; sie werden gekürzt: %2.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n header keyword(s) not written: %1. A name has at most 8 characters, only the letters A to Z, digits, - and _. Rename a keyword to keep it.</source>
+        <translation>
+            <numerusform>%n Header-Schlüsselwort nicht geschrieben: %1. Ein Name hat höchstens 8 Zeichen, nur die Buchstaben A bis Z, Ziffern, - und _. Benennen Sie ein Schlüsselwort um, um es zu behalten.</numerusform>
+            <numerusform>%n Header-Schlüsselwörter nicht geschrieben: %1. Ein Name hat höchstens 8 Zeichen, nur die Buchstaben A bis Z, Ziffern, - und _. Benennen Sie ein Schlüsselwort um, um es zu behalten.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n header keyword(s) written without a value: %1. A header holds no infinite or undefined numbers.</source>
+        <translation>
+            <numerusform>%n Header-Schlüsselwort ohne Wert geschrieben: %1. Ein Header fasst keine unendlichen oder undefinierten Zahlen.</numerusform>
+            <numerusform>%n Header-Schlüsselwörter ohne Wert geschrieben: %1. Ein Header fasst keine unendlichen oder undefinierten Zahlen.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Characters other than plain ASCII are written as &apos;?&apos; in %n header keyword(s): %1. A header holds no others.</source>
+        <translation>
+            <numerusform>Andere Zeichen als reines ASCII werden in %n Header-Schlüsselwort als &apos;?&apos; geschrieben: %1. Ein Header fasst keine anderen.</numerusform>
+            <numerusform>Andere Zeichen als reines ASCII werden in %n Header-Schlüsselwörtern als &apos;?&apos; geschrieben: %1. Ein Header fasst keine anderen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 does not hold %2.</source>
+        <translation>%1 speichert Folgendes nicht: %2.</translation>
+    </message>
+    <message>
+        <source>Formats that do: %1.</source>
+        <translation>Formate, die es speichern: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n further image(s)</source>
+        <translation>
+            <numerusform>%n weiteres Bild</numerusform>
+            <numerusform>%n weitere Bilder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s)</source>
+        <translation>
+            <numerusform>%n Tabelle</numerusform>
+            <numerusform>%n Tabellen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other extension(s)</source>
+        <translation>
+            <numerusform>%n andere Erweiterung</numerusform>
+            <numerusform>%n andere Erweiterungen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n keyword(s) of the primary header</source>
+        <translation>
+            <numerusform>%n Schlüsselwort des ersten Headers</numerusform>
+            <numerusform>%n Schlüsselwörter des ersten Headers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>an astrometric solution that cannot be read</source>
+        <translation>eine astrometrische Lösung, die sich nicht lesen lässt</translation>
+    </message>
+    <message>
+        <source>the layers of a Starbench project</source>
+        <translation>die Ebenen eines Starbench-Projekts</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n preview(s)</source>
+        <translation>
+            <numerusform>%n Vorschaubild</numerusform>
+            <numerusform>%n Vorschaubilder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n extra channel(s)</source>
+        <translation>
+            <numerusform>%n zusätzlichen Kanal</numerusform>
+            <numerusform>%n zusätzliche Kanäle</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n XISF property value(s)</source>
+        <translation>
+            <numerusform>%n XISF-Eigenschaft</numerusform>
+            <numerusform>%n XISF-Eigenschaften</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>the id of the image</source>
+        <translation>die Kennung (id) des Bildes</translation>
+    </message>
+    <message>
+        <source>the resolution</source>
+        <translation>die Auflösung</translation>
+    </message>
+    <message>
+        <source>the orientation</source>
+        <translation>die Ausrichtung</translation>
+    </message>
+    <message>
+        <source>the bounds of the samples</source>
+        <translation>die Grenzen der Werte</translation>
+    </message>
+    <message>
+        <source>The replaced file also held %1, which is lost.</source>
+        <translation>Die ersetzte Datei enthielt außerdem %1; das ist verloren.</translation>
+    </message>
+    <message>
+        <source>%1 is a Starbench project that was opened as a flat picture. Saving here replaces its layers with this image.</source>
+        <translation>%1 ist ein Starbench-Projekt, das als flaches Bild geöffnet wurde. Wenn Sie hier speichern, werden seine Ebenen durch dieses Bild ersetzt.</translation>
+    </message>
+    <message>
+        <source>%1 was written by a newer Starbench. Saving here loses what this one does not know of it.</source>
+        <translation>%1 wurde von einem neueren Starbench geschrieben. Wenn Sie hier speichern, geht verloren, was dieses davon nicht kennt.</translation>
+    </message>
+    <message>
+        <source>%1 has snapshots or variants that this Starbench could not read: %2. Saving here removes them from the file.</source>
+        <translation>%1 hat Zwischenstände oder Varianten, die dieses Starbench nicht lesen konnte: %2. Wenn Sie hier speichern, verschwinden sie aus der Datei.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 holds %n images. Saving here replaces all of them with this one image.</source>
+        <translation>
+            <numerusform>%1 enthält %n Bild. Wenn Sie hier speichern, wird es durch dieses eine Bild ersetzt.</numerusform>
+            <numerusform>%1 enthält %n Bilder. Wenn Sie hier speichern, werden sie alle durch dieses eine Bild ersetzt.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 holds %n table(s) beside its image. Saving here removes them.</source>
+        <translation>
+            <numerusform>%1 enthält neben dem Bild %n Tabelle. Wenn Sie hier speichern, geht sie verloren.</numerusform>
+            <numerusform>%1 enthält neben dem Bild %n Tabellen. Wenn Sie hier speichern, gehen sie verloren.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
