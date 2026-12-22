@@ -2,221 +2,416 @@
 
 # Star Measurement and Aberration Inspector
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Star Measurement measures the stars of an image: how wide they are, how round, and how this changes
+over the field. Aberration Inspector shows the stars of the corners, the edges and the centre side
+by side and says what they tell about the optics.
 
 ## When to use it
 
+- To judge focus, seeing and tracking of an image by numbers.
+- To compare frames of one target and find those with clouds or poor seeing (page Frames).
+- To find out why the stars in one corner are worse than in the others: a tilted sensor, a curved
+  field, the wrong spacing of a flattener or corrector, or tracking.
+
+One frame in focus cannot tell on which side of the focus a part of the field lies. A worse corner
+may be focused before or behind the sensor. The evaluation therefore names the side that is worse,
+not the direction to correct. To tell, compare frames taken a little inside and outside focus.
+
+For other tasks:
+
+- [Frame Review](frame_review.md) looks through a whole night, measures more than the stars and
+  marks frames as rejected.
+- [Statistics](statistics.md) gives the numbers of all pixels, not of the stars.
+
+Neither window changes the image or makes a step in its history.
+
 ## In the program
 
-<!-- MOVED FROM README.md 1451-1469 -->
+Both are under Process › Information. Each follows the active image, or stays with the open image
+chosen under Image. Profile chooses what is fitted to each star: "Moffat, β fitted" (the default),
+"Moffat, β = 4" or "Gaussian". The FWHM of a Moffat profile is a little smaller than that of a
+Gaussian fitted to the same star, so compare figures only between measurements with the same
+profile. [Which profile to take](../methods/star-profiles.md#which-profile-to-take) says more.
 
-Process › Information › Star Measurement measures the stars of the active image (or one pinned in
-its image box) with a Moffat or Gaussian profile: how many were found, used and left out (saturated,
-faint, crowded, at the edge, poor fits, hot pixels), and the median, mean and spread of FWHM, of the
-half flux diameter, of the eccentricity and of the axis ratio. Widths chooses pixels (the default)
-or arcseconds, which need a plate solution or the focal length and pixel size in the header; an
-image without them keeps its widths in pixels, and the window says so. The Map page shows FWHM or
-eccentricity over the field in bands between contour lines at round values, each line labelled, or
-says that the field is flat within the scatter of the stars; the Stars page lists every star, shows
-the profile of the one picked and centres the image on it, and copies or saves the list as CSV; the
-Frames page measures image files one after the other and gives each a weight relative to the best,
-to sort out frames with clouds or poor seeing.
+### Star Measurement
 
-Process › Information › Aberration Inspector shows the stars of the corners, the edges and the
-centre side by side, 3 × 3 or 5 × 5 crops with the image window's display stretch, each labelled
-with its median FWHM and eccentricity, and says what the stars tell: a tilted sensor (which side
-is worse, and by how much), field curvature, two worse sides, stars elongated all the same way
-(tracking) or along or across the radius (the spacing of a flattener or corrector), or that
-nothing is notable. One frame in focus cannot tell on which side of the focus a part of the field
-lies. New Image opens the mosaic as an image. Neither window changes the image.
+Widths chooses Pixels (the default) or Arcseconds. Arcseconds need a scale: the line Scale says
+where it comes from. It is the plate solution of the image, or else its keywords for focal length
+and pixel size or for the scale itself. An image without a scale keeps its widths in pixels.
 
-<!-- MOVED FROM docs/architecture.md 14765-14838 -->
+The counts say what became of the spots:
 
-Process › Information › Star Measurement (`star_measurement_window.{h,cpp}`) and Aberration
-Inspector (`aberration_inspector_window.{h,cpp}`) show what the stars of an image tell ("Star
-measurement and aberrations" above) in floating tool windows, one of each at a time, opened by
-`MainWindow::open_star_measurement_window` and `open_aberration_inspector_window`. Like Statistics
-they are commands in the group Information, change nothing in the image and make no step. What
-they share is in `star_field_window.{h,cpp}`:
+| Count | Meaning |
+|---|---|
+| Stars found | the stars fitted: every spot found less those rejected |
+| Used | the stars the figures are taken over |
+| Saturated, Faint, Crowded, At the edge, Poor fits | stars left out, see [Which stars are used](#which-stars-are-used) |
+| Rejected | spots as sharp as a pixel (hot pixels, cosmic ray hits) and failed fits |
 
-- **The image and the profile.** The document's render, followed or pinned as in Statistics; the
-  scale comes from the document's header. Profile is Moffat with beta fitted (the default),
-  Moffat with beta 4, or Gaussian, kept in the settings.
-- **Measuring.** A request (the image, the profile, the grid) is measured with
-  `inspect_star_field` on the global thread pool; a change of the image, the options or the image
-  followed makes a new request after a short pause, cancels the one running, and only a result of
-  the newest request is shown (`set_computation` lets tests end measurements in the order they
-  choose). While it measures, the figures stay, dimmed, and an indicator turns; every cell has
-  the width of the widest value it can show, in a font of digits of one width.
+Some other places count the rejected spots among the stars, see [Counts of stars](#counts-of-stars).
 
-Star Measurement shows the counts (stars found, used, saturated, faint, crowded, at the edge,
-poor fits, rejected), the scale and where it comes from, and a row each for FWHM, FWHM along the
-longest axis, half flux diameter, eccentricity, axis ratio and Moffat beta with median, mean,
-deviation, lowest, highest and the median in the other unit. Widths chooses the unit of every
-width the window shows (the three rows of widths, the map of FWHM, the widths of the stars, the
-profile and the frames): Pixels (the default) or Arcseconds, kept in the settings
-(`star_measurement/widths`). Arcseconds need the scale; an image without one keeps its widths in
-pixels, labelled so, and the line of the scale says why. The labels carry the unit shown ("FWHM
-(px)", "FWHM (″)"); the last column of the figures holds the median in the unit not shown and the
-frames hold FWHM in both, the chosen one first, so that the layout does not change with the
-choice. Copy and the CSV files give pixels and arcseconds in columns of their own (`FWHM`, `FWHM
-arcsec`, `HFD`, `HFD arcsec`) whatever the choice. Its pages:
+Below the counts is a row each for FWHM, FWHM along the longest axis, half flux diameter,
+eccentricity, axis ratio and Moffat β, with median, mean, deviation, lowest and highest. For the
+widths, a last column holds the median in the unit not chosen.
 
-- **Map**: FWHM or eccentricity over the field (`field_map`), in bands between contour lines
-  (`field_contours`), each band in the colour of `map_scale_colour` (the anchors of the viridis
-  scale, which grows steadily in lightness) at the middle of its values. The lines lie at multiples
-  of a step of 1, 2 or 5 times a power of ten, the smallest that gives at most fifteen over the
-  range (six to fifteen then) and is not below the scatter of a value (`FieldMap::scatter`, the
-  standard error of the median of the neighbours, from the spread of the stars about the map), so
-  that no band is narrower than what a value of the map is known to. A map whose range is within
-  6.5 times that scatter,
-  which noise alone exceeds in fewer than one field in twenty, is flat: one band, no line, and the
-  legend says "flat within the scatter, ± …" instead of "lines every …". Marching squares on a grid
-  four times finer than the map's cells, sampled from `value_at`, find the lines (saddles by the
-  mean of the corners); they are drawn as quadratic curves through the middles of their segments,
-  light over a dark edge, and each carries its value in a box where it is clear of other lines, of
-  the other labels and of the marked star, up to three on a long line. A title gives the median and
-  deviation of the stars used. The legend shows the lowest and highest value; the star picked is
-  marked.
-- **Stars**: every star measured, sortable by each column (number, position, FWHM,
-  eccentricity, angle, half flux diameter, beta, signal to noise, use); picking a row marks the
-  star, draws its pixels by their distance from its centre against the fitted profile, and
-  centres the image window on it (`star_picked`). Copy and Save as CSV take every row; the CSV
-  starts with lines that name the image (name and file name, no folder), the profile and the
-  scale.
-- **Frames**: image files chosen in a dialog, measured one after the other on the pool with the
-  profile chosen (load, `measure_stars`, `summarise_star_field`, `frame_star_weight`): per file
-  the stars, used, median FWHM, in arcseconds, eccentricity, background, noise and the weight
-  relative to the best file; a file that cannot be read says why. Stop cancels; Save as CSV.
+The pages:
 
-Aberration Inspector shows the mosaic (`make_mosaic`) of 3 × 3 or 5 × 5 crops of 32 to 1024
-pixels at a zoom of 1:4 to 4:1, made on the pool with the display stretch the image's window
-shows (`ImageView::shown_display_stretch`, followed through `view_changed`), each crop labelled
-with the median FWHM and eccentricity of the stars used inside it; a mosaic wider than 4096
-pixels is not made, and the window says so. Beside it: the fitted FWHM at the centre and the
-corners, the tilt with its error, share and direction, the curvature, two worse sides, the
-shared and the radial elongation, and the verdict in sentences of its own (translated) built
-from the findings, or why the field cannot be judged; a line below says that one frame cannot
-tell on which side of the focus a part of the field lies. New Image opens the mosaic as a new
-image (`open_made_image`).
+- **Map** shows FWHM or eccentricity over the field, as chosen under Show, in coloured bands between
+  contour lines at round values. The legend gives the step ("lines every …") or says that the map is
+  "flat within the scatter", see [Contour lines](#contour-lines). The title gives the median and the
+  deviation of the stars used.
+- **Stars** lists the stars fitted, also those left out, with the reason under Use. A click on a
+  column sorts by it. Picking a row draws the pixels of the star against the fitted profile, marks
+  it on the map and centres the image on it. Copy and Save as CSV... take all rows.
+- **Frames** measures image files one after the other: Choose Files..., then Measure. Each file gets
+  its stars, median FWHM and eccentricity, background, noise and a weight relative to the best of
+  the list. For a file that cannot be read, the reason is in the tooltip of its name and in the
+  column Problem of the saved table. Stop ends the run, Save as CSV... saves the table.
 
-`star_field_windows_test.cpp` checks the engine's figures in both windows, following and
-pinning, the profiles, the scale from the header, the stars table with sorting, picking (and the
-signal to the image window), copy and CSV, files measured and stopped, the mosaic with the
-window's display stretch, the labels of 9 and 25 crops, the verdict of a tilted and a uniform
-field, New Image, and with measurements the test ends: cells that keep their size and place for
-the widest values, outdated results never shown, and a failure that says why.
+The copied and saved lists give widths in pixels and in arcseconds in columns of their own, whatever
+Widths says.
+
+### Counts of stars
+
+A count of stars holds either the stars fitted, or these and the rejected spots together:
+
+| Place | Stars fitted | Stars fitted and spots rejected |
+|---|---|---|
+| Star Measurement | Stars found | the status line |
+| its page Frames | | the column Stars, also in the saved table |
+| Aberration Inspector | | the status line |
+| `starbench-cli stars` | the column `stars` | |
+| `starbench-cli aberration` | | "found" in the line `stars:` |
+| `inspect_stars` in Python and MCP | `fitted` | `found` |
+
+### Aberration Inspector
+
+The mosaic shows 3 × 3 or 5 × 5 crops of the image. For 3 × 3 these are the corners, the middles of
+the edges and the centre. Crop sets their size (32 to 1024 pixels, 192 at first, but never more than
+the shorter side of the image), Zoom how large they are shown (1:4 to 4:1). The crops have the
+display stretch the image window shows, and each is labelled with the median FWHM and eccentricity
+of the stars used inside it. A mosaic wider than 4096 pixels is not made; the window asks for a
+smaller crop or zoom. New Image opens the mosaic as an image, with the stretch shown.
+
+Beside the mosaic stand the figures of the evaluation:
+
+| Figure | Meaning |
+|---|---|
+| FWHM at the centre, At the corners | the fitted surface at these places |
+| Tilt | the difference between the best and the worst corner of the fitted plane, its standard error, its share of the median FWHM, and the direction in which the stars grow |
+| Curvature | how much wider the stars are at the corners than at the centre |
+| Two sides | how much wider the stars are on two opposite sides than on the other two, and the axis of the worse sides |
+| Shared elongation | the eccentricity all stars have in common, and its direction |
+| Radial elongation | the eccentricity of the stars at the corners along or across the radius |
+
+Directions are in degrees from the x axis (to the right) towards the y axis (down), so clockwise on
+the screen. The verdict below puts the findings into sentences:
+
+| Finding | What it hints at |
+|---|---|
+| a tilt | a sensor tilted against the focal plane, or a focuser or adapter that sags |
+| field curvature | the field is not flat at the sensor: a flattener is missing, or its spacing is not the one it needs |
+| a centre wider than the corners | the focus lies nearer the corners, or the field curves the other way |
+| two opposite sides worse | astigmatism, or optics held under strain |
+| all stars elongated the same way | tracking, guiding, wind or flexure rather than the optics |
+| stars elongated along or across the radius | the spacing of a flattener or corrector, or off-axis aberrations |
 
 ## Method
 
-## Star measurement and aberrations
+1. The stars are [found](../methods/star-detection.md) and a
+   [profile is fitted](../methods/star-profiles.md) to each. Hot pixels and cosmic ray hits are
+   rejected there.
+2. The stars are sorted into used and left out.
+3. The figures are taken over the stars used, for the image and for each zone of a grid.
+4. For the map, each place gets the median of the stars nearest to it.
+5. For the evaluation, a surface is fitted to the FWHM and a pattern to the elongations over the
+   field. What is large enough, and certain enough, becomes a finding.
+6. The crops of the mosaic are spaced evenly; the first and the last touch the edges. Magnifying
+   repeats pixels. Reducing takes the mean of the pixels as displayed.
 
-<!-- MOVED FROM docs/architecture.md 5466-5473 -->
+### Which stars are used
 
-What the stars of one image tell about the image and the optics (`starbench/star_field.h`,
-`engine/src/stars/star_field.cpp`): figures of their sizes and shapes, maps over the field,
-figures per zone, an evaluation that tells a tilted sensor from field curvature, from the spacing
-of a flattener or corrector and from tracking, and the mosaic of crops from a grid over the image.
-Nothing here changes the image. The command line has it as `stars` and `aberration`, Python as
-`inspect_stars` and `star_mosaic`, the MCP server as `inspect_stars`, and the program as Star
-Measurement and Aberration Inspector (Process › Information), all with the same figures under the
-same names.
+A star is left out for the first of these reasons that applies:
 
-<!-- MOVED FROM docs/architecture.md 5501-5515 -->
+1. **Saturated:** its top is flat, so its size and shape come from the wings only.
+2. **Faint:** its signal to noise ratio is below 10, so its shape is mostly noise.
+3. **Crowded:** another star is too close.
+4. **At the edge:** its centre is too close to the border.
+5. **Poor fit:** the profile leaves much more than the noise explains, see
+   [Poor fits](#poor-fits). These are blends taken for one star, stars on the structure of a nebula
+   and parts of galaxies.
 
-**Per star** the measurement gives, besides position, flux, FWHM (the geometric mean of the
-axes), elongation and angle: `fwhm_major` and `fwhm_minor`, `eccentricity` sqrt(1 - (b/a)^2) of
-the axes a >= b (0 for a round star; the eye hardly sees values below about 0.4), `hfd` (half flux
-diameter of the fitted profile; for a Gaussian equal to its FWHM), `beta` (NaN for a Gaussian),
-`residual` (the RMS of the fit's residual over the amplitude), `crowded` (another star within 2 x
-the larger FWHM) and `edge` (the centre within 1.5 x FWHM + 2 pixels of the border).
+The distances for 3 and 4 are on the page
+[Star profiles](../methods/star-profiles.md#the-list-and-its-medians).
 
-**The stars used** (`summarise_star_field`). A star counts unless, in this order, it is
-saturated, faint (signal to noise ratio below 10: its shape is mostly noise), crowded, at the
-edge, or a poor fit: its residual, after the share the noise explains (1 / signal to noise) is
-taken off in quadrature, is above 0.05 and above 3 x the median of the others (blends the
-detection took for one star, stars on a nebula's structure, parts of extended objects). The
-summary has the counts of each reason and, over the stars used, the count, median, mean,
-deviation (1.4826 x MAD), lowest and highest of FWHM, FWHM along the longest axis, eccentricity,
-axis ratio b/a, half flux diameter, beta and residual, with the background and the noise.
+### Figures and maps
 
-<!-- MOVED FROM docs/architecture.md 5533-5556; 5557-5558 segments 1, 3; 5559-5601 -->
+The deviation is 1.4826 times the
+[median absolute deviation](../methods/robust-statistics.md#median-absolute-deviation), which a few
+outliers hardly change. FWHM, half flux diameter and eccentricity are those of
+[Star profiles](../methods/star-profiles.md#symbols); the axis ratio is the shortest over the
+longest FWHM of a star, 1 for a round one. The eye hardly sees an eccentricity below about 0.4.
 
-**Zones and maps.** `grid_zones` divides the image into grid x grid equal zones (2 to 9), row by
-row from the top left; `zone_figures` gives the stars used in each and their medians. `field_map`
-gives FWHM or eccentricity at the centres of up to 64 cells along the longer side: each value is
-the median of the k nearest stars used (k = n / 40, at least 9 and at most 60), so that single
-outliers do not show; between the cell centres it is interpolated bilinearly.
+The weight of a frame is the [star weight](../methods/frame-weights.md#star-weight). Only the ratio
+between frames of one target and one instrument means something.
 
-**The evaluation** (`evaluate_star_field`). Positions are taken from the centre of the image in
-units of half its diagonal, so the corners lie at distance 1. FWHM is fitted by
+### What the evaluation needs
 
-    FWHM = c + gx x + gy y + k r^2 + s1 (x^2 - y^2) + s2 (2 x y)
+At least 20 stars used, and at least 3 of them in at least 7 of the 9 zones of a 3 × 3 grid.
+Otherwise the field is not judged, and the window says why.
 
-by iteratively reweighted least squares with Tukey's biweight (P. W. Holland and R. E. Welsch,
-Communications in Statistics 6, 1977; tuning constant 4.685, scale 1.4826 x the median absolute
-residual); the standard errors are those of the last weighted fit. The plane is the tilt: its size
-is the difference between the best and the worst corner, 2 (|gx| xc + |gy| yc) with the corner
-(xc, yc), and its direction atan2(gy, gx) where the stars grow. k is the curvature, the corners
-less the centre. s1 and s2 give how much two opposite sides are worse than the other two
-(astigmatism, pinched optics), 2 sqrt(s1^2 + s2^2) at the corners' distance, with its axis. The
-elongation of each star is the vector e (cos 2 theta, sin 2 theta) with e = (a^2 - b^2) / (a^2 +
-b^2), as weak lensing measures shapes (R. D. Blandford et al., MNRAS 251, 1991; G. M. Bernstein
-and M. Jarvis, AJ 123, 2002): randomly oriented noise averages out, a shared direction or one that
-follows the radius stays. The vectors are fitted, as robustly, by a shared part (tracking,
-guiding, wind, flexure) and a part (x^2 - y^2, 2xy) t that points along the radius for t > 0 and
-across it for t < 0 and grows as r^2 (the spacing of a flattener or corrector, off-axis
-aberrations). The fit needs at least 20 stars and 3 in at least 7 of the 9 zones of
-a 3 x 3 grid; otherwise `problem` says why and nothing is judged.
-
-A finding needs both a size of at least 10 % of the median FWHM (an eccentricity of 0.4 for the
-elongations, which the eye starts to see) and at least 3 standard errors; it is strong from 20 %
-(an eccentricity of 0.55). Above 10 % the documentation of Siril calls the tilt of its tilt
-inspection, the difference of the FWHM between the best and the worst corner, a problem
-(Free-Astro Team, Siril 1.4.4 documentation, "Image Inspectors", section "Tilt", 2025,
-https://siril.readthedocs.io/en/stable/Image-inspection.html); 20 %, twice that, is Starbench's
-own limit of a strong finding. The fitted surface takes all
-stars at once, gives the direction of a tilt and keeps tilt, curvature and two worse sides apart.
-`verdict` says the findings in English sentences with their figures (the program builds its own
-translated sentences from `findings`), or "Nothing notable: ...". One frame in focus cannot tell
-on which side of the focus a part of the field lies: a worse corner may be focused before or
-behind the sensor, so the evaluation names the side that is worse, not the direction to correct;
-frames a little inside and outside focus, or a focus run per zone, tell.
-
-**The mosaic** (`make_mosaic`, `mosaic_crops`): grid x grid crops (2 to 9) of `crop_size`
-pixels (16 to 4096, at most the shorter side), evenly spaced at (W - crop_size) i / (grid - 1) so
-the first and last touch the edges; each magnified by repeating pixels or reduced by the mean of
-`reduce` x `reduce` pixels (NaN left out), 1 to 8, one of the two 1; `separation` pixels of
-`separator` between them. The values are those the display shows (`display_values` with the
-transfers given,
-one per shown channel), so the mosaic of a linear image shows its stars.
-
-**Pixel scale** (`find_pixel_scale`): from the astrometric solution of the header ("plate
-solution"), else from the acquisition keywords as `approximate_pointing` reads them (focal length
-and pixel size, or a scale keyword), with the keywords as its source.
-
-**Accuracy** on the synthetic fields of the tests (1024 x 768 pixels, 900 stars, noise 0.002 on a
-sky of 0.1, `tests/star_psf_support.h`): the FWHM of Gaussian stars within 1.5 % of the sampled
-truth (the profile widened by the pixel's area, sqrt(F^2 + 8 ln 2 / 12)), of Moffat stars with
-beta fitted within 2 % and beta within 15 %; round stars measure an eccentricity of about 0.27
-from noise alone (an axis ratio of 0.96), so eccentricities below 0.3 mean round; a tilt within
-12 % of its size and 8 degrees of its direction in four directions, curvature within 0.12 pixels,
-a shared elongation within 3 degrees and 0.04 in eccentricity.
-
-**Tests** (`tests/star_field_test.cpp`, the `cli.stars*` and `cli.aberration*` tests,
-`python/tests/test_star_field.py`, and the windows' and the MCP tool's tests): Gaussian and Moffat
-stars, round and elongated; a uniform field ("nothing notable"); tilts at 0, 90, 135 and -30
-degrees; curvature, alone and with a tilt; shared, radial and tangential elongation; noise,
-saturated stars, hot pixels, blended pairs and an extended object, none of them used; the frame
-weight against the noise and the width; maps and zones; the mosaic; the pixel scale; identical
-results for 1, 3 and all threads; and cancellation.
+The surface takes all stars at once. It gives the direction of a tilt, and keeps tilt, curvature and
+two worse sides apart.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $\rho$, $S$ | [residual and signal to noise ratio](../methods/star-profiles.md#signal-to-noise-ratio-and-residual) of a star |
+| $\rho_e$, $\tilde\rho_e$ | residual less the share of the noise, and its median over the stars left after the first four reasons |
+| $x$, $y$ | position from the centre of the image, in units of half its diagonal; $y$ points down |
+| $x_c$, $y_c$ | position of the bottom right corner in these units, so $x_c^2 + y_c^2 = 1$ |
+| $r$ | distance from the centre, 1 at the corners |
+| $W$ | FWHM of a star in pixels |
+| $c_0$ | fitted FWHM at the centre |
+| $g_x$, $g_y$ | slope of the fitted plane |
+| $k$ | curvature: the corners less the centre |
+| $s_1$, $s_2$ | difference of two opposite sides |
+| $T$, $D$ | size of the tilt and of the difference of two sides |
+| $W_1$, $W_2$ | FWHM along the longest and the shortest axis |
+| $\theta$ | direction of the longest axis |
+| $e$, $e_1$, $e_2$ | ellipticity of a star, and its two components |
+| $u_1$, $u_2$ | the part of the ellipticity all stars share |
+| $t$, $q$ | ellipticity at the corners along the radius, and at 45 degrees to it; $q$ is fitted but not reported |
+| $\epsilon$ | eccentricity |
+| $z_i$, $R_i$ | scaled and plain residual of star $i$ in a fit |
+| $n$, $m$ | number of stars used, and of neighbours for a value of the map |
+| $\sigma_m$ | scatter of a value of the map |
+| $d_i$ | value of star $i$ less that of the map at its place |
+
+### Poor fits
+
+The noise alone leaves a residual of about $1/S$. It is taken off as independent errors add:
+
+$$
+\rho_e = \sqrt{\max\left(0, \rho^2 - \frac{1}{S^2}\right)}, \qquad
+\rho_e > \max\left(0.05, 3 \thinspace \tilde\rho_e\right)
+$$
+
+A star for which the second relation holds is a poor fit.
+
+Code: `engine/src/stars/star_fit.h`, function `excess_residual`;
+`engine/src/stars/star_measurement.cpp`, function `poor_fit_limit`.
+Starbench's choice: the code gives no reason for the two limits.
+
+### Map
+
+Each value belongs to the centre of a cell and is the median of the $m$ stars used nearest to it.
+There are 16 cells along the longer side.
+
+$$
+m = \min\left(n, \thinspace \min\left(60, \max\left(9, \lfloor n/40 \rfloor\right)\right)\right), \qquad
+\sigma_m = \sqrt{\frac{\pi}{2}} \thinspace \frac{1.4826 \thinspace \mathrm{MAD}(d_i)}{\sqrt{m}}
+$$
+
+Code: `engine/src/stars/star_field.cpp`, function `field_map`.
+Starbench's choice: the code gives no reason for the 9 and 60 neighbours; the scatter is the
+[error of a median](../methods/robust-statistics.md#error-of-a-median), taken from the differences
+to the map so that changes of the field itself do not widen it.
+
+Between the centres the map is interpolated linearly along both axes, and beyond the outermost ones
+it keeps their value. With fewer than 5 stars used there is no map.
+
+### Contour lines
+
+The lines lie at multiples of a step. The step is the smallest of 1, 2 or 5 times a power of ten
+that is at least 1/15 of the range of the map and at least $\sigma_m$. A map whose range is below
+$6.5 \thinspace \sigma_m$ is flat and has no line.
+
+Code: `app/src/field_contours.cpp`, function `contour_levels`.
+Starbench's choice: lines closer than the scatter would trace the scatter of the stars. In maps of
+pure noise the range is about 5 times the scatter and seldom above 6.5 times.
+
+### Surface of the FWHM
+
+Positions are measured from the centre of the image in half diagonals, so the corners lie at the
+distance 1. A surface over the field describes the FWHM of the stars:
+
+$$
+W(x, y) = c_0 + g_x x + g_y y + k \thinspace r^2 + s_1 (x^2 - y^2) + s_2 \thinspace 2 x y
+$$
+
+Code: `engine/src/stars/star_field.cpp`, function `evaluate_star_field`.
+Source: [S4] for comparing the FWHM of the corners to judge a tilt.
+Starbench's derivation: the extension to a fitted surface. A plane and the three terms of second
+order are arranged so that the direction of the tilt, the curvature and a difference of two opposite
+sides come apart.
+
+The curvature is $k$ itself. The size of the tilt and the difference of two sides are:
+
+$$
+T = 2 \left(\lvert g_x \rvert x_c + \lvert g_y \rvert y_c\right), \qquad
+D = 2 \sqrt{s_1^2 + s_2^2}
+$$
+
+Code: `engine/src/stars/star_field.cpp`, function `evaluate_star_field`.
+Source: [S4] for comparing the corners.
+Starbench's derivation: the plane is highest at one corner and lowest at the opposite one; the last
+two terms together are $r^2 \sqrt{s_1^2 + s_2^2}$ times the cosine of twice the angle to the worse
+axis, so they lie between plus and minus that amount at $r = 1$.
+
+The stars grow towards the angle $\mathrm{atan2}(g_y, g_x)$. The axis of the worse sides is
+$\frac{1}{2} \thinspace \mathrm{atan2}(s_2, s_1)$.
+
+### Pattern of the elongations
+
+Each star gives a vector with twice the angle of its longest axis, because an axis turned by 180
+degrees is the same axis. A star along $x$ gives $(e, 0)$, one along $y$ gives $(-e, 0)$; together
+they cancel.
+
+$$
+e = \frac{W_1^2 - W_2^2}{W_1^2 + W_2^2}, \qquad e_1 = e \cos 2\theta, \qquad e_2 = e \sin 2\theta
+$$
+
+Code: `engine/src/stars/star_field.cpp`, function `evaluate_star_field`.
+Source: [S1], [S2].
+
+Elongations by noise point in all directions, and their vectors average out. A direction shared by
+the stars stays, and so does one that follows the radius:
+
+$$
+\begin{aligned}
+e_1 &= u_1 + t \thinspace (x^2 - y^2) - q \thinspace 2 x y \cr
+e_2 &= u_2 + t \thinspace 2 x y + q \thinspace (x^2 - y^2)
+\end{aligned}
+$$
+
+Code: `engine/src/stars/star_field.cpp`, function `evaluate_star_field`.
+Starbench's derivation: $(x^2 - y^2, \thinspace 2xy)$ is $r^2$ times the vector with twice the angle
+of the radius. For $t > 0$ the stars point along the radius, for $t < 0$ across it.
+
+The shared elongation is $\sqrt{u_1^2 + u_2^2}$ with the direction
+$\frac{1}{2} \thinspace \mathrm{atan2}(u_2, u_1)$. The windows show elongations as eccentricities:
+
+$$
+\epsilon = \sqrt{\frac{2 \lvert e \rvert}{1 + \lvert e \rvert}}
+$$
+
+Code: `engine/src/stars/star_field.cpp`, function `eccentricity_of_ellipticity`.
+Starbench's derivation: $\epsilon^2 = 1 - W_2^2/W_1^2$, with $W_2^2/W_1^2 = (1 - e)/(1 + e)$.
+
+### Fit
+
+Both fits are least squares repeated with weights: a star far from the fitted surface counts less,
+and one beyond 4.7 scatters not at all. $R_i$ is the residual of a star, for the elongations the
+root mean square of its two components.
+
+$$
+z_i = \frac{R_i}{1.4826 \thinspace \mathrm{median}_j \lvert R_j \rvert}, \qquad
+v(z) = \begin{cases}
+\left(1 - (z/4.685)^2\right)^2 & \lvert z \rvert < 4.685 \cr
+0 & \lvert z \rvert \ge 4.685
+\end{cases}
+$$
+
+Code: `engine/src/stars/star_field.cpp`, function `robust_fit`.
+Source: [S3].
+
+The weights are the second rule under [Reweighting](../methods/least-squares.md#reweighting), here
+without the first. The fit starts with equal weights and ends when the solution no longer changes,
+after at most 30 rounds. The standard errors are the [errors of the
+result](../methods/least-squares.md#errors-of-the-result) of the last round.
+
+### Findings
+
+A size becomes a finding if it is at least 3 of its standard errors and reaches a limit:
+
+| | Slight from | Strong from |
+|---|---|---|
+| tilt, curvature, two sides: share of the median FWHM | 10 % | 20 % |
+| shared, radial elongation: eccentricity | 0.40 | 0.55 |
+
+Strong findings come first. Code: `engine/src/stars/star_field.cpp`, function `evaluate_star_field`.
+Source: [S4] for the 10 % of a tilt; the other limits are Starbench's choice: 20 % is twice the first
+limit, and an eccentricity of 0.40 is where the eye starts to see an elongation. The code gives no
+reason for 0.55.
+
+### Accuracy
+
+`tests/star_field_test.cpp` checks on synthetic fields of 1024 × 768 pixels. The truth is the FWHM
+widened by the area of a pixel.
+
+- Median FWHM of Gaussian stars within 1.5 %; of Moffat stars with β fitted within 2 %, and β
+  within 15 %.
+- Round stars measure a median eccentricity below 0.3, from noise alone. Read values up to 0.3 as
+  round.
+- A tilt within 12 % of its size and 8 degrees of its direction; together with curvature within 15 %.
+- Curvature within 0.12 pixels.
+- A shared elongation within 3 degrees of its direction and 0.04 in eccentricity.
+- A uniform field gives no finding.
+
 ## Edge cases, NaN and colour
+
+- Images of three or more channels are measured in their luminance, images of one or two channels in
+  their first channel. NaN and infinite samples take no part, see
+  [Star profiles](../methods/star-profiles.md#edge-cases).
+- Without a star used, the figures are empty (NaN in Python).
+- β has no value with a Gaussian profile.
+- The weight has no value without stars used or without noise.
+- In a mosaic, NaN samples stay NaN. A reduced pixel is the mean of the samples that have a value.
+- The results do not depend on the number of threads.
 
 ## From the command line and Python
 
+```sh
+starbench-cli stars input.xisf --profile moffat --brightest 10
+starbench-cli aberration input.xisf --grid 5 --mosaic output.png --magnify 2
+```
+
+- `stars` prints a table of frames with their weights and writes it to a file with `--csv`. Its
+  elongation is the longest over the shortest axis, so 1 for a round star.
+- `aberration` prints the counts, the figures, the zones of a grid (`--grid`, 2 to 9), the
+  evaluation and the verdict. `--mosaic` writes the mosaic, with a display stretch that makes a
+  linear image visible unless `--linear` is given. Crops are 256 pixels wide unless `--crop-size`
+  says otherwise, but never wider than the shorter side of the image. The same holds for `crop_size`
+  in Python.
+
+Both take a Gaussian profile unless `--profile moffat` is given, while the windows start with
+Moffat. `starbench-cli <command> --help` lists the options.
+
+```python
+import starbench
+
+report = starbench.inspect_stars("input.xisf", profile="moffat")
+print(report["summary"]["fwhm"]["median"], report["evaluation"]["verdict"])
+
+mosaic, crops = starbench.star_mosaic("input.xisf", grid=3, magnify=2)
+```
+
+`inspect_stars` returns the summary, the zones, the evaluation and the list of stars. The MCP server
+has the tool `inspect_stars` with the same figures. In Python and MCP too the profile is Gaussian
+unless you choose another.
+
+Which counts include the rejected spots is under [Counts of stars](#counts-of-stars).
+
 ## Sources
 
+- [S1] R. D. Blandford et al., Monthly Notices of the Royal Astronomical Society 251 (1991),
+  600-627. Used for: the ellipticity of an image as a vector with twice its angle.
+- [S2] G. M. Bernstein and M. Jarvis, Astronomical Journal 123 (2002), 583-618. Used for: the same.
+- [S3] P. W. Holland and R. E. Welsch, "Robust regression using iteratively reweighted
+  least-squares", Communications in Statistics - Theory and Methods 6 (1977), 813-827. Used for: the
+  repeated fit with weights; the constant 4.685 gives 95 % efficiency for normal errors.
+- [S4] Free-Astro Team, Siril 1.4.4 documentation, "Image Inspectors", section "Tilt" (2025),
+  https://siril.readthedocs.io/en/stable/Image-inspection.html. Used for:
+  comparing the FWHM of the corners to judge a tilt, and a tilt above 10 % of the FWHM as a problem.
+
+A comment in `engine/src/stars/star_field.cpp` notes: "Seti Astro Suite Pro (GPL-3.0) decomposes the
+ellipticities of its focal plane analysis into a shared and a radial part the same way."
+
 ## See also
+
+- [Star profiles](../methods/star-profiles.md) and [Star detection](../methods/star-detection.md)
+- [Frame weights](../methods/frame-weights.md)
+- [Frame Review](frame_review.md)
+- [Plate Solve](plate_solve.md), which gives the image its scale
