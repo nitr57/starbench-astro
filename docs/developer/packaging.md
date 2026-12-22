@@ -87,25 +87,24 @@ What a package holds:
   desktop and the offscreen platform, which `--self-test` uses in the smoke test, but no
   translations of Qt. Which modules of Qt a package holds is described in
   [Licensing](../licensing.md#packages).
-- **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of the software and data of
-  other authors in a build, made at configure time from what the build used: Qt's version and
+- **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of the software and data of other
+  authors in a build, made at configure time from what the build used: among others Qt's version and
   where its source is, the font, every library with its version (and commit, where the build
-  downloaded it), what it is used for, its licence and where its source is, the reference
-  spectra, the run-time libraries a package carries and the Gaia data, which are not part of
-  it. Each entry names its licence texts, which are files of the repository: the libraries'
-  texts are kept in `packaging/licenses/<library>/` as their releases carry them, and the
-  configuration stops when a downloaded library's own text differs from that copy. From the list
-  the build writes `notices/THIRD-PARTY-NOTICES.txt` in its build folder and
-  `notices/notices_data.cpp`, a table of bytes compiled into the engine (with `LICENSE`, `AUTHORS`
-  and the copyright line of the top-level `CMakeLists.txt`) that `starbench/notices.h` reads;
-  `cmake/StarbenchPackaging.cmake` writes the package's `THIRD-PARTY-NOTICES.txt` from the same
-  list with a header of its own and installs the texts that a package carries in `licenses/`
-  instead of the notices. The graphical program's Help › Licences and `starbench-cli licences`
-  show the table, so a program shows exactly the notices of the build it came from;
-  `notices_test.cpp` and `about_dialog_test.cpp` compare the table with the file the build wrote
-  and Starbench's licence with `LICENSE`. At install time `cmake/StarbenchPackageFinish.cmake`
-  adds the ICU version that was copied (which the programs' table therefore does not list), and
-  signs the macOS bundle.
+  downloaded it), what it is used for, its licence and where its source is, the reference spectra,
+  the run-time libraries a package carries and the Gaia data, which are not part of it. Each entry
+  names its licence texts, if it has any of its own; they are files of the repository: the
+  libraries' texts are kept in `packaging/licenses/<library>/` as their releases carry them, and the
+  configuration stops when a downloaded library's own text differs from that copy. From the list the
+  build writes `notices/THIRD-PARTY-NOTICES.txt` in its build folder and `notices/notices_data.cpp`,
+  a table of bytes compiled into the engine (with `LICENSE`, `AUTHORS` and the copyright line of the
+  top-level `CMakeLists.txt`) that `starbench/notices.h` reads; `cmake/StarbenchPackaging.cmake`
+  writes the package's `THIRD-PARTY-NOTICES.txt` from the same list with a header of its own and
+  installs the texts that a package carries in `licenses/` instead of the notices. The graphical
+  program's Help › Licences and `starbench-cli licences` show the table, so a program shows exactly
+  the notices of the build it came from; `notices_test.cpp` and `about_dialog_test.cpp` compare the
+  table with the file the build wrote and Starbench's licence with `LICENSE`. At install time
+  `cmake/StarbenchPackageFinish.cmake` adds the ICU version that was copied (which the programs'
+  table therefore does not list), and signs the macOS bundle.
 - **Linux minimum.** The Linux package is built on Ubuntu 22.04 with GCC 12, so it needs glibc
   2.35 and the C++ library of GCC 12 or newer; Qt's binaries of 6.10 need glibc 2.34.
 - **Not in a package.** The Python interface, the tests, external tools and their models, the
@@ -208,11 +207,12 @@ With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`) CPac
 package for Ubuntu 26.04 or newer from the ordinary installation under `/usr`, linked against the
 distribution's Qt and libraries (`cmake/StarbenchDebian.cmake`). `dpkg-shlibdeps` finds the
 dependencies on libraries; the Vulkan loader, which volk opens at run time, is named by hand, a
-Vulkan driver and Qt's Wayland plugin are recommended, Python with numpy suggested for scripts.
-The programs of such a build do not name its source folder (the curves are looked for under
-`/usr/share/starbench/curves` only). `/usr/share/doc/starbench` holds `copyright` (the list of
-the software of other authors with its licences), `THIRD-PARTY-NOTICES.txt` of the build with
-the licence texts, the upstream changelog and a Debian one, both compressed reproducibly.
+Vulkan driver and Qt's Wayland plugin are recommended, Python with numpy suggested for scripts. The
+programs of such a build do not name its source folder (the curves are looked for under
+`/usr/share/starbench/curves` only). `/usr/share/doc/starbench` holds `LICENSE.txt`, `AUTHORS.txt`,
+`licenses/`, `copyright` (the list of the software of other authors with its licences),
+`THIRD-PARTY-NOTICES.txt` of the build with the licence texts, the upstream changelog and a Debian
+one, both compressed reproducibly.
 
 A Debian package for Ubuntu 26.04 or newer is made with `STARBENCH_DEB=ON`. It installs under
 `/usr` and uses Qt and the libraries of the distribution; a library that is not installed, or too
@@ -256,9 +256,10 @@ The package also holds run-time libraries of MinGW, and the configuration warns 
 package made with MinGW is for is described in
 [Licensing](../licensing.md#packages-made-with-mingw).
 
-A package carries the Qt release its notices were written for (`docs/licensing.md`, "Releases"),
-and the configuration stops with another one. To try the program with the Qt that is installed,
-add `-DSTARBENCH_PACKAGE_ANY_QT=ON` to the first command; such a package is not for publishing.
+A package carries the Qt release its notices were written for (see
+[Licensing](../licensing.md#code-of-third-parties-in-qt)), and the configuration stops with another
+one. To try the program with the Qt that is installed, add `-DSTARBENCH_PACKAGE_ANY_QT=ON` to the
+first command; with another Qt release the configuration then warns not to publish the package.
 
 The Qt for Windows is given with `-DSTARBENCH_MINGW_QT=<path>`, otherwise it is looked for in
 `~/Qt/<version>/mingw_64`. The Qt of Linux is found through `qtpaths` or given with

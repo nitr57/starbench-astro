@@ -3,7 +3,7 @@
 # columns. Class A is enforced. Class B is a list for reading, which no test enforces.
 id	class	file	compare	times	length	sha256	links	references	first words	kind
 P-R06	A	docs/developer/packaging.md	words	1	238	ae7c18db4105b5314ca22969d5647c9da34bf1be0320cba51ec43e8b3a93bb65	-	-	The libraries it uses are listed at the	shipped
-P-R07	A	docs/developer/packaging.md	words	1	288	98c4ef1155549f2289c72a69748658a838421e05ee6d1420d68ff8ef0f1c3cfe	-	-	A package carries the Qt release its notices	shipped
+P-R07	A	docs/developer/packaging.md	words	1	317	a94dccac5095d1ef13b8390b76ad80ae12b280108de247c90633f17c3a3020fd	docs/licensing.md#code-of-third-parties-in-qt	-	A package carries the Qt release its notices	shipped
 P-R39	A	docs/developer/packaging.md	words	1	460	85a9f11bf1bb7109709fe87e88fd4f11a7182e2469f363cd9766dd2b78b6a146	-	-	A package like the downloads is made with	shipped
 P-R40	A	docs/developer/packaging.md	words	1	407	69edfcaefaf781f8573479074b88a4c2f25a90dc2b371a10aafb8fb3a601d821	-	-	The smoke test unpacks the package into the	shipped
 P-R41	A	docs/developer/packaging.md	words	1	337	be5a72375b41b8bfd300e1e5636e48d0446fb0f33874b1f7a368a17f6d9998be	-	-	A Debian package for Ubuntu 26.04 or newer	shipped
@@ -29,9 +29,9 @@ P-A68	A	docs/developer/script-host.md	words	1	125	fdc952d9a9d187141d6a8bb25d97d0
 P-A69	A	docs/developer/script-host.md	words	1	376	306451c9b7d5ad2f27abdd53914ae76286cba0d8beb7aef0cd28c30416770af9	-	-	- **Siril's Python module.** A file that imports	code origin
 P-A77	A	docs/developer/mcp-server.md	words	1	811	a9dfe27925ed31870b3127dca8e8c16a19819c606eab14239b39de4f003b2a6b	-	-	**Security.** The server listens on the loopback interface	privacy
 P-A78	A	docs/developer/packaging.md	words	1	330	e8008b38f87afd77effbd9eeafea588ec8bf80adc140ca9615cb67edd7479d8a	-	-	With `STARBENCH_PACKAGE=ON` the install rules and CPack make	shipped
-P-A79	A	docs/developer/packaging.md	words	1	849	0c5f0802e19a329f05ce5f6a6806e07d01aed1e0574b037ae15b5fa828f36a40	-	-	With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`)	shipped
+P-A79	A	docs/developer/packaging.md	words	1	892	58a17f63e718b9c81140366e8988d9f6b544c6f4ff39cc151646457e7cc91dd6	-	-	With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`)	shipped
 P-A80	A	docs/developer/packaging.md	words	1	92	b77cb63efe00ddd7a9963d07f6d2ea4e78b28f7ddb4c3ec309c04e3bef302cbd	-	-	Every package holds `LICENSE.txt`, `AUTHORS.txt`, `THIRD-PARTY-NOTICES.txt` and `licenses/`.	shipped
-P-A81	A	docs/developer/packaging.md	words	1	1657	ef7953c306b13c186974c8322ea624ce08a83df2968df60f641b0437333c16a6	-	-	- **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of	licence
+P-A81	A	docs/developer/packaging.md	words	1	1695	79086930347d4960c76aef6e4dbb3f61c48d1a6751677a4e3de58da0a66e1102	-	-	- **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of	licence
 P-A82	A	docs/developer/packaging.md	words	1	132	2d3227c83a2d212efbf6d4dde92588ee2c29668e01d485a17be11724c1028c2b	-	-	- **Not in a package.** The Python interface,	shipped
 P-A85	A	docs/developer/bridges.md	words	1	789	c20c239ed121a31d64ef203d66cd4673f8ed0f1db210afa37fb7128c1d0409d2	-	-	**RC-Astro.** The three bridges share the model version	licence
 P-A87	A	docs/developer/bridges.md	words	1	276	b16d9cf82281ea340ffc4ca582d5646cf7026a1e32dfaf7ddc83b26c9838f207	-	-	After the wait the program and the acceptance	consent
