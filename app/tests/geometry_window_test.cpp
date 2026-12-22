@@ -280,6 +280,32 @@ TEST_CASE("crop window: the frame on the image follows the fields and drags", "[
     CHECK(fixture.session().document().height() == 130);
 }
 
+TEST_CASE("crop window: a click on the frame keeps a border around the image", "[app][geometry]") {
+    Fixture fixture("crop_click", "crop");
+    ParameterSet margins = process("crop").default_parameters();
+    margins.set("mode", std::string("margins"));
+    margins.set("margin_left", std::int64_t{10});
+    margins.set("margin_right", std::int64_t{10});
+    fixture.set(margins);
+    REQUIRE(fixture.overlay() != nullptr);
+    const QPointF inside = fixture.at({180.0, 120.0});
+    drag(*fixture.overlay(), inside, inside);
+    CHECK(fixture.parameters() == margins);
+    // A drag that comes back to where it began changes nothing either.
+    send(*fixture.overlay(), QEvent::MouseButtonPress, inside, Qt::LeftButton, Qt::LeftButton);
+    send(*fixture.overlay(), QEvent::MouseMove, inside + QPointF(20.0, 0.0), Qt::NoButton,
+         Qt::LeftButton);
+    CHECK(fixture.parameters().choice("mode") == "rectangle");
+    send(*fixture.overlay(), QEvent::MouseMove, inside, Qt::NoButton, Qt::LeftButton);
+    CHECK(fixture.parameters() == margins);
+    // Escape takes a drag in progress back to them.
+    send(*fixture.overlay(), QEvent::MouseMove, inside + QPointF(20.0, 0.0), Qt::NoButton,
+         Qt::LeftButton);
+    CHECK(fixture.parameters() != margins);
+    CHECK(key(fixture.view(), Qt::Key_Escape));
+    CHECK(fixture.parameters() == margins);
+}
+
 TEST_CASE("crop window: To the Area All Frames Cover takes the record or the samples",
           "[app][geometry]") {
     // A stack that records its area: the line says it, the button sets the rectangle, and

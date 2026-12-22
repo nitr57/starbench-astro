@@ -32,9 +32,10 @@ The fields follow at once, without computing the image. A dragged frame that sta
 Rectangle in pixels, also if the mode was fractions, margins or canvas size before. Only a turned
 rectangle that is scaled or mirrored keeps its mode.
 
-**The rectangle ends at the edges of the image.** If you set a border with Margins or Canvas size and then
-click or drag the frame, the border is gone, without a message. The values stay in their fields: press Esc
-until the old settings are back, or choose the mode again.
+**A dragged rectangle ends at the edges of the image.** If you set a border with Margins or Canvas size and
+then drag the frame, the border is gone, without a message. The values stay in their fields: press Esc
+until the old settings are back, or choose the mode again. A click on the frame without a drag changes
+nothing.
 
 The sections Margins and Canvas and Fill start folded, and fields that the mode does not use are switched
 off. The preview computes the whole result.
