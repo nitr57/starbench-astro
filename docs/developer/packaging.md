@@ -79,6 +79,10 @@ What a package holds:
   Qt's frameworks inside and `starbench-cli` next to the program in `Contents/MacOS`. Every package
   holds `LICENSE.txt`,
   `AUTHORS.txt`, `THIRD-PARTY-NOTICES.txt` and `licenses/`.
+- **Curves.** Every package holds the folder `data/curves/` of the repository, that is the basic
+  subset of the Siril SPCC database and Starbench's own curves: in `share/starbench/curves/`, on
+  macOS in `Contents/Resources/curves/` of the bundle, see
+  [Licensing](../licensing.md#curves-of-cameras-and-filters).
 - **Qt.** `cmake/StarbenchDeployQt.cmake` uses Qt's deployment support
   (`qt_generate_deploy_script`): the generic tool on Linux, which copies only Qt's and ICU's
   libraries and leaves every other library to the system, `windeployqt` on Windows and
