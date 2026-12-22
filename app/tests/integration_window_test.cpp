@@ -474,6 +474,51 @@ TEST_CASE("integration window: a run follows the Device menu, with the CPU's res
     messages.check_none();
 }
 
+TEST_CASE("integration window: a frame left out says whether its weight was too low or too high",
+          "[app][integration_window]") {
+    TestSettings settings(QStringLiteral("integration_window_left_out"));
+    auto paths = write_frames(settings.directory / "frames");
+    // Frame 1 weighs far more than the others, frame 3 next to nothing.
+    for (const auto& [k, sigma] : {std::pair{1, 1e-4}, std::pair{3, 5.0}}) {
+        Image image = starbench::load_image(paths[static_cast<std::size_t>(k)]);
+        for (auto& keyword : image.metadata().keywords) {
+            if (keyword.name == "NOISE00") {
+                keyword.value = sigma;
+            }
+        }
+        starbench::save_image(image, paths[static_cast<std::size_t>(k)]);
+    }
+    QThreadPool pool;
+    Log log;
+    IntegrationWindow window(pool, log);
+    QStringList files;
+    for (const auto& path : paths) {
+        files << text_of(path);
+    }
+    window.add_files(files);
+    set_choice(window, "weights", "noise");
+    set_choice(window, "weight_overshoot", "leave_out");
+    QSignalSpy finished(&window, &IntegrationWindow::run_finished);
+    REQUIRE(window.run());
+    REQUIRE(wait_until([&] { return finished.count() == 1; }));
+    REQUIRE(window.report().has_value());
+    const starbench::IntegrationReport& report = *window.report();
+    REQUIRE_FALSE(report.frames[1].included);
+    REQUIRE_FALSE(report.frames[3].included);
+    const auto tooltip = [&](int row) {
+        return window.table()->item(row, IntegrationWindow::weight_column)->toolTip();
+    };
+    CHECK(tooltip(1) == QStringLiteral("Left out: its weight lies far above the others'."));
+    CHECK(tooltip(3).contains(QStringLiteral("is below the least weight")));
+    const QStringList lines = starbench::app::integration_report_lines(report);
+    CHECK(lines.contains(
+        QStringLiteral("light_1.fits: left out, its weight lies far above the others'.")));
+    CHECK(std::any_of(lines.begin(), lines.end(), [](const QString& line) {
+        return line.startsWith(QStringLiteral("light_3.fits: left out")) &&
+               line.contains(QStringLiteral("is below the least weight"));
+    }));
+}
+
 TEST_CASE("integration window: Cancel stops the integration and opens nothing",
           "[app][integration_window]") {
     TestSettings settings(QStringLiteral("integration_window_cancel"));

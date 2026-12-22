@@ -1231,6 +1231,12 @@ std::vector<std::string> method_history(const IntegrationOptions& options) {
     return entries;
 }
 
+/// Whether the frame was left out because its weight overshot (WeightOvershoot::leave_out).
+bool left_out_for_overshoot(const IntegratedFrame& frame, const IntegrationOptions& options) {
+    return !frame.included && frame.weight_overshoot &&
+           options.weight_overshoot == WeightOvershoot::leave_out;
+}
+
 /// HISTORY entries that say how the image was made.
 std::vector<std::string> history(const IntegrationReport& report) {
     const IntegrationOptions& options = report.options;
@@ -1242,9 +1248,17 @@ std::vector<std::string> history(const IntegrationReport& report) {
         std::count_if(report.frames.begin(), report.frames.end(), [](const IntegratedFrame& frame) {
             return frame.invalid_local_normalisation;
         }));
-    if (report.included + invalid < report.frames.size()) {
-        entries.push_back(std::to_string(report.frames.size() - report.included - invalid) +
-                          " frames left out by the minimum weight");
+    const auto overshot = static_cast<std::size_t>(std::count_if(
+        report.frames.begin(), report.frames.end(),
+        [&](const IntegratedFrame& frame) { return left_out_for_overshoot(frame, options); }));
+    if (report.included + invalid + overshot < report.frames.size()) {
+        entries.push_back(
+            std::to_string(report.frames.size() - report.included - invalid - overshot) +
+            " frames left out by the minimum weight");
+    }
+    if (overshot > 0) {
+        entries.push_back(std::to_string(overshot) +
+                          " frames left out for weights far above the others'");
     }
     if (invalid > 0) {
         entries.push_back(std::to_string(invalid) +
@@ -2531,7 +2545,9 @@ Integration integrate(std::span<const std::filesystem::path> paths,
                                           ": left out, its local normalisation data are marked "
                                           "invalid (" +
                                           local_maps.data[frame]->invalid_reason + ")");
-            } else if (!report.frames[frame].included) {
+            } else if (!report.frames[frame].included &&
+                       !left_out_for_overshoot(report.frames[frame], options)) {
+                // One left out for its overshooting weight has its warning already.
                 report.warnings.push_back(detail::path_text(paths[frame]) +
                                           ": left out, its weight is below the minimum weight");
             }

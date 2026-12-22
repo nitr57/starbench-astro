@@ -2826,6 +2826,13 @@ TEST_CASE("Weights that overshoot count with the median weight, or their frames 
                               return warning.find("has a weight that overshoots and is left "
                                                   "out") != std::string::npos;
                           }));
+        // Nothing says its weight were too low.
+        CHECK(std::none_of(result.report.warnings.begin(), result.report.warnings.end(),
+                           [](const std::string& warning) {
+                               return warning.find("below the minimum weight") != std::string::npos;
+                           }));
+        CHECK(has_history(result.image, "1 frames left out for weights far above the others'"));
+        CHECK_FALSE(has_history(result.image, "frames left out by the minimum weight"));
     }
     SECTION("a higher limit, and too few frames") {
         options.weight_overshoot = starbench::WeightOvershoot::leave_out;

@@ -994,6 +994,10 @@
         <translation>%1%2: ausgelassen, ihre Daten der lokalen Normalisierung sind als ungültig markiert.</translation>
     </message>
     <message>
+        <source>%1%2: left out, its weight lies far above the others&apos;.</source>
+        <translation>%1%2: ausgelassen, ihr Gewicht liegt weit über dem der anderen.</translation>
+    </message>
+    <message>
         <source>%1%2: left out, its weight %3 is below the least weight.</source>
         <translation>%1%2: ausgelassen, ihr Gewicht %3 liegt unter dem kleinsten Gewicht.</translation>
     </message>
@@ -13546,6 +13550,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Left out: its local normalisation data are marked invalid.</source>
         <translation>Ausgelassen: Ihre Daten der lokalen Normalisierung sind als ungültig markiert.</translation>
+    </message>
+    <message>
+        <source>Left out: its weight lies far above the others&apos;.</source>
+        <translation>Ausgelassen: Ihr Gewicht liegt weit über dem der anderen.</translation>
     </message>
     <message>
         <source>Left out: its weight %1 is below the least weight.</source>

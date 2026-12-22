@@ -318,6 +318,12 @@ QStringList integration_report_lines(const IntegrationReport& report) {
                          .arg(name, marker);
             continue;
         }
+        if (!frame.included && frame.weight_overshoot &&
+            report.options.weight_overshoot == WeightOvershoot::leave_out) {
+            lines << Texts::tr("%1%2: left out, its weight lies far above the others'.")
+                         .arg(name, marker);
+            continue;
+        }
         if (!frame.included) {
             lines << Texts::tr("%1%2: left out, its weight %3 is below the least weight.")
                          .arg(name, marker, values_text(frame.weight));

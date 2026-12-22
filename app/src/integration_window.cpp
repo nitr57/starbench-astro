@@ -546,6 +546,10 @@ void IntegrationWindow::fill_table() {
             cell(weight_column)->setText(tr("left out"));
             cell(weight_column)
                 ->setToolTip(tr("Left out: its local normalisation data are marked invalid."));
+        } else if (shown && !statistics->included && statistics->weight_overshoot &&
+                   report_->options.weight_overshoot == WeightOvershoot::leave_out) {
+            cell(weight_column)->setText(tr("left out"));
+            cell(weight_column)->setToolTip(tr("Left out: its weight lies far above the others'."));
         } else if (shown && !statistics->included) {
             cell(weight_column)->setText(tr("left out"));
             cell(weight_column)

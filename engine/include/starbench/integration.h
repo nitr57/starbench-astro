@@ -347,7 +347,8 @@ enum class NoiseSource {
 /// What integrate_frames found and did for one frame; the vectors hold one value per channel.
 struct IntegratedFrame {
     std::filesystem::path path;
-    /// False for a frame left out by the minimum weight; then it was not read for the result.
+    /// False for a frame left out, by the minimum weight, for a weight that overshoots or for
+    /// local normalisation data marked invalid; then it was not read for the result.
     bool included = true;
     /// The median and the scale (IntegrationOptions::scale_estimator), measured on evenly spaced
     /// rows of at most 2^21 samples per channel, finite and within the range rejection's limits.
