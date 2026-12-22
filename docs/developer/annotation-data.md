@@ -317,9 +317,7 @@ https://siril.readthedocs.io/en/latest/astrometry/annotations.html, and `data/co
 with `src/io/annotation_catalogues.c` of its repository); Seti Astro Suite Pro
 (Franklin Marek, GPL-3.0, commit f7ae9f4 of 2026-12-09,
 `src/setiastro/saspro/skychart_engine.py` and the data readme beside it). Starbench takes d3-celestial's lines because their origin and licence are
-stated by their source; no code of either program was used. Read as well, nothing taken: Andrés
-del Pozo and Pleiades Astrophoto S.L., "PixInsight Reference Documentation | AnnotateImage",
-generated 2026-09-16, https://pixinsight.com/doc/scripts/AnnotateImage/AnnotateImage.html.
+stated by their source; no code of either program was used.
 The [d3-celestial data inventory][sky-lines] lists the constellation lines separately.
 
 [sky-lines]: https://github.com/ofrohn/d3-celestial/blob/master/readme.md

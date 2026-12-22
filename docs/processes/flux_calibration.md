@@ -350,14 +350,9 @@ The process runs on the CPU only.
   Collaboration, P. Montegriffo et al., "Gaia Data Release 3: The Galaxy in your preferred
   colours: Synthetic photometry from Gaia low-resolution spectra", A&A 674 (2023), A33,
   doi:10.1051/0004-6361/202243709: the accuracy of the XP spectra's absolute fluxes.
-- Read as well, nothing taken: Pleiades Astrophoto,
-  PixInsight forum, thread "The New MultiscaleGradientCorrection Tool", posts by V. Peris
-  (2024-11-30) and J. Conejero (2024-12-05),
-  https://pixinsight.com/forum/index.php?threads/the-new-multiscalegradientcorrection-tool.24528/.
 - Read, nothing taken: Siril (free-astro team, GPL-3.0-or-later,
   https://gitlab.com/free-astro/siril), `src/algos/spcc.c`, `src/algos/photometric_cc.c` and
-  `src/io/fits_keywords.c`; Seti Astro Suite Pro (Franklin Marek,
-  GPL-3.0, https://github.com/setiastro/setiastrosuitepro), `src/setiastro/saspro/sfcc.py`.
+  `src/io/fits_keywords.c`.
 
 ## See also
 

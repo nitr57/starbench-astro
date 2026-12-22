@@ -317,18 +317,13 @@ For frame files, `starbench-cli cosmetic-correction` has the option `--line-patt
 - [S3] D. V. Hinkley, "Inference about the change-point in a sequence of random variables",
   Biometrika 57 (1970), 1-17. Used for: the test for a change of the mean.
 
-**Sources.** Siril (Team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril,
-`src/filters/banding.c`) and Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
-https://github.com/setiastro/setiastrosuitepro, `src/setiastro/saspro/banding_blaster.py`,
-`blemish_blaster.py`), read, nothing taken; L. Shao et al., Research in
+**Sources.** L. Shao et al., Research in
 Astronomy and Astrophysics 24 (2024), 025021, doi:10.1088/1674-4527/ad1793 (row offsets of CMOS
 sensors as an additive read-out offset); B. J. Rauscher, PASP 136 (2024), 015001 (NSClean); the
 JWST pipeline's Clean Flicker Noise,
 https://jwst-pipeline.readthedocs.io/en/latest/jwst/clean_flicker_noise/main.html; A. J. Scott
 and M. Knott, Biometrics 30 (1974), 507-512; D. V. Hinkley, Biometrika 57 (1970), 1-17.
 
-- Read as well, nothing taken: V. Peris, "Correcting Defective Lines in PixInsight", Pleiades
-  Astrophoto, 2019-12-23, https://pixinsight.com/tutorials/LDD-LPS/.
 - Siril documents [banding reduction][siril-banding] and [defect correction][siril-defects].
 
 [siril-banding]: https://siril.readthedocs.io/en/latest/processing/banding.html

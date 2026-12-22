@@ -223,11 +223,8 @@ The option runs on the CPU. `tests/channel_alignment_test.cpp` checks on synthet
   https://lensfun.github.io/calibration-tutorial/lens-tca.html: measured scale differences of the
   colours of camera lenses.
   Used for: the size of the lateral colour.
-- Read as well, nothing taken: Pleiades Astrophoto (J. Conejero), "Arbitrary Distortion
-  Correction with StarAlignment", undated,
-  https://pixinsight.com/tutorials/sa-distortion/index.html;
-  Pleiades Astrophoto, PixInsight forum, thread "WBPP - Is this a bug in the new option to
-  debayer separate RGB channels for CFA images?", 2022-07-05 and 2022-07-06,
+- Read as well, nothing taken: Pleiades Astrophoto, PixInsight forum, thread "WBPP - Is this a bug
+  in the new option to debayer separate RGB channels for CFA images?", 2022-07-05 and 2022-07-06,
   https://pixinsight.com/forum/index.php?threads/wbpp-is-this-a-bug-in-the-new-option-to-debayer-separate-rgb-channels-for-cfa-images.18778/;
   Pleiades Astrophoto, PixInsight forum, thread "Artifacts at bright stars", 2023-11-13 and
   2023-11-14, https://pixinsight.com/forum/index.php?threads/artifacts-at-bright-stars.22082/.
@@ -239,5 +236,5 @@ The option runs on the CPU. `tests/channel_alignment_test.cpp` checks on synthet
 
 Read for the colours of a colour frame, from their documentation and
 source: Siril (team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril) and Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
-https://github.com/setiastro/setiastrosuitepro). No code of either is used here. Taken from them: green as the target, as Seti Astro Suite
+https://github.com/setiastro/setiastrosuitepro). No code of either is used here. Taken as an idea: green as the target, as Seti Astro Suite
 Pro does.

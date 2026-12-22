@@ -303,8 +303,7 @@ no code taken:
   Tukey, Technometrics 16 (1974), 147-185: the weights of the reweighted least squares.
 - [Montage's M101 tutorial][montage-planes] illustrates background fitting on overlaps.
 - PixInsight's PhotometricMosaic script as described by its author (J. Murphy, PixInsight
-  Forum), the reference documents of PixInsight's MosaicByCoordinates and StarAlignment
-  (Pleiades Astrophoto), and, for the
+  Forum), and, for the
   catalogue as the gauge, the use of PixInsight's SpectrophotometricFluxCalibration for the
   tiles of a mosaic as J. Conejero describes it (PixInsight Forum, thread "The New
   MultiscaleGradientCorrection Tool", 2024-12-03): read, nothing taken.

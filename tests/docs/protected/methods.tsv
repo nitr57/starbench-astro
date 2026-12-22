@@ -4,10 +4,10 @@
 id	class	file	compare	times	length	sha256	links	references	first words	kind
 P-R18	A	docs/methods/star-colour-temperature.md	words	1	1146	cf246287c7a0206b3b50d60e1ec9d8a0a42c4bb7e300186ffbb0fc2556bef35c	docs/methods/star-colour-temperature.md#stars-without-a-spectrum	bp-rp=https://www.aanda.org/articles/aa/pdf/2021/09/aa40717-21.pdf#page=11	The default BP−RP temperature estimate uses [Montalto et	data terms
 P-A08	A	docs/methods/pixel-rejection.md	words	1	427	c992189dd63977e0e3a3862faf76cef9f69d1c93167225a19c71e016b13696a9	-	-	A public description of the method was not	code origin
-P-A14	A	docs/methods/channel-alignment.md	words	1	99	0437271d051ebe035cba5bb1153c5eb39d6283e0730370cb1d900714af19c15c	-	-	No code of either is used here. Taken	code origin
-P-A15	A	docs/methods/channel-alignment.md	words	1	1058	64359fb47b072b9dfde57736f537bf623eae1d2ccf9d988209b10db1f63226f1	-	-	- Read as well, nothing taken: Pleiades Astrophoto	code origin
+P-A14	A	docs/methods/channel-alignment.md	words	1	100	75bc2f1ba18c2404e8a6313581a060d5a389cc69be0dfe8e7a215b02a843d2b9	-	-	No code of either is used here. Taken	code origin
+P-A15	A	docs/methods/channel-alignment.md	words	1	901	884bb2d86d6c6bf075cf8af550050d7a7a0b2b00975a6e9dd1bf3ac1f8767457	-	-	- Read as well, nothing taken: Pleiades Astrophoto,	code origin
 P-A42	A	docs/methods/mosaic-placement.md	words	1	900	c1dfb4f1d47acf66704485a190fc49267b03f4d2ac29ee1699fe0b0330bd04d5	-	-	**Sources.** The method is that of a study	code origin
-P-A42b	A	docs/methods/mosaic-placement.md	words	1	1513	09fb157eec42436407bcb0cb53b1f9a1d8bd291bd6b26a31d16136f947030cef	-	montage-planes=https://irsa.ipac.caltech.edu/Montage/docs/m101tutorial.html	- F. Meyer and S. Beucher, "Morphological segmentation",	code origin
+P-A42b	A	docs/methods/mosaic-placement.md	words	1	1412	c9d64d4d2372759a96afe555c206c126b7eb4c9349f9dcd7aabdf040a92367cb	-	montage-planes=https://irsa.ipac.caltech.edu/Montage/docs/m101tutorial.html	- F. Meyer and S. Beucher, "Morphological segmentation",	code origin
 P-A60	A	docs/methods/blend-modes.md	words	1	932	4569821d9ceb703359c7017e45a30af2074e64d9c6c4ebbdf67935b942ba2592	-	-	Sources: W3C, "Compositing and Blending Level 1", Candidate	code origin
 P-A88	A	docs/methods/channel-alignment.md	words	1	155	a1b22f8ced61eb800e0e11802e8c9342288683d2b5a30b311482641f465bb767	-	-	Read for the colours of a colour frame,	code origin
 P-A89	A	docs/methods/channel-alignment.md	words	1	94	7aea20fbace223a160133e4d50207a5654cdbcbc799de4f1c68b1b9ff2e465f8	-	-	Seti Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro)	code origin

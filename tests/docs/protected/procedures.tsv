@@ -13,7 +13,7 @@ P-A12	A	docs/procedures/debayer.md	words	1	996	f5254b9e354361b32e5bec54f8c326a6f
 P-A13	A	docs/procedures/debayer.md	words	1	75	986487a879246d86759773b090615428308020882c8a03f646df90cc9ba01f48	-	-	The ports of RCD and VNG were checked	code origin
 P-A16	A	docs/procedures/drizzle_integration.md	words	1	259	ebb68b184908d578129c6a075aa001deaf5c1932a822a6498272f79c9d1202a3	-	-	No code of either is used here. Taken	code origin
 P-A17	A	docs/procedures/common_area.md	words	1	160	f6a5c8fa974a7dd50ae535a8b778b14c414ed21764e27251e6008e12737ca4f5	-	-	Taken from them: a share of the frames	code origin
-P-A18	A	docs/procedures/common_area.md	words	1	1434	de45830b1efa7b92d8038adc2193cd0e527c311bd091066b4075682189611781	-	siril-register=https://siril.readthedocs.io/en/latest/preprocessing/registration.html	**Sources.** Read for comparison, no code taken: Siril	code origin
+P-A18	A	docs/procedures/common_area.md	words	1	1278	6c6cccd4d22136ed1a7a553ea487f44a9389697c65189a82acb725331918fe42	-	siril-register=https://siril.readthedocs.io/en/latest/preprocessing/registration.html	**Sources.** Read for comparison, no code taken: Siril	code origin
 P-A19	A	docs/procedures/field_illumination.md	words	1	1091	0bed5b489f914b0a99d544cfbbb2a1ddceb1b047ee8bca29d715913dea5eac72	-	-	**Sources.** D. B. Goldman and J.-H. Chen, "Vignette	code origin
 P-A20	A	docs/procedures/spectral_curves.md	words	1	131	c648f606f3e2959c7bf0f9992f75816e5710d0f519e71eea9453775741e964d6	-	-	**Built-in curves.** The built-in curves are computed from	data terms
 P-A21	A	docs/procedures/spectral_curves.md	words	1	1683	ca5728e9962eaaf211a1fdd26b2d9c0206eca689b998526fdadd581783e75c74	-	-	*Measured white references.* The solar spectrum and the	data terms

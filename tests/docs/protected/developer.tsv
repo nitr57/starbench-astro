@@ -38,7 +38,6 @@ P-A85	A	docs/developer/bridges.md	words	1	789	c20c239ed121a31d64ef203d66cd4673f8
 P-A87	A	docs/developer/bridges.md	words	1	276	b16d9cf82281ea340ffc4ca582d5646cf7026a1e32dfaf7ddc83b26c9838f207	-	-	After the wait the program and the acceptance	consent
 P-A110	A	docs/developer/annotation-data.md	words	1	236	d69941d88683b12c094052e9aca9fdbd199c03cdd11bf09551be18c60cffaafa	-	-	Read: Siril (Team free-astro, GPL-3.0-or-later; its documentation of	code origin
 P-A111	A	docs/developer/annotation-data.md	words	1	149	70a56e5960d7e9867471a02db426f08d055dc17226c5049712b99c0707f26b20	-	-	Seti Astro Suite Pro (Franklin Marek, GPL-3.0, commit	code origin
-P-A112	A	docs/developer/annotation-data.md	words	1	219	140aa21385af79268b108887c0f4ff26a81eb555b69bd72dc098a6d62ad8aa8c	-	-	Read as well, nothing taken: Andrés del Pozo	code origin
 P-A113	A	docs/developer/star-catalogue-services.md	words	1	79	c64770f586cf53e94f58ccae9b1bac884782e5247bd6c9797f13986628163afd	-	-	**Tests.** No test uses the network, except one	service
 P-A114	A	docs/developer/star-catalogue-services.md	words	1	412	793df052eece40fc025bb92feb104896dbd7764f20697566c3bdcabff4a3f954	-	-	VizieR's reader is checked against answers in the	data origin
 P-A115	A	docs/developer/document-model.md	words	1	128	bbe0a0ef6521d2f6c07526d4adf8a8e30224d4ed28845af211d9c3e83d13d515	-	-	Pleiades Astrophoto, "Using Masks in PixInsight", https://www.pixinsight.com/doc/legacy/LE/15_masks/using_masks/using_masks.html	code origin

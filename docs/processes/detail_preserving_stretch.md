@@ -325,17 +325,6 @@ is NaN or infinite is computed on the CPU entirely, without a message.
 The sources of the luminance, the common factor, the starlet transform and the sky measurement are
 on the method pages linked above.
 
-Sources: besides the papers in the
-file, read as well, nothing taken: J. Conejero, "MultiscaleAdaptiveStretch Released", PixInsight
-Development (Pleiades Astrophoto), 30 December 2025,
-https://pixinsight.net/dev/index.php?articles/multiscaleadaptivestretch-released.7/; V. Peris,
-"The MultiscaleAdaptiveStretch Tool", same site, 30 December 2025,
-https://pixinsight.net/dev/index.php?articles/the-multiscaleadaptivestretch-tool.6/; V. Peris,
-"MultiscaleAdaptiveStretch Version 1.1 Released", same site, 27 January 2026,
-[release notes][mas-release].
-
-[mas-release]: https://pixinsight.net/dev/index.php?articles/multiscaleadaptivestretch-version-1-1-released.11/
-
 ## See also
 
 - [Midtone transfer](../methods/midtone-transfer.md), the curve with one midtone

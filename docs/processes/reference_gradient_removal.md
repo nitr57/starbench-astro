@@ -589,10 +589,7 @@ study; the least coverage of a quarter is taken from it and credited in the proc
 taken from either.
 
 The survey gradient correction of Seti Astro Suite Pro was read for how it reads the map; no code
-was taken. Read as well, nothing taken: V. Peris, J. Conejero et al., "The Multiscale All-Sky
-Reference Survey Project", 12 November 2023, https://pixinsight.com/doc/docs/MARS/MARS.html. Read as
-well, nothing taken: Pleiades Astrophoto, "MARS DR2", 21 June 2026,
-https://pixinsight.net/dev/index.php?articles/mars-dr2.18/.
+was taken.
 
 For the survey: D. P. Finkbeiner, "A Full-Sky H-alpha Template for Microwave Foreground Prediction",
 ApJS 146 (2003), 407; J. E. Gaustad et al., "A Robotic Wide-Angle H-alpha Survey of the Southern
