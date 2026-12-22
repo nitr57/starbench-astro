@@ -55,7 +55,8 @@ tick it together with a field reprojected before. A process icon made of the ste
 new field, also puts it onto the same grid, but only with the placement As solved: recorded
 corrections hold for the fields they were found for.
 
-[Crop](crop.md) keeps a field on its grid. [Rotate](rotate.md), [Resample](resample.md) and a new
+[Crop](crop.md) keeps a field on its grid, except with a Turned rectangle that turns, scales or mirrors
+the image or moves it by parts of a pixel. That, [Rotate](rotate.md), [Resample](resample.md) and a new
 plate solution take it off, and Join Fields then asks you to reproject it again.
 
 ## Parameters
