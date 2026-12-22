@@ -2,73 +2,244 @@
 
 # Distortion spline
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Used by: [Star Alignment](../procedures/star_alignment.md),
+[Preprocessing](../procedures/preprocess.md),
+[Channel alignment](../procedures/channel_alignment.md),
+[Drizzle Integration](../procedures/drizzle_integration.md),
+[The area all frames cover](../procedures/common_area.md),
+[Registration record files](../formats/registration-record.md)
 
-Used by: not written yet
+Optics bend the image a little, most of all towards the corners, and no single shift, turn, scale or
+tilt of a frame can undo that. The distortion spline is a smooth surface that follows what the stars
+still show after such a transformation, and Star Alignment adds it as a correction.
 
 ## Symbols
 
-## Registering frames
+| Symbol | Meaning |
+|---|---|
+| $p = (x, y)$ | position in the reference frame, in pixels |
+| $q$ | position in the frame that is aligned, in pixels |
+| $T$ | the transformation by a matrix that is fitted first ([Star matching](star-matching.md)) |
+| $\Delta_i$ | offset of pair $i$: position of the star in the frame minus the image of the reference star under $T$, one number for each axis |
+| $\sigma_i^2$ | variance of the offset along one axis: the variances of the two star positions added |
+| $n$ | number of nodes, at most 300 |
+| $(c_x, c_y)$, $s$ | centre of the nodes and the root mean square of their distance from it, in pixels |
+| $u$, $v$ | position scaled by $c_x$, $c_y$ and $s$ |
+| $\nu_i$ | node $i$ as a point $(u_i, v_i)$ |
+| $V_i$ | $\sigma_i^2$ divided by its mean over the nodes |
+| $\varphi(r)$ | the function the spline is built from |
+| $w_i$ | weight of node $i$, one number for each axis |
+| $a_0$, $a_1$, $a_2$ | coefficients of the plane, one set for each axis |
+| $K$, $A$ | matrices of the linear system: $K_{ij} = \varphi(\lvert \nu_i - \nu_j \rvert)$, and row $i$ of $A$ is $(1, u_i, v_i)$ |
+| $\lambda$ | smoothing: 0 passes through every offset, a large value gives a plane |
+| $d(p)$ | the correction, one number for each axis, in pixels |
+| $e_0$, $e_\lambda$ | prediction error without the spline and with the smoothing $\lambda$ |
+| $m$ | number of pairs that are not nodes |
+| $\gamma_i$ | gain of pair $i$ from the spline |
 
-<!-- MOVED FROM docs/architecture.md 4603-4656 -->
+## What it does and when to use it
 
-**Distortion** (`StarMatchingOptions::distortion`, off by default in the engine, the command line,
-Python and the Star Alignment window; `engine/src/frames/distortion.{h,cpp}`). What the
-optics distort differs between frames that are turned or shifted against each other, and no
-matrix follows it: a field flattener's residual curvature leaves stars in the corners of a frame
-turned by 180 degrees a pixel or more from their pairs. With the option, after the fit, a
-thin-plate spline for each axis (J. Duchon, Lecture Notes in Mathematics 571, 1977; F. L.
-Bookstein, IEEE Transactions on Pattern Analysis and Machine Intelligence 11, 1989) is fitted to
-what the matrix leaves of the offsets of the pairs, with smoothing: weights w and an affine part a
-solve (K + lambda V) w + P a = d, P^T w = 0, with K_ij = phi(|n_i - n_j|), phi(r) = r^2 ln r, V
-the variances of the pairs relative to their mean and P the rows (1, u, v), the spline that
-minimises the weighted squared misfit plus lambda times its bending energy (G. Wahba, Spline
-Models for Observational Data, SIAM 1990). The nodes are the pairs, at most 300 spread over a grid
-of 16 x 16 cells (the most precise of each cell first, in turns), in coordinates centred on them
-and scaled to a root mean square distance of 1. lambda is chosen from 10 to 1e-5 in decades by
-five-fold cross-validation, each held-out pair weighted by the inverse of its variance. The model
-is kept only where it predicts held-out pairs clearly better than no correction at all (a
-weighted error below 0.8 of it; the matrix fitted to all pairs already took what it can, so a
-spline that fits only noise predicts worse) and where its correction, anywhere within the nodes,
-reaches no further than the largest offset of the pairs plus half a pixel; it needs at least 30
-pairs. The pairs that are not nodes (beyond the 300, the fainter ones of each cell) took no part in
-the fit and test it once more: where there are at least 30 of them, each one's weighted squared
-offset without the spline less the one with it is its gain, and the mean gain must lie 3 standard
-errors above 0 (a paired test, which the noise of faint pairs dilutes but does not tip). So
-frames without distortion keep the plain matrix, bit for bit. Pairs, matrix and spline
-are then made again in turns (at most 10 rounds, until the pairs no longer change), so pairs the
-matrix alone could not make, such as those in the corners, join as the spline predicts them.
-Outside the rectangle of the nodes the correction is that of its nearest edge, never an
-extrapolation. `FrameTransform::apply` adds the correction to the image of the matrix;
-`invert` inverts the matrix and refines by fixed-point iteration (to 1e-9 pixels, at most 50
-rounds), which a drizzle integration needs. The report gives the residual with and without the
-spline. In the test with a cubic distortion of up to 1.8 pixels and a turn of 179.3 degrees the
-matrix alone is 0.9 pixels off the true map at worst and 0.2 as root mean square; with the spline
-0.06 and 0.02.
+The option **Distortion** (`distortion`) of Star Alignment switches the spline on. It helps where
+frames are turned or shifted against each other and the optics distort the field, such as the edges
+of a wide field: a star then lies in another part of the distortion in every frame.
 
-The spline is off by default because it cannot tell a distortion from a shift of the measured
-positions. Where the stars are lopsided, as coma or a tilted sensor make them towards the corners,
-the fitted centre lies off the centre of light by an amount fixed to the sensor, growing outwards
-from the optical axis. Frames on the same side of the meridian share it, and their map is
-unchanged; after a meridian flip the camera is turned by 180 degrees against the sky, so the shift
-turns round with it, and where the optical axis is not the centre of the frame (a field flattener
-at the wrong distance, a tilt) the two shifts do not cancel. That is what the stars of the flipped
-frames show beyond the matrix, and the spline, seeing the same field on every pair, follows it as
-it would a distortion: on synthetic frames with coma growing to the corners around an axis off the
-centre, turned by 180 degrees, the projective matrix was 0.06 pixels off the true map as root mean
-square (0.17 at worst), with the spline 0.065 (0.23 at worst). The
-paired test above now leaves the matrix there on frames of the usual noise and keeps a spline for
-a real lens distortion across the flip (0.01 to 0.02 pixels from the true map against 0.05 to 0.1
-for the matrix), but on frames of very low noise the coma's field is measured as clearly as a
-distortion and the spline is kept. Positions measured on the core alone (a centroid weighted by a
-Gaussian narrower than the star) take less of the coma: a window of 0.85 times the star's width
-lowered the error across the flip from 0.033 to 0.028 pixels, one of 0.5 times to 0.020, but on
-symmetric stars the same windows widened the scatter of each position by 5 to 60 % (a window as
-wide as the star is the maximum-likelihood position of a Gaussian, as the fit), so the positions
-stay those of the fit.
+The option is off by default. Of the presets of Preprocessing, only **Thorough** switches it on. The
+reason is that the spline cannot tell a distortion from the shift that lopsided stars give the
+measured positions, as coma or a tilted sensor makes them at the edges. A meridian flip turns this
+shift round. The spline follows it across the flip as well, and the stack gets a little less sharp.
+
+The spline is kept only where the stars show that it helps. Otherwise the matrix stands alone, and
+the result is the same as with the option off.
+
+## The nodes
+
+Every pair of stars gives an offset $\Delta_i = q_i - T(p_i)$. The spline needs at least 30 pairs. Up
+to 300 pairs are all nodes. Of more, 300 are chosen, spread over the field: it is divided into
+16 × 16 cells, and the cells give one pair each in turns, beginning with the pair of the smallest
+variance. The other pairs are kept for a test at the end.
+
+The positions are scaled, so that the smoothing means the same for every size of image:
+
+$$
+u = \frac{x - c_x}{s}, \qquad v = \frac{y - c_y}{s}, \qquad
+s = \sqrt{\frac{1}{n}\sum_{i=1}^{n}\left((x_i - c_x)^2 + (y_i - c_y)^2\right)}
+$$
+
+Code: `engine/src/frames/distortion.cpp`, functions `choose_nodes` and `fit_distortion`.
+Starbench's choice: with this scale the nodes have a root mean square distance of 1 from their
+centre.
+
+## The surface
+
+The correction is a thin-plate spline for each axis: a plane plus one bump or dent for each node. It
+is the shape a thin metal sheet takes when it is held at the nodes.
+
+$$
+d(p) = a_0 + a_1 u + a_2 v + \sum_{i=1}^{n} w_i \thinspace \varphi\left(\lvert (u, v) - \nu_i \rvert\right), \qquad
+\varphi(r) = \begin{cases} r^2 \ln r & r > 0 \cr 0 & r = 0 \end{cases}
+$$
+
+Code: `engine/src/frames/distortion.cpp`, functions `displacement` and `kernel`.
+Source: [S1], [S2].
+
+Outside the rectangle around the nodes the spline is not continued. $p$ is moved to the nearest
+point of that rectangle first, so a corner without stars gets the correction of the nearest edge.
+
+## Fitting with smoothing
+
+The offsets carry the noise of the star positions, so the surface does not pass through them. It
+balances the misfit against the bending of the surface, and $\lambda$ sets the balance:
+
+$$
+\min_{w, a} \thinspace \sum_{i=1}^{n} \frac{\left(\Delta_i - d(p_i)\right)^2}{V_i} + \lambda \thinspace w^T K w
+\qquad \text{subject to } A^T w = 0
+$$
+
+Code: `engine/src/frames/distortion.cpp`, function `fit`.
+Source: [S3], chapter 2.
+
+Under this condition $w^T K w$ is the energy that bends the surface, up to a constant factor. A pair
+with a large variance counts less. The minimum is the solution of a linear system, which is what the
+code solves, with $V$ as a diagonal matrix:
+
+$$
+(K + \lambda V) w + A a = \Delta, \qquad A^T w = 0
+$$
+
+Code: `engine/src/frames/distortion.cpp`, function `fit`.
+Source: [S3], chapter 2.
+
+The second equation is the condition. It keeps the bumps from repeating what the plane already does.
+From the first one follows the misfit that remains at a node, $\Delta_i - d(p_i) = \lambda V_i w_i$.
+
+## Choosing the smoothing
+
+The smoothing is the one of the values 10, 1, 0.1, 0.01, 0.001, 0.0001 and 0.00001 that best predicts
+pairs it has not seen. The nodes are divided into five groups. Each group is left out once, the
+spline is fitted to the other four, and the error is measured on the group left out. With
+$d_{-i}$ for the spline fitted without the group of pair $i$, summed over both axes:
+
+$$
+e_\lambda = \sum_{i=1}^{n} \frac{\lvert \Delta_i - d_{-i}(p_i) \rvert^2}{V_i}, \qquad
+e_0 = \sum_{i=1}^{n} \frac{\lvert \Delta_i \rvert^2}{V_i}
+$$
+
+Code: `engine/src/frames/distortion.cpp`, function `fit_distortion`.
+Source: [S3], chapter 4, for choosing $\lambda$ by cross-validation; the seven values and the five
+groups are Starbench's choice: steps of ten are tried from the stiffest on.
+
+The $\lambda$ with the smallest $e_\lambda$ is taken; of two equal ones, the larger. The spline is then
+fitted to all nodes with it.
+
+## When the spline is kept
+
+Three tests decide, and all of them must be passed.
+
+**It predicts better than no correction.** The matrix was fitted to all pairs and has taken what a
+matrix can explain. A spline that follows only noise predicts unseen pairs worse than no correction. With the $\lambda$ taken:
+
+$$
+e_\lambda < 0.8 \thinspace e_0
+$$
+
+Code: `engine/src/frames/distortion.cpp`, function `fit_distortion`.
+Starbench's choice: the gain has to be clear, not just measurable.
+
+**It stays within what was measured.** The largest correction, looked for at the nodes and on a grid
+of 17 × 17 points over their rectangle, may exceed the largest offset of a pair by no more than half a
+pixel:
+
+$$
+\max_p \lvert d(p) \rvert \le \max_i \lvert \Delta_i \rvert + 0.5
+$$
+
+Code: `engine/src/frames/distortion.cpp`, function `fit_distortion`.
+Starbench's choice: a surface that swings out further between the stars is not safe.
+
+**Pairs that took no part gain from it.** This test is made if at least 30 pairs are not nodes. The
+gain of such a pair is
+
+$$
+\gamma_i = \frac{\lvert \Delta_i \rvert^2 - \lvert \Delta_i - d(p_i) \rvert^2}{V_i}
+$$
+
+Code: `engine/src/frames/distortion.cpp`, function `fit_distortion`.
+Starbench's choice: the gain compares the same pair without and with the spline.
+
+Over the $m$ pairs that are not nodes, with the mean $\bar{\gamma}$, it has to hold that
+
+$$
+\bar{\gamma} > 3 \sqrt{\frac{1}{m(m - 1)}\sum_{i=1}^{m}(\gamma_i - \bar{\gamma})^2}
+$$
+
+Code: `engine/src/frames/distortion.cpp`, function `fit_distortion`.
+Starbench's choice: the root is the standard error of the mean gain, and three of them are asked for.
+
+## Pairs, matrix and spline in turns
+
+With a spline, pairs can be found that the matrix alone missed, such as those in the corners. So the
+steps repeat: pair the stars with the present transformation, fit the matrix to the pairs, fit the
+spline to the offsets left. It ends when neither the pairs nor the radius in which they are searched
+change any more, after ten rounds at the latest, or when a round finds no spline worth keeping. In
+that case the transformation of the round before stands; in the first round that is the matrix
+alone.
+
+The whole transformation adds the correction to the image of the matrix:
+
+$$
+q = T(p) + d(p)
+$$
+
+Code: `engine/src/frames/star_matching.cpp`, functions `match_stars` and `apply`.
+Starbench's derivation: from $\Delta_i = q_i - T(p_i)$, with the spline in place of the offset.
+
+Star Alignment computes $d$ on a grid of 16 pixels and interpolates linearly in between.
+
+## The way back
+
+Drizzle Integration needs the position in the reference for a pixel of the frame. The matrix can be
+inverted, the sum with the spline cannot. It is solved in steps, beginning with
+$p_0 = T^{-1}(q)$:
+
+$$
+p_{k+1} = T^{-1}\left(q - d(p_k)\right)
+$$
+
+Code: `engine/src/frames/star_matching.cpp`, function `invert`.
+Starbench's derivation: from $q = T(p) + d(p)$, solved for the $p$ inside $T$.
+
+The steps end when $p$ moves by no more than $10^{-9}$ pixels.
 
 ## Edge cases
 
+- **Fewer than 30 pairs:** no spline.
+- **Nodes that all lie on one point, variances that are all 0, or a system without a solution:** no
+  spline.
+- **No step of the way back settles within 50 rounds:** there is no inverse, and Drizzle Integration
+  reports an error for the frame.
+- **Channels aligned separately:** the correction is scaled with the scale of the channel.
+
 ## Accuracy
 
+The report of Star Alignment gives the scatter of the pairs with and without the spline.
+`tests/star_alignment_test.cpp` checks the method on synthetic frames:
+
+- With a cubic distortion of up to about 1.8 pixels and a turn by 179.3 degrees, the matrix alone is
+  more than 0.4 pixels off the true map at the worst point. With the spline it is less than 0.08
+  pixels at the worst point and less than 0.03 as a root mean square.
+- Between frames without a distortion no spline is kept, and the result is the same bit for bit on
+  the CPU as with the option off.
+- The way there and back returns to the same point within $10^{-7}$ pixels.
+
+The spline is computed on the CPU only.
+
 ## Sources
+
+- [S1] J. Duchon, "Splines minimizing rotation-invariant semi-norms in Sobolev spaces", Constructive
+  Theory of Functions of Several Variables, Lecture Notes in Mathematics 571, 1977. Used for: the
+  thin-plate spline.
+- [S2] F. L. Bookstein, "Principal warps: thin-plate splines and the decomposition of deformations",
+  IEEE Transactions on Pattern Analysis and Machine Intelligence 11, 1989, 567-585. Used for: the
+  thin-plate spline as a correction of positions.
+- [S3] G. Wahba, "Spline Models for Observational Data", SIAM 1990. Used for: smoothing (chapter 2)
+  and cross-validation (chapter 4).

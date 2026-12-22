@@ -2,65 +2,362 @@
 
 # Interpolation
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Used by: [Star Alignment](../procedures/star_alignment.md),
+[Channel alignment](../procedures/channel_alignment.md),
+[Preprocessing](../procedures/preprocess.md),
+[Drizzle Integration](../procedures/drizzle_integration.md),
+[Astronomy tools](../procedures/astronomy_tools.md),
+[Reproject to Sky Grid](../processes/sky_grid_reprojection.md),
+[Gradient Removal by Reference](../processes/reference_gradient_removal.md),
+[Crop](../processes/crop.md),
+[Rotate](../processes/rotate.md),
+[Resample](../processes/resample.md),
+[Layers and masks](../user/layers-and-masks.md),
+[Export](../formats/export.md)
 
-Used by: not written yet
+Interpolation computes the value of an image at a point that is not the centre of a pixel. Every
+part of Starbench that moves, turns or scales pixels needs it, and all of them follow the rules on
+this page.
 
 ## Symbols
 
-## Registering frames
+| Symbol | Meaning |
+|---|---|
+| $q$ | source point: the point of the source image that the centre of a result pixel shows |
+| $x$ | position of the source point along one axis, counted so that sample $i$ lies at $x = i$ |
+| $i$, $j$ | column and row of a sample of the source image |
+| $v_{ij}$ | the sample in column $i$ and row $j$ |
+| $N$ | number of samples along one axis |
+| $k(t)$ | the kernel: the weight of a sample at the distance $t$ from the source point |
+| $r$ | radius of the kernel: $k(t) = 0$ for $\lvert t \rvert \ge r$ |
+| $m$ | number of lobes of a Lanczos kernel, 3 or 4 |
+| $D$ | derivative of the source point by the position in the result, a matrix of two rows, one for each axis of the source image |
+| $f$ | widening of the kernel along one axis of the source image, at least 1; $f_x$ along the columns, $f_y$ along the rows |
+| $a_i$, $b_j$ | weights of the columns and of the rows; each set has the sum 1 |
+| $u$ | the interpolated value before it is limited |
+| $s_{lo}$, $s_{hi}$ | lowest and highest of the samples that enter $u$ |
+| $n_{lo}$, $n_{hi}$ | lowest and highest of the samples nearest to the source point |
+| $g$ | number of nearest samples on each side of the source point along one axis |
+| $\rho$ | ringing limit, from 0 to 1; the parameter `ringing_limit` |
 
-<!-- MOVED FROM docs/architecture.md 4658-4703 -->
+## Pixels and source points
 
-**Resampling** (`resample_frame`) computes every pixel of the result on the reference's grid
-from the frame at the transformed position, with the interpolations of the layer transforms
-(`engine/src/sampling/interpolation.h`, moved there from the layer transform and used by both):
-nearest, bilinear, bicubic or Lanczos-3 (default), the last two clamped to the range of the samples
-they use, and widened by the scale of the map along each axis when it shrinks. A result pixel whose
-source lies outside the frame is NaN. A NaN or infinite sample of the frame (from calibration, a
-dead flat pixel) makes NaN only the result pixels whose source lies inside that very pixel; for the
-other pixels whose kernel reaches it, it counts as unknown: the value is the sum over the finite
-samples divided by the sum of their weights (normalised convolution, H. Knutsson and C.-F. Westin,
-CVPR 1993), the nearest sample if those weights sum to less than a quarter, and clamped to the
-range of the finite samples used. So a NaN spreads no further than itself and no Lanczos ringing
-comes from the hole; where all samples are finite and the ringing limit is 1, the value is the
-same as the layer transform's.
+A pixel is a square. Pixel $(i, j)$ reaches from $(i, j)$ to $(i + 1, j + 1)$, with $y$ pointing
+down, and its value belongs to its centre $(i + 1/2, j + 1/2)$. Each result pixel takes the value of
+the source image at the point $q$ that its own centre shows; the pages of the processes say how $q$
+is found. Along one axis the position among the samples is
 
-- *Ringing limit* (`ringing_limit`, 0 to 1; 0.3 by default wherever frames are resampled onto a
-  reference or a sky grid: registration in the engine, Python, Star Alignment, MCP and the command
-  line, the Preprocessing plan, the sky mosaic and Sky Grid Reprojection). Layer transforms and
-  the geometry processes (Rotate, Resample, Crop) have no ringing limit: they clamp to the range of
-  all the samples the kernel uses, so their results differ from registration's at the default.
-  Next to a bright star the negative lobes of Lanczos and bicubic kernels dig dark rings into the
-  sky, which the clamp to the range of the samples used does not stop, since the kernel reaches
-  the dark sky beyond the ring. With a limit t below 1 the value is held to [n_lo - t (n_lo -
-  s_lo), n_hi + t (s_hi - n_hi)], with n_lo and n_hi the lowest and highest of the nearest samples
-  and s_lo and s_hi those of all samples the kernel uses: 0 allows nothing beyond the nearest
-  samples (as bilinear, but with the kernel's sharpness inside), 1 is the clamp alone. The nearest
-  samples are the two on each side of the source point along each axis, and along an axis where
-  the kernel is widened by f >= 2 (a reduction), floor(f) on each side: the most that always lie
-  within the widened kernel's central lobe, which reaches f samples each way. The value of a
-  widened kernel is an average over that lobe; held to the four nearest samples it could lie far
-  from it (rows 0, 1, 1, 0 reduced by four gave 0.7 against the kernel's 0.5, and the light made
-  could not be taken back: the mean of binary noise rose by 0.047 of its standard deviation at a
-  reduction by 4, 0.006 at 3; periodic patterns of periods 2 to 10 rose by up to 0.11 at 4, 0.05
-  at 3 and 0.004 at 2, nothing measurable below 2). With floor(f) every one of those patterns and
-  noises keeps the unclamped kernel's sum to rounding, at reductions by 1.3 to 4. Below a
-  widening of 2, which covers registration at ordinary scales, the result is the same as with the
-  four nearest samples, bit for bit; round(f) would also take samples from the negative lobes from
-  1.5 on, ceil(f) already at 1.03 (rings next to a 500 σ star 5 % deeper there). Measured with
-  Lanczos-3 and t = 0.3 at reductions by 1.5 / 2 / 3 / 4 (by 1.5 the rule is that of the four
-  nearest): the level of Gaussian and Poisson noise within 0.0001 of the result's standard
-  deviation of the unclamped kernel's and its standard deviation within 0.1 % of it (0.9995
-  of it at 4 with the four nearest); the light of Gaussian stars of FWHM 1.2 to 8 on a flat sky
-  kept exactly (with the plain clamp 1.18 / 1.34 / 1.52 / 1.59 at FWHM 1.2); next to 500 σ stars
-  of FWHM 1.2 on noise the darkest pixel within 6 result pixels −3.5 / −5.6 / −8.8 / −13.3 times
-  the result's noise (the four nearest −3.5 / −4.9 / −7.0 / −10.4, the clamp alone −4.5 / −6.5 /
-  −10.1 / −14.8, the unclamped kernel −25 / −29 / −26 / −21), the light within 8 pixels that of the
-  unclamped kernel (the four nearest kept 0.4 % more at 3).
+$$
+x = q - \frac{1}{2}
+$$
+
+Code: `engine/src/sampling/interpolation.h`, function `axis_taps`;
+`engine/src/processes/geometry.cpp`, function `kernel_taps`.
+Starbench's derivation: from the centre of pixel $i$ at $i + 1/2$, solved for $i$.
+
+## The kernels
+
+The kernel says how much a sample counts, by its distance from the source point. Which kernels are
+offered depends on the tool:
+
+| Interpolation | Identifier | Radius | Offered by |
+|---|---|---|---|
+| Nearest neighbour | `nearest` | | all |
+| Bilinear | `bilinear` | 1 | all |
+| Bicubic | `bicubic` | 2 | all |
+| Lanczos-3 | `lanczos3` | 3 | all |
+| Cubic B-spline | `bspline` | 2 | Crop, Rotate, Resample |
+| Mitchell-Netravali | `mitchell` | 2 | Crop, Rotate, Resample |
+| Lanczos-4 | `lanczos4` | 4 | Crop, Rotate, Resample |
+
+"All" are the tools with a choice of interpolation: Star Alignment, Reproject to Sky Grid, the
+layer transforms, Crop, Rotate and Resample. The first result of Drizzle Integration always takes
+Lanczos-3, Gradient Removal by Reference always takes bilinear, and an export to a smaller or larger
+size takes the automatic choice of Resample.
+
+**Nearest neighbour** has no weights. It takes the sample of the pixel that contains $q$, column
+$\lfloor q_x \rfloor$ and row $\lfloor q_y \rfloor$, unchanged.
+
+**Bilinear** falls in a straight line to 0 at the next sample:
+
+$$
+k(t) = \begin{cases}
+1 - \lvert t \rvert & \lvert t \rvert < 1 \cr
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Code: `engine/src/sampling/interpolation.h`, function `kernel`;
+`engine/src/processes/geometry.cpp`, function `kernel_weight`.
+Starbench's derivation: from linear interpolation between the two nearest samples, whose weights are
+$1 - \lvert t \rvert$ each.
+
+**Bicubic** is the cubic convolution kernel with the constant $-1/2$:
+
+$$
+k(t) = \begin{cases}
+\frac{3}{2}\lvert t \rvert^3 - \frac{5}{2}\lvert t \rvert^2 + 1 & \lvert t \rvert \le 1 \cr
+-\frac{1}{2}\lvert t \rvert^3 + \frac{5}{2}\lvert t \rvert^2 - 4\lvert t \rvert + 2 & 1 < \lvert t \rvert < 2 \cr
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Code: `engine/src/sampling/interpolation.h`, function `kernel`;
+`engine/src/processes/geometry.cpp`, function `kernel_weight`.
+Source: [S1].
+
+**Lanczos** is the sinc function under a window that is a wider sinc function. $m$ is 3 for
+Lanczos-3 and 4 for Lanczos-4:
+
+$$
+k(t) = \begin{cases}
+1 & t = 0 \cr
+\dfrac{m \sin(\pi t) \sin(\pi t / m)}{(\pi t)^2} & 0 < \lvert t \rvert < m \cr
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Code: `engine/src/sampling/interpolation.h`, function `kernel`;
+`engine/src/processes/geometry.cpp`, function `lanczos`.
+Source: [S2] for the window; [S3] for the form with three lobes and normalised weights.
+
+**Mitchell-Netravali** is the cubic filter of its authors with both of their constants at $1/3$:
+
+$$
+k(t) = \frac{1}{6}\begin{cases}
+7\lvert t \rvert^3 - 12\lvert t \rvert^2 + \frac{16}{3} & \lvert t \rvert < 1 \cr
+-\frac{7}{3}\lvert t \rvert^3 + 12\lvert t \rvert^2 - 20\lvert t \rvert + \frac{32}{3} & 1 \le \lvert t \rvert < 2 \cr
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Code: `engine/src/processes/geometry.cpp`, function `kernel_weight`.
+Source: [S4], equation 8.
+
+**The cubic B-spline** has positive weights only:
+
+$$
+k(t) = \frac{1}{6}\begin{cases}
+4 + \lvert t \rvert^2 (3\lvert t \rvert - 6) & \lvert t \rvert < 1 \cr
+(2 - \lvert t \rvert)^3 & 1 \le \lvert t \rvert < 2 \cr
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Code: `engine/src/processes/geometry.cpp`, function `kernel_weight`.
+Starbench's choice: it is very smooth and free of rings, but softens stars and noise noticeably.
+
+Bilinear, bicubic and Lanczos are 1 at 0 and exactly 0 at every other whole number. Where the kernel
+is not widened, a source point on the centre of a pixel therefore takes that sample as it is. The
+B-spline and Mitchell-Netravali do not have this property: they soften the image a little even
+there.
+
+Bicubic, Lanczos and Mitchell-Netravali fall below 0 in places. These negative lobes keep detail
+sharp, and they are what digs dark rings around bright stars. The section on the ringing limit says
+how the rings are held back.
+
+## Which interpolation to take
+
+- **Lanczos-3** keeps stars and fine detail sharpest and is the default for Star Alignment, Reproject
+  to Sky Grid and the layer transforms.
+- **Lanczos-4** is a little sharper still and slower.
+- **Bicubic** is sharper than bilinear.
+- **Mitchell-Netravali** balances sharpness and smoothness. It suits strong reductions, where it
+  keeps the noise from turning into coarse grain.
+- **Bilinear** is smooth and a little soft, and it never overshoots.
+- **Cubic B-spline** is very smooth and free of rings, but softens stars and noise noticeably.
+- **Nearest neighbour** makes no new values. Edges become jagged and stars shift by up to half a
+  pixel. It is meant for tests and for images whose values must stay as they are.
+
+Crop, Rotate and Resample also offer **Automatic**, which chooses by the reduction; the rule is on
+the page [Geometric transforms](geometric-transforms.md).
+
+## Widening where the image is reduced
+
+If a result pixel covers more than one pixel of the source image, a kernel of its usual width would
+skip samples, and noise and fine detail would turn into coarse patterns. The kernel is therefore
+stretched to the area a result pixel covers, so that it averages over that area. With $D_x$, the row
+of $D$ that belongs to the columns of the source image:
+
+$$
+f_x = \max(1, \lvert D_x \rvert), \qquad \lvert D_x \rvert = \sqrt{D_{xx}^2 + D_{xy}^2}
+$$
+
+Code: `engine/src/frames/registration.cpp`, function `resample`;
+`engine/src/processes/geometry.cpp`, functions `finish_plan` and `interpolate_samples`.
+Source: [S5].
+
+$f_y$ follows in the same way from the other row. $D$ comes from the map:
+
+- For a turn and a scale by the factor $z$ it gives $f = \max(1, 1/z)$. An enlargement does not
+  widen the kernel.
+- A layer transform scales the layer along its own axes before it turns it, so there
+  $f_x = \max(1, 1/\lvert z_x \rvert)$ and $f_y = \max(1, 1/\lvert z_y \rvert)$ with the two scales
+  $z_x$ and $z_y$.
+- In Star Alignment, $D$ is the derivative of the matrix of the transformation, for a projective one
+  at each pixel. A [distortion spline](distortion-spline.md) moves the source point but does not
+  widen the kernel.
+- In Reproject to Sky Grid, $D$ is measured once for each cell of 16 × 16 pixels. A cell with a corner
+  that has no source point is not widened.
+
+Nearest neighbour is never widened. It picks samples and aliases when an image is reduced.
+
+## The weighted sum
+
+Along each axis the kernel gives a weight to every sample within its reach, and the weights are
+divided by their sum:
+
+$$
+a_i = \frac{k\left((i - x) / f\right)}{\sum_l k\left((l - x) / f\right)}, \qquad
+\lvert i - x \rvert \le r f
+$$
+
+Code: `engine/src/sampling/interpolation.h`, function `axis_taps`;
+`engine/src/processes/geometry.cpp`, function `kernel_taps`.
+Source: [S3] for the normalised weights; [S5] for the kernel stretched by $f$.
+
+A constant image stays constant because the sum of the weights is 1. The weights $b_j$ of the rows
+follow in the same way. A sample beyond the edge, with $i < 0$ or $i > N - 1$, is replaced by the
+nearest sample of the edge, so that values near the edge are not pulled towards 0. The value is then
+
+$$
+u = \sum_j b_j \sum_i a_i v_{ij}
+$$
+
+Code: `engine/src/sampling/interpolation.h`, functions `interpolate` and `interpolate_known`.
+Source: [S5], through the separable kernel described in `engine/include/starbench/layer_transform.h`.
+
+## Samples without a value
+
+A sample can be NaN (no value) or infinite, for example where calibration found a dead pixel. There
+are two rules.
+
+**Holes stay as they are.** Star Alignment, Reproject to Sky Grid, Crop, Rotate, Resample, Gradient
+Removal by Reference and the first result of Drizzle Integration count such a sample as unknown. If
+the pixel that contains the source point has no finite value, the result is NaN. In Reproject to Sky
+Grid it then gets the fill for pixels outside the image, whatever the interpolation. Elsewhere
+nearest neighbour copies the sample as it is, an infinity too. If that pixel has a finite value, the
+sum runs over the finite samples only and is divided by the sum $W$ of their weights:
+
+$$
+u = \begin{cases}
+\dfrac{1}{W}\sum\limits_{v_{ij}\thinspace\text{finite}} a_i b_j v_{ij} & W \ge \frac{1}{4} \cr
+\text{nearest sample} & W < \frac{1}{4}
+\end{cases}
+\qquad W = \sum\limits_{v_{ij}\thinspace\text{finite}} a_i b_j
+$$
+
+Code: `engine/src/sampling/interpolation.h`, function `interpolate_known`.
+Source: [S6] for the quotient; the nearest sample below a quarter is Starbench's choice: weights of
+both signs can nearly cancel, and the quotient would then have no meaning.
+
+A hole of one pixel therefore stays a hole of one pixel, and no rings start from it.
+
+**Holes spread.** The layer transforms let such a sample act on every pixel whose kernel reaches it.
+A NaN gives NaN. Infinities of one sign give that infinity, and infinities of both signs give NaN.
+
+## The ringing limit
+
+Next to a bright star the negative lobes push the value below the sky and leave a dark ring. The
+first remedy is to hold the value within the range of the samples it was computed from:
+
+$$
+s_{lo} \le u \le s_{hi}
+$$
+
+Code: `engine/src/sampling/interpolation.h`, functions `interpolate` and `ringing_limited`;
+`engine/src/processes/geometry.cpp`, function `interpolate_samples`.
+Starbench's choice: no value goes beyond its samples, which stops the overshoot that [S4] describes.
+
+This limit is called the clamp. It applies to bicubic, Mitchell-Netravali and Lanczos; the others
+never overshoot. It is all the layer transforms, Crop, Rotate and Resample do.
+
+The clamp alone still leaves a ring, because the kernel also reaches the dark sky beyond it.
+Wherever frames are resampled onto a reference or a sky grid (Star Alignment, Channel alignment,
+Preprocessing, Astronomy tools, Reproject to Sky Grid, the first result of Drizzle Integration), the
+range is therefore narrowed. For $\rho < 1$ the value is held to
+
+$$
+n_{lo} - \rho (n_{lo} - s_{lo}) \le u \le n_{hi} + \rho (s_{hi} - n_{hi})
+$$
+
+Code: `engine/src/sampling/interpolation.h`, function `ringing_limited`.
+Starbench's choice: $\rho$ goes without a step from the range of the nearest samples to the range of
+all samples used.
+
+Both limits hold before the light is given back. After that a pixel can lie a little beyond its own
+limit ([Compensated clamp](compensated-clamp.md)).
+
+$\rho$ is the parameter **Ringing limit** (`ringing_limit`). At 1 the clamp acts alone. At 0 the
+limit is the range of the nearest samples. The default 0.3 keeps rings shallow. Drizzle
+Integration's first result uses 0.3 always. The limit has no effect with bilinear and nearest
+neighbour.
+
+The nearest samples are those of a box around the source point, with $g$ samples on each side along
+each axis:
+
+$$
+g = \begin{cases}
+1 & f < 2 \cr
+\lfloor f \rfloor & f \ge 2
+\end{cases}
+$$
+
+Code: `engine/src/sampling/interpolation.h`, function `ringing_span`.
+Starbench's choice: these are the most samples that always lie within the central lobe of the
+widened kernel, which reaches $f$ samples each way.
+
+Without a reduction these are the four samples around the point. In a strong reduction the value is
+an average over many samples, and the four nearest could miss it: rows with the values 0, 1, 1, 0
+reduced by four have the mean 0.5, but the four nearest alone would hold them to 0.7.
+
+Limiting a value changes the light of the image. The page
+[Compensated clamp](compensated-clamp.md) describes how that light is given back.
 
 ## Edge cases
 
+- **Source point outside the image:** the kernel is not evaluated. Star Alignment writes NaN there;
+  the other tools fill as their pages say.
+- **No sample with a weight:** the nearest sample is taken.
+- **Fewer samples than the kernel is wide:** the samples of the edge are repeated, so an image of one
+  pixel gives its value at every point inside it.
+- **Nearest samples:** the box is cut at the edges of the image, and samples without a value are
+  left out. If none is left, the clamp acts alone.
+- **Moves by whole pixels, quarter turns and mirror images** in Crop, Rotate and the layer
+  transforms copy the samples and interpolate nothing. Star Alignment copies a frame whose
+  transformation is the identity.
+
 ## Accuracy
 
+The value is computed in double precision and rounded once to a 32-bit float. A pixel that takes
+part in giving light back is rounded a second time. The result does not depend on the number of
+threads. Interpolation runs on the CPU only.
+
+`tests/star_alignment_test.cpp` checks Star Alignment on synthetic stars:
+
+- Isolated stars of 3.2 pixels (full width at half maximum) keep their light within 1 % with
+  Lanczos-3 and bicubic.
+- With the ringing limit at 0.3, the light missing below the sky next to stars is less than 0.7 of
+  that with the clamp alone.
+
+`tests/registration_test.cpp` checks that a sample without a value makes exactly one result pixel
+without a value. The accuracy of Crop, Rotate and Resample is on the page
+[Geometric transforms](geometric-transforms.md).
+
 ## Sources
+
+- [S1] R. G. Keys, "Cubic convolution interpolation for digital image processing", IEEE Transactions
+  on Acoustics, Speech, and Signal Processing 29 (1981), 1153-1160. Used for: the bicubic kernel.
+- [S2] C. E. Duchon, "Lanczos filtering in one and two dimensions", Journal of Applied Meteorology 18
+  (1979), 1016-1022. Used for: the window of the Lanczos kernels.
+- [S3] K. Turkowski, "Filters for common resampling tasks", in A. S. Glassner (ed.), Graphics Gems,
+  Academic Press 1990, 147-165. Used for: the Lanczos kernel of three lobes and normalised weights.
+- [S4] D. P. Mitchell and A. N. Netravali, "Reconstruction filters in computer graphics", Computer
+  Graphics 22(4) (Proceedings of SIGGRAPH 88), 221-228. Used for: the Mitchell-Netravali
+  kernel and the description of ringing.
+- [S5] P. S. Heckbert, "Fundamentals of Texture Mapping and Image Warping", Master's thesis,
+  University of California, Berkeley, 1989. Used for: computing each result pixel from its source
+  point, and widening the kernel.
+- [S6] H. Knutsson and C.-F. Westin, "Normalized and differential convolution", Proceedings of the
+  IEEE Conference on Computer Vision and Pattern Recognition (1993), 515-523. Used for: the weighted
+  mean over the known samples.

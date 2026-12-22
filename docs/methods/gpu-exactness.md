@@ -2,196 +2,301 @@
 
 # GPU exactness
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Used by: [Arcsinh Stretch](../processes/arcsinh_stretch.md),
+[Auto Stretch](../processes/auto_stretch.md),
+[Balanced Stretch](../processes/balanced_stretch.md),
+[Colour Balance](../processes/colour_balance.md),
+[Colour Ranges](../processes/colour_ranges.md),
+[Convolution](../processes/convolution.md),
+[Curves](../processes/curves.md),
+[Detail-Preserving Stretch](../processes/detail_preserving_stretch.md),
+[Dynamic Range Compression](../processes/dynamic_range_compression.md),
+[Gaussian Blur](../processes/gaussian_blur.md),
+[Histogram Stretch](../processes/midtone_stretch.md),
+[Invert](../processes/invert.md),
+[Linear Fit](../processes/linear_fit.md),
+[Masked Stretch](../processes/masked_stretch.md),
+[Neutral Background](../processes/neutral_background.md),
+[Saturation](../processes/saturation.md),
+[SCNR](../processes/green_cast_removal.md),
+[Star Stretch](../processes/star_stretch.md),
+[Statistical Stretch](../processes/statistical_stretch.md),
+[Unsharp Mask](../processes/unsharp_mask.md),
+[Wavelet Noise Reduction](../processes/wavelet_noise_reduction.md),
+[Wavelet Sharpening](../processes/wavelet_sharpening.md),
+[Integration](../procedures/integration.md),
+[Masters](../procedures/masters.md),
+[Preprocessing](../procedures/preprocess.md),
+[Local Normalisation](../procedures/local_normalisation.md),
+[Drizzle Integration](../procedures/drizzle_integration.md)
 
-Used by: not written yet
+A graphics card can compute many processes faster than the processor, but its arithmetic follows
+looser rules. This page says when Starbench uses a GPU device, how far a result from it can differ
+from the result of the CPU, and how many processes give the same result to the last bit.
 
 ## Symbols
 
-## Processes on a GPU device
+| Symbol | Meaning |
+|---|---|
+| $a$ | a sample of the result of the CPU |
+| $b$ | the same sample of the result of the GPU device |
+| $\tau$ | tolerance: the bound a process declares |
+| $\operatorname{rd}(z)$ | the 64-bit floating-point number nearest to $z$; of two equally near ones, the one whose last bit is 0 |
+| $x$, $y$ | two 64-bit floating-point numbers |
 
-<!-- MOVED FROM docs/architecture.md 10698-10783 -->
+## Which path runs when
 
-**Exact kernels in two ways.** The prelude's functions (`f64_add`, `f64_div` and the others) have
-two definitions, and a kernel takes one of them whole, never a mix (`gpu/float64_way.h`):
+The CPU computes the result that everything else is measured against. For a GPU device a process can
+declare two computations:
 
-- *The emulation* (`gpu/float64.glsl`) computes in 32-bit integers on pairs of words, which needs
-  no 64-bit support of the device and does not depend on its rounding, flushing of subnormal
-  numbers or fusing of operations. Sums and products of two normal numbers, the usual case, skip
-  the checks for special values and round with constant shifts, the sum of two floats whose
-  exponents differ by at most 29 is exact in a double and needs no rounding at all
-  (`f64_add_floats`, for the pairs of samples of the Gaussian), and a division is a loop of 64
-  steps.
-- *The native way* (`gpu/float64_native.glsl`) computes with the device's doubles. The compiled
-  kernel gets the float controls for 32 and 64 bits (preserving subnormal numbers, signed zeros,
-  infinities and NaN, rounding to nearest) and `NoContraction` on every floating-point
-  conversion and operation, set on the SPIR-V by `gpu/vulkan/spirv_float_controls.h` because
-  GLSL cannot declare the modes for two widths, so sums, products and conversions are correctly
-  rounded and never fused or folded. A quotient comes from the device's division, which Vulkan
-  does not require to be correctly rounded, and is corrected with the remainder that one fused
-  multiply-add (`OpFmaKHR`) gives exactly; operands whose remainder could leave the normal range
-  (subnormal, huge or tiny quotients), zeros, infinities and NaN take a scaled or a decided path.
-  Kernels without a division need no fused multiply-add and take this way also on a device
-  without it.
+- **Reference path** (`ProcessDeclaration::gpu`). Its declared tolerance bounds the difference to the
+  CPU for every input and every valid setting. A tolerance of 0 means the same bits, where every NaN
+  counts as equal to every other NaN.
+- **Fast variant** (`ProcessDeclaration::fast_gpu`). It computes in 32-bit floating point and has a
+  larger tolerance, which holds for samples from 0 to 1. Processes that decide something at a
+  threshold may exceed it in a few samples; their declaration says how many the tests allow.
 
-Each exact kernel declares whether it divides (`float64_declarations` in `gpu/tiled_kernel.h`,
-proved by a test: a kernel declared to divide does not compile with the prelude without division).
-On a device a kernel takes the native way if the device offers what that way needs (64-bit
-floats, the float controls, and for a kernel that divides the fused multiply-add) and has passed
-the self-test of that way, else the emulation. The self-test runs at the first use of an exact
-kernel on a device, once per process for kernels with division and once for those without: a
-kernel (`gpu/float64_check.comp`) computes every operation of the prelude on eleven classes of
-4096 pairs of doubles from a fixed seed (random bits, nearby exponents, values of images, results
-near the subnormal range and near overflow, special values, floats at the ends of their range,
-ties of the rounding to float, subnormal quotients and operands), and every result must be the
-CPU's. The verdicts stay in memory for the device and its driver. A device that fails takes the
-emulation for that kind of kernel, and the program's log says so in one line; the choice never
-depends on the Vulkan version or the device's name. The software device has neither the float
-controls nor the fused multiply-add and always takes the emulation. In both ways NaN results are
-a NaN, whose payload and sign are not part of the bit equality. `tests/float64_gpu_test.cpp`
-compares every operation of both preludes with the CPU, and the tests of the exact processes run
-in every way the device takes, the native one and the emulation forced.
-The engine is compiled without fusing a product and a sum
-(`-ffp-contract=off`, `/fp:precise`), so that the CPU keeps the order of operations of its source.
-Statistics stay on the CPU: `neutral_background` measures its median and MAD there and passes the
-corrections to the kernel as the bits of doubles, and `linear_fit` fits its lines there.
-`gaussian_blur` and `unsharp_mask` (each channel on its own, without deringing and star
-protection; Brightness only of other than three channels is the same computation) run in two
-passes with a margin of the kernel's reach (a blur above radius 100, through the Fourier transform,
-stays on the CPU); the mirroring at the image's borders uses image
-coordinates, and the folding moves no position farther than its neighbour lies, so tile edges are
-never mirrored. A pixel whose whole reach lies inside the image skips the mirroring, whose integer
-divisions took longer than the arithmetic of the fast variant. A channel with a NaN or infinite
-sample uses the normalised convolution, as on the CPU, after a scan for such samples on the CPU. A
-tile limit smaller than the reach is refused with `GpuError`. `unsharp_mask` with Deringing,
-Star protection or Brightness only runs `unsharp_mask.comp`, a program of passes in the
-constant buffer like `wavelet_fast.comp` (`unsharp_mask_gpu.cpp` writes it): the Gaussian and
-starlet smoothings, the local minima and maxima of the openings (windows clipped to the image,
-large ones split into an inner window and spread centres), the bright compact parts, the share
-with its division, the 9 x 9 spread, the protected part with the ramp's division, and the result,
-each step the CPU's in the prelude's 64-bit arithmetic, on every channel at once; the steps on
-the brightness (the joint weight of three channels, Brightness only) run on channel 0, whose
-planes the channels then read. The final pass of Brightness only takes the same two limits
-from the host for every tile, each as both words of a double. Each pass covers only the part
-of the padded tile that the passes after it read. The margin is the reach of the whole chain
-(ceil(4 radius) + 4 +
-2 max(ceil(2 radius), 8) + 2 with the star protection, 406 pixels at radius 50); the scratch
-buffer holds only the planes still to be read, each given back after its last reader. The
-results are the CPU's bit for bit for every tiling; a tile limit below the margin is refused
-with `GpuError`. `convolution` computes on the device exactly where the CPU takes the direct
-sums, since the Fourier transform in tiles gives other bits: the separable Gaussian (shape 2,
-aspect ratio 1) through the kernel of `gaussian_blur`, the factor of the sum without Keep
-brightness on the CPU, and every other kernel of at most 4096 weights other than 0 through
-`convolution.comp`, which adds the CPU's products in its order (rows from the top, weights from
-the left) in the prelude's arithmetic, with the CPU's rules for samples without a value (the
-division of the normalised convolution included) in the channels that have one, and the margin
-of the kernel's reach. A kernel of at most 120 such weights takes the direct way on every image
-(`taps_always_direct`, the smallest cost of the tiled way); for a larger one the run measures
-the ranges of magnitudes as the CPU does, for a kernel image with the image's channels each
-kernel on its own channel. The device computes a run only where every channel's kernel takes
-the direct way and the image's sides are at most 2^30 pixels (`device_takes_image`: the
-kernels compute positions and the mirror's period of twice a side as 32-bit signed integers).
-A kernel without a weight other than 0 (a flat kernel image less its background) gives 0, as
-on the CPU. Tiles hold at most about 1.3e10 / weights pixels, so that one submission works no
-longer than one of the widest Gaussian, also where the caller allows larger tiles. Absolute
-and Rescaled are applied on the CPU to either result. Where the CPU transforms for any
-channel, the CPU computes the run and the step says so. `wavelet_noise_reduction`,
-`wavelet_sharpening` and `pixel_math` have no GPU implementation (but the first two have a fast
-variant, below); `pixel_math.cpp` says why no tolerance can hold for expressions.
+A process can have both, one of them, or none:
 
-## Fast variants
+| Paths | Processes |
+|---|---|
+| Reference path and fast variant | Colour Balance, Convolution, Curves, Gaussian Blur, Masked Stretch, Neutral Background, Unsharp Mask |
+| Reference path only | Arcsinh Stretch, Auto Stretch, Balanced Stretch, Colour Ranges, Detail-Preserving Stretch, Dynamic Range Compression, SCNR, Histogram Stretch, Invert, Linear Fit, Saturation, Star Stretch, Statistical Stretch |
+| Fast variant only | Wavelet Noise Reduction, Wavelet Sharpening |
+| None | every other process; it runs on the CPU |
 
-<!-- MOVED FROM docs/architecture.md 10793-10878 -->
+Where the reference path is asked for and a process has none, the CPU computes. The fast variant runs
+only with a GPU device, when it is asked for, and when the process has one. Otherwise the request
+counts as one for the reference path. Both paths can hand over settings or images they do not cover;
+the section on edge cases says to whom.
 
-- **Fast variants.** A process may also have a fast variant (`ProcessDeclaration::fast_gpu`): a
-  kernel in native 32-bit floating point that agrees with the CPU result within a declared
-  tolerance on samples from 0 to 1, rather than bit for bit. The caller asks for it explicitly
-  with `ExecutionContext::gpu.accuracy = GpuAccuracy::fast`; the default,
-  `GpuAccuracy::reference`, is what the command line, Python and MCP use unless they are asked
-  for the fast variant (`apply --gpu-accuracy fast`, `gpu_accuracy="fast"`, the `accuracy`
-  argument of `apply_process`). The program's previews ask for it. Its steps ask for it only
-  where the declaration allows a program to keep the variant's results
-  (`FastGpuImplementation::may_be_kept`), which only `masked_stretch` does: there the tolerance
-  is far below one level of 16-bit data and the variant is many times faster than the exact
-  kernel, whose work grows with the steps. The step then runs on the device chosen in the Device
-  menu with the variant, and the preview of such a process runs only where the step runs (not on
-  the preview device while the processor is chosen), so that preview and step give the same bits
-  (`step_accuracy` in `app/src/compute_devices.h`); a GpuError of the variant makes the step
-  fall back to the reference, as the preview does. The history keeps a step computed on a device,
-  with either accuracy, as it came out: such a step is not repeatable, so its result stays in
-  memory or goes to disk and is never recomputed on another path (`repeatable` in
-  `document.cpp`); undo and redo give it back bit for bit also without the device. The step's
-  message in the console says that the result was computed on the GPU in 32-bit floating point
-  and gives the bound; the exact result comes from choosing the processor in the Device menu.
-  An adjustment layer of such a process renders with the variant as well, by one rule for every
-  render: `Document::render` computes a layer with the fast variant exactly when the context names
-  a device, asks for `GpuAccuracy::fast` and the declaration has `may_be_kept`
-  (`layer_runs_fast` in `document.cpp`); a process whose fast variant may not be kept, used as a
-  layer, keeps computing with the reference. The program's image session passes the Device menu's
-  choice to every render of the layers alike (the preview of a layer being edited, each change,
-  undo and redo, flattening and merging, saving and exporting, the render after a step and in its
-  preview), so what the image shows while a layer is edited is, bit for bit, what flattening or
-  exporting writes; the processor, or a device with the exact accuracy, renders the reference.
-  The variant is part of the key of a cached composite (a mark after the layer in its chain): a
-  render with the other accuracy takes no composite of the variant and computes from the first
-  such layer up, while everything below it, and every document without such a layer, keeps its
-  composites. A layer flattened with the variant keeps the pixels the image showed (kept or on
-  disk, not recomputed); flattened on the processor it is the reference, recomputed. Nothing in
-  the document records the variant: a layer is computed again with whatever the next render
-  asks for, and pixels it was flattened into stay as they are. A failure of the device (lost,
-  out of memory, an image too large) renders the layers again on the processor with the
-  reference, with either accuracy and also in the render after a step (the step itself is done),
-  and the console says so once in each failure episode, not at each render: an episode ends when
-  a render of the image or of its preview computes an adjustment layer on the device without
-  failing, and when the choice in the Device menu changes (`ImageSession::report_render_fallback`).
-  A new choice in the Device menu renders again at once every open image whose picture depends
-  on the accuracy (`Document::depends_on_accuracy`: a shown layer with such a variant) and whose
-  render asked for the other one, fast against reference
-  (`ImageSession::device_choice_changed`), as a change that is no step: the history and its
-  steps are not computed again. An image with a step or render running follows when it ends;
-  every other image is left alone, since its cache gives the same composite under either choice
-  (the fast mark names no device, so a fast composite of one GPU serves another).
-  Python's `Document.render`, `flattened_image` and the merging functions take `gpu_accuracy`
-  as `apply` does; the MCP tools for layers render with the Device menu's choice. The variants
-  are `colour_balance` and
-  `neutral_background` (one scaling kernel), `curves` (each channel, either curve; the luminance
-  mode, the identity and curves steeper than a secant of 8 use the exact kernel), `gaussian_blur`
-  and `unsharp_mask` (two passes, sums in blocks of 16 taps; with its rules
-  `unsharp_mask_fast.comp`, the exact kernel's program in 32-bit floats, where the bound it
-  derives for the settings, the radius and the special values stays within 1e-4 and, with the
-  star protection, no sample lies above 0 and below 2^-100 in magnitude (a share of such samples
-  has no relative bound), and the exact kernel elsewhere. Brightness only blends scaling
-  with addition near black, as in the fast wavelet kernel. A sharpened brightness within the
-  bound of 0 can fall on the other side of 0 and take addition alone, so the declaration
-  states an outlier fraction), `convolution` (`convolution_fast.comp`: the direct sums in 32-bit
-  floats in blocks of 16 taps, whatever way the CPU takes, where the bound the kernel file
-  derives for the number and magnitudes of the weights stays within 1e-4, decided for each
-  channel with its own kernel and the way the CPU takes for it; Rescaled, kernels beyond that
-  bound and the normalised convolution of a channel with samples without a value where the CPU
-  transforms that channel's kernel or where the kernel has a weight other than 0 below 2^-64
-  (`smallest_fast_normalised_weight`: as a float such a weight could vanish, and the usable
-  share with it) take the exact way for the whole run; the separable Gaussian through the fast
-  kernel of `gaussian_blur`), `wavelet_noise_reduction` and
-  `wavelet_sharpening` (`wavelet_fast.comp`: the starlet decomposition, thresholds, dilation and
-  reconstruction in one tile kernel driven by a list of operations, with a margin of the whole
-  chain's reach; the noise is measured on the CPU exactly as the reference measures it and kept
-  for the latest images, so that both use the same thresholds; sharpening whose gains add up to
-  more than 20 runs on the CPU), and `masked_stretch` (`masked_stretch_fast.comp`: the black
-  point, the sky and the midtone are measured on the CPU exactly as the reference measures them;
-  the steps in 32-bit floats with a running error bound per pixel, and the pixels whose bound
-  passes 8e-5 computed again exactly on the CPU; one-channel images of few values take the exact
-  table of `masked_steps_table.h` instead; more than four channels run on the CPU). Each kernel
-  file derives its tolerance. The noise reduction and sharpening decide at thresholds, and a
-  coefficient within the error of its threshold can be decided the other way, which changes
-  samples by up to the threshold: the declaration states the fraction of such samples the tests
-  allow (`outlier_fraction`). Whether a variant is worth the copies to the device while the CPU
-  is chosen is declared too (`outweighs_copying`): the pointwise variants are not, since the
-  transfers take most of their time. The other stretches keep their 32-bit GPU implementation
-  and have no fast variant, nor have `green_cast_removal` and `saturation`, pointwise processes
-  whose previews the processor computes at about the speed of its memory.
+Code: `engine/src/process/process.cpp`, functions `apply` and `compute_reference`;
+`engine/include/starbench/process.h`, type `GpuAccuracy`;
+`engine/include/starbench/process_declaration.h`, types `GpuImplementation` and
+`FastGpuImplementation`.
+
+| Where | Device | What is asked for |
+|---|---|---|
+| Apply in the program | the one chosen in the Device menu | The reference path. Only a process whose declaration lets a program keep the fast variant (`may_be_kept`) applies with it; today that is Masked Stretch alone. |
+| Exact preview in a process window | the one chosen in the Device menu | The fast variant if there is one, otherwise the reference path. While the CPU is chosen, processes whose work outweighs copying the image (`outweighs_copying`) preview with the fast variant all the same, if there is a discrete or integrated graphics card: Convolution, Gaussian Blur, Unsharp Mask, Wavelet Noise Reduction and Wavelet Sharpening. Masked Stretch does not, so that its preview shows the bits Apply gives. |
+| Reduced preview that may appear first | always the CPU | |
+| Adjustment layers | the one chosen in the Device menu | as for Apply |
+| `starbench-cli apply` | the CPU; a GPU device with `--device gpu` or `--device gpu:<index>` | The reference path; the fast variant with `--gpu-accuracy fast`, which needs a GPU device. A note says when a process does not have what was asked for. |
+| Python | the CPU; a GPU device with `device=` | The reference path; the fast variant with `gpu_accuracy="fast"`. |
+| MCP server | the one chosen in the Device menu, or `cpu` or `gpu` in the call | The reference path. `accuracy` set to `fast` acts only for a process whose fast variant may be kept. |
+
+So Wavelet Noise Reduction and Wavelet Sharpening use a GPU device for previews, and on the command
+line and in Python when the fast variant is asked for. Apply, adjustment layers and the MCP server
+compute them on the CPU.
+
+Without a stored choice the program starts with the device chosen automatically if it is a discrete
+or an integrated graphics card, otherwise with the CPU. The Device menu does not offer software
+drivers.
+
+Code: `app/src/compute_devices.cpp`, functions `step_accuracy`, `preview`, `default_device` and
+`offered_device`; `app/src/image_session.cpp`, functions `start_quick` and `apply_to_document`;
+`engine/src/document/document.cpp`, functions `layer_runs_fast` and `layer_context`;
+`cli/main.cpp`, function `run_apply`; `python/starbench/_processes.py`, function `apply`;
+`app/src/mcp_tools.cpp`, function `run_process`.
+
+### When the device fails
+
+- Too little memory on the device: the CPU computes the result, and the process says so in a caution.
+- Any other failure of the device goes to the caller; the engine does not change to the CPU by itself.
+  - A step or a preview with the fast variant is computed again as it would be without that variant.
+  - A preview without that variant ends with a message.
+  - A step with the reference path stops, and the image stays as it was. A process window offers to
+    run it on the CPU. A process without a window, such as Invert, reports the failure in the status
+    line; choose the CPU in the Device menu and apply it again.
+  - Adjustment layers are computed again on the CPU, with a warning in the console.
+  - `starbench-cli` writes no output and names `--device cpu`. Python raises `GpuError`. The MCP server
+    reports the failure and names the device `cpu`.
+
+Code: `engine/src/process/process.cpp`, function `apply`; `app/src/image_session.cpp`, functions
+`run_on_device` and `render_fallback_text`; `app/src/process_window.cpp`, function `offer_cpu`.
+
+### Combining frames
+
+Combining frames is no process of this kind, and the tables above do not cover it. It has no fast
+variant, and its device is chosen on its own:
+
+- Integration, Masters and Preprocessing use the device chosen in the Device menu, from their windows
+  and through the MCP server.
+- The commands `integrate`, `combine` and `preprocess` use the CPU, or a GPU device with `--device`.
+  In Python the argument `device` does the same.
+- Preprocessing hands its device on to its steps. Only there does a device also combine the frames for
+  the reference of Local Normalisation and for the first result of Drizzle Integration. Run on
+  their own, these two use the CPU.
+
+If the device fails while it combines frames, the CPU takes over the remaining rows, and the report
+says from which row on. The result is the same, since both give the same bits.
+
+Code: `engine/src/frames/integration.cpp`, function `integrate_frames`;
+`engine/src/frames/frame_combination.cpp`, function `combine_frames`;
+`engine/src/preprocessing/preprocessing_run.cpp`, function `run_plan`.
+
+## What the words mean
+
+The pages of the processes describe a result from a device with these words.
+
+**Within a bound.** Every finite sample of the two results differs by at most the declared tolerance:
+
+$$
+\lvert a - b \rvert \le \tau
+$$
+
+Code: `engine/include/starbench/process_declaration.h`, type `GpuImplementation`.
+Starbench's choice: one number for each process, derived from an analysis of the rounding errors of
+its kernel, so that it holds for every input and every valid setting.
+
+A sample without a value (NaN) in one result has none in the other either. A sample that is infinite
+in one is the same infinity in the other. A zero counts as 0 whatever its sign.
+
+**Bit-equal.** $\tau = 0$, and more: the bits of every sample are the same, including the sign of a
+zero. Only a NaN is not compared bit by bit; every NaN counts as equal to every other NaN.
+
+**Fast variant.** A second, quicker computation in the 32-bit floating point of the device. Its
+tolerance holds for samples from 0 to 1. Samples outside this range can differ by more, in proportion
+to their size. Where a process decides at a threshold, a value very near to it can be decided the
+other way, and that sample changes by more than the tolerance. The declaration then names the share
+of samples (`outlier_fraction`) the tests accept beyond the tolerance on their images. How many
+there are depends on the image, so this share is no bound.
+
+**CPU only.** There is no kernel for the computation. A chosen device changes nothing.
+
+## Which accuracy to take
+
+Take the reference path for results you keep. Apply, the command line, Python and the MCP server use
+it unless something else is asked for. The fast variant serves
+to look at a result while you change the settings, and on the command line and in Python where
+speed matters more than the last digits. For Masked Stretch the program keeps results of the fast
+variant. Choose the CPU in the Device menu if you want the exact result there.
+
+## The bound of each kernel
+
+A kernel is a small program that runs on the device. The bounds are those the processes declare,
+each for the whole process.
+
+| Process | Kernel | Agreement with the CPU |
+|---|---|---|
+| Colour Balance, Neutral Background, Linear Fit, Invert | `engine/src/processes/channel_scale.comp` | bit-equal |
+| Colour Ranges | `engine/src/processes/colour_ranges.comp` | bit-equal |
+| Convolution | `engine/src/processes/convolution.comp` | bit-equal |
+| Curves | `engine/src/processes/curves.comp` | bit-equal |
+| Gaussian Blur; Unsharp Mask without its additional rules; Convolution with a round Gaussian | `engine/src/processes/gaussian_smoothing.comp` | bit-equal |
+| SCNR | `engine/src/processes/green_cast_removal.comp` | bit-equal |
+| Masked Stretch | `engine/src/processes/masked_stretch.comp` | bit-equal |
+| Saturation | `engine/src/processes/saturation.comp` | bit-equal |
+| Unsharp Mask with Deringing, with Star protection, or with Brightness only on a colour image | `engine/src/processes/unsharp_mask.comp` | bit-equal |
+| Arcsinh Stretch | `engine/src/processes/arcsinh_stretch.comp` | within 1.2e-7 |
+| Dynamic Range Compression | `engine/src/processes/dynamic_range_compression.comp`, `engine/src/processes/dynamic_range_compression_image.comp` | within 2e-7 |
+| Histogram Stretch, Auto Stretch, Balanced Stretch, Statistical Stretch, Star Stretch without Profile hardness and Colour keeping | `engine/src/processes/midtone_transfer.comp` | within 5e-7 |
+| Star Stretch with Profile hardness or Colour keeping | `engine/src/processes/star_stretch.comp` | within 5e-7 |
+| Detail-Preserving Stretch | `engine/src/processes/detail_preserving_stretch.comp` | within 2e-5 |
+| Integration, Masters, Preprocessing (masters, integration, the reference of Local Normalisation, the first result of Drizzle Integration) | `engine/src/frames/integration.comp` | bit-equal |
+
+One more kernel, `engine/src/gpu/median.comp`, finds the median of samples on the device for Dynamic
+Range Compression. It gives exactly the median the CPU finds for the same samples.
+
+The fast variants:
+
+| Process | Kernel | Agreement with the CPU for samples from 0 to 1 |
+|---|---|---|
+| Colour Balance, Neutral Background | `engine/src/processes/channel_scale_fast.comp` | within 2e-6 |
+| Gaussian Blur | `engine/src/processes/gaussian_smoothing_fast.comp` | within 2.5e-5 |
+| Unsharp Mask | `engine/src/processes/gaussian_smoothing_fast.comp`, `engine/src/processes/unsharp_mask_fast.comp` | within 1e-4; the tests accept a share of 1e-5 of the samples beyond it |
+| Convolution | `engine/src/processes/convolution_fast.comp`, `engine/src/processes/gaussian_smoothing_fast.comp` | within 1e-4 |
+| Curves | `engine/src/processes/curves_fast.comp` | within 1e-4 |
+| Masked Stretch | `engine/src/processes/masked_stretch_fast.comp` | within 1e-4 |
+| Wavelet Noise Reduction | `engine/src/processes/wavelet_fast.comp` | within 3e-4; the tests accept a share of 1e-3 of the samples beyond it |
+| Wavelet Sharpening | `engine/src/processes/wavelet_fast.comp` | within 1e-3; the tests accept a share of 1e-4 of the samples beyond it |
+
+For comparison: one step of a 16-bit file is 1/65535, about 1.5e-5.
+
+## Why the bits can be the same
+
+The CPU computes the bit-equal processes in 64-bit floating point and rounds to 32-bit floats at
+fixed places, at the latest at the result. The standard for floating point fixes the result of every
+basic operation: it is the exact result, rounded once. For $\circ$ as one of $+$, $-$, $\times$ and
+$/$:
+
+$$
+\text{result of } (x \circ y) = \operatorname{rd}(x \circ y)
+$$
+
+Code: `engine/src/gpu/float64.glsl`, functions `f64_add`, `f64_sub`, `f64_mul` and `f64_div`.
+Source: [S1], clauses 4.3.1 and 5.4.1.
+
+A kernel that carries out the same operations on the same numbers in the same order therefore gets
+the same bits. Two things have to hold. The CPU must not join a product and a sum into one operation
+with a single rounding, as many processors can; Starbench is compiled so that it does not
+(`cmake/StarbenchFloatingPoint.cmake`). And the device must round as the standard says, which the
+interface for GPU devices does not promise.
+
+Functions such as the logarithm and the power are not fixed by the standard. Kernels that need them,
+such as that of Arcsinh Stretch, are within a bound and not bit-equal.
+
+## Two ways to compute with 64 bits
+
+The operations with 64-bit numbers exist in two forms. A kernel takes these operations in one form and
+never mixes the two. Five kernels also compute with the device's own 64-bit numbers besides them; they
+are named at the end of this section.
+
+- **Emulation.** The numbers are taken apart, and everything is computed with 32-bit integers.
+  Integer arithmetic is exact on every device, so this form needs no 64-bit floating point of the
+  device.
+- **Native.** The device computes with its own 64-bit numbers. The kernel asks the device to round to
+  the nearest number, to keep very small numbers, and to join no operations. This form runs faster.
+  A device may return a quotient that is not the nearest number. The native form therefore compares it
+  with its neighbour and takes the nearer of the two.
+
+Code: `engine/src/gpu/float64_way.cpp`, function `float64_way`; `engine/src/gpu/float64.glsl`,
+function `f64_round_pack`; `engine/src/gpu/float64_native.glsl`, functions `f64_add` and
+`f64_correct_quotient`.
+
+A device gets the native form only if it offers what that form needs and passes a self-test. The
+test runs when such a kernel is first used after the start of the program. It computes every
+operation on 45,056 pairs of numbers: 11 kinds, such as random bits, very small and very large
+numbers and ties of the rounding, with 4096 pairs each. Every result must be the one of the CPU. A
+device that fails gets the emulation, and the program's log says so. So the choice changes the
+speed and never the result of a bit-equal process.
+
+Five kernels need 64-bit floating point of the device in any case: that of Arcsinh Stretch, that of
+Star Stretch with Profile hardness or Colour keeping, the two of Dynamic Range Compression, and that
+of combining frames. On a device without it the CPU computes.
 
 ## Edge cases
 
+- **NaN** stays NaN on both sides. The bits inside a NaN can differ.
+- **Infinities, zeros with a sign and very small numbers** are treated by the 64-bit arithmetic as
+  the standard says ([S1], clause 6), in both forms.
+- **Settings or images a kernel does not cover** go to the CPU on the reference path, so its bound
+  holds for all of them. A fast variant hands them to the reference path, which can hand them on to
+  the CPU, or directly to the CPU. Its bound holds for samples from 0 to 1, but for the share given in
+  the table. The page of each process names these cases.
+- **Large images** are computed in tiles. The result does not depend on the size of the tiles.
+
 ## Accuracy
 
+The reasoning behind each bound stands at the top of the kernel's file, or of the file of its
+process. The tests compare results of the CPU and of the device, on images that also hold NaN,
+infinities and very small and large numbers. They run on every device of the machine that
+Starbench can use:
+
+- `tests/exact_gpu_processes_test.cpp` compares the bits of most bit-equal processes, with the native
+  form and with the emulation.
+- `tests/integration_gpu_test.cpp` and `tests/frame_combination_gpu_test.cpp` do the same for
+  combining frames.
+- `tests/midtone_transfer_gpu_test.cpp`, `tests/arcsinh_stretch_gpu_test.cpp`,
+  `tests/dynamic_range_compression_gpu_test.cpp`, `tests/star_stretch_test.cpp` and
+  `tests/detail_preserving_stretch_test.cpp` check bounds.
+- `tests/fast_gpu_processes_test.cpp` checks each fast variant against its tolerance and its share of
+  samples beyond it.
+- `tests/float64_gpu_test.cpp` compares every operation with 64-bit numbers, in both forms.
+
+What a developer needs to know to write a kernel is on the page [GPU](../developer/gpu.md).
+
 ## Sources
+
+- [S1] IEEE 754-2019, the standard for floating-point arithmetic, clauses 4.3.1, 5.4.1 and 6. Used
+  for: the result of the basic operations and the treatment of infinities, NaN and signed zeros.

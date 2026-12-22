@@ -2,114 +2,280 @@
 
 # Geometric transforms
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Used by: [Crop](../processes/crop.md),
+[Rotate](../processes/rotate.md),
+[Resample](../processes/resample.md),
+[Layers and masks](../user/layers-and-masks.md),
+[Export](../formats/export.md),
+[Drizzle Integration](../procedures/drizzle_integration.md)
 
-Used by: not written yet
+A geometric transform puts the pixels of an image in a new place: it crops, turns, mirrors or scales
+them. Crop, Rotate and Resample turn their parameters into the same kind of plan and share the code
+that carries it out, so pixels, header and colour filter pattern follow one set of rules.
 
 ## Symbols
 
-## Geometry
+| Symbol | Meaning |
+|---|---|
+| $W$, $H$ | width and height of the image in pixels |
+| $W'$, $H'$ | width and height of the result in pixels |
+| $q$ | a point of the image |
+| $p$ | the point of the result that shows $q$ |
+| $M$, $o$ | matrix and offset of the map from the result to the image |
+| $c$, $c'$ | fixed point in the image and the point of the result where it lies |
+| $\alpha$ | angle of a turn |
+| $R(\alpha)$ | matrix of a turn by $\alpha$ |
+| $z$ | scale, 1 for the size as it is |
+| $F$ | mirror matrix: 1 or $-1$ on the diagonal, 0 elsewhere |
+| $\delta_x$, $\delta_y$ | reduction: how many image pixels a result pixel spans along the columns and the rows of the image |
+| $n$ | whole factor of an integer reduction or enlargement, the parameter `factor` of Resample |
+| $v(i, j)$, $v'(i, j)$ | sample in column $i$ and row $j$ of the image and of the result |
+| $S$, $d$ | scales and shift of a layer transform |
+| $\operatorname{round}(a)$ | $\lfloor a + 1/2 \rfloor$ |
 
-<!-- MOVED FROM docs/architecture.md 8280-8332 -->
+## Coordinates and the map
 
-`crop`, `rotate` and `resample` share one core (`starbench/geometry.h`,
-`engine/src/processes/geometry.cpp`): each turns its parameters and the image size into a
-`GeometryPlan`, the size of the result, the affine map from its pixels to the image's and back,
-and how the result is computed. The program draws the plan's outline (the Crop frame), the tests
-check the processes against it, and the header follows it.
+$x$ points to the right and $y$ down. Pixel $(i, j)$ is the square from $(i, j)$ to
+$(i + 1, j + 1)$, and its value belongs to its centre $(i + 1/2, j + 1/2)$. FITS counts the same
+point as $(x + 1/2, y + 1/2)$.
 
-**Coordinates.** x to the right, y down; pixel (i, j) is the square from (i, j) to
-(i + 1, j + 1) and its value lies at its centre (i + 0.5, j + 0.5), as in "World coordinates";
-FITS counts the same point as (x + 0.5, y + 0.5), so a map in these coordinates is the same map in
-FITS coordinates moved by half a pixel. Each pixel of the result takes the value at the point of
-the image its centre maps to. Angles are positive anticlockwise as the image is shown; a turn
-keeps the centre of the image at the centre of the result, which on an expanded canvas is the
-bounding box of the turned image, rounded to whole pixels.
+Each transform is an affine map. It is used backwards: for every pixel of the result, the map says
+which point of the image it shows.
 
-**Methods.** A plan copies when the map is a signed permutation (flips, quarter turns, crops) that
-puts every centre on a centre: the samples are copied bit for bit, NaN payloads too, and
-`rotate` by 90, 180 or 270 degrees takes this path whatever the interpolation (on a kept canvas of
-odd W - H a quarter turn moves by half a pixel so that it can). Integer reduction bins: the finite
-samples of each block of n x n pixels, combined by their average (in double precision), median
-(the mean of the middle two for an even count), minimum or maximum; a block without a finite
-sample gives NaN; the columns and rows that do not fill a block are left out. Integer enlargement
-repeats each sample n x n times. Everything else interpolates with a separable kernel: nearest
-neighbour, bilinear, Keys' cubic convolution with a = -1/2 (Catmull-Rom; Keys, IEEE Trans. ASSP 29,
-1153, 1981), the cubic B-spline, the cubic filter of Mitchell and Netravali with B = C = 1/3
-(Computer Graphics 22(4), 221, 1988), and Lanczos with three or four lobes (Duchon, J. Appl.
-Meteorology 18, 1016, 1979; Turkowski, Graphics Gems 1990). The weights of each output pixel are
-normalised to sum 1, so that a constant image stays constant at the edges, where taps beyond the
-image take the nearest edge sample.
+$$
+q = M p + o, \qquad p = \left(i + \tfrac{1}{2}, j + \tfrac{1}{2}\right)
+$$
 
-**Reduction.** When a pixel of the result covers more than one pixel of the image, the kernel is
-widened by that footprint along each axis of the image (the length of the row of the inverse map,
-at least 1), as Heckbert's resampling filter does (Heckbert, "Fundamentals of Texture Mapping and
-Image Warping", 1989): it then integrates over the footprint instead of picking samples, and
-detail finer than the new grid is filtered out rather than folded back. Automatic takes Lanczos-3
-(the engine's interpolation elsewhere) up to a reduction of 2 and Mitchell-Netravali from 2 on,
-whose positive centre and small lobes give less ringing on stars when much is reduced. The
-interpolation is that of the values as stored: the processes assume linear data, where averaging
-is meaningful for flux; on stretched data they are as accurate but average the stretched values.
+Code: `engine/include/starbench/geometry.h`, types `PixelMap` and `GeometryPlan`;
+`engine/src/processes/geometry.cpp`, function `interpolate_samples`.
+Source: [S1].
 
-**Ringing and missing samples.** Kernels with negative lobes (bicubic, Mitchell-Netravali,
-Lanczos) are limited to the range of the samples they weigh, as the layer transforms are (without
-the ringing limit of registration, which narrows that range further), so that no value overshoots
-its neighbours: the dark rings around stars stay away. The light that limit changes is given back
-to the result pixels near by (the compensated clamp of registration, Resampling), its reach from
-the widened kernel under the map; pixels outside the image take the fill only after that, so they
-take no light. Masks and the selection of a document keep the plain clamp (they are weights, not
-light), so they stay within 0 to 1.
-A NaN or infinite sample counts as unknown: the weights of the
-known samples are normalised again, and the result is NaN only where the nearest sample is
-unknown, so a missing pixel does not spread into a hole of the kernel's size. Pixels whose source
-point lies outside the image get the fill: zero, a value per channel (grey, or red, green and
-blue; a fourth channel takes the third), or no value (NaN), never blended with the image's
-border.
+This way every pixel of the result gets exactly one value, and no gaps appear.
 
-## Determinism and header
+## The maps of the processes
 
-<!-- MOVED FROM docs/architecture.md 8334-8359 -->
+**Rotate** turns the image about its centre $c = (W/2, H/2)$, which stays at the centre
+$c' = (W'/2, H'/2)$ of the result:
 
-**Determinism.** The result is computed in blocks of rows, each from the image alone, and the
-clamp's light is given back by a gather summed in a fixed order, so it is the same bit for bit for
-any number of threads; progress runs per block and cancellation is
-checked between them. No GPU kernel: the tiled kernels of the compute layer give an output tile
-the size of its input core with fixed margins, while a geometric map reads from a region of the
-image that moves, turns and scales with the tile. A GPU path would need a gather kernel reading
-the whole source image (or a tile of its footprint computed per output tile on the CPU) with the
-precomputed taps of each row and column, and a tolerance analysis for the kernel sums.
+$$
+p = c' + R(\alpha)(q - c), \qquad
+R(\alpha) = \begin{pmatrix} \cos\alpha & \sin\alpha \cr -\sin\alpha & \cos\alpha \end{pmatrix}
+$$
 
-**Header.** The astrometric solution follows the map. A crop by whole pixels without turn or
-scale moves CRPIX1 and CRPIX2 at the keyword level (an integer stays an integer for a whole
-shift), so that any projection keeps working. Every other map rewrites the solution with
-`with_pixels_moved`, CD and the SIP polynomials (A, B, AP, BP) transformed exactly, and keywords
-that cannot be read as a solution are removed with a message rather than left wrong. The pixel
-sizes XPIXSZ, YPIXSZ, PIXSIZE1 and PIXSIZE2 are multiplied by the reduction along their axis (and
-swapped by a quarter turn); PIXSCALE and SCALE are scaled while the pixels stay square and removed
-with a message otherwise; XBINNING and YBINNING are multiplied by integer reduction only, as
-binning is the only combination of whole pixels. The pattern of a colour filter array (BAYERPAT
-with XBAYROFF and YBAYROFF) moves with copies: the colour of each pixel of the result is that of
-its source pixel, and the pattern is written as it now starts at the top left, without offsets,
-as calibration writes it; a crop by even offsets leaves the header as it was. Interpolation,
-binning and enlargement would mix or misplace the colours of the mosaic and are refused with a
-message that says to debayer first; a pattern that is not a 2 x 2 Bayer pattern is refused for
-anything but an unchanged image. The record of the area all frames cover (CAREAX and the others,
-The area all frames cover) moves with a map that keeps rows and columns upright and is removed by
-any other.
+Code: `engine/src/processes/rotate.cpp`, function `rotate_plan`.
+Starbench's derivation: from the turn of a plane about a point, with $y$ pointing down.
+
+$\alpha$ is the parameter `angle` in degrees. A positive angle turns the picture anticlockwise as it
+is shown. With the canvas on **Keep**, the result has the size of the image. With **Expand**, it is
+the bounding box of the turned image:
+
+$$
+W' = \operatorname{round}(W\lvert\cos\alpha\rvert + H\lvert\sin\alpha\rvert), \qquad
+H' = \operatorname{round}(W\lvert\sin\alpha\rvert + H\lvert\cos\alpha\rvert)
+$$
+
+Code: `engine/src/processes/rotate.cpp`, function `rotate_plan`.
+Starbench's derivation: from the map above, applied to the four corners of the image.
+
+**Resample** covers the same field with another number of pixels. The edges of the result lie on the
+edges of the image:
+
+$$
+q = \left(\frac{W}{W'} p_x, \frac{H}{H'} p_y\right)
+$$
+
+Code: `engine/src/processes/resample.cpp`, function `resample_plan`.
+Starbench's choice: the map uses $W/W'$ and not the reciprocal of the scale, so that rounding the
+size to whole pixels neither loses nor repeats a part of the image.
+
+With a scale, $W' = \max(1, \operatorname{round}(W z))$ and $H'$ alike, where $z$ is the parameter
+`scale` divided by 100. If only a width or a height is given, the other side follows in proportion
+and is rounded in the same way.
+
+**Crop** in the mode for a turned rectangle turns, scales and cuts in one step, so that the pixels
+are computed only once. $c$ is the centre of the rectangle on the image, $\alpha$ its angle and $z$
+the scale of the result:
+
+$$
+q = c + \frac{1}{z} R(\alpha) F \left(p - \left(\frac{W'}{2}, \frac{H'}{2}\right)\right)
+$$
+
+Code: `engine/src/processes/crop.cpp`, function `turned_plan`.
+Starbench's derivation: from the turned rectangle, whose sides point along the columns of
+$R(\alpha)$, with the mirror image and the scale put before the turn.
+
+The parameters are `centre_x` and `centre_y` for $c$, `angle` for $\alpha$, `scale` divided by 100
+for $z$, and `flip_horizontal` and `flip_vertical` for the signs in $F$. $W'$ and $H'$ are the sides
+of the rectangle times $z$, rounded. A positive angle turns the rectangle anticlockwise on the
+image. The result shows the rectangle upright, so the picture turns the other way. The other modes of Crop only move the image by whole pixels.
+
+## Layer transforms
+
+Moving and transforming a layer has a map of its own. The document keeps its size. A point $q$ of
+the layer lands at
+
+$$
+p = c + R(-\alpha) S (q - c) + d, \qquad
+S = \begin{pmatrix} z_x & 0 \cr 0 & z_y \end{pmatrix}
+$$
+
+Code: `engine/src/document/layer_transform.cpp`, type `Mapping`.
+Source: [S1], through the map described in `engine/include/starbench/layer_transform.h`.
+
+The layer is first scaled about the point $c$, then turned about it, then moved by $d$. A negative
+scale mirrors it. **A positive angle turns a layer clockwise**, against the direction of Rotate; that
+is why $R(-\alpha)$ stands here. $c$ is the centre of the image unless another point is
+chosen.
+
+A pixel of the result that the moved layer covers only in part has a coverage: the share of its area
+that lies inside the outline of the layer. Above the bottom layer the coverage goes into the
+layer's mask, so that the layers below show through. The bottom layer without a mask is mixed with
+black by it.
+
+## How the pixels are computed
+
+**Copies.** If the map takes every pixel centre to a pixel centre, the samples are copied and nothing
+is computed. Crops by whole pixels, quarter and half turns and mirror images are copies, whatever
+the interpolation. In an image where $W - H$ is odd, a quarter turn on a kept canvas would land
+between the pixels. It is moved by half a pixel up and to the left, so that it copies as well; a
+layer turned about its centre gets a pivot of whole pixels for the same reason.
+
+**Interpolation.** Every other map interpolates, by the rules on the page
+[Interpolation](interpolation.md). The kernel is widened by the reduction, which is the length of
+the rows of $M$:
+
+$$
+\delta_x = \sqrt{M_{11}^2 + M_{12}^2}, \qquad \delta_y = \sqrt{M_{21}^2 + M_{22}^2}
+$$
+
+Code: `engine/src/processes/geometry.cpp`, function `finish_plan`.
+Source: [S1].
+
+With the interpolation on **Automatic** (`auto`), Crop, Rotate and Resample choose the kernel by the
+larger of the two:
+
+$$
+\text{kernel} = \begin{cases}
+\text{Lanczos-3} & \max(\delta_x, \delta_y) < 2 \cr
+\text{Mitchell-Netravali} & \max(\delta_x, \delta_y) \ge 2
+\end{cases}
+$$
+
+Code: `engine/src/processes/geometry.cpp`, functions `automatic_kernel` and `finish_plan`.
+Starbench's choice: Lanczos-3 is the sharpest while the scale changes little; from a reduction to
+half the size on, Mitchell-Netravali keeps the noise from turning into coarse grain.
+
+The interpolation works on the values as they are stored. On linear data the mean of neighbouring
+pixels is the mean of their light. On stretched data it is the mean of the stretched values.
+
+**Integer reduction** of Resample combines each block of $n \times n$ pixels into one:
+
+$$
+v'(i, j) = \operatorname{stat}\lbrace v(k, l) : ni \le k < n(i + 1), \thinspace nj \le l < n(j + 1), \thinspace v(k, l) \thinspace \text{finite} \rbrace
+$$
+
+Code: `engine/src/processes/geometry.cpp`, function `bin_samples`.
+Starbench's choice: samples without a value are left out, so a dead pixel does not make a hole.
+
+$\operatorname{stat}$ is the parameter `statistic`: the average, the median, the minimum or the
+maximum. For an even number of samples the median is the mean of the two in the middle. Columns and
+rows at the right and bottom edge that do not fill a block are left out:
+$W' = \lfloor W/n \rfloor$ and $H' = \lfloor H/n \rfloor$.
+
+**Integer enlargement** repeats each pixel $n \times n$ times:
+
+$$
+v'(i, j) = v\left(\lfloor i/n \rfloor, \lfloor j/n \rfloor\right)
+$$
+
+Code: `engine/src/processes/geometry.cpp`, function `replicate_samples`.
+Starbench's choice: no new values are made, and an integer reduction by the average or the median
+gives the image back.
+
+## Rings and the light of stars
+
+Bicubic, Mitchell-Netravali and Lanczos are held within the range of the samples they use, which
+keeps dark rings away from stars. The light this changes is given back to the pixels near by, as
+described on the page [Compensated clamp](compensated-clamp.md). There is no ringing limit here as in
+Star Alignment; the range is that of all samples used. Masks and the selection are only limited.
+
+## Outside the image
+
+A result pixel whose source point lies outside the image takes the fill of Crop or Rotate, the
+parameter `fill`: black, a colour, or no value (NaN). With a colour, a channel beyond the third takes
+the value of the third. The fill is never mixed with the border of the image. In a document with
+layers, masks and the selection get 0 there.
+
+## What happens to the header
+
+These rules hold for Crop, Rotate and Resample.
+
+- **Astrometric solution.** A map that only moves the image shifts `CRPIX1` and `CRPIX2`, whatever
+  the projection. Any other map transforms the solution with its distortion polynomials
+  ([World coordinates](world-coordinates.md)). World coordinates that cannot be read as a solution
+  are removed with a message.
+- **Pixel size.** `XPIXSZ`, `YPIXSZ`, `PIXSIZE1` and `PIXSIZE2` are multiplied by the size of a
+  result pixel in image pixels along their axis. A quarter turn exchanges the two axes. For any
+  other turn both axes take the side of a square of the same area:
+
+$$
+\text{size} = \sqrt{\lvert \det M \rvert}
+$$
+
+Code: `engine/src/processes/geometry.cpp`, function `scale_pixel_keywords`.
+Starbench's derivation: from the area $\lvert \det M \rvert$ that a pixel of the result covers in the
+image.
+
+- **Pixel scale.** `PIXSCALE` and `SCALE` are multiplied by the same number. If the pixels of the
+  result are not square, one number no longer describes them, and the keywords are removed with a
+  message.
+- **Binning.** `XBINNING` and `YBINNING` are multiplied by $n$, by an integer reduction only.
+- **Raw data of a colour filter array.** A copy moves the pattern in `BAYERPAT` with the pixels.
+  Where the pattern changes, it is written as it starts at the new top left corner, and `XBAYROFF`
+  and `YBAYROFF` are removed. Everything that would mix or repeat pixels is refused with a message
+  that says to debayer first. A pattern that is not 2 × 2 is refused as well, unless the image is only
+  cut at its right and bottom edges.
+- **The area all frames cover.** Its record moves with maps that keep rows and columns upright and
+  is removed by any other ([The area all frames cover](../procedures/common_area.md)).
+
+Drizzle Integration uses the same rules for the astrometric solution, the pixel size, the pixel
+scale and the area all frames cover when it writes its result.
+
+A layer transform moves the astrometric solution only if the layer is the only one with pixels.
+Otherwise the solution is removed, because it would fit some layers and not others.
 
 ## Edge cases
 
+- **Samples without a value** (NaN or infinite) count as unknown in Crop, Rotate and Resample. The
+  result is NaN only where the pixel that holds the source point has no finite value. Nearest
+  neighbour copies the sample as it is, an infinity too. An integer reduction gives NaN for a block
+  without a finite sample.
+- **Angles that are a multiple of 90 degrees** use sines and cosines of exactly 0, 1 and $-1$.
+- **An image smaller than one block** is refused by the integer reduction.
+- **A result with a side above 1,000,000 pixels** is refused.
+
 ## Accuracy
 
-<!-- MOVED FROM docs/architecture.md 8369-8376 -->
+Copies and integer enlargements keep every sample bit for bit on the CPU. Interpolated values are
+computed in double precision and rounded to 32-bit floats. The result does not depend on the number
+of threads. The transforms run on the CPU only.
 
-**Accuracy.** The tests (`tests/geometry_test.cpp`) measure on synthetic images: a turn by 17.3
-degrees and back keeps a smooth field within 0.3 % of its features' amplitude (Lanczos, bicubic;
-2 % bilinear, which smooths); reduction keeps the mean within 0.2 % and enlargement the flux of a
-star within 1 %; reducing a zone plate to a quarter leaves at most 1.2 % RMS of its amplitude
-beyond the new limit (bilinear; 0.1 to 1 % for the others), against 40 % or more for nearest
-neighbour, which picks samples and aliases; star centroids land within 0.03
-pixel of the analytic map; the solution maps the sky to the moved pixels within 1e-6 pixel, with
-a third-order distortion.
+`tests/geometry_test.cpp` checks on synthetic images:
+
+- A turn by 17.3 degrees and back returns smooth features within 0.3 % of their amplitude with
+  Lanczos and bicubic, and within 2 % with bilinear. This is judged on a disc that stays inside the
+  image in both turns.
+- Resampling to between 25 % and 173 % keeps the mean of an image with stars within 0.2 %, and an
+  enlargement to twice the size keeps the light of each star within 1 %.
+- Detail finer than the new pixels is averaged away: in a pattern of ever finer rings reduced to a
+  quarter, every kernel leaves less than 4 % of the amplitude (root mean square) from about 1.6 times
+  the new limit on. Nearest neighbour leaves more than 40 %.
+- The centres of stars land within 0.03 pixels of the place the map gives.
+- An astrometric solution with a distortion of the third order gives the moved positions within
+  $10^{-6}$ pixels.
 
 ## Sources
+
+- [S1] P. S. Heckbert, "Fundamentals of Texture Mapping and Image Warping", Master's thesis,
+  University of California, Berkeley, 1989. Used for: computing each result pixel from its source
+  point, and widening the kernel where the image is reduced.
