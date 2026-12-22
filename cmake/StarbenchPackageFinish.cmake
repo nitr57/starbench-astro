@@ -35,6 +35,19 @@ cmake_policy(VERSION 3.24)
 set(_prefix "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
 
 if(STARBENCH_MSVC_PACKAGE)
+    # windeployqt 6.10 can copy Windows' ICU dependency of Qt6Core from System32.
+    # Leave it to Windows, but keep any other copy for the binary check below.
+    set(_staged_icu "${_prefix}/icuuc.dll")
+    set(_system_icu "$ENV{SystemRoot}/System32/icuuc.dll")
+    if(STARBENCH_QT_MODULES AND EXISTS "${_prefix}/Qt6Core.dll" AND EXISTS "${_staged_icu}"
+       AND DEFINED ENV{SystemRoot} AND EXISTS "${_system_icu}")
+        file(SHA256 "${_system_icu}" _system_hash)
+        file(SHA256 "${_staged_icu}" _staged_hash)
+        if(_staged_hash STREQUAL _system_hash)
+            file(REMOVE "${_staged_icu}")
+        endif()
+    endif()
+
     # Check before assigning plugins by directory. A runtime DLL under platforms/ must
     # never pass as a Qt plugin. The only executables are the two Starbench programs.
     file(GLOB_RECURSE _windows_files RELATIVE "${_prefix}" "${_prefix}/*")
