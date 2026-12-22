@@ -24,6 +24,11 @@ Help › What's New.
 - Gradient Removal by Reference counts only positions that can be sampled when it checks that
   the reference covers enough of the image.
 - Unclip Stars (Siril) removes a flux calibration from the header, because it scales the image.
+- The documentation is reorganised. `README.md` is a short entry page, and `docs/` holds pages for
+  users, the command line, Python, file formats and developers beside the legal documents. Every
+  process, every command on frames and every method has a page of its own that says what it does
+  to an image and then gives its formulas with their sources, the meaning of each parameter, edge
+  cases and what the tests check. The former `docs/architecture.md` is a short overview now.
 
 ### Fixed
 

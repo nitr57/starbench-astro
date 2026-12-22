@@ -14,8 +14,7 @@ engine does the computing for the graphical program `starbench`, the command-lin
 [Procedures](docs/procedures/README.md) are the rest, from calibrating and stacking frames to plate
 solving and measuring.
 
-> **Status: early development.** Parts of the [documentation](docs/README.md) are still being
-> written. The [roadmap](docs/roadmap.md) says what is planned.
+> **Status: early development.** The [roadmap](docs/roadmap.md) says what is planned.
 
 See [Privacy and support](docs/privacy.md) for what Starbench stores, what online queries
 send and how to share a bug report.
