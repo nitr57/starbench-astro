@@ -353,5 +353,6 @@ burn already give 0 for b = 0 and 1 for b = 1, as the Adobe Supplement to ISO 32
 corrected ISO 32000-1, whose first text gave 1 and 0 there. Linear burn, linear light, vivid light
 and pin light are not in it; they are the compositions that GIMP and Krita compute and that the
 published documentation of other implementations describes, with the burn half taking s = ½ (both
-halves give b there). At the poles (division by 0) and in clipping, Starbench follows the
-specification's cases.
+halves give b there). For samples from 0 to 1, Starbench follows the specification's cases at the
+poles (division by 0) and in clipping; beyond that range the rules are its own, see
+[Edge cases](#edge-cases).
