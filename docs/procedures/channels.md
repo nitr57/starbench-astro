@@ -291,24 +291,12 @@ no such tool for splitting or extracting.
 - [S1] A. R. Smith, "Color gamut transform pairs", SIGGRAPH 1978. Used for: the colour of a hue and
   the step towards white, and the way back from weights.
 
-Read: Siril's RGB composition (free-astro team,
-GPL-3.0-or-later, `src/gui-gtk4/compositing.c` of https://gitlab.com/free-astro/siril, read on
-2026-12-11) and Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
-https://github.com/setiastro/setiastrosuitepro, `narrowbandintegration.py`, version 2.2.3).
-Starbench does not normalise a colour's weights to equal brightness and offers no such choice.
-Starbench names its own choices (hue in degrees, strength as the largest
-weight, saturation towards white); no code of either program is used.
+Starbench names its own choices (hue in degrees, strength as the largest weight, saturation towards
+white).
 
-**Reference documents** (colours of sources and Add Narrowband). The thread "New script:
-NBColourMapper" of the PixInsight Forum (Pleiades Astrophoto), from 19 September 2023, by Mike
-Cranfield, https://pixinsight.com/forum/index.php?threads/new-script-nbcolourmapper.21673/, and his
-page https://cosmicphotons.com/scripts/; the thread "Are narrowband and RGB workflows mutually
-exclusive?" of the PixInsight Forum, post by JoLo of 30 October 2015,
-https://pixinsight.com/forum/index.php?threads/are-narrowband-and-rgb-workflows-mutually-exclusive.8845/;
-[Siril RGB Composition][siril-rgbcomp] on assigning colours to narrowband images.
-The script's code was not read. No option set, wording or layout was taken over.
-
-[siril-rgbcomp]: https://siril.readthedocs.io/en/latest/processing/rgbcomp.html
+**Reference documents** (Add Narrowband). The thread "Are narrowband and RGB workflows mutually
+exclusive?" of the PixInsight Forum (Pleiades Astrophoto), post by JoLo of 30 October 2015,
+https://pixinsight.com/forum/index.php?threads/are-narrowband-and-rgb-workflows-mutually-exclusive.8845/.
 
 ## See also
 

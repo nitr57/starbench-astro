@@ -252,18 +252,6 @@ in the arrangement as `frame_review.weight_formula`, apart from that of Integrat
 - [S2] P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", Journal of the
   American Statistical Association 88 (1993), 1273-1283. Used for: the spread of the measures.
 
-The same in full, with what was read for the window:
-
-- **Sources.** The airmass from the altitude: G. G. Pickering, "The Southern Limits of the
-  Ancient Star Catalogues", DIO 12 (2002), 3-27. Read for comparison, at their versions of
-  2026-12: Siril's documentation of sequences, the plot and the list of images (Team free-astro,
-  GPL-3.0-or-later, https://siril.readthedocs.io/en/stable/Sequences.html,
-  https://siril.readthedocs.io/en/stable/Plot.html,
-  https://free-astro.org/siril_doc-en/co/Images_list.html) and Seti Astro Suite Pro (Franklin
-  Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro,
-  `src/setiastro/saspro/docs/blink.html` and `src/setiastro/saspro/blink_comparator_pro.py`).
-  No code was taken.
-
 ## See also
 
 - [Preprocessing](preprocess.md), which runs the rules for every stack

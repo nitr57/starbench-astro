@@ -274,17 +274,7 @@ formulas. The analysis stands at the top of `engine/src/processes/pixel_math.cpp
 - [S1] N. Wirth, "Algorithms + Data Structures = Programs", Prentice-Hall 1976, chapter 5. Used for:
   reading the formula, with one function for each level of the grammar (step 1).
 
-**Sources.** Read for the syntax of other images, their channels, new images and other sizes:
-- Siril (free-astro team, GPL-3.0, https://siril.org): the documentation of the command `pm`,
-  [Siril Pixel Math](https://siril.readthedocs.io/en/latest/processing/pixelmath.html)
-  and `src/pixelMath/pixel_math_runner.c` (https://gitlab.com/free-astro/siril).
-- Seti Astro Suite Pro (Seti Astro, GPL-3.0, https://github.com/setiastro/setiastrosuitepro):
-  `pixelmath.py` and `docs/pixel_math.html`.
-- PixInsight: J. Conejero, "New version of the PixelMath tool (PixelMath module 1.8.0)", forum
-  post, 21 January 2021,
-  https://pixinsight.com/forum/index.php?threads/new-version-of-the-pixelmath-tool-pixelmath-module-1-8-0.15964/
-
-No code was taken from any of them; the syntax and the rules above are Starbench's own.
+The syntax and the rules above are Starbench's own.
 
 ## See also
 

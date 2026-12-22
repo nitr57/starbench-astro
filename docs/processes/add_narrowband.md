@@ -214,15 +214,12 @@ a few additions and multiplications, so the speed of the memory sets the pace.
   P. J. Rousseeuw and C. Croux, JASA 88 (1993). Used for: the background of the source.
 - [S3] The published HaRGB recipes named in the next paragraph. Used for: the three blends.
 
-Read (sources above, under Channels): Siril's composition and Seti Astro Suite Pro's narrowband
-integration (`narrowbandintegration.py`, its `_screen` of `a + b - ab`). Published HaRGB recipes
-(reference documents above, under Channels) add the brightened line less its median to red, screen
-it into a stretched image, or take the larger of the two. Add, Screen and Lighten with a measured
-background are those three arithmetics; no code of any program is used.
+Published HaRGB recipes (reference documents above, under Channels) add the brightened line less its
+median to red, screen it into a stretched image, or take the larger of the two. Add, Screen and
+Lighten with a measured background are those three arithmetics; no code of any program is used.
 
-The two programs were read for comparison. The sources and reference documents "under Channels" are
-listed on the page [Combine Channels, Split Channels, Extract
-Luminance](../procedures/channels.md#sources).
+The reference documents "under Channels" are listed on the page [Combine Channels, Split Channels,
+Extract Luminance](../procedures/channels.md#sources).
 
 ## See also
 

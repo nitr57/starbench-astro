@@ -220,30 +220,17 @@ if area["usable"]:
 
 ## Sources
 
-- [S1] Seti Astro Suite Pro, by Franklin Marek, `src/setiastro/saspro/stacking_suite.py`, named in full
-  below. Used for: a share of the frames in place of all of them.
+- [S1] Seti Astro Suite Pro, by Franklin Marek (GPL-3.0,
+  https://github.com/setiastro/setiastrosuitepro, commit f7ae9f47),
+  `src/setiastro/saspro/stacking_suite.py`. Used for: a share of the frames in place of all of them.
 - [S2] The largest rectangle under a histogram, a textbook method; the code names no publication. Used
   for: the search for the rectangle.
 
-What was read for the search, the record and the crop:
-
-Read, at their versions of 2026-12-12: Siril (team free-astro, GPL-3.0-or-later), Seti Astro Suite Pro (Franklin Marek, GPL-3.0) and DeepSkyStacker (BSD-3-Clause). Taken from
-them: a share of the frames rather than all (Seti Astro Suite Pro), the largest rectangle of a
-coverage count, and the drizzled result cropped alike.
-
-**Sources.** Read for comparison, no code taken: Siril (team free-astro, GPL-3.0-or-later,
-https://gitlab.com/free-astro/siril, commit 6eda4f8d of 2026-12-11), `src/registration/applyreg.c`
-(`compute_framing`), and its documentation,
-https://siril.readthedocs.io/en/latest/preprocessing/registration.html,
-https://siril.readthedocs.io/en/latest/Commands.html,
-https://siril.readthedocs.io/en/latest/preprocessing/stacking.html and
-https://siril.readthedocs.io/en/latest/preprocessing/drizzle.html; Seti Astro Suite Pro (Franklin
-Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro, commit f7ae9f47),
-`src/setiastro/saspro/stacking_suite.py` and `src/setiastro/saspro/docs/stacking_suite.html`;
-DeepSkyStacker (BSD-3-Clause, https://github.com/deepskystacker/DSS, commit 51b86ddb),
-`DeepSkyStackerKernel/StackingEngine.cpp` (`computeSmallestRectangle`).
-[Siril's registration guide][siril-register] describes cropping to the common area with
-`-framing=min`. No code was taken. The largest rectangle under a histogram is the textbook method.
+Read, at their versions of 2026-12-12: Siril (team free-astro, GPL-3.0-or-later), Seti Astro Suite
+Pro (Franklin Marek, GPL-3.0) and DeepSkyStacker (BSD-3-Clause,
+https://github.com/deepskystacker/DSS). Taken from them: a share of the frames rather than all (Seti
+Astro Suite Pro), the largest rectangle of a coverage count, and the drizzled result cropped alike.
+No code was taken.
 
 ## See also
 
@@ -252,5 +239,3 @@ DeepSkyStacker (BSD-3-Clause, https://github.com/deepskystacker/DSS, commit 51b8
 - [Star Alignment](star_alignment.md), whose transformations decide where the frames lie
 - [Frame Review](frame_review.md), to leave out a frame that lies far off
 - [Geometric transforms](../methods/geometric-transforms.md)
-
-[siril-register]: https://siril.readthedocs.io/en/latest/preprocessing/registration.html
