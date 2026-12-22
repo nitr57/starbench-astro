@@ -2,13 +2,50 @@
 
 # Colour Ranges
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`colour_ranges` · Menu: Colour · Linear data: no · GPU: bit-equal
 
-`colour_ranges` · Menu: Colour · Linear data: not written yet · GPU: not written yet
+Colour Ranges changes colours by their hue. Eight ranges from red to magenta and one free range each
+have their own settings that turn the hue, make the colour stronger or weaker, and make the pixels
+brighter or darker, all in one step.
 
 ## When to use it
 
+- The red of hydrogen clouds should be stronger and a little warmer, without touching the blue of a
+  reflection nebula.
+- The teal of oxygen is too dark next to the red. Raise its **Lightness**.
+- A trace of green noise in a stretched image should be weaker.
+- To change all colours alike, use [Saturation](saturation.md). To draw the change of the hue as a
+  curve, use [Curves](curves.md).
+- The image is still linear. Stretch it first, for example with
+  [Histogram Stretch](midtone_stretch.md); most of a linear image is so dark that the protection
+  leaves it as it is.
+- Stars have hues like everything else and change with the ranges. To keep them, apply the process
+  with an inverted [Star Selection](star_selection.md), or as an adjustment layer with such a mask.
+
 ## In the program
+
+The upper part of the window shows the colour circle as a strip from 0° to 360°. On top is the
+weight of the range you edit, below it the hues as they are, and below them the hues as the settings
+change them. Short lines mark the borders between the ranges, and a dot marks each range you have
+changed. The strip does not take the protection into account. A click on it edits the range that
+takes this hue most.
+
+- The buttons **Red** to **Magenta** and **Free** choose the range you edit. The sections of the
+  other ranges are hidden and keep their values. A changed range has a line under its button.
+- **Pick on Image**: then click on a colour in the image. The range that takes its hue most is
+  edited; if you are editing the free range, that range is centred on the hue and keeps its length.
+  The colour is the mean of 3 × 3 pixels. A grey spot has no hue: nothing is chosen, and you can
+  click again. With Space held you can move the image. The first click that finds a hue ends the
+  picking, as do Esc and the button. It also ends if the image is closed, if another window shows
+  its preview on it, or if a second window of Colour Ranges starts to pick there.
+- **Reset Range** sets the edited range back, **Reset All Ranges** all nine. The protection and
+  **Result** stay.
+
+The process can also be an adjustment layer.
+
+To see what a range takes, set **Result** to **Weight of a range**. The picture shows the range you
+edit, white where it acts fully and black where not at all. **Range shown** therefore has no row in
+the window; commands and scripts set it. Set **Result** back before you apply.
 
 ## Parameters
 
@@ -75,50 +112,208 @@ This page holds text moved from the former documentation and is not rewritten ye
 
 <!-- END GENERATED PARAMETERS colour_ranges -->
 
+**Width** and **Softness**, and **Start** and **End** of the free range, do not change the image by
+themselves. They decide which hues **Hue shift**, **Saturation** and **Lightness** reach.
+
+Start with the eight ranges; they share the circle without gaps. Take the free range, which acts on
+top of them, for a narrow band of hues that they do not separate, such as the teal of oxygen.
+
+The section **Protection** keeps the sky quiet. The hue of a nearly grey pixel is mostly noise, so
+neighbouring pixels of the sky would fall into different ranges and become blotchy. If faint parts
+do not change as you expect, lower **Protect shadows below** or **Protect colours below**.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 774-809 -->
+1. For each pixel the luminance and the hue are computed. A pixel near the border of two
+   ranges belongs to both, by shares that add up to 1. So a hue between two ranges that are changed
+   alike gets the change once and not twice.
 
-  - `colour_ranges` (`processes/colour_ranges.{h,cpp,comp}`, `starbench/colour_ranges.h`): turns
-    the hue and changes the saturation and lightness by ranges of hues, in saturation's colour
-    space: the BT.709 luminance Y and the chroma plane a = R - (G + B)/2, b = (sqrt 3)/2 (G - B)
-    (Gonzalez and Woods), whose angle is the hue (red 0, yellow 60, green 120, cyan 180, blue 240,
-    magenta 300, as the hexcone of Smith 1978 at its primaries and secondaries). Eight fixed
-    ranges, centred at 0, 30, 60, 120, 180, 240, 270 and 300 degrees with default widths 45, 30,
-    45, 60, 60, 45, 30 and 45 (their sum 360), share the circle as a partition of unity: between
-    two neighbours i and j the border lies halfway between their centres, moved by half of each
-    one's width beyond its default and kept between the centres, at least 1 degree off each, so
-    that a centre keeps the weight 1 for its own range at every width; the two cross-fade over a half
-    width h of the mean of their softness halved, at most the room to either centre, by a
-    smoothstep of (1 + tan(H - B)/tan h)/2, computed from the chroma vector as the ratio of its
-    parts across and along the border's direction, so that the weights are a hue's two ranges'
-    shares, add up to exactly 1 and need no angle. A hue between two ranges changed alike gets
-    that change once, and 0/360 is no seam. The free range is saturation's hue range (centre
-    the middle of Start to End, width their distance, falloff its softness), acting on top of
-    the eight as a second step would: turns add, factors multiply. With P the protection (the
-    shadow and highlight ramps of saturation times a smoothstep ramp of the hexcone chroma
-    max - min over Protect colours below and Colour fade, so that grey sky noise keeps its
-    hue; at or below the limit a pixel stays also without a fade, and a limit of 0 protects no
-    colour whatever the fade), the pixel becomes f (Y + D(k R(phi) (a, b))): phi = P (sum w_i theta_i + w_f
-    theta_f), k = (1 + P sum w_i s_i)(1 + P w_f s_f), f = (1 + P sum w_i l_i)(1 + P w_f l_f),
-    R the rotation in the chroma plane (Haeberli 1993, hue rotation about the grey axis), D the
-    map back to the channels with luminance 0 (Haeberli and Voorhies 1994). Keep within 0 to 1
-    limits k as saturation does (k = 1 at the most for a turn alone); the lightness factor f
-    scales the pixel afterwards and is never limited. The cosine and sine of the turns and the
-    tangents of the borders come from a power series (Abramowitz and Stegun 4.3.65, 4.3.66) of
-    basic operations, so that the kernel, in the emulated double precision of saturation, gives
-    the CPU's bits (tolerance 0). Result: Weight of a range writes P times the weight of the
-    range shown in every channel. With only the free range's saturation set and Protect colours
-    below at 0 (Colour fade as it may be) the result equals saturation's with the same hue range
-    bit for bit. Its window
-    (`app/src/colour_ranges_panel.{h,cpp}`) shows above the settings a hue strip (the weight of
-    the range edited, the hues before and after), a button per range, underlined where it is
-    changed, Pick on Image and the resets; the settings show the section of the range edited
-    only.
+   Code: `engine/src/processes/colour_ranges.cpp`, function `fixed_weights`.
+
+2. The free range takes the hues from **Start** to **End** and fades out over its **Softness** on
+   both sides.
+
+   Code: `engine/src/processes/colour_ranges.cpp`, function `free_weight`.
+
+3. The protection lowers the change where the pixel is dark, very bright or nearly grey.
+
+   Code: `engine/src/processes/colour_ranges.cpp`, function `protection`.
+
+4. The colour is turned and made stronger or weaker, with the luminance kept. If a channel would
+   leave the range from 0 to 1, the pixel gets less colour with **Keep within 0 to 1**. Then the
+   whole pixel is multiplied by the factor of the lightness.
+
+   Code: `engine/src/processes/colour_ranges.cpp`, function `changed`.
 
 ## Mathematics
 
+The hue is the angle of the point $(a, b)$ in the
+[chroma plane](../methods/colour-spaces.md#the-chroma-plane-of-saturation-and-colour-ranges), which
+defines $a$, $b$, the luminance $\bar{Y}$ and the hue $H$ [S1] [S2]. On this circle red is at 0°,
+yellow at 60°, green at 120°, cyan at 180°, blue at 240° and magenta at 300° [S3]. $H$ is in degrees
+here, on the method page a fraction of a full turn.
+
+| Symbol | Meaning |
+|---|---|
+| $R$, $G$, $B$; $\bar{Y}$ | the samples of a pixel; their luminance |
+| $a$, $b$; $H$ | the pixel in the chroma plane; its hue in degrees |
+| $i$, $j$ | two neighbouring ranges, $j$ the one with the larger hue |
+| $c_i$ | centre of range $i$: 0° red, 30° orange, 60° yellow, 120° green, 180° cyan, 240° blue, 270° purple, 300° magenta |
+| $W_i$, $W_{i,0}$ | width of the range (`red_width` and so on) and its default |
+| $S_i$ | softness of the range (`red_softness` and so on), in degrees |
+| $\beta$, $\eta$ | border between $i$ and $j$; half the width of the fade there |
+| $\sigma(t)$ | smooth step, $t^2 (3 - 2t)$, with $t$ limited to 0 to 1 |
+| $w_i$, $w_F$ | weights of a range and of the free range, 0 to 1 |
+| $h_F$, $\delta_1$, $\delta_2$ | middle of the free range; the distances from it up to which it acts fully and beyond which not at all |
+| $P$ | protection, 0 to 1 |
+| $\theta_i$, $s_i$, $l_i$ | hue shift in degrees, saturation and lightness of the range, the last two in percent divided by 100; with index $F$ those of the free range |
+| $\varphi$, $k$, $f$ | turn, factor of the colour and factor of the brightness of a pixel |
+
+### The eight ranges
+
+The border lies halfway between the centres. Half of what a range is wider than its default moves
+it outwards:
+
+$$
+\beta = \frac{c_i + c_j}{2} + \frac{W_i - W_{i,0}}{2} - \frac{W_j - W_{j,0}}{2}, \qquad
+c_i + 1 \le \beta \le c_j - 1
+$$
+
+$$
+\eta = \min\left(\frac{S_i + S_j}{4}, \thinspace \beta - c_i, \thinspace c_j - \beta\right)
+$$
+
+Code: `engine/src/processes/colour_ranges.cpp`, function `settings_for`.
+Starbench's choice: every range keeps the weight 1 at its own centre, whatever the widths; without
+the degree of distance, a border at the centre of red would give that hue the whole change of
+orange.
+
+For magenta and red, $c_j$ counts as 360°. The weights of the two ranges are
+
+$$
+\tan(H - \beta) = \frac{b \cos\beta - a \sin\beta}{a \cos\beta + b \sin\beta}, \qquad
+w_j = \sigma\left(\frac{1}{2} + \frac{\tan(H - \beta)}{2 \tan\eta}\right), \qquad
+w_i = 1 - w_j
+$$
+
+Code: `engine/src/processes/colour_ranges.cpp`, functions `fixed_weights` and `ramp`.
+Source: [S4] for the smooth step; the rest is Starbench's choice: the weights add up to 1, there is
+no seam between magenta and red, and no angle has to be computed for a pixel.
+
+The other six ranges have the weight 0. If both ranges have the softness 0, the border is sharp and
+its own hue belongs to $j$.
+
+### The free range
+
+With $\Delta$ = `free_end` − `free_start`, plus 360° if that is negative:
+
+$$
+h_F = \text{Start} + \frac{\Delta}{2}, \qquad \delta_1 = \frac{\Delta}{2}, \qquad
+\delta_2 = \min(\delta_1 + \text{Softness}, \thinspace 180)
+$$
+
+$$
+g(\delta) = \cos\delta \thinspace \lvert \cos\delta \rvert, \qquad
+w_F = \sigma\left(\frac{g(H - h_F) - g(\delta_2)}{g(\delta_1) - g(\delta_2)}\right)
+$$
+
+Code: `engine/src/processes/colour_ranges.cpp`, functions `settings_for`, `free_weight` and `ramp`.
+Source: [S4] for the smooth step; the rest is Starbench's choice: the weight is that of the hue
+range of [Saturation](saturation.md), so that the two processes agree where they overlap.
+
+$g(H - h_F)$ is computed from $a$ and $b$ without the angle, as $q \lvert q \rvert / (a^2 + b^2)$
+with $q = a \cos h_F + b \sin h_F$. Without softness, $w_F$ is 1 up to $\delta_1$ and 0 beyond.
+
+### The protection
+
+$$
+P = \sigma\left(\frac{\bar{Y} - L_S}{F_S}\right) \cdot
+\sigma\left(\frac{L_H - \bar{Y}}{F_H}\right) \cdot
+\sigma\left(\frac{C - L_C}{F_C}\right), \qquad
+C = \max(R, G, B) - \min(R, G, B)
+$$
+
+Code: `engine/src/processes/colour_ranges.cpp`, functions `protection`, `ramp` and `ramp_from_low`.
+Source: [S3] for $C$, [S4] for the smooth step; the product is Starbench's choice: the code gives no
+reason. If one of the three factors is 0, the pixel stays as it is.
+
+$L_S$ and $F_S$ are `shadow_limit` and `shadow_fade`, $L_H$ and $F_H$ are `highlight_limit` and
+`highlight_fade`, $L_C$ and $F_C$ are `colour_limit` and `colour_fade`. The second factor is 1 if
+`protect_highlights` is off, the third if `colour_limit` is 0. A fade of 0 gives a sharp step; a
+pixel exactly at the limit then changes in the first two factors and stays in the third.
+
+### The change of a pixel
+
+$$
+\varphi = P \sum_i w_i \theta_i + P w_F \theta_F, \qquad
+k = \left(1 + P \sum_i w_i s_i\right) (1 + P w_F s_F), \qquad
+f = \left(1 + P \sum_i w_i l_i\right) (1 + P w_F l_F)
+$$
+
+Code: `engine/src/processes/colour_ranges.cpp`, function `changed`.
+Starbench's choice: the free range acts as a second step after the eight would, so turns add and
+factors multiply.
+
+The point in the chroma plane is turned by $\varphi$. From the turned point the differences of the
+three channels from the luminance follow:
+
+$$
+a' = a \cos\varphi - b \sin\varphi, \qquad b' = a \sin\varphi + b \cos\varphi, \qquad
+m = -0.2126 \thinspace a' - (0.7152 - 0.0722) \frac{b'}{\sqrt{3}}
+$$
+
+$$
+d_R = a' + m, \qquad d_G = \frac{b'}{\sqrt{3}} + m, \qquad d_B = -\frac{b'}{\sqrt{3}} + m
+$$
+
+Code: `engine/src/processes/colour_ranges.cpp`, functions `changed` and `cos_sin_degrees`.
+Source: [S5] for the turn about the grey axis with the luminance kept, [S7] for the series of cosine
+and sine; that the turn is made in the chroma plane is Starbench's choice: there the hue turns by
+exactly $\varphi$ and the distance from grey stays.
+
+The new pixel is
+
+$$
+R' = f \thinspace (\bar{Y} + k \thinspace d_R), \qquad \text{and likewise for } G' \text{ and } B'
+$$
+
+Code: `engine/src/processes/colour_ranges.cpp`, function `changed`.
+Source: [S6] for the way from grey by the factor $k$; the factor $f$ is Starbench's choice: as it
+multiplies the whole pixel, the hue and the strength of the colour relative to the brightness stay.
+
+With **Keep within 0 to 1**, $k$ is lowered as the method page says, for a pixel that is turned or
+has $k > 1$. The limit comes before $f$, so **Lightness** can still take a sample above 1.
+
+With **Weight of a range**, every channel gets $P w_i$ or $P w_F$ of the range in `shown_range`.
+
 ## Edge cases, NaN and colour
+
+With **Result** at **Changed image**:
+
+- A pixel with a NaN or an infinite value in one of the first three channels stays as it is, bit for
+  bit. So do grey pixels, which have no hue.
+- Values outside 0 to 1: with **Keep within 0 to 1** a pixel that lies outside already is not
+  pushed further out by its colour, and it is not cut either. Without it, and with **Lightness**
+  above 0, values outside can arise and are kept.
+- Mono images and images with two channels stay as they are, and so do channels after the third.
+
+With **Weight of a range**, the weight replaces every channel, also those after the third. Grey
+pixels and pixels with a NaN or an infinite value become black, and so does an image with fewer than
+three channels.
+
+With both:
+
+- Images in data numbers are refused, because the limits count from 0 to 1. Scale them first. An
+  adjustment layer does not refuse them.
+- With **Protect highlights** on, the shadow limit must lie below the highlight limit; otherwise the
+  process refuses to run.
+- If the saturation of the free range is the only change and **Protect colours below** is 0, the
+  result on the CPU is bit for bit that of [Saturation](saturation.md) with the same hue range, the
+  same brightness limits and the same **Keep within 0 to 1**.
+- The keywords of [Flux Calibration](flux_calibration.md) are removed from the result.
+
+**Accuracy.** In `tests/colour_ranges_test.cpp` the weights of the eight ranges add up to 1 within
+$10^{-15}$. A turn keeps the luminance within $10^{-6}$ and meets the new hue within 0.0001°.
 
 ## GPU
 
@@ -128,8 +323,36 @@ The process has a reference path for a GPU device. Its result equals the CPU res
 
 <!-- END GENERATED GPU colour_ranges -->
 
+[GPU exactness](../methods/gpu-exactness.md) says when the program takes the
+CPU and when the GPU device. Cosine and sine of the borders are computed once on the CPU. Those of
+the turn, which differs from pixel to pixel, come from a series of additions and multiplications, so
+that the device computes the same bits. `tests/exact_gpu_processes_test.cpp` checks it.
+
 ## From the command line and Python
+
+- `starbench-cli apply colour_ranges input.xisf output.xisf --red-saturation 30 --red-hue-shift 10`;
+  see [Command line](../cli.md).
+- `starbench.colour_ranges(image, red_saturation=30, red_hue_shift=10)`; see
+  [Python](../python.md). The image is changed in place.
 
 ## Sources
 
+- [S1] ITU-R, Recommendation BT.709-6, item 3.2. Used for: the weights of the luminance.
+- [S2] R. C. Gonzalez and R. E. Woods, "Digital Image Processing", 3rd ed., Pearson, 2008, section
+  6.2.3, equation 6.2-2. Used for: the hue as an angle in the chroma plane.
+- [S3] A. R. Smith, "Color gamut transform pairs", Computer Graphics 12(3) (SIGGRAPH 78), 1978,
+  12-19. Used for: the circle of hues and the chroma as the largest minus the smallest channel.
+- [S4] D. S. Ebert et al., "Texturing and Modeling: A Procedural Approach", chapter 2. Used for: the
+  smooth step.
+- [S5] P. Haeberli, "Matrix operations for image processing", Grafica Obscura, Silicon Graphics,
+  1993. Used for: the turn of the hue about the grey axis with the luminance kept.
+- [S6] P. Haeberli and D. Voorhies, "Image processing by linear interpolation and extrapolation",
+  IRIS Universe 28, 1994. Used for: the change of the saturation away from grey.
+- [S7] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", 1964, 4.3.65 and
+  4.3.66. Used for: the series of sine and cosine.
+
 ## See also
+
+- [Colour spaces](../methods/colour-spaces.md), the plane in which the hue is measured
+- [Saturation](saturation.md), for all colours alike or a single range of hues
+- [SCNR](green_cast_removal.md), for green noise alone

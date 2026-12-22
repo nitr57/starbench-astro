@@ -2,27 +2,44 @@
 
 # Linear Fit
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`linear_fit` · Menu: Colour · Linear data: yes · GPU: bit-equal
 
-`linear_fit` · Menu: Colour · Linear data: not written yet · GPU: not written yet
+Linear Fit brings an image to the levels of another image of the same field, or the channels of a
+colour image to the levels of one of them. Each channel gets one factor and one constant, so that
+the same star and the same sky have the same values in both.
 
 ## When to use it
 
+- You have stacks of two nights, one with a brighter sky, and want to integrate them together. Fit
+  one to the other first.
+- A separate luminance stack should go with a colour image in
+  [LRGB Combination](lrgb_combination.md). Fit it to the colour image, whose luminance is then the
+  reference.
+- You want to combine narrowband images that differ much in brightness, or bring the channels of a
+  colour image to a common level. For a colour image, choose one of its own channels in **Fit to**.
+- Both images must be linear and registered onto each other. After a stretch no straight line leads
+  from one image to the other.
+- To give the stars their true colours, use
+  [Spectrophotometric Colour Calibration](spectrophotometric_colour_calibration.md). Linear Fit only
+  makes levels equal; it knows nothing of the colours of stars.
+- If only the sky has a colour cast, [Neutral Background](neutral_background.md) is enough.
+
 ## In the program
 
-<!-- MOVED FROM README.md 1742-1752 -->
+**Reference image** is a list of the open images. The reference has to be open, and it is read as it
+is when you apply the process. There is no preview. Apply the process, look at the result, and undo
+it if it does not suit. It cannot be an adjustment layer.
 
-Process › Colour › Linear Fit matches the levels of a linear image to those of another open image of
-the same field, registered onto it: the stack of a second night with a brighter sky before the two
-are integrated together, or a separate luminance stack before LRGB Combination. Choose the Reference
-image in the window's list of open images; each channel is fitted to the same channel of the
-reference with a straight line, y = a + b x, which pairs of pixels far from it (a comet that moved
-between the sessions, hot pixels) hardly move, and the console shows the line of each channel. Only
-pixels between Low limit and High limit in both images count, so black borders and saturated stars
-stay out. Fit to can also name a channel of the colour image itself, to which its other channels are
-fitted; a grey image is fitted to the luminance of a colour reference. Clip to 0..1 clips the
-result. The history keeps the fitted lines, so undo, redo and the steps opened again do not need the
-reference; a process icon keeps the reference's name and fits again to the open image of that name.
+The console shows what the image was fitted to, and for each channel the line, how far the pixels
+lie from it on average, and how many pixels were used. A slope at or below 0 gives a warning: the
+images probably do not show the same field, or they are not registered.
+
+The history keeps the lines and not the reference. Undo, redo and a repetition of the steps work
+after the reference is closed. A process icon keeps the name of the reference instead and fits anew
+to the open image of that name.
+
+The section **Recorded Lines** holds what the history writes, with numbers that read back exactly.
+You need it only to enter lines yourself.
 
 ## Parameters
 
@@ -40,91 +57,112 @@ reference; a process icon keeps the reference's name and fits again to the open 
 
 <!-- END GENERATED PARAMETERS linear_fit -->
 
+**Reference image** or one of the image's own channels in **Fit to**: take the reference to match
+two images, and an own channel to match the channels of one image. The channel you name keeps its
+values, and the others follow it.
+
+**Low limit** and **High limit** apply to both images. They decide only which pixels the line is
+fitted to. The line is then applied to every pixel.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 1079-1080 -->
+1. The reference is chosen for each channel: the same channel of the reference image, one channel of
+   the image itself, or, for a grey image and a colour reference, the
+   [luminance](../methods/colour-spaces.md#luminance) of the reference.
 
-  - `linear_fit` estimates gain and offset per channel using least absolute deviations
-    on registered data. See “Linear fit” below.
+   Code: `engine/src/processes/linear_fit.cpp`, functions `fit_linear` and
+   `fit_linear_to_channel`.
 
-<!-- MOVED FROM docs/architecture.md 6657-6728 -->
+2. Each pixel gives a pair: its value in the image and its value in the reference. Pairs with a
+   value at or beyond one of the limits are left out, so black borders and saturated stars do not
+   count.
 
-`linear_fit` (`starbench/reference_fit.h`, `engine/src/processes/linear_fit.cpp`) models a
-change of exposure, filter or sky between registered linear images by a gain and offset. Each
-channel x of the image is paired with the same channel y of the reference, a straight line
-y = a + b x is fitted to the pairs, and every sample v becomes float(double(v) b + a). Uses:
-narrowband masters brought to the levels of one of them before they are combined, the channels
-of a colour stack to the least noisy one, the panels of a mosaic in their overlap.
+   Code: `engine/src/processes/linear_fit.cpp`, type `Pairs`, function `used`.
 
-- **The line** has the least mean absolute deviation (1/n) Σ |y_i - a - b x_i| (the L1 line;
-  P. Bloomfield and W. L. Steiger, "Least Absolute Deviations: Theory, Applications, and
-  Algorithms", Birkhäuser, 1983), which pairs far from it pull much less than they pull the
-  least-squares line. It is found as in W. H. Press, S. A. Teukolsky, W. T. Vetterling and
-  B. P. Flannery, "Numerical Recipes", 3rd ed., Cambridge University Press, 2007, section 15.7:
-  for a slope b the best offset is the median of y_i - b x_i, and the L1 slope is the root of
-  f(b) = Σ x_i sgn(y_i - a(b) - b x_i). The search starts at the least-squares line with the
-  standard error s_b of its slope, steps 3 s_b where f points and grows each step by 1.6 until f
-  changes sign (at most 200 steps), and bisects the bracket down to 0.001 s_b (the book stops at
-  0.01 s_b), or until its midpoint is one of its ends in double precision; the slope is the
-  midpoint of the last bracket and the offset the median at it. A pure line (s_b = 0) is its own
-  least-squares line. Every pair takes part; nothing is sampled. The medians are exact (radix
-  selection over the residuals in double precision, `engine/src/radix_selection.h`, shared with
-  the statistics) and the sums are added per block of 2^16 samples and then in block order, so
-  the line is the same with any number of threads.
-- **Which pairs.** A pair is fitted when both its samples lie strictly between Low limit
-  (default 0) and High limit (default 0.92), each rounded to the nearest float, so that a sample
-  that shows the value of a limit counts as at the limit; NaN and infinities never lie between
-  them. Pure black (borders of a registered frame) and saturated stars thus stay out. At least
-  three pairs are needed, and the image's samples among them must not all be the same.
-- **What it is fitted to** (`fit_to`): the reference image, named by `reference`, with as many
-  channels as the image, each channel to its own; a grey image to the linear luminance
-  0.2126 R + 0.7152 G + 0.0722 B of a colour reference; or one channel of the image itself (red,
-  green or blue), to which the other channels are fitted and which stays as it is (a grey image
-  stays as it is). A colour image is not fitted to a grey reference, which would give all its
-  channels the same levels: the message says to split it first, or to fit it to one of its own
-  channels. The images must have the same size.
-- **The result.** Nothing is clipped unless `clip` is on, which clips to 0..1; NaN stays NaN and
-  infinities follow the line. A line 0 + 1 x copies the channel bit for bit. The process
-  reports, as messages, what it was fitted to and the line of each channel with its mean
-  absolute deviation, the number of pairs and their share of the pixels, and a warning for a
-  slope at or below 0 (images that do not show the same field); as findings a
-  `LinearFitResult` with the lines, the least-squares lines they started from and the counts.
-- **Settled lines.** `functions` is `fit` or `given`; `given_functions` holds the lines as
-  "a, b; a, b; a, b" (one line alone applies to every channel), each number with the fewest
-  digits that read back as the same double. A document settles a fit into given lines
-  (`Process::settle`), so its history needs the reference no more; a process icon keeps
-  `fit` with the reference's name and the limits, and fits again to the open image of that name
-  where it is applied.
-- **Where it runs.** The program reads the reference among the open images by its name
-  (`ImageSession::set_image_source`, the same name first, else without regard to case; read on
-  the GUI thread when the step starts, so the step uses the reference as it is then) and
-  refuses a step whose reference is not chosen or not open. The process window chooses the
-  reference in a list of the open images (`ParameterForm::set_image_names`) and has no preview
-  switch; what the process reports goes to the console as information. The tool panel lists it
-  in the group Colour, first: it matches channels and images before the colour is calibrated.
-  The MCP tool `apply_process` reads an open image by its name as well, refuses a name no open
-  image has before the step starts (naming the parameter and `list_images`), and returns the
-  lines (`found`). `starbench-cli apply linear_fit <input> <output> --reference <file>` reads the
-  file and writes the lines to the error stream; Python has `starbench.fit_to_reference(image,
-  reference)`, which takes the reference as an image (or `"red"`, `"green"`, `"blue"`), fits,
-  applies unless `apply=False`, and returns the lines and the settled parameters, while
-  `starbench.linear_fit` applies given lines.
-- **GPU.** The fit runs on the CPU; the line is applied by `channel_scale.comp` in its
-  factor-and-offset form, bit for bit (tolerance 0). Clipping follows on the host. There is no
-  fast variant.
-- **Tests** (`tests/linear_fit_test.cpp`, `python/tests/test_linear_fit.py`,
-  `cli.apply_linear_fit*`): synthetic fields with known lines and noise in the reference only
-  (noise in the image would flatten any fit of y on x), from which the lines come back within
-  2e-4 of the slope and 1e-5 of the offset; a reference with stars of another filter on 3 % of
-  the pixels and a satellite trail, which moves the L1 slope by about 1e-4 of itself and the
-  least-squares slope by about 2 %; the limits at and next to their values; the refusals; given
-  lines with special values; the same line with 1 thread and with all; progress and
-  cancellation; the history, replay and the adjustment layer that is refused; the GPU result
-  bit for bit.
+3. A straight line is fitted to all the pairs that are left. A few pixels far from the line, such as
+   a comet that moved between the nights, hot pixels, a satellite trail or stars that are brighter
+   through another filter, hardly move it.
+
+   Code: `engine/src/processes/linear_fit.cpp`, function `fit_channel`.
+
+4. The line is applied to every sample of the channel, and **Clip to 0..1** limits the result if it
+   is on.
+
+   Code: `engine/src/processes/linear_fit.cpp`, functions `compute` and `clip_samples`.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $x_i$ | sample of the image at pixel $i$, in the channel that is fitted |
+| $y_i$ | sample of the reference at the same pixel |
+| $l$, $h$ | `low_limit` and `high_limit`, each rounded to a 32-bit float |
+| $n$ | number of pairs used in the channel |
+| $a$, $b$ | constant and factor of the line, in `given_functions` in this order |
+| $D$ | mean absolute deviation of the pairs from the line |
+| $v$, $v'$ | a sample of the channel before and after the process |
+| $V$, $\nu$ | variance of the samples of the image without its noise; standard deviation of that noise |
+
+A pair counts if
+
+$$
+l < x_i < h \qquad \text{and} \qquad l < y_i < h
+$$
+
+Code: `engine/src/processes/linear_fit.cpp`, type `Pairs`, function `used`.
+Source: [S3] for the interval, open at both ends; [S3] and [S4] for the default of `high_limit`.
+
+The line is the one with the smallest mean absolute deviation:
+
+$$
+D = \min_{a, b} \thinspace \frac{1}{n} \sum_i \lvert y_i - a - b x_i \rvert
+$$
+
+Code: `engine/src/processes/linear_fit.cpp`, function `fit_channel`.
+Source: [S1].
+
+How $a$ and $b$ are found [S2] is on the method page
+[Robust line fit](../methods/robust-line-fit.md#of-least-absolute-deviations). All pairs enter, no
+sample of them is drawn.
+
+$$
+v' = a + b v
+$$
+
+Code: `engine/src/processes/linear_fit.cpp`, function `compute`.
+Starbench's derivation: the fitted line, read at $x = v$; computed in 64-bit arithmetic and rounded
+once to a 32-bit float.
+
 ## Edge cases, NaN and colour
+
+- NaN stays NaN and never enters the fit. An infinite sample does not enter it either and follows
+  the line; with a slope of 0 it becomes NaN. **Clip to 0..1** turns infinities into 0 or 1.
+- Values outside 0 to 1 can arise and are kept unless **Clip to 0..1** is on.
+- The image and the reference must have the same width and height; otherwise the process stops and
+  asks for a registration.
+- Colour: a colour image needs a reference with as many channels. To a grey reference it is not
+  fitted; split it into its channels, or fit it to one of its own channels. A channel in **Fit to**
+  that a colour image does not have is refused.
+- An own channel in **Fit to** stays as it is, apart from the clipping. A grey image has nothing to
+  be fitted to then and stays as it is in the same way.
+- A line with $a = 0$ and $b = 1$ copies the channel bit for bit.
+- The process stops if fewer than three pairs lie within the limits, or if all of them have the same
+  value in the image. An image in data numbers far above 1 is such a case; scale it to the range 0
+  to 1 first. It also stops if the search for the line does not end, and asks you to check the
+  registration.
+- Noise in the image that is fitted flattens the slope, by the factor $V / (V + \nu^2)$: the more,
+  the larger the noise is against the differences in brightness. This is a relation for the reader,
+  which the process neither computes nor corrects; the comment at the head of
+  `tests/linear_fit_test.cpp` gives it. The tests have noise in the reference, and there the line is
+  found (see Accuracy).
+- Given lines: one line holds for all channels, otherwise there must be one for each channel.
+- Flux calibration: the keywords of [Flux Calibration](flux_calibration.md) are removed from the
+  result, since a sample unit then stands for another amount of light.
+
+**Accuracy.** `tests/linear_fit_test.cpp` makes an image from a known line, with noise in the
+reference only. The fit finds the factor within 0.1 % and the constant within $10^{-4}$. With other
+stars on 3 % of the pixels and a satellite trail in the reference, the factor is still right within
+0.1 %. These are simulations. The number of threads does not change the line.
 
 ## GPU
 
@@ -134,8 +172,39 @@ The process has a reference path for a GPU device. Its result equals the CPU res
 
 <!-- END GENERATED GPU linear_fit -->
 
+[GPU exactness](../methods/gpu-exactness.md) says when the program takes the
+CPU and when the GPU device. The lines are always fitted on the CPU. The device only computes $v'$,
+in 64-bit arithmetic, and the clipping follows on the CPU. `tests/linear_fit_test.cpp` compares both
+results bit by bit.
+
 ## From the command line and Python
+
+- `starbench-cli apply linear_fit input.xisf output.xisf --reference reference.xisf`; the lines go
+  to the error stream. See [Command line](../cli.md).
+- `starbench.fit_to_reference(image, reference)` fits and changes the image in place, and returns
+  the lines and the parameters that repeat the step. `reference` is an image or `"red"`, `"green"`
+  or `"blue"`. With `apply=False` it only fits.
+- `starbench.linear_fit(image, functions="given", given_functions="-0.001, 1.25")` applies lines
+  that are known. See [Python](../python.md).
 
 ## Sources
 
+- [S1] P. Bloomfield and W. L. Steiger, "Least Absolute Deviations: Theory, Applications, and
+  Algorithms", Birkhäuser, 1983. Used for: the line of least absolute deviations.
+- [S2] W. H. Press, S. A. Teukolsky, W. T. Vetterling and B. P. Flannery, "Numerical Recipes", 3rd
+  ed., Cambridge University Press, 2007, section 15.7. Used for: the way the line is found; the
+  method only, none of its code. Starbench narrows the slope down ten times further than the book.
+- [S3] J. Conejero (Pleiades Astrophoto), "New Tool: LinearFit", PixInsight Forum, 10 September
+  2010, <https://pixinsight.com/forum/index.php?threads/new-tool-linearfit.2236/>. Used for: the
+  limits, open at both ends, and the upper limit of 0.92. It also describes the line of least mean
+  absolute deviation.
+- [S4] Team free-astro, Siril documentation, "Linear Match",
+  <https://siril.readthedocs.io/en/stable/processing/lmatch.html>. Used for: the upper limit of 0.92
+  as the default.
+
 ## See also
+
+- [Robust line fit](../methods/robust-line-fit.md), how the line is found
+- [LRGB Combination](lrgb_combination.md), which can follow the fit of a luminance
+- [Colour Balance](colour_balance.md), to set the factors of the channels yourself
+- [Neutral Background](neutral_background.md), to make only the sky neutral
