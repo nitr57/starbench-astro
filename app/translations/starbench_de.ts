@@ -3897,12 +3897,20 @@
         <translation>Der Header nennt die Filter der Kanäle %1, die hier nicht zusammen beschrieben werden können.</translation>
     </message>
     <message>
+        <source>A camera table was left out: %1</source>
+        <translation>Eine Kameratabelle wurde ausgelassen: %1</translation>
+    </message>
+    <message>
         <source>Take Suggestions</source>
         <translation>Vorschläge übernehmen</translation>
     </message>
     <message>
         <source>Sets what the header suggests: %1.</source>
         <translation>Setzt, was der Header vorschlägt: %1.</translation>
+    </message>
+    <message>
+        <source>Nothing to take: the process would refuse this image with what the header suggests. %1</source>
+        <translation>Nichts zu übernehmen: Mit dem, was der Header vorschlägt, würde der Prozess dieses Bild ablehnen. %1</translation>
     </message>
     <message>
         <source>Nothing to take: the header suggests no setting that the form does not have already.</source>
@@ -5518,6 +5526,10 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
     <message>
         <source>White Reference...</source>
         <translation>Weißreferenz...</translation>
+    </message>
+    <message>
+        <source>Curves were left out: %1</source>
+        <translation>Kurven wurden ausgelassen: %1</translation>
     </message>
     <message>
         <source>Import Curve</source>

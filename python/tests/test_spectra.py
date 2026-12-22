@@ -155,6 +155,24 @@ def test_curve_files_are_read_and_imported(tmp_path):
         starbench.read_spectral_curve(source, kind="lens")
 
 
+def test_files_that_are_left_out_are_named(tmp_path):
+    (tmp_path / "broken.csv").write_text("no curve at all\n")
+    with pytest.warns(UserWarning, match="broken.csv") as said:
+        curves = starbench.spectral_curves(folder=tmp_path)
+    assert len(said) == 1
+    assert len(curves) > 100
+
+    (tmp_path / "broken.csv").unlink()
+    (tmp_path / "cameras.tsv").write_text("Me\tMy Cam 7\n")
+    image = starbench.Image(np.zeros((3, 4, 6), dtype=np.float32))
+    image.keywords = [("INSTRUME", "ZWO ASI2600MC Pro")]
+    with pytest.warns(UserWarning, match="cameras.tsv line 1") as said:
+        found = starbench.camera_suggestions(image, folder=tmp_path)
+    assert len(said) == 1
+    # The table that comes with Starbench goes on answering.
+    assert found[1]["settings"]["colour_sensor"] == "spcc.sony_imx571"
+
+
 def test_synthetic_signals_of_arrays_and_curves():
     fluxes = np.stack([black_body(4000.0), black_body(9000.0, 1e-3)])
     signals = starbench.synthetic_signals(WAVELENGTH, fluxes, CHANNELS, sensor="flat_qe")

@@ -49,6 +49,7 @@
 #include <starbench/camera_suggestions.h>
 #include <starbench/channels.h>
 #include <starbench/dual_band.h>
+#include <starbench/flux_scale.h>
 #include <starbench/image_io.h>
 #include <starbench/spectral_curves.h>
 #include <starbench/world_coordinates.h>
@@ -933,6 +934,76 @@ TEST_CASE("colour calibration: Dual-Band Separation shows the header's suggestio
     ProcessWindow* star_colour = fixture.window.open_process_window(
         *starbench::find_process(starbench::broadband_star_colour_identifier));
     CHECK(star_colour->colour_panel()->suggestions() == nullptr);
+}
+
+TEST_CASE("colour calibration: Flux Calibration takes the header's suggestions",
+          "[app][colour_calibration][camera_suggestions]") {
+    Fixture fixture("suggestions_flux");
+    ImageWindow& plain = fixture.image();
+    ImageWindow& named = open_with_header(fixture, "named", colour_camera_header());
+    // A single channel of the same camera, which Flux Calibration takes as a mono camera's.
+    starbench::Image channel(8, 6, 1);
+    channel.metadata().keywords = colour_camera_header();
+    const auto file = fixture.directory / "channel.fits";
+    starbench::save_image(channel, file);
+    fixture.window.open_files({text_of(file)});
+    REQUIRE(wait_until([&] { return fixture.window.files_opening() == 0; }));
+    ImageWindow& single = *fixture.window.active_image_window();
+    REQUIRE(&single != &named);
+
+    fixture.window.activate(&named);
+    ProcessWindow* window = fixture.window.open_process_window(
+        *starbench::find_process(starbench::flux_calibration_identifier));
+    REQUIRE(window != nullptr);
+    starbench::app::CameraSuggestionBox* box = window->colour_panel()->suggestions();
+    REQUIRE(box != nullptr);
+    const auto parameters = [&] { return window->form().parameters(); };
+    CHECK(parameters().choice("camera") == "colour");
+    CHECK(box->take_button()->isEnabled());
+
+    // The colour camera, which the process refuses for one channel, is not taken there.
+    fixture.window.activate(&single);
+    CHECK(parameters().choice("camera") == "not_known");
+    CHECK_FALSE(box->take_button()->isEnabled());
+    CHECK(box->take_button()->toolTip().contains(QStringLiteral("one channel")));
+    CHECK_FALSE(box->take_suggestions());
+    CHECK(parameters().choice("camera") == "not_known");
+
+    fixture.window.activate(&named);
+    REQUIRE(box->take_button()->isEnabled());
+    box->take_button()->click();
+    CHECK(parameters().choice("colour_sensor") == "spcc.sony_imx571");
+    CHECK(parameters().choice("front_filter") == "spcc.optolong_l-pro_light_pollution");
+    CHECK_FALSE(box->take_button()->isEnabled());
+    fixture.window.activate(&plain);
+    CHECK(parameters().choice("colour_sensor") == "spcc.sony_imx571");
+}
+
+TEST_CASE("colour calibration: files of curves and cameras that are left out are named",
+          "[app][colour_calibration][camera_suggestions]") {
+    Fixture fixture("left_out_files");
+    std::filesystem::create_directories(fixture.directory / "curves");
+    {
+        std::ofstream table(fixture.directory / "curves" / "cameras.tsv");
+        table << "Me\tMy Cam\n";
+        std::ofstream curve(fixture.directory / "curves" / "broken.csv");
+        curve << "no curve at all\n";
+    }
+    ProcessWindow& process_window = fixture.open();
+    const QString lines = process_window.colour_panel()->suggestions()->lines()->text();
+    INFO(lines.toStdString());
+    CHECK(lines.contains(QStringLiteral("cameras.tsv line 1")));
+    const QString note = process_window.colour_panel()->note()->text();
+    INFO(note.toStdString());
+    CHECK(note.contains(QStringLiteral("broken.csv")));
+
+    ProcessWindow* dual = fixture.window.open_process_window(
+        *starbench::find_process(starbench::dual_band_identifier));
+    REQUIRE(dual != nullptr);
+    const auto* dual_note =
+        dual->dual_band_panel()->findChild<SteadyText*>(QStringLiteral("dual_band_note"));
+    REQUIRE(dual_note != nullptr);
+    CHECK(dual_note->text().contains(QStringLiteral("broken.csv")));
 }
 
 TEST_CASE("colour calibration: the lines say what is ambiguous and unknown",

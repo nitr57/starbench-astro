@@ -35,8 +35,8 @@ catalogue, and the pixel scale (FLUXPSCL); PHOTSYS = 'AB' and FLUXCAL = 'ABSOLUT
 they are.
 
 Describe the camera first, in the section **Camera**. If the header names the camera or the filters,
-the window says what it suggests. The button **Take Suggestions** stays greyed out in this window, so
-set the camera yourself. **Import Curve...** reads a curve of your own.
+the window says what it suggests, and **Take Suggestions** puts it into the settings (not a colour camera
+for an image of one channel, which the process refuses). **Import Curve...** reads a curve of your own.
 
 There is no preview and no adjustment layer, because every change would ask the star catalogue
 again. After **Apply** the window shows for each channel the zero point with its error, the factor

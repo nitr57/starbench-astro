@@ -3702,7 +3702,8 @@ QJsonArray make_definitions() {
             "spectrophotometric_colour_calibration (camera_suggestions: per finding its topic, "
             "status suggested, ambiguous, unknown or unusable, whether it is certain, the "
             "keywords read, the text, and the parameters that take it, to give to "
-            "apply_process). Change the header with edit_image_header."),
+            "apply_process; camera_table_problems names a camera table that was left out, with "
+            "the line and the reason). Change the header with edit_image_header."),
         object_schema({{QStringLiteral("image"), image_property()}}, {QStringLiteral("image")}),
         annotations(QStringLiteral("Image header"), true)));
 
@@ -8177,7 +8178,8 @@ QJsonObject header_info(int id, const ImageSession& session) {
     static constexpr std::array<const char*, 4> states{"suggested", "ambiguous", "unknown",
                                                        "unusable"};
     QJsonArray suggestions;
-    for (const CameraSuggestion& finding : suggest_camera(metadata, document.channels()).findings) {
+    const CameraSuggestions suggested = suggest_camera(metadata, document.channels());
+    for (const CameraSuggestion& finding : suggested.findings) {
         QJsonArray keywords;
         for (const std::string& keyword : finding.keywords) {
             keywords.append(to_qstring(keyword));
@@ -8203,11 +8205,19 @@ QJsonObject header_info(int id, const ImageSession& session) {
         }
         suggestions.append(entry);
     }
-    return QJsonObject{{QStringLiteral("image"), id},
+    QJsonObject answer{{QStringLiteral("image"), id},
                        {QStringLiteral("records"), records},
                        {QStringLiteral("written_by_writer"), written},
                        {QStringLiteral("properties"), properties},
                        {QStringLiteral("camera_suggestions"), suggestions}};
+    if (!suggested.table_problems.empty()) {
+        QJsonArray problems;
+        for (const std::string& problem : suggested.table_problems) {
+            problems.append(to_qstring(problem));
+        }
+        answer.insert(QStringLiteral("camera_table_problems"), problems);
+    }
+    return answer;
 }
 
 } // namespace

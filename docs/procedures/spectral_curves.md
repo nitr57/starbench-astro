@@ -51,10 +51,10 @@ Response..., from files whose names differ only in their ends `_red`, `_green` a
 then shows them as one sensor.
 
 **The camera from the header.** If the header of the image names the camera or its filters, the
-windows of Spectrophotometric Colour Calibration, Dual-Band Separation and Flux Calibration say so. In
-the first two, **Take Suggestions** puts them into the settings. In Flux Calibration the button stays
-greyed out: set the camera there yourself. See [Suggestions from the
-header](#suggestions-from-the-header).
+windows of Spectrophotometric Colour Calibration, Dual-Band Separation and Flux Calibration say so, and
+**Take Suggestions** puts them into the settings. In Flux Calibration it does not do so for an image of
+one channel if the camera is a colour camera, which the process refuses there. See [Suggestions from
+the header](#suggestions-from-the-header).
 
 ## Method
 
@@ -98,8 +98,9 @@ A file holds one curve or a list of them. Its type says what the curve is:
 - Points out of order are sorted, and points at one wavelength are averaged.
 - The note on the source of the curve says where values were read against the `range`, cut to 1 or
   averaged, and where points were sorted.
-- A file that breaks the format is left out, and the other files are read. `starbench-cli curves` names
-  the file and the reason.
+- A file that breaks the format is left out, and the other files are read. `starbench-cli curves`, a
+  warning of `starbench.spectral_curves()` and the note in the windows with **Import Curve...** name the
+  file and the reason. The same holds for imported curves.
 - In the Starbench collection a file with one mono sensor can name other models in
   [`proxyFor`](../formats/spectral-curves.md#files-of-a-collection). Each of them becomes a sensor of
   its own with the same points. Its name says which sensor was measured, as in "Sony IMX533 (mono)
@@ -257,8 +258,8 @@ names exactly is found (the DSLRs and smart telescopes of the Siril database: "C
 
 **A table of your own.** You can put a `cameras.tsv` with the same five columns into the folder of your
 imported curves. Both tables are used, and yours comes first. If they give one camera different
-sensors, none is suggested. A table with a broken line is left out as a whole; `starbench-cli curves
---suggest` names the line.
+sensors, none is suggested. A table with a broken line is left out as a whole; the windows, a warning of
+`starbench.camera_suggestions()` and `starbench-cli curves --suggest` name the line.
 
 Code: `engine/src/processes/camera_suggestions.cpp`, functions `header_readings`, `match_camera`,
 `camera_table` and `read_camera_table`.
@@ -266,8 +267,8 @@ Code: `engine/src/processes/camera_suggestions.cpp`, functions `header_readings`
 ### Kind of camera
 
 A pattern in the header means a colour camera. This follows from the data and is certain, so the windows
-of Spectrophotometric Colour Calibration and Dual-Band Separation take it by themselves while nobody
-has changed them; they go back if the next image does not say the same.
+of Spectrophotometric Colour Calibration, Flux Calibration and Dual-Band Separation take it by themselves
+while nobody has changed them; they go back if the next image does not say the same.
 If the table knows the camera as mono, header and table disagree and neither kind nor sensor is
 suggested. Without a pattern the kind comes from the table, from the collections or from the filters
 of the channels, and is not certain.

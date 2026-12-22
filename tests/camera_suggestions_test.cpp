@@ -15,6 +15,7 @@
 #include <starbench/catalogue_colour_calibration.h>
 #include <starbench/channels.h>
 #include <starbench/dual_band.h>
+#include <starbench/flux_scale.h>
 #include <starbench/image.h>
 #include <starbench/process.h>
 #include <starbench/spectral_curves.h>
@@ -364,6 +365,15 @@ TEST_CASE("Camera suggestions: the settings go into the calibration and Dual-Ban
     CHECK(mono.real("red_centre") == 672.4);
     CHECK(mono.real("green_centre") == 656.28);
 
+    // Flux Calibration describes the camera with the same settings.
+    ParameterSet flux(
+        starbench::find_process(starbench::flux_calibration_identifier)->declaration());
+    CHECK(starbench::take_camera_suggestions(flux, found) ==
+          std::vector<std::string>{"camera", "colour_sensor", "front_filter"});
+    CHECK(flux.choice("camera") == "colour");
+    CHECK(flux.choice("colour_sensor") == "spcc.sony_imx571");
+    CHECK(flux.choice("front_filter") == "spcc.zwo_duo-band_cleaned");
+
     // Another process is left alone.
     ParameterSet other(starbench::find_process("invert")->declaration());
     const ParameterSet before = other;
@@ -407,6 +417,14 @@ TEST_CASE("Camera suggestions: the reader of the table says what is wrong and wh
     CHECK_FALSE(starbench::camera_table(&problems, folder).empty());
     REQUIRE(problems.size() == 1);
     CHECK_THAT(problems[0], ContainsSubstring("cameras.tsv line 1"));
+
+    // The suggestions made from the tables on disk name the table that was left out.
+    starbench::set_curve_folder(folder);
+    const CameraSuggestions suggestions =
+        starbench::suggest_camera(header({{"INSTRUME", "ZWO ASI2600MC Pro"}}), 3);
+    starbench::set_curve_folder({});
+    CHECK(suggestions.suggests());
+    CHECK(suggestions.table_problems == problems);
 }
 
 TEST_CASE("Camera suggestions: every camera of the shipped table has its sensor's curves",

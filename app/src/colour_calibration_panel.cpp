@@ -5,6 +5,7 @@
 #include <starbench/broadband_star_colour.h>
 #include <starbench/catalogue_colour_calibration.h>
 #include <starbench/flux_scale.h>
+#include <starbench/spectral_curves.h>
 
 #include "colour_calibration_panel.h"
 
@@ -35,6 +36,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace starbench::app {
 
@@ -643,7 +645,8 @@ ColourCalibrationPanel::ColourCalibrationPanel(ParameterForm& form, QWidget* par
     note_->set_possible_texts(notes);
     row->addWidget(note_, 1);
     layout->addLayout(row);
-    show_note(QString(), false);
+    const QString left_out = left_out_curves_note();
+    show_note(left_out, !left_out.isEmpty());
 
     summary_ = text_label(this, "colour_calibration_summary");
     layout->addWidget(summary_);
@@ -701,6 +704,16 @@ QString infrared_note(const ParameterSet& parameters, const ColourCameraParamete
         return {};
     }
     return infrared_note_text(to_qstring(coverage->name), coverage->last_wavelength);
+}
+
+QString left_out_curves_note() {
+    std::vector<std::string> problems;
+    for_each_available_curve([](const Curve&) {}, {}, &problems);
+    QStringList lines;
+    for (const std::string& problem : problems) {
+        lines << ColourCalibrationPanel::tr("Curves were left out: %1").arg(to_qstring(problem));
+    }
+    return lines.join(QLatin1Char('\n'));
 }
 
 QStringList infrared_notes(const ProcessDeclaration& declaration,

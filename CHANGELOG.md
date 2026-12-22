@@ -27,6 +27,8 @@ Help › What's New.
 - Drizzle Integration names a replaced reference, a frame that dominates by its weight, and a PSF
   signal of an earlier profile.
 - Preprocessing warns of settings of Calibration and Debayer that have no effect in a run.
+- Take Suggestions sets the camera from the header in Flux Calibration too.
+- The windows, Python and the MCP server name curve files and camera tables that were left out.
 
 ### Changed
 

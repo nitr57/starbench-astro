@@ -224,7 +224,8 @@ DualBandPanel::DualBandPanel(ParameterForm& form, QWidget* parent) : QWidget(par
     notes << infrared_notes(form_.declaration(), ColourCameraParameters{});
     note_->set_possible_texts(notes);
     layout->addWidget(note_);
-    show_note(QString(), false);
+    const QString left_out = left_out_curves_note();
+    show_note(left_out, !left_out.isEmpty());
 
     connect(&form_, &ParameterForm::changed, this, &DualBandPanel::update_infrared_note);
     connect(&form_, &ParameterForm::changed, this, &DualBandPanel::update_kept);

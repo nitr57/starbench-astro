@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // What an image's header says about the camera, as suggestions for the settings of the camera of
-// Spectrophotometric Colour Calibration (and of Dual-Band Separation, which describes a colour
-// camera the same way): the kind of camera, its sensor, the filter in front of a colour camera
-// and the filters of a mono camera's channels. A suggestion is only ever offered: the program
-// shows it, and the settings change only when the user (or a script) takes it.
-// docs/architecture.md (section "Spectral colour calibration", "Suggestions from the header")
-// gives the keywords and the rules.
+// Spectrophotometric Colour Calibration (and of Flux Calibration, which has the same settings, and
+// of Dual-Band Separation, which describes a colour camera the same way): the kind of camera, its
+// sensor, the filter in front of a colour camera and the filters of a mono camera's channels. A
+// suggestion is only ever offered: the program shows it, and the settings change only when the user
+// (or a script) takes it. docs/architecture.md (section "Spectral colour calibration", "Suggestions
+// from the header") gives the keywords and the rules.
 //
 // The header is read as follows:
 // - The kind of camera: a mosaic pattern (BAYERPAT, COLORTYP with a pattern such as "RGGB", or
@@ -171,6 +171,9 @@ struct CameraSuggestion {
 /// header names no camera when it has no INSTRUME.
 struct CameraSuggestions {
     std::vector<CameraSuggestion> findings;
+    /// The camera tables that were left out because they cannot be read, each with its file, line
+    /// and reason, where the suggestions read the tables themselves.
+    std::vector<std::string> table_problems = {};
 
     /// The finding of the topic; null if there is none.
     [[nodiscard]] const CameraSuggestion* find(SuggestionTopic topic) const noexcept;
@@ -192,11 +195,11 @@ struct CameraSuggestions {
                                                std::string_view cfa_element = {});
 
 /// Takes the suggested settings (only the certain ones, if certain_only) into parameters of
-/// Spectrophotometric Colour Calibration or Dual-Band Separation, whose colour camera takes the
-/// kind and the colour sensor, and the filter in front as its filter curve (Mixing: Curves,
-/// filter as a curve); a setting the process does not have, or whose value it refuses, is left
-/// out. Returns the identifiers of the parameters set. Parameters of another process are left as
-/// they are.
+/// Spectrophotometric Colour Calibration, Flux Calibration or Dual-Band Separation, whose colour
+/// camera takes the kind and the colour sensor, and the filter in front as its filter curve
+/// (Mixing: Curves, filter as a curve); a setting the process does not have, or whose value it
+/// refuses, is left out. Returns the identifiers of the parameters set. Parameters of another
+/// process are left as they are.
 std::vector<std::string> take_camera_suggestions(ParameterSet& parameters,
                                                  const CameraSuggestions& suggestions,
                                                  bool certain_only = false);

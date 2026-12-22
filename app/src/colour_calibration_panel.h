@@ -176,6 +176,10 @@ struct ColourCameraParameters {
 [[nodiscard]] QStringList infrared_notes(const ProcessDeclaration& declaration,
                                          const ColourCameraParameters& names);
 
+/// The note on the files of curves (imported ones and those of the collections) that were left
+/// out, one line each with the reason; empty for none.
+[[nodiscard]] QString left_out_curves_note();
+
 /// What Broadband Star Colour found, for the user, one line each: the stars per source of their
 /// colours, the catalogue's depth, the anchor of the measured colours.
 [[nodiscard]] QString star_colour_summary(const BroadbandStarColours& found);

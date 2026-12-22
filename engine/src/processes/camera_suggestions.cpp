@@ -21,6 +21,7 @@
 #include <starbench/channels.h>
 #include <starbench/colour_filter_array.h>
 #include <starbench/dual_band.h>
+#include <starbench/flux_scale.h>
 
 #include <algorithm>
 #include <array>
@@ -933,15 +934,19 @@ CameraSuggestions suggest_camera(const ImageMetadata& metadata, std::size_t chan
 CameraSuggestions suggest_camera(const ImageMetadata& metadata, std::size_t channels,
                                  std::string_view cfa_element) {
     const std::vector<Curve> curves = available_curves();
-    const std::vector<CameraTableEntry> table = camera_table();
-    return suggest_camera(metadata, channels, curves, table, cfa_element);
+    std::vector<std::string> problems;
+    const std::vector<CameraTableEntry> table = camera_table(&problems);
+    CameraSuggestions result = suggest_camera(metadata, channels, curves, table, cfa_element);
+    result.table_problems = std::move(problems);
+    return result;
 }
 
 std::vector<std::string> take_camera_suggestions(ParameterSet& parameters,
                                                  const CameraSuggestions& suggestions,
                                                  bool certain_only) {
     const std::string& process = parameters.declaration().identifier;
-    const bool calibration = process == colour_calibration_identifier;
+    const bool calibration =
+        process == colour_calibration_identifier || process == flux_calibration_identifier;
     const bool dual_band = process == dual_band_identifier;
     std::vector<std::string> taken;
     if (!calibration && !dual_band) {
