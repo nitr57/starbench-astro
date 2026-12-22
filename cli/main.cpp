@@ -4864,8 +4864,11 @@ int run_calibrate(Arguments arguments) {
             if (!frame.calibration.noise.empty()) {
                 std::cout << " (noise " << values_text(frame.calibration.noise) << ')';
             }
-            if (options.defect_map || options.detect_defects || options.cosmetic_correction) {
+            if (options.defect_map || options.detect_defects || options.series_defects ||
+                options.cosmetic_correction) {
                 const auto& defects = frame.calibration.defects;
+                const char* marked =
+                    options.series_defects && !options.defect_map ? "series" : "map";
                 std::cout << " (defects: " << defects.hot << " hot, " << defects.cold << " cold, "
                           << defects.from_map << " from the map, " << defects.found << " found, "
                           << defects.replaced << " replaced, " << defects.without_neighbours

@@ -1787,6 +1787,16 @@ starbench_cli_test(calibrate_failed_frame EXIT_CODE 3
 set_tests_properties(cli.calibrate_failed_frame PROPERTIES
     FIXTURES_REQUIRED "cli_master;cli_cropped")
 
+# The defects of the series count for each frame too; one frame alone has none.
+string(CONCAT _calibrate_series_output
+    "^calibrated +[^\n]*input_series\\.fits [^\n]*\\(defects: 0 hot, 0 cold, 0 from the series, "
+    "0 found, 0 replaced, 0 without neighbours, 0 of the series kept in stars\\)")
+starbench_cli_test(calibrate_series_defects EXIT_CODE 0
+    ARGS calibrate "${_cli_dir}/calibrated" "${_cli_dir}/input.fits"
+        --bias "${_cli_dir}/master.fits" --series-defects --suffix _series --overwrite --quiet
+    OPTIONS "-DSTDOUT_MATCHES=${_calibrate_series_output}")
+set_tests_properties(cli.calibrate_series_defects PROPERTIES FIXTURES_REQUIRED cli_master)
+
 # Overscan alone, as for the frames of a master bias: 7 x 5 pixels cut to 6 x 5, and the
 # corrected frame combines into a master.
 starbench_cli_test(calibrate_overscan_alone EXIT_CODE 0
