@@ -128,6 +128,8 @@ Help › What's New.
 - Field Illumination shows no figures of the falloff where it says that it cannot judge it.
 - Assistants (MCP): the tools that can ask online services or start other programs say so.
 - The Process menu shows why Invert is greyed.
+- Annotation, Poster: where leaders cross, one of those objects is left out, not another one.
+- Annotation: the name of a constellation lies wholly inside it.
 
 ## [0.2.1] - 2026-12-22
 

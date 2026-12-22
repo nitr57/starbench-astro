@@ -299,8 +299,8 @@ the borders. It appears only with two entries or more.
 
 **Borders** (`constellation_borders`) are dashed. **Names** (`constellation_names`) are placed after
 all labels, as near as possible to the middle of the constellation's part of the picture, with dark
-places preferred as above; a name without a free place is not drawn. Each constellation is named
-once.
+places preferred as above. A name lies wholly inside its constellation; one without a free place is
+not drawn. Each constellation is named once.
 
 **Figure lines** (`constellation_lines`) join two stars along the great circle, the shortest way on
 the sky. In a wide field this is a curve:

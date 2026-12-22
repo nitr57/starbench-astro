@@ -781,6 +781,35 @@ TEST_CASE("borders and names of the constellations, off unless chosen", "[annota
     CHECK(outcome.constellations == std::vector<std::string>{"Orion"});
 }
 
+TEST_CASE("the name of a constellation lies wholly inside it", "[annotation]") {
+    // A constellation of 120 by 150 pixels, wide enough for its name. A slit from the north cuts
+    // it down to a strip of 6 pixels; the parts beside the slit are too narrow for the name, so
+    // it would lie across the slit wherever its corners are inside.
+    const ConstellationOutline whole{
+        .abbreviation = "ORI",
+        .corners = {{77.8, -0.25}, {77.8, 0.25}, {78.2, 0.25}, {78.2, -0.25}}};
+    const ConstellationOutline cut{.abbreviation = "ORI",
+                                   .corners = {{77.8, -0.25},
+                                               {77.8, 0.25},
+                                               {77.99, 0.25},
+                                               {77.99, -0.23},
+                                               {78.01, -0.23},
+                                               {78.01, 0.25},
+                                               {78.2, 0.25},
+                                               {78.2, -0.25}}};
+    const SkyPosition middle = from_besselian({78.0, 0.0}, 1875.0);
+    const auto solution = WorldCoordinates::from_pointing(middle, 1200, 800, 12.0, 0.0, false);
+    Settings settings;
+    settings.grid = false;
+    settings.constellation_names = true;
+    settings.constellations = {whole};
+    Image image = sky(1200, 800);
+    CHECK(draw(image, solution, {}, settings).constellations == std::vector<std::string>{"Orion"});
+    settings.constellations = {cut};
+    image = sky(1200, 800);
+    CHECK(draw(image, solution, {}, settings).constellations.empty());
+}
+
 TEST_CASE("annotate says which objects it left out", "[annotation]") {
     const Process* process = find_process("annotate");
     REQUIRE(process != nullptr);
