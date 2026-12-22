@@ -225,10 +225,16 @@ PsfSignalChannel channel_signal(const Image& plane, const PsfSignalOptions& opti
         // An infinite background: the infinite distances take part.
         std::vector<float> values = distances;
         channel.background = median_of(values);
-        for (float& value : values) {
-            value = static_cast<float>(std::abs(static_cast<double>(value) - channel.background));
+        if (!std::isfinite(channel.background)) {
+            // No distance has a deviation from an infinite median.
+            channel.background_noise = channel.background;
+        } else {
+            for (float& value : values) {
+                value =
+                    static_cast<float>(std::abs(static_cast<double>(value) - channel.background));
+            }
+            channel.background_noise = noise_per_deviation * median_of(values);
         }
-        channel.background_noise = noise_per_deviation * median_of(values);
     }
     context.report_progress(1.0);
     return channel;
