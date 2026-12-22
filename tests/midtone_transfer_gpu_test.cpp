@@ -280,7 +280,11 @@ TEST_CASE("the GPU auto stretch stays within its tolerance on images with very s
             Image gpu = input;
             ExecutionContext context;
             context.gpu.device = &device;
+            starbench::GpuUse use;
+            context.gpu.use = &use;
             process->apply(gpu, process->default_parameters(), context);
+            // The record of the run names the processor where the reference took over.
+            CHECK(use.processor.load() == (scale < 1e-9));
             double largest = 0.0;
             for (std::size_t i = 0; i < cpu.sample_count(); ++i) {
                 largest = std::max(largest, std::abs(static_cast<double>(cpu.samples()[i]) -

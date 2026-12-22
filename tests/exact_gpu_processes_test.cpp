@@ -2047,6 +2047,33 @@ TEST_CASE("the GPU masked stretch measures, refuses and leaves images as the CPU
     });
 }
 
+TEST_CASE("the GPU masked stretch says when it computed few values on the CPU",
+          "[masked_stretch][gpu]") {
+    const Process& stretch = process("masked_stretch");
+    ParameterSet parameters = stretch.default_parameters();
+    parameters.set("steps", std::int64_t{100});
+    on_each_device([&](GpuDevice& device) {
+        for (const bool few : {false, true}) {
+            // Samples in steps of 1 / 65535, or each a value of its own.
+            Image sky = sky_image(127, 101, 1, 0.002F, 0.0004F, 132);
+            for (float& sample : sky.samples()) {
+                sample = few ? std::round(sample * 65535.0F) / 65535.0F : sample;
+            }
+            for (const auto accuracy :
+                 {starbench::GpuAccuracy::reference, starbench::GpuAccuracy::fast}) {
+                CAPTURE(few, accuracy == starbench::GpuAccuracy::fast);
+                Image image = sky;
+                ExecutionContext context = on_device(device, 0);
+                context.gpu.accuracy = accuracy;
+                starbench::GpuUse use;
+                context.gpu.use = &use;
+                stretch.apply(image, parameters, context);
+                CHECK(use.processor.load() == few);
+            }
+        }
+    });
+}
+
 TEST_CASE("the GPU masked stretch gives the CPU's bits on a device without 64-bit floats",
           "[masked_stretch][gpu]") {
     const Process& stretch = process("masked_stretch");

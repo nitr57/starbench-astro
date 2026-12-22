@@ -972,7 +972,8 @@ class MaskedStretch final : public Process {
 
   private:
     /// The steps of a one-channel image with each distinct sample once on the CPU, where that
-    /// pays (masked_steps_table.h): exact, and for data of 8 or 16 bits faster than a device.
+    /// pays (masked_steps_table.h): exact, and for data of 8 or 16 bits faster than a device. For
+    /// a run on a device, which is told that the processor computed.
     [[nodiscard]] static std::optional<Image> by_value(const Image& input, const MaskedChain& chain,
                                                        const ExecutionContext& context) {
         if (input.channels() != 1) {
@@ -984,6 +985,7 @@ class MaskedStretch final : public Process {
                                            context)) {
             return std::nullopt;
         }
+        context.report_processor();
         return output;
     }
 };

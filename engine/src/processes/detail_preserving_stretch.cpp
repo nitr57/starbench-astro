@@ -907,6 +907,7 @@ class DetailPreservingStretch final : public Process {
         }
         if (plan.masked) {
             // On the CPU (see Precision above).
+            context.report_processor();
             return detail::adaptive_stretch_on_cpu(input, plan, context.part(measuring_share, 1.0));
         }
         return detail::adaptive_stretch_on_gpu(input, plan, context.part(measuring_share, 1.0));

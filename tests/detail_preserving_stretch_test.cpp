@@ -855,7 +855,10 @@ TEST_CASE("detail_preserving_stretch on a GPU device agrees with the CPU",
         starbench::test::add_special_values(special, 13);
         ExecutionContext context;
         context.gpu.device = &device;
+        starbench::GpuUse use;
+        context.gpu.use = &use;
         CHECK(identical(stretched(special, settings()), stretched(special, settings(), context)));
+        CHECK(use.processor.load());
         WARN("detail_preserving_stretch on " << device.info().name << ": largest difference "
                                              << largest << " (tolerance " << tolerance << ")");
     });

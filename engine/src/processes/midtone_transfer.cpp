@@ -122,6 +122,7 @@ Image apply_transfers_on_gpu(const Image& input, std::span<const MidtoneTransfer
     // A midtone outside the range of the kernel's error bound: the reference computes the image,
     // so that the tolerance holds for every image and every setting.
     if (!std::all_of(transfers.begin(), transfers.end(), kernel_covers)) {
+        context.report_processor();
         Image output = Image::uninitialized(input.width(), input.height(), input.channels());
         output.metadata() = input.metadata();
         apply_transfers(input, transfers, output, context);
