@@ -2,207 +2,490 @@
 
 # Frame weights
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Used by: [Integration](../procedures/integration.md),
+[Drizzle Integration](../procedures/drizzle_integration.md),
+[Preprocessing](../procedures/preprocess.md),
+[Local Normalisation](../procedures/local_normalisation.md),
+[Frame Review](../procedures/frame_review.md),
+[Star Measurement and Aberration Inspector](../procedures/star_measurement.md),
+[Calibration](../procedures/calibration.md) and [Debayer](../procedures/debayer.md)
 
-Used by: not written yet
+A frame weight says how much a frame is worth compared with the others of the same target. The
+average of the frames, the choice of a reference and the review of a night all need such a number,
+and several ways to measure it are described here once.
 
 ## Symbols
 
-## Integrating frames
+| Symbol | Meaning |
+|---|---|
+| $i$, $c$ | Number of a frame, and number of a channel |
+| $x_i$ | Sample of frame $i$ after the [normalisation](normalisation-model.md) of the output |
+| $w_{i,c}$ | Weight of frame $i$ in channel $c$; without indices, the weight of one frame in one channel |
+| $k_i$ | Factor of the normalisation of frame $i$; with a local one, its value at the middle of the frame |
+| $s_i$ | Scale (spread) of frame $i$, see [Median and scale of a frame](normalisation-model.md#median-and-scale-of-a-frame) |
+| $\sigma$, $\sigma_i$ | Noise of one pixel of the frame |
+| $v$ | Sample of the frame as it stands |
+| $b$ | Smooth background of the frame at the sample |
+| $f$ | Light of one star inside the ellipse of its fitted profile |
+| $E$ | Area of that ellipse in pixels |
+| $M^*$ | Median distance of the samples below the background from it |
+| $F$ | Light of one star inside a circle |
+| $A$ | Area of that circle in pixels |
+| $S$ | Median light of the brightest stars |
 
-<!-- MOVED FROM docs/architecture.md 2430-2461 -->
+FWHM is the full width of a star at half its maximum, in pixels.
 
-**Weights** count only in the average and never in the rejection. They are relative to the
-reference (its weight is 1):
+## Which weight to take
 
-| `weighting` | w_i | Source |
+Integration and Drizzle Integration take the weight that `weights` names:
+
+| Value | Weight | Take it |
 |---|---|---|
-| `noise` (default) | 1 / (k_i σ_i)², k_i the output normalisation's factor | the inverse-variance weight of the optimal mean (P. R. Bevington and D. K. Robinson, Data Reduction and Error Analysis, 3rd edition, 2003, chapter 4) |
-| `snr` | s_i² / σ_i² | |
-| `psf_signal` | c1 Σf Σf̄ / (c2 σ_i M*), from the frame's stars (below) | Conejero, Radice and Sartori (below) |
-| `psf_snr` | c3 (Σf)² / (c4 σ_i²) | the same |
-| `exposure_time` | EXPTIME or EXPOSURE | |
-| `keyword` | the number in `weight_keyword` | |
-| `none` | 1 | |
+| `noise` | [Noise](#noise-and-spread) | when the sky was equally clear for all frames. Default of Integration and Drizzle Integration |
+| `psf_signal` | [PSF signal](#psf-signal) | when some frames were taken through cloud or haze, or with soft stars. The presets of Preprocessing set it for Integration |
+| `psf_snr` | [PSF signal to noise](#the-two-weights) | for the same, if the width of the stars should not count |
+| `snr` | [Spread over noise](#noise-and-spread) | when the frame is filled by a nebula and shows few stars |
+| `exposure_time` | [Exposure](#exposure-and-keyword) | when the frames differ only in their exposure |
+| `keyword` | [A number from the header](#exposure-and-keyword) | when the frames carry a weight of their own in the header. Preprocessing refuses it |
+| `formula` | [Your own formula](#weight-formulas) | when you want to combine measurements |
+| `stored` | [Weights stored in the frames](#stored-weights) | to use the weights of an earlier run again |
+| `none` | 1 for every frame | when the frames are alike |
 
-A frame whose weight in any channel is below `minimum_weight` (0.005) of the highest weight of
-that channel is left out, and said so in the report. A reference given by index that falls below
-it is left out too: the frame of the highest weight relative to it (the mean over the channels)
-takes its place, the weights are taken relative to the new reference, and a warning says so; no
-frame reaching the minimum in every channel is a `ProcessError`. A frame without the keyword the
-weights need is a `ProcessError` that names it. With `noise`, `snr`, `psf_signal` and
-`psf_snr` and three frames or more, a frame whose weight is more than 3 times the median weight
-of the frames used is named in a warning: it makes up much of the result, which points to
-clouds, a gradient or a noise keyword that does not fit.
+Two other weights compare frames and are not offered for the average. The
+[star signal](#star-signal) chooses the reference of Local Normalisation. The
+[star weight](#star-weight) compares frames in Frame Review and Star Measurement, and Preprocessing
+can leave out frames by it.
 
-`weight_overshoot` protects against such a weight; off (`none`) by default, so that a weight
-counts as measured. A frame's weight overshoots in a channel where it is more than
-`weight_overshoot_limit` (10, from 2 to 1000) times the upper quartile of the positive weights of
-that channel; the quartiles are those of linear interpolation between the sorted weights
-(Hyndman and Fan's type 7), and from four frames with a weight on. `median` gives the frame the
-median weight of that channel there, `leave_out` leaves the frame out like one below the minimum
-(a reference among them gives its place to the frame of the highest weight). The report marks such
-frames (`weight_overshoot`), a warning names each, and the HISTORY entry of the weights says it.
-Drizzle Integration takes both settings.
+In a frame of sky and stars, noise weights do not notice thin cloud: it takes light from the stars
+but leaves the noise of the sky nearly as it was. The PSF signal notices it.
 
-## Weighting frames by their PSF signal
+## The weighted average
 
-<!-- MOVED FROM docs/architecture.md 2465-2529 -->
+$$
+\bar{x} = \frac{\sum_i w_{i,c} \thinspace x_i}{\sum_i w_{i,c}}
+$$
 
-`measure_psf_signal` (`starbench/psf_signal.h`, `engine/src/frames/psf_signal.cpp`) measures per
-channel what the weights `psf_signal` and `psf_snr` need. The stars are found and fitted by
-`measure_stars` (Star selection) with an elliptical Moffat profile of fixed exponent β = 4, its
-power g^-4 formed by products rather than `std::pow` (`detail::MoffatPower`, taken by the PSF
-signal only, so that every other star measurement keeps its results to the bit). The flux f of a
-star is the sum of v - B over the pixels whose centres lie inside the ellipse at a tenth of the
-fitted maximum and whose samples v exceed the fitted local background B; the semi-axes are
-(FWHM / 2) sqrt((10^(1/β) - 1) / (2^(1/β) - 1)) along the fitted axes (`growth` times that; 1 by
-default). The mean flux f̄ is f over the area π r_x r_y. Stars with a sample above the saturation
-level (a share of the channel's highest sample, 1 by default, so nothing), stars the fit marks
-saturated and stars at the edge are left out; of the rest the 24576 brightest count. The
-background is judged by its pixels below the large-scale background (the multiscale median of
-Local normalisation at 256 pixels): of the distances b - v of the samples with 0 < v < b, M* is
-the median and N* = 2.48308 MAD. With σ_i the frame's noise (Noise
-above, or `NOISE00`..):
+Code: `engine/src/frames/integration_pixel.cpp`, function `combine_kept`.
+Source: [S1], chapter 4.
 
-    w_PSF = c1 Σf Σf̄ / (c2 σ_i M*),   c1 = 8.0832e-6, c2 = 9.0e6
-    SNR_PSF = c3 (Σf)² / (c4 σ_i²),     c3 = 1.350e-7, c4 = 4.987e6
+The sums run over the samples that the [rejection](pixel-rejection.md) keeps. In Integration weights
+count only with the combination `average`. The rejection does not use them, and neither do the
+median, the minimum and the maximum. Drizzle Integration multiplies each weight by the share that
+the drop of the sample has in the output pixel (`engine/src/frames/drizzle.cpp`, function
+`drop_frame`).
 
-and the weight is relative to the reference's. Σf grows with transparency, Σf̄ with sharper stars
-and both drop under cloud, so a frame through haze at a transmission t counts about t² as much,
-where the noise weight barely moves; a frame without stars gets 0 and is left out by the minimum
-weight, and a channel where no frame has stars is a `ProcessError`.
+The report and the files give each weight relative to the reference frame, whose weight is 1:
 
-The measurement is written where the frames are still unresampled: `calibrate_frames` with
-`measure_noise` (mono frames, in `engine/src/frames/calibration.cpp`, beside `NOISE00`..) and
-`debayer` with `measure_noise` (colour frames, `engine/src/frames/debayer.cpp`), as `PSFFLXnn`
-(Σf), `PSFMFLnn` (Σf̄), `PSFMSTnn` (M*), `PSFNSTnn` (N*), `PSFSGNnn` (the stars) and `PSFSGTYP`
-(the profile, `Moffat4`; frames measured with β fitted per star carry `Moffat`), with a HISTORY
-entry; registration carries them over. Calibration leaves colour filter array frames to Debayer,
-as their channels are only known there. `integrate_frames` reads the keywords and measures the
-frames without them when the weights need them. Estimates of different profiles do not mix:
-where the frames name different profiles in `PSFSGTYP` (none named counts as a profile of its
-own, a frame without the keywords as `Moffat4`), the PSF signals of a profile other than
-`Moffat4` are set aside and those frames are measured like the ones without keywords, with a
-caution that counts them; frames that all name one older profile keep it, with a caution that
-calibrating (or debayering) them again writes the present one, whose weights vary less from
-frame to frame. The measuring comes with one caution:
-on frames resampled by registration the stars are softened and the noise reads low, and on
-synthetic frames (six frames with small shifts and rotations, Lanczos-3) the weight of a frame
-identical to the reference moved by a third (1.075 to 0.718) where the noise weight moved by 8 %.
-That is why the noise weight stays the default. Drizzle Integration takes `psf_signal` and
-`psf_snr` for mono and debayered frames, from the keywords or measured on the unregistered frames;
-for colour filter array mosaics they are a `ProcessError`.
+$$
+\frac{w_{i,c}}{w_{0,c}}
+$$
 
-The fixed β = 4 is the documented default PSF type. With β fitted per star, a faint star whose
-fit ran wide at a low β took in the light of its bright neighbours: of six noise patterns of one
-synthetic scene, one gave its frame 2.4 times the PSF signal weight of the others and 5.5 times
-their PSF SNR; with β = 4 the six agree within 5 and 8 %. That fit had already run wide at the
-Gaussian stage (FWHM 21 pixels in a window of 11), and so did fits with β = 4 on other scenes: a
-star fitted with its background below the sky sums the sky over its wide ellipse, and one such
-star doubled Σf of its frame, beside the wings of a bright pair, and gave up to 8 times Σf on a
-sky that rises by half across the frame. Fits wider than their windows now fail in
-`measure_stars` ("Registering frames"), and the weights of those scenes agree
-(`tests/psf_signal_test.cpp`). Starbench differs from the description:
-the background is the multiscale median of cell medians rather than a multiscale median
-transform of the pixels; there is no automatic choice among β = 2.5, 4, 6 and 10 and a
-Gaussian; the noise is that of the noise keywords; and the fluxes are not cleaned by robust
-Chauvenet rejection (M. P. Maples, D. E. Reichart et al., ApJS 238, 2018). Stellar fluxes follow
-a power law over decades, so a rejection on them cuts the brightest stars, which carry most of
-the light, and where it cuts changes with the noise: on synthetic fields of one scene the weight
-moved by up to 30 % from one noise pattern to the next, with the rejection on the ratio of
-measured to fitted flux it switched between no star and a seventh of the stars (a fifth of the
-light), and without it the weights of one scene agree within 2 %. `measure_stars` has already
-left out hot pixels, cosmic ray hits and failed fits.
+Code: `engine/src/frames/integration.cpp`, function `weigh_frames`.
+Starbench's choice: the division changes nothing in the average, because it is the same for every
+frame.
 
-<!-- MOVED FROM docs/architecture.md 2540-2548 -->
+Here $i = 0$ is the reference. Each channel of a colour image has its own weights.
 
-`tests/psf_signal_test.cpp` checks the measurement on synthetic fields (the flux within 0.75 to
-1.05 of the stars' light, M* and N* within 10 % of 0.6745 σ and σ), the order and ratio of the
-weights for known transparency (t = 0.5: 0.25), seeing (FWHM 1.5 times: 1 / 2.25) and noise
-(twice: 0.25) within 15 %, the weights of six noise patterns of one scene within 15 % of the
-highest (the scene above, where β fitted per star fails), the same weights with any threads, the
-keywords and `PSFSGTYP`, a cloudy frame (t = 1/3) weighted down to 1/9 within 20 % where its
-noise weight stays near 1, frames of different profiles measured anew and frames of one older
-profile kept, and Calibration writing the keywords. `tests/star_measurement_test.cpp` checks that
-g^-4 by products fits the stars as `std::pow` does, within 1e-9.
+## Noise and spread
 
-## Normalising frames locally
+If every frame shows the same signal, the average has the least noise when each frame counts with
+the inverse of its variance. The normalisation multiplies the noise by $k_i$, so
 
-<!-- MOVED FROM docs/architecture.md 3223-3234 -->
+$$
+w_{i,c} = \frac{1}{(k_i \sigma_i)^2}
+$$
 
-**Star signal.** `measure_star_signal` gives a frame a weight that ranks frames of one target by
-quality, per channel
+Code: `engine/src/frames/integration.cpp`, function `raw_weights`.
+Source: [S1], chapter 4.
 
-    W = (Σ F) (Σ F / A) / (σ max(M, σ))
+This is `noise`. With a normalisation that scales, it follows the transparency where a nebula fills
+the frame: at half the light the spread is half, $k_i$ is 2 and the weight a quarter. In a frame of
+sky and stars the spread is mostly noise, and thin cloud goes unnoticed.
 
-with F the flux of each star measured as above (the stars the frame shows, at most `most_stars`),
-A = π r² the area of the aperture, σ the starlet noise estimate and M the mean of the samples at
-or below the frame's large-scale background (the model above at 256 pixels without outlier
-rejection). The first factor grows with the light the stars bring, the second with how
-concentrated it is (sharp seeing, good focus), and the two in the denominator fall with noise and
-sky brightness; transparency enters squared. The ranking takes each frame's W against the highest
-of the frames in each channel, averaged over the channels (the `weight` of the report).
+`snr` compares the spread of the frame with its noise:
 
-## Frame weight from stars
+$$
+w_{i,c} = \frac{s_i^2}{\sigma_i^2}
+$$
 
-<!-- MOVED FROM docs/architecture.md 5525-5531 -->
+Code: `engine/src/frames/integration.cpp`, function `raw_weights`.
+Starbench's choice: the code gives no reason. The spread is measured after the smooth background is
+taken off, so it grows with the light of the target.
 
-**Frame weight** (`frame_star_weight`): (S / (noise x FWHM))^2 with S the median flux of the
-brightest used stars (up to 20), the noise of one pixel and the median FWHM: the signal to noise
-ratio of a faint star limited by the sky's noise grows as its light over the noise and the width
-it is spread over, and a weight as its square. Clouds lower it through S, haze and a bright sky
-through the noise, poor seeing and focus through the FWHM. Only ratios between frames of one
-target and instrument mean something; the command line and the Frames page give it relative to
-the best frame.
+$\sigma_i$ comes from the keywords `NOISE00`, `NOISE01` … of the frame if every channel has a
+positive one. Calibration and Debayer write them before the frames are resampled. Otherwise it is
+measured from the [multiresolution support](noise-estimation.md#from-the-multiresolution-support) of
+a band of rows through the middle of the frame, of at least 32 rows and about $2^{22}$ samples. On a
+registered frame, which is smoothed, this reads too low, and Integration says so. Drizzle
+Integration measures the frames as they were before the registration. For a colour mosaic it does
+not read the keywords and measures the noise of each colour.
 
-## Formulas and saved weights
+## Exposure and keyword
 
-<!-- MOVED FROM docs/preprocessing.md 108-142 -->
+- `exposure_time` takes the exposure for which the data of the frame stand: `TEXPTIME`, or else
+  `EXPTIME`, or else `EXPOSURE`. For an integration that is the total of its frames.
+- `keyword` takes the number in the header keyword that `weight_keyword` names.
 
-Choose `formula` for `integration.weights` or `drizzle_integration.weights` and set
-`weight_formula`. Try `stars / max(fwhm, 0.1)^2` in Frame Review to see the plot change.
-The window remembers the last valid formula. Clearing it restores the usual weight.
-A stack opened from a paused run shows the weights that the run used.
-The arrangement stores the review formula separately as `frame_review.weight_formula`.
+Code: `engine/src/frames/integration.cpp`, functions `total_exposure` and `raw_weights`.
+Starbench's choice: what counts is the exposure for which the data stand, and for an integration
+that is the total.
 
-The scalar operations of Pixel Math take the following measurements.
+A frame without a finite number above 0 there stops the run with an error that names it.
+
+## PSF signal
+
+The stars show best how good a frame is. Cloud dims them, bad seeing spreads their light, and a
+bright sky buries the faint ones. PSF stands for point spread function, the shape a star takes in
+the image. The PSF signal measures the light of the stars, how concentrated it is, and how restless
+the background is, for each channel.
+
+### The light of the stars
+
+Each star is [found](star-detection.md) and [fitted](star-profiles.md) with an elliptical Moffat
+profile of the fixed exponent 4. Its light is what stands above the background inside an ellipse:
+
+$$
+f = \sum_{v > v_b} (v - v_b)
+$$
+
+Code: `engine/src/frames/psf_signal.cpp`, function `channel_signal`.
+Source: [S2].
+
+$v_b$ is the background that the fit found at the star. The sum runs over the pixels whose centres
+lie in the ellipse where the profile has fallen to a tenth of its peak. Along each axis of the star,
+with the FWHM along that axis, this ellipse reaches
+
+$$
+\rho = \frac{\mathrm{FWHM}}{2} \sqrt{\frac{10^{1/4} - 1}{2^{1/4} - 1}}
+$$
+
+Code: `engine/src/frames/psf_signal.cpp`, function `tenth_per_half_maximum`.
+Source: [S2] for the region at a tenth of the peak; the factor is Starbench's derivation: the Moffat
+profile of exponent 4, solved for a tenth and for half of its peak.
+
+The mean light in the ellipse is $f/E$, with $E = \pi \rho_1 \rho_2$ from the two axes. It is large
+when the light is concentrated.
+
+Stars at the edge, stars that the fit marks as saturated, and stars without light above the
+background do not count. Of the others the 24576 brightest are taken.
+
+The fixed exponent matters. With an exponent fitted for each star, the fit of a faint star near
+bright ones could run wide and take in their light. In one scene of the tests this gave one of six
+frames 2.4 times the weight of the others.
+
+### The background
+
+The samples below the smooth background show the sky and hardly any star. $b$ is the
+[background](normalisation-model.md#the-background-of-a-frame) for a normalisation scale of 256
+pixels, with 8 nodes per scale, cells of 32 pixels and every finite sample usable.
+
+$$
+M^* = \mathrm{median}\lbrace b - v : 0 < v < b \rbrace
+$$
+
+Code: `engine/src/frames/local_normalisation.cpp`, function `below_background_distances`;
+`engine/src/frames/psf_signal.cpp`, function `channel_signal`.
+Source: [S2]; $b$ from the medians of cells is Starbench's choice: the code gives no reason. It is
+the background that Local Normalisation uses.
+
+For a calm sky $M^*$ is 0.67 times the noise. Structure in the background makes it larger.
+
+A second measure of the same distances, $N^*$, is 2.48308 times their
+[MAD](robust-statistics.md#median-absolute-deviation). It enters no weight.
+
+### The two weights
+
+With the sums over all stars counted, `psf_signal` is
+
+$$
+w = \frac{c_1 \sum f \thinspace \sum (f/E)}{c_2 \thinspace \sigma M^*}, \qquad
+c_1 = 8.0832 \cdot 10^{-6}, \quad c_2 = 9.0 \cdot 10^6
+$$
+
+Code: `engine/src/frames/psf_signal.cpp`, function `psf_signal_weight`.
+Source: [S2].
+
+and `psf_snr` is
+
+$$
+w = \frac{c_3 \left(\sum f\right)^2}{c_4 \thinspace \sigma^2}, \qquad
+c_3 = 1.350 \cdot 10^{-7}, \quad c_4 = 4.987 \cdot 10^6
+$$
+
+Code: `engine/src/frames/psf_signal.cpp`, function `psf_snr`.
+Source: [S2].
+
+$\sigma$ is the noise from the keywords or measured, as [above](#noise-and-spread). The constants
+are the same for every frame and drop out when frames are compared.
+
+What a change of the conditions does to the two weights:
+
+| Change | `psf_signal` | `psf_snr` |
+|---|---|---|
+| A share $t$ of the light arrives | $t^2$ | $t^2$ |
+| Stars $z$ times as wide | $1/z^2$ | nearly unchanged |
+| Noise $z$ times as strong | $1/z^2$ | $1/z^2$ |
+
+Starbench's derivation: from the two formulas, with $M^*$ growing like $\sigma$. Stars that sink
+into the noise make the change a little larger.
+
+### Where it is measured
+
+Registration softens the stars and lowers the noise. The PSF signal is therefore best measured
+before it. [Calibration](../procedures/calibration.md) does so for frames of one colour and
+[Debayer](../procedures/debayer.md) for colour frames, both with `measure_noise`. They write
+$\sum f$, $\sum (f/E)$, $M^*$ and the profile, `Moffat4`, into the header, and registration carries
+them on. Integration and Drizzle Integration read them there.
+
+Code: `engine/src/frames/psf_signal.cpp`, functions `psf_signal_keywords` and `read_psf_signal`.
+Source: [S2] for the keywords.
+
+If the weights need the PSF signal, frames without it are measured. Integration then says that
+registered frames give less exact weights; Drizzle Integration measures the frames as they were
+before the registration.
+
+Values measured with different profiles cannot be compared. If the frames of a run name different
+profiles, those with another than `Moffat4` are measured anew. If all name the same older profile,
+their values are used, with a remark in Integration. A frame without the values counts as `Moffat4`,
+because it would be measured so. Values without a named profile count as a profile of their own.
+
+### What Starbench does differently
+
+Starbench departs from [S2] in these points:
+
+- The background comes from medians of cells and not from medians around every pixel.
+- The profile is always the Moffat profile of exponent 4. There is no automatic choice between the
+  exponents 2.5, 4, 6 and 10 and a Gaussian.
+- The stars come from Starbench's own [star detection](star-detection.md).
+- The noise is that of the
+  [multiresolution support](noise-estimation.md#from-the-multiresolution-support).
+- The light of the stars is not cleaned by robust Chauvenet rejection [S3]. A few bright stars carry
+  most of the light of a field. A rejection cuts just these, and how many changes with the noise. On
+  synthetic fields of one scene the weight then moved by up to 30 % from one noise pattern to the
+  next, and by less than 2 % without the rejection.
+
+Hot pixels, hits of cosmic rays and failed fits are left out by the star detection already.
+
+## Star signal
+
+Local Normalisation ranks the frames before it chooses its reference. The star signal is a relative
+of the PSF signal that measures the stars in circles:
+
+$$
+w = \frac{\sum F \thinspace \sum (F/A)}{\sigma \max(\bar{b}, \sigma)}
+$$
+
+Code: `engine/src/frames/local_normalisation.cpp`, function `star_signal`.
+Source: [S2]; the circles and the mean below the background are Starbench's choice: the code gives
+no reason. Local Normalisation measures the stars for its brightness scale in the same circles.
+
+- $F$ is the light in a circle around the star less the background from a ring, as described in
+  [the brightness scale from the stars](normalisation-model.md#the-brightness-scale-from-the-stars).
+  The circle has the same area $A$ for all stars of a frame. Only stars usable in every channel
+  count.
+- $\sigma$ is measured on the frame, not read from the header.
+- $\bar{b}$ is the mean of the samples at or below the background $b$ of the
+  [PSF signal](#the-background). It grows with the brightness of the sky.
+
+A frame counts with its weight against the highest of the frames, averaged over the $K$ channels:
+
+$$
+\frac{1}{K} \sum_c \frac{w_{i,c}}{\max_l w_{l,c}}
+$$
+
+Code: `engine/src/frames/local_normalisation.cpp`, function `compute_local_normalisation`;
+`engine/src/frames/integration.cpp`, functions `against_highest` and `weigh_frames`.
+Starbench's choice: against its own highest weight each channel has the same say, however bright it
+is.
+
+Integration and Drizzle Integration use the same average to find the frame of the highest weight. In
+Local Normalisation `reference_criterion` can put the PSF signal or the number of stars in the place
+of the star signal.
+
+## Star weight
+
+Star Measurement, Frame Review and Preprocessing compare frames by one number:
+
+$$
+w = \left(\frac{S}{\sigma \thinspace \mathrm{FWHM}}\right)^2
+$$
+
+Code: `engine/src/stars/star_field.cpp`, function `frame_star_weight`.
+Starbench's derivation: against the noise of the sky, the signal to noise ratio of a faint star
+grows as its light over the noise and over the width it is spread across, and a weight grows as the
+square of that.
+
+- $S$ is the median light, from the fitted profile, of the 20 brightest stars used, or of all if
+  there are fewer.
+- $\sigma$ is the noise from the
+  [finest layer alone](noise-estimation.md#from-the-finest-layer-alone).
+- FWHM is the median of the stars used.
+
+Cloud lowers $S$, haze and a bright sky raise $\sigma$, and bad seeing or focus widens the stars.
+Only the ratio between frames of one target and one instrument means something. The windows and the
+command line show it relative to the best frame; Python and the MCP server return the number itself.
+
+## Weight formulas
+
+A formula combines measurements into a weight of your own. It is written like a formula of
+[Pixel Math](../processes/pixel_math.md) with numbers in place of images. Integration and Drizzle
+Integration use `weight_formula` when `weights` is `formula`. It starts as
+`psf_signal / max(fwhm, 0.1)`. In Preprocessing the step Frame Review has a formula of its own,
+which takes the place of the star weight.
 
 | Name | Value |
-| --- | --- |
-| `stars`, `fwhm`, `eccentricity` | Star count, median FWHM in pixels and median eccentricity |
-| `background`, `noise` | Background and noise from star measurement |
+|---|---|
+| `stars` | Number of stars found, before poor fits are left out |
+| `fwhm` | Median FWHM in pixels |
+| `eccentricity` | Median eccentricity |
+| `background`, `median` | Brightness of the background from the star measurement |
+| `noise` | Noise of one pixel from the star measurement |
+| `psf_signal` | The weight `psf_signal` before it is related to the reference |
+| `snr`, `psf_snr` | The weight `psf_snr` before it is related to the reference |
 | `exposure` | Exposure in seconds |
-| `psf_signal`, `snr` | PSF signal weight and PSF signal-to-noise ratio |
 
-Review uses the PSF measurements in the headers and plots weights relative to the
-largest value. Missing values leave gaps. Use `if(finite(snr), snr, 1)` to specify a
-fallback. Integration can measure missing PSF data, evaluates the expression for each
-channel and reports weights relative to its reference. A zero in any channel excludes
-the frame. A negative or non-finite result stops integration and identifies the frame.
+Code: `engine/src/frames/frame_weight.cpp`, functions `WeightFormula` and `evaluate`;
+`engine/src/frames/integration.cpp`, function `prepare_formula_weights`.
+Starbench's choice: the code gives no reason for the selection of the names.
 
-Two optional Integration outputs are off by default.
+The formula is computed for each channel. Only `psf_signal` and `snr` differ between the channels.
+Integration and Drizzle Integration measure the stars if the formula names one of their values, and
+the PSF signal if the header lacks it. Preprocessing takes the stars as its registration measured
+them. An exposure that the header lacks is not a number; `if(finite(exposure), exposure, 1)` puts a
+value in its place.
 
-* `weights_csv` writes `stacks/<stack>_weights.csv` with the file, inclusion flag,
-  zero-based channel and weight for each light presented to integration.
-* `weighted_copies` saves the included registered lights in `weighted/<stack>/`. The
-  originals stay untouched. FITS keywords `SBWGT00`, `SBWGT01` and so on hold individual
-  weights and `SSWEIGHT` holds their mean. XISF copies also carry a double precision
-  `PCL:ImageWeight` vector.
+- A result of 0 in any channel leaves the frame out.
+- A result that is negative or not finite stops the run with an error that names the frame.
 
-Choose `stored` as the weighting method to use these weights again. A single or double
-precision XISF vector takes precedence over channel keywords. A lone `SSWEIGHT` applies
-to every channel. For example, use `integrate stack.fits weighted/L/*.fits --weights stored`
-with the appropriate folder. The exports follow the same replacement and reuse checks
-as the stack.
+[Frame Review](../procedures/frame_review.md) shows a formula relative to the largest value, also as
+a step of Preprocessing. The numbers can differ there. `psf_signal` and `snr` are means over the
+channels and need the PSF signal in the header. The noise in them comes from the header too; only
+the window takes that of the star measurement for a frame of one channel that is no mosaic.
+`exposure` is that of a single exposure, `DIT` before `EXPTIME` and `EXPOSURE`; an integration of
+frames of several exposures has none.
+
+## Stored weights
+
+Weights can be written into copies of the frames and used again with `weights` set to `stored`. A
+copy holds the keywords `SBWGT00`, `SBWGT01` … with the weight of each channel and `SSWEIGHT` with
+their mean. In XISF files it also holds a double precision `PCL:ImageWeight` vector.
+
+They are read in this order:
+
+1. In an XISF file, a vector with one number per channel, in single or double precision.
+2. `SBWGT00` and so on. If one is there, all channels need one.
+3. `SSWEIGHT` alone, for every channel.
+
+Code: `engine/src/frames/frame_weight.cpp`, functions `set_image_weights` and `image_weights`.
+Starbench's choice: the code gives no reason for the order. A weight for each channel says more than
+their mean.
+
+A frame without valid weights stops the run with an error that names it. Valid weights are finite
+and not negative, for up to 100 channels. In Drizzle Integration the one weight of a colour mosaic
+holds for each of its colours.
+
+Preprocessing writes such copies with `weighted_copies` and a table of the weights with
+`weights_csv`, see [Integration](../procedures/integration.md).
+
+## Protection from odd weights
+
+### Weights that overshoot
+
+A noise keyword that does not fit, other camera settings or a frame without sky can give one frame a
+weight far above the others, and the average is then almost that frame alone. `weight_overshoot`
+says what to do with a weight above
+
+$$
+w > \lambda \thinspace Q_{3/4}
+$$
+
+Code: `engine/src/frames/integration.cpp`, function `protect_from_overshoot`.
+Starbench's choice: such a weight is abnormal rather than good, and would make one frame most of the
+result.
+
+$\lambda$ is `weight_overshoot_limit` (10, from 2 to 1000). $Q_{3/4}$ is the upper
+[quartile](robust-statistics.md#quantiles) of the positive weights of the channel; there must be at
+least four.
+
+| `weight_overshoot` | What happens |
+|---|---|
+| `none` | The weight counts as it is. The default |
+| `median` | The frame gets the median weight of the channel, there only |
+| `leave_out` | The frame is left out |
+
+With `median` and `leave_out` a warning names each such frame.
+
+### The least weight
+
+A frame is left out if its weight in any channel is below the share `minimum_weight` (0.005) of the
+highest weight of that channel. The highest weight is taken after the protection above.
+
+### The reference
+
+A reference must weigh more than 0 in every channel. If the one you chose does not, or is left out
+by one of the rules above, the frame of the highest [weight over the channels](#star-signal) among
+the rest takes its place. Integration names it in a warning. With `reference` set to `best` that
+frame is the reference from the start.
+
+### A frame that dominates
+
+In Integration with `noise`, `snr`, `psf_signal` or `psf_snr`, and at least three frames used, a
+warning names each frame whose weight in a channel is more than 3 times the median of the frames
+used. Nothing is changed. Look at that frame for clouds, a gradient or a wrong noise keyword.
 
 ## Edge cases
 
+- **No stars.** The PSF signal, the star signal and both PSF weights are 0. The least weight then
+  leaves the frame out, unless `minimum_weight` is 0.
+- **No frame with a PSF signal.** If no frame weighs more than 0 in a channel, `psf_signal` and
+  `psf_snr` stop with an error.
+- **Noise or spread of 0.** `noise` and `snr` stop at a noise of 0, `snr` also at a spread of 0,
+  with an error that names the frame. The PSF weights and the star signal are 0 at a noise of 0.
+- **No star used.** The star weight is not a number and is shown as missing.
+- **NaN and infinity.** Such samples do not count in the light of a star, in $M^*$ or in $\bar{b}$.
+- **Colour mosaics.** In Drizzle Integration the PSF signal needs frames of one colour or debayered
+  frames. With mosaics, `psf_signal`, `psf_snr` and a formula that uses either are errors.
+- **Every frame left out.** If no frame reaches the least weight in every channel, or none that does
+  weighs more than 0 in all of them, the run stops with an error.
+- **Weights with `formula` and `stored`.** A weight of 0 leaves the frame out even if
+  `minimum_weight` is 0.
+- **Local data marked invalid.** The frame weighs 0 and is left out. If it is the reference you
+  chose, or if no frame has valid data, Integration stops with an error.
+
 ## Accuracy
+
+All weights are measured on the CPU. The PSF signal is the same with any number of threads
+(`tests/psf_signal_test.cpp`). On a device, `engine/src/frames/integration.comp` forms the weighted
+average with the bits of the CPU; `tests/integration_gpu_test.cpp` compares it with `none`, `noise`
+and `snr`.
+
+With noise weights from the keywords, the noise of the average is within 5 % of the least that is
+possible. Gradients of the sky change a noise weight by less than 2 %
+(`tests/integration_test.cpp`).
+
+What the tests allow for the PSF signal on synthetic star fields (`tests/psf_signal_test.cpp`):
+
+| Case | Expected | Allowed |
+|---|---|---|
+| `psf_signal` of a frame through cloud, a third of the light, in Integration | 0.11 | 20 % |
+| Noise weight of the same frame | 1 | 5 % |
+| `psf_signal` with another noise pattern | 1 | 5 % |
+
+At half the light, with stars 1.5 times as wide or with twice the noise, `psf_signal` changes as the
+[table above](#the-two-weights) says, within 15 %. The sum of the light is 0.75 to 1.05 times the
+true light of the stars: the ellipse holds 90 % of the light of a Gaussian star and 82 % of a Moffat
+star of exponent 4.
 
 ## Sources
 
-<!-- MOVED FROM docs/architecture.md 2531-2539 -->
+- [S1] P. R. Bevington and D. K. Robinson, "Data Reduction and Error Analysis for the Physical
+  Sciences", 3rd edition, McGraw-Hill 2003, chapter 4. Used for: the weighted average and the
+  inverse-variance weight.
+- [S2] J. Conejero, E. L. Radice and R. Sartori, and J. Conejero, both cited in full in the
+  paragraph below. Used for: the PSF signal, its two weights with their constants, the keywords and
+  the form of the star signal.
+- [S3] M. P. Maples, D. E. Reichart et al., "Robust Chauvenet Outlier Rejection", The Astrophysical
+  Journal Supplement Series 238 (2018), 2. Used for: the rejection that Starbench leaves out.
 
 Sources: J. Conejero, E. L. Radice and R. Sartori, "New Image Weighting Algorithms in
 PixInsight", PixInsight Reference Documentation, Pleiades Astrophoto 2022,
