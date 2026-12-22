@@ -9,3 +9,4 @@
 - [Marks with a mistake](malformed.md)
 - [Without its sections](headless.md)
 - [Another name](unfilled.md)
+- [A placeholder in a protected text](protected.md)

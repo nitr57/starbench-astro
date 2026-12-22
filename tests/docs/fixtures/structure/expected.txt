@@ -25,6 +25,7 @@ docs/methods/malformed.md:9: <!-- MOVED FORM docs/architecture.md 12-14 --> is n
 docs/methods/moved-both.md:7: has text and still says "This page is not written yet."
 docs/methods/moved-done.md:5: has no origin mark and still says "This page holds text moved from the former documentation and is not rewritten yet."
 docs/methods/moved-silent.md:1: has origin marks and does not say "This page holds text moved from the former documentation and is not rewritten yet."
+docs/methods/protected.md:10: <file> is left from the template
 docs/methods/unfilled.md:5: "not written yet" is left in this line
 docs/methods/unfilled.md:13: <!-- a mark over two lines --> is neither an origin mark (<!-- MOVED FROM <file> <lines> -->) nor a marker of a generated block
 docs/moving.md:1: is not linked from docs/README.md
