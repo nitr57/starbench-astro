@@ -186,15 +186,7 @@ PipelineWindow::PipelineWindow(QThreadPool& pool, Log& log, QSettings* store, QW
     folder_opener_ = [](const QString& folder) {
         QDesktopServices::openUrl(QUrl::fromLocalFile(folder));
     };
-    close_question_ = [this] {
-        QMessageBox question(QMessageBox::Question, tr("Preprocessing"),
-                             tr("Preprocessing is running. Cancel the run?"), QMessageBox::NoButton,
-                             this);
-        QPushButton* stop = question.addButton(tr("Cancel Run"), QMessageBox::AcceptRole);
-        question.addButton(tr("Keep Running"), QMessageBox::RejectRole);
-        question.exec();
-        return question.clickedButton() == stop;
-    };
+    close_question_ = [this] { return ask_to_cancel_run(*this); };
 
     build_rail();
     pages_ = new QStackedWidget(this);
@@ -2042,6 +2034,10 @@ void PipelineWindow::cancel() {
     }
 }
 
+bool PipelineWindow::closing_ends_work() const {
+    return run_waiting() || (running_ && cancel_flag_ && !cancel_flag_->load());
+}
+
 void PipelineWindow::poll_run() {
     if (!feed_) {
         return;
@@ -2299,12 +2295,16 @@ void PipelineWindow::watch_for_help(QWidget* widget, const QString& text) {
 // Events.
 
 void PipelineWindow::closeEvent(QCloseEvent* event) {
-    if (running_) {
-        if (!close_question_ || !close_question_()) {
+    if (closing_ends_work()) {
+        const QPointer<PipelineWindow> alive(this);
+        if (!close_question_ || !close_question_() || alive == nullptr) {
             event->ignore();
             return;
         }
-        cancel();
+        // The run may have ended while the question was open.
+        if (closing_ends_work()) {
+            end_work();
+        }
     }
     store_arrangement();
     QWidget::closeEvent(event);

@@ -39,6 +39,7 @@
 
 #include "command_icons.h"
 #include "drizzle_run.h"
+#include "running_work.h"
 #include "steady_text.h"
 
 #include <starbench/registration_record.h>
@@ -68,7 +69,7 @@ class HelpTip;
 class Log;
 class ParameterForm;
 
-class DrizzleWindow : public QWidget, public CommandIconWindow {
+class DrizzleWindow : public QWidget, public CommandIconWindow, public RunningWork {
     Q_OBJECT
 
   public:
@@ -125,6 +126,9 @@ class DrizzleWindow : public QWidget, public CommandIconWindow {
     bool run();
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
+    /// The run, until it is cancelled (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override;
+    void end_work() override;
     /// The report of the last run that finished, if there was one.
     [[nodiscard]] const std::optional<DrizzleReport>& report() const noexcept { return report_; }
 

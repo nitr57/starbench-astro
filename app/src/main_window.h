@@ -382,8 +382,9 @@ class MainWindow : public QMainWindow {
     /// Closes every image window, after asking once about the unsaved changes of all of them if
     /// confirmation is on; nothing closes if the question is cancelled. File › Close All Images.
     void close_all_images();
-    /// Closes every process and tool window: floating, held by the workspace or minimised. The
-    /// images and the panels stay. File › Close All Process Windows.
+    /// Closes every process and tool window: floating, held by the workspace or minimised, after
+    /// asking once about the runs that this cancels. The images and the panels stay. File › Close
+    /// All Process Windows.
     void close_all_process_windows();
 
     /// Renames the image of the window (ImageWindow::rename): returns why the name was refused,
@@ -471,7 +472,8 @@ class MainWindow : public QMainWindow {
     /// The commands that make new images from others (File › Channels, Join Fields).
     [[nodiscard]] ChannelCommands& channel_commands() const noexcept { return *channel_commands_; }
 
-    /// Whether closing an image with unsaved changes asks first (on by default).
+    /// Whether closing asks first where something is lost: changes of an image, a step or a run
+    /// (on by default).
     void set_confirm_discard(bool confirm) { confirm_discard_ = confirm; }
     [[nodiscard]] bool confirms_discard() const noexcept { return confirm_discard_; }
 
@@ -594,7 +596,18 @@ class MainWindow : public QMainWindow {
     bool image_drop_event(QEvent* event);
     /// The window of the image whose layers the layers panel shows, or null.
     [[nodiscard]] ImageWindow* layers_panel_window() const;
-    [[nodiscard]] bool confirm_discard(const std::vector<ImageWindow*>& windows);
+    /// Asks once, before the images and the tool windows close, about what is lost with them: the
+    /// steps and runs that closing cancels, and what of the images stands in no file. True if they
+    /// may close, at once where nothing is lost; the runs of the tool windows are cancelled then,
+    /// so that the windows close without a question of their own. Any window may be gone
+    /// afterwards.
+    [[nodiscard]] bool confirm_discard(const std::vector<ImageWindow*>& windows,
+                                       const std::vector<QWidget*>& tools = {});
+    /// The process and tool windows, in a frame or minimised, without their frames.
+    [[nodiscard]] std::vector<QWidget*> tool_windows() const;
+    /// Before quitting: waits until the images being saved and exported are written; false if the
+    /// user does not wait or a file could not be written, which it says.
+    [[nodiscard]] bool wait_for_writes();
     /// The windows of the workspace that hold no image: process and tool windows, held or
     /// minimised.
     [[nodiscard]] std::vector<QMdiSubWindow*> tool_sub_windows() const;
@@ -694,6 +707,8 @@ class MainWindow : public QMainWindow {
     QProgressBar* open_progress_ = nullptr;
     int opened_count_ = 0;
     bool confirm_discard_ = true;
+    /// While wait_for_writes shows what failed itself.
+    bool waiting_for_writes_ = false;
 
     QMenu* edit_menu_ = nullptr;
     QMenu* device_menu_ = nullptr;

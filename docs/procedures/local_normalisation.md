@@ -69,8 +69,8 @@ shows for each frame:
 - **Outliers**: the share of the frame that was left out of its background.
 - **Status**: `normalised`, `invalid` or `failed`, with the reason as the tooltip.
 
-A summary, a line for each frame and the warnings go to the console. Cancel, or closing the window, stops the
-run; the files written stay and are complete.
+A summary, a line for each frame and the warnings go to the console. Cancel, or closing the window, which
+asks first, stops the run; the files written stay and are complete.
 
 The window keeps its options, a reference file, the suffix and the output folder for the next time, but not the
 choice between files and new images, nor an open image as the reference. Keep as Icon stores all of them, with

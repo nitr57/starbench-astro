@@ -291,6 +291,10 @@ TEST_CASE("frame batch windows: Cancel stops the run and leaves no result",
     QSemaphore gate;
     pool.start([&gate] { gate.acquire(); });
     REQUIRE(window.run());
+    // Closing its frame meanwhile asks first, and Escape keeps the run.
+    CHECK(starbench::app::test::asked_on_closing(window) ==
+          QStringList{QStringLiteral("Debayer is running. Cancel the run?")});
+    CHECK(window.running());
     CHECK_FALSE(window.form().isEnabled());
     CHECK(window.cancel_button()->isVisible());
     QTest::mouseClick(window.cancel_button(), Qt::LeftButton);

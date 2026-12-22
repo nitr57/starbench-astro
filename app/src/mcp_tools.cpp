@@ -7053,7 +7053,17 @@ void McpTools::close_image(Call& call) {
         return;
     }
     ImageSession& session = *image->session;
-    if (session.modified() && !discard) {
+    // As the window asks before it closes an image (MainWindow::confirm_discard).
+    const ImageSession::ClosingLoss loss = session.closing_loss();
+    if (loss == ImageSession::ClosingLoss::more_than_picture && !discard) {
+        refuse(call, QStringLiteral("Only the picture of %1 is saved, not its steps, layers and "
+                                    "other parts, which are unsaved changes. Save it as a project "
+                                    "with save_image (a .xisf path, project true), or pass "
+                                    "discard_changes true to close it and lose them.")
+                         .arg(session.name()));
+        return;
+    }
+    if (loss != ImageSession::ClosingLoss::nothing && !discard) {
         refuse(call, QStringLiteral("%1 has unsaved changes. Save it with save_image first, or "
                                     "pass discard_changes true to close it and lose them.")
                          .arg(session.name()));
@@ -7112,7 +7122,7 @@ void McpTools::close_image(Call& call) {
                 return;
             }
             // The step may have finished by itself after all and changed the image.
-            if (guarded->modified() && !discard) {
+            if (guarded->closing_loss() != ImageSession::ClosingLoss::nothing && !discard) {
                 refuse(call, QStringLiteral("The step on %1 ended (%2) and the image has unsaved "
                                             "changes now. Save it with save_image first, or "
                                             "pass discard_changes true to close it and lose "
@@ -7127,10 +7137,9 @@ void McpTools::close_image(Call& call) {
 }
 
 void McpTools::close_session(Call& call, int id, ImageSession& session, bool discard) {
-    const bool modified = session.modified();
-    workspace_.log().info((modified && discard
-                               ? tr("%1 closes %2 and discards its unsaved changes.")
-                               : tr("%1 closes %2."))
+    const bool loses = session.closing_loss() != ImageSession::ClosingLoss::nothing;
+    workspace_.log().info((loses && discard ? tr("%1 closes %2 and discards its unsaved changes.")
+                                            : tr("%1 closes %2."))
                               .arg(who(call.client), session.name()));
     const QString name = session.name();
     connect(&session, &QObject::destroyed, &call, [&call, id, name] {

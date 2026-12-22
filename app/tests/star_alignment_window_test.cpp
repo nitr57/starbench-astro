@@ -466,6 +466,10 @@ TEST_CASE("star alignment window: Cancel stops the alignment", "[app][star_align
     QSemaphore gate;
     pool.start([&gate] { gate.acquire(); });
     REQUIRE(window.run());
+    // Closing its frame meanwhile asks first, and Escape keeps the run.
+    CHECK(starbench::app::test::asked_on_closing(window) ==
+          QStringList{QStringLiteral("Star Alignment is running. Cancel the run?")});
+    CHECK(window.running());
     CHECK_FALSE(window.add_files_button()->isEnabled());
     CHECK_FALSE(window.form().isEnabled());
     QTest::mouseClick(window.cancel_button(), Qt::LeftButton);

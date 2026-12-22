@@ -79,8 +79,8 @@ disabled. After the run the list shows for each frame (for the reference only st
 - **Result**: `reference`, `registered`, `registered, distortion` if the distortion model was kept,
   `failed`, `left out` or `not started`. Its tooltip gives the reason, or the shifts of the channels.
 
-A summary, a line for each frame and the warnings go to the console. Cancel, or closing the window, stops
-the run: finished files stay, and no new images open.
+A summary, a line for each frame and the warnings go to the console. Cancel, or closing the window, which
+asks first, stops the run: finished files stay, and no new images open.
 
 The window keeps its options and the suffix for the next time, except the image chosen under Reference
 image and the destinations New images and Files and new images. Keep as Icon stores all of them, with the

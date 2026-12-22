@@ -123,6 +123,8 @@ add_library(starbench_app_core STATIC
     src/file_io.h
     src/file_targets.cpp
     src/file_targets.h
+    src/file_writes.cpp
+    src/file_writes.h
     src/fine_adjustment.cpp
     src/fine_adjustment.h
     src/faint_star_panel.cpp
@@ -329,6 +331,8 @@ add_library(starbench_app_core STATIC
     src/recent_images.h
     src/render_cache_budget.cpp
     src/render_cache_budget.h
+    src/running_work.cpp
+    src/running_work.h
     src/saved_samples_text.cpp
     src/saved_samples_text.h
     src/scoped_parameter_form.cpp

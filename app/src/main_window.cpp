@@ -25,6 +25,7 @@
 #include "file_dialogs.h"
 #include "file_io.h"
 #include "file_targets.h"
+#include "file_writes.h"
 #include "floating_process_window.h"
 #include "frame_review_link.h"
 #include "frame_review_window.h"
@@ -65,6 +66,7 @@
 #include "program_log_window.h"
 #include "recent_images.h"
 #include "render_cache_budget.h"
+#include "running_work.h"
 #include "script_processes.h"
 #include "selection_menu.h"
 #include "selection_tools.h"
@@ -97,6 +99,7 @@
 #include <starbench/preprocessing_journal.h>
 #include <starbench/version.h>
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
@@ -197,6 +200,18 @@ MainWindow::MainWindow(QThreadPool& pool, Settings& settings, GpuDeviceOptions d
     // windows do while the main window is: also in the tool windows the workspace holds.
     setAttribute(Qt::WA_AlwaysShowToolTips);
     log_ = new Log(this);
+    // A save that fails after its image was closed: there is no window left that shows it.
+    connect(&FileWrites::of(*log_), &FileWrites::failed_after_closing, this,
+            [this](const QString& problem) {
+                if (waiting_for_writes_) {
+                    return;
+                }
+                auto* box = new QMessageBox(QMessageBox::Warning, tr("File Not Written"), problem,
+                                            QMessageBox::Close, this);
+                box->setObjectName(QStringLiteral("write_failed"));
+                box->setAttribute(Qt::WA_DeleteOnClose);
+                box->open();
+            });
     // The render caches of all open images share one budget, which follows the settings.
     render_cache_budget_ = new RenderCacheBudget(settings_.render_cache_budget(), this);
     connect(&settings_, &Settings::render_cache_changed, render_cache_budget_,
@@ -3499,15 +3514,15 @@ std::vector<QMdiSubWindow*> MainWindow::tool_sub_windows() const {
 
 void MainWindow::close_all_images() {
     const std::vector<ImageWindow*> images = image_windows();
-    if (!confirm_discard(images)) {
-        return;
-    }
     std::vector<QPointer<QMdiSubWindow>> targets;
     for (auto* sub : workspace_previews()) {
         targets.emplace_back(sub);
     }
     for (ImageWindow* image : images) {
         targets.emplace_back(sub_window_of(image));
+    }
+    if (!confirm_discard(images)) {
+        return;
     }
     // Asked once, above, for all of them.
     const bool confirm = std::exchange(confirm_discard_, false);
@@ -3519,7 +3534,27 @@ void MainWindow::close_all_images() {
     confirm_discard_ = confirm;
 }
 
+std::vector<QWidget*> MainWindow::tool_windows() const {
+    std::vector<QWidget*> windows;
+    for (const QPointer<FloatingProcessWindow>& floating : floating_) {
+        if (floating != nullptr && floating->contents() != nullptr) {
+            windows.push_back(floating->contents());
+        }
+    }
+    for (const QMdiSubWindow* sub : tool_sub_windows()) {
+        if (sub->widget() != nullptr &&
+            qobject_cast<FloatingProcessWindow*>(sub->widget()) == nullptr) {
+            windows.push_back(sub->widget());
+        }
+    }
+    return windows;
+}
+
 void MainWindow::close_all_process_windows() {
+    // Asked once for all of them; a step on an image goes on without its window.
+    if (!confirm_discard({}, tool_windows())) {
+        return;
+    }
     // The frames first, floating or held by the workspace, then what the workspace still holds
     // of them: the minimised ones.
     for (const QPointer<FloatingProcessWindow>& floating : std::vector(floating_)) {
@@ -3693,13 +3728,16 @@ void MainWindow::connect_minimised_selection() {
     minimised_->set_closer([this](const std::vector<QMdiSubWindow*>& subs) {
         std::vector<QPointer<QMdiSubWindow>> targets;
         std::vector<ImageWindow*> images;
+        std::vector<QWidget*> tools;
         for (QMdiSubWindow* sub : subs) {
             targets.emplace_back(sub);
             if (auto* image = qobject_cast<ImageWindow*>(sub->widget())) {
                 images.push_back(image);
+            } else if (sub->widget() != nullptr) {
+                tools.push_back(sub->widget());
             }
         }
-        if (!confirm_discard(images)) {
+        if (!confirm_discard(images, tools)) {
             return;
         }
         const bool confirm = std::exchange(confirm_discard_, false);
@@ -3719,25 +3757,83 @@ void MainWindow::connect_minimised_selection() {
     });
 }
 
-bool MainWindow::confirm_discard(const std::vector<ImageWindow*>& windows) {
-    if (!confirm_discard_) {
-        return true;
-    }
-    QStringList names;
-    for (ImageWindow* window : windows) {
-        if (window->session().modified()) {
-            names << window->session().name();
+bool MainWindow::confirm_discard(const std::vector<ImageWindow*>& windows,
+                                 const std::vector<QWidget*>& tools) {
+    // What runs and ends with the windows, as "Integration" or "m31: Curves".
+    QStringList running;
+    std::vector<QPointer<QWidget>> working;
+    for (QWidget* tool : tools) {
+        if (const auto* work = dynamic_cast<RunningWork*>(tool);
+            work != nullptr && work->closing_ends_work()) {
+            running << tool->windowTitle();
+            working.emplace_back(tool);
         }
     }
-    if (names.isEmpty()) {
-        return true;
+    if (confirm_discard_) {
+        QStringList changed;
+        QStringList pictures;
+        for (const ImageWindow* window : windows) {
+            const ImageSession& session = window->session();
+            if (session.closing_ends_step()) {
+                running << tr("%1: %2").arg(session.name(), session.busy_text());
+            }
+            switch (session.closing_loss()) {
+            case ImageSession::ClosingLoss::changes:
+                changed << session.name();
+                break;
+            case ImageSession::ClosingLoss::more_than_picture:
+                pictures << session.name();
+                break;
+            case ImageSession::ClosingLoss::nothing:
+                break;
+            }
+        }
+        QStringList parts;
+        const QLatin1Char line('\n');
+        if (!running.isEmpty()) {
+            parts << tr("Closing cancels what is still running:\n%1").arg(running.join(line));
+        }
+        if (!changed.isEmpty()) {
+            parts
+                << tr("These images have changes that are not saved:\n%1").arg(changed.join(line));
+        }
+        if (!pictures.isEmpty()) {
+            parts << tr("Of these images only the picture is saved, not the steps, layers and "
+                        "other parts that a Starbench project keeps:\n%1")
+                         .arg(pictures.join(line));
+        }
+        if (parts.isEmpty()) {
+            return true;
+        }
+        parts << tr("Close anyway?");
+        QMessageBox box(QMessageBox::Question,
+                        running.isEmpty() ? tr("Unsaved Changes") : tr("Still Running"),
+                        parts.join(QStringLiteral("\n\n")), QMessageBox::NoButton, this);
+        box.setObjectName(QStringLiteral("confirm_closing"));
+        // The default and the answer to Escape is the one that loses nothing.
+        QAbstractButton* close = nullptr;
+        QPushButton* keep = nullptr;
+        if (running.isEmpty()) {
+            close = box.addButton(QMessageBox::Discard);
+            keep = box.addButton(QMessageBox::Cancel);
+        } else {
+            close = box.addButton(tr("Cancel and Close"), QMessageBox::AcceptRole);
+            keep = box.addButton(tr("Keep Running"), QMessageBox::RejectRole);
+        }
+        box.setDefaultButton(keep);
+        box.setEscapeButton(keep);
+        box.exec();
+        if (box.clickedButton() != close) {
+            return false;
+        }
     }
-    const auto answer = QMessageBox::question(
-        this, tr("Unsaved Changes"),
-        tr("These images have changes that are not saved:\n%1\n\nClose them anyway?")
-            .arg(names.join(QLatin1Char('\n'))),
-        QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel);
-    return answer == QMessageBox::Discard;
+    // Now, so that no window asks again; a run may have ended and a window have gone meanwhile.
+    for (const QPointer<QWidget>& tool : working) {
+        if (tool != nullptr) {
+            dynamic_cast<RunningWork&>(*tool).end_work();
+        }
+    }
+    return true;
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
@@ -3753,8 +3849,10 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     }
     if (event->type() == QEvent::Close) {
         if (auto* sub = qobject_cast<QMdiSubWindow*>(watched)) {
+            // The window may go while the question is open.
+            const QPointer<QMdiSubWindow> alive(sub);
             if (auto* window = qobject_cast<ImageWindow*>(sub->widget());
-                window != nullptr && !confirm_discard({window})) {
+                window != nullptr && (!confirm_discard({window}) || alive == nullptr)) {
                 event->ignore();
                 return true;
             }
@@ -3763,7 +3861,48 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     return QMainWindow::eventFilter(watched, event);
 }
 
+bool MainWindow::wait_for_writes() {
+    const FileWrites& writes = FileWrites::of(*log_);
+    if (writes.running() == 0) {
+        return true;
+    }
+    QStringList problems;
+    bool written = false;
+    QMessageBox box(QMessageBox::Information, tr("Saving"),
+                    tr("Starbench closes when these files are written:\n%1")
+                        .arg(writes.files().join(QLatin1Char('\n'))),
+                    QMessageBox::NoButton, this);
+    box.setObjectName(QStringLiteral("waiting_for_writes"));
+    box.addButton(tr("Keep Open"), QMessageBox::RejectRole);
+    connect(&writes, &FileWrites::ended, &box, [&](const QString& problem) {
+        if (!problem.isEmpty()) {
+            problems << problem;
+        }
+        if (writes.running() == 0) {
+            written = true;
+            box.done(0);
+        }
+    });
+    waiting_for_writes_ = true;
+    box.exec();
+    waiting_for_writes_ = false;
+    if (problems.isEmpty() || !confirm_discard_) {
+        return written;
+    }
+    QMessageBox failed(QMessageBox::Warning, tr("File Not Written"),
+                       problems.join(QLatin1Char('\n')), QMessageBox::Close, this);
+    failed.setObjectName(QStringLiteral("write_failed"));
+    failed.setInformativeText(tr("Starbench stays open."));
+    failed.exec();
+    return false;
+}
+
 void MainWindow::closeEvent(QCloseEvent* event) {
+    // First, so that what follows knows what is saved.
+    if (!wait_for_writes()) {
+        event->ignore();
+        return;
+    }
     if (catalogue_downloader_->running()) {
         // Asked once, before the images; the download stops only once the program closes.
         QMessageBox box(this);
@@ -3784,9 +3923,15 @@ void MainWindow::closeEvent(QCloseEvent* event) {
             return;
         }
     }
-    if (!confirm_workspace_icons() || !confirm_discard(image_windows())) {
+    if (!confirm_workspace_icons() || !confirm_discard(image_windows(), tool_windows())) {
         event->ignore();
         return;
+    }
+    // A run may have begun while the question was open.
+    for (QWidget* tool : tool_windows()) {
+        if (auto* work = dynamic_cast<RunningWork*>(tool)) {
+            work->end_work();
+        }
     }
     catalogue_downloader_->stop();
     // Closing the windows ends their sessions, which cancels their work. The tool windows, held

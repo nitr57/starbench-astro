@@ -64,7 +64,7 @@ options says what: no frame is in the list or ticked, the marked reference is no
 image of the list was closed or is at work, the keyword or a folder is missing, local normalisation
 data are chosen but for neither side, the weight formula or another field is not valid, or the low
 value of the range rejection is not below the high one. While it runs, the window shows the progress
-and **Cancel**; closing the window cancels too. No file is left behind then.
+and **Cancel**; closing the window asks whether to cancel. A cancelled run leaves no file behind.
 
 Afterwards the list shows weight, noise, scale and the share of samples rejected low and high for
 every frame. For a frame that was left out it says so in place of the weight, with the reason in the

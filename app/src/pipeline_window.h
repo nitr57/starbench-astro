@@ -88,6 +88,7 @@
 
 #include "integration_run.h"
 #include "process_icon_file.h"
+#include "running_work.h"
 
 #include <starbench/preprocessing_arrangement.h>
 #include <starbench/preprocessing_journal.h>
@@ -139,7 +140,7 @@ class ScopedParameterForm;
 class SectionTitle;
 class SteadyText;
 
-class PipelineWindow : public QWidget {
+class PipelineWindow : public QWidget, public RunningWork {
     Q_OBJECT
 
   public:
@@ -309,6 +310,10 @@ class PipelineWindow : public QWidget {
     /// the frames.
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
+    /// The run, also one that waits for the content of the frames, until it is cancelled
+    /// (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override;
+    void end_work() override { cancel(); }
     /// Whether a Run waits for the content of the frames (Compare frames by content).
     [[nodiscard]] bool run_waiting() const noexcept { return run_when_read_.has_value(); }
     /// The plan of the last run and its reports, as they stand (also while it runs).

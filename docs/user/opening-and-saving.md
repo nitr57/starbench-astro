@@ -75,15 +75,14 @@ A FITS, plain XISF or TIFF file holds one picture: the layers are flattened. It 
 layers, masks, the selection, history, snapshots, variants or the workflow. FITS and XISF keep the
 header keywords and the astrometric solution. TIFF keeps neither.
 
-- If the image has layers, Starbench asks "Save the flattened image?" The default answer is
-  **Save**.
-- If it has project data but no layers, it asks "Save just the picture?" The default answer is
-  **Cancel**.
+- If the image has layers, Starbench asks "Save the flattened image?"
+- If it has project data but no layers, it asks "Save just the picture?"
 
-After such a save, the image still has unsaved changes if it has layers, a selection, a snapshot or
-variant, a workflow, saved steps of an earlier session, or a comment on an applied step. Otherwise
-it **counts as saved**, even if you applied steps to it. Closing it then asks nothing, and the steps
-of its history are gone.
+The default answer to both is **Cancel**.
+
+After such a save, an image with layers or project data still counts as having unsaved changes: the
+title keeps its mark, and closing the image asks, because only the picture is in the file. Save it
+as a project to keep the rest. An image without layers and project data counts as saved.
 
 ### Project files
 
@@ -123,12 +122,27 @@ The file is tagged as sRGB. The status line and the console say how many values 
 
 ## Closing and quitting
 
-Closing an image window, **Close All Images** and quitting ask whether to close images that have
-unsaved changes (see above). The buttons are **Discard** and **Cancel**; there is no Save button, so
-cancel and save first. The undo history ends when the image closes.
+Closing an image window, **Close All Images** and quitting ask once about everything that would be
+lost:
+
+- images with unsaved changes (see above),
+- images of which only the picture is saved, not the steps, layers and other project data,
+- steps still running on these images; closing cancels them,
+- when quitting, runs of tool windows, such as Preprocessing or Integration; quitting cancels them.
+
+The buttons are **Discard** and **Cancel**, or, while something runs, **Cancel and Close** and **Keep
+Running**. Enter and Escape close nothing. There is no Save button, so cancel and save first. The
+undo history ends when the image closes.
+
+After a save as a plain picture, closing asks nothing once you undo back to the state as opened, as
+long as the file you opened is still there unchanged.
+
+An image that is being saved or exported can be closed; the file is still written. If that fails, a
+message and the console say so. Quitting waits until the files are written, and Starbench stays open
+if one could not be. **Keep Open** stops the waiting, not the saving.
 
 Quitting also asks about unsaved process icons of the workspace and about a running star catalogue
-download. A step that is still running is cancelled without a question about it.
+download.
 
 ## Which file window opens
 

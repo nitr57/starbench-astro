@@ -70,6 +70,7 @@
 #include "command_icons.h"
 #include "integration_run.h"
 #include "open_image_input.h"
+#include "running_work.h"
 #include "steady_text.h"
 
 #include <starbench/calibration.h>
@@ -120,7 +121,7 @@ class LightsModel;
 class LightsFilter;
 } // namespace calibration
 
-class CalibrationWindow : public QWidget, public CommandIconWindow {
+class CalibrationWindow : public QWidget, public CommandIconWindow, public RunningWork {
     Q_OBJECT
 
   public:
@@ -201,6 +202,9 @@ class CalibrationWindow : public QWidget, public CommandIconWindow {
     bool run(QString group = {});
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
+    /// The run, or that of its Make Master, until it is cancelled (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override;
+    void end_work() override;
     /// The report of the last run that ended, if it was not cancelled or stopped as a whole.
     [[nodiscard]] const std::optional<CalibrationReport>& report() const noexcept {
         return report_;

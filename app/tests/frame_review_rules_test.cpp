@@ -1224,7 +1224,9 @@ TEST_CASE("Frame Review closed and opened again while it measures counts what st
         REQUIRE(wait_until([&] { return headers_read(window); }));
         window.measure();
         REQUIRE(wait_until([&] { return running->load() == 3; }));
-        window.close();
+        const starbench::app::test::QuestionAnswerer answers(QStringLiteral("Cancel Run"));
+        CHECK(window.close());
+        CHECK(answers.texts().size() == 1);
     }
     // The window opened anew waits for the three measurements of the one closed.
     FrameReviewWindow window(nullptr);
@@ -1273,7 +1275,9 @@ TEST_CASE("Frame Review closed while a frame of unknown size is measured measure
         window.measure();
         REQUIRE(window.running_measurements() == 1);
         REQUIRE(wait_until([&] { return running->load() == 1; }));
-        window.close();
+        const starbench::app::test::QuestionAnswerer answers(QStringLiteral("Cancel Run"));
+        CHECK(window.close());
+        CHECK(answers.texts().size() == 1);
     }
     // Opened anew with a budget of 1 GB, small frames whose size is known: none starts beside
     // the frame of unknown size.

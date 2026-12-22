@@ -8,6 +8,7 @@
 
 #include "colour_calibration_panel.h"
 #include "file_io.h"
+#include "file_writes.h"
 #include "history_text.h"
 #include "log.h"
 #include "numbers.h"
@@ -29,6 +30,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QStringList>
 #include <QTimer>
 
@@ -1057,6 +1059,7 @@ void ImageSession::project_changed() {
     ++document_revision_;
     prepared_.reset();
     saved_position_.reset();
+    forget_filed_states();
     update_modified();
     emit history_changed();
 }
@@ -1108,14 +1111,17 @@ void ImageSession::prepare_snapshot(std::size_t index, std::function<void(Render
         }
     }
     // Read stored pixels and measure them on the worker before changing the current image.
-    step_ = Step{this, tr("Snapshot %1").arg(index + 1), nullptr, ++step_count_};
+    // It is lost with the image, so closing cancels it like any other step.
+    auto cancel = std::make_shared<std::atomic<bool>>(false);
+    step_ = Step{this, tr("Snapshot %1").arg(index + 1), cancel, ++step_count_};
     emit busy_changed(true);
     emit step_started(this, step_->text);
     using Prepared = std::pair<ProjectSnapshot, std::shared_ptr<const Statistics>>;
     run_in_background<Prepared>(
         pool_, this,
-        [snapshot](const auto& progress) {
+        [snapshot, cancel](const auto& progress) {
             ExecutionContext context;
+            context.cancel = cancel.get();
             context.progress = progress;
             const double split = snapshot.source ? 0.7 : 0.0;
             auto saved = snapshot.loaded(context.part(0.0, split));
@@ -1132,9 +1138,16 @@ void ImageSession::prepare_snapshot(std::size_t index, std::function<void(Render
                 end.message = step_->text;
                 complete(measured->first, std::move(measured->second));
             } else {
-                end.kind = StepResult::Kind::failed;
-                end.message = failure_message(std::get<Failure>(result));
-                log_.error(end.message);
+                const Failure& failure = std::get<Failure>(result);
+                if (failure.kind == Failure::Kind::cancelled) {
+                    end.kind = StepResult::Kind::cancelled;
+                    end.message = tr("%1 was cancelled. The image is unchanged.").arg(step_->text);
+                    log_.info(end.message);
+                } else {
+                    end.kind = StepResult::Kind::failed;
+                    end.message = failure_message(failure);
+                    log_.error(end.message);
+                }
             }
             step_.reset();
             emit busy_changed(false);
@@ -1185,6 +1198,7 @@ void ImageSession::adopt_snapshot(RenderedDocument restored, bool keep_current) 
     clear_preview();
     workflow_owner_.clear();
     saved_position_.reset();
+    forget_filed_states();
     file_display_function_.reset();
     opened_visibility_.clear();
     known_statistics_.clear();
@@ -1278,6 +1292,7 @@ void ImageSession::set_workflow(std::string json, bool draft) {
         ++document_revision_;
         prepared_.reset();
         saved_position_.reset();
+        forget_filed_states();
         update_modified();
     } else {
         project_changed();
@@ -1328,6 +1343,16 @@ void ImageSession::set_file_contents(FileContents contents, std::optional<std::s
                                      std::optional<std::string> digest) {
     saved_digest_ = std::move(digest);
     saved_identity_ = std::move(identity);
+    if (!modified_) {
+        note_filed_state(true, document_.history_position(), visibility_of(document_));
+    } else if (saved_identity_) {
+        // The same content under a new identity.
+        for (FiledState& state : filed_states_) {
+            if (state.path == file_path_) {
+                state.identity = *saved_identity_;
+            }
+        }
+    }
     if (file_contents_ != contents) {
         file_contents_ = contents;
         emit file_path_changed();
@@ -5007,6 +5032,9 @@ void ImageSession::adopt(RenderedDocument&& changed, Adoption adoption) {
     if (new_step && saved_position_ && *saved_position_ >= first_new) {
         saved_position_.reset();
     }
+    if (new_step) {
+        forget_filed_states(first_new);
+    }
     // So may the stretch that switched the display stretch off: nothing leads back to it.
     if (new_step && stretch_position_ && *stretch_position_ >= first_new) {
         stretch_position_.reset();
@@ -5119,6 +5147,7 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
     }
     step_ = Step{owner, tr("saving as %1").arg(QFileInfo(file_path).fileName()), nullptr,
                  ++step_count_};
+    step_->writes_file = true;
     const QPointer<QObject> guarded_owner(owner);
     const std::size_t position = document_.history_position();
     const bool flattens = saving_flattens(document_);
@@ -5134,8 +5163,9 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
         std::optional<std::string> digest;
         std::string written;
     };
+    FileWrites& writes = FileWrites::of(log_);
     run_in_background<Saved>(
-        pool_, this,
+        pool_, &writes,
         [document = project ? project_document() : std::make_shared<Document>(document_),
          shown = image_.image, path = to_path(file_path), options,
          display_function = std::move(display_function), project,
@@ -5182,8 +5212,21 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
             return Saved{seconds_since(start), written.limited, file_identity(path),
                          std::move(written.digest), std::move(timestamp)};
         },
-        [this, guarded_owner, file_path, options, position, flattens, layers, project,
+        // Delivered also when the image was closed meanwhile: a failure is still reported.
+        [this, alive = QPointer<ImageSession>(this), &writes, write = writes.start(file_path),
+         image = name(), guarded_owner, file_path, options, position, flattens, layers, project,
          visibility = visibility_of(document_)](Outcome<Saved> outcome) {
+            const auto* failure = std::get_if<Failure>(&outcome);
+            const QString problem =
+                failure != nullptr
+                    ? tr("%1 was not saved: %2").arg(image, failure_message(*failure))
+                    : QString();
+            const auto ended = qScopeGuard([&writes, write, problem, reported = alive != nullptr] {
+                writes.end(write, problem, reported);
+            });
+            if (alive == nullptr) {
+                return;
+            }
             step_.reset();
             emit busy_changed(false);
             StepResult result;
@@ -5202,19 +5245,13 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
                 // The new file already contains the displayed samples.
                 setProperty("file_data_numbers_scaled", false);
                 setProperty("file_layers_chosen", false);
-                // A picture cannot restore a selection, even on a single ordinary layer.
-                // Keep the close guard active for editable data missing from the file.
-                const auto applied = document_.history().first(position);
-                if (!project &&
-                    (flattens || document_.selection() || !document_.archive().workflow.empty() ||
-                     !document_.archive().snapshots.empty() || !document_.archive().steps.empty() ||
-                     std::any_of(applied.begin(), applied.end(),
-                                 [](const HistoryStep& item) { return !item.comment.empty(); }))) {
-                    saved_position_.reset();
-                } else {
-                    saved_position_ = position;
-                }
+                // A picture holds no layers, no selection and no steps, with a comment or
+                // without: closing asks about them as long as no file holds them.
+                const bool whole = project || !(flattens || has_project_data());
+                saved_position_ = whole ? std::optional(position) : std::nullopt;
+                picture_position_ = whole ? std::nullopt : std::optional(position);
                 saved_visibility_ = visibility;
+                note_filed_state(whole, position, visibility);
                 update_modified();
                 // A name that was only the file's (or a copy's) follows the new file.
                 if (!name_chosen_) {
@@ -5270,8 +5307,9 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
             }
             emit step_finished(guarded_owner.data(), result);
         },
-        [this, guarded_owner, number = step_->number](double fraction) {
-            if (step_ && step_->number == number) {
+        [this, alive = QPointer<ImageSession>(this), guarded_owner,
+         number = step_->number](double fraction) {
+            if (alive != nullptr && step_ && step_->number == number) {
                 note_progress(number, fraction);
                 emit step_progress(guarded_owner.data(), fraction);
             }
@@ -5287,6 +5325,7 @@ bool ImageSession::export_image(QObject* owner, const QString& file_path,
     }
     step_ = Step{owner, tr("exporting as %1").arg(QFileInfo(file_path).fileName()), nullptr,
                  ++step_count_};
+    step_->writes_file = true;
     const QPointer<QObject> guarded_owner(owner);
     const bool flattens = saving_flattens(document_);
     const auto layers = static_cast<int>(document_.layer_count());
@@ -5298,8 +5337,9 @@ bool ImageSession::export_image(QObject* owner, const QString& file_path,
         double seconds = 0.0;
     };
     auto notes = std::make_shared<StepNotes>();
+    FileWrites& writes = FileWrites::of(log_);
     run_in_background<Exported>(
-        pool_, this,
+        pool_, &writes,
         [shown = image_.image, metadata = document_.metadata(), path = to_path(file_path), options,
          cautions = StepNotes::collector(notes)](const std::function<void(double)>& /*progress*/) {
             const auto start = Clock::now();
@@ -5312,7 +5352,21 @@ bool ImageSession::export_image(QObject* owner, const QString& file_path,
             const ExportResult result = starbench::export_image(flattened, path, options, context);
             return Exported{result, seconds_since(start)};
         },
-        [this, guarded_owner, file_path, flattens, layers, notes](Outcome<Exported> outcome) {
+        // As for a save.
+        [this, alive = QPointer<ImageSession>(this), &writes, write = writes.start(file_path),
+         image = name(), guarded_owner, file_path, flattens, layers,
+         notes](Outcome<Exported> outcome) {
+            const auto* failure = std::get_if<Failure>(&outcome);
+            const QString problem =
+                failure != nullptr
+                    ? tr("%1 was not exported: %2").arg(image, failure_message(*failure))
+                    : QString();
+            const auto ended = qScopeGuard([&writes, write, problem, reported = alive != nullptr] {
+                writes.end(write, problem, reported);
+            });
+            if (alive == nullptr) {
+                return;
+            }
             step_.reset();
             emit busy_changed(false);
             StepResult result;
@@ -5398,6 +5452,41 @@ bool ImageSession::visibility_as_saved() const {
         }
     }
     return true;
+}
+
+void ImageSession::note_filed_state(bool whole, std::size_t position,
+                                    std::map<LayerId, LayerLook> looks) {
+    std::erase_if(filed_states_, [this](const FiledState& s) { return s.path == file_path_; });
+    if (whole && saved_identity_ && !file_path_.isEmpty()) {
+        filed_states_.push_back(
+            FiledState{file_path_, *saved_identity_, position, std::move(looks)});
+    }
+}
+
+void ImageSession::forget_filed_states(std::size_t first) {
+    std::erase_if(filed_states_, [first](const FiledState& s) { return s.position >= first; });
+    if (picture_position_ && *picture_position_ >= first) {
+        picture_position_.reset();
+    }
+}
+
+ImageSession::ClosingLoss ImageSession::closing_loss() const {
+    if (!modified_) {
+        return ClosingLoss::nothing;
+    }
+    const std::size_t position = document_.history_position();
+    // Where the image's own file holds another state whole, the way there is not saved.
+    if (!saved_position_) {
+        const auto looks = visibility_of(document_);
+        for (const FiledState& state : filed_states_) {
+            if (state.position == position && state.looks == looks &&
+                file_identity(to_path(state.path)) == state.identity) {
+                return ClosingLoss::nothing;
+            }
+        }
+    }
+    return picture_position_ == position && visibility_as_saved() ? ClosingLoss::more_than_picture
+                                                                  : ClosingLoss::changes;
 }
 
 void ImageSession::update_modified() {

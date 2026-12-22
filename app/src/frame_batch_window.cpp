@@ -1008,12 +1008,17 @@ void FrameBatchWindow::dropEvent(QDropEvent* event) {
     event->acceptProposedAction();
 }
 
-void FrameBatchWindow::closeEvent(QCloseEvent* event) {
-    if (running_ && cancel_) {
+bool FrameBatchWindow::closing_ends_work() const { return running_ && cancel_ && !cancel_->load(); }
+
+void FrameBatchWindow::end_work() {
+    if (closing_ends_work()) {
         cancel_->store(true);
         log_.warning(tr("%1 was cancelled: its window was closed.").arg(command_.label()));
     }
-    event->accept();
+}
+
+void FrameBatchWindow::closeEvent(QCloseEvent* event) {
+    event->setAccepted(may_close(*this, *this));
 }
 
 ProcessIcon FrameBatchWindow::icon() const {

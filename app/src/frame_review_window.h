@@ -120,6 +120,7 @@
 #include "frame_review_link.h"
 #include "frame_review_plot.h"
 #include "frame_review_rules.h"
+#include "running_work.h"
 
 #include <QAbstractTableModel>
 #include <QPointer>
@@ -334,7 +335,7 @@ class FrameModel : public QAbstractTableModel {
 
 } // namespace review
 
-class FrameReviewWindow : public QWidget {
+class FrameReviewWindow : public QWidget, public RunningWork {
     Q_OBJECT
 
   public:
@@ -469,6 +470,9 @@ class FrameReviewWindow : public QWidget {
     void measure();
     void stop_measuring();
     [[nodiscard]] bool measuring() const noexcept { return measure_stop_ != nullptr; }
+    /// The measuring; files being moved are moved to the end without the window (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override { return measuring(); }
+    void end_work() override { stop_measuring(); }
     void set_measurement(Measurement measurement);
     /// Measure Anew: forgets the numbers of every frame in the review and measures them again.
     void measure_anew();

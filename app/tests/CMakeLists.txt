@@ -34,6 +34,7 @@ add_executable(starbench_app_tests
     catalogue_settings_test.cpp
     channels_test.cpp
     clone_stamp_test.cpp
+    closing_test.cpp
     colour_calibration_test.cpp
     colour_ranges_window_test.cpp
     command_icons_test.cpp

@@ -16055,6 +16055,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>&amp;Prozess</translation>
     </message>
     <message>
+        <source>File Not Written</source>
+        <translation>Datei nicht geschrieben</translation>
+    </message>
+    <message>
         <source>Close All &amp;Images</source>
         <translation>Alle B&amp;ilder schließen</translation>
     </message>
@@ -16442,18 +16446,30 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>%1 minimierte Fenster sind ausgewählt: Das Menü jedes von ihnen stellt alle wieder her oder schließt alle.</translation>
     </message>
     <message>
-        <source>Unsaved Changes</source>
-        <translation>Ungespeicherte Änderungen</translation>
+        <source>Closing cancels what is still running:
+%1</source>
+        <translation>Beim Schließen wird abgebrochen, was noch läuft:
+%1</translation>
     </message>
     <message>
         <source>These images have changes that are not saved:
-%1
-
-Close them anyway?</source>
+%1</source>
         <translation>Diese Bilder haben Änderungen, die nicht gespeichert sind:
-%1
-
-Trotzdem schließen?</translation>
+%1</translation>
+    </message>
+    <message>
+        <source>Of these images only the picture is saved, not the steps, layers and other parts that a Starbench project keeps:
+%1</source>
+        <translation>Von diesen Bildern ist nur das Bild gespeichert, nicht die Schritte, Ebenen und anderen Teile, die ein Starbench-Projekt behält:
+%1</translation>
+    </message>
+    <message>
+        <source>Close anyway?</source>
+        <translation>Trotzdem schließen?</translation>
+    </message>
+    <message>
+        <source>Unsaved Changes</source>
+        <translation>Ungespeicherte Änderungen</translation>
     </message>
     <message>
         <source>Stop the Download?</source>
@@ -16470,6 +16486,32 @@ Trotzdem schließen?</translation>
     <message>
         <source>Keep Running</source>
         <translation>Weiterlaufen lassen</translation>
+    </message>
+    <message>
+        <source>Still Running</source>
+        <translation>Läuft noch</translation>
+    </message>
+    <message>
+        <source>Cancel and Close</source>
+        <translation>Abbrechen und schließen</translation>
+    </message>
+    <message>
+        <source>Saving</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Starbench closes when these files are written:
+%1</source>
+        <translation>Starbench schließt, sobald diese Dateien geschrieben sind:
+%1</translation>
+    </message>
+    <message>
+        <source>Keep Open</source>
+        <translation>Geöffnet lassen</translation>
+    </message>
+    <message>
+        <source>Starbench stays open.</source>
+        <translation>Starbench bleibt geöffnet.</translation>
     </message>
     <message>
         <source>Simulated nebula</source>
@@ -19403,18 +19445,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Warning: %1</source>
         <translation>Warnung: %1</translation>
-    </message>
-    <message>
-        <source>Preprocessing is running. Cancel the run?</source>
-        <translation>Die Vorverarbeitung läuft. Den Lauf abbrechen?</translation>
-    </message>
-    <message>
-        <source>Cancel Run</source>
-        <translation>Lauf abbrechen</translation>
-    </message>
-    <message>
-        <source>Keep Running</source>
-        <translation>Weiterlaufen lassen</translation>
     </message>
     <message>
         <source>FRAMES</source>
@@ -23017,6 +23047,21 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Empties the list of recently opened images; the files stay.</source>
         <translation>Leert die Liste der zuletzt geöffneten Bilder; die Dateien bleiben.</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::RunningWork</name>
+    <message>
+        <source>%1 is running. Cancel the run?</source>
+        <translation>„%1“ läuft. Den Lauf abbrechen?</translation>
+    </message>
+    <message>
+        <source>Cancel Run</source>
+        <translation>Lauf abbrechen</translation>
+    </message>
+    <message>
+        <source>Keep Running</source>
+        <translation>Weiterlaufen lassen</translation>
     </message>
 </context>
 <context>

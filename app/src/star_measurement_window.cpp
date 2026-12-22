@@ -17,6 +17,7 @@
 #include <starbench/process.h>
 
 #include <QClipboard>
+#include <QCloseEvent>
 #include <QComboBox>
 #include <QFileInfo>
 #include <QFontDatabase>
@@ -795,6 +796,10 @@ StarMeasurementWindow::StarMeasurementWindow(
 }
 
 StarMeasurementWindow::~StarMeasurementWindow() { cancel_frames(); }
+
+void StarMeasurementWindow::closeEvent(QCloseEvent* event) {
+    event->setAccepted(may_close(*this, *this));
+}
 
 QLabel* StarMeasurementWindow::figure_cell(StarFigure figure, StarFigureColumn column) const {
     return figures_[static_cast<std::size_t>(figure)][static_cast<std::size_t>(column)];

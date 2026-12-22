@@ -491,6 +491,10 @@ TEST_CASE("integration window: Cancel stops the integration and opens nothing",
     QSemaphore gate;
     pool.start([&gate] { gate.acquire(); });
     REQUIRE(window.run());
+    // Closing its frame meanwhile asks first, and Escape keeps the run.
+    CHECK(starbench::app::test::asked_on_closing(window) ==
+          QStringList{QStringLiteral("Integration is running. Cancel the run?")});
+    CHECK(window.running());
     CHECK_FALSE(window.add_files_button()->isEnabled());
     CHECK_FALSE(window.form().isEnabled());
     QTest::mouseClick(window.cancel_button(), Qt::LeftButton);

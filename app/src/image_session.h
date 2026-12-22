@@ -747,7 +747,16 @@ class ImageSession : public QObject {
     /// hiding a layer is no step, but it changes what saving writes: the image is modified while
     /// a layer of the current state is shown or hidden otherwise than when it was opened or last
     /// saved, also at that state's position.
+    /// So it is after a save as a plain picture while the document has more than the picture:
+    /// layers, a selection, applied steps, snapshots, comments or a workflow (has_project_data).
     [[nodiscard]] bool modified() const noexcept { return modified_; }
+    /// What closing the image would lose: nothing if a file holds the state shown with all that
+    /// belongs to it (the file it was opened from or last saved to, or the project it was saved to
+    /// before, while those are unchanged on disk); more_than_picture if the image's file holds the
+    /// picture, but no file the layers, steps and other parts that only a project keeps; else
+    /// changes.
+    enum class ClosingLoss { nothing, more_than_picture, changes };
+    [[nodiscard]] ClosingLoss closing_loss() const;
 
     /// Project changes persist independently of live undo positions.
     void save_snapshot(const QString& name = {});
@@ -1053,6 +1062,8 @@ class ImageSession : public QObject {
     /// Whether a step (applying a process, undo, redo, a move in the history, or saving) is
     /// running.
     [[nodiscard]] bool busy() const noexcept { return step_.has_value(); }
+    /// Whether a step runs that closing the image would cancel; a save or an export goes on.
+    [[nodiscard]] bool closing_ends_step() const noexcept { return step_ && !step_->writes_file; }
     /// The owner of the running step: who started it (and hears its end); null when no step
     /// runs or its owner is gone.
     [[nodiscard]] QObject* step_owner() const noexcept {
@@ -1359,7 +1370,8 @@ class ImageSession : public QObject {
     /// without doing anything for the current position.
     bool move_to(QObject* owner, std::size_t position);
     /// Saves the flattened document (Document::flattened_image) on a worker thread; afterwards
-    /// it is the file of the session. A save that flattens layers stays modified.
+    /// it is the file of the session. A save as a picture leaves the image modified where
+    /// it has more than the picture (see modified).
     /// When saving_flattens, the message says that the file holds the layers flattened and that
     /// the layers stay only in the program. Refuses while a step is running.
     ///
@@ -1527,7 +1539,20 @@ class ImageSession : public QObject {
         bool follows_device = false;
         /// Whether it stopped the exact preview (pause_preview_for_step).
         bool paused_preview = false;
+        /// Whether it saves or exports the image: it goes on after the image was closed.
+        bool writes_file = false;
     };
+    /// A state of the history that a file holds whole.
+    struct FiledState {
+        QString path;
+        std::string identity;
+        std::size_t position = 0;
+        std::map<LayerId, LayerLook> looks;
+    };
+    /// The image's file has just been read or written: it holds the state shown whole, or not.
+    void note_filed_state(bool whole, std::size_t position, std::map<LayerId, LayerLook> looks);
+    /// The files hold nothing of the states from that position of the history on.
+    void forget_filed_states(std::size_t first = 0);
     /// Keeps the fraction that the step of that number reported (RunningStep::progress); a
     /// report of a step that has ended changes nothing.
     void note_progress(std::uint64_t number, double fraction);
@@ -1781,6 +1806,10 @@ class ImageSession : public QObject {
     /// The history position of the state that was opened or last saved; empty if a new step
     /// dropped that state from the history or a flat save omitted the layers.
     std::optional<std::size_t> saved_position_ = 0;
+    /// The state whose picture the image's file holds, but not its steps, layers and other parts.
+    std::optional<std::size_t> picture_position_;
+    /// See closing_loss; at most one state per file.
+    std::vector<FiledState> filed_states_;
     /// Whether each layer of the state at saved_position_ was visible, and had its mask on, when
     /// the image was opened or last saved.
     std::map<LayerId, LayerLook> saved_visibility_;

@@ -921,6 +921,10 @@ TEST_CASE("calibration window: Cancel stops the run and leaves no result",
     pool.start([&gate] { gate.acquire(); });
     QSignalSpy finished(&window, &CalibrationWindow::run_finished);
     REQUIRE(window.run());
+    // Closing its frame meanwhile asks first, and Escape keeps the run.
+    CHECK(starbench::app::test::asked_on_closing(window) ==
+          QStringList{QStringLiteral("Calibration is running. Cancel the run?")});
+    CHECK(window.running());
     CHECK(cell(window, QStringLiteral("light_0.fits"), Column::status) ==
           QStringLiteral("waiting"));
     QTest::mouseClick(window.cancel_button(), Qt::LeftButton);
@@ -999,6 +1003,10 @@ TEST_CASE("calibration window: Make Master combines frames into a master and tak
     REQUIRE(dialog->make());
     CHECK(dialog->running());
     CHECK_FALSE(dialog->cancel_button()->isHidden());
+    // Closing the calibration window would cancel it, so that asks too.
+    dialog->show();
+    CHECK(starbench::app::test::asked_on_closing(window) ==
+          QStringList{QStringLiteral("Calibration is running. Cancel the run?")});
     REQUIRE(wait_until([&] { return finished.count() == 1; }, std::chrono::seconds(120)));
     INFO(dialog->message_label()->text().toStdString());
     CHECK(std::filesystem::exists(out / "master_bias.fits"));

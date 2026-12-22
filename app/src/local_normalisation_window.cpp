@@ -969,12 +969,19 @@ void LocalNormalisationWindow::dropEvent(QDropEvent* event) {
     event->acceptProposedAction();
 }
 
-void LocalNormalisationWindow::closeEvent(QCloseEvent* event) {
-    if (running_ && cancel_) {
+bool LocalNormalisationWindow::closing_ends_work() const {
+    return running_ && cancel_ && !cancel_->load();
+}
+
+void LocalNormalisationWindow::end_work() {
+    if (closing_ends_work()) {
         cancel_->store(true);
         log_.warning(tr("The local normalisation was cancelled: its window was closed."));
     }
-    event->accept();
+}
+
+void LocalNormalisationWindow::closeEvent(QCloseEvent* event) {
+    event->setAccepted(may_close(*this, *this));
 }
 
 const IconCommand& LocalNormalisationWindow::icon_command() const {

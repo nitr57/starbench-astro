@@ -1003,12 +1003,19 @@ void StarAlignmentWindow::dropEvent(QDropEvent* event) {
     event->acceptProposedAction();
 }
 
-void StarAlignmentWindow::closeEvent(QCloseEvent* event) {
-    if (running_ && cancel_) {
+bool StarAlignmentWindow::closing_ends_work() const {
+    return running_ && cancel_ && !cancel_->load();
+}
+
+void StarAlignmentWindow::end_work() {
+    if (closing_ends_work()) {
         cancel_->store(true);
         log_.warning(tr("The alignment was cancelled: its window was closed."));
     }
-    event->accept();
+}
+
+void StarAlignmentWindow::closeEvent(QCloseEvent* event) {
+    event->setAccepted(may_close(*this, *this));
 }
 
 const IconCommand& StarAlignmentWindow::icon_command() const {

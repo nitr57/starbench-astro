@@ -1108,11 +1108,17 @@ TEST_CASE("session: modified follows the history", "[app][session]") {
     CHECK(session->modified());
     CHECK(changes.count() == 3);
 
+    // The picture alone does not hold the step.
     starbench::SaveOptions options;
     options.format = starbench::FileFormat::fits;
     QObject owner;
     REQUIRE(session->save_as(&owner, QString::fromStdString((directory / "saved.fits").string()),
                              options, std::nullopt));
+    REQUIRE(wait_until([&] { return !session->busy(); }));
+    CHECK(session->modified());
+    options.format = starbench::FileFormat::xisf;
+    REQUIRE(session->save_as(&owner, QString::fromStdString((directory / "saved.xisf").string()),
+                             options, std::nullopt, true));
     REQUIRE(wait_until([&] { return !session->busy(); }));
     CHECK_FALSE(session->modified());
     // Back to the opened state: that is not what the file holds now.

@@ -66,7 +66,7 @@ is written beside the output, with `_weights` added to its name.
 options says what: no record or one that cannot be read, no frame ticked, the keyword is missing, the
 weight formula or another field is not valid, the output or weight-map file cannot be used as it is
 named, or both are the same file. While it runs, the window shows the progress and **Cancel**; closing
-the window cancels too. A cancelled run writes nothing.
+the window asks whether to cancel. A cancelled run writes nothing.
 
 Afterwards the list shows the weight and the rejected share of every frame, or why it was left out. The
 console has the same with the empty pixels and the warnings.

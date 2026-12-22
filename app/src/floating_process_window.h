@@ -68,6 +68,9 @@
 // it is and moves up only by what its contents need at the least, so that its command row stays
 // in its room. It is never wider than its room either.
 //
+// Closing. The frame closes its contents first (QWidget::close), so that a window whose work would
+// end with it asks, and stays open with its frame if the user says so (running_work.h).
+//
 // Status tips of its controls reach the status line of the main window, as from a floating panel.
 
 #pragma once

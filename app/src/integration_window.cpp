@@ -795,12 +795,19 @@ void IntegrationWindow::dropEvent(QDropEvent* event) {
     event->acceptProposedAction();
 }
 
-void IntegrationWindow::closeEvent(QCloseEvent* event) {
-    if (running_ && cancel_) {
+bool IntegrationWindow::closing_ends_work() const {
+    return running_ && cancel_ && !cancel_->load();
+}
+
+void IntegrationWindow::end_work() {
+    if (closing_ends_work()) {
         cancel_->store(true);
         log_.warning(tr("The integration was cancelled: its window was closed."));
     }
-    event->accept();
+}
+
+void IntegrationWindow::closeEvent(QCloseEvent* event) {
+    event->setAccepted(may_close(*this, *this));
 }
 
 const IconCommand& IntegrationWindow::icon_command() const {

@@ -1307,6 +1307,10 @@ void FrameReviewWindow::dropEvent(QDropEvent* event) {
 }
 
 void FrameReviewWindow::closeEvent(QCloseEvent* event) {
+    if (!may_close(*this, *this)) {
+        event->ignore();
+        return;
+    }
     pause();
     stop_measuring();
     save_numbers();

@@ -38,6 +38,7 @@
 #include "frame_workspace.h"
 
 #include "command_icons.h"
+#include "running_work.h"
 #include "source_texts.h"
 #include "steady_text.h"
 
@@ -101,7 +102,7 @@ struct FrameBatchImage {
     ImageOrigin origin;
 };
 
-class FrameBatchWindow : public QWidget, public CommandIconWindow {
+class FrameBatchWindow : public QWidget, public CommandIconWindow, public RunningWork {
     Q_OBJECT
 
   public:
@@ -143,6 +144,9 @@ class FrameBatchWindow : public QWidget, public CommandIconWindow {
     bool apply_to_image(const FrameBatchSource& source);
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
+    /// The run, until it is cancelled (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override;
+    void end_work() override;
     /// The report of the last run as text, for Copy Report; empty before the first.
     [[nodiscard]] QString report_text() const { return report_.join(QLatin1Char('\n')); }
 

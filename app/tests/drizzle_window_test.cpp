@@ -476,6 +476,10 @@ TEST_CASE("drizzle window: Cancel stops the drizzle and writes nothing", "[app][
     QSemaphore gate;
     pool.start([&gate] { gate.acquire(); });
     REQUIRE(window.run());
+    // Closing its frame meanwhile asks first, and Escape keeps the run.
+    CHECK(starbench::app::test::asked_on_closing(window) ==
+          QStringList{QStringLiteral("Drizzle Integration is running. Cancel the run?")});
+    CHECK(window.running());
     CHECK_FALSE(window.record_button()->isEnabled());
     CHECK_FALSE(window.form().isEnabled());
     QTest::mouseClick(window.cancel_button(), Qt::LeftButton);

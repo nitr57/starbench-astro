@@ -759,6 +759,10 @@ TEST_CASE("Frame Review stops reading and measuring, and closes while they run",
         REQUIRE(wait_until([&] { return readers.stopped->load() >= 2; }));
         window.measure();
         REQUIRE(wait_until([&] { return measuring->load() == 1; }));
+        // Closing its frame meanwhile asks first, and Escape keeps the measuring.
+        CHECK(starbench::app::test::asked_on_closing(window) ==
+              QStringList{QStringLiteral("Frame Review is running. Cancel the run?")});
+        CHECK(window.measuring());
         window.stop_measuring();
         REQUIRE(wait_until([&] { return ended->load() == 1; }));
         CHECK_FALSE(window.measuring());

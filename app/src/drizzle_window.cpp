@@ -776,13 +776,16 @@ void DrizzleWindow::dropEvent(QDropEvent* event) {
     event->acceptProposedAction();
 }
 
-void DrizzleWindow::closeEvent(QCloseEvent* event) {
-    if (running_ && cancel_) {
+bool DrizzleWindow::closing_ends_work() const { return running_ && cancel_ && !cancel_->load(); }
+
+void DrizzleWindow::end_work() {
+    if (closing_ends_work()) {
         cancel_->store(true);
         log_.warning(tr("The drizzle was cancelled: its window was closed."));
     }
-    event->accept();
 }
+
+void DrizzleWindow::closeEvent(QCloseEvent* event) { event->setAccepted(may_close(*this, *this)); }
 
 const IconCommand& DrizzleWindow::icon_command() const {
     return *find_icon_command("drizzle_integration");

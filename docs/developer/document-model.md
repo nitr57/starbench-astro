@@ -438,8 +438,8 @@ composite, the layers with their masks, the selection, the active layer, the met
 of the view and the archive. It does not hold the images of older states or the steps that are
 undone when it is saved. Opening a project starts a new history for undo at the saved state.
 
-The history ends with its document. When the program closes an image or quits, only unsaved changes
-of images are asked about, not a running step. The step is cancelled and its result does not reach
+The history ends with its document. When the program closes an image or quits, it asks about
+unsaved changes and about a running step. The step is then cancelled and its result does not reach
 the document; see [Steps](gui.md#steps).
 
 `ProjectArchive` is what the document carries along from the file (`Document::archive`):

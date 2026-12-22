@@ -40,6 +40,7 @@
 #include "command_icons.h"
 #include "local_normalisation_run.h"
 #include "open_image_input.h"
+#include "running_work.h"
 #include "steady_text.h"
 
 #include <QString>
@@ -68,7 +69,7 @@ class HelpTip;
 class Log;
 class ParameterForm;
 
-class LocalNormalisationWindow : public QWidget, public CommandIconWindow {
+class LocalNormalisationWindow : public QWidget, public CommandIconWindow, public RunningWork {
     Q_OBJECT
 
   public:
@@ -132,6 +133,9 @@ class LocalNormalisationWindow : public QWidget, public CommandIconWindow {
     bool run();
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
+    /// The run, until it is cancelled (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override;
+    void end_work() override;
     /// The report of the last run that finished, if there was one.
     [[nodiscard]] const std::optional<LocalNormalisationReport>& report() const noexcept {
         return report_;

@@ -789,6 +789,17 @@ bool FloatingProcessWindow::event(QEvent* event) {
 
 void FloatingProcessWindow::closeEvent(QCloseEvent* event) {
     emit place_changed();
+    // The contents close first, as they do in a window of the workspace: they may ask before
+    // their work ends with them (running_work.h), and refuse. The frame may be gone once they
+    // have asked.
+    if (contents_ != nullptr) {
+        const QPointer<FloatingProcessWindow> alive(this);
+        const bool closed = contents_->close();
+        if (!closed || alive == nullptr) {
+            event->ignore();
+            return;
+        }
+    }
     QWidget::closeEvent(event);
     // Held, its window of the workspace closes with it, so that the workspace activates the
     // window behind it.

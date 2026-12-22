@@ -27,6 +27,10 @@ Help › What's New.
 - Cancel is the default answer to "Save the flattened image?".
 - The questions before deleting a snapshot or a variant say that it cannot be undone.
 - Loading an arrangement in Preprocessing asks before it replaces one that is not saved.
+- Closing a window while its run is going asks first; Close All Process Windows and quitting ask
+  once and name everything that still runs.
+- An image with applied steps stays marked as changed after a save as a plain picture, and closing
+  it says that only the picture is saved.
 
 ### Fixed
 
@@ -42,6 +46,8 @@ Help › What's New.
 - `catalogue clear-cache --cache` no longer deletes the downloaded catalogue.
 - The command line and Python keep the right Bayer pattern of bottom-up FITS files and of XISF files
   that give it as an element.
+- A save or export that fails after its image was closed is reported.
+- Quitting waits for files being saved, and stays open if one could not be written.
 
 ## [0.2.1] - 2026-12-22
 
