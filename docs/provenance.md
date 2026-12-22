@@ -232,6 +232,12 @@ any tools used to write code.
   Also compared: WaveScale HDR and Statistical Stretch of Seti Astro Suite Pro (GPL-3.0, address
   above) and the stretches of Siril (`GPL-3.0-or-later`, address above). Nothing was taken from any
   of them; the shared sky measure comes from Statistical Stretch (`processes/sky_measure.h`).
+- The display stretch of the image windows (`app/src/display_stretch_window.cpp`). Read, nothing
+  taken: Free-Astro Team, Siril documentation, "Main Toolbar",
+  https://siril.readthedocs.io/en/stable/GUI/toolbar.html, read 2026-12-12; Siril source,
+  `src/filters/mtf.c` (GPL-3.0-or-later), https://gitlab.com/free-astro/siril, read 2026-12-12;
+  Franklin Marek, Seti Astro Suite Pro, `src/setiastro/saspro/imageops/stretch.py` (GPL-3.0),
+  https://github.com/setiastro/setiastrosuitepro, read 2026-12-12.
 - The blend modes of layers (`engine/src/document/blending.cpp`) follow the W3C specification
   "Compositing and Blending Level 1" and ISO 32000-1 with the Adobe Supplement of 2009. For linear
   burn, linear light, vivid light and pin light, which these do not define, the layer modes of GIMP
@@ -280,7 +286,8 @@ any tools used to write code.
   (`solve_global_panel_match`; its rules of holding a gain not pinned to 2 % and a slope without
   overlaps on both sides are taken as ideas and credited in the process) and
   `src/stacking/normalization.c` of Siril 1.4. The author's description of PixInsight's
-  PhotometricMosaic script was read for comparison. No ideas were taken from that description.
+  PhotometricMosaic script (J. Murphy, PixInsight Forum, thread "PhotometricMosaic 4.0") was read
+  for comparison. No ideas were taken from that description.
   The robust weights are Huber's (1964) and Tukey's biweight (Beaton and
   Tukey, 1974). No code was taken from any of them.
 - The placement refined from the stars of the overlaps (`engine/src/mosaic/placement.cpp`)
@@ -295,19 +302,22 @@ any tools used to write code.
   on top of the frame's transformation, fitted by weighted least squares to the stars of the
   channel paired with the reference's green. The size of the effect is computed from A. V.
   Filippenko, PASP 94 (1982), 715, in the form of B. Wehbe et al., arXiv:2103.02273 (2021), and
-  Lensfun's tutorial on transversal chromatic aberration. Read, nothing taken: Siril (team
-  free-astro, `GPL-3.0-or-later`, https://gitlab.com/free-astro/siril;
-  `src/compositing/align_rgb.c`, `src/registration/applyreg.c`) and Seti Astro Suite Pro
-  (GPL-3.0, Franklin Marek, address above; `rgbalign.py`, `planetary_stacker.py`,
-  `ser_stacker.py`).
+  Lensfun's tutorial on transversal chromatic aberration. Read, no code taken: Siril (team
+  free-astro, `GPL-3.0-or-later`, https://gitlab.com/free-astro/siril; commit 6eda4f8d, 2026-12-11;
+  `src/compositing/align_rgb.c`, `src/registration/applyreg.c`, and its documentation pages on the
+  RGB composition, the registration and the commands, https://siril.readthedocs.io) and Seti Astro
+  Suite Pro (GPL-3.0, Franklin Marek, address above; commit f7ae9f47, 2026-12-09;
+  `src/setiastro/saspro/rgbalign.py`, `planetary_stacker.py`, `ser_stacker.py`). Taken as an idea:
+  green as the target, as Seti Astro Suite Pro does.
   - Read as well, nothing taken: Pleiades Astrophoto (J. Conejero), "Arbitrary Distortion
     Correction with StarAlignment", undated,
     https://pixinsight.com/tutorials/sa-distortion/index.html.
   - Read as well, nothing taken: Pleiades Astrophoto, PixInsight forum, thread "WBPP - Is this a
-    bug in the new option to debayer separate RGB channels for CFA images?", 2022-07-05,
+    bug in the new option to debayer separate RGB channels for CFA images?", 2022-07-05 and
+    2022-07-06,
     https://pixinsight.com/forum/index.php?threads/wbpp-is-this-a-bug-in-the-new-option-to-debayer-separate-rgb-channels-for-cfa-images.18778/.
   - Read as well, nothing taken: Pleiades Astrophoto, PixInsight forum, thread "Artifacts at
-    bright stars", 2023-11-13,
+    bright stars", 2023-11-13 and 2023-11-14,
     https://pixinsight.com/forum/index.php?threads/artifacts-at-bright-stars.22082/.
 - The seam lines of Join Fields (`engine/src/mosaic/seam.cpp`) are written from F. Meyer and S.
   Beucher, Journal of Visual Communication and Image Representation 1 (1990), 21-46 (the
@@ -331,10 +341,19 @@ any tools used to write code.
   Pleiades Astrophoto, PixInsight Forum, thread "The New MultiscaleGradientCorrection Tool",
   posts by V. Peris (2024-11-30) and J. Conejero (2024-12-05),
   https://pixinsight.com/forum/index.php?threads/the-new-multiscalegradientcorrection-tool.24528/.
-  Siril (`src/algos/spcc.c`, `src/io/fits_keywords.c`) and Seti Astro Suite Pro
+  Siril (`src/algos/spcc.c`, `src/algos/photometric_cc.c`, `src/io/fits_keywords.c`) and Seti Astro
+  Suite Pro
   (`src/setiastro/saspro/sfcc.py`), addresses above, were read for comparison; neither keeps a
   flux scale, and nothing was taken. No data of the catalogue is part of Starbench; the tests
   invent their stars and spectra.
+- The quick pass and the exact preview of the desktop application. Read as well, nothing taken:
+  Pleiades Astrophoto, PixInsight Class Library reference, class `pcl::ProcessInterface`
+  (descriptive text only),
+  https://pixinsight.com/developer/pcl/doc/html/classpcl_1_1ProcessInterface.html (read
+  2026-12-11). Siril (GPL-3.0), "Region of Interest Processing",
+  https://siril.readthedocs.io/en/latest/GUI/roi.html; Seti Astro Suite Pro (Franklin Marek,
+  GPL-3.0), `src/setiastro/saspro/curve_editor_pro.py`,
+  https://github.com/setiastro/setiastrosuitepro.
 - Frame Review (`app/src/frame_review_*.{h,cpp}`) is Starbench's own design: reduced copies by
   area means, its cache, its stretch rule (the display stretch of the image windows) and the star
   measurement of Star Measurement. Read for comparison, at their versions of 2026-12: the
@@ -388,7 +407,8 @@ any tools used to write code.
   taken as an idea and credited in the two processes) and DeepSkyStacker (BSD-3-Clause, commit
   51b86ddb, `DeepSkyStackerKernel/StackingEngine.cpp`). Read as well, nothing taken: Pleiades
   Astrophoto,
-  "ImageIntegration", generated 2014-02-18, copy of 2024-04-19 at https://web.archive.org;
+  "ImageIntegration", generated 2014-02-18, copy of 2024-04-19,
+  https://web.archive.org/web/20240419123811/https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html;
   Pleiades Astrophoto, PixInsight forum, "WBPP 2.5.4 released", 2022-11-21,
   https://pixinsight.com/forum/index.php?threads/wbpp-2-5-4-released.19604/.
   See also "The area all frames cover" in `docs/architecture.md`.

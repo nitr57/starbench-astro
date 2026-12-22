@@ -37,5 +37,5 @@ P-A121	A	docs/architecture.md	words	1	201	72b23e6992f9eef0ab4360bcb9f93267b9324f
 P-A170	A	docs/scripts.md	words	1	1186	97bf6b836dddcfcead9074ea894ea48cd6494dfc13494c554ac611dc19440254	-	-	- **Trust.** A script runs only after the	consent
 P-L01	A	docs/licensing.md	file	1	50313	5ae2738e813a0913c529f030a86259b7ebc7854cefc10d59294070ba671d2676	-	-	# Licensing Starbench is licensed under the GNU	legal document
 P-L02	A	docs/data-licences.md	file	1	12428	f369373be4cbc8a06695a7013a28fcf4216c62e0481b57c5025d849c22147e70	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Distribution review of	legal document
-P-L03	A	docs/provenance.md	file	1	53281	6d85246db48ffc5bcd7468f63c0728f44f22e2b3cd4894206935c55d58c303f4	-	-	# Provenance Starbench is written from scratch. Everything	legal document
+P-L03	A	docs/provenance.md	file	1	54842	1c73bad91873b630d8e8daad32fb87f4de2692b11d1b1f06972dc6d4c450496d	-	-	# Provenance Starbench is written from scratch. Everything	legal document
 P-L04	A	docs/privacy.md	file	1	9933	c9bd572cbea6d18f2bbdab3143c3bc070bb448b543a50d43def16e7bbbb36fee	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document
