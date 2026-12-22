@@ -358,16 +358,12 @@ Marek, GPL-3.0, https://github.com/setiastro, `sfcc.py`).
 Also read: V. Peris and J. Conejero, "Spectrophotometry-based
 Color Calibration in PixInsight", Pleiades Astrophoto, 2022,
 https://pixinsight.com/doc/docs/SPCC/SPCC.html.
-[Siril's SPCC guide][siril-spcc-guide] explains
-the roles of the sensor response and the filter curves.
 
 INSTRUME names the camera (FITS Standard 4.0, section 4.4.2.2): N.I.N.A. writes the
 camera's name as its driver gives it, the INDI library the device's name ("ZWO CCD ASI2600MC
 Pro"), ASCOM drivers often a generic one ("ASI Camera (1)"), other programs the model with
 additions ("ZWO ASI6200MM Pro(ASCOM)", cut short as "ZWO ASI6200MM Pro(AS", "ARTEMIS CCD:
 ATIK-383L (533)") or nothing useful at all.
-
-[siril-spcc-guide]: https://siril.readthedocs.io/en/stable/processing/color-calibration/spcc.html
 
 The formulas of this page follow from the straight lines between the points; those of the signals have
 their sources on [Synthetic photometry](../methods/synthetic-photometry.md#sources).

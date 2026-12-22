@@ -562,8 +562,6 @@ leaves the rest to the reference path. `tests/exact_gpu_processes_test.cpp` and
   quantities.
 - Source of the idea: the VeraLux scripts for Siril (R. Paterniti, GPL-3.0-or-later, whose idea of
   curves on L* and chroma this follows, no code taken).
-- L\*u\*v\* would give C\*max in closed form (the method of HSLuv) but a chroma and hue of another
-  model.
 
 From [S8], [S9] and [S10] no code was read or taken. How the lightness is put back and what happens
 to colours that do not fit are Starbench's own choices. The sources of the range of tones are on the

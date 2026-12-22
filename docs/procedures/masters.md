@@ -320,8 +320,7 @@ The [MCP server](../user/assistants.md) has the tools `combine_frames` and `make
   [Henne, slide 8][henne-super] shows seven median layers with large structures excluded,
   applied along rows. Starbench defaults to columns.
 - [S5] The fraction trimmed at each end is
-  rounded down to a whole sample, as in [SciPy's trimmed mean][trim-mean]. Trimming 20 %
-  at each end is also used in robust statistics, for example in [WRS2][trim-example].
+  rounded down to a whole sample, as in [SciPy's trimmed mean][trim-mean].
   Used for: the trimmed mean.
 
 The sources of the rejection, the normalisation and the two transforms stand on their method pages. The
@@ -329,7 +328,6 @@ idea of the median transform is that of J.-L. Starck, F. Murtagh and A. Bijaoui,
 Data Analysis: The Multiscale Approach", Cambridge University Press 1998, and of J.-L. Starck and
 F. Murtagh, "Astronomical Image and Data Analysis", 2nd edition, Springer 2006.
 
-[trim-example]: https://search.r-project.org/CRAN/refmans/WRS2/help/yuend.html
 [henne-super]: https://www.skypixels.at/downloads/PixInsight/Tagung_IX/THenne/Bildkalibrierung.pdf#page=8
 [trim-mean]: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.trim_mean.html
 

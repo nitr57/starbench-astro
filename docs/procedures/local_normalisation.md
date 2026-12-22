@@ -364,12 +364,8 @@ form of the map).
 [Bramich et al.](https://arxiv.org/abs/1210.2926) discuss spatial variation
 in the brightness scale and sky background. [Landmann, sections C6–C7][landmann] describes
 forming a reference from selected registered frames and applying the maps at rejection and
-combination. For another example of estimating the background on a grid and interpolating
-it with a cubic spline see [Photutils Background2D][phot-grid] and its
-[spline interpolator][phot-spline].
+combination.
 
-[phot-grid]: https://photutils.readthedocs.io/en/stable/api/photutils.background.Background2D.html
-[phot-spline]: https://photutils.readthedocs.io/en/stable/api/photutils.background.BkgZoomInterpolator.html
 [landmann]: https://sh-cosmiccanvas.s3.us-west-2.amazonaws.com/Resources/20231210_PreprocessingOfRawImageDataWithPixInsight.pdf#page=29
 
 ## See also

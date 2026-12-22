@@ -732,8 +732,3 @@ PixInsight (J. Conejero, "PixInsight 1.8.5 Released", PixInsight Forum, 2017-08-
 https://pixinsight.com/forum/index.php?threads/pixinsight-1-8-5-released.10883/) name a
 large-scale rejection of ImageIntegration by layers and growth for low and high values without
 saying how. The method above is Starbench's, with those four parameters.
-
-[Siril's stacking documentation][siril-stacking]
-covers the rejection methods.
-
-[siril-stacking]: https://siril.readthedocs.io/en/latest/preprocessing/stacking.html
