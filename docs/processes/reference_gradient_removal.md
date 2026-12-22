@@ -200,7 +200,7 @@ domain. The credits the paper and the CDS ask for are in the About window,
 **What the step does with it.** The access is that of the star catalogue
 (`ExecutionContext::catalogue`, `StarCatalogue::survey_cutout`): its cache folder (subfolder
 `surveys`, one file per request named after the HiPS and a hash of the query, the files used longest
-ago removed beyond 256 MB), its switch for online queries and its question. A second run for the
+ago removed beyond 256 MiB), its switch for online queries and its question. A second run for the
 same field asks nothing.
 
 The step settles like any other: the history, undo, redo, replay and a process icon made of the step

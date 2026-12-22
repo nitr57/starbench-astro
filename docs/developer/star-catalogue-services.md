@@ -265,8 +265,9 @@ on [Star catalogue](../procedures/star_catalogue.md).
   request and one of them failed for a fault of its own (HTTP 500 or more, such as the archive's
   page "Unable to create connection to database", from VizieR and the files for bulk download also
   408 and 429, from VizieR also 404) or for no answer in time, the download waits a minute and sends
-  the same request again, to every service once more; after three such failures in a row it stops,
-  with the services' own words and "try again later", keeping what arrived. VizieR is asked for one
+  the same request again, to every service once more; after three such failures in a row it stops
+  and gives the reason of the last one in the services' own words, keeping what arrived. VizieR is
+  asked for one
   tile and one spectrum per request: the requests of a group of tiles or a batch of 50 spectra
   follow each other, one at a time, and the pause comes after the group. Refusals of every service
   and a network that cannot be reached stop it at once. The pause and the clock are injectable
@@ -363,8 +364,9 @@ form with ra, dec and fov puts the reference pixel half a pixel off, and the ser
 as the user agent; nothing else. The answer is a FITS image of 32-bit floats, its first row at the
 grid's y = 0, NaN where the HiPS has no value; an error is a JSON object with a title and a
 description (an unknown HiPS gives HTTP 400). The mirror alaskybis.cds.unistra.fr is asked where the
-first host fails with HTTP 5xx, no answer or an unreadable file; a 4xx stops with the service's own
-words. The limits: 10 seconds for the connection, 60 of silence, 120 for the request; the step's
+first host fails with HTTP 5xx, no answer or an unreadable file; any other status than 200 stops
+with the service's own words. The limits: 10 seconds for the connection, 60 of silence, 120 for the
+request; the step's
 cancellation stops it. The service states no rate limit and at most 50 million pixels per cutout;
 one step asks once.
 

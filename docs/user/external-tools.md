@@ -44,8 +44,9 @@ and Starbench never downloads or installs them or their models:
    hold a path. Skyshot, the blind solver of Plate Solve, is no process of its own; see Plate
    Solve.
 3. StarNet and DeepSNR run only after you have read and accepted their licence agreement.
-   Check that the file shown belongs to your copy. In Review Agreement you can choose the
-   original plain-text file even when Starbench found one. A file in a shared folder is only
+   Check that the file shown belongs to your copy. Until you have accepted, Review Agreement lets
+   you choose the original plain-text file even when Starbench found one. Afterwards it only shows
+   the agreement. A file in a shared folder is only
    a suggestion and requires explicit selection. Starbench asks again if the terms or their
    path change, or if the program changes after you selected a file manually.
    Apply shows the agreement before the first run, as

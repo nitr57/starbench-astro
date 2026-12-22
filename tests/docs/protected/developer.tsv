@@ -75,7 +75,7 @@ P-A141	A	docs/developer/star-catalogue-services.md	words	1	906	be6d6e5bea1e3abbb
 P-A154	A	docs/developer/annotation-data.md	words	1	1069	69b7e6e260a905eb4b385042c5b87ab654b0491f922607adade737d7df264580	-	-	`compute` reads the solution from the header; without	data origin
 P-A57	A	docs/developer/star-catalogue-services.md	words	1	499	ba126bb8c94c4f9ab82d95b64b796b782c0459988a625e5053befc96b10eb62d	-	-	The download uses the synchronous TAP interface, as	service
 P-A118	A	docs/developer/testing.md	words	1	733	6b65d65e6cac9950508e74a516105a621500db86e8908d4fe0cf58fcea5aa523	-	-	**Tests.** `tests/camera_suggestions_test.cpp` checks the normalisation, the spellings of	shipped
-P-A164	A	docs/developer/star-catalogue-services.md	words	1	1612	46c4e1249f8ec108e6d9260ca74e09f3e181676ff30b88a217e79a95a4773d25	-	-	- **Politeness.** One request at a time in	service
+P-A164	A	docs/developer/star-catalogue-services.md	words	1	1624	1b079c41529484fd701e50c252cf45c585b017f820d7c85beae96cbeed7f9ee3	-	-	- **Politeness.** One request at a time in	service
 P-A165	A	docs/developer/star-catalogue-services.md	words	1	715	3e1b3c7c28a3337c436205a29e7a065ecdafeccccaa0c6c55e0df58bdd106fda	-	-	- **Program.** `app/src/catalogue_download.cpp`: a downloader that the main	consent
-P-A29b	A	docs/developer/star-catalogue-services.md	words	1	1278	c6de0e7808e17de8f35a47b3949ac4448130b079bc4cd467bebbd858c8130f2c	-	-	**The request.** hips2fits, the CDS's cutout service, cuts a HiPS	service
+P-A29b	A	docs/developer/star-catalogue-services.md	words	1	1298	2a48f8629a6c2bbfffced6cea5f5943984d461b5f372fd217745ff8c0cf53536	-	-	**The request.** hips2fits, the CDS's cutout service, cuts a HiPS	service
 P-A31b	A	docs/developer/star-catalogue-services.md	words	1	103	80990692f16885ceadb06087af4e0003c38d0a01532e53586738bc77747dfaf2	-	-	Another HiPS survey is another entry of `sky_surveys()`: its HiPS,	service
