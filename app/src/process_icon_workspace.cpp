@@ -366,6 +366,13 @@ ProcessIconWorkspace::ProcessIconWorkspace(MainWindow& window, QMdiArea& workspa
         window_.log().warning(
             tr("The process icons could not be kept for the next start: %1").arg(message));
     });
+    connect(icons_, &ProcessIcons::store_kept_aside, this, [this](const QString& path) {
+        report(tr("Process icons kept in %1: %2")
+                   .arg(QDir::toNativeSeparators(icons_->store_file()),
+                        ProcessIcons::tr("The file as it was is kept as %1.")
+                            .arg(QDir::toNativeSeparators(path))),
+               false);
+    });
     // A window that comes to the front, such as a newly opened image, ends the icons' turn in
     // front.
     connect(&workspace, &QMdiArea::subWindowActivated, this, [this](QMdiSubWindow* sub) {

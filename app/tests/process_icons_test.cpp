@@ -39,6 +39,18 @@ ProcessIcon icon_of(const char* identifier, QString name = {},
     return icon;
 }
 
+QByteArray contents_of(const QString& path) {
+    QFile file(path);
+    REQUIRE(file.open(QIODevice::ReadOnly));
+    return file.readAll();
+}
+
+void write_text(const QString& path, const QByteArray& text) {
+    QFile file(path);
+    REQUIRE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    REQUIRE(file.write(text) == text.size());
+}
+
 } // namespace
 
 TEST_CASE("process icons: create, rename, move, duplicate, delete", "[app][process_icons]") {
@@ -251,6 +263,119 @@ TEST_CASE("process icons: a store file with icons this version cannot read is ke
     QFile copy(QDir(path_text(directory)).filePath(kept.front()));
     REQUIRE(copy.open(QIODevice::ReadOnly));
     CHECK(copy.readAll() == text);
+}
+
+TEST_CASE("process icons: a store file that was not read whole is not overwritten without a copy",
+          "[app][process_icons]") {
+    const std::filesystem::path directory = starbench::test::fresh_directory("app_icon_no_copy");
+    // The name leaves room for the temporary file of a save, but not for that of a copy.
+    const QString store = path_text(directory) + QLatin1Char('/') + QString(230, QLatin1Char('n')) +
+                          QStringLiteral(".sbicons");
+    {
+        ProcessIcons icons;
+        icons.add(icon_of("crop", QStringLiteral("Edges")));
+        icons.add(icon_of("invert", QStringLiteral("Future")));
+        REQUIRE(icons.save(store).isEmpty());
+    }
+    QByteArray text = contents_of(store);
+    text.replace("\"invert\"", "\"star_reduction\"");
+    write_text(store, text);
+
+    {
+        ProcessIcons icons;
+        QSignalSpy failed(&icons, &ProcessIcons::store_failed);
+        const auto reading = icons.set_store_file(store);
+        CHECK(icons.size() == 1);
+        CHECK(reading.problems.size() == 2);
+        CHECK(reading.problems.join(QLatin1Char(' ')).contains(QStringLiteral("no copy")));
+        icons.add(icon_of("crop", QStringLiteral("New")));
+        icons.write_store();
+        CHECK(contents_of(store) == text);
+        REQUIRE(failed.size() == 1);
+        CHECK(failed.front().front().toString().contains(QStringLiteral("no copy")));
+    }
+    CHECK(contents_of(store) == text);
+    CHECK(QDir(path_text(directory)).entryList(QDir::Files).size() == 1);
+}
+
+TEST_CASE("process icons: a store file of a newer format version is kept aside",
+          "[app][process_icons]") {
+    const std::filesystem::path directory = starbench::test::fresh_directory("app_icon_newer");
+    const QString store = path_text(directory / "process-icons.sbicons");
+    {
+        ProcessIcons icons;
+        icons.add(icon_of("crop", QStringLiteral("Edges")));
+        REQUIRE(icons.save(store).isEmpty());
+    }
+    QByteArray text = contents_of(store);
+    text.replace("\"format_version\": \"1.6\"", "\"format_version\": \"1.99\"");
+    REQUIRE(text.contains("1.99"));
+    write_text(store, text);
+
+    ProcessIcons icons;
+    const auto reading = icons.set_store_file(store);
+    CHECK(icons.size() == 1);
+    REQUIRE(reading.problems.size() == 2);
+    CHECK(reading.problems.front().contains(QStringLiteral("1.99")));
+    CHECK(reading.problems.back().contains(QStringLiteral("is kept as")));
+    icons.add(icon_of("crop", QStringLiteral("New")));
+    icons.write_store();
+    CHECK_FALSE(contents_of(store).contains("1.99"));
+    const QStringList kept =
+        QDir(path_text(directory)).entryList({QStringLiteral("process-icons-unread-*.sbicons")});
+    REQUIRE(kept.size() == 1);
+    CHECK(contents_of(QDir(path_text(directory)).filePath(kept.front())) == text);
+}
+
+TEST_CASE("process icons: keeping switched on over an existing store file keeps a copy of it",
+          "[app][process_icons]") {
+    const std::filesystem::path directory = starbench::test::fresh_directory("app_icon_kept_on");
+    const QString store = path_text(directory / "process-icons.sbicons");
+    {
+        ProcessIcons icons;
+        icons.add(icon_of("crop", QStringLiteral("Of an earlier run")));
+        REQUIRE(icons.save(store).isEmpty());
+    }
+    const QByteArray before = contents_of(store);
+    const auto copies = [&] {
+        return QDir(path_text(directory))
+            .entryList({QStringLiteral("process-icons-unread-*.sbicons")});
+    };
+
+    ProcessIcons icons;
+    QSignalSpy kept(&icons, &ProcessIcons::store_kept_aside);
+    // An empty workspace replaces nothing.
+    icons.keep_in_store_file(store);
+    icons.write_store();
+    CHECK(contents_of(store) == before);
+    CHECK(copies().isEmpty());
+    // The first icon does.
+    icons.add(icon_of("invert", QStringLiteral("New")));
+    icons.write_store();
+    CHECK(contents_of(store).contains("New"));
+    REQUIRE(copies().size() == 1);
+    const QString copy = QDir(path_text(directory)).filePath(copies().front());
+    CHECK(contents_of(copy) == before);
+    REQUIRE(kept.size() == 1);
+    CHECK(kept.front().front().toString() == copy);
+    // Neither later changes nor switching off and on again with the same icons copy again.
+    icons.rename(icons.entries().front().id, QStringLiteral("Newer"));
+    icons.write_store();
+    icons.keep_in_store_file(QString());
+    icons.keep_in_store_file(store);
+    icons.write_store();
+    CHECK(contents_of(store).contains("Newer"));
+    CHECK(copies().size() == 1);
+    // Switched on with icons that differ, the file is copied under a name of its own.
+    const QByteArray second = contents_of(store);
+    icons.keep_in_store_file(QString());
+    icons.rename(icons.entries().front().id, QStringLiteral("Newest"));
+    icons.keep_in_store_file(store);
+    icons.write_store();
+    REQUIRE(copies().size() == 2);
+    CHECK(contents_of(copy) == before);
+    CHECK(kept.size() == 2);
+    CHECK(contents_of(kept.back().front().toString()) == second);
 }
 
 TEST_CASE("process icons: saving and loading files", "[app][process_icons]") {

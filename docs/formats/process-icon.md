@@ -271,8 +271,10 @@ An icon of Plate Solve that takes the centre and the scale from the image it is 
   its `.sbworkspace` file, in the field `icons`, as an object of the form described here. Closing the
   workspace brings back the icons from before.
 - **Switching on "Keep the process icons between runs"** does not read an existing `process-icons.sbicons`.
-  The icons on the workspace replace its contents, and no copy is made. With an empty workspace the file stays
-  until the first icon is made, which then replaces it.
+  The icons on the workspace replace its contents. With an empty workspace the file stays until the first icon
+  is made, which then replaces it. If the contents differ, the file is first copied to
+  `process-icons-unread-<date>-<time>.sbicons` beside it, and the program log names the copy. Load Process
+  Icons… brings the icons of the copy back.
 
 ## Reading
 

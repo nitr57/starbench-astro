@@ -832,6 +832,18 @@ TEST_CASE("process icons: kept from the moment the setting is switched on",
     MainWindow window(pool, chosen);
     starbench::app::keep_icons_as_set(window.process_icons(), chosen, store);
     CHECK(names(window) == QStringList{QStringLiteral("First"), QStringLiteral("Second")});
+    // Switched on with other icons than the file's: it is copied before they replace its icons,
+    // and the user is told where the copy is.
+    chosen.set_keep_process_icons(false);
+    window.add_process_icon(process("invert"), process("invert").default_parameters(),
+                            QStringLiteral("Third"));
+    chosen.set_keep_process_icons(true);
+    window.process_icons().icons().write_store();
+    CHECK(window.process_icons().last_message().contains(QStringLiteral("is kept as")));
+    CHECK(QFileInfo(store)
+              .dir()
+              .entryList({QStringLiteral("process-icons-unread-*.sbicons")})
+              .size() == 1);
 }
 
 TEST_CASE("process icons: an icon applied to an image runs in the window of its process",

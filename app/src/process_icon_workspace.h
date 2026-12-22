@@ -196,8 +196,9 @@ class ProcessIconWorkspace : public QObject {
 /// (Settings::keep_process_icons): reads the file now if they do (use_store_file), and follows
 /// the setting from now on. Switched on while the program runs, the icons on the workspace then
 /// are kept: they replace those the file held, written soon if there are any, at the first
-/// change if there are none, and the file is not read into the workspace. Switched off, the
-/// file is no longer written and stays as it is.
+/// change if there are none, and the file is not read into the workspace, but copied before its
+/// contents are replaced (ProcessIcons::keep_in_store_file). Switched off, the file is no
+/// longer written and stays as it is.
 void keep_icons_as_set(ProcessIconWorkspace& workspace, Settings& settings,
                        const QString& store_file);
 

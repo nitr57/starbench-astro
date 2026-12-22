@@ -43,6 +43,27 @@ ParameterSet without_settled(const ParameterSet& parameters) {
     return result;
 }
 
+/// Copies the file under a free name beside it. Returns the path of the copy, or an empty one if
+/// none could be made.
+QString copy_aside(const QString& path) {
+    const QFileInfo info(path);
+    const QString base = info.dir().filePath(
+        info.completeBaseName() + QStringLiteral("-unread-") +
+        QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-hhmmss")));
+    const QString suffix = QLatin1Char('.') + info.suffix();
+    QString kept = base + suffix;
+    for (int number = 2; QFileInfo::exists(kept); ++number) {
+        kept = base + QLatin1Char('-') + QString::number(number) + suffix;
+    }
+    return QFile::copy(path, kept) ? kept : QString();
+}
+
+QString no_copy_text(const QString& path) {
+    return ProcessIcons::tr("%1 holds process icons that were not read, and no copy of it could "
+                            "be made. It is left as it is.")
+        .arg(QDir::toNativeSeparators(path));
+}
+
 QPoint within_limits(QPoint point) {
     return {std::clamp(point.x(), -process_icon_max_coordinate, process_icon_max_coordinate),
             std::clamp(point.y(), -process_icon_max_coordinate, process_icon_max_coordinate)};
@@ -369,21 +390,21 @@ QString ProcessIcons::standard_store_file() {
 ProcessIconReading ProcessIcons::set_store_file(const QString& path) {
     write_store();
     store_file_.clear();
+    store_unread_ = false;
     ProcessIconReading reading;
     if (!path.isEmpty() && QFileInfo::exists(path)) {
         reading = read_process_icon_file(path);
+        if (reading.error.isEmpty() && !reading.newer_version.isEmpty()) {
+            reading.problems << newer_icon_file_text(reading.newer_version);
+        }
         if (!reading.error.isEmpty() || !reading.problems.isEmpty()) {
             // Writing the icons that could be read would lose the others: the file is kept
             // under another name first.
-            const QFileInfo info(path);
-            const QString kept = info.dir().filePath(
-                info.completeBaseName() + QStringLiteral("-unread-") +
-                QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-hhmmss")) +
-                QLatin1Char('.') + info.suffix());
-            if (QFile::copy(path, kept)) {
-                reading.problems
-                    << tr("The file as it was is kept as %1.").arg(QDir::toNativeSeparators(kept));
-            }
+            const QString kept = copy_aside(path);
+            store_unread_ = kept.isEmpty();
+            reading.problems << (store_unread_ ? no_copy_text(path)
+                                               : tr("The file as it was is kept as %1.")
+                                                     .arg(QDir::toNativeSeparators(kept)));
         }
         add_all(std::move(reading.icons));
         reading.icons.clear();
@@ -397,6 +418,7 @@ ProcessIconReading ProcessIcons::set_store_file(const QString& path) {
 void ProcessIcons::keep_in_store_file(const QString& path) {
     write_store();
     store_file_ = path;
+    store_unread_ = !path.isEmpty();
     store_pending_ = !path.isEmpty() && !entries_.empty();
     if (store_pending_) {
         store_timer_->start();
@@ -409,12 +431,29 @@ void ProcessIcons::write_store() {
     if (ordinary_ || store_file_.isEmpty() || !store_pending_) {
         return;
     }
-    store_pending_ = false;
     store_timer_->stop();
     std::vector<Id> all;
     for (const Entry& entry : entries_) {
         all.push_back(entry.id);
     }
+    if (store_unread_ && QFileInfo::exists(store_file_)) {
+        QFile file(store_file_);
+        const bool same =
+            file.open(QIODevice::ReadOnly) &&
+            file.read(process_icon_max_file_bytes + 1) == write_process_icons(icons(all));
+        file.close();
+        if (!same) {
+            const QString kept = copy_aside(store_file_);
+            if (kept.isEmpty()) {
+                // The change still waits: the next one, or the end of the program, tries again.
+                emit store_failed(no_copy_text(store_file_));
+                return;
+            }
+            emit store_kept_aside(kept);
+        }
+    }
+    store_unread_ = false;
+    store_pending_ = false;
     const QString error = save(store_file_, all);
     if (!error.isEmpty()) {
         emit store_failed(error);

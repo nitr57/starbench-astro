@@ -21907,6 +21907,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Die Datei, wie sie war, wird als %1 aufbewahrt.</translation>
     </message>
     <message>
+        <source>%1 holds process icons that were not read, and no copy of it could be made. It is left as it is.</source>
+        <translation>%1 enthält Prozess-Symbole, die nicht gelesen wurden, und es konnte keine Kopie davon angelegt werden. Die Datei bleibt, wie sie ist.</translation>
+    </message>
+    <message>
         <source>The folder %1 cannot be made.</source>
         <translation>Der Ordner %1 kann nicht erstellt werden.</translation>
     </message>
