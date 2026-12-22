@@ -124,6 +124,8 @@ Help › What's New.
 - GraXpert: a model version with two dots in a row is refused before the run.
 - Line Pattern Removal no longer finds a pattern in noise where many lines are half empty or
   covered.
+- Field Illumination calls corners that are brighter than the centre brighter, with the right sign.
+- Field Illumination shows no figures of the falloff where it says that it cannot judge it.
 
 ## [0.2.1] - 2026-12-22
 

@@ -7844,6 +7844,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Die Ausleuchtung ist gleichmäßig: Die Ecken sind im Mittel %1 ± %2 % heller als die Mitte.</translation>
     </message>
     <message>
+        <source>In the flat, the corners are on average %1 ± %2 % brighter than the centre.</source>
+        <translation>Im Flat sind die Ecken im Mittel %1 ± %2 % heller als die Mitte.</translation>
+    </message>
+    <message>
+        <source>The corners are on average %1 ± %2 % brighter than the centre.</source>
+        <translation>Die Ecken sind im Mittel %1 ± %2 % heller als die Mitte.</translation>
+    </message>
+    <message>
         <source>The corners are on average %1 ± %2 % (%3 mag) darker than the centre, %4: %5 in the flat.</source>
         <translation>Die Ecken sind im Mittel %1 ± %2 % (%3 mag) dunkler als die Mitte, %4: %5 im Flat.</translation>
     </message>

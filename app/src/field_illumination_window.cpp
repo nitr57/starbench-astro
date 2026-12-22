@@ -434,6 +434,15 @@ QString finding_words(const IlluminationReport& report, const IlluminationFindin
                              "%2 % brighter than the centre.")
                              .arg(percent(std::abs(fit.falloff)), percent_error(fit.falloff_error));
         }
+        if (fit.falloff < 0.0) {
+            const QString brighter =
+                situation == IlluminationSituation::flat
+                    ? FieldIlluminationWindow::tr("In the flat, the corners are on average %1 ± "
+                                                  "%2 % brighter than the centre.")
+                    : FieldIlluminationWindow::tr("The corners are on average %1 ± %2 % brighter "
+                                                  "than the centre.");
+            return brighter.arg(percent(-fit.falloff), percent_error(fit.falloff_error));
+        }
         const QString text =
             situation == IlluminationSituation::flat
                 ? FieldIlluminationWindow::tr("The corners are on average %1 ± %2 % (%3 mag) "
@@ -1769,7 +1778,8 @@ void FieldIlluminationWindow::shown_changed() {
     const QColor colour = running_ ? muted_text_colour() : palette().color(QPalette::WindowText);
     std::array<QString, illumination_figure_count> texts;
     texts.fill(QStringLiteral("–"));
-    if (report != nullptr && report->overall.fit.fitted) {
+    // A fit about one centre says nothing where the falloff cannot be judged.
+    if (report != nullptr && report->judged && report->overall.fit.fitted) {
         const FalloffFit& fit = report->overall.fit;
         const auto& c = fit.corners;
         texts[0] = tr("%1 ± %2 % (%3 mag)")

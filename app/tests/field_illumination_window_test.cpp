@@ -238,6 +238,56 @@ TEST_CASE("field illumination: a corner without a divisor leaves a caution",
     CHECK(warned);
 }
 
+TEST_CASE("field illumination: corners brighter than the centre are not called darker",
+          "[app][field_illumination]") {
+    Shown shown("brighter");
+    Image image(width, height, 1);
+    for (std::size_t y = 0; y < height; ++y) {
+        for (std::size_t x = 0; x < width; ++x) {
+            const double r = std::hypot(static_cast<double>(x) - 0.5 * width,
+                                        static_cast<double>(y) - 0.5 * height) /
+                             (0.5 * std::hypot(1.0 * width, 1.0 * height));
+            image.at(x, y) = static_cast<float>(0.05 * (1.0 + 0.06 * r * r));
+        }
+    }
+    const auto path = shown.settings.directory / "brighter.fits";
+    starbench::save_image(image, path);
+    shown.open(path);
+    FieldIlluminationWindow& window = shown.illumination();
+    for (const auto situation : {IlluminationChoice::light, IlluminationChoice::flat}) {
+        window.set_situation(situation);
+        settle(window);
+        REQUIRE(window.result()->report.judged);
+        INFO(window.verdict_text().toStdString());
+        CHECK(window.verdict_text().contains(QStringLiteral("% brighter than the centre")));
+        CHECK_FALSE(window.verdict_text().contains(QStringLiteral("darker than the centre")));
+        CHECK_FALSE(window.verdict_text().contains(QStringLiteral("average -")));
+    }
+}
+
+TEST_CASE("field illumination: a mosaic shows its tiles, not the figures of one falloff",
+          "[app][field_illumination]") {
+    Shown shown("mosaic");
+    Image mosaic = make(0.05, false, 3);
+    mosaic.metadata().keywords.push_back({"STACKCNT", std::int64_t{40}, ""});
+    history(mosaic, "Join Fields: 2 fields, feather 20 px");
+    const auto path = shown.settings.directory / "mosaic.fits";
+    starbench::save_image(mosaic, path);
+    shown.open(path);
+    FieldIlluminationWindow& window = shown.illumination();
+    settle(window);
+    REQUIRE(window.result() != nullptr);
+    const starbench::IlluminationReport& report = window.result()->report;
+    REQUIRE(report.reason == starbench::IlluminationProblem::mosaic);
+    REQUIRE(report.overall.fit.fitted);
+    for (const auto figure : {IlluminationFigure::falloff, IlluminationFigure::corners,
+                              IlluminationFigure::centre, IlluminationFigure::slope}) {
+        CHECK(window.figure_text(figure) == QStringLiteral("–"));
+    }
+    CHECK(window.tile_text(0) != QStringLiteral("–"));
+    CHECK(window.verdict_text().contains(QStringLiteral("cannot be judged")));
+}
+
 TEST_CASE("field illumination: the flat the header names tests the correction",
           "[app][field_illumination]") {
     const Files files("app_field_illumination_corrected");

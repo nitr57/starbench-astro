@@ -357,6 +357,34 @@ TEST_CASE("an even light needs no flat for its falloff", "[illumination]") {
     CHECK(finding(report, IlluminationFindingKind::local_excess) == nullptr);
 }
 
+TEST_CASE("corners brighter than the centre are called brighter, by a positive figure",
+          "[illumination]") {
+    Image image = make_image(
+        [](double x, double y) {
+            const double r = std::hypot(x - 0.5 * width, y - 0.5 * height) /
+                             (0.5 * std::hypot(1.0 * width, 1.0 * height));
+            return sky * (1.0 + 0.06 * r * r);
+        },
+        light_noise);
+    add_history(image, "subtracted master dark d.fits");
+    starbench::IlluminationOptions options;
+    for (const auto situation :
+         {starbench::IlluminationSituation::light, starbench::IlluminationSituation::flat}) {
+        options.situation = situation;
+        const IlluminationReport report = inspect(image, options);
+        REQUIRE(report.judged);
+        CHECK(report.overall.fit.falloff == Catch::Approx(-0.06).margin(0.01));
+        const auto* falloff_finding = finding(report, IlluminationFindingKind::falloff);
+        REQUIRE(falloff_finding != nullptr);
+        const std::string& sentence = falloff_finding->sentence;
+        INFO(sentence);
+        CHECK(sentence.find("% brighter than the centre") != std::string::npos);
+        CHECK(sentence.find("darker") == std::string::npos);
+        CHECK(sentence.find('-') == std::string::npos);
+        CHECK(sentence.find("falloff") == std::string::npos);
+    }
+}
+
 TEST_CASE("a light with a sky gradient: falloff, slope and dust", "[illumination]") {
     Image image = light(0.2);
     add_history(image, "subtracted master dark d.fits");

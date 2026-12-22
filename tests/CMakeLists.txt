@@ -2239,6 +2239,12 @@ starbench_cli_test(illumination_stack_bias EXIT_CODE 2
     OPTIONS "-DSTDERR_MATCHES=not from a stack" -DSTDOUT_EMPTY=ON)
 set_tests_properties(cli.illumination_stack_bias PROPERTIES FIXTURES_REQUIRED cli_illumination)
 
+# The falloff of a mosaic is not judged: the table has its level and no figures.
+starbench_cli_test(illumination_mosaic EXIT_CODE 0
+    ARGS illumination "${_illumination_dir}/mosaic.fits" --quiet
+    OPTIONS "-DSTDOUT_MATCHES=\nthe image +0\.0[0-9]+( +-)+\n[^$]*mosaic of several fields")
+set_tests_properties(cli.illumination_mosaic PROPERTIES FIXTURES_REQUIRED cli_illumination)
+
 # The master flat looked for: named by the HISTORY in the folder masters above; two that fit.
 string(CONCAT _illumination_above
     "flat: +[^\n]*flat_above\\.fits \\(named by the image's HISTORY, found in the subfolder "

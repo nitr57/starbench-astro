@@ -164,13 +164,17 @@ void falloff_findings(IlluminationReport& report) {
         sentence = "The illumination is even: the corners are on average " +
                    percent(std::abs(fit.falloff)) + " ± " + percent_error(fit.falloff_error) +
                    (fit.falloff >= 0.0 ? " % darker" : " % brighter") + " than the centre.";
+    } else if (fit.falloff < 0.0) {
+        sentence =
+            std::string(situation == IlluminationSituation::flat ? "In the flat, the" : "The") +
+            " corners are on average " + percent(-fit.falloff) + " ± " +
+            percent_error(fit.falloff_error) + " % brighter than the centre.";
     } else {
         sentence = "The corners are on average " + percent(fit.falloff) + " ± " +
                    percent_error(fit.falloff_error) + " % (" +
-                   detail::illumination_number(magnitudes(fit.falloff), 2) + " mag) " +
-                   (fit.falloff >= 0.0 ? "darker" : "brighter") + " than the centre, " + range +
-                   ": a " + strength_word(strength) + " falloff" +
-                   (situation == IlluminationSituation::flat ? " in the flat." : ".");
+                   detail::illumination_number(magnitudes(fit.falloff), 2) +
+                   " mag) darker than the centre, " + range + ": a " + strength_word(strength) +
+                   " falloff" + (situation == IlluminationSituation::flat ? " in the flat." : ".");
     }
     add(report, IlluminationFindingKind::falloff, fit.falloff, fit.falloff_error, sentence);
 

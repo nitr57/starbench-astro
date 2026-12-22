@@ -5253,11 +5253,12 @@ int run_aberration(Arguments arguments) {
     return EXIT_SUCCESS;
 }
 
-/// The figures of one part of an illumination report as a row of the table.
-std::vector<std::string> illumination_row(const starbench::IlluminationPart& part) {
+/// The figures of one part of an illumination report as a row of the table: its level alone where
+/// the falloff cannot be judged.
+std::vector<std::string> illumination_row(const starbench::IlluminationPart& part, bool judged) {
     const starbench::FalloffFit& fit = part.fit;
     const auto percent = [](double share) { return fixed_text(100.0 * share, 2); };
-    if (!fit.fitted) {
+    if (!judged || !fit.fitted) {
         return {part.name, statistic_text(part.level),
                 "-",       "-",
                 "-",       "-",
@@ -5433,9 +5434,9 @@ int run_illumination(Arguments arguments) {
         {"part", "level", "falloff%", "error%", "mag", "top_left%", "top_right%", "bottom_left%",
          "bottom_right%", "tilt%", "towards", "centre_x", "error", "centre_y", "error", "scatter%",
          "cells"}};
-    parts.push_back(illumination_row(report.overall));
+    parts.push_back(illumination_row(report.overall, report.judged));
     for (const starbench::IlluminationPart& part : report.parts) {
-        parts.push_back(illumination_row(part));
+        parts.push_back(illumination_row(part, report.judged));
     }
     write_table(std::cout, parts);
     std::cout << "\ntiles (per cent of the centre tile):\n";

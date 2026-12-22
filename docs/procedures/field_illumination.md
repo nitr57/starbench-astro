@@ -76,9 +76,9 @@ What follows from it:
   shadows. Frames turned against each other, as by a meridian flip, move the centre of the falloff
   towards the middle, and the test of the correction does not hold for them.
 - **A mosaic** of Join Fields has a falloff around the centre of each field. The verdict names no falloff,
-  centre, dust or error of the correction; only the map and the tiles mean something. The figures for
-  falloff, corners, centre, slope and colours and the profiles are still shown, in the window and on the
-  command line, and Python returns them beside `judged` as `False`: do not use them.
+  centre, dust or error of the correction; only the map and the tiles mean something. The window and
+  the command line show a dash for falloff, corners, centre, slope and colours. The profiles are still
+  shown, and Python returns the figures beside `judged` as `False`: do not use them.
 
 Code: `engine/src/illumination/illumination_text.cpp`, function `read_illumination_header`.
 
@@ -240,7 +240,8 @@ The falloff is not judged if an object covers the centre. That is so if a quarte
 within a third of the half diagonal have no level, hold an object or were left out of the fit. It is
 also so if these cells lie more than 1 % and 3 standard errors above a model fitted only to the cells
 beyond half the half diagonal. A flat is not tested for it, because it holds no objects. The verdict says
-that the falloff cannot be judged; the figures and profiles are still shown, but do not use them.
+that the falloff cannot be judged, and its figures are a dash; the profiles are still shown, but do not
+use them.
 
 Code: `engine/src/illumination/illumination.cpp`, function `centre_covered`.
 Starbench's choice: a falloff of the optics is smooth, and on the flats and synthetic frames of the tests
