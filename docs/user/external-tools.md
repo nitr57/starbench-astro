@@ -26,7 +26,8 @@ They are listed under "External Tools" in the tool panel. These programs are not
 and Starbench never downloads or installs them or their models:
 
 1. Install the tool from its authors: [GraXpert](https://graxpert.com) (it downloads its AI models
-   itself the first time it needs them), [StarNet](https://starnetastro.com/cli-tools/starnet/)
+   itself the first time it needs them, and contacts a server of its project whenever it starts),
+   [StarNet](https://starnetastro.com/cli-tools/starnet/)
    (the command-line package, version 2.6 or newer), [DeepSNR](https://starnetastro.com) (by the
    author of StarNet; the command-line package with the program `deepsnr` and its two model files,
    kept together as its README says), [Siril](https://siril.org) (Starbench runs `siril-cli`),

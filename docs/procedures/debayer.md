@@ -469,7 +469,7 @@ Debayer has no GPU path. Everything runs on the CPU, on as many threads as there
   superpixel and bilinear.
 - [S2] H. Knutsson and C.-F. Westin, CVPR 1993. Used for: the weights of bilinear, which at the edges
   of the frame use the neighbours there are (normalised convolution).
-- [S3] E. Chang, S. Cheung and D. Y. Pang, "Color filter array recovery using a threshold-based variable
+- [S3] E. Chang, S. Cheung and D. Pan, "Color filter array recovery using a threshold-based variable
   number of gradients", Proc. SPIE 3650 (1999), 36-43. Used for: VNG.
 - [S4] librtprocess, https://github.com/CarVac/librtprocess, GPL-3.0-or-later: VNG by Ingo Weyrich,
   after dcraw by Dave Coffin (`vng4.cc`, `bayerhelper.h`), as the copy of its function in LibRaw shows,
