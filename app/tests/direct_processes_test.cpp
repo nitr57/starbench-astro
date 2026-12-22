@@ -29,12 +29,14 @@
 #include <QAction>
 #include <QApplication>
 #include <QDropEvent>
+#include <QHelpEvent>
 #include <QMdiSubWindow>
 #include <QMenu>
 #include <QMimeData>
 #include <QStatusBar>
 #include <QTest>
 #include <QThreadPool>
+#include <QToolTip>
 
 #include <filesystem>
 #include <memory>
@@ -198,6 +200,34 @@ TEST_CASE("direct processes: Invert is one action in the Process menu with Ctrl+
     fixture.open();
     CHECK(invert.isEnabled());
     CHECK(invert.toolTip() == invert.statusTip());
+}
+
+TEST_CASE("direct processes: every menu that lists Invert shows the reason it is greyed",
+          "[app][direct_processes][main_window]") {
+    Fixture fixture("menu_tip");
+    MainWindow& window = *fixture.window;
+    QAction& invert = fixture.invert();
+    REQUIRE_FALSE(invert.isEnabled());
+    window.tool_panel().note_used(process("invert"));
+    QMenu* recent = window.process_menu()->findChild<QMenu*>(QStringLiteral("recent_processes"));
+    REQUIRE(recent != nullptr);
+    emit recent->aboutToShow();
+    for (QMenu* menu :
+         {submenu(*window.process_menu(), QStringLiteral("Tone")), recent,
+          window.process_menu()->findChild<QMenu*>(QStringLiteral("all_processes"))}) {
+        REQUIRE(menu != nullptr);
+        INFO(menu->title().toStdString());
+        REQUIRE(menu->actions().contains(&invert));
+        // What the pointer resting on the entry brings up.
+        menu->popup(QPoint(0, 0));
+        const QPoint at = menu->actionGeometry(&invert).center();
+        QToolTip::hideText();
+        QHelpEvent rest(QEvent::ToolTip, at, menu->mapToGlobal(at));
+        QApplication::sendEvent(menu, &rest);
+        CHECK(QToolTip::text() == QStringLiteral("No image is open. Open an image first."));
+        QToolTip::hideText();
+        menu->close();
+    }
 }
 
 TEST_CASE("direct processes: Ctrl+I inverts the active image as one step that undo takes back",

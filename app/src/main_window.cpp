@@ -992,6 +992,8 @@ void MainWindow::build_menus() {
         if (QAction* direct =
                 entry.process() != nullptr ? direct_->action(*entry.process()) : nullptr) {
             menu.addAction(direct);
+            // Its tip says why it is disabled.
+            menu.setToolTipsVisible(true);
             return;
         }
         QAction* action = menu.addAction(process_symbol_icon(entry.identifier()), entry.label());

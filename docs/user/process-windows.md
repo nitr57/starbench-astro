@@ -43,7 +43,8 @@ Some windows have a Result or similar list among their settings:
 ## Processes without settings
 
 Invert has no window to set up. Choosing it (or Ctrl+I) applies it at once to the active layer
-or mask, through the selection. It is greyed when there is no image or target or a step runs.
+or mask, through the selection. It is greyed when there is no image or target or a step runs, and its
+tooltip says why.
 
 ## Adjustment layers
 
