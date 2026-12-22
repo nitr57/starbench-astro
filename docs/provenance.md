@@ -45,7 +45,8 @@ any tools used to write code.
   No code was taken from any of them.
 - Dynamic Range Compression (`engine/src/processes/dynamic_range_compression.cpp`) uses
   the stationary wavelet decomposition described by Holschneider et al. (1989) and Starck
-  and Murtagh (2006, ch. 2), cited in [Architecture](architecture.md). That explains the
+  and Murtagh (2006, ch. 2), cited on the page of [Dynamic Range
+  Compression](processes/dynamic_range_compression.md). That explains the
   B3-spline smoothing and tap spacing. The following median method is an alternative smoother.
   How to combine the scales was adjusted empirically on synthetic images. In particular,
   the contrast ratios in distance from white, the treatment of oversized kernels, global
@@ -127,7 +128,8 @@ any tools used to write code.
   `ic_mavsigclip`), read 2026-12-13 at https://github.com/iraf-community/iraf, to learn how the
   factor of the noise model is measured on a line of the image and kept through the iterations.
   No code was taken; the summation in runs of columns, the least number of samples of a row and
-  the treatment of medians of 0 or less are Starbench's own (`docs/architecture.md`, Rejection).
+  the treatment of medians of 0 or less are Starbench's own ([Pixel
+  rejection](methods/pixel-rejection.md)).
 - The PSF signal weights (`engine/src/frames/psf_signal.cpp`) follow J. Conejero, E. L. Radice and
   R. Sartori, "New Image Weighting Algorithms in PixInsight", PixInsight Reference
   Documentation, Pleiades Astrophoto 2022,
@@ -139,7 +141,7 @@ any tools used to write code.
   https://pixinsight.com/doc/tools/ImageAnalysis/ImageAnalysis.html, read 2026-12-13 in the copy
   installed with the program. The star detection and fit, the background model and the noise
   estimate are Starbench's existing ones; where the method differs from the description,
-  `psf_signal.cpp` and `docs/architecture.md` say how and why. No code was taken.
+  `psf_signal.cpp` and [Frame weights](methods/frame-weights.md) say how and why. No code was taken.
   The four scale factors in the 2022 estimators map to `weight_numerator` (8.0832e-6),
   `weight_denominator` (9.0e6), `snr_numerator` (1.350e-7) and `snr_denominator` (4.987e6).
   The separate 2.48308 multiplier converts the median absolute deviation below the background
@@ -148,8 +150,8 @@ any tools used to write code.
   on a grid of cell medians, retries an excessively wide fit and rejects one still wider
   than the fitting window. It retains bright stars without a Chauvenet cut on flux.
   `tests/psf_signal_test.cpp` checks the effect of nearby stars, gradients and changing noise
-  on synthetic fields. The equations and keyword mapping are in [Architecture](architecture.md),
-  under “Weighting frames by their PSF signal”.
+  on synthetic fields. The equations and keyword mapping are in [Frame
+  weights](methods/frame-weights.md).
 - Local Normalisation (`engine/src/frames/local_normalisation.cpp`,
   `engine/src/frames/normalisation_model.cpp`) follows the published description of the kind of
   local normalisation that image integration uses in amateur astronomy: a per-pixel linear map
@@ -289,7 +291,8 @@ any tools used to write code.
   https://www.astromatic.net/software/swarp). The distance transform of the feather is written
   from P. F. Felzenszwalb and D. P. Huttenlocher, Theory of Computing 8 (2012), 415-428; the
   projection from the FITS papers cited under World coordinates. No code was taken from any of
-  them; `docs/architecture.md`, section "Mosaics", describes the method in Starbench's terms.
+  them; [Join Fields](processes/field_join.md), [Mosaic placement](methods/mosaic-placement.md)
+  and [Seams](methods/seams.md) describe the method in Starbench's terms.
 - Match Fields (`engine/src/mosaic/match.cpp`) follows the joint matching of gains and planes
   over all overlaps: M. Brown and D. G. Lowe, International Journal of Computer Vision 74 (2007),
   59-73, and Montage's `mBgModel` (California Institute of Technology, BSD-3-Clause,
@@ -396,8 +399,8 @@ any tools used to write code.
   MultiscaleGradientCorrection Tool", PixInsight Forum, from 2024-11-30. For the study the survey gradient correction of Seti Astro Suite Pro (GPL-3.0,
   Franklin Marek, address above; `src/setiastro/saspro/survey_gradient.py`) was read; its least
   coverage of a quarter is taken as an idea and credited in the process. No code was taken from
-  any of them; `docs/architecture.md`, section "Gradient removal by reference", describes the
-  method in Starbench's terms. Its survey reference (`engine/src/catalogue/sky_survey.cpp`) is
+  any of them; [Gradient Removal by Reference](processes/reference_gradient_removal.md) describes
+  the method in Starbench's terms. Its survey reference (`engine/src/catalogue/sky_survey.cpp`) is
   written from the paper of the map (D. P. Finkbeiner, ApJS 146 (2003), 407), the properties of
   the HiPS CDS/P/Finkbeiner, the description of the CDS's service hips2fits and the FITS Standard
   4.0; how Seti Astro Suite Pro reads the map was read in `survey_gradient.py`, and no code was
@@ -431,7 +434,7 @@ any tools used to write code.
   https://web.archive.org/web/20240419123811/https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html;
   Pleiades Astrophoto, PixInsight forum, "WBPP 2.5.4 released", 2022-11-21,
   https://pixinsight.com/forum/index.php?threads/wbpp-2-5-4-released.19604/.
-  See also "The area all frames cover" in `docs/architecture.md`.
+  See also [The area all frames cover](procedures/common_area.md).
 - Line Pattern Removal (`engine/src/frames/line_pattern.cpp`) is Starbench's own, written from
   published papers: the additive row offsets of CMOS read-out of L. Shao et al., Research in
   Astronomy and Astrophysics 24 (2024), 025021, doi:10.1088/1674-4527/ad1793; the binary
@@ -452,14 +455,15 @@ any tools used to write code.
   arXiv:math/0505419; the power-law aureole of R. Racine, PASP 108 (1996), 699, and I. R. King,
   PASP 83 (1971), 199; the profile form of A. F. J. Moffat, A&A 3 (1969), 455; the halo models
   and reflections of C. T. Slater, P. Harding and J. C. Mihos, PASP 121 (2009), 1267. The papers
-  are named in the source and in the architecture document; the process carries no credits, as
+  are named in the source and on the page of [Halo Removal](processes/halo_removal.md); the
+  process carries no credits, as
   it takes no code. For the study that preceded it the
   manual of GNU Astronomy Utilities ("PSF construction and subtraction", GPL-3.0,
   https://www.gnu.org/software/gnuastro/manual/) and the halo tool of Seti Astro Suite Pro
   (GPL-3.0, Franklin Marek, https://github.com/setiastro/setiastrosuitepro,
   `src/setiastro/saspro/halobgon.py`, which darkens through a mask and models no profile) were
-  read; nothing was taken from either. `docs/architecture.md`, section "Halo removal", describes
-  the method.
+  read; nothing was taken from either. [Halo Removal](processes/halo_removal.md) describes the
+  method.
 - Colour Ranges (`engine/src/processes/colour_ranges.cpp`) is Starbench's own, written from the
   colour-science literature and the generally known idea of editing hue and saturation by ranges
   of colours: the chroma plane and hue angle of R. C. Gonzalez and R. E. Woods, "Digital Image

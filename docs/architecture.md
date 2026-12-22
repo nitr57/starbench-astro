@@ -14,7 +14,7 @@ name sections this document no longer has.
 | Command line | The program `starbench-cli`, a thin program on the same engine. |
 | User interface | The graphical program `starbench`: Qt 6 Widgets (not QML). Talks to the engine only through its public interface. |
 | Python interface | The package `starbench`: bindings to the engine (pybind11) and the functions generated from the process declarations. Built together with the engine, because the tests use it. |
-| MCP server | Lets an AI assistant drive the running application, so it comes with the application (`app/`) and not with the engine alone. Off unless the user switches it on; see "MCP server" below. |
+| MCP server | Lets an AI assistant drive the running application, so it comes with the application (`app/`) and not with the engine alone. Off unless the user switches it on; see [MCP server](developer/mcp-server.md). |
 | Script host | A separate process in which user scripts run. |
 
 Where they are described:

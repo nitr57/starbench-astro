@@ -550,7 +550,7 @@ for credit and excludes commercial use of the data.
   and the acknowledgement that ESA asks for; work that uses the data should repeat it and cite the
   papers named in the README. The notices and the About window add the acknowledgement of VizieR
   that the CDS asks for.
-- **Format.** The local catalogue's file format (docs/architecture.md, "Star catalogue") is
+- **Format.** The local catalogue's file format ([Star catalogue](formats/star-catalogue.md)) is
   Starbench's own and under no other licence than this repository's.
 
 ## H-alpha all-sky map
