@@ -94,13 +94,15 @@ applied: `input_n.xisf`. A camera raw file gives a FITS file. A HISTORY entry na
 reference. These frames are there to look at: Integration takes the registered frames as they were, with their data files.
 
 **The reference.** `save_reference` writes the reference used into the output folder as
-`local_normalisation_reference.fits`. A HISTORY entry says how it was made.
+`local_normalisation_reference.fits`. A HISTORY entry says how it was made. The command, Python and the MCP
+server take any file name for it, but never one of the frames, with `overwrite` neither.
 
 **Existing files.** Without `overwrite` a frame fails if a file it is to write exists, and an existing reference
 file stops the run. A file is written under a temporary name and renamed when it is complete. If the normalised
 frame cannot be written, the data file of an earlier run stays; if the data file cannot be put in its place,
 the normalised frame of an earlier run stays too. A normalised frame of an earlier run is not removed when a
-later run writes only data files or marks the frame invalid, so it can be out of date.
+later run writes only data files or marks the frame invalid, so it can be out of date. The run then warns and
+names the file, if it has the suffix that is set now.
 
 ## Parameters
 
@@ -280,7 +282,7 @@ Starbench's choice: the code gives no reason.
 - the list is empty, or no frame can be read,
 - an option is out of its range, or `lowest_usable` is not below `highest_usable`,
 - the suffix is empty or holds a folder separator, if normalised frames or new images are made,
-- two frames would write the same file, or a file would replace a frame,
+- two frames would write the same file, or a file would replace a frame, the reference to be saved included,
 - the output folder cannot be made, or none is given for the files of open images; the window asks for a
   folder whenever it writes files,
 - the frames are smaller than twice the scale; the message names one that fits, if there is one,
@@ -311,6 +313,8 @@ With `match_brightness` off no stars are needed and $k$ is 1 for every frame.
   is still normalised. Crowded fields cause this in many frames; if at least 3 frames, and more than half of
   those that did not fail, have too few single stars, the run says so once. See
   [the light outside the circle](../methods/normalisation-model.md#the-light-outside-the-circle).
+- A file named as a normalised frame lies beside data written now, and this run did not write it. It can be of an
+  earlier run. The warning names it, and nothing is removed.
 
 **NaN, infinity and 0** take no part in the measurement. In the normalised frames they stay as they are; a sample
 of exactly 0 counts as a place without data.

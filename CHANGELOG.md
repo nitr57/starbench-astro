@@ -35,6 +35,7 @@ Help › What's New.
 - FITS and TIFF files of several images are counted, and saving over them asks, as for XISF.
 - One question before a file is replaced names several images and tables in it, and what of the
   image's own project was not read.
+- Local Normalisation names a normalised frame of an earlier run that stays beside newer data.
 - Assistants (MCP): `save_image` never replaces a file with several images or tables.
 - Cancel is the default answer to "Save the flattened image?".
 - The questions before deleting a snapshot or a variant say that it cannot be undone.
@@ -52,6 +53,7 @@ Help › What's New.
   in the window nor over MCP.
 - Local Normalisation keeps the normalised frame of an earlier run when the new data file cannot be
   written.
+- The reference that Local Normalisation saves no longer replaces one of its frames.
 - Projects with two, four or more channels open again when they hold a snapshot or a variant.
 - A project with a step of an unknown kind, written by a newer Starbench, opens as a flat picture.
 - A project with damaged layers opens as its picture, if that is whole.
