@@ -46,9 +46,9 @@ class DeviceMedian {
     /// Why the device takes no part, to follow "... ran on the processor: "; empty if it does.
     [[nodiscard]] const std::string& refusal() const noexcept;
 
-    /// Starts to compile the kernel of a scale the run will need, since that takes a few tenths
-    /// of a second the first time on a device: on a thread of its own, for as many kernels as
-    /// half of the threads the context allows, the others when scale needs them.
+    /// Notes that the run will need the kernel of a scale. A kernel takes a few tenths of a second
+    /// to compile the first time on a device, so the first scale that lacks its own compiles
+    /// all those noted at once, on the threads its context allows (parallel_for).
     void prepare(std::size_t radius, MedianDiscs disc_choice, const ExecutionContext& context);
 
     /// median_scale on the device, for planes of the size given to the constructor. False, with

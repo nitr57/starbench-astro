@@ -199,6 +199,7 @@ const uint equal_key = 2u;
 /// Marks the finite samples of the region below key, all of them, or those equal to key, and
 /// notes whether there are special values.
 void build_mask(uint which, uvec2 key) {
+    bool special = false;
     for (uint c = gl_LocalInvocationIndex; c < SIDE * (ROW_WORDS - 1); c += invocations) {
         uint row = c / (ROW_WORDS - 1);
         uint word = c % (ROW_WORDS - 1);
@@ -206,7 +207,7 @@ void build_mask(uint which, uvec2 key) {
         for (uint i = 0u; i < 16u; ++i) {
             uvec2 value = sample_of_region(16u * word + i, row);
             if (!finite(value)) {
-                special_values = 1u;
+                special = true;
                 continue;
             }
             uvec2 k = key_of(value);
@@ -215,6 +216,11 @@ void build_mask(uint which, uvec2 key) {
             }
         }
         mask[row * ROW_WORDS + word] = bits;
+    }
+    // Atomic, as several invocations write it. A plain read is no race with that: every one comes
+    // after the barrier, and before the next one no invocation writes.
+    if (special) {
+        atomicOr(special_values, 1u);
     }
     synchronise();
     for (uint row = gl_LocalInvocationIndex; row < SIDE; row += invocations) {
@@ -852,7 +858,8 @@ void main() {
     synchronise();
     if (!find_medians()) {
         if (me == 0u) {
-            status[0] = 1u;
+            // Atomic, as the groups of other tiles may write it at the same time.
+            atomicOr(status[0], 1u);
         }
         return;
     }

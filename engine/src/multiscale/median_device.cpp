@@ -4,6 +4,7 @@
 
 #include "gpu/float64_way.h"
 #include "gpu/tiled_kernel.h"
+#include "process/parallel.h"
 
 #include "kernels/disc_median.comp.h"
 
@@ -12,7 +13,6 @@
 #include <bit>
 #include <cstdint>
 #include <cstring>
-#include <future>
 #include <map>
 #include <optional>
 #include <stdexcept>
@@ -166,12 +166,37 @@ struct DeviceMedian::State {
     GpuMemoryReservation reservation;
     Layout layout;
     std::optional<Buffers> buffers;
-    /// The kernels of the run, by radius and choice of discs; compiled or being compiled.
-    std::map<std::pair<std::size_t, MedianDiscs>, std::shared_future<GpuKernel>> kernels;
+    /// The kernels of the run, by radius and choice of discs; empty until compiled.
+    std::map<std::pair<std::size_t, MedianDiscs>, std::optional<GpuKernel>> kernels;
     unsigned steps = usual_steps;
     std::size_t computed = 0;
     std::size_t given_up = 0;
+
+    /// Compiles the kernels that prepare noted and that are not compiled yet, several at once on
+    /// the threads context allows.
+    void compile(const ExecutionContext& context);
 };
+
+void DeviceMedian::State::compile(const ExecutionContext& context) {
+    std::vector<decltype(kernels)::value_type*> waiting;
+    for (auto& entry : kernels) {
+        if (!entry.second) {
+            waiting.push_back(&entry);
+        }
+    }
+    ExecutionContext quiet;
+    quiet.cancel = context.cancel;
+    quiet.thread_limit = context.thread_limit;
+    parallel_for(waiting.size(), 1, quiet, [&](std::size_t begin, std::size_t end) {
+        for (std::size_t i = begin; i < end; ++i) {
+            const auto [radius, disc_choice] = waiting[i]->first;
+            waiting[i]->second = create_tile_kernel(
+                *device, "disc_median", kernels::disc_median,
+                "#define RADIUS " + std::to_string(radius) + "\n#define DISCS " +
+                    (disc_choice == MedianDiscs::one ? "1" : "2") + "\n");
+        }
+    });
+}
 
 DeviceMedian::DeviceMedian(const ExecutionContext& context, PlaneSize size)
     : state_(std::make_unique<State>()) {
@@ -250,22 +275,10 @@ std::size_t DeviceMedian::scales_given_up() const noexcept { return state_->give
 void DeviceMedian::limit_steps(unsigned steps) noexcept { state_->steps = steps; }
 
 void DeviceMedian::prepare(std::size_t radius, MedianDiscs disc_choice,
-                           const ExecutionContext& context) {
-    State& state = *state_;
-    const std::pair key{radius, disc_choice};
-    if (!state.refusal.empty() || !device_takes_median_radius(radius) ||
-        state.kernels.contains(key)) {
-        return;
+                           const ExecutionContext& /*context*/) {
+    if (state_->refusal.empty() && device_takes_median_radius(radius)) {
+        state_->kernels.try_emplace({radius, disc_choice});
     }
-    const auto compile = [device = state.device, radius, disc_choice] {
-        return create_tile_kernel(*device, "disc_median", kernels::disc_median,
-                                  "#define RADIUS " + std::to_string(radius) + "\n#define DISCS " +
-                                      (disc_choice == MedianDiscs::one ? "1" : "2") + "\n");
-    };
-    const std::launch when = 2 * (state.kernels.size() + 1) <= context.thread_count()
-                                 ? std::launch::async
-                                 : std::launch::deferred;
-    state.kernels.emplace(key, std::async(when, compile).share());
 }
 
 bool DeviceMedian::scale(std::span<const double> source, std::size_t radius,
@@ -286,7 +299,10 @@ bool DeviceMedian::scale(std::span<const double> source, std::size_t radius,
     };
     throw_if_cancelled();
     prepare(radius, disc_choice, context);
-    const GpuKernel& kernel = state.kernels.at({radius, disc_choice}).get();
+    std::optional<GpuKernel>& kernel = state.kernels.at({radius, disc_choice});
+    if (!kernel) {
+        state.compile(context);
+    }
     Buffers& buffers = *state.buffers;
     const std::array<GpuBuffer*, 5> bound{&buffers.samples, &buffers.widths, &buffers.found,
                                           &buffers.results, &buffers.status};
@@ -318,7 +334,7 @@ bool DeviceMedian::scale(std::span<const double> source, std::size_t radius,
             throw_if_cancelled();
             const std::size_t rows = std::min(state.layout.submitted, end - row);
             parameters.tile_row = word(row);
-            submit_kernel(kernel, bound, gpu_parameter_bytes(parameters),
+            submit_kernel(*kernel, bound, gpu_parameter_bytes(parameters),
                           GpuWorkGroups{.x = word(across), .y = word(rows), .z = 1});
             // The last report follows the results.
             if (row + rows < down) {
