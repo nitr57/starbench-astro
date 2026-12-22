@@ -56,11 +56,11 @@ noise. A higher one also takes faint structure for noise.
 | Wavelet Noise Reduction | Strength times Falloff to the power $j$ (`strength`, `falloff`), in the colour planes times $q$ | $\sigma e_j$ | removes the share $a$ (`amount`) of $B(w)$, soft or hard as set in Shrinkage (`shrinkage`) |
 | Wavelet Sharpening | Noise threshold (`noise_threshold`) | $\sigma e_j$ | adds $A(w)$, times Amount and Falloff to the power $j$ (`amount`, `falloff`) |
 | Multiscale Detail, strengthening | the noise threshold of the scale (`scale_1_threshold` to `scale_128_threshold`) | $\sigma e_j(b)$ | adds $A(w)$, times the amount of the scale |
-| Multiscale Detail, noise reduction | the same, times $F$ | $\sigma e_j(b)$ | removes a share of $B(w)$ outside the cores of stars |
+| Multiscale Detail, noise reduction | the same; the threshold is raised by $F$ | $\sigma e_j(b)$ | removes a share of $B(w)$ outside the cores of stars |
 | Dark Structure Enhancement | Noise threshold (`noise_threshold`) | measured in the layer itself | deepens dark structure by the garrote |
 | LRGB Combination, colour noise reduction | 3 in the protected layers (`protected_layers`), no threshold in the others | $\sigma e_j$ | removes what lies within the threshold, hard; without a threshold the whole layer |
 | Detail-Preserving Stretch | 3 | $\sigma e_j$ | uses the size of $A(w)$ to recognise contrast |
-| Faint Stars, Multiscale Detail for its star protection and noise reduction | 3 and 3.5, times $F$ | $\sigma e_j(b)$ | finds stars, see [Compact sources](compact-sources.md) |
+| Faint Stars, Multiscale Detail for its star protection and noise reduction | 3 and 3.5; the threshold is raised by $F$ | $\sigma e_j(b)$ | finds stars, see [Compact sources](compact-sources.md) |
 
 $\sigma$ is measured from the image. Wavelet Noise Reduction, Wavelet Sharpening and LRGB
 Combination assume noise that is independent from pixel to pixel. Multiscale Detail and Faint Stars
