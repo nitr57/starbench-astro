@@ -130,7 +130,7 @@ K \ge \max(5, \thinspace 0.0687 \thinspace w^2), \qquad h \ge 50 \thinspace \sig
 $$
 
 Code: `engine/src/spectra/star_photometry.cpp`, function `measure_detected`;
-`engine/src/stars/star_fit.h`, function `flat_top_pixels`.
+`engine/src/stars/star_measurement.cpp`, function `flat_top_pixels`.
 Starbench's choice: the number grows with the width of the star, so that a broad star that is not clipped
 is not taken for saturated; the derivation of the factor is on the page [Star
 profiles](star-profiles.md#saturated-stars).
@@ -167,7 +167,8 @@ The circle is smaller here, $1.5 W$ with a ring from $2.5 W$ to $5 W$. Saturated
 out: only their clipped pixels are. Their light is taken from the wings, in a circle of 3 with a
 ring from 4 to 6 times $W$, or times the FWHM of the star itself if that is larger. If the parameter
 `saturation_level` is above 0, pixels that reach it in any channel are left out for every star, in
-the circle and in the ring.
+the circle and in the ring. If it is 0, a saturated star loses the pixels that reach, in any
+channel, 98 % of the largest sample among the 3 by 3 pixels at its centre.
 
 ## Edge cases
 
@@ -175,8 +176,8 @@ the circle and in the ring.
 - If the image shows no star at all, nothing is measured.
 - A pixel without a value in one channel leaves the other channels measured, but the star is marked
   as *edge* and not used.
-- An image without noise has $\sigma = 0$; the signal to noise ratio is then infinite, and the test
-  for a flat top in a channel does not apply.
+- An image without noise has $\sigma = 0$; the signal to noise ratio is then infinite unless the
+  gain is known and $F$ is above 0, and the test for a flat top in a channel does not apply.
 - $F$ can be negative if the star is fainter in a channel than the noise.
 - In a crowded field many stars are marked as blended or lose their ring; a smaller aperture leaves
   more of them.
