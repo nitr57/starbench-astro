@@ -150,8 +150,8 @@ There is no search by content. If there is no such file for a frame:
 - **Without `local_fallback`** the run stops: "there are no local normalisation data for …; normalise the
   frames locally first, or allow the global normalisation where data are missing".
 - **With `local_fallback`** every frame of the stack is normalised globally, not only the one without
-  data, and the run warns: "no local normalisation data for …: every frame is normalised globally". The
-  data files are then not used at all, so frames marked invalid take part too.
+  data, and the run warns: "no local normalisation data for …: every frame is normalised globally". Of the
+  data files only the mark `valid` still counts: a frame marked invalid is left out.
 
 So a frame that was renamed without its data file counts as a frame without data. Preprocessing uses only data
 that its own run wrote or took over. It leaves out a light without data, with a warning, unless

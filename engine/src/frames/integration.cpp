@@ -763,7 +763,8 @@ void set_normalisation(IntegrationNormalisation normalisation, std::size_t refer
 }
 
 /// The local normalisation of a run: the data of each frame, checked against the frames, and
-/// which frames are left out for data marked invalid.
+/// which frames are left out for data marked invalid. Where data are missing and the run falls
+/// back to the global normalisation, neither side is local, but the marks still count.
 struct LocalPlan {
     bool rejection = false;
     bool output = false;
@@ -825,6 +826,10 @@ LocalPlan local_plan(const IntegrationOptions& options,
         if (options.local_fallback) {
             warnings.push_back("no local normalisation data for " + names +
                                ": every frame is normalised globally");
+            plan.data = given;
+            for (const auto& data : given) {
+                plan.invalid.push_back(data && !data->valid ? 1 : 0);
+            }
             return plan;
         }
         throw ProcessError("there are no local normalisation data for " + names +
@@ -1538,12 +1543,13 @@ detail::FrameWeighing weigh_frames(const IntegrationOptions& options,
     // The reference the weights are first computed with does not change the order of the
     // weights, so the frame of the highest weight does not depend on it.
     std::size_t reference = options.reference_highest_weight ? 0 : options.reference_frame;
-    if (!options.reference_highest_weight && local.active() && local.invalid[reference] != 0) {
+    if (!options.reference_highest_weight && !local.invalid.empty() &&
+        local.invalid[reference] != 0) {
         throw ProcessError("the reference frame " + detail::path_text(results[reference].path) +
                            " is left out, its local normalisation data are marked invalid: " +
                            local.data[reference]->invalid_reason);
     }
-    if (options.reference_highest_weight && local.active()) {
+    if (options.reference_highest_weight && !local.invalid.empty()) {
         // The weights are first computed against a frame that takes part.
         while (local.invalid[reference] != 0) {
             ++reference;

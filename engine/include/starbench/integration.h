@@ -319,7 +319,7 @@ struct IntegrationOptions {
     /// frame. A frame whose data are marked invalid is left out.
     /// A frame without data, or a normalisation local without any data, is an error, or with
     /// local_fallback the whole run is normalised globally, additive_with_scaling in place of
-    /// local (the report says so).
+    /// local (the report says so); frames whose data are marked invalid are left out all the same.
     std::vector<std::shared_ptr<const LocalNormalisationData>> local_normalisation;
     bool local_rejection = true;
     bool local_output = true;

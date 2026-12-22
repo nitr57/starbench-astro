@@ -2417,6 +2417,38 @@ TEST_CASE("Integration checks the local normalisation data", "[local_normalisati
         REQUIRE_FALSE(result.report.warnings.empty());
         CHECK_THAT(result.report.warnings.front(), ContainsSubstring("normalised globally"));
     }
+    SECTION("a frame without data beside one marked invalid") {
+        options.local_normalisation[5] = nullptr;
+        auto invalid = std::make_shared<LocalNormalisationData>(*options.local_normalisation[6]);
+        invalid->valid = false;
+        invalid->invalid_reason = "too few stars";
+        options.local_normalisation[6] = invalid;
+        options.local_fallback = true;
+        // The others are normalised globally; the mark still leaves its frame out.
+        const starbench::Integration result = starbench::integrate_frames(stack.paths, options);
+        CHECK_FALSE(result.report.local_rejection);
+        CHECK_FALSE(result.report.local_output);
+        CHECK(result.report.included == 7);
+        CHECK(result.report.frames[5].included);
+        CHECK(result.report.frames[6].invalid_local_normalisation);
+        CHECK_FALSE(result.report.frames[6].included);
+        bool warned = false;
+        for (const std::string& warning : result.report.warnings) {
+            warned = warned || warning.find("too few stars") != std::string::npos;
+        }
+        CHECK(warned);
+        // As if it had never been in the list.
+        std::vector<std::filesystem::path> rest = stack.paths;
+        rest.erase(rest.begin() + 6);
+        starbench::IntegrationOptions global = options;
+        global.local_normalisation.clear();
+        CHECK(starbench::detail::sample_hash(result.image) ==
+              starbench::detail::sample_hash(starbench::integrate_frames(rest, global).image));
+        // As the reference it is an error, as with every frame's data there.
+        options.reference_frame = 6;
+        CHECK_THROWS_WITH(starbench::integrate_frames(stack.paths, options),
+                          ContainsSubstring("too few stars"));
+    }
     SECTION("another frame's data") {
         std::swap(options.local_normalisation[1], options.local_normalisation[2]);
         CHECK_THROWS_WITH(starbench::integrate_frames(stack.paths, options),
