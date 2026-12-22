@@ -215,7 +215,9 @@ identifier such as `black_point` is given as `--black-point`. A value is `true` 
 number, the identifier of a choice, a text, or points written as `"x,y; x,y"`. A parameter that
 takes images is given once per file, such as `--fields field1.xisf --fields field2.xisf`; an unknown or
 repeated parameter is a usage error. Header keywords, the ICC profile and the display function are
-kept; a stretch drops the display function. Without `--samples` the output holds 32-bit floats.
+kept as far as the output format holds them, see
+[What a file keeps](formats/image-files.md#what-a-file-keeps). A process whose result is not linear,
+such as a stretch, drops the display function. Without `--samples` the output holds 32-bit floats.
 
 | Option | Values and meaning | Default |
 |---|---|---|
