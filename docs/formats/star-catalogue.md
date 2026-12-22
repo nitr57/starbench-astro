@@ -76,6 +76,8 @@ W m<sup>-2</sup> nm<sup>-1</sup>.
 - A marker with another first line is refused: "… is not a Starbench star catalogue (its
   starbench-catalogue.txt is of another kind)". A marker with another format is refused with "the star
   catalogue in … has the format 2, which this version of Starbench cannot read".
+- A folder without a marker, or whose marker has no line `format`, is taken: each file says itself what it
+  holds, and is checked as follows.
 - A `.stars` file is used only if its magic, version, sizes, order, epoch and catalogue are those of the
   table, the tile index is that of its name, the magnitude at 32 is a finite number, and its size fits the
   number of records. All its positions must have a right ascension from 0 to below 360 and a declination from
