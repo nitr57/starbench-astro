@@ -124,7 +124,8 @@ Source: [S2], sections 5.1.3 and 2.3.
 
 $\operatorname{atan2}(a, b)$ is the angle whose tangent is $a/b$, in the right quadrant. The source
 goes through an intermediate system of spherical coordinates and a rotation that depends on
-`LONPOLE`. Starbench works with 180, and the rotation then reduces to these two lines. $\alpha$ is
+`LONPOLE`. Starbench works with 180, and the rotation then reduces to these two lines. (For a
+reference point at the north pole it also reads 0: that is 180 with $\alpha_0 + 180°$.) $\alpha$ is
 brought into the range from 0 to below 360 degrees.
 
 ## From the sky to a pixel
@@ -243,7 +244,7 @@ A header gives a solution if it holds the following. Names count in upper and lo
 | `CRVAL1`, `CRVAL2`, `CRPIX1`, `CRPIX2` | needed |
 | `CUNIT1`, `CUNIT2` | `deg` or absent |
 | `RADESYS` (or `RADECSYS`) | `ICRS`; `FK5` with `EQUINOX` 2000 or without `EQUINOX`; absent, if `EQUINOX` is absent or 2000 |
-| `LONPOLE` | 180, or absent, which is read as 180; another value is refused |
+| `LONPOLE` | 180 or absent; 0 if `CRVAL2` is 90, where an absent `LONPOLE` counts as 0, else as 180 ([S2], section 2.2); another value is refused |
 | `CDi_j` | if there is one, the matrix is taken from these; missing ones are 0 |
 | `CDELTi`, `PCi_j` | without `CDi_j`; missing `CDELTi` are 1, missing `PCi_j` those of the unit matrix |
 | `CROTA2` | with `CDELTi`, if there is neither `CDi_j` nor `PCi_j` |
@@ -441,8 +442,9 @@ How well a solution fits the stars is another matter; Plate Solve reports it.
   1061 (2002), Paper I. Used for: pixel coordinates, the reference pixel, the matrix, also as `PC`
   with `CDELT`.
 - [S2] M. R. Calabretta and E. W. Greisen, "Representations of celestial coordinates in FITS", A&A
-  395, 1077 (2002), Paper II. Used for: the projection `TAN` (section 5.1.3), the rotation to the
-  sky (section 2.3), the matrix from `CROTA2`, `RADESYS` and `EQUINOX` (section 3.1).
+  395, 1077 (2002), Paper II. Used for: the projection `TAN` (section 5.1.3), the default of
+  `LONPOLE` (section 2.2), the rotation to the sky (section 2.3), the matrix from `CROTA2`, `RADESYS`
+  and `EQUINOX` (section 3.1).
 - [S3] D. L. Shupe et al., "The SIP Convention for Representing Distortion in FITS Image Headers",
   ASP Conference Series 347, 491 (2005). Used for: the distortion polynomials.
 - [S4] FITS Standard, version 4.0 (IAU FITS Working Group, 2018). Used for: the form of `DATE-OBS`

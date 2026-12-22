@@ -368,6 +368,51 @@ TEST_CASE("Other forms of the linear transformation are read", "[world_coordinat
     }
 }
 
+TEST_CASE("LONPOLE counts as 0 for a reference point at the north pole", "[world_coordinates]") {
+    // Right ascensions by the definition of Paper II (sections 2.2 and 2.3): with the native
+    // longitude phi = atan2(x, -y) of a point of the plane, the one at the pole is CRVAL1 + phi -
+    // LONPOLE - 180.
+    const auto header = [](double dec, std::optional<double> lonpole) {
+        ImageMetadata metadata;
+        metadata.keywords = {{"CTYPE1", std::string("RA---TAN"), ""},
+                             {"CTYPE2", std::string("DEC--TAN"), ""},
+                             {"CRVAL1", 30.0, ""},
+                             {"CRVAL2", dec, ""},
+                             {"CRPIX1", 500.5, ""},
+                             {"CRPIX2", 400.5, ""},
+                             {"CD1_1", -1e-3, ""},
+                             {"CD2_2", 1e-3, ""}};
+        if (lonpole) {
+            metadata.keywords.push_back({"LONPOLE", *lonpole, ""});
+        }
+        return metadata;
+    };
+    const auto ra_at = [](const ImageMetadata& metadata, const PixelPosition& at) {
+        const auto wcs = read_world_coordinates(metadata).solution;
+        REQUIRE(wcs);
+        return wcs->pixel_to_sky(at).ra;
+    };
+    const PixelPosition above{500.0, 300.0};
+    const PixelPosition right{600.0, 400.0};
+    for (const std::optional<double> lonpole : {std::optional<double>(), std::optional(0.0)}) {
+        CHECK(ra_at(header(90.0, lonpole), above) == Catch::Approx(210.0));
+        CHECK(ra_at(header(90.0, lonpole), right) == Catch::Approx(120.0));
+    }
+    CHECK(ra_at(header(90.0, 180.0), above) == Catch::Approx(30.0));
+    CHECK(ra_at(header(90.0, 180.0), right) == Catch::Approx(300.0));
+    // Written again, with LONPOLE 180, the solution is the same.
+    ImageMetadata again;
+    write_world_coordinates(again, *read_world_coordinates(header(90.0, {})).solution);
+    CHECK(ra_at(again, right) == Catch::Approx(120.0));
+    // Elsewhere, the south pole included, the keyword counts as 180, and 0 is refused.
+    CHECK(read_world_coordinates(header(-90.0, {})).solution ==
+          read_world_coordinates(header(-90.0, 180.0)).solution);
+    CHECK(read_world_coordinates(header(89.9, {})).solution ==
+          read_world_coordinates(header(89.9, 180.0)).solution);
+    CHECK_FALSE(read_world_coordinates(header(-90.0, 0.0)).solution);
+    CHECK_FALSE(read_world_coordinates(header(90.0, 90.0)).solution);
+}
+
 TEST_CASE("Distortion terms that CTYPE does not announce are named", "[world_coordinates]") {
     ImageMetadata plain;
     write_world_coordinates(plain, sample_solution());

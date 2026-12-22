@@ -12,7 +12,7 @@
 // - M. R. Calabretta and E. W. Greisen, "Representations of celestial coordinates in FITS",
 //   A&A 395, 1077 (2002) (Paper II): the projection TAN (section 5.1.3), the spherical rotation
 //   to celestial coordinates (section 2.3, with LONPOLE 180 degrees, the default for zenithal
-//   projections), RADESYS and EQUINOX (section 3.1);
+//   projections away from the north pole), RADESYS and EQUINOX (section 3.1);
 // - D. L. Shupe et al., "The SIP Convention for Representing Distortion in FITS Image Headers",
 //   ASP Conference Series 347, 491 (2005): the polynomials A and B added to the pixel offsets
 //   before the linear transformation, and AP and BP for the way back.
@@ -186,7 +186,9 @@ struct WorldCoordinatesReading {
 /// -SIP), CRVAL1/2, CRPIX1/2 and the linear transformation as CD1_1..CD2_2, as PC1_1..PC2_2 with
 /// CDELT1/2, or as CDELT1/2 with CROTA2 (Paper I, section 6.1); CUNIT deg or absent; RADESYS ICRS,
 /// or FK5 with EQUINOX 2000 (taken as ICRS, which differs by less than 0.03 arcseconds), or none
-/// (ICRS); LONPOLE 180 or absent; with -SIP, A_ORDER, A_p_q, B_ORDER, B_p_q and optionally
+/// (ICRS); LONPOLE 180 or absent, which means 0 for a reference point at the north pole (CRVAL2
+/// 90), where 0 is read as well: the solution then has the right ascension CRVAL1 + 180, which
+/// is the same with LONPOLE 180; with -SIP, A_ORDER, A_p_q, B_ORDER, B_p_q and optionally
 /// AP_ORDER, AP_p_q, BP_ORDER, BP_p_q. Keyword values may be integers, reals or text that holds
 /// a number.
 [[nodiscard]] WorldCoordinatesReading read_world_coordinates(const ImageMetadata& metadata);

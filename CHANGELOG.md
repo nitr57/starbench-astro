@@ -98,6 +98,7 @@ Help › What's New.
 - Star Alignment takes `RADECSYS` and `PSi_j` from the reference, and keeps keywords of the frame
   such as `B_GAIN`.
 - The warning about a colour channel that cannot be aligned by itself gives the number of pairs.
+- An astrometric solution at the celestial pole without `LONPOLE` is no longer read turned by 180°.
 
 ## [0.2.1] - 2026-12-22
 

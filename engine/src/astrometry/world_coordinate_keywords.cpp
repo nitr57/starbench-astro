@@ -205,13 +205,18 @@ WorldCoordinates read_solution(const ImageMetadata& metadata) {
         }
     }
     check_reference_system(metadata);
-    if (const auto lonpole = number(metadata, "LONPOLE"); lonpole && *lonpole != 180.0) {
-        throw Unusable{"LONPOLE " + detail::shortest_real_text(*lonpole) +
-                       " is not supported (only 180)"};
-    }
-
     WorldCoordinates solution;
     solution.reference = {required(metadata, "CRVAL1"), required(metadata, "CRVAL2")};
+    // Without LONPOLE, Paper II (section 2.2) means 0 for a reference point at the north pole, else
+    // 180. At the pole, 0 with the right ascension CRVAL1 is 180 with CRVAL1 + 180.
+    const bool at_pole = solution.reference.dec == 90.0;
+    const double lonpole = number(metadata, "LONPOLE").value_or(at_pole ? 0.0 : 180.0);
+    if (at_pole && lonpole == 0.0) {
+        solution.reference.ra += solution.reference.ra < 180.0 ? 180.0 : -180.0;
+    } else if (lonpole != 180.0) {
+        throw Unusable{"LONPOLE " + detail::shortest_real_text(lonpole) +
+                       " is not supported (only 180)"};
+    }
     solution.reference_pixel = {required(metadata, "CRPIX1") - 0.5,
                                 required(metadata, "CRPIX2") - 0.5};
     solution.matrix = read_matrix(metadata);
