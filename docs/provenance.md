@@ -746,8 +746,9 @@ rules apply to maintainers, contributors and to any tools used to write code.
 - Starbench's stand-in for Siril's Python module (`engine/src/scripts/sirilpy_stand_in.py`) keeps
   the names and forms of data of the published interface of `sirilpy` 1.1 (Siril's Python module,
   `GPL-3.0-or-later`, Team free-astro, https://siril.readthedocs.io/en/latest/Python-API.html), so
-  that scripts written for Siril run unchanged. It was written from that documentation; no code of
-  `sirilpy` was taken.
+  that scripts written for Siril run unchanged where they keep to the part of that interface the
+  stand-in serves; it refuses Siril's own commands. It was written from that documentation; no
+  code of `sirilpy` was taken.
 - The bridges (`engine/src/external/`) are written from the tools' published documentation and the
   output of their help options, not from their source code. For Siril (`siril.cpp`) these are its
   manual page and its command reference; for GraXpert (`graxpert.cpp`) its README and its --help
