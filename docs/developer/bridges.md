@@ -62,14 +62,14 @@ document names. If an event names a version during the run, the message names th
 ### The model versions of `rc_astro`
 
 **RC-Astro.** The three bridges share the model version (`ml_version`, advanced): "Newest", the
-newest version the product's licence covers, gives no `--ml-version`; an option per covered
-version ("ML 4", identifier `ml_4`; a bugfix release "ML 3.1" is `ml_3_1`, the same on every
-computer) gives `--ml-version <version>`. The registry learns the covered versions from the
-products document of the probe (`rc-astro --json`, `mlVersions` per product, the fact
-`ml_versions:<product>`). Before a probe only "Newest" is listed, and a version stored earlier is
-kept and passed on for the program to judge (`unlisted_option`); after a probe a version the
-licence does not cover is refused before the run, by the parameter set and by `Process::check`,
-with a message that names the covered ones.
+newest version the product's licence covers, gives no `--ml-version` (`rc_astro_star_removal` gives
+`--ml-version 0`); an option per covered version ("ML 4", identifier `ml_4`; a bugfix release "ML
+3.1" is `ml_3_1`, the same on every computer) gives `--ml-version <version>`. The registry learns
+the covered versions from the products document of the probe (`rc-astro --json`, `mlVersions` per
+product, the fact `ml_versions:<product>`). Before a probe only "Newest" is listed, and a version
+stored earlier is kept and passed on for the program to judge (`unlisted_option`); after a probe a
+version the licence does not cover is refused before the run, by the parameter set and by
+`Process::check`, with a message that names the covered ones.
 
 ## Finding a program
 

@@ -125,46 +125,46 @@ documented by ESA and the IVOA:
   is CSV `source_id,solution_id,ra,dec,flux,flux_error` with the lists in parentheses; sources
   without a spectrum are left out, and an empty body means none of them has one.
 
-**The chain of services.** The archive's two services fail independently, and its DataLink
-service at times accepts a connection and then sends nothing. Every request therefore goes along
-a chain (`catalogue/service_chain.h`), for sources and spectra separately: the Gaia archive of
-ESA (`gea.esac.esa.int`), then the files of Gaia DR3 for bulk download (`cdn.gea.esac.esa.int`,
-below; only through a transport that can fetch parts of files), then VizieR at the CDS in
-Strasbourg (`vizier.cds.unistra.fr`), then
-the mirrors of VizieR that the CDS lists with HTTPS, at CfA (`vizier.cfa.harvard.edu`), IDIA
-(`vizier.idia.ac.za`) and IUCAA (`vizier.iucaa.in`); so some of these servers stand outside the
-European Union. The first
-service whose answer is good gives the data. A download of spectra asks the files first (below).
-The order follows from the sizes: for the stars of a typical field (1° at G = 15, far from the
-Milky Way) the archive sends a few hundred kB in seconds, the files 230 to 460 MB (one or two
-files of about 220 MB, 10 to 20 seconds at 30 MB/s, a minute or more on a home line), VizieR a
-request per sky tile that takes it a minute or more each when it answers at all. For spectra the
-archive's DataLink sends about 9 kB a spectrum, 50 a request; the files 13 to 77 MB for every
-spectrum of their region, which pays where many spectra are wanted (a download) and is the
-fall-back of a query; VizieR one request a spectrum. So the archive stays first for queries, the
-files come before VizieR, and a download of spectra starts with the files.
-A service that cannot be reached, refuses, answers
-with a fault of its own (HTTP 500 or more, an error line of VizieR) or with something that is no
-good table, or is silent too long, is left out for the rest of the query or download, and the
-running program remembers it for ten minutes (`catalogue_service_rest`): within that time a new
-query asks it last, so that a hanging service costs its silence once and not with every image;
-an answer of it clears the memory. When every service failed and one of them for a reason that
-may pass (no answer in time, a fault of the service), the error is a `CatalogueServiceError`,
-which a download waits for and sends again (below); otherwise a `CatalogueError`, which stops
-it. The progress messages say which service answered, which were left
-out and why ("The stars come from VizieR at the CDS in Strasbourg (vizier.cds.unistra.fr); the
-Gaia archive of ESA (gea.esac.esa.int) could not answer (no answer from gea.esac.esa.int in
-time ...)"). When no service answers, the error names each with its reason: "no online service
-could answer: the Gaia archive of ESA (gea.esac.esa.int): ...; VizieR at the CDS ...: ...".
+**The chain of services.** The archive's two services fail independently, and its DataLink service
+at times accepts a connection and then sends nothing. Every request therefore goes along a chain
+(`catalogue/service_chain.h`), for sources and spectra separately: the Gaia archive of ESA
+(`gea.esac.esa.int`), then the files of Gaia DR3 for bulk download (`cdn.gea.esac.esa.int`, below;
+only through a transport that can fetch parts of files), then VizieR at the CDS in Strasbourg
+(`vizier.cds.unistra.fr`), then the mirrors of VizieR that the CDS lists with HTTPS, at CfA
+(`vizier.cfa.harvard.edu`), IDIA (`vizier.idia.ac.za`) and IUCAA (`vizier.iucaa.in`); so some of
+these servers stand outside the European Union. The first service whose answer is good gives the
+data. A download of spectra asks the files first (below). The order follows from the sizes: for the
+stars of a typical field (1° at G = 15, far from the Milky Way) the archive sends a few hundred kB
+in seconds, the files 230 to 460 MB (one or two files of about 220 MB, 10 to 20 seconds at 30 MB/s,
+a minute or more on a home line), VizieR a request per sky tile that takes it a minute or more each
+when it answers at all. For spectra the archive's DataLink sends about 9 kB a spectrum, 50 a
+request; the files 13 to 77 MB for every spectrum of their region, which pays where many spectra are
+wanted (a download) and is the fall-back of a query; VizieR one request a spectrum. So the archive
+stays first for queries, the files come before VizieR, and a download of spectra starts with the
+files. A service that cannot be reached, refuses, answers with a fault of its own (HTTP 500 or more,
+from VizieR and the files for bulk download also 408 and 429, from VizieR also 404 and an error line
+that says something cannot be reached) or with something that is no good table, or is silent too
+long, is left out for the rest of the query or download, and the running program remembers it for
+ten minutes (`catalogue_service_rest`): within that time a new query asks it last, so that a hanging
+service costs its silence once and not with every image; an answer of it clears the memory. When
+every service failed and one of them for a reason that may pass (no answer in time, a fault of the
+service), the error is a `CatalogueServiceError`, which a download waits for and sends again
+(below); otherwise a `CatalogueError`, which stops it. The progress messages say which service
+answered, which were left out and why ("The stars come from VizieR at the CDS in Strasbourg
+(vizier.cds.unistra.fr); the Gaia archive of ESA (gea.esac.esa.int) could not answer (no answer from
+gea.esac.esa.int in time ...)"). When no service answers, the error names each with its reason: "no
+online service could answer: the Gaia archive of ESA (gea.esac.esa.int): ...; VizieR at the CDS ...:
+...".
 
-Each request carries time limits (`HttpRequest`) that every transport applies: the connection
-may take 10 seconds. The archive's answer may keep silent (until its first byte, and between
-bytes) for 20 seconds plus a second per 100 kB expected, at most 90, and the whole request may
-take a minute plus a second per 20 kB expected, at most 5 minutes. VizieR works through a whole
-cone before its first row and its mirrors can be slow, so its answers may keep silent for 90
-seconds plus a second per 100 kB, at most 3 minutes, and take 3 minutes plus a second per 5 kB,
-at most 10. The size is expected from the
-rows asked for (about 0.15 kB a source, 20 kB a spectrum in VizieR's text).
+Each request carries time limits (`HttpRequest`), which the transports of the program and the
+command line apply one by one; a Python callable gets the longer of those for the connection and for
+silence as its one `timeout`. The connection may take 10 seconds. The archive's answer may keep
+silent (until its first byte, and between bytes) for 20 seconds plus a second per 100 kB expected,
+at most 90, and the whole request may take a minute plus a second per 20 kB expected, at most 5
+minutes. VizieR works through a whole cone before its first row and its mirrors can be slow, so its
+answers may keep silent for 90 seconds plus a second per 100 kB, at most 3 minutes, and take 3
+minutes plus a second per 5 kB, at most 10. The size is expected from the rows asked for (about 0.15
+kB a source, 20 kB a spectrum in VizieR's text).
 
 **VizieR.** Its ASU interface, as VizieR's public documentation describes it (`catalogue/
 vizier.h`): `POST https://<host>/viz-bin/asu-tsv` with ASU arguments, the catalogue I/355 (the
@@ -264,20 +264,20 @@ other transports reports the whole answer once it is there.
 **HTTPS.** The engine has no TLS of its own. A transport (`HttpTransport`) sends a request and
 returns status, content type and body. The program gives one made with Qt Network
 (`app/src/catalogue_transport.cpp`: the system's TLS and certificates, redirections only within the
-same host, the request's time limits as timers of the connection, the silence and the whole
-request, no cookies). The command line runs the curl program of the
-system (`curl_transport`, through the layer that runs external tools: an argument vector,
-`--disable` so that no configuration file adds anything, stopped on Ctrl-C; the limits as
-`--connect-timeout`, `--max-time` and `--speed-limit 1 --speed-time`); curl is part of
-Windows 10 and later, of macOS and of nearly every Linux system, and `STARBENCH_CURL` names it
-otherwise. Parts of files are a GET with a range: Qt Network with `Range` and
-`Accept-Encoding: identity`, stopped when more than the part arrives; curl with `--range`,
+same host, the request's time limits as timers of the connection, the silence and the whole request,
+no cookies). The command line runs the curl program of the system (`curl_transport`, through the
+layer that runs external tools: an argument vector, `--disable` so that no configuration file adds
+anything, stopped on Ctrl-C; the limits as `--connect-timeout`, `--max-time` and `--speed-limit 1
+--speed-time`); curl is part of Windows 10 and later, of macOS and of nearly every Linux system, and
+`STARBENCH_CURL` names it otherwise. Parts of files are a GET with a range: Qt Network with `Range`
+and `Accept-Encoding: identity`, stopped when more than the part arrives; curl with `--range`,
 `--max-filesize` and `--dump-header` for `Content-Range`; in Python a callable that takes
 `byte_range`. Python gives a transport written with urllib (which takes `timeout` and `time_limit`
-and decodes gzip), or any callable; one whose parameters include `timeout` or `time_limit` gets
-the limits in seconds, and its `TimeoutError` counts as no answer in time. Every request carries
-the user agent `Starbench/<version>` and nothing else about the user or the computer. Cancel
-stops a waiting request at once in every transport, at whichever service it waits.
+and decodes gzip), or any callable; one that takes both `timeout` and `time_limit`, or `**kwargs`,
+gets the limits in seconds, and its `TimeoutError` counts as no answer in time. Every request
+carries the user agent `Starbench/<version>` and nothing else about the user or the computer. Cancel
+stops a waiting request at once in the transports of the program and the command line, at whichever
+service it waits; a query through a Python callable stops when the callable returns or raises.
 
 ## The engine form of the answers
 

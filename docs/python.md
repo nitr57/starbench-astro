@@ -378,7 +378,8 @@ A `WorldCoordinates` has `reference`, `reference_pixel`, `matrix`, `a`, `b`, `ap
 
 `starbench.solve(image, centre=..., scale=..., radius=2.0, order=2)` plate solves an image as
 `starbench-cli solve` does (the centre and scale default to the header's; `blind="when_needed"`
-asks Skyshot without a centre, with `starbench.set_skyshot_index(folder)`), writes the solution
+asks Skyshot without a centre, or without a match around it, with
+`starbench.set_skyshot_index(folder)`), writes the solution
 into its keywords unless `apply=False`, and returns it with the stars matched, the residual, the
 blind solver if it gave the position (`blind_solver`) and
 the depth of the catalogue's stars (`catalogue_depth`, `catalogue_source`);
@@ -424,7 +425,8 @@ See [Spectrophotometric Colour Calibration](processes/spectrophotometric_colour_
 and [Flux Calibration](processes/flux_calibration.md).
 
 `starbench.download_object_catalogue()` fetches the object catalogue of Annotation (see
-Annotation above; `object_catalogue_files()` lists the files and whether they are stored,
+[Annotation](processes/annotate.md); `object_catalogue_files()` lists the files and whether they are
+stored,
 `install_object_catalogue_files(paths)` takes files fetched by other means), and
 `starbench.annotate(image, labels="few")` annotates a solved image. `starbench.field_objects(image)`
 gives the objects of its field as the text of the parameter `objects`, which keeps them with a

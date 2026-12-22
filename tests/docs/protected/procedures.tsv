@@ -42,7 +42,7 @@ P-A155	A	docs/procedures/star_catalogue.md	words	1	3346	3b7b18de917a316f34912798
 P-A158	A	docs/procedures/star_catalogue.md	words	1	3057	b06b31d92794bf0a2886966f5b71f69fb7b21e0534a1dd89bb4e4cf4c85442c2	-	-	Requests are sequential: one at a time in	service
 P-A162	A	docs/procedures/star_catalogue.md	words	1	994	96e7d43ef053e100ae05daffabfe1391c1acdbcaa39803a402976bcd1940dec1	-	-	**The downloaded catalogue.** The user can fetch the	service
 P-A163	A	docs/procedures/star_catalogue.md	words	1	3081	40071eecbe188fd20cfa4df513f62ff413c1209f729857f57dc5202f7a2b4552	-	-	It lists the tiles of the request (all	service
-P-A164	A	docs/procedures/star_catalogue.md	words	1	1515	eb7b816afeb1fa936d7241812dbc8e7d602a44553e616b7940ce3c15b42d15ac	-	-	- **Politeness.** One request at a time in	service
+P-A164	A	docs/procedures/star_catalogue.md	words	1	1612	46c4e1249f8ec108e6d9260ca74e09f3e181676ff30b88a217e79a95a4773d25	-	-	- **Politeness.** One request at a time in	service
 P-A165	A	docs/procedures/star_catalogue.md	words	1	715	3e1b3c7c28a3337c436205a29e7a065ecdafeccccaa0c6c55e0df58bdd106fda	-	-	- **Program.** `app/src/catalogue_download.cpp`: a downloader that the main	consent
 P-A186	A	docs/procedures/calibration.md	words	1	235	6a2aecccb3dcbf5e2db4055841a6f0ccd59e6f7a06a0e9c30d6c5f1b2b58b237	-	-	For overscan see E. L. Radice, ImageCalibration (Pleiades	code origin
 P-A187	A	docs/procedures/local_normalisation.md	words	1	803	b39d92d7be10848142a0e7d5583a8ac1d56ae269827f21f39b4df6845bec3976	-	-	The method follows the published description of the kind	code origin

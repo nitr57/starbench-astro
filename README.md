@@ -121,7 +121,8 @@ mission): positions, proper motions, G, BP and RP magnitudes and, for stars up t
 sampled spectra from 336 to 1020 nm. Starbench takes them from, in this order:
 
 1. a **local catalogue**, by default the **downloaded catalogue**: stars you download once (see
-   below) and use without a network. Edit › Settings › Star Catalogue can name another folder
+   [Downloading the catalogue](docs/user/star-catalogue.md#downloading-the-catalogue)) and use
+   without a network. Edit › Settings › Star Catalogue can name another folder
    instead, such as one made with `starbench-cli catalogue build`;
 2. the **cache**, where stars fetched before are kept (2 GiB at most unless set otherwise in the
    same tab, which also has a Clear Cache button);

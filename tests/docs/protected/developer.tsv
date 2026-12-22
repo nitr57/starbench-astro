@@ -20,7 +20,7 @@ P-A51	A	docs/developer/annotation-data.md	words	1	755	297c20b0d885bec2f2965a6a4d
 P-A52	A	docs/developer/annotation-data.md	words	1	97	abd33caf21fe5b9724b5716caef3642be8d990ec2b442913f5f72ef9b01ab597	-	-	Starbench takes d3-celestial's lines because their origin and	code origin
 P-A53	A	docs/developer/star-catalogue-services.md	words	1	823	48dfff44c84018d321b78fe33be78915420bb5f32876c9d72cc0cb0a2b4340bc	-	-	**The chain of services.** The archive's two services	service
 P-A54	A	docs/developer/star-catalogue-services.md	words	1	995	32532daa55347c349cfb14c928c2e1209ec1ea79c9142cfb7d107dd146403ec4	-	-	The engine form is the same from either	data terms
-P-A55	A	docs/developer/star-catalogue-services.md	words	1	1525	f89d4eb6d3d728d1e50efeae7549164c97e798a4a9631ada00b2a8dc5d3c8414	-	-	**HTTPS.** The engine has no TLS of its	service
+P-A55	A	docs/developer/star-catalogue-services.md	words	1	1645	bc6307057c91f7cd220f1ba9451ded58606fd16831b1550112ee082871f56e1f	-	-	**HTTPS.** The engine has no TLS of its	service
 P-A58	A	docs/developer/star-catalogue-services.md	words	1	560	ab03e5d71be01cd5b558488ab1534f357e9b780cf2693f53dec0030a9523b124	-	-	The archive is played by a stand-in (`tests/catalogue_test_support.h`)	data terms
 P-A59	A	docs/developer/star-catalogue-services.md	words	1	210	b8a2eade0b3620958e2d96605c1a78d9518d8e7b980812abc7f943d71880f86f	-	-	One test asks the real services, only when	service
 P-A64	A	docs/developer/bridges.md	words	1	220	897d0ca0edda79835a451af8a485f7f8e9617d504f9cb2cbee3782a795cb51c2	-	-	Other tools (GraXpert, StarNet, DeepSNR, Siril, RC-Astro) are	shipped
@@ -32,7 +32,7 @@ P-A79	A	docs/developer/packaging.md	words	1	892	58a17f63e718b9c81140366e8988d9f6
 P-A80	A	docs/developer/packaging.md	words	1	92	b77cb63efe00ddd7a9963d07f6d2ea4e78b28f7ddb4c3ec309c04e3bef302cbd	-	-	Every package holds `LICENSE.txt`, `AUTHORS.txt`, `THIRD-PARTY-NOTICES.txt` and `licenses/`.	shipped
 P-A81	A	docs/developer/packaging.md	words	1	1695	79086930347d4960c76aef6e4dbb3f61c48d1a6751677a4e3de58da0a66e1102	-	-	- **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of	licence
 P-A82	A	docs/developer/packaging.md	words	1	132	2d3227c83a2d212efbf6d4dde92588ee2c29668e01d485a17be11724c1028c2b	-	-	- **Not in a package.** The Python interface,	shipped
-P-A85	A	docs/developer/bridges.md	words	1	789	c20c239ed121a31d64ef203d66cd4673f8ed0f1db210afa37fb7128c1d0409d2	-	-	**RC-Astro.** The three bridges share the model version	licence
+P-A85	A	docs/developer/bridges.md	words	1	838	fdbee02cea2c20b6dd3774a0b311a7f51fd10c245c8dc24f0b25159dac72f9c9	-	-	**RC-Astro.** The three bridges share the model version	licence
 P-A87	A	docs/developer/bridges.md	words	1	276	b16d9cf82281ea340ffc4ca582d5646cf7026a1e32dfaf7ddc83b26c9838f207	-	-	After the wait the program and the acceptance	consent
 P-A113	A	docs/developer/star-catalogue-services.md	words	1	79	c64770f586cf53e94f58ccae9b1bac884782e5247bd6c9797f13986628163afd	-	-	**Tests.** No test uses the network, except one	service
 P-A114	A	docs/developer/star-catalogue-services.md	words	1	412	793df052eece40fc025bb92feb104896dbd7764f20697566c3bdcabff4a3f954	-	-	VizieR's reader is checked against answers in the	data origin
@@ -44,7 +44,7 @@ P-A124	A	docs/developer/process-declarations.md	words	1	644	89081d2b7865d14f7a73
 P-A150	A	docs/developer/annotation-data.md	words	1	436	04e407d3fdf448d1b41d3ac9256a669454a3b473ee789353b04f1033d41067de	-	-	Each file is pinned by length and SHA-256	service
 P-A152	A	docs/developer/annotation-data.md	words	1	574	396240bb0513fc78e136989aafac5d610d1905a4e2cf4e7e52dc09ef39fd03cc	-	-	`field_object_list` writes the sets it used in a	data terms
 P-A156	A	docs/developer/star-catalogue-services.md	words	1	3372	33b23bd85c043d4ac44f0e4d9de29938ec51e141a983b1f47c8a69980772cde8	-	-	**The archive.** The Gaia archive of ESA at	service
-P-A157	A	docs/developer/star-catalogue-services.md	words	1	9468	7ec7643b94341e186c789c9502faaff55e5bb19037904a92890836aa1468e471	-	-	The order follows from the sizes: for the	service
+P-A157	A	docs/developer/star-catalogue-services.md	words	1	9729	678e7f8b7239e458194bee1836fbe4276bc2b814086d16d19d485ded5553563d	-	-	The order follows from the sizes: for the	service
 P-A159	A	docs/developer/star-catalogue-services.md	words	1	734	623b6361c66e2f1abe39ae0e15b56bbecd02ffac45b6589b9a0e685d7fd804c5	-	-	**Progress.** `QueryControl::progress` receives a sentence per request (as	service
 P-A166	A	docs/developer/gpu.md	words	1	600	8e6778854839b7daa4884e28e42f474847c79a5e4a93b84c1307a13463ab0b54	-	-	- **Kernel files.** Each kernel is a `.comp`	shipped
 P-A169	A	docs/developer/script-host.md	words	1	672	131a7f8bf6de7b2a8174bf788b8d1ba72c10ea67d516a870f9af0d7a96bcce51	-	-	- **Run.** The process writes the image as	privacy

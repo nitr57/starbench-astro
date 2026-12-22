@@ -5,10 +5,10 @@ id	class	file	compare	times	length	sha256	links	references	first words	kind
 P-R02	A	docs/user/README.md	words	1	94	b0d6ba54d1505ff3fd5e6f899a0ca45b7aebea5572764353e67a0e8b83db867c	-	-	Starbench does not currently load ONNX models. Third-party	shipped
 P-R02a	A	docs/user/README.md	words	1	110	c0907725247428fa0b379c2e614b00af3045d979585f16d3b5d664387bba46ac	-	-	- **Bridges to other tools** (GraXpert, StarNet, DeepSNR,	shipped
 P-R08	A	docs/user/process-windows.md	words	1	284	5746e337e27d305f9a8dd34c0597c91cbe13b6b6636f7050e9590b51fe155cf9	-	-	A process that takes up the method or	code origin
-P-R09	A	docs/user/settings.md	words	1	283	9d8487d658a564c9d0f0cdaf41769fc7541e42ab6a3441ae0766902d6942c7ea	-	-	Licences lists Starbench and the software and data	licence
+P-R09	A	docs/user/settings.md	words	1	403	b3eb012ddec7ef5490322c7b201130267a0355829f3a30d29dfc21d4f65ede9d	-	-	Licences lists Starbench and the software and data	licence
 P-R10	A	docs/user/file-browser.md	words	1	339	28eeffb30d69c17aa9868effbcf7fa74125c3b90cfcac2c840ba949631fed1fc	-	-	Scripts › Add Sample Scripts copies the sample	shipped
 P-R11	A	docs/user/external-tools.md	words	1	3433	00b189bc230ba7da5a3c012eac63ff5b8e0d61c436e1f75fbf63f0b3d4d9e307	-	-	Some processes run a program of another author:	licence
-P-R23	A	docs/user/star-catalogue.md	words	1	1467	21b771d118af53d9faa6021b73df8886681a4de9f53954d892a81e811232d180	-	-	To work without a network, download the stars	consent
+P-R23	A	docs/user/star-catalogue.md	words	1	1476	0cd3572c84cb2ba9a193e4e008596df0d5ef5e13be2748eb9acd575f5f11313d	-	-	To work without a network, download the stars	consent
 P-R24	A	docs/user/star-catalogue.md	words	1	1124	b4e6bc2c5dcf8198b9610d5c53840b2e953c6a23ac841c4876aa88bcb50d9fa4	-	-	The archive is asked politely: one request at	service
 P-R42	A	docs/user/assistants.md	words	1	441	c421f758e2ff5218ff234f7759917ac81f09bcce5bb58ec50b7eef2877a6db5d	-	-	The server is off until you tick "Let	consent
 P-R42b	A	docs/user/assistants.md	words	1	448	e4a762d823a0570b99d157bc67655a1bff22e5d6a86148e873540bcfeeaa21cf	docs/privacy.md	-	The server listens only on this computer's loopback	consent
@@ -19,7 +19,7 @@ P-A56	A	docs/user/star-catalogue.md	words	1	696	babd025f4a0081781268bdb5adc75347
 P-A65	A	docs/user/external-tools.md	words	1	1325	b63c3c1c74098da075e63b7d46a7e82b6c869aebd14f0ed7e46e40a5d8785637	-	-	**Licence acceptance** (`starbench/external_tool_licences.h`, `engine/src/external/licences.cpp`). A tool whose description	consent
 P-A66	A	docs/user/external-tools.md	words	1	1110	806d2bbcdae898f9943d9272bf25d66a82ddefda55ac4b25aa34a05cf770a99b	-	-	An acceptance is the tool, the fingerprint, the	consent
 P-A67	A	docs/user/external-tools.md	words	1	261	f370828a9ad242c0a8504e71d3d76e6e40be610546fbf2e65d27580e2276f0f4	-	-	**Limits.** Bridges see the image only as a	shipped
-P-A74	A	docs/user/settings.md	words	1	1281	42c735af64ea0f3945363c0b738927c3ff00c934da4192596a65cc3c8dccedcb	-	-	- **Help.** The last menu opens one dialog	licence
+P-A74	A	docs/user/settings.md	words	1	1279	a2963b6c2e3e73a0f1e232f19f82ae37df13e02dbccb0d6116a1d67d72e5cc4d	docs/developer/packaging.md#packages	-	- **Help.** The last menu opens one dialog	licence
 P-A75	A	docs/user/settings.md	words	1	873	f3b34dcf9ae70e6e16cf69899e26026f1451c251708b6be1233c75609da729df	-	-	`Log::add_entry` masks common credentials before storing a message	privacy
 P-A86	A	docs/user/external-tools.md	words	1	334	3e4ca327de3d88f30f5479fb9a616b38fbdb1bd0c75946958cf785b8cc0b031c	-	-	`external_tool_licence` gives the state (no acceptance needed, no	consent
 P-A161	A	docs/user/star-catalogue.md	words	1	624	45f6bf2a166e00bf471d994f08df700f51b940cb480f17500f467598953f60fb	-	-	**The cache.** In the program's cache location, beside	service

@@ -680,7 +680,8 @@ starbench-cli catalogue coverage [<folder>] [--cache <folder>]
 starbench-cli catalogue clear-cache [--cache <folder>]
 ```
 
-`starbench-cli catalogue` gives stars of the Gaia catalogue (see Star catalogue above): `query`
+`starbench-cli catalogue` gives stars of the Gaia catalogue
+(see [Star catalogue](procedures/star_catalogue.md)): `query`
 lists the stars in a cone, brightest first, `download` fills the downloaded catalogue (the whole
 sky with `--whole-sky`, or a region with `--centre` and `--radius`, with `--spectra` if wanted;
 `--plan` says what that takes and sends nothing; progress goes to stderr, and the same command
@@ -734,7 +735,8 @@ degrees (2), `--order` the SIP order (2, 0 for none), `--timeout` the most secon
 limit). It prints the solution, the stars matched, down to which G the catalogue's stars of the
 last fit went and where they came from, and the residual, and writes the image with the solution
 to `<output>` when given. Without a centre, or without a match around it, it asks Skyshot (see
-Plate Solve above) for the position: `--blind when_needed|always|off` (when_needed),
+[Plate Solve](procedures/plate_solve.md#blind-solving)) for the position:
+`--blind when_needed|always|off` (when_needed),
 `--skyshot-index <folder>` and `--external-tool skyshot=<program>` where they are not set in the
 environment:
 
@@ -750,7 +752,8 @@ command ends with "no solution: ..." (exit 1). See [Plate Solve](procedures/plat
 ## Colour calibration with the catalogue
 
 `starbench-cli apply spectrophotometric_colour_calibration` calibrates the colour of an image
-with the same stars (see Spectrophotometric Colour Calibration above); it takes the catalogue
+with the same stars (see [Spectrophotometric Colour
+Calibration](processes/spectrophotometric_colour_calibration.md)); it takes the catalogue
 options `--local`, `--cache` and `--offline` besides its parameters, which `starbench-cli
 describe spectrophotometric_colour_calibration` lists with the curves you can choose now. It
 prints the factors it fitted, and `--factors given` with `--red-factor`, `--green-factor` and

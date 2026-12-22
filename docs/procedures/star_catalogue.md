@@ -174,27 +174,27 @@ local data location (Linux `$XDG_DATA_HOME/Starbench/Starbench/catalogue`, macOS
   Spectra of the whole sky are refused before anything is sent, with the reason and the
   size (down to G = 12 alone about 2.5 million stars, 50000 requests and 7 GB).
 - **Politeness.** One request at a time in the whole process (the lock of queries), so that a
-  download never has more than one query running at the archive, and a pause of a second after
-  every answer, which leaves the archive a gap after each answer however quick and keeps the small
-  requests for spectra to at most one a second. Each request for stars asks for up to 50000 rows
-  and takes the archive seconds to answer; a longer pause would not lighten its load, which one
+  download never has more than one query running at the archive, and a pause of a second after every
+  answer but the last, which leaves the archive a gap after each answer however quick and keeps the
+  small requests for spectra to at most one a second. Each request for stars asks for up to 50000
+  rows and takes the archive seconds to answer; a longer pause would not lighten its load, which one
   request at a time bounds already, and would slow the hundreds of requests for the spectra of a
   region, so the pause stays at a second (`catalogue_download_pause`), which for the 1635 requests
   of the whole sky at G = 16 comes to 27 minutes. When no service of the chain could answer a
   request and one of them failed for a fault of its own (HTTP 500 or more, such as the archive's
-  page "Unable to create connection to database") or for no answer in time, the download waits a
-  minute and sends the same request again, to every service once more; after three such failures
-  in a row it stops, with the services' own words and "try again later", keeping what arrived.
-  VizieR is asked for one tile and one spectrum per request: the requests of a group of tiles or
-  a batch of 50 spectra follow each other, one at a time, and the pause comes after the group.
-  Refusals of every service and a network that cannot be reached stop it at once. The pause and the
-  clock are injectable (`CatalogueDownloadControl::wait` and `clock`), so the tests do not wait.
-  The download uses the synchronous TAP interface, as queries do: every request is a set of
-  source_id ranges planned to stay within the 50000 rows that the interface returns to an
-  anonymous user, answered in seconds. The asynchronous job interface gives an anonymous user no
-  more rows and less time (a minute per job); with an account of the archive's, jobs may return
-  unlimited rows, which would allow a whole sky in a few jobs, but that needs the user's
-  credentials, which Starbench does not handle.
+  page "Unable to create connection to database", from VizieR and the files for bulk download also
+  408 and 429, from VizieR also 404) or for no answer in time, the download waits a minute and sends
+  the same request again, to every service once more; after three such failures in a row it stops,
+  with the services' own words and "try again later", keeping what arrived. VizieR is asked for one
+  tile and one spectrum per request: the requests of a group of tiles or a batch of 50 spectra
+  follow each other, one at a time, and the pause comes after the group. Refusals of every service
+  and a network that cannot be reached stop it at once. The pause and the clock are injectable
+  (`CatalogueDownloadControl::wait` and `clock`), so the tests do not wait. The download uses the
+  synchronous TAP interface, as queries do: every request is a set of source_id ranges planned to
+  stay within the 50000 rows that the interface returns to an anonymous user, answered in seconds.
+  The asynchronous job interface gives an anonymous user no more rows and less time (a minute per
+  job); with an account of the archive's, jobs may return unlimited rows, which would allow a whole
+  sky in a few jobs, but that needs the user's credentials, which Starbench does not handle.
 - **Program.** `app/src/catalogue_download.cpp`: a downloader that the main window owns runs
   one download on a thread of its own, so it goes on while the user works and while the window is
   closed; closing the program while it runs asks once ("Stop and Quit" or "Keep Running") and

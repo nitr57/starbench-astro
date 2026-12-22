@@ -109,28 +109,29 @@ says why.
 **Acknowledgements**. About shows the version, the licence and the system information: the versions
 of Starbench and Qt, the operating system, the compiler and build type, the graphics cards, the
 device in use, the threads, and where the settings, the history, the star catalogue and the process
-icons are kept. Copy omits local paths. Before sharing a bug report,
-check the copied text and any relevant log excerpts for personal details, file names and keys.
-Licences lists Starbench and the software and data of other authors in this build, with
-version and licence, and shows the full text of each; Acknowledgements gives the credit that the
-Gaia data and the reference spectra ask for. On macOS, About Starbench is in the application menu.
+icons are kept. Copy omits local paths. Before sharing a bug report, check the copied text and any
+relevant log excerpts for personal details, file names and keys. Licences lists Starbench and the
+software and data of other authors in this build, with version and licence, and shows the full text
+of each; Acknowledgements gives the credit that the data of other authors ask for, among them the
+Gaia data and the reference spectra, and names the free programs from which Starbench takes methods,
+settings or code. On macOS, About Starbench is in the application menu.
 
 The menu also has **Check for Updates...**, **Tutorials** and **Show Program Log**.
 
-- **Help.** The last menu opens one dialog over the main window (`about_dialog.{h,cpp}`), as
-  Edit › Settings does, on the tab of its entry: About, What's New, Licences or Acknowledgements;
-  About Starbench has `QAction::AboutRole`, which moves it into the application menu on macOS. About
-  shows the logo, the version, the licence and the system information that the main window
-  gathers (`MainWindow::run_information`: devices, threads and the paths of the settings, the
-  history, the catalogue and the process icons); Copy puts it on the clipboard as plain text with
-  local paths omitted, while the window cuts long paths in their middle and shows them whole in
-  their tooltips. The logo is `packaging/icons/logo-on-dark.svg`, a resource of the program,
-  whose few path elements the dialog reads and draws itself rather than depending on Qt SVG;
-  without it the dialog shows the program's icon and the name. Licences and Acknowledgements
-  show the notices of the build (see Packages below) verbatim. The acknowledgements are HTML
-  whose links take the accent colour when the text is set, so the dialog sets it again when the
-  palette changes; links open in the system's browser only when clicked. The dialog is at most
-  780 × 720 and smaller on a smaller screen, where the About tab scrolls.
+- **Help.** The last menu opens one dialog over the main window (`about_dialog.{h,cpp}`), as Edit ›
+  Settings does, on the tab of its entry: About, What's New, Licences or Acknowledgements; About
+  Starbench has `QAction::AboutRole`, which moves it into the application menu on macOS. About shows
+  the logo, the version, the licence and the system information that the main window gathers
+  (`MainWindow::run_information`: devices, threads and the paths of the settings, the history, the
+  catalogue and the process icons); Copy puts it on the clipboard as plain text with local paths
+  omitted, while the window cuts long paths in their middle and shows them whole in their tooltips.
+  The logo is `packaging/icons/logo-on-dark.svg`, a resource of the program, whose few path elements
+  the dialog reads and draws itself rather than depending on Qt SVG; without it the dialog shows the
+  program's icon and the name. Licences and Acknowledgements show the notices of the build (see
+  [Packages](../developer/packaging.md#packages)) verbatim. The acknowledgements are HTML whose
+  links take the accent colour when the text is set, so the dialog sets it again when the palette
+  changes; links open in the system's browser only when clicked. The dialog is at most 780 × 720 and
+  smaller on a smaller screen, where the About tab scrolls.
 
 ## Program log
 

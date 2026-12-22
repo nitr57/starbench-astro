@@ -6,16 +6,16 @@ P-R01	A	README.md	bytes	1	192	dae562efd13b4d21cd4f119f3edc20e3c97b6714ad4af488ac
 P-R03	A	docs/getting-started.md	words	1	769	690199c1310086e4f33b337da474ebb54262d62bb09bbe2e21f92e8645962901	docs/licensing.md#sources	-	## Downloads There are no releases yet. A	shipped
 P-R04	A	docs/getting-started.md	words	1	836	e7570a9743c915bb6b833a176c28b4badffdceefd271430645f577c880b176ab	docs/privacy.md#update-checks	-	Use **Help › Check for Updates** for a	service
 P-R05	A	docs/getting-started.md	words	1	681	aad81c8eee5088b48c46ad984854d974fdd2d55e1e40941fd5df4e3d0af8c36d	-	-	A package holds the programs, the Qt libraries	shipped
-P-R20	A	README.md	words	1	1896	dc1c3e6abdf27c5ab10fcc32aab72d1df10384edb9098b7e69e44c6e596176f9	-	-	Plate solving and colour calibration use stars of	data terms
+P-R20	A	README.md	words	1	1920	05814b2c84a0d7a0800d7c25d838c0f875f4beae17c774bb1b7204798fe5bdda	docs/user/star-catalogue.md#downloading-the-catalogue	-	Plate solving and colour calibration use stars of	data terms
 P-R21	A	README.md	words	1	930	dcbd1018b446cd3bcb4c62bee118a46d4a103bec0778fc163b13e2d55cf368cc	-	-	What is sent, and when: a request goes	service
 P-R22	A	README.md	words	1	331	8b36e4d8184f0a4d99b5617beef3eff8e6bd5a1653949b9dbb43ac24fcdbaae8	-	-	The same access fetches the H-alpha all-sky map	service
 P-R25	A	README.md	words	1	239	e7ff8040d26d44b421cb6c71edc96ebb37f8ff873463893e25e1b01902e68735	-	-	The Gaia data you download stay on your	data terms
 P-R26	A	docs/cli.md	words	1	352	2ee556dad56232e91175283613632f2a12f1d96db50a9dab965e22a0273dc56d	-	-	`starbench-cli --version` prints the version. `starbench-cli licences` lists	licence
 P-R27	A	docs/cli.md	words	1	777	2b4c66db0f00b08a9de03af6ce6370b252384131ad202eb80aef59ea56d66d7c	-	-	Five white references are measured spectra: the Sun	data terms
-P-R28	A	docs/cli.md	words	1	1082	10f699fa1d1cd8a1ba86bfc22173052fbe0dd38b30762b1ac77a20e94f53efbf	-	-	`starbench-cli catalogue` gives stars of the Gaia catalogue	service
+P-R28	A	docs/cli.md	words	1	1080	287ea9130ef261a1a0b934c711ac3a94b6fb901925b779043dbefd802a2935ea	docs/procedures/star_catalogue.md	-	`starbench-cli catalogue` gives stars of the Gaia catalogue	service
 P-R29	A	docs/cli.md	words	1	508	3f19568b17106d9e81d739fe7afdadb45888104728420cbfecdabd6f3e2d3f40	-	-	`starbench-cli objects status` shows whether the object catalogue	service
 P-R30	A	docs/python.md	words	1	905	877524c05b2f139b53bc577e1dd874adde7380c7607be08460f259adfc243c11	-	-	`starbench.read_world_coordinates(image)` gives the astrometric solution in an image's	service
-P-R31	A	docs/python.md	words	1	832	68e39bda363b2d32c2c23d432b06623e65846a02090f79f97ed97b98a19f78f9	-	-	`starbench.download_object_catalogue()` fetches the object catalogue of Annotation (see	service
+P-R31	A	docs/python.md	words	1	830	7c0e54d7573548e6e346cb39e970f398d7c0a8f8fa67f0193e6eedff82ead188	docs/processes/annotate.md	-	`starbench.download_object_catalogue()` fetches the object catalogue of Annotation (see	service
 P-R32	A	README.md	bytes	1	1437	5e87baeba47973da338ed41f25731cad17d0b969fd93f3cef6d9a4d08a4c9914	-	-	## Licence	byte for byte: licence
 P-R33	A	README.md	bytes	1	1509	cc51cead9fb12b5561d4b01b6fe297e1db0e72f73b621b6ebc376f6964297438	-	-	### Gaia data	byte for byte: Gaia data
 P-R34	A	README.md	bytes	1	140	8190bfd46fce2c7cf4149bb9a421095672c6a2220a7edd5a7b1108216edb64ea	-	-	## About the name	byte for byte: about the name
@@ -25,10 +25,10 @@ P-R37	A	docs/getting-started.md	words	1	67	306cf42a12545056017fa6377f51ec7365c45
 P-R38	A	docs/getting-started.md	words	1	359	3977e98cae50af84b1a7a33af54abfc54f11e01369ded41d838a02dc9057ded7	-	vc-runtime=https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist	- **Windows**: 64-bit Windows 10 or 11 on	shipped
 P-R57	B	docs/cli.md	words	1	668	9c940c3742f24fa1767ef0b545472d3e5de5ed36203333871f43927ae12e96c8	-	-	Mosaics on the command line: put every field	catalogue mention
 P-R58	A	docs/cli.md	words	1	516	f9aafe1fb8956bb52bbdef1fdc14741cd5f52635804c76c2b8d7b7c2d11f1acc	-	-	`starbench-cli curves` lists the curves over wavelength that	data origin
-P-R59	A	docs/cli.md	words	1	859	473814644aa5b63c438890a5822db86599e347e9d0efec66b539a30917cd0206	-	-	`starbench-cli solve <file> [<output>]` plate solves an image	service
-P-R60	B	docs/cli.md	words	1	519	a47965476d98cebc2e8c41ee0c534e32fdffae3219c3a4e7235bdbc3bd8c9734	-	-	`starbench-cli apply spectrophotometric_colour_calibration` calibrates the colour of an	catalogue mention
+P-R59	A	docs/cli.md	words	1	857	2fc5e60d247354525141fb11efcc82cecd62de0d04a869618ebf389b6d2daf7d	docs/procedures/plate_solve.md#blind-solving	-	`starbench-cli solve <file> [<output>]` plate solves an image	service
+P-R60	B	docs/cli.md	words	1	517	ce7b127d0dae14af9049f48b77a319afcada1e10c706c1fa46ad8b2db85642d8	docs/processes/spectrophotometric_colour_calibration.md	-	`starbench-cli apply spectrophotometric_colour_calibration` calibrates the colour of an	catalogue mention
 P-R61	A	docs/python.md	words	1	198	d383c4526aad499ebb747672f6a9455a6907d5e7d126a2bff77f924945fe7ffe	-	-	The build directory contains the package `starbench`, ready	shipped
-P-R62	A	docs/python.md	words	1	583	6be7eb98d08eb3333d8a7459265e1be5da332399356290130a282f63f656c511	-	-	`starbench.solve(image, centre=..., scale=..., radius=2.0, order=2)` plate solves an	catalogue mention
+P-R62	A	docs/python.md	words	1	613	8024c1933cbc87fc21e264bb79be4015e3c6c100eb8b455ea9a623b19ab0a225	-	-	`starbench.solve(image, centre=..., scale=..., radius=2.0, order=2)` plate solves an	catalogue mention
 P-R63	B	docs/python.md	words	1	420	53dd2ca5098002020c6f52fa7621a170ca370856e22321698845630f6af4fc2c	-	-	`starbench.calibrate_colour(image, **parameters)` runs Spectrophotometric Colour Calibration with the	catalogue mention
 P-P03	B	docs/cli.md	words	1	128	58d13e1e43a7d7d2e3bf1fd1664f5c9e257d2d683b738b997a19d0772f41ba4c	-	-	Plate Solve takes the catalogue options of `solve`:	catalogue mention
 P-P04	B	docs/python.md	words	1	487	ba00e34d18430e5f553c3a444b9f374d2a6f2d69d142c92862ed8d3bb7803d68	-	-	`preprocess` takes an arrangement or the path of	catalogue mention

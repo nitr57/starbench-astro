@@ -48,8 +48,9 @@ already. Starbench first tries the Gaia DR3 bulk files for spectra. A few files 
 region, and the window estimates their size. If Starbench cannot read them, it can send
 individual Gaia source IDs to the Gaia archive and, if needed, to VizieR or its mirrors.
 Start begins; a progress bar, the requests answered and, once it can tell, the time
-left follow it, and Cancel stops it. The download goes on while you work and while the window is
-closed; closing Starbench while it runs asks first. Every answer is stored as it arrives, so a
+left follow it, and Cancel Download stops it. The download goes on while you work and while the
+window is closed; closing Starbench while it runs asks first. Every answer is stored as it arrives,
+so a
 download that was stopped, failed or was cut short by a restart goes on with Resume, which asks
 only for what is missing; tiles stored down to the same magnitude or fainter are not fetched
 again. The window shows where the data are and how much space they take, and Remove deletes

@@ -100,8 +100,10 @@ withdrawing it takes effect at once, whatever you press here.
 
 ## The tool panel
 
-In the tool panel, a process of these programs that cannot run has a grey row, tagged **not found**
-or **unavailable**, and its tooltip says why.
+In the tool panel, a process of these programs that cannot run has a grey row, and its tooltip says
+why. The tag **not found** means that the program is missing. **unavailable** means that it is there
+but cannot run, for example because you have not accepted its licence agreement; **Apply** then
+opens the dialog of the agreement.
 
 ## When a tool is missing
 
