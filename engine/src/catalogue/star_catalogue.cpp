@@ -76,6 +76,7 @@
 #include <cctype>
 #include <chrono>
 #include <cmath>
+#include <exception>
 #include <functional>
 #include <limits>
 #include <map>
@@ -87,6 +88,7 @@
 #include <stdexcept>
 #include <system_error>
 #include <thread>
+#include <utility>
 
 #include <cstdlib>
 
@@ -106,8 +108,8 @@ constexpr int tile_order = detail::catalogue_tile_order;
 constexpr double sky_area = detail::sky_area_square_degrees;
 
 /// Requests go out one at a time from the whole program.
-std::mutex& network_mutex() {
-    static std::mutex mutex;
+std::timed_mutex& network_mutex() {
+    static std::timed_mutex mutex;
     return mutex;
 }
 
@@ -115,6 +117,16 @@ void check_cancel(const QueryControl& control) {
     if (control.cancel != nullptr && control.cancel->load()) {
         throw CatalogueCancelled();
     }
+}
+
+/// Waits for the turn of a request, returning early with CatalogueCancelled when cancel is set
+/// while another query's request is under way.
+std::unique_lock<std::timed_mutex> wait_for_turn(const QueryControl& control) {
+    std::unique_lock lock(network_mutex(), std::defer_lock);
+    do {
+        check_cancel(control);
+    } while (!lock.try_lock_for(std::chrono::milliseconds(50)));
+    return lock;
 }
 
 void report(const QueryControl& control, const std::string& message) {
@@ -442,8 +454,7 @@ template <typename Read>
 auto send(HttpTransport& transport, const HttpRequest& request, Figures& figures,
           const Read& read) {
     const QueryControl& control = figures.control();
-    check_cancel(control);
-    const std::lock_guard lock(network_mutex());
+    const auto turn = wait_for_turn(control);
     figures.now.answer = {};
     figures.tell();
     const HttpResponse response =
@@ -651,8 +662,7 @@ std::string megabytes_text(std::uint64_t bytes) {
 HttpPartResponse send_part(HttpTransport& transport, const HttpPartRequest& request,
                            Figures& figures, std::optional<std::uint64_t> size) {
     const QueryControl& control = figures.control();
-    check_cancel(control);
-    const std::lock_guard lock(network_mutex());
+    const auto turn = wait_for_turn(control);
     HttpPartResponse response =
         transport.get_part(request, control.cancel, [&](const TransferProgress& arrived) {
             figures.now.answer = {request.first + arrived.received, size};
@@ -759,14 +769,30 @@ struct TilePart {
     std::vector<CatalogueSource> sources;
 };
 
-/// The answer to a request for the sources of tiles: from the archive one part for all of them,
-/// from VizieR and from the files one part per tile.
+/// The part of a request for the sources of tiles that one answer brought: from the archive all of
+/// them, from VizieR and from the files a tile.
 struct TileAnswer {
-    std::vector<TilePart> parts;
+    TilePart part;
     DataOrigin origin = DataOrigin::unknown;
     /// Whether the service stops its answers at the row limit (the files hold every source).
     bool row_limited = true;
 };
+
+/// What an answer brought could not be stored: no fault of the service that gave it, so the
+/// chain does not ask the next one, and the work ends with the cause.
+struct NotStored {
+    std::exception_ptr cause;
+};
+
+/// Hands an answer, or a part of one, to store while the chain is under way.
+template <typename Store, typename Brought>
+void store_from_chain(const Store& store, Brought&& brought) {
+    try {
+        store(std::forward<Brought>(brought));
+    } catch (...) {
+        throw NotStored{std::current_exception()};
+    }
+}
 
 /// Runs the work of one request, turning a failure into one that says which request failed; a
 /// cancellation stays one.
@@ -782,13 +808,13 @@ template <typename Work> auto naming_failure(const std::string& what, const Work
     }
 }
 
-/// Reads the files of Gaia DR3 that hold the tiles (ascending) and gives their sources down to
-/// the limit, one part per tile. Every other tile that lies wholly in the files read goes to
-/// extra, down to the same limit, as soon as the file that completes it has been read and checked;
-/// tiles that reach into files not read are left out.
-TileAnswer bulk_tiles(HttpTransport& transport, const std::vector<std::int64_t>& tiles,
-                      double limit, Figures& figures,
-                      const std::function<void(StoredTile&&)>& extra) {
+/// Reads the files of Gaia DR3 that hold the tiles (ascending) and hands their sources down to
+/// the limit to taken, a tile at a time, as soon as the file that completes the tile has been read
+/// and checked. Every other tile that lies wholly in the files read goes to extra likewise; tiles
+/// that reach into files not read are left out.
+void bulk_tiles(HttpTransport& transport, const std::vector<std::int64_t>& tiles, double limit,
+                Figures& figures, const std::function<void(TileAnswer&&)>& taken,
+                const std::function<void(StoredTile&&)>& extra) {
     using detail::BulkTable;
     const std::vector<detail::BulkFile> index = bulk_index(transport, BulkTable::sources, figures);
     std::vector<const detail::BulkFile*> files;
@@ -798,9 +824,6 @@ TileAnswer bulk_tiles(HttpTransport& transport, const std::vector<std::int64_t>&
     }
     const std::vector<std::uint64_t> sizes =
         bulk_sizes(transport, BulkTable::sources, files, figures);
-    TileAnswer answer;
-    answer.origin = DataOrigin::gaia_bulk;
-    answer.row_limited = false;
     const std::set<std::int64_t> asked(tiles.begin(), tiles.end());
     std::set<std::size_t> read;
     // The tiles of the files read so far that are not yet whole.
@@ -843,54 +866,56 @@ TileAnswer bulk_tiles(HttpTransport& transport, const std::vector<std::int64_t>&
                           return a.g != b.g ? a.g < b.g : a.source_id < b.source_id;
                       });
             if (asked.contains(tile.index)) {
-                answer.parts.push_back({{tile.index}, std::move(tile.sources)});
+                store_from_chain(taken, TileAnswer{.part = {{tile.index}, std::move(tile.sources)},
+                                                   .origin = DataOrigin::gaia_bulk,
+                                                   .row_limited = false});
             } else if (extra) {
-                extra(std::move(tile));
+                store_from_chain(extra, std::move(tile));
             }
         }
     }
     end_bulk_figures(figures.now);
-    return answer;
 }
 
 /// Asks the chain for the sources of the tiles of a request (ascending) down to the limit, at
 /// most rows per answer: the archive in one request for all of them, VizieR in one per tile, the
-/// files of Gaia DR3 in those that hold them (and the other whole tiles in them go to extra).
-TileAnswer ask_for_tiles(HttpTransport& transport, const std::vector<std::int64_t>& tiles,
-                         double limit, std::size_t rows, Figures& figures, const std::string& what,
-                         const std::function<void(StoredTile&&)>& extra) {
-    const std::vector<double> expected = estimated_tile_sources(tiles, limit);
-    return ask_chain(
-        figures, ServiceKind::sources, what, transport, [&](const CatalogueService& service) {
-            TileAnswer answer;
-            answer.origin = service.origin();
-            if (service.protocol == CatalogueService::Protocol::gaia_archive) {
-                const double sources = std::accumulate(expected.begin(), expected.end(), 0.0);
-                answer.parts.push_back(
-                    {tiles, ask_for_sources(transport, source_ranges(tiles), limit, rows,
-                                            std::min(sources, static_cast<double>(rows)) *
-                                                kilobytes_per_source,
-                                            figures, what)});
-                return answer;
-            }
-            if (service.protocol == CatalogueService::Protocol::gaia_bulk) {
-                return bulk_tiles(transport, tiles, limit, figures, extra);
-            }
-            for (std::size_t i = 0; i < tiles.size(); ++i) {
-                HttpRequest request =
-                    detail::vizier_tile_request(service.host, tiles[i], limit, rows);
-                detail::set_request_limits(request,
-                                           std::min(expected[i], static_cast<double>(rows)) *
-                                               kilobytes_per_source,
-                                           service.protocol);
-                answer.parts.push_back(
-                    {{tiles[i]},
-                     send(transport, request, figures, [&](const HttpResponse& response) {
-                         return detail::parse_vizier_tile_response(response, tiles[i], limit);
-                     })});
-            }
-            return answer;
-        });
+/// files of Gaia DR3 in those that hold them (and the other whole tiles in them go to extra). Each
+/// answer goes to taken as it comes, which takes its tiles out of tiles, so that after a failure
+/// the next service is asked for the rest.
+void ask_for_tiles(HttpTransport& transport, const std::vector<std::int64_t>& tiles, double limit,
+                   std::size_t rows, Figures& figures, const std::string& what,
+                   const std::function<void(TileAnswer&&)>& taken,
+                   const std::function<void(StoredTile&&)>& extra) {
+    ask_chain(figures, ServiceKind::sources, what, transport, [&](const CatalogueService& service) {
+        const std::vector<std::int64_t> wanted = tiles;
+        const std::vector<double> expected = estimated_tile_sources(wanted, limit);
+        if (service.protocol == CatalogueService::Protocol::gaia_archive) {
+            const double sources = std::accumulate(expected.begin(), expected.end(), 0.0);
+            std::vector<CatalogueSource> found = ask_for_sources(
+                transport, source_ranges(wanted), limit, rows,
+                std::min(sources, static_cast<double>(rows)) * kilobytes_per_source, figures, what);
+            store_from_chain(
+                taken, TileAnswer{.part = {wanted, std::move(found)}, .origin = service.origin()});
+            return true;
+        }
+        if (service.protocol == CatalogueService::Protocol::gaia_bulk) {
+            bulk_tiles(transport, wanted, limit, figures, taken, extra);
+            return true;
+        }
+        for (std::size_t i = 0; i < wanted.size(); ++i) {
+            HttpRequest request = detail::vizier_tile_request(service.host, wanted[i], limit, rows);
+            detail::set_request_limits(
+                request, std::min(expected[i], static_cast<double>(rows)) * kilobytes_per_source,
+                service.protocol);
+            std::vector<CatalogueSource> found =
+                send(transport, request, figures, [&](const HttpResponse& response) {
+                    return detail::parse_vizier_tile_response(response, wanted[i], limit);
+                });
+            store_from_chain(taken, TileAnswer{.part = {{wanted[i]}, std::move(found)},
+                                               .origin = service.origin()});
+        }
+        return true;
+    });
 }
 
 /// Sends a round of requests for tiles down to the limit, and hands each tile to keep as soon as
@@ -946,13 +971,8 @@ Fetched fetch_tiles(HttpTransport& transport, const std::vector<RequestGroup>& g
         const std::string named = "The " + what + ", for the stars of " +
                                   count_text(wanted, "sky tile", "sky tiles") + " down to " +
                                   magnitude_text(limit) + ",";
-        const TileAnswer answer = naming_failure(named, [&] {
-            return figures.attempt([&] {
-                return ask_for_tiles(transport, group.tiles, limit, row_limit, figures, what,
-                                     brought);
-            });
-        });
-        for (const TilePart& part : answer.parts) {
+        const auto take = [&](const TileAnswer& answer) {
+            const TilePart& part = answer.part;
             ++fetched.requests;
             const bool capped = answer.row_limited && part.sources.size() >= row_limit;
             double complete = limit;
@@ -994,11 +1014,24 @@ Fetched fetch_tiles(HttpTransport& transport, const std::vector<RequestGroup>& g
                     fetched.again.push_back(std::move(split));
                 }
             }
+            std::erase_if(group.tiles,
+                          [&](std::int64_t tile) { return part_tiles.contains(tile); });
             for (auto& [index, tile] : part_tiles) {
                 ++fetched.tiles;
                 ++now.tiles_fetched;
                 keep(std::move(tile));
             }
+        };
+        try {
+            naming_failure(named, [&] {
+                return figures.attempt([&] {
+                    ask_for_tiles(transport, group.tiles, limit, row_limit, figures, what, take,
+                                  brought);
+                    return true;
+                });
+            });
+        } catch (const NotStored& failure) {
+            std::rethrow_exception(failure.cause);
         }
         figures.tell();
     }
@@ -1044,7 +1077,7 @@ bulk_spectra(HttpTransport& transport, const std::vector<std::int64_t>& ids,
         };
         read_into(transport, BulkTable::spectra, file, sizes[i], i + 1, reader, figures);
         if (all) {
-            all(spectra);
+            store_from_chain(all, spectra);
         }
         const auto first =
             std::lower_bound(pending.begin(), pending.end(),
@@ -1065,10 +1098,13 @@ bulk_spectra(HttpTransport& transport, const std::vector<std::int64_t>& ids,
 
 /// Asks the chain for the spectra of the sources (ascending): the archive in one request,
 /// VizieR in one per source (vizier.h), the files of Gaia DR3 in those that hold them (pending
-/// are the sources still wanted, which they answer for as well).
+/// are the sources still wanted, which they answer for as well). Each of VizieR's answers goes to
+/// taken as it comes, which takes its source out of ids, so that after a failure the next service
+/// is asked for the rest; what the others answer is returned.
 SpectraAnswer
 ask_for_spectra(HttpTransport& transport, const std::vector<std::int64_t>& ids,
                 const std::vector<std::int64_t>& pending, Figures& figures, const std::string& what,
+                const std::function<void(SpectraAnswer&&)>& taken,
                 const std::function<void(const std::map<std::int64_t, SampledSpectrum>&)>& all) {
     return ask_chain(
         figures, ServiceKind::spectra, what, transport, [&](const CatalogueService& service) {
@@ -1086,11 +1122,14 @@ ask_for_spectra(HttpTransport& transport, const std::vector<std::int64_t>& ids,
             if (service.protocol == CatalogueService::Protocol::gaia_bulk) {
                 return bulk_spectra(transport, ids, pending, figures, all);
             }
-            for (const std::int64_t id : ids) {
+            for (const std::int64_t id : std::exchange(answer.answered, {})) {
                 HttpRequest request = detail::vizier_spectrum_request(service.host, id);
                 detail::set_request_limits(request, kilobytes_per_spectrum, service.protocol);
-                answer.spectra.merge(
-                    send(transport, request, figures, detail::parse_vizier_spectrum_response));
+                store_from_chain(
+                    taken, SpectraAnswer{.spectra = send(transport, request, figures,
+                                                         detail::parse_vizier_spectrum_response),
+                                         .origin = service.origin(),
+                                         .answered = {id}});
             }
             return answer;
         });
@@ -1107,7 +1146,7 @@ spectra_by_tile(const std::map<std::int64_t, SampledSpectrum>& spectra) {
 }
 
 /// Fetches the spectra of the sources (ascending) in parts of spectrum_request_sources, and
-/// hands each part to keep as soon as its request is answered, so that a later failure or
+/// hands the spectra to keep as soon as a request for them is answered, so that a later failure or
 /// cancellation does not lose it. Where the files of Gaia DR3 answer a part, they answer for
 /// every source still wanted that they hold, and every spectrum of them goes to all (may be
 /// empty) for storing.
@@ -1127,7 +1166,7 @@ void fetch_spectra(
     std::vector<std::int64_t> pending = ids;
     while (!pending.empty()) {
         ++now.request;
-        const std::vector<std::int64_t> part(
+        std::vector<std::int64_t> part(
             pending.begin(),
             pending.begin() + static_cast<std::ptrdiff_t>(
                                   std::min(pending.size(), detail::spectrum_request_sources)));
@@ -1138,24 +1177,32 @@ void fetch_spectra(
                     std::to_string(now.spectra_to_fetch) + " spectra fetched)");
         const std::string named = "The " + what + ", for the sampled spectra of " +
                                   count_text(part.size(), "star", "stars") + ",";
-        SpectraAnswer answer = naming_failure(named, [&] {
-            return figures.attempt(
-                [&] { return ask_for_spectra(transport, part, pending, figures, what, all); });
-        });
+        const auto take = [&](SpectraAnswer&& answer) {
+            std::sort(answer.answered.begin(), answer.answered.end());
+            const auto answered = [&](std::int64_t id) {
+                return std::binary_search(answer.answered.begin(), answer.answered.end(), id);
+            };
+            std::erase_if(answer.spectra, [&](const auto& entry) {
+                return !answered(entry.first) ||
+                       !std::binary_search(pending.begin(), pending.end(), entry.first);
+            });
+            std::erase_if(pending, answered);
+            std::erase_if(part, answered);
+            now.spectra_fetched = now.spectra_to_fetch - pending.size();
+            keep(std::move(answer.spectra), answer.origin);
+        };
+        try {
+            take(naming_failure(named, [&] {
+                return figures.attempt([&] {
+                    return ask_for_spectra(transport, part, pending, figures, what, take, all);
+                });
+            }));
+        } catch (const NotStored& failure) {
+            std::rethrow_exception(failure.cause);
+        }
         ++requests;
-        std::sort(answer.answered.begin(), answer.answered.end());
-        std::erase_if(answer.spectra, [&](const auto& entry) {
-            return !std::binary_search(answer.answered.begin(), answer.answered.end(),
-                                       entry.first) ||
-                   !std::binary_search(pending.begin(), pending.end(), entry.first);
-        });
-        std::erase_if(pending, [&](std::int64_t id) {
-            return std::binary_search(answer.answered.begin(), answer.answered.end(), id);
-        });
-        now.spectra_fetched = now.spectra_to_fetch - pending.size();
         now.requests = now.request + batches_of(pending.size());
         figures.tell();
-        keep(std::move(answer.spectra), answer.origin);
     }
 }
 

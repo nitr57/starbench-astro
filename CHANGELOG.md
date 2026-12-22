@@ -64,6 +64,7 @@ Help › What's New.
   setting between 0 and its least value when it is set, not only when they run.
 - Process icons with such a value are read with the least value, and a message says so.
 - A preview of Annotation reads the objects again after Catalogues changed, as Apply does.
+- Stars and spectra from VizieR and Gaia's files are kept one by one, also after a failure.
 
 ### Fixed
 
@@ -134,6 +135,7 @@ Help › What's New.
 - Annotation: Boundaries is no longer shown as unused when only the names are drawn.
 - Annotation: no warning of a linear picture for one without any finite value.
 - Annotation: van den Bergh nebulae with only a red radius have their size.
+- Cancel ends a star search at once while another one uses the network.
 
 ## [0.2.1] - 2026-12-22
 

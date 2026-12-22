@@ -46,8 +46,9 @@ The program adds `app/src/catalogue_transport.cpp` (its transport), `app/src/cat
 4. Each request goes through `ask_chain`. It tries the services in order until one gives a good answer. A
    service that failed in this query is left out. One that failed lately in the running program comes
    last.
-5. What a group of tiles or a batch of stars brought is stored before the next group or batch is asked
-   for.
+5. What an answer brought is stored before the next request goes out: from VizieR each tile and each
+   spectrum, from the files each tile once the file that completes it is checked. If the service then
+   fails, the next one is asked only for the rest.
 
 A download uses the same functions with a `Pacer`, which adds the pauses and repeats a request that no
 service could answer.
@@ -55,7 +56,8 @@ service could answer.
 These rules hold throughout:
 
 - Requests for stars, spectra and parts of files go one at a time in the whole process
-  (`network_mutex`).
+  (`network_mutex`). A query that is cancelled while it waits for its turn ends at once
+  (`wait_for_turn`).
 - A reader accepts an answer only in the form it knows. It checks columns, units, numbers and positions,
   and throws otherwise. Nothing of a bad answer is stored.
 - Nothing of a file for bulk download counts before its end and its checksum are checked.
@@ -71,6 +73,7 @@ These rules hold throughout:
 | `CatalogueError` | any other failure, such as a refusal or an answer in another form | next service |
 | `BulkLeftOut` | the user or the limit did not allow the files | next service, for the rest of the query or download; not remembered as a failure after it |
 | `CatalogueCancelled` | the user cancelled | the query ends |
+| `NotStored` | an answer could not be written to disk | the query ends with the cause; no service is left out |
 
 When every service failed, `ask_chain` throws a `CatalogueServiceError` if one of the failures was a
 timeout or a fault of the service, otherwise a `CatalogueError`. A download repeats its request only after

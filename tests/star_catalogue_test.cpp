@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <chrono>
 #include <cmath>
@@ -1257,6 +1258,75 @@ TEST_CASE("A service without an answer in time is left out, and the next one of 
     CHECK(silent->vizier_tile_requests() == 0);
 }
 
+TEST_CASE("Each sky tile and each spectrum that VizieR gave is kept when a later one fails",
+          "[catalogue]") {
+    const auto cache = starbench::test::fresh_directory("catalogue_vizier_kept");
+    const auto fake = archive();
+    const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+    // One request for all the tiles, which only VizieR at the CDS answers, one tile at a time.
+    // From its fourth tile on it does not answer either.
+    for (const detail::CatalogueService& service : detail::catalogue_services()) {
+        if (service.host != "vizier.cds.unistra.fr") {
+            fake->set_host_mode(std::string(service.host), FakeArchive::Mode::unreachable);
+        }
+    }
+    ConeQuery query = cone({83.8, -5.4}, 1.5, 14.0);
+    fake->set_mode_from(1 + 3 + 1, FakeArchive::Mode::unreachable);
+    CHECK_THROWS_WITH(catalogue->query(query),
+                      ContainsSubstring("The request 1 of 1, ") &&
+                          ContainsSubstring("(3 sky tiles) is kept in the cache"));
+    CHECK(fake->requests_to("vizier.cds.unistra.fr") == 4);
+    CHECK(starbench::describe_catalogue(cache).tiles == 3);
+
+    // The mirror asked next in the same query is asked only for the rest.
+    const auto mirror_cache = starbench::test::fresh_directory("catalogue_vizier_kept_mirror");
+    const auto mirrored = archive();
+    mirrored->set_host_mode("gea.esac.esa.int", FakeArchive::Mode::unreachable);
+    mirrored->time_out(1 + 3 + 1, 1);
+    const auto tiles = starbench::open_star_catalogue(online_settings(mirror_cache, mirrored));
+    const ConeResult result = tiles->query(query);
+    CHECK(ids_of(result) == starbench::test::expected_ids(mirrored->sky(), query));
+    CHECK(result.fetched_tiles > 4);
+    CHECK(mirrored->requests_to("vizier.cds.unistra.fr") == 4);
+    CHECK(mirrored->requests_to("vizier.cfa.harvard.edu") == result.fetched_tiles - 3);
+    CHECK(result.requests == result.fetched_tiles);
+
+    // A star at a time for the spectra: the stars are stored, and VizieR answers for seven.
+    query = cone({83.8, -5.4}, 1.0, 14.0);
+    query.spectra = true;
+    for (const detail::CatalogueService& service : detail::catalogue_services()) {
+        if (service.host != "vizier.cds.unistra.fr") {
+            mirrored->set_host_mode(std::string(service.host), FakeArchive::Mode::unreachable);
+        }
+    }
+    mirrored->reset_counts();
+    std::size_t stored = 0;
+    starbench::QueryControl control;
+    std::atomic<bool> cancel{false};
+    control.cancel = &cancel;
+    control.figures = [&](const starbench::CatalogueProgress& figures) {
+        stored = figures.spectra_fetched;
+        cancel = cancel || stored == 7;
+    };
+    CHECK_THROWS_AS(tiles->query(query, control), starbench::CatalogueCancelled);
+    CHECK(stored == 7);
+    CHECK(starbench::describe_catalogue(mirror_cache).spectra == 7);
+}
+
+TEST_CASE("A tile that cannot be stored ends the query, and no service is blamed", "[catalogue]") {
+    const auto cache = starbench::test::fresh_directory("catalogue_not_stored");
+    // A file where the folder of the tiles would be.
+    starbench::test::write_file(cache / "tiles", "in the way");
+    const auto fake = archive();
+    fake->set_host_mode("gea.esac.esa.int", FakeArchive::Mode::unreachable);
+    const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+    CHECK_THROWS_WITH(catalogue->query(cone({83.8, -5.4}, 0.7, 12.0)),
+                      ContainsSubstring("cannot create the catalogue folder") &&
+                          !ContainsSubstring("no online service"));
+    CHECK(fake->requests_to("vizier.cds.unistra.fr") >= 1);
+    CHECK(fake->requests_to("vizier.cfa.harvard.edu") == 0);
+}
+
 TEST_CASE("The requests carry time limits for their size", "[catalogue]") {
     const auto cache = starbench::test::fresh_directory("catalogue_limits");
     const auto fake = archive();
@@ -1630,6 +1700,39 @@ TEST_CASE("A query can be cancelled", "[catalogue]") {
                     starbench::CatalogueCancelled);
     canceller.join();
     CHECK(starbench::describe_catalogue(cache).tiles == 0);
+
+    // While the request of another query, which goes on, holds the network.
+    std::atomic<bool> other_cancel{false};
+    std::atomic<bool> second_cancelled{false};
+    fake->reset_counts();
+    const auto ends_cancelled = [&](const SkyPosition& centre, const std::atomic<bool>& flag) {
+        starbench::QueryControl own;
+        own.cancel = &flag;
+        try {
+            (void)catalogue->query(cone(centre, 0.7, 12.0), own);
+        } catch (const starbench::CatalogueCancelled&) {
+            return true;
+        }
+        return false;
+    };
+    std::thread other([&] { (void)ends_cancelled({83.8, -5.4}, other_cancel); });
+    while (fake->requests() == 0) {
+        std::this_thread::yield();
+    }
+    cancel = false;
+    std::thread second([&] { second_cancelled = ends_cancelled({0.1, 20.0}, cancel); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    cancel = true;
+    const auto asked = std::chrono::steady_clock::now();
+    while (!second_cancelled &&
+           std::chrono::steady_clock::now() - asked < std::chrono::seconds(5)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    CHECK(second_cancelled);
+    CHECK(fake->requests() == 1);
+    other_cancel = true;
+    other.join();
+    second.join();
 
     // Between two requests: what was fetched before stays in the cache. An archive whose answers
     // stop at 500 rows: down to G = 16, one sky tile per request.
