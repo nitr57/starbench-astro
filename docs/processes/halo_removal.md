@@ -2,43 +2,58 @@
 
 # Halo Removal
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`halo_removal` · Menu: Background · Linear data: yes · GPU: CPU only
 
-`halo_removal` · Menu: Background · Linear data: not written yet · GPU: not written yet
+Halo Removal takes the round glow around bright stars out of an image. It measures the glow in rings
+around each star and subtracts a smooth model of it, so that the nebula or galaxy beneath keeps its
+light. The core of the star is left out of the model.
 
 ## When to use it
 
+- A bright star spreads a wide, soft glow over a nebula, a galaxy or the sky.
+- A star throws a round, evenly lit disc with a sharp edge, a reflection in the optics. Switch on
+  **Reflection disc** for it.
+- Use it on the linear image, after [Gradient Removal](gradient_removal.md) and before stretching.
+  In linear data the halo adds to the light beneath it, so subtracting it gives that light back. In
+  a stretched image the structure beneath keeps less of its contrast, and the process warns.
+- It cannot tell a halo from a structure that is equally round and centred on the star, such as a
+  round nebula around it. It does not remove diffraction spikes, rays or a halo that is not round,
+  and it does not restore a clipped core.
+
 ## In the program
 
-<!-- MOVED FROM README.md 1307-1333 -->
+The process needs the position of a star, and there is no default for it. Until **Star x** and
+**Star y** are set, there is neither a preview nor a step. The row **Position** below them has three
+buttons:
 
-Halo Removal (Background group) takes the round glow around bright stars out of a linear
-image, after Gradient Removal and before stretching. Give the star's position in image pixels
-(Star x, Star y; there is no default, and the step waits for it); the process finds its centre,
-leaves its core as it is, measures the glow in rings around it with neighbour stars, spikes and
-clipped pixels left out, and subtracts a model that follows the rings near the star and a smooth
-power law farther out, down to nothing at the reach (found from the profile unless given). A cap
-per ring keeps the model from taking more than the darkest part of each ring allows. Result: Halo
-model shows what is subtracted. Reflection disc (off by default) also takes the round,
-flat-topped reflection of the pupil about a bright star, with or without a hole, on or off the
-star and coloured: it is sought within Disc bound of Disc x and Disc y (or of the star), fitted
-with the halo, and subtracted only where its edge stands out all round. The step warns below its
-line when no star stands at the position, the reach crosses the frame's edge, the image looks
-stretched, many pixels end below the background or no disc stands out.
-On the command line `starbench-cli
-apply halo_removal <input> <output> --x <x> --y <y>`, in Python `starbench.halo_removal(image,
-x=..., y=...)`, and over MCP `apply_process`, whose result holds the measured profile.
-In its window, Pick on Image and a click on the star set the position (the process finds the
-centre within 16 pixels; Esc stops picking, and other clicks stay the image's). While the window
-is open the image shows the position, and once the Preview or Apply has measured, the centre, the
-core, the reach, the ring of the background, what was left out and the disc found; below the
-settings a plot shows the measured profile per channel, with that channel's own fit, on
-logarithmic axes, grey once the settings, the layer or the image differ. With the disc, a second
-Pick on Image sets Disc x and Disc y. Several stars are removed in one step, each measured with
-the others' halos taken out: Add on Image adds a star with each click, Find Stars proposes the
-brightest stars with a halo worth removing, and the list Stars chooses the star the plot shows
-and removes one. Wing shape Shared measures one wing shape from all of them, each star with its
-own brightness, which is steadier for the fainter stars; a star whose halo differs keeps its own.
+- **Pick on Image**: the next click on the image sets the star. The click need not be exact, because
+  the process looks for the star within 16 pixels. Esc or the button ends picking.
+- **Add on Image**: every click adds a star, until Esc or the button ends it.
+- **Find Stars**: looks for the brightest stars with a halo worth removing, at most eight, and adds
+  those that are not in the list yet.
+
+The row **Stars** lists the stars and stands in place of **More stars**. The star chosen there is
+the one the plot and the marks show, and the one **Pick on Image** moves. **Remove** takes it off
+the list when there is more than one. A step can hold 16 stars; then **Add on Image** and **Find
+Stars** are switched off. The row **Disc position** has a **Pick on Image** of its own, which works
+while **Reflection disc** is on.
+
+Below the settings a plot shows the measured profile on logarithmic axes: the rings as dots, the fit
+dashed, the cap dotted, the model as a line and the disc dash-dotted. **Profile** chooses a channel
+or all of them together. On the image, circles mark the search area before a measurement and
+afterwards the centre, the core, the reach, the ring of the background, the sources and spikes that
+were left out, and the disc. **Show masked pixels** tints every pixel the measurement left out.
+
+The window does not measure on its own. The plot comes from the preview or from **Apply**. It turns
+grey once the settings, the layer or its pixels differ from what was measured; **Result** and
+**Strength** do not make it grey. On another image it is empty until the next measurement. While the
+preview of another window is shown on the image, the marks and picking wait.
+
+The preview computes the whole image at full size. **Halo** in the window chooses what becomes of
+the model: not kept, a separate image, or a layer above the image with the blend mode Subtract. It
+can be chosen while **Result** is the corrected image and the process acts on the pixels of a layer.
+The process cannot be an adjustment layer, because the position of the star has no default. Saved
+settings keep the positions in pixels: on another image the process measures there.
 
 ## Parameters
 
@@ -65,288 +80,447 @@ own brightness, which is steadier for the fainter stars; a star whose halo diffe
 
 <!-- END GENERATED PARAMETERS halo_removal -->
 
+**More stars**: a semicolon or a new line separates the positions, a comma or a space the two
+numbers of one. A given **Reach** applies to every star, **Disc x** and **Disc y** only to the
+first. For the other stars the disc is looked for around the star.
+
+### Which setting when
+
+- **Channels**: Shared is steadier. Take Independent if the shape of the halo changes with the
+  colour, as a lens can give. In `tests/halo_removal_test.cpp`, on a made-up halo of this kind and
+  with a **Reach** of 200, Independent leaves a root mean square error in red of 0.23 noise widths
+  and Shared one of 0.41.
+- **Wing shape**: Shared is steadier where structure confuses the rings of a single star. In the
+  test, on four stars of one shape over clouds and with a **Reach** of 200, the root mean square
+  error from 20 to 60 pixels is 0.53 to 0.68 noise widths, against 0.75 to 0.99 with Each star. Far
+  from the stars both are alike.
+- **Reach**: a smaller reach leaves the faint outer halo. Give one if the process warns that the
+  reach found crosses the border of the image, since the rings are then measured whole. A smaller
+  **Reach** or a lower **Strength** also takes less if it warns that many pixels end below the
+  background.
+- **Free halo centre**: for a halo that is shifted to one side and leaves a dark crescent.
+- **Pixel clamp**: only if single pixels must not fall below the sky. It leaves an imprint of the
+  noise and of the structure.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 841-842 -->
+The steps are done for each star.
 
-  - `halo_removal`: measures the round halo of one or more bright stars in rings about each and
-    subtracts a model of it, the cores left as they are (section "Halo removal").
+1. The star is looked for within 16 pixels of the position: the brightest pixel that has a bright
+   neighbour, so that a hot pixel is not taken. Its centre is found to 1/32 of a pixel, also for a
+   clipped star. The model of the star leaves out the core around it.
 
-<!-- MOVED FROM docs/architecture.md 7059-7327 -->
+   Code: `engine/src/processes/halo_removal.cpp`, functions `find_star` and `symmetry_centre`.
 
-`halo_removal` (`starbench/halo_findings.h`, `engine/src/processes/halo_removal.cpp`) removes the
-round halo of bright stars from a linear image: the aureole of the point spread function,
-scattered in the atmosphere and the optics, which falls with the distance as a power law and
-covers the structure around the star. It follows the proposal of a study made for it on synthetic
-frames (a fractal nebula, field stars, a clipped star with a power-law wing, spikes and
-neighbours) and on real frames. The star's position has no default: Star x and Star y are -1,
-not set, and the check refuses the set until both are given (`Process::check`); a position
-outside the image is refused for that image (`Process::check_for`). The generic tests give the
-position as they give Masked Stretch its Ceiling (`settings_for` in the Python tests,
-`example_parameter_sets` in `tests/process_test.cpp`).
+2. If **Reach** is 0, the distance is found at which the halo has sunk into the noise.
 
-**The model.** Rings about the star, from 1.5 times its core to the reach, 1 pixel wide out to 50
-pixels and 2 % of their radius beyond, with neighbour stars and other compact sources, spikes,
-clipped pixels and pixels without a value masked. Per ring and channel, above a background plane
-fitted with Tukey's biweight from the reach to 1.25 times it: the median, the half-sample mode,
-the 10 % quantile, the scatter and the noise. The model is the free ring median where the median
-stands at least 5 times its ring's scatter above the background, a power law
-A (1 + (r / r0)^2)^(-alpha / 2) + b fitted to the modes (soft L1, weighted by the inverse
-scatter) where it stands below 2 times it, a smooth step between that never moves back towards
-the free median outward; the fit counts less its value at the reach, and its constant b, which
-takes up structure that is flat over the rings, is never subtracted. The model rises from 0 at
-the core to full at 1.5 times it and falls to 0 over the outer 15 % of the reach. With Shared
-channels one shape comes from the sum of the channels and each channel has an amplitude (the
-weighted median of the ratios of its ring medians to the shape, weighted by the pixels and the
-squared shape over the squared scatter of the ring, which the study table favours slightly over
-the noise). The core is 5/3 times the radius of a clipped star's
-plateau or 2 widths at half height of another, at least 4 pixels. The star's peak is the
-brightest pixel within 16 pixels of the given position that a neighbour supports: each pixel counts
-with the lower of its own value and that of its brightest neighbour, the brighter winning among
-equals, so that a hot pixel beside a clipped star never takes the place of its plateau. A star's top
-counts as clipped
-by the rule of `measure_stars` (5 pixels within 2 % of its height of the peak, more for a broad
-star, and 50 noise widths high), the flat-top share taken of the height above the surroundings so
-that a sky of any level beneath leaves it found. The thresholds are shared, the measurements they
-judge are not: the noise is that of an annulus about the star (`measure_stars` takes the image's
-noise from the detection) and the pixels near the top those connected to the peak (there, those of
-the detected region in a window about it), so a star near the limits can be clipped for one and
-not for the other. The centre is the point of best point symmetry
-of the brightness, to 1/32 pixel. Reach 0 finds the reach where the fitted halo falls by less than
-0.05 noise widths over a doubling of the radius. A free halo centre is searched within its bound
-for the roundest rings.
+   Code: `engine/src/processes/halo_removal.cpp`, functions `reach_profile` and `automatic_reach`.
 
-**The reflection disc.** With Reflection disc (off by default) the process also takes the
-defocused image of the pupil that a reflection between a filter or the sensor's window and the
-sensor throws about a bright star: a disc of nearly even brightness with a sharp edge, often with
-the hole of a central obstruction, often coloured, and off the star away from the optical axis.
-Its model is P(q) = (1 - tanh((q - outer) / w)) / 2, less the same with the inner radius where
-there is a hole, times an amplitude per channel; the centre, the radii and the softness w are
-shared by the channels, as the study found best. The search runs within Disc bound (32 pixels) of
-Disc x and Disc y, or of the star where they are not set: on the pixels to the reach in noise
-widths, summed over the channels, less a preliminary power law, the medians of rings of one pixel
-about each trial centre (a grid of an eighth of the bound, then finer) give a step filter
-1.5 (I1 - O1) - 0.5 (I2 - O2) over windows of 3 and 6 rings, each step judged against those
-within 8 windows of it, so that a curved profile or structure does not count as an edge. From the
-best, wing and disc are fitted jointly, A W(r) + D P(q) + k per channel: the amplitudes and
-constants solved for each geometry (variable projection, Golub and Pereyra 1973, with Kaufman's
-Jacobian), the seven shared parameters (centre, radii, softness, r0, alpha) by Levenberg-Marquardt
-with a soft L1 loss, on one thread, at most 30 000 pixels chosen by a hash. A hole is tried where
-an edge stepping down inside stands out and lowers the loss. The edge must stand out all round: in
-8 sectors the median of a band just inside it less that just outside, over its error; the lower
-quartile, shrunk where the sectors' steps differ by more than half (as those of structure do),
-must reach 5 for the summed channels (`halo_disc_edge_level`), and a channel's amplitude is
-subtracted where its own reaches 3 and it is positive. A centre at its bound or an outer radius
-at the largest the reach allows is a guess and counts as no disc. Otherwise nothing of the disc
-is subtracted, the image is that of the option off to the bit, and a caution says so (and names
-the bound or the limit where one stopped the fit). The rings of
-the halo are measured on the image less the disc's model, and the disc's model has a cap of its
-own: per ring of one pixel about its centre the halo's and the disc's model together stay at or
-below the ring's 10 % quantile plus 1.2816 noise widths less the background's, the disc's part
-lowered first. The findings (`HaloDisc`, `HaloRing::disc`) give the geometry, the significances,
-the amplitudes fitted and subtracted and the share capped.
+3. Everything that would disturb the measurement is masked: other stars and compact sources, spikes
+   and bleeding columns, clipped pixels and pixels without a value.
 
-**Safety.** The cap per ring (on by default) keeps the model at or below the ring's 10 % quantile
-plus 1.2816 noise widths, less the same of the background, at every pixel of the ring (the
-interpolation between the radii of two rings as well; across the ring the cap moves with the trend
-of the profile that the quantile was measured without, and never below 0): the halo is never taken
-deeper than the darkest part of the ring rises above the darkest part of the sky. The quantile
-alone, without the noise term, under-subtracts by about a noise width (study). Clipped samples, in
-any channel, are never changed, wherever they lie; their level is taken from the channel's highest
-sample in the box and, for a clipped star, from its plateau as well, the lower that holds 5 samples,
-so that a hot pixel brighter than the clip level leaves the star and its bleeding columns found. The
-model is never below 0: it adds no light. The pixel clamp (off by default) keeps the subtraction at
-each pixel at or below both the pixel and its 5 x 5 median, less the background plane, so that no
-pixel is taken below the plane, and reports the share it lowered. Cautions, also in the findings
-(`HaloRemovalFindings`, with the profile per ring, the centre, the radii, the amplitudes, whether
-the power law was fitted, each channel's fit, the profile of the summed channels of a shared shape,
-and the masks for an overlay: neighbours as discs, spokes as angles,
-clipped pixels and every pixel the masks left out as runs along the rows, each list cut at 100000
-entries with `overlay_complete` saying so, so that a mask in many pieces keeps the findings small):
-no star at the position (the halo is measured about it), the reach across the frame's edge
-(judged from the halo's centre, about which the rings run), a free
-centre at its bound, a background between 0.2 and 1 (a stretched image; above 1 the samples are not
-scaled to the unit range, which says nothing of a stretch), and more pixels between the core's ramp
-and the reach more than 2 widths below the plane than beyond the reach, by 8 % of them. The width is
-the background's (noise and structure), within the reach the noise of the pixel's ring where that is
-larger: the photon noise of a bright halo spreads the pixels near the star by itself, and one width
-for all would warn about it. Where the halo cannot be measured nothing is subtracted (the image is
-left as it is, a model is 0), with a caution. The window shows the cautions below the step, the
-command line and Python (as UserWarning, from `starbench.apply` and `Document.apply` alike) pass
-them on, and apply_process over MCP returns the
-findings as `halo`, with null for what was not measured or fitted (the disc null without its
-option).
+   Code: `engine/src/processes/halo_removal.cpp`, functions `mask_compact_sources`, `mask_clipped`
+   and `mask_spokes`.
 
-**The window.** The process window keeps its generic form, with a panel (`app/src/halo_panel.h`)
-in the way Crop has its frame: Pick on Image, a row below Star y, is a state the user switches on,
-in which the left button on the target's view sets Star x and Star y to the point clicked (to a
-tenth of a pixel, not moved to a peak: the process finds the centre within `halo_search_radius`,
-16 pixels, which `halo_findings.h` exports for the window, and that circle is drawn about the
-position) and ends the state; Esc over the image or in the window ends it too. Its marks are a
-child widget of the view (`HaloOverlay`), transparent to the mouse while the state is off, so
-that the image's tools keep their clicks; switching it on in one window switches it off in any
-other on the same view, so that one picker owns the click and Escape. While it is on, an event
-filter on the application follows Space wherever the focus is (Space held pans; it does not press
-the focused button), since the view takes the focus only by a click. While another window's
-preview is shown on the target the view is in that preview's coordinates (a crop moves every
-point), so the marks are not drawn and picking does not start until it ends; the status line
-says so (`ProcessWindow::image_hint`). The window measures nothing of its own: the preview's computation hands its findings to
-the session (`ImageSession::preview_findings`, kept with the exact result of the latest request
-and never given out for an earlier generation), and a step hands them over in
-`StepResult::findings`; a step that ends on an image no longer the target is ignored. The panel
-keeps the latest with the settings it was measured with and what it was measured on: the session,
-the document's target (layer and part) and that part's samples, held weakly, which every change
-of them replaces (for a step, the state it left, so that undo makes its measurement stale). It
-draws the measurement in grey, with the circles back at the settings, once the settings differ in
-anything but Result and Strength, which leave the measurement as it is, or the target or its
-samples changed. A second measurement beside the preview would compute the same work again. The
-cautions of a previewed measurement go to the message line, as a message of the preview. The plot
-puts the radius and the brightness above the background on logarithmic axes, where the power-law
-aureole is close to a line, with a floor at a tenth of the background's noise that stays there
-(a short span raises the top). A channel shows its own fit (`HaloRemovalFindings::fits`); all
-channels together show, with Shared, the rings of the summed channels the shape is measured from
-(`HaloRing::shared_median`, `shared_fit`), since the median of a sum is not the sum of the
-medians, and with Independent the sums of the channels' values. With Reflection disc the image
-shows the circle of Disc bound before a measurement and the disc found after it (its edge, its
-hole and its centre, dashed in the accent), the plot the disc's part of each ring (dash-dotted)
-and the line below it the disc's place and radii; a second Pick on Image, below Disc y, sets Disc
-x and Disc y by a click, in the same state as the star's. An icon keeps the position in
-pixels: applied to another image it measures there, refused where the position lies outside that
-image and with the caution "no star" where none stands at it.
+4. With **Free halo centre**, the centre of the halo is searched within **Centre bound** of the
+   star, to 1/8 of a pixel. It is the point about which the rings are most even: the medians of 16
+   sectors of each ring differ least from the median of the ring, in noise widths and squared.
 
-**Several stars.** More stars (`starbench/halo_stars.h`) lists further positions after Star x
-and Star y, as "x, y" pairs separated by semicolons, at most 16 stars in all (`halo_most_stars`);
-a given reach applies to every star, Disc x and Disc y to the first. All are removed in one step,
-with one model and one history step. The stars are found on the image as given and measured in the
-order of their brightness (a clipped star before the others, by the radius of its plateau, the
-others by their height; a position within 2 pixels of a star found before is the same star and is
-measured once). Each is measured on the image less the latest models of the others (a full-size
-buffer of their sum, which `Frame` subtracts from every sample it reads, the brightness in which
-the compact sources are found included, for any number of channels; the models of the first
-pass come in as they are made, Gauss-Seidel), and the passes repeat until no model changed by
-more than half a noise width of its background (or a hundredth of the model where that is
-larger), at most 4 (`halo_most_passes`, `halo_settled_change`), with a caution where they did not
-settle. The final model of each pixel is the sum of the stars' models, in the order of the list,
-and the clamp and the share below the background are taken per star. One star runs the code of
-before: the result is the same bit for bit, which a test holds by digests taken from the version
-before. Wing shape Shared measures one shape (alpha, r0) from the rings of all measured stars
-together: per star its power-law rings as for its own fit, each star with an amplitude and a
-constant of its own (iteratively reweighted for the soft L1 loss), the shape the one that makes
-the sum over the stars of how much worse it fits than the star's own fit, per ring and at most 4
-times the limit, least (a grid in alpha from 0.3 to 8 and ln r0, then one 20 times finer about
-its best point). Each star then takes its amplitude of that shape from its inner rings, those
-where its halo stands 5 scatters above the background (at least 3); its model keeps its free
-rings near the core as before and follows the shared law outside. A star whose rings the shared
-shape fits worse than its own by more than `halo_shape_misfit_limit` (1 per ring, while stars of
-one shape stay below 0.5), or with fewer than 5 rings for the shape or 3 for the amplitude, keeps
-its own shape, and the worst of them is left out of the joint fit until all that share it fit;
-with fewer than two stars left nothing is shared, and a caution says so. Each star's findings are
-an entry of `HaloRemovalFindings::stars` (with its index, its place in the order, whom it repeats,
-whether it shares the shape, its misfit), the top-level fields those of the first star and the
-cautions of the whole run, each prefixed with the star's number and position; `passes`,
-`settled`, `change` and `HaloShape` say how the stars were separated. Shapes are not kept per
-optical setup: that would need a store of shapes keyed by the instrument, a way to tell when it
-applies (focal length, aperture, filter) and a measured spread of the shape between nights.
-`propose_halo_stars` proposes stars for the list: the largest sources of the star detection on the
-brightness, without spike pieces and hot pixels but with sources too large for a star, which a
-wide halo makes, each found and its reach measured as steps 1 and 2 do (out to 512 pixels or 64
-times the core), kept where the fitted halo at twice the radius where the rings begin stands 10
-noise widths above the background (`halo_worth_level`; stars without a halo reach about 5 on the
-test frames, the brightest stars of real frames 70 to 150) and the reach is at least 4 cores.
-The window hides the row of More stars and shows the list in a row Stars below it, with Remove;
-Add on Image, beside Pick on Image and one state with it, adds a star with each click; Find Stars
-runs the proposal on a thread of the pool and adds the stars not listed (none within 16 pixels of
-one listed), saying how many it found and added. The star chosen in the list gets the plot, the
-readout and the full marks; the others show as small crosses with their reach. Pick on Image moves
-the star chosen. Python has `remove_halo(image, **parameters)`, which returns every star's
-findings, the separation and the shape as a dict besides changing the image (the cautions are
-returned, not raised), and `propose_halo_stars(image, most=8)`; the command line prints each
-star's message and cautions on the error stream, prefixed with the star, as for the other
-measuring processes; MCP returns `stars`, `passes`, `settled`, `change` and `shape` in `halo`.
+   Code: `engine/src/processes/halo_removal.cpp`, function `free_centre`.
 
-**Bounds.** On the study's synthetic scenes (1024 x 1024, 8 realisations each, channel green, zones
-20-60, 60-150 and 150-320 pixels, errors in sky noise widths, mean / spread), with a reach of 320
-pixels: bright nebula bias 0.65 / 1.66, 0.24 / 0.75, -0.04 / 0.11, ring artefacts at 60-150 pixels
-0.29, nebula removed -0.6 / 5.5 %; faint nebula 0.47, 0.01, -0.07, 0.15, -5.4 %; mixed wings 0.49,
-0.17, -0.02, 0.26, -0.7 %; deep data (noise times 0.3) 1.46, 0.77, -0.11, 1.12, -0.7 %. The study's
-best single method (half-sample-mode profile and power-law fit) gave on the bright nebula 1.8 / 2.1,
-0.6 / 0.9, 0.05 / 0.14, 0.36, 3 / 6 %. With the reach found from the profile the bright nebula gives
-1.13, 0.47, 0.13, 0.39 and 2.2 %. The error floor is the radial average of the structure under the
-star, which no round statistic tells from the halo. The tests (`tests/halo_removal_test.cpp`) build
-their frames in the test (a power-law halo of amplitude 0.4 and r0 8 on a sky of noise 0.001, 512 x
-512) and hold the measured errors, mean and root mean square, with about twice their margin: a
-smooth sky; the core of a clipped star against the radius of its plateau counted in the test, with
-the core and every clipped pixel, a bleeding column among them, bit for bit, also beside a hot pixel
-brighter than the clip; a star whose centre has no value; a channel without a range beside two with
-one; a faint star on a bright sky and a faint flat-topped star that is not clipped; a ramp, a
-sinusoid and a filament that keeps its light within 8 %; neighbours and spikes with the masks of the
-findings; an off-centre halo found to half a pixel; the cap against a nebula over three quarters of
-the rings (the dark quarter dug by 3.2 noise widths without it, 1.0 with it, and not left whole
-either) and at every pixel, the cap moved by the trend and never below 0, the model nowhere below 0;
-the taper against a model that is not 0 before it; shared and independent channels; model plus
-corrected image equal to the input and the model against the true halo; holes; a star near the edge;
-the automatic reach against the radius it should find, for two noise levels; the cautions and
-refusals, each with its text; strength 0; the pixel clamp's floor and that it acts; the photon noise
-of a bright halo, which gives no warning; what was not obtained (no fit, no sky); a periodic pattern
-far out, where the measurements take one pixel in several, at several numbers of threads; the
-overlay of a mask in many pieces, cut and said to be; threads and cancellation, also within the
-centre search about a large plateau. The disc (amplitude 4 noise widths, outer radius 60, edges
-1.5 pixels soft): on the star's centre with and without a hole, 14 pixels off with a hole of 22,
-coloured, on a sloped sky, with a neighbour on its edge, faint (1.2 widths) and from a given
-position beyond the default bound; measured centres within 0.1 pixels, outer radii within 0.2,
-holes within 0.3 (a faint hole may stay unseen), amplitudes within 3 % (5 % for a hole on the
-star's centre, whose wing takes part of it, 7 % for the faintest colour), and what is left against
-the truth at most 0.16 noise widths of bias and 0.18 root mean square from the core's ramp to 180
-pixels (0.9 for the disc off the star without the option); over clouds of about two noise widths
-the disc is found and the root mean square left is 0.36 (0.25 without a disc, 0.87 with the
-option off); on plain sky and on clouds without a disc nothing is found and the image is that of
-the option off, bit for bit; threads, and model plus corrected image equal to the input. Several
-stars, on 768 x 768 frames of saturated stars over faint clouds: two halos alike 50 pixels apart,
-measured together, err within 40 pixels by 0.4 to 0.9 noise widths rms against 1.2 to 1.7 with one
-star removed after the other, the bias within 0.52, 0.30 and 0.14 from the inner zone out; two
-stars far apart give within each reach the result of each alone, bit for bit; four stars of one
-shape with amplitudes 0.5 to 0.04 on clouds of 3 noise widths err within 60 pixels by 0.53 to 0.68
-rms with the shape shared against 0.75 to 0.99 with each star's own, alike far out (the faintest
-keeps its own shape where too few of its rings stand above the background); a star of another
-shape (alpha 1.6, r0 20 among 2.7 and 8) keeps its own with a misfit above 10, and two stars of
-other shapes share none, with the result of Each star bit for bit; a star near the corner;
-a position given twice; threads; and the proposal on a field with and without halo stars.
+5. A tilted plane is fitted to the sky just beyond the reach, for each channel. With **Reflection
+   disc**, the disc is looked for and fitted together with the halo.
 
-**Cost.** The work lies in a few passes over the box of 1.25 times the reach about the star (the
-masks, the star detection on its brightness, the clipped pixels, gathering the rings of the spokes,
-of the background and of the profile, each in two passes, and the correction), plus, with Reach 0,
-the rings of the automatic reach out to the farthest corner. Every measurement takes every pixel out
-to 256 pixels from its centre and one in k * k beyond, k the radius over 256, chosen by a hash of
-the position rather than on a grid, so that a periodic pattern of the image (a mask, a defect of the
-sensor) is neither taken nor left whole: a ring keeps about 8000 pixels however far out it lies, so
-the statistics need little memory for any reach, and a free halo centre runs as many trials at once
-as an estimate of 256 MB of working memory allows (the pixels the trials sort; their buckets and
-spare capacity come on top). What grows with the box is a byte of masks per pixel, the star
-detection (a copy of the brightness and the detection's planes), the corrected image, and for a mask
-in many pieces its lists for the overlay, at most 100000 entries each in the findings. As measured
-once, on a frame of 10000 x 10000 pixels in three channels (1.2 GB of samples) and a smooth sky, the
-step adds about the size of the corrected image with the reach found from the profile, and about 1.5
-GB more with a reach of 4000 pixels and a free halo centre, whose box covers the frame. The passes
-over rows and the trials of the centre search poll for cancellation; gathering the rings runs in
-raster order on one thread, which keeps the result the same for every number of threads. Several
-stars take a buffer of the image's size in 32-bit floats for the sum of the other stars' models,
-each star's model over its box, and per pass about the measurement of each star once; the passes
-settled within 2 to 4 on the test frames and on real ones. There is no
-GPU path: the work is local to the star and is dominated by the measurement, which does not map onto
-the GPU's kernels.
+   Code: `engine/src/processes/halo_removal.cpp`, functions `fit_background` and `seek_disc`.
 
-Sources: Infante-Sainz, Trujillo and Roman 2020 (MNRAS 491, 5317; arXiv:1911.01430), extended
-profiles in rings with other sources masked; Bickel and Fruehwirth 2006 (Computational Statistics
-& Data Analysis 50, 3500; arXiv:math/0505419), the half-sample mode; Racine 1996 (PASP 108, 699;
-DOI 10.1086/133788) and King 1971 (PASP 83, 199), the power-law aureole; Moffat 1969 (A&A 3,
-455), the form of the profile; Slater, Harding and Mihos 2009 (PASP 121, 1267; arXiv:0909.3320),
-halo models scaled to each star and reflections off the axis; Golub and Pereyra 1973 (SIAM
-Journal on Numerical Analysis 10, 413) and Kaufman 1975 (BIT 15, 49), variable projection for the
-joint fit of the disc; Tukey's biweight for the background plane.
+6. The typical brightness of each ring above that plane is measured. Near the star, where the halo
+   is far brighter than anything beneath it, the model follows the rings. Farther out it is a smooth
+   curve, so that a nebula that crosses a ring stays.
+
+   Code: `engine/src/processes/halo_removal.cpp`, functions `ring_statistics`, `fit_power_law` and
+   `hybrid_model`.
+
+7. With **Cap per ring**, the model is lowered wherever it would take more than the darkest part of
+   a ring allows.
+
+   Code: `engine/src/processes/halo_removal.cpp`, functions `build_model` and `measure_disc_cap`.
+
+8. The model is subtracted, from nothing at the core to all of it farther out and back to nothing at
+   the reach.
+
+   Code: `engine/src/processes/halo_removal.cpp`, type `StarModel`, function `run`.
+
+With several stars, the steps are repeated in rounds; see [Several stars](#several-stars).
 
 ## Mathematics
 
+All distances are in pixels, and brightnesses are in the units of the image.
+
+| Symbol | Meaning |
+|---|---|
+| $v$, $v'$ | a sample before and after the process |
+| $c$ | number of a channel |
+| $\rho$ | distance of the pixel from the centre of the star |
+| $r$ | distance of the pixel from the centre of the halo; the same as $\rho$ without `free_centre` |
+| $C$ | radius of the core |
+| $H$ | width of the star at half its height |
+| $t$ | radius of the flat top of a clipped star |
+| $R$ | reach: `reach`, or the distance found if that is 0 |
+| $B$ | background plane at the pixel |
+| $S(u)$ | smooth step from 0 to 1 |
+| $\eta$ | the parameter `strength` |
+| $k$ | number of a ring, counted outwards |
+| $r_k$, $n_k$ | mean distance and number of the pixels measured in ring $k$ |
+| $T(r)$ | trend: the medians of the rings, joined by straight lines |
+| $m_k$, $h_k$ | median and mode of ring $k$ |
+| $q_k$ | value below which 10 % of ring $k$ lies |
+| $s_k$, $\sigma_k$ | scatter and noise of ring $k$ |
+| $W(r)$ | power law of the halo, with the brightness $A$, the radius $r_0$ and the slope $\alpha$ |
+| $b$ | constant of the fit, which is never subtracted |
+| $F_k$ | fitted halo in ring $k$ |
+| $g_k$ | share of the measured median in the model |
+| $M_k$, $M(r)$ | model of the halo in ring $k$, and between the rings by straight lines |
+| $a_c$ | brightness of channel $c$ in units of the shared shape |
+| $L_k$ | cap of ring $k$ |
+| $E$ | lower edge of the background |
+| $d$ | distance of the pixel from the centre of the disc |
+| $P(d)$ | shape of the disc, with the outer radius $R_o$, the radius of the hole $R_i$ and the softness $w$ of its edges |
+| $D$ | brightness of the disc |
+
+### What is subtracted
+
+$$
+v' = v - \eta \thinspace S\left(\frac{\rho - C}{0.5 \thinspace C}\right)
+\left(1 - S\left(\frac{r - 0.85 \thinspace R}{0.15 \thinspace R}\right)\right)
+\left(M(r) + D \thinspace P(d)\right), \qquad r < R
+$$
+
+$$
+S(u) = 3 u^2 - 2 u^3, \quad u \text{ limited to } 0 \text{ to } 1
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, functions `run`, `weight_at`, `core_weight`,
+`taper_weight` and `smoothstep`.
+Source: [S1] and [S6] for a halo model scaled to the star and subtracted; the two smooth steps are
+Starbench's choice: the model rises from nothing outside the core and meets the background at the
+reach.
+
+The first step is 0 inside the core and 1 from 1.5 times its radius on. The second takes the model
+back to nothing over the outer 15 % of the reach. $M(r)$ and $D \thinspace P(d)$ are the values
+after the cap below, and neither is ever below 0, so the process adds no light. With several stars
+the terms of all of them are summed. Result Halo model gives what is subtracted, $\eta$ included.
+
+### The core
+
+$$
+C = \begin{cases}
+\max(4, \tfrac{5}{3} \thinspace t) & \text{clipped star} \cr
+\max(4, 2 H) & \text{otherwise}
+\end{cases}
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, function `find_star`.
+Starbench's choice: the code gives no reason for the factors.
+
+A star counts as found if it rises at least 5 noise widths above the sky around it. It counts as
+clipped if at least 5 connected pixels, more for a broad star, lie within 2 % of its height of the
+top and it is at least 50 noise widths high. Brightness is the
+[luminance](../methods/colour-spaces.md#luminance) of the first three channels, or the first channel
+of an image with fewer. $t$ is the distance at which fewer than half of the pixels of a ring lie on
+the flat top. $H$ is the diameter of a circle with the area above half the height. The centre is the
+point about which opposite pixels differ least.
+
+### The rings
+
+The rings begin at $1.5 \thinspace C$ and end at $R$. Each is as wide as 2 % of its inner radius,
+and at least 1 pixel. A ring needs 8 measured pixels. In a ring the halo itself falls from the inner
+to the outer edge. The samples $v_j$ at the distances $r_j$ are therefore moved along the trend to
+the middle of the ring:
+
+$$
+z_j = v_j - B_j - T(r_j) + T(r_k)
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, function `ring_statistics`.
+Source: [S1] for a profile in rings with other sources masked; moving the samples along the trend is
+Starbench's choice: the code gives no reason.
+
+From the $z_j$ come the
+[median](../methods/robust-statistics.md#median-the-mean-of-the-two-middle-values) $m_k$, the
+[quantile](../methods/robust-statistics.md#quantiles) $q_k$ and the scatter $s_k$, which is 1.4826
+times the [median absolute deviation](../methods/robust-statistics.md#median-absolute-deviation).
+The mode $h_k$ is the half-sample mode [S2]: the shortest interval that holds half of the values is
+taken, then the shortest that holds half of those, until at most three are left; $h_k$ is the mean
+of the closest two. A nebula on part of the ring lifts the median, but hardly the mode. The noise
+$\sigma_k$ is measured from pixel to pixel, with $\bar{v}_j$ the mean of the 3 x 3 pixels around
+pixel $j$:
+
+$$
+\sigma_k = \frac{1.4826}{\sqrt{8/9}} \thinspace \operatorname{median}_j \lvert v_j - \bar{v}_j \rvert
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, functions `ring_statistics` and `fine`.
+Starbench's derivation: for independent noise, a sample less the mean of nine that include it has
+$\sqrt{8/9}$ of the noise; see [Differences](../methods/robust-statistics.md#differences).
+
+The plane $B$ is described in [Background
+surfaces](../methods/background-surfaces.md#a-plane-beyond-a-halo). It is fitted from $R$ to
+$1.25 \thinspace R$. Within 512 pixels of the centre every pixel is measured, beyond that only a
+part of them, chosen by their position.
+
+### The falling glow
+
+Far from the core, the light of a star falls as a power of the distance. The process fits this curve
+to the modes of the rings:
+
+$$
+W(r) = A \left(1 + \left(\frac{r}{r_0}\right)^2\right)^{-\alpha/2}
+$$
+
+$$
+\min_{A, r_0, \alpha, b} \sum_k 2\left(\sqrt{1 + e_k^2} - 1\right), \qquad
+e_k = \frac{W(r_k) + b - h_k}{s_k \thinspace \mu}
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, functions `wing`, `fit_power_law` and `hybrid_model`.
+Source: [S3] and [S5] for a power law far from the core, [S4] for its form; the weight $1/s_k$ is
+Starbench's choice: structure under a ring does not average out over its pixels, so a ring is about
+as uncertain as its scatter.
+
+$\mu$ is the typical step from ring to ring: 1.4826 times the median of
+$\lvert h_{k+1} - h_k \rvert / \max(s_k, s_{k+1})$, divided by $\sqrt{2}$. Rings far from the curve
+pull less in this sum than in a sum of squares. $\alpha$ lies between 0.3 and 8 and $r_0$ between
+0.3 pixels and $4 R$. [Least squares](../methods/least-squares.md#models-that-are-not-a-sum) says
+how such a fit is solved. The constant $b$ takes up structure that is equally bright in all rings,
+so that it stays in the image. With fewer than 5 rings there is no fit, and the model follows the
+medians.
+
+### Rings near the star, curve farther out
+
+$$
+F_k = W(r_k) - W(R), \qquad
+g_k = \min\left(g_{k-1}, S\left(\frac{y_k - 2}{5 - 2}\right)\right), \qquad g_0 = 1
+$$
+
+$$
+M_k = \max\left(0, g_k m_k + (1 - g_k) F_k\right)
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, function `hybrid_model`.
+Starbench's choice: near the star the halo stands far above the structure and the rings are followed
+freely, so that a ring of light around the star goes too; farther out the curve leaves the
+variations of a nebula in the image.
+
+$y_k$ is the median of $m/s$ over the ring and its two neighbours on either side. The smallest $g$
+so far holds for all rings farther out.
+
+### One shape for all channels
+
+With `channels` set to `shared`, $M_k$ is measured on the sum of all channels, and each channel gets
+it times a brightness of its own:
+
+$$
+a_c = \max\left(0, \operatorname{median}_w \left\lbrace \frac{m_{c,k}}{M_k} \right\rbrace\right),
+\qquad \text{weights } \frac{n_k M_k^2}{s_{c,k}^2}
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, function `build_model`.
+Starbench's choice: a ring over bright structure tells less about the halo than one over plain sky.
+
+Here $m_{c,k}$ and $s_{c,k}$ are the median and the scatter of channel $c$ in ring $k$, and
+$\operatorname{median}_w$ is the [weighted median](../methods/robust-statistics.md#weighted-median).
+Only rings with $M_k > 0$ count. With `independent`, every channel has a fit and a model of its own.
+
+### The cap
+
+With `ring_cap`, the model may take no more than the darkest part of the ring stands above the
+darkest part of the sky:
+
+$$
+L_k = \max\left(0, q_k + 1.2816 \thinspace \sigma_k - E\right), \qquad
+E = q_B + 1.2816 \thinspace \sigma_B
+$$
+
+$$
+M(r) \le L_k + T(r) - T(r_k)
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, functions `build_model`, `describe_background` and
+`wing_level`.
+Starbench's derivation: in normally distributed noise the 10 % value lies 1.2816 standard deviations
+below the mean, so $q_k + 1.2816 \thinspace \sigma_k$ is the mean of the darkest part.
+
+$q_B$ and $\sigma_B$ are the 10 % value and the noise of the background pixels less the plane. The
+second line holds at every pixel of ring $k$. In a study on made-up images, a comment in the source
+says, a cap without the noise term took about one noise width too little. A ring with fewer than 20
+measured pixels has no cap. In `tests/halo_removal_test.cpp`, a nebula covers three quarters of
+every ring. With a **Reach** of 200, the dark quarter within 60 pixels of the star ends 3.2 noise
+widths too low without the cap and 1.0 with it.
+
+### The reach
+
+With `reach` at 0, rings are laid out to the farthest corner of the image, and the curve $W$ is
+fitted to them. The reach is the smallest distance at which the halo changes by next to nothing over
+a doubling of the distance:
+
+$$
+W(R) - W(2 R) \le 0.05 \thinspace \sigma(R)
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, function `reach_profile`.
+Starbench's choice: the halo has then faded well below the noise.
+
+$\sigma(R)$ is the noise of the rings at that distance. For this fit nothing is masked but clipped
+pixels, brightness takes the place of a channel, and the weight of a ring is $\sqrt{n_k}$ in place
+of $1/s_k$. $R$ is at least 16 pixels and 4.5 core radii, and at most the distance of the farthest
+corner divided by 1.25. If no curve can be fitted, it is the least value.
+
+### What is left out of the measurement
+
+- Compact sources: found as in [Star detection](../methods/star-detection.md), each with a disc
+  around it that grows with its area and its peak.
+- Clipped pixels: samples in the top 2 % between the median and the highest sample of a channel
+  around the star, if at least 5 lie there, and the pixels within 2 pixels of them. The clipped
+  pixels themselves are not changed within the reach, in any channel; the pixels around them are
+  corrected.
+- Spikes: directions from the star that are clearly brighter than the directions next to them.
+
+### The reflection disc
+
+A reflection between two glass surfaces throws an image of the telescope's opening around the star,
+out of focus: a disc of even brightness, often with the hole of a central mirror, and beside the
+star if the star is off the optical axis. With `disc` it is modelled with soft edges:
+
+$$
+P(d) = \frac{1}{2}\left(1 - \tanh\frac{d - R_o}{w}\right)
+- \frac{1}{2}\left(1 - \tanh\frac{d - R_i}{w}\right)
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, type `Disc`, function `shape`.
+Source: [S6] for reflections that lie off the star; the form of the edge is Starbench's choice: the
+code gives no reason.
+
+The second part is there only with a hole. The centre is searched within `disc_bound` of `disc_x`
+and `disc_y`, or of the star, by looking for the radius at which the medians of the rings around it
+step down most clearly. From there the halo and the disc are fitted together:
+
+$$
+\min \sum_{c,i} 2\left(\sqrt{1 + \epsilon_{c,i}^2} - 1\right), \qquad
+\epsilon_{c,i} = \frac{v_{c,i} - B_{c,i} - A_c W_1(r_i) - D_c P(d_i) - b_c}{2 \thinspace \sigma_{c,i}}
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, type `DiscFit`, functions `loss` and `residual`.
+Source: [S7] and [S8] for the way it is solved, see [Least
+squares](../methods/least-squares.md#unknowns-that-enter-as-factors); the model is Starbench's
+choice: the code gives no reason.
+
+$i$ counts the pixels, $\sigma_{c,i}$ is the noise of the ring a pixel lies in, and $W_1$ is $W$
+with $A = 1$. All channels share the shape; $A_c$, $D_c$ and $b_c$ belong to one channel. A hole is
+kept only if it makes the sum clearly smaller. The halo $M$ itself is then measured as described
+above, on the image without the disc.
+
+The disc is subtracted only if its edge stands out all round, and only in the channels in which it
+stands out as well and $D_c$ is above 0. If the centre found lies at the end of the search area, or
+the disc is as large as the reach allows, nothing of it is subtracted. Whenever no disc is
+subtracted, a warning says so.
+
+With `ring_cap` the disc has a cap of the same kind, in rings around its own centre.
+
+Code: `engine/src/processes/halo_removal.cpp`, functions `sector_steps`, `seek_disc` and
+`measure_disc_cap`.
+
+### Several stars
+
+Each star is measured on the image less the latest models of the others, the brightest first. Two to
+four rounds are made, until the models hardly change. If they still change after the fourth, a
+warning says that the halos may be separated only roughly. Positions that find the same star are
+measured once.
+
+With `star_shape` set to `shared`, one $\alpha$ and one $r_0$ are fitted to the rings of all stars,
+or one of each for every channel if `channels` is `independent`:
+
+$$
+\min_{\alpha, r_0} \sum_{\text{stars}} \min\left(\frac{\Lambda(\alpha, r_0) - \Lambda_{\text{own}}}{N}, 4\right)
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, functions `fit_shared_shape` and `shape_loss`.
+Starbench's choice: every star counts alike, however bright it is and however many rings it has, and
+the limit of 4 keeps a star of another shape from pulling the others to its own.
+
+$\Lambda$ is the sum minimised for the falling glow, taken over the $N$ rings of the star, with the
+best $A$ and $b$ for the given shape. $\Lambda_{\text{own}}$ is its value for the star's own curve.
+The brightness of each star then comes from its inner rings, those with $y_k$ of at least 5, by a
+weighted median as above. A star keeps its own shape if the shared one fits it worse by more than 1
+per ring, or if it has too few rings. If fewer than two stars are left, nothing is shared, and a
+warning says so.
+
+### The pixel clamp
+
+With `pixel_clamp`, what is subtracted at a pixel is at most
+
+$$
+\max\left(0, \min\left(v, v_{5 \times 5}\right) - B\right)
+$$
+
+Code: `engine/src/processes/halo_removal.cpp`, function `run`.
+Starbench's choice: no pixel is taken below the background plane.
+
+$v_{5 \times 5}$ is the median of the 5 x 5 pixels around the pixel. The process says for how many
+pixels it lowered the model.
+
 ## Edge cases, NaN and colour
+
+- NaN and infinite samples: a pixel with such a sample in any channel is left out when the star, the
+  rings and the sky are measured. The sample keeps its NaN or infinity; the other channels of the
+  pixel are still corrected. A star whose centre has no value is measured all the same.
+- Values outside 0 to 1: nothing is clipped or scaled. Samples can fall below 0.
+- Core and clipped pixels: clipped pixels within the reach keep their bits. So does the core, unless
+  the halo of another star of the list reaches into it.
+- Colour: with Shared, the channels have halos of the same shape and different brightness. Each
+  channel has its own background plane, cap and clamp.
+- Alpha and further channels: every channel is measured and corrected like a colour channel. The
+  star is looked for on the first three channels, or on the first if there are fewer.
+- Selection and mask: the measurement uses the whole image. A selection mixes the result with the
+  old image by its weight.
+- No star at the position: the halo is measured around the position itself, with a core of 4 pixels,
+  and the process warns. This is meant for a star that was already removed from the image.
+- Nothing to measure: if the reach leaves no room outside the core, fewer than 3 pixels of sky lie
+  beyond it or fewer than 3 rings can be measured, the star is left as it is, with a warning. Halo
+  model is then 0 for it.
+- Reach across the border of the image: the rings and the sky are measured on the part inside, with
+  a warning.
+- Stretched image: a background between 0.2 and 1 gives a warning.
+- Too much taken: with the corrected image, the process compares how many pixels lie far below the
+  background inside and beyond the reach. It warns if there are more inside by over 8 % of the
+  pixels. Far means more than 2 times the scatter of the background, or of the noise of the ring
+  where that is larger.
+- Free centre: if the halo centre found lies at the end of the search area, a warning says so.
+- Refused with a message: a position outside the image, more than 16 stars, or only one of `disc_x`
+  and `disc_y`.
+- Flux calibration: the process keeps the scale of the samples, so the keywords of [Flux
+  Calibration](flux_calibration.md) stay in the header.
+
+### Accuracy
+
+Structure that is even all round the star looks the same as a halo, so its mean around the star is
+where the accuracy ends. `tests/halo_removal_test.cpp` measures what is left on made-up images: a
+halo of amplitude 0.4 on a sky of 0.05 with noise of 0.001. The numbers are in noise widths.
+**Reach** was 200 in the first four rows and 0 in the last; the other settings were the defaults,
+with **Reflection disc** on in the fourth row.
+
+| Image | What is left |
+|---|---|
+| smooth sky | mean error up to 0.13 |
+| a slope, a wave and a filament | mean error up to 0.27; the filament keeps its light within 8 % |
+| neighbouring stars and spikes | mean error up to 0.10 |
+| a disc of 1 to 6 noise widths, on or off the star | root mean square error up to 0.18, at the edge of the disc 0.26; for the disc off the star 0.9 without **Reflection disc** |
+| two halos 50 pixels apart | root mean square error of 0.4 to 0.9 within 40 pixels of the stars; 1.2 to 1.7 if the stars are removed one after the other |
+
+On images of 1024 x 1024 pixels with noise of 0.001 and 0.0003, the reach found was 244 and 385
+pixels, where the rule above asks for 237 and 376 with the true halo. The result does not depend on
+the number of threads. The model and the corrected image add up to the original image, up to the
+rounding of the subtraction. With **Reflection disc** on and no disc found, the result equals that
+with the option off bit for bit, on the CPU.
 
 ## GPU
 
@@ -356,8 +530,51 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU halo_removal -->
 
+There is one computation, on the CPU, whichever device is chosen; see [GPU
+exactness](../methods/gpu-exactness.md).
+
 ## From the command line and Python
+
+- `starbench-cli apply halo_removal input.xisf output.xisf --x 812.4 --y 300`; see [Command
+  line](../cli.md). Messages and warnings go to the error stream.
+- `starbench.halo_removal(image, x=812.4, y=300)`; see [Python](../python.md). The image is changed
+  in place, and each warning comes as a `UserWarning`.
+
+In Python, `starbench.remove_halo(image, x=812.4, y=300)` does the same and returns what was
+measured for each star, and `starbench.propose_halo_stars(image)` returns the stars that **Find
+Stars** would propose.
 
 ## Sources
 
+- [S1] R. Infante-Sainz, I. Trujillo and J. Roman, "The Sloan Digital Sky Survey extended point
+  spread functions", Monthly Notices of the Royal Astronomical Society 491 (2020), 5317,
+  arXiv:1911.01430. Used for: the profile of a star in rings with other sources masked, scaled to
+  the star and subtracted.
+- [S2] D. R. Bickel and R. Fruehwirth, "On a fast, robust estimator of the mode", Computational
+  Statistics & Data Analysis 50 (2006), 3500, arXiv:math/0505419. Used for: the half-sample mode.
+- [S3] R. Racine, "The telescope point spread function", Publications of the Astronomical Society of
+  the Pacific 108 (1996), 699, doi:10.1086/133788. Used for: the power law of the glow.
+- [S4] A. F. J. Moffat, Astronomy and Astrophysics 3 (1969), 455. Used for: the form of the power
+  law.
+- [S5] I. R. King, "The profile of a star image", Publications of the Astronomical Society of the
+  Pacific 83 (1971), 199, doi:10.1086/129100. Used for: the power law far from the core.
+- [S6] C. T. Slater, P. Harding and J. C. Mihos, "Removing Internal Reflections from Deep Imaging
+  Datasets", Publications of the Astronomical Society of the Pacific 121 (2009), 1267,
+  arXiv:0909.3320. Used for: a halo model scaled to each star, and reflections that lie off the
+  star.
+- [S7] G. H. Golub and V. Pereyra, "The differentiation of pseudo-inverses and nonlinear least
+  squares problems whose variables separate", SIAM Journal on Numerical Analysis 10 (1973), 413,
+  doi:10.1137/0710036. Used for: the joint fit of halo and disc.
+- [S8] L. Kaufman, "A variable projection method for solving separable nonlinear least squares
+  problems", BIT 15 (1975), 49, doi:10.1007/BF01932995. Used for: the derivatives of that fit.
+
+The weights of the background plane are Tukey's biweight; their source is on the page [Background
+surfaces](../methods/background-surfaces.md#sources).
+
 ## See also
+
+- [Gradient Removal](gradient_removal.md), to be done before
+- [Background surfaces](../methods/background-surfaces.md), the plane beyond a halo
+- [Star detection](../methods/star-detection.md), how the neighbouring stars are found
+- [Robust statistics](../methods/robust-statistics.md), medians, quantiles and scatter
+- [Least squares](../methods/least-squares.md), how the curve is fitted

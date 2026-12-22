@@ -2,13 +2,36 @@
 
 # Dark Structure Enhancement
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`dark_structure_enhancement` · Menu: Noise and Detail · Linear data: no · GPU: CPU only
 
-`dark_structure_enhancement` · Menu: Noise and Detail · Linear data: not written yet · GPU: not written yet
+Dark Structure Enhancement makes dark structures of a chosen size darker: the dust lanes of a
+galaxy, dark nebulae, the dark bays at the edge of an emission nebula. It brightens nothing, and the
+sky around stars stays nearly as it is.
 
 ## When to use it
 
+- Dust lanes or dark nebulae look flat in a stretched image.
+- Use it after the stretch and after noise reduction. On a linear image it leaves the faint parts
+  nearly as they are and gives a warning.
+- To strengthen bright details as well, there are [Multiscale Detail](multiscale_detail.md) or
+  [Wavelet Sharpening](wavelet_sharpening.md).
+
 ## In the program
+
+The window has no editor of its own; every setting is a row of the form. **Layers** and **Result**
+are in the section Fine tuning. To judge the settings, set **Result** to Structure mask: it shows
+what would be darkened, and how much.
+
+When the view is zoomed out, a quick preview on a reduced copy may appear first, with both scales
+divided to match. The exact one follows. In the study in
+`tests/dark_structure_enhancement_test.cpp`, on made-up scenes at a half to an eighth of the size
+and with the default settings, the two differed by at most 0.32 of 255 brightness levels in root
+mean square and by 7 at a single pixel of the view. With **Layers** set to Median it was up to 24
+where the border of the image cuts a star. The structure mask differed by 1 level in root mean
+square and by up to 37 at single pixels, because it shows darkened noise more strongly. With
+**Smallest scale** below 4 pixels only the exact preview is shown.
+
+The process can also be an adjustment layer.
 
 ## Parameters
 
@@ -26,111 +49,166 @@ This page holds text moved from the former documentation and is not rewritten ye
 
 <!-- END GENERATED PARAMETERS dark_structure_enhancement -->
 
+### Which layers when
+
+- **Median-wavelet** also finds a lane on a slope, such as a dust lane on the flank of a galaxy. It
+  darkens the dark side of a bright edge as well, which gives the rim of a nebula more contrast.
+- **Median** finds only what is darker than most of its surroundings. Take it if edges and slopes
+  must stay as they are.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 1124-1220 -->
+1. A colour image gives its luminance. In an image of one, two or more than three channels, each
+   channel is treated on its own.
 
-  - `dark_structure_enhancement`: makes dark structures of middle sizes darker on a stretched
-    image (dust lanes, dark nebulae, the dark bays and rims of emission nebulae) and brightens
-    nothing. The plane is the luminance (BT.709) of a colour image, each channel of other images.
-    It is taken apart into detail layers by one of two transforms (Layers). `median_wavelet`
-    (the default) merges the starlet and the multiscale median transform: at scale i the median
-    residual m = c_i - M(c_i) over the discs of radius 2^(i+1) (`multiscale/median_transform.h`,
-    the reach of the smoothing) marks what is brighter or darker than most of its surroundings,
-    its significant part (|m| above 3 times its own clipped MAD noise) is kept out of the B3
-    smoothing that makes c_(i+1), and a sample with m significantly above 0 takes no darkening
-    from that layer; so stars and bright cores are not spread into the layers and dig no
-    negative ring, while a lane on a slope and the dark side of a bright edge still show, as in
-    the starlet. `median` is the multiscale median transform alone (radius 2^i): a profile that
-    falls off from its centre has no negative coefficient there at all, nor do slopes and
-    straight edges, so only local minima are deepened. Both transforms, with the marks of the
-    bright samples, live in `multiscale/median_wavelet.h` (`for_each_median_layer`, a visitor per
-    layer as for the starlet), where other processes can use them. In the band of layers from
-    `smallest_scale` to `largest_scale` (pixels, powers of two weighted by their log2 distance,
-    so that sizes between them blend), each layer's noise is its clipped MAD
-    (`clipped_background`, 3 widths), its negative coefficients beyond `noise_threshold` times
-    that noise are shrunk by the non-negative garrote (Breiman 1995; Gao 1998), and the sum D,
-    times `amount`, darkens the plane as P' = P (P + b) / (P + b + D) (b `shadow_protection`):
-    halved where P = b, nothing at black, never below 0, never above P; a sample above 1 stays
-    as it is, and nothing is clipped. Colour follows as the ratio P' / P on all three channels
-    (a sample below 0 stays, a pixel with a sample above 1 stays whole).
-    `result` `structure_mask` gives 1 - P' / P. Samples that are not finite take no part and
-    keep their values. A median luminance below 0.02 gives the caution that the image looks
-    linear (the threshold of Annotation): the method is meant for stretched data, where the
-    shadow protection leaves the faint parts of a linear image nearly as they are. The reduced
-    preview is scaled: the block means of k x k pixels with both scales divided by k, each
-    layer's noise measured on the copy as on the image (for white noise it matches the image's
-    layer of the same size within 3 % from the copy's third layer on with `median_wavelet`; the
-    finest layers differ, and with `median` the copy's layers are 0.6 to 0.9 times as noisy, so it
-    deepens lanes up to a fifth more). Layers finer than the copy's finest are left out (they
-    cover a pixel or two of the view), a stride that is not a power of two puts the copy's
-    layers between those of the image with the band's weights for their sizes, and a
-    `smallest_scale` below 4 previews at full size (`previewed_full_with`: layers of one or two
-    pixels judge single pixels). Against the block means of the exact result, on made-up lanes,
-    dark spots, stars and noise at strides 2 to 8 (hidden case `[dark_structure_preview_study]`):
-    with the defaults at most 0.32 levels of 255 in root mean square and 7 at a single pixel of
-    the view (up to 24 at the border, where the edge cuts a star, with `median`), lanes and spots
-    deepened 0.96 to 1.01 times as much; the structure mask 1 level in root mean square and up to
-    37 at single pixels, where it magnifies darkened noise. On 6000 x 4000 x 3 the quick pass at
-    a quarter of the size takes about a twentieth of the exact preview's time. No GPU path: a port would need the median transform on the device
-    (a sort or radix selection per block, see `dynamic_range_compression`) and the clipped MAD
-    per layer; the smoothing and the per-sample steps would be simple kernels. The medians'
-    working memory is 16 bytes per pixel or, where that is less, enough for every thread to
-    have a block of its own (`median_scratch_bytes`, as for Dynamic Range Compression). On 6000 x 4000 x 3 with 64 threads: scales 4 to 16 in
-    1.7 s, 4 to 64 in 3.4 s, 4 to 256 in 12 s, at a peak of 1.1, 1.2 and 1.7 GB with the
-    image read and the result (median alone: 1.6, 3.2, 10.9 s).
+   Code: `engine/src/processes/dark_structure_enhancement.cpp`, function `compute`.
 
-    The defaults come from a study on made-up scenes of 1024 x 1024 with white noise of 0.01
-    (three realisations each; the hidden test case `[dark_structure_study]` of
-    `tests/dark_structure_enhancement_test.cpp` prints it): a galaxy disc with a narrow (FWHM 5)
-    and a broad (FWHM 14) dust lane on its flanks, an emission nebula with a straight edge and
-    three dark bays, a field of 100 stars (FWHM 2 to 7, peaks up to 1, the brightest flat) and a
-    flat field of noise. Lanes and bays: the depth added as a share of the depth they had; sky
-    by the edge and around stars: the darkening in noise widths (mean; ring max with noise and
-    without); star: the share taken from the stars' cores; flat: root mean square, mean and
-    largest darkening in noise widths. The baseline is the plain starlet form (the negative part
-    of starlet layers 2 to 64 pixels added, no threshold, clipped at 0) and the same with the
-    garrote and the shadow protection.
+2. This plane is split into layers of details of different sizes. Medians keep stars and bright
+   cores out of the layers, so that next to no dark ring forms around them.
 
-    | method | narrow lane | broad lane | bays | edge sky | ring max | ring max, no noise | star | flat rms | flat mean | flat max |
-    |---|---|---|---|---|---|---|---|---|---|---|
-    | starlet, plain | 0.45 | 0.52 | 0.47 | 9.1 | 6.7 | 6.1 | 0.017 | 0.21 | 0.14 | 1.4 |
-    | starlet, garrote, b 0.1 | 0.25 | 0.29 | 0.20 | 3.5 | 2.9 | 2.8 | 0.006 | 0.004 | 0.0002 | 0.44 |
-    | median, amount 1 | 0.20 | 0.03 | 0.23 | 0.003 | 0.40 | 0.0003 | 0 | 0.014 | 0.002 | 0.52 |
-    | median-wavelet, amount 1 | 0.23 | 0.14 | 0.21 | 2.7 | 0.54 | 0.019 | 0 | 0.008 | 0.0007 | 0.54 |
-    | **median-wavelet, amount 1.5** | **0.33** | **0.20** | **0.27** | **3.6** | **0.79** | **0.029** | **0** | **0.012** | **0.0010** | **0.80** |
-    | median-wavelet, amount 2 | 0.43 | 0.26 | 0.32 | 4.2 | 1.0 | 0.038 | 0 | 0.016 | 0.0013 | 1.0 |
-    | 1.5, noise threshold 2 | 0.36 | 0.23 | 0.27 | 3.6 | 0.91 | 0.029 | 0 | 0.032 | 0.006 | 0.91 |
-    | 1.5, noise threshold 4 | 0.31 | 0.18 | 0.27 | 3.5 | 0.62 | 0.029 | 0 | 0.003 | 0.0001 | 0.64 |
-    | 1.5, shadow protection 0 | 0.45 | 0.28 | 0.34 | 5.1 | 1.4 | 0.056 | 0 | 0.021 | 0.0017 | 1.4 |
-    | 1.5, shadow protection 0.2 | 0.27 | 0.16 | 0.22 | 2.7 | 0.56 | 0.019 | 0 | 0.009 | 0.0007 | 0.56 |
-    | 1.5, scales 2 to 64 | 0.34 | 0.20 | 0.27 | 3.6 | 1.6 | 0.36 | 0.0001 | 0.043 | 0.003 | 2.2 |
-    | 1.5, scales 8 to 64 | 0.16 | 0.20 | 0.25 | 3.6 | 0.51 | 0.007 | 0 | 0.006 | 0.0005 | 0.37 |
-    | 1.5, scales 4 to 32 | 0.33 | 0.20 | 0.25 | 2.6 | 0.79 | 0.029 | 0 | 0.012 | 0.0010 | 0.80 |
-    | 1.5, scales 4 to 128 | 0.33 | 0.20 | 0.27 | 3.9 | 0.79 | 0.029 | 0 | 0.012 | 0.0010 | 0.80 |
+   Code: `engine/src/multiscale/median_wavelet.cpp`, function `for_each_median_layer`.
 
-    The median-wavelet layers deepen the lanes as far as the starlet with the same garrote and
-    protection does (0.33 and 0.20 at amount 1.5 against 0.25 and 0.29 at amount 1) and dig a
-    hundredth of its rings around stars (0.029 against 2.8 noise widths without noise); the
-    medians alone dig none (0.0003) but miss the broad lane on the galaxy's flank (0.03), which
-    is no local minimum. The sky beside the nebula's straight edge is darkened by the
-    median-wavelet layers as by the starlet (3.6 noise widths), which gives the rim of the
-    nebula contrast; the medians leave it (0.003). Neither touches the cores of stars or of the
-    galaxy, and the bright side of the edge loses 0.001 noise widths on average. Measured
-    with median-wavelet, amount 1.5 (the default is 1), scales 4 to 64, noise threshold 3, shadow protection 0.1. Scale
-    2 lets the noise in (largest darkening of a flat field 2.2 noise widths against 0.8); scales
-    above 32 left the lanes and the noise of these scenes as they were and widened only the
-    rim of the nebula, and are kept in the default for dark nebulae larger than these lanes.
-    Sources: J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data Analysis: The
-    Multiscale Approach", Cambridge University Press (1998), chapter 1; J.-L. Starck, F. Murtagh
-    and J. M. Fadili, "Sparse Image and Signal Processing", Cambridge University Press (2010),
-    chapter 6; J.-L. Starck and F. Murtagh, "Astronomical Image and Data Analysis", 2nd ed.,
-    Springer (2006), chapter 2; L. Breiman, Technometrics 37 (1995), 373-384; H.-Y. Gao, Journal
-    of Computational and Graphical Statistics 7 (1998), 469-488.
+3. In the layers from **Smallest scale** to **Largest scale**, only what lies below its surroundings
+   by more than the noise is kept. The noise of each layer is measured in the layer.
+
+   Code: `engine/src/processes/dark_structure_enhancement.cpp`, function `darkening_of_plane`.
+
+4. The sum of these parts, times **Amount**, darkens the plane, less and less towards black.
+
+   Code: `engine/src/processes/dark_structure_enhancement.cpp`, function `ratio_of`.
+
+5. Red, green and blue of a pixel are multiplied by the same factor, so its colour stays.
+
+   Code: `engine/src/processes/dark_structure_enhancement.cpp`, function `compute`.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $P$, $P'$ | a sample of the plane before and after: the luminance of a colour image, or a channel |
+| $V$, $V'$ | a sample of red, green or blue before and after |
+| $i$ | number of a layer, counted from 0 for the finest |
+| $w_i$ | detail layer $i$, below 0 where the plane is darker than its surroundings |
+| $s_i$ | scale of layer $i$ in pixels |
+| $s_{\min}$, $s_{\max}$ | the parameters `smallest_scale` and `largest_scale` |
+| $a_i$ | weight of layer $i$, from 0 to 1 |
+| $n_i$ | noise of layer $i$ |
+| $k$ | the parameter `noise_threshold` |
+| $t_i$ | threshold of layer $i$ |
+| $g_i$ | what is left of $w_i$ beyond the threshold, never above 0 |
+| $q$ | the parameter `amount` |
+| $D$ | darkening |
+| $b$ | the parameter `shadow_protection` |
+
+### The layers
+
+The parameter `layers` chooses between the [median
+transform](../methods/multiscale-median.md#the-median-transform) and the [median-wavelet
+transform](../methods/multiscale-median.md#the-median-wavelet-transform); both are described there
+[S1] [S2]. With the second one, a pixel that is clearly brighter than most of its surroundings at
+some size, by more than 3 noise widths, takes no darkening from the layer of that size. On a made-up
+field of stars without noise this rule took the deepest ring around a star from 0.42 to 0.019 of a
+noise width of 0.01.
+
+The luminance is described in [Colour spaces](../methods/colour-spaces.md#luminance).
+
+### Which layers take part
+
+$$
+s_i = \begin{cases}
+2^{i+1} & \text{Median-wavelet} \cr
+2^i & \text{Median}
+\end{cases}
+$$
+
+$$
+a_i = \left[\log_2 s_i - \log_2 s_{\min} + 1\right]_0^1 \cdot \left[\log_2 s_{\max} - \log_2 s_i + 1\right]_0^1
+$$
+
+Code: `engine/src/processes/dark_structure_enhancement.cpp`, functions `layer_scale` and
+`layer_weight`.
+Starbench's choice: with a share for a size between two powers of two, the result changes smoothly
+with the sizes.
+
+$[\cdot]_0^1$ limits a value to 0 to 1. If both limits are powers of two, the layers from one to the
+other count in full and all others not at all. A `smallest_scale` between two powers of two gives
+the next smaller layer a share as well: with 6, the layer of scale 4 counts 0.42 and that of 8 in
+full. A `largest_scale` between two of them gives the next larger layer a share. The scales end at
+256 pixels.
+
+### The darkening
+
+$$
+D = -q \sum_i a_i \thinspace g_i, \qquad t_i = k \thinspace n_i
+$$
+
+Code: `engine/src/processes/dark_structure_enhancement.cpp`, function `darkening_of_plane`.
+Source: [S3] for thresholds from the noise of each layer; adding up only the dark side is a general
+idea of image processing.
+
+$g_i$ is $w_i$ shrunk by the [garrote](../methods/detail-layer-thresholds.md#garrote) with the
+threshold $t_i$; there it is called $A(w)$ [S4] [S5]. The effect sets in without a step at the
+threshold, and a strong lane keeps nearly its full depth. $n_i$ is 1.4826 times the median absolute
+deviation of the layer, [clipped](../methods/robust-statistics.md#clipped-median-and-noise) at three
+noise widths. It therefore also holds for noise that neighbouring pixels share.
+
+$$
+P' = P \thinspace \frac{P + b}{P + b + D}, \qquad 0 < P \le 1
+$$
+
+Code: `engine/src/processes/dark_structure_enhancement.cpp`, function `ratio_of`.
+Starbench's choice: the darkening fades towards black, and $P'$ always lies between 0 and $P$.
+
+For a small $D$ this is about $P - D \thinspace P / (P + b)$: at $P = b$ half of the darkening acts,
+far above it nearly all, and at black nothing. With $b = 0$ it is $P^2 / (P + D)$.
+
+### Colour and the mask
+
+$$
+V' = V \thinspace \frac{P'}{P}
+$$
+
+Code: `engine/src/processes/dark_structure_enhancement.cpp`, function `compute`.
+Starbench's choice: one factor for all three channels keeps the colour of the pixel.
+
+With `result` set to `structure_mask`, every channel gets $1 - P'/P$, the share of the lightness
+that is taken.
+
 ## Edge cases, NaN and colour
+
+- NaN and infinite samples keep their value and take no part in the medians, the smoothing or the
+  noise. In a colour image this holds for the whole pixel if one of its channels has such a sample.
+  The structure mask is 0 there.
+- Values outside 0 to 1: nothing is clipped. A sample below 0 stays as it is, since a factor below 1
+  would raise it. A sample above 1 stays as it is; in a colour image the whole pixel stays then, so
+  that its colour is kept.
+- An image kept in data numbers (more than half of the samples of a channel above 1) is refused with
+  a message. An adjustment layer takes what lies below it as it is.
+- An image that looks linear gives a warning: the median of its luminance, or of its first channel
+  if it has no three channels, is below 0.02. The result is computed all the same.
+- Alpha and further channels: an image of two or more than three channels is treated channel by
+  channel, so an alpha channel is darkened like any other.
+- Selection and mask: the layers and their noise are taken from the whole image. A selection mixes
+  the result with the old image by its weight.
+- **Smallest scale** above **Largest scale** is refused with a message.
+- **Largest scale** at 1 with Median-wavelet changes nothing, because the finest scale of these
+  layers is 2.
+- A level area stays as it is, and lanes are darkened at the border of the image as in the middle.
+- Large stars: with Median-wavelet, the medians leave a part of a star that is larger than their
+  disc, and the sky beside it can then still darken a little. With Median it does not.
+
+### Accuracy
+
+`tests/dark_structure_enhancement_test.cpp` checks on made-up images, with the default settings
+apart from **Layers** in the first case:
+
+- Around a star of 4 pixels width on a sky of 0.1, no pixel is darkened by more than 0.00005 with
+  Median-wavelet and by more than 0.000001 with Median. A lane of the same width gets more than half
+  of its depth on top.
+- In a flat field of pure noise, the root mean square of the darkening stays below 2 % of the noise
+  and its mean below 0.2 %.
+
+The result does not depend on the number of threads.
 
 ## GPU
 
@@ -140,8 +218,40 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU dark_structure_enhancement -->
 
+There is one computation, on the CPU, whichever device is chosen; see [GPU
+exactness](../methods/gpu-exactness.md).
+
 ## From the command line and Python
+
+- `starbench-cli apply dark_structure_enhancement input.xisf output.xisf --amount 1.5`; see [Command
+  line](../cli.md).
+- `starbench.dark_structure_enhancement(image, amount=1.5)`; see [Python](../python.md). The image
+  is changed in place.
 
 ## Sources
 
+- [S1] J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data Analysis: The Multiscale
+  Approach", Cambridge University Press (1998), chapter 1. Used for: the median transform.
+- [S2] J.-L. Starck, F. Murtagh and J. M. Fadili, "Sparse Image and Signal Processing", Cambridge
+  University Press (2010), chapter 6. Used for: layers built on medians, and the median-wavelet
+  transform.
+- [S3] J.-L. Starck and F. Murtagh, "Astronomical Image and Data Analysis", 2nd ed., Springer
+  (2006), chapter 2. Used for: the starlet transform and thresholds from the noise of each layer.
+- [S4] L. Breiman, "Better subset regression using the nonnegative garrote", Technometrics 37
+  (1995), 373-384. Used for: the garrote.
+- [S5] H.-Y. Gao, "Wavelet shrinkage denoising using the non-negative garrote", Journal of
+  Computational and Graphical Statistics 7 (1998), 469-488. Used for: the garrote as a threshold for
+  coefficients.
+- Recommendation ITU-R BT.709-6, item 3.2. Used for: the weights of the luminance.
+
+Deepening the negative part of a band of scales is a general idea of image processing; this form of
+it is Starbench's own, and no code was taken from anywhere.
+
 ## See also
+
+- [Multiscale median](../methods/multiscale-median.md), the two kinds of layers
+- [Detail layer thresholds](../methods/detail-layer-thresholds.md), the garrote among the other
+  rules
+- [Multiscale Detail](multiscale_detail.md), which strengthens or weakens each size on its own
+- [Dynamic Range Compression](dynamic_range_compression.md), for contrast between large bright and
+  dark areas
