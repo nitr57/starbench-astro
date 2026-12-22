@@ -6716,7 +6716,7 @@ int run_match_fields(Arguments arguments) {
         throw UsageError(*problem);
     }
     starbench::MatchOptions options = starbench::match_options(parameters);
-    if (!options.catalogue) {
+    if (parameters.choice("reference") != "catalogue") {
         for (const char* option : {"--local", "--cache", "--bulk-limit", "--offline"}) {
             if (parsed.option(option) || parsed.flag(option)) {
                 throw UsageError(std::string(option) +

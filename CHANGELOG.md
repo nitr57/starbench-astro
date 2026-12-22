@@ -90,6 +90,7 @@ Help › What's New.
 - Join Fields on an image keeps its layer masks and its selection: they move with the image.
 - Crop, Rotate and Resample no longer claim to act through the selection.
 - A click on the crop frame keeps a border set with Margins or Canvas size.
+- Match Fields no longer asks the star catalogue when Gains from stars is off.
 
 ## [0.2.1] - 2026-12-22
 

@@ -1808,8 +1808,9 @@ MatchOptions match_options(const ParameterSet& parameters) {
                          : model == "curved" ? FieldBackground::curved
                                              : FieldBackground::plane;
     const std::string& reference = parameters.choice("reference");
-    options.mean_gauge = reference == "mean";
-    options.catalogue = reference == "catalogue";
+    // The catalogue ties the gains; without gains only its gauge of the backgrounds is left.
+    options.catalogue = reference == "catalogue" && options.gains;
+    options.mean_gauge = reference == "mean" || (reference == "catalogue" && !options.gains);
     if (reference == "field") {
         options.reference = parameters.text("reference_field");
         // Spaces around a name do not count, as in the list of fields.

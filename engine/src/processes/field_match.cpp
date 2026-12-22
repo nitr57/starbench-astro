@@ -209,7 +209,8 @@ ProcessDeclaration field_match_declaration() {
                                                  .help = "The spectra of the catalogue's stars "
                                                          "tie every field's gain; the mean gain "
                                                          "is 1, the backgrounds 0 on average. "
-                                                         "Asks the star catalogue."}},
+                                                         "Asks the star catalogue if Gains from "
+                                                         "stars is on."}},
                                     .default_value = options::most_connected},
             .used_when = when_solving(),
         },
@@ -319,8 +320,9 @@ class FieldMatchProcess final : public Process {
     }
 
     [[nodiscard]] bool asks_catalogue(const ParameterSet& parameters) const override {
+        // The catalogue ties the gains only: with every gain at 1 there is nothing to ask.
         return parameters.choice("solution") == options::solve &&
-               parameters.choice("reference") == options::catalogue;
+               match_options(parameters).catalogue;
     }
 
     [[nodiscard]] Settlement settle_with_catalogue(const Image& image,

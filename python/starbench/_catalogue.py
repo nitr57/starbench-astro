@@ -502,7 +502,8 @@ def match_fields(fields, *, gains=True, background="plane", reference=None, loca
     as for query_catalogue (local, cache, online, transport); a field the catalogue cannot
     measure (no stars at hand, a narrowband filter in its header, fewer than 10 stars with a
     spectrum measured) raises ProcessError with what to do, and the fields are not matched
-    another way.
+    another way. With gains=False no gain is measured and the catalogue is not asked: "catalogue"
+    then gives what "mean" gives.
 
     Returns a dict: fields (the corrected Images by name; the given ones stay as they are), gains
     (per field a list per channel), backgrounds (per field and channel the terms b0 + b1 u + b2 w
@@ -515,6 +516,8 @@ def match_fields(fields, *, gains=True, background="plane", reference=None, loca
     join_fields.
     """
     anchors = None
+    if reference == "catalogue" and not gains:
+        reference = "mean"
     if reference == "catalogue":
         if online and transport is None:
             transport = urllib_transport

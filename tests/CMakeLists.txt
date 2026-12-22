@@ -3096,6 +3096,14 @@ starbench_cli_test(match_fields_catalogue_offline EXIT_CODE 1
     OPTIONS "-DSTDERR_MATCHES=cannot give the stars of the field.*Choose another Reference")
 set_tests_properties(cli.match_fields_catalogue_offline PROPERTIES
     FIXTURES_REQUIRED cli_fields_on_grid)
+# Without gains there is nothing to ask the catalogue for.
+starbench_cli_test(match_fields_catalogue_without_gains EXIT_CODE 0
+    ARGS match-fields "${_cli_dir}/matched_without_gains" "${_cli_dir}/field_1_grid.fits"
+        "${_cli_dir}/field_2_grid.fits" --gains off --reference catalogue --offline --overwrite
+        --local "${_cli_dir}/no_catalogue" --cache "${_cli_dir}/no_catalogue_cache"
+    OPTIONS "-DSTDERR_MATCHES=gains held at 1")
+set_tests_properties(cli.match_fields_catalogue_without_gains PROPERTIES
+    FIXTURES_REQUIRED cli_fields_on_grid)
 starbench_cli_test(match_fields_local_without_catalogue EXIT_CODE 2
     ARGS match-fields "${_cli_dir}/never_matched" "${_cli_dir}/field_1_grid.fits"
         "${_cli_dir}/field_2_grid.fits" --local "${_cli_dir}/no_catalogue"

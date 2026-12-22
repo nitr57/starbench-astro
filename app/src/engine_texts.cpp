@@ -1042,7 +1042,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::field_match", "None (mean of all)"),
     QT_TRANSLATE_NOOP("starbench::app::processes::field_match", "No field keeps its values; the corrections are 0 on average."),
     QT_TRANSLATE_NOOP("starbench::app::processes::field_match", "Catalogue stars"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::field_match", "The spectra of the catalogue's stars tie every field's gain; the mean gain is 1, the backgrounds 0 on average. Asks the star catalogue."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::field_match", "The spectra of the catalogue's stars tie every field's gain; the mean gain is 1, the backgrounds 0 on average. Asks the star catalogue if Gains from stars is on."),
     QT_TRANSLATE_NOOP("starbench::app::processes::field_match", "Reference field"),
     QT_TRANSLATE_NOOP("starbench::app::processes::field_match", "The field that keeps its values, one of the fields. Used with Reference: Field."),
     QT_TRANSLATE_NOOP("starbench::app::processes::field_match", "Given solution"),
