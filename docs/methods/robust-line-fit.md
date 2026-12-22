@@ -2,60 +2,334 @@
 
 # Robust line fit
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Used by: [Spectrophotometric Colour Calibration](../processes/spectrophotometric_colour_calibration.md),
+[Flux Calibration](../processes/flux_calibration.md),
+[Continuum Subtraction](../processes/continuum_subtraction.md),
+[Broadband Star Colour](../processes/broadband_star_colour.md),
+[Linear Fit](../processes/linear_fit.md),
+[Calibration](../procedures/calibration.md),
+[Cosmetic Correction](../procedures/cosmetic_correction.md),
+[Star Measurement and Aberration Inspector](../procedures/star_measurement.md),
+[Halo Removal](../processes/halo_removal.md)
 
-Used by: not written yet
+A robust line fit finds the straight line that most of the points follow and lets the others hardly
+pull it. The points are stars or pixels, and those that do not fit are variable or saturated stars,
+wrong matches, hot pixels or objects that only one of two images shows.
 
 ## Symbols
 
-## Spectral colour calibration
+| Symbol | Meaning |
+|---|---|
+| $x_i$, $y_i$ | the points, $i = 1 \ldots n$ |
+| $n$ | number of points |
+| $a$, $b$ | intercept and slope of the line $y = a + bx$ |
+| $r_i$ | residual: $y_i - a - bx_i$ |
+| $\sigma_i$ | standard deviation of $y_i$ from the measurement |
+| $s$ | intrinsic scatter: what the points scatter beyond their $\sigma_i$ |
+| $t_i$ | standard deviation of $y_i$ with the intrinsic scatter |
+| $c$ | how many $t_i$ from the line a point no longer counts; the parameter Rejection (`rejection`) |
+| $u_i$ | residual in units of $c \thinspace t_i$ |
+| $w_i$ | weight of a point |
+| $\mathrm{med}_i$ | [median](robust-statistics.md#median-the-mean-of-the-two-middle-values) over all $i$ |
+| $S_0$, $S_1$, $S_2$ | sums over the points used, of $1/t_i^2$ times 1, $x_i$ and $x_i^2$ |
+| $D$ | $S_0 S_2 - S_1^2$ |
+| $f(b)$ | direction in which the slope has to change |
 
-<!-- MOVED FROM docs/architecture.md 5977-6017 -->
+## Which line is used where
 
-**The fit.** For each star and colour (red over green, blue over green) the fit takes the natural
-logarithms x = ln(expected ratio) and y = ln(measured ratio). If the curves describe the camera up
-to a gain per channel, y = x + ln(gain ratio): a line of slope 1. Logarithms make the scatter of a
-ratio symmetric and a gain an offset; a measured ratio's standard deviation is
-sigma_y^2 = (s_1 / f_1)^2 + (s_2 / f_2)^2. The line y = a + b x is fitted with the slope free (or
-fixed at 1 with `free_slope` off, and also when the stars span less than 0.05 in x, 1.4826 MAD),
-each colour on its own:
+| Line | Used for | Why this one |
+|---|---|---|
+| [With an error for each point](#with-an-error-for-each-point) | the colours of Spectrophotometric Colour Calibration, the factors of Flux Calibration, the gains of the channels in Broadband Star Colour | up to a few thousand stars, each with a known error; gives the error of the line |
+| [Of least absolute deviations](#of-least-absolute-deviations) | Linear Fit | all pixels of two images; needs no error and no limit for outliers |
+| [Start by a weighted median slope](#start-by-a-weighted-median-slope) | the dark scale of Calibration | the pixels of the strongest dark current decide |
+| [Median of all slopes](#median-of-all-slopes) | the level of a column in the search for defective columns | a handful of points |
 
-1. the start: the repeated median line (A. F. Siegel, Biometrika 69, 1982), which stands up to
-   almost half the stars being outliers, from at most 1000 stars spread over the list;
-2. the intrinsic scatter s, for which the median of r^2 / (sigma^2 + s^2) over all stars equals
-   0.45494, the median of the chi-square distribution with one degree of freedom (0 if the
-   measurement errors explain the residuals r already): the scatter of the catalogue's colours and
-   of everything else the measurement errors do not hold. Each star's standard deviation is
-   t = sqrt(sigma^2 + s^2);
-3. iteratively reweighted least squares with Tukey's biweight, w = (1 - u^2)^2 for
-   u = r / (c t) inside (-1, 1) and 0 outside, c = 4.685 (A. E. Beaton and J. W. Tukey,
-   Technometrics 16, 1974; P. W. Holland and R. E. Welsch, Communications in Statistics A6,
-   1977), weights w / t^2, s estimated anew each round, until the line moves by less than 1e-12.
-   Stars with w = 0 are rejected: saturated, blended or variable stars, wrong matches;
-4. the standard errors of a and b from the stars used with weights 1 / t^2, and from them that
-   of the line at the white point.
+[Pixel rejection](pixel-rejection.md) has a line of least absolute deviations of its own, through
+the sorted samples of one pixel. Without outliers a [least-squares
+line](least-squares.md#straight-line) is better: it varies least.
 
-A redescending estimator rejects outliers completely and keeps the efficiency of least squares
-for the rest; the repeated median start keeps it from settling on a wrong line. The white point
-is the white reference's expected ratio x_w (or, with `median_star`, the median x of the stars
-used); the measured ratio there is y_w = a + b x_w, and the factor of red relative to green is
-exp(-y_w) (blue likewise). The factors are normalised so that green is 1, as a camera's white
-balance is (with `FactorNormalisation::largest` the largest is 1 and no channel becomes
-brighter); their relative errors are the standard errors of y_w.
+## With an error for each point
 
-`fit_colour` returns the factors, both lines (intercept, slope, their errors, the intrinsic
-scatter, the robust scatter of the residuals 1.4826 median |r|, the range of x used, the counts),
-per star x, y, residual, standard deviation, weight and whether it is used, the counts of stars
-used in both colours, rejected and unusable, warnings (the white point outside the colours of the
-stars, so the factor is extrapolated; a slope fixed for lack of colours) and a refusal with its
-reason when the factors must not be applied: fewer usable or agreeing stars than `fewest_stars`
-(10), more than half the usable stars rejected, a slope outside 1/2 to 2 (`largest_slope`: the
-curves do not describe the camera, or the image is not linear), a factor uncertain by more than
-5 % (`largest_factor_error`), or factors outside 0.01 to 100, the range of `colour_balance`. It
-runs on one thread in a fixed order.
+The fit has four steps: a start that outliers cannot move, the scatter that the measurement errors
+do not explain, a repeated weighted fit, and the errors of the result.
+
+The slope can be held at 1. This happens where the caller asks for it, and also where the points
+span too little in $x$ to tell a slope: if $1.4826\ldots$ times the MAD of the $x_i$ is below 0.05.
+The callers give natural logarithms of light or of ratios, so 0.05 is about 5 %.
+
+### Start: the repeated median
+
+For each point the slopes to all other points are taken and their median found. The slope of the
+line is the median of these medians. Almost half of the points can be outliers before it is lost.
+
+$$
+b = \mathrm{med}_i \thinspace \mathrm{med}_{j \ne i} \frac{y_j - y_i}{x_j - x_i}, \qquad
+a = \mathrm{med}_i (y_i - b x_i)
+$$
+
+Code: `engine/src/spectra/colour_fit.cpp`, function `repeated_median`;
+`engine/src/spectra/star_colour.cpp`, function `fit_polynomial`.
+Source: [S1].
+
+Pairs with equal $x$ give no slope. `repeated_median` takes at most 1000 points for the slope,
+spread evenly over the list, and all of them for the intercept. With the slope held at 1, $a$ is the
+median of $y_i - x_i$.
+
+### Intrinsic scatter
+
+Stars differ from their catalogue values by more than the measurement errors. This additional
+scatter $s$ is chosen so that the residuals, in units of the total error, are as wide as a normal
+distribution. The measure is the median of their squares, which for a normal distribution is the
+median of the chi-square distribution with one degree of freedom:
+
+$$
+\mathrm{med}_i \frac{r_i^2}{\sigma_i^2 + s^2} = 0.45494, \qquad
+t_i = \sqrt{\sigma_i^2 + s^2}
+$$
+
+Code: `engine/src/spectra/colour_fit.cpp`, functions `intrinsic_scatter` and `fit_line`.
+Starbench's derivation: 0.45494 is $0.67449^2$, the square of the upper quartile of the normal
+distribution, because half of its values lie within the quartiles.
+
+$s$ is 0 if the median is not above 0.45494 already without it. $t_i$ is held at $10^{-12}$ or more.
+
+### Weights and repetition
+
+A point counts less the further it is from the line, and not at all beyond $c \thinspace t_i$:
+
+$$
+u_i = \frac{r_i}{c \thinspace t_i}, \qquad
+w_i = \begin{cases}
+(1 - u_i^2)^2 & \lvert u_i \rvert < 1 \cr
+0 & \text{otherwise}
+\end{cases}
+$$
+
+Code: `engine/src/spectra/colour_fit.cpp`, function `fit_line`.
+Source: [S2].
+
+A [least-squares line](least-squares.md#straight-line) with the weights $w_i/t_i^2$ gives new
+residuals. From these follow a new $s$ and new weights [S3]. This repeats until $a$ and $b$ no
+longer change within $10^{-12}$, or 100 times. Points whose last weight is 0 are the rejected ones.
+
+$c$ is 4.685 by default. With it the fit is 95 % as efficient as least squares if the errors are
+normally distributed [S3]. A smaller $c$ rejects more.
+
+### Errors of the line
+
+The errors say how far the factors of a calibration can be trusted: Spectrophotometric Colour
+Calibration refuses to apply factors that are too uncertain. They follow from the points used, each
+with its full weight $1/t_i^2$:
+
+$$
+\sigma_a^2 = \frac{S_2}{D}, \qquad
+\sigma_b^2 = \frac{S_0}{D}, \qquad
+\mathrm{cov}(a, b) = -\frac{S_1}{D}
+$$
+
+Code: `engine/src/spectra/colour_fit.cpp`, function `fit_line`.
+Starbench's derivation: the inverse of the matrix of the [normal equations](least-squares.md) of a
+line with known errors.
+
+With the slope held at 1, $\sigma_a^2 = 1/S_0$. The error of the line at a place $x$ is
+
+$$
+\sigma_y(x) = \sqrt{\sigma_a^2 + 2x \thinspace \mathrm{cov}(a, b) + x^2 \sigma_b^2}
+$$
+
+Code: `engine/src/spectra/colour_fit.cpp`, function `fit_colour`.
+Starbench's derivation: the variance of $a + bx$ for correlated $a$ and $b$.
+
+The fit also reports how much the points used scatter about the line: 1.4826… times the median of
+their $\lvert r_i \rvert$.
+
+### What the callers put in
+
+- Spectrophotometric Colour Calibration fits each colour, red over green and blue over green. $x$ is
+  the logarithm of the expected ratio and $y$ that of the measured one. A gain of a channel is then
+  an offset, and the slope is 1 if the curves describe the camera. With the measured fluxes $F_1$
+  and $F_2$, their errors $\delta_1$ and $\delta_2$ and the uncertainty $\sigma_x$ of the expected
+  value, which is 0 for a star with a spectrum:
+
+$$
+\sigma_i^2 = \left(\frac{\delta_1}{F_1}\right)^2 + \left(\frac{\delta_2}{F_2}\right)^2 + \sigma_x^2
+$$
+
+Code: `engine/src/spectra/colour_fit.cpp`, function `fit_colour`.
+Starbench's derivation: the error of a logarithm is the relative error, and with a slope near 1 an
+error of $x$ moves the residual as much as one of $y$.
+
+- Flux Calibration fits each channel on its own, $x$ from the expected and $y$ from the measured
+  light. It takes the factor from a line of slope 1 and fits a second line with a free slope to
+  check that the image is linear.
+- Broadband Star Colour fits each colour over the catalogue stars of the image, saturated ones left
+  out, with the slope held at 1. The intercept is the gain of the channel against green.
+
+## Of least absolute deviations
+
+This line makes the mean absolute deviation of the points smallest. A point far away pulls with its
+distance, not with the square of it.
+
+$$
+\min_{a, b} \thinspace \frac{1}{n} \sum_i \lvert y_i - a - bx_i \rvert
+$$
+
+Code: `engine/src/processes/linear_fit.cpp`, function `fit_channel`.
+Source: [S4].
+
+For a given slope the best intercept is the median of what is left. The slope of the line is where
+the sum below changes its sign:
+
+$$
+a(b) = \mathrm{med}_i (y_i - bx_i), \qquad
+f(b) = \sum_i x_i \thinspace \mathrm{sgn}\left(y_i - a(b) - bx_i\right)
+$$
+
+Code: `engine/src/processes/linear_fit.cpp`, functions `median_residual` and `fit_channel`.
+Source: [S5].
+
+$\mathrm{sgn}$ is $1$, $0$ or $-1$ with the sign of its argument. The search starts from the
+least-squares line and ends when the slope is known to a thousandth of the standard error that this
+line has. The source stops at a hundredth.
+
+## Start by a weighted median slope
+
+The dark scale of Calibration is the factor by which the master dark is multiplied before it is
+subtracted from a light frame. It is found as the slope of a line through pixels of strong dark
+current. For each such pixel
+
+- $x$ is its dark current less the median of its neighbours of weak dark current,
+- $y$ is the same difference, with the same neighbours, in the light frame less the bias.
+
+The sky, nebulae and vignetting are nearly equal in a pixel and its neighbours, so they drop out of
+$y$. What is left grows with the dark current. A pixel counts as strong if its dark current lies
+more than Strong dark current (`dark_optimisation_threshold`) times $1.4826\ldots$ MAD above the
+median of the measured square (Optimisation square, `dark_optimisation_window`), and it needs at
+least 3 neighbours of weak dark current. In a raw image
+with a known colour filter pattern the neighbours are those of the same colour. Pixels whose
+neighbours in the light frame spread more than 3 times as widely as at the typical pixel are left
+out, because a star lies there; if fewer than 16 remain, all are kept.
+
+The start is a slope that outliers do not move. The slopes from the point of the two medians to each
+pixel are weighted by the distance in $x$:
+
+$$
+b_i = \frac{y_i - \mathrm{med}_j \thinspace y_j}{x_i - \mathrm{med}_j \thinspace x_j}, \qquad
+w_i = \lvert x_i - \mathrm{med}_j \thinspace x_j \rvert
+$$
+
+Code: `engine/src/frames/calibration.cpp`, functions `optimised_dark_scale`, `prepare_optimisation`,
+`weighted_median` and `cap_weights`.
+Source: [S9] for fitting the scale of the dark to each light frame; the differences from the
+neighbours and this start are Starbench's choice: strong dark current decides, and a minority of
+pixels with a star on them does not.
+
+The first slope is the [weighted median](robust-statistics.md#weighted-median) of the $b_i$. No
+weight may exceed 5 % of their sum; larger ones are lowered to that share. The intercept is the
+median of $y_i - bx_i$.
+
+Then follow least-squares lines through the pixels within $3 \cdot 1.4826\ldots$ MAD of the last
+line, until the same pixels stay, or 50 times. The slope of the last one is the dark scale; a
+negative slope counts as 0.
+
+With fewer than 16 pixels of strong dark current the scale is a plain least-squares slope over all
+pixels of the measured square, without neighbours, start or rejection. $x$ is then the dark current
+itself and $y$ the light frame less the bias, so stars and nebulae do count.
+
+The error tells Calibration whether the light frame shows enough dark current to measure the scale
+at all. It is the larger of two. With $d_i = x_i - \bar{x}$, the mean $\bar{x}$ and the sums taken
+over the $n$ pixels kept:
+
+$$
+\sigma_b = \max\left( \sqrt{\frac{\sum_i r_i^2}{(n - 2)\sum_i d_i^2}}, \thinspace
+\frac{1}{\sum_i d_i^2}\sqrt{\sum_i \left(\frac{d_i r_i}{1 - h_i}\right)^2} \right), \qquad
+h_i = \frac{1}{n} + \frac{d_i^2}{\sum_j d_j^2}
+$$
+
+Code: `engine/src/frames/calibration.cpp`, function `line_fit`.
+Source: [S6] for the second one; taking the larger is Starbench's choice: a slope that a few pixels
+of strong dark current decide is not to look more certain than it is.
+
+$h_i$ is the leverage of a pixel: how strongly the line follows it alone.
+
+## Median of all slopes
+
+For a handful of points the median of the slopes of all pairs gives the line directly:
+
+$$
+b = \mathrm{med}_{i < j} \frac{y_j - y_i}{x_j - x_i}, \qquad
+a = \mathrm{med}_i (y_i - bx_i)
+$$
+
+Code: `engine/src/frames/defects.cpp`, function `column_baseline`.
+Source: [S7]; [S8].
+
+The search for defective columns uses it at the edge of the image and next to other defects, where a
+median of the neighbouring columns would follow a gradient. $x$ is counted from the column in
+question, so $a$ is the level expected there. Its variance, in units of the variance of one column,
+is taken as that of a least-squares line, $1/n + \bar{x}^2/\sum_i (x_i - \bar{x})^2$.
+
+## The same weights in other fits
+
+The weights $w_i$ above, with the constant 4.685, serve fits of other shapes too. They differ in the
+start and in the width that stands for $t_i$:
+
+| Fit | Start | Width |
+|---|---|---|
+| relation between colour index and colour, up to degree 2, in Spectrophotometric Colour Calibration, Flux Calibration and Broadband Star Colour (`fit_polynomial` in `engine/src/spectra/star_colour.cpp`) | repeated median over all points | one for all points: 1.4826… times the median of $\lvert r_i \rvert$; $c$ is the caller's |
+| weights of the continuum images in Continuum Subtraction (`fit_weights` in `engine/src/spectra/continuum_fit.cpp`) | the one image with the most constant ratio to the narrowband image | $t_i$ with the intrinsic scatter as above; $c$ is the parameter Rejection |
+| star size and star elongation over the field in Star Measurement (`robust_fit` in `engine/src/stars/star_field.cpp`) | least squares without weights | one for all stars, for size and for elongation: 1.4826 times the median of $\lvert r_i \rvert$ |
+| background plane of Halo Removal (`fit_background` in `engine/src/processes/halo_removal.cpp`) | least squares without weights | one for all points: 1.4826 times the median absolute deviation |
+
+The combined reweighting of the mosaic is described in [Least
+squares](least-squares.md#reweighting).
 
 ## Edge cases
 
+- **Too few points.** The line of least absolute deviations needs three pairs
+  whose $x$ are not all equal; Linear Fit refuses otherwise. The other callers have their own least
+  number of stars or pixels.
+- **All points rejected, or all $x$ equal among those that count.** The line with errors reports
+  that it could not be fitted, and the process refuses with its reason.
+- **Exact points.** If all residuals are 0, $s$ is 0 and the floor of $t_i$ keeps the weights
+  finite.
+- **One pixel decides the dark scale alone.** Then its error is not determined, and Calibration
+  treats the scale as too uncertain.
+
 ## Accuracy
 
+`tests/spectral_calibration_test.cpp` checks the line with errors through the factors of
+Spectrophotometric Colour Calibration. Without noise the factors come back to 1 part in $10^9$. With
+200 stars of 2 % noise and every eighth an outlier they come back to 0.5 %, with a free slope and
+with the slope held at 1.
+
+`tests/linear_fit_test.cpp` compares the line of least absolute deviations with the least-squares
+line on an image in which 3 % of the pixels and a satellite trail differ. The error of the slope
+must stay below 0.1 %; the least-squares line of the same pixels is off by more than 1 %.
+
+The line fits of this page run on the CPU. The same two test files check that Spectrophotometric
+Colour Calibration and Linear Fit give the same result with any number of threads.
+
 ## Sources
+
+- [S1] A. F. Siegel, "Robust regression using repeated medians", Biometrika 69 (1982), 242-244. Used
+  for: the start.
+- [S2] A. E. Beaton and J. W. Tukey, "The fitting of power series, meaning polynomials, illustrated
+  on band-spectroscopic data", Technometrics 16 (1974), 147-185. Used for: the weights.
+- [S3] P. W. Holland and R. E. Welsch, "Robust regression using iteratively reweighted
+  least-squares", Communications in Statistics - Theory and Methods 6 (1977), 813-827. Used for: the
+  repetition and $c = 4.685$.
+- [S4] P. Bloomfield and W. L. Steiger, "Least Absolute Deviations: Theory, Applications, and
+  Algorithms", Birkhauser, 1983. Used for: the line of least absolute deviations.
+- [S5] W. H. Press, S. A. Teukolsky, W. T. Vetterling and B. P. Flannery, "Numerical Recipes", 3rd
+  edition, Cambridge University Press, 2007, section 15.7. Used for: finding that line. No code was
+  taken.
+- [S6] J. G. MacKinnon and H. White, "Some heteroskedasticity-consistent covariance matrix
+  estimators with improved finite sample properties", Journal of Econometrics 29 (1985), 305. Used
+  for: the error of the dark scale.
+- [S7] H. Theil, Indagationes Mathematicae 12 (1950), 85-91. Used for: the median of all slopes.
+- [S8] P. K. Sen, Journal of the American Statistical Association 63 (1968), 1379-1389. Used for:
+  the same.
+- [S9] Siril documentation, "Calibration",
+  https://siril.readthedocs.io/en/latest/preprocessing/calibration.html. Used for: fitting the scale
+  of the dark to the light frame.
