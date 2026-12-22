@@ -105,8 +105,7 @@ $$
 Code: `engine/src/processes/star_stretch.cpp`, type `StarCurve`;
 `engine/src/processes/star_stretch.comp`, function `curve`.
 Source: [S1] for the curve with $h = 1$, [S2] for a setting of the hardness; the power is Starbench's
-choice: Starbench departs from [S2], where the setting is a constant factor on $r$, because such a factor
-would only be another **Amount**.
+choice: a constant factor on $r$ would only be another **Amount**.
 
 $g(0) = 0$ and $g(1) = 1$ hold for every $h$. At $x = 1/(k + 1)$ the ratio is 1, so its power is 1
 and the sample becomes 1/2 with every hardness. The slope there is $h$ times that of the curve with
@@ -172,8 +171,8 @@ reference path. Which kernel runs depends on the settings:
 
 - [S1] Franklin Marek, Star Stretch in Seti Astro Suite Pro (GPL-3.0),
   <https://github.com/setiastro/setiastrosuitepro>, read in version 2.2.3. Used for: the curve, the
-  amount as the exponent of 3, its range and its default. Starbench departs from it for samples
-  below 0, all of which become black, and leaves the change of colour and the removal of green to
+  amount as the exponent of 3, its range and its default. Not from it is that all samples below 0
+  become black; the change of colour and the removal of green are left to
   [Saturation](saturation.md) and [SCNR](green_cast_removal.md). The next entry names the files.
 - `star_stretch`: the stretch for an image of stars alone, after Star Stretch of Seti Astro
   Suite Pro (same source, `star_stretch.py` and `applyPixelMath_numba` in
@@ -183,12 +182,11 @@ reference path. Which kernel runs depends on the settings:
   `MidtoneTransfer` on the CPU and the GPU.
 - [S2] Riccardo Paterniti, VeraLux StarComposer, `VeraLux/VeraLux_StarComposer.py`. Used for: the
   mix of the colour-keeping result with the stretch of each channel, its weakening in the dark, and
-  a setting called Profile Hardness. Starbench departs from it in these points: the hardness is a
-  power and not a factor; a pixel with a channel beyond white moves towards grey, where [S2] limits
-  each channel to 1; the brightness is the mean of the channels, without weights for a sensor; the
-  stars are not blurred, and no background is subtracted. The mix and its weakening in the dark
-  follow Color Grip and Shadow Convergence of VeraLux StarComposer 2.1.2 by Riccardo Paterniti
-  (GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts; no code taken).
+  a setting called Profile Hardness. Not from it are: the hardness as a power, the fading towards
+  grey of a pixel with a channel beyond white, and the mean of the channels as the brightness. The
+  mix and its weakening in the dark follow Color Grip and Shadow Convergence of VeraLux StarComposer
+  2.1.2 by Riccardo Paterniti (GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts; no
+  code taken).
 
 ## See also
 

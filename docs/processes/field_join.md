@@ -223,17 +223,15 @@ A chosen GPU device changes nothing for this process. The page
 
 ## Sources
 
-- [S1] Siril 1.4 (GPL-3.0-or-later), `src/stacking/blending.c` and `median_and_mean.c`. Used for:
-  the weighted mean with a feather that rises with the distance from the edge of the data and the
-  inverse of the noise variance as a second weight; the shape of the ramp, its width and the exact
-  distances are Starbench's own, and no code of it is used.
+- [S1] Siril 1.4 (free-astro team, GPL-3.0-or-later, <https://gitlab.com/free-astro/siril>),
+  `src/stacking/blending.c` and `median_and_mean.c`. Used for: the weighted mean with a feather that
+  rises with the distance from the edge of the data and the inverse of the noise variance as a
+  second weight; the shape of the ramp, its width and the exact distances are Starbench's own, and
+  no code of it is used.
 - [S2] P. F. Felzenszwalb and D. P. Huttenlocher, "Distance transforms of sampled functions", Theory
   of Computing 8 (2012), 415-428. Used for: the distance to the nearest pixel without data.
 - [S3] The cubic Hermite step of computer graphics, named so in the code, without a publication. Used
   for: the smooth step.
-
-The sources of all mosaic methods are listed on the page
-[Mosaic placement](../methods/mosaic-placement.md).
 
 ## See also
 

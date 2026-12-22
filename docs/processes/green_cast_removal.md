@@ -207,8 +207,8 @@ the bits.
 
 - [S1] Free-Astro Team, Siril 1.4.4 documentation, "Other Color Tools", section "Remove Green Noise" and
   command rmgreen, 2025, <https://siril.readthedocs.io/en/stable/processing/colors.html>. Used for: the
-  four protection methods, their formulas and the defaults. There the amount applies to the mask methods
-  only.
+  four protection methods, their formulas and the defaults. That the amount also blends the two neutral
+  methods is Starbench's own.
 - [S2] Recommendation ITU-R BT.709-6, "Parameter values for the HDTV standards for production and
   international programme exchange", 2015, item 3.2. Used for: the luminance weights.
 - [S3] CIE 15:2004, "Colorimetry", section 8.2.1. Used for: the function $f$, $L^*$, $a^*$ and $b^*$.

@@ -112,8 +112,8 @@ reach the program.
 
 ## Limits
 
-- DeepSNR is made for noise that changes from pixel to pixel, as in a stack of many frames; noise
-  that is correlated over several pixels, such as walking noise, gives poor results.
+- DeepSNR is made for noise that changes from pixel to pixel, as in a stack of many frames, not for
+  noise that is correlated over several pixels, such as walking noise.
 - The image must be at least 512 x 512 pixels.
 - Model 1 takes colour images only; Starbench refuses a mono image with it. DeepSNR itself counts a
   colour image whose three channels are equal as mono, which model 1 does not take.

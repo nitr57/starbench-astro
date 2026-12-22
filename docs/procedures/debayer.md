@@ -496,7 +496,7 @@ The two methods with ported code:
 - `vng`: variable number of gradients (E. Chang, S. Cheung and D. Pan, Proc. SPIE 3650, 1999),
   ported from librtprocess (after dcraw). For each pixel eight gradients in the directions around it
   are measured, and the colour differences of the directions whose gradient is below a threshold
-  are averaged. Unlike the original, the measured greens are kept as they were.
+  are averaged. Changed in the port: the measured greens are kept as they were.
 
 The ports of RCD and VNG were
 checked line by line against their originals.

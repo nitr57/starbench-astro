@@ -119,9 +119,8 @@ $$
 
 Code: `engine/src/processes/statistical_stretch.cpp`, function `linked_sky`.
 Source: [S1] for giving linked channels one black point and one sky; how the two are found is Starbench's
-choice: Starbench departs from [S1], which measures the samples of all channels together, and takes
-the rule of [Auto Stretch](auto_stretch.md), by which no channel loses more of its sky than
-**Shadow clipping** allows.
+choice: it takes the rule of [Auto Stretch](auto_stretch.md), by which no channel loses more of its sky
+than **Shadow clipping** allows.
 
 The sky after the black point is
 
@@ -146,8 +145,8 @@ $$
 Code: `engine/src/processes/statistical_stretch.cpp`, functions `clipped_samples` and `clip_text`;
 `engine/include/starbench/stretch_curve.h`, type `BlackPointClip`.
 Source: [S1] for showing what the black point clips; the way of counting is Starbench's choice: samples
-at or below 0 are black already, so Starbench departs from [S1] and leaves them out, and it gives each
-black point a count of its own.
+at or below 0 are black already, so Starbench leaves them out, and it gives each black point a count of
+its own.
 
 For linked channels the samples of all channels are counted together, for the luminance the pixels
 with a luminance above 0. Where the black point stops at the darkest sample, that sample is clipped.
@@ -229,11 +228,10 @@ The MCP server returns the same figures with the result of the step, as `black_p
 - [S1] Franklin Marek, Statistical Stretch in Seti Astro Suite Pro. Used for: the black point a
   number of noise widths below the median, the midtone that moves the median to the target, the
   stretch of the luminance with its mix, the count of what is clipped, and the defaults of
-  **Background target**, **Channels** and **Colour keeping**. Starbench departs from it in these
-  points: the noise width is the standard deviation of the noise, so the same **Shadow clipping**
-  lies further below the sky; the sky is measured on all samples above 0, without those at 0 and
-  below; the black point never goes below 0; linked channels follow the rule of Auto Stretch; the
-  luminance always has the weights of BT.709; the clipped samples are counted for each black point,
+  **Background target**, **Channels** and **Colour keeping**. Not from it are: the noise width as
+  the standard deviation of the noise; the sky measured on all samples above 0, without those at 0
+  and below; a black point that never goes below 0; the rule of Auto Stretch for linked channels;
+  the weights of BT.709 for the luminance; and the clipped samples counted for each black point,
   without those at or below 0. The options to divide by the maximum, to add an S-shaped curve and to
   compress the highlights are left out, because [Histogram Stretch](midtone_stretch.md) with its
   white point, [Curves](curves.md) and [Dynamic Range Compression](dynamic_range_compression.md) do

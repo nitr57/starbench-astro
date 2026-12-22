@@ -697,8 +697,9 @@ What the methods cost and find, as the tests hold it:
 - [S12] S. B. Howell, "Handbook of CCD Astronomy", 2nd edition, Cambridge University Press 2006,
   chapter 4. Used for: masters as the mean of frames whose outliers were removed first, and the
   normalisation against a reference frame.
-- [S13] robyx, "WBPP 2.4.0 released", cited in full in the next paragraph. Used for: the automatic
-  choice of percentile clipping.
+- [S13] robyx, "WBPP 2.4.0 released", PixInsight Forum, Pleiades Astrophoto, 2022-03-15,
+  https://pixinsight.com/forum/index.php?threads/wbpp-2-4-0-released.18182/ (read 2026-12-13). Used
+  for: the automatic rejection by the number of frames, percentile clipping below 6 frames.
 - [S14] R. G. Keys, IEEE Transactions on Acoustics, Speech, and Signal Processing 29 (1981), 1153.
   Used for: the cubic convolution that carries the background between the cells.
 - [S15] J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data Analysis: The Multiscale
@@ -710,10 +711,6 @@ What the methods cost and find, as the tests hold it:
   section "Image Normalization", generated 2014-02-18,
   https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html, no longer served there.
   Used for: a normalisation of its own for the rejection.
-
-Sources: the automatic rejection by the number of frames, percentile clipping below 6 frames:
-robyx, "WBPP 2.4.0 released", PixInsight Forum, Pleiades Astrophoto, 2022-03-15,
-https://pixinsight.com/forum/index.php?threads/wbpp-2-4-0-released.18182/ (read 2026-12-13).
 
 Winsorised sigma clipping, the method `winsorised_sigma_clipping` of Integration:
 

@@ -150,8 +150,8 @@ $$
 $$
 
 Code: `engine/src/processes/arcsinh_stretch.cpp`, functions `strength_for` and `median_brightness`.
-Source: [S2] for finding the strength for a target of the background. Starbench departs from it: $s$ is
-the strength of the curve above, without an offset.
+Source: [S2] for finding the strength for a target of the background. Not from it: $s$ is the strength
+of the curve above, without an offset.
 
 The left side rises with $s$ from $X$ to 1, so there is one solution for $X < t < 1$. $X$ is measured
 on the pixels whose brightness is above 0 before the black point is subtracted. The brightness is the
@@ -252,14 +252,13 @@ at most $2^{-24}$, about 6e-8, and the bound is twice that. The analysis stands 
   2 and the rule after equation 2. Used for: the curve, the common factor and the division by the
   brightest channel.
 - [S2] Riccardo Paterniti, VeraLux HyperMetric Stretch 1.5.2. Used for: the automatic settings, the
-  highlights that turn white and the mix. Starbench departs from it in these points: the noise is
-  measured on the darker half of the samples (see [Sky background](../methods/sky-background.md));
-  the black point is the lowest of those of the channels; the strength is that of the curve of [S1],
-  without an offset; the division by the brightest channel after [S1] stays in force after
-  highlights turn white. The solver, the histogram black point that was compared, the convergence to
-  white and the mix follow the method of VeraLux HyperMetric Stretch 1.5.2 by Riccardo Paterniti
-  (GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts), written anew from its
-  description.
+  highlights that turn white and the mix. Not from it are: the noise measured on the darker half of
+  the samples (see [Sky background](../methods/sky-background.md)); the lowest of the channels'
+  black points; the strength as that of the curve of [S1]; and the division by the brightest channel
+  after [S1], which stays in force after highlights turn white. The solver, the histogram black
+  point that was compared, the convergence to white and the mix follow the method of VeraLux
+  HyperMetric Stretch 1.5.2 by Riccardo Paterniti (GPL-3.0-or-later,
+  https://gitlab.com/free-astro/siril-scripts), written anew from its description.
 - [S3] Recommendation ITU-R BT.709-6, item 3.2. Used for: the weights of the luminance.
 
 ## See also

@@ -261,8 +261,6 @@ same field within $10^{-6}$ of its value.
   of Computing 8 (2012), 415-428. Used for: the depth.
 - [S4] The cubic Hermite step of computer graphics, named so in the code, without a publication.
   Used for: the smooth step across a line.
-- [S5] Siril 1.4 (GPL-3.0-or-later), `src/stacking/blending.c` and `median_and_mean.c`; no code of
-  it is used. Used for: the weighted mean.
-
-The sources of all mosaic methods are listed on the page
-[Mosaic placement](mosaic-placement.md).
+- [S5] Siril 1.4 (free-astro team, GPL-3.0-or-later, <https://gitlab.com/free-astro/siril>),
+  `src/stacking/blending.c` and `median_and_mean.c`; no code of it is used. Used for: the weighted
+  mean.
