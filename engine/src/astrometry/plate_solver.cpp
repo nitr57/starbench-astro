@@ -31,8 +31,9 @@
 //    yet lies within the match radius (0.4 % of the half diagonal, from 3 to 8 pixels). Chance
 //    alone pairs on average E = n_catalogue n_image pi r^2 / area of them (the catalogue stars
 //    that fall into the image, the image stars, the radius r); the best similarity must pair at
-//    least 2 + E + max(6 sqrt(E), 4) and at least least_plate_stars, the test of the star
-//    matching of the registration (frames/star_matching.cpp): E is the mean of a Poisson count.
+//    least 2 + E + max(6 sqrt(E), 4), 2 more than chance reaches with a probability of 1e-6
+//    (E is the mean of a Poisson count) and least_plate_stars: the test of the star matching of
+//    the registration (frames/star_matching.cpp).
 //    Where no similarity passes, the field is matched a second way, for images whose brightest
 //    stars are not the catalogue's brightest: a strongly stretched image, in which the
 //    brightest stars are too large to be found as stars, or one with knots of a nebula among
@@ -152,6 +153,14 @@ constexpr std::size_t least_dense_stars = 20;
 /// beyond this, the model and not the number of pairs limits them.
 constexpr std::size_t most_fit_stars = 20000;
 constexpr int final_rounds = 4;
+
+/// The least number of pairs that passes the test against chance (step 5 above) when chance
+/// makes expected of them on average.
+std::size_t clear_of_chance(double expected) {
+    const double deviations = expected + std::max(6.0 * std::sqrt(expected), 4.0);
+    return static_cast<std::size_t>(std::ceil(
+        2.0 + std::max(deviations, static_cast<double>(detail::pairs_beyond_chance(expected)))));
+}
 
 constexpr const char* no_hint_message =
     "no centre to search around was given: the solver needs the approximate right ascension and "
@@ -592,8 +601,7 @@ std::size_t Solver::needed_pairs(std::size_t catalogue_inside, double radius) co
     const double expected = static_cast<double>(catalogue_inside) *
                             static_cast<double>(image_points_.size()) * std::numbers::pi * radius *
                             radius / (width_ * height_);
-    const double needed = 2.0 + expected + std::max(6.0 * std::sqrt(expected), 4.0);
-    return std::max(least_plate_stars, static_cast<std::size_t>(std::ceil(needed)));
+    return std::max(least_plate_stars, clear_of_chance(expected));
 }
 
 std::optional<PlateSolution> Solver::try_field(const SkyPosition& centre, const ScaleTrial& trial) {
@@ -1065,8 +1073,7 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
                                 paired_radius * paired_radius / (width_ * height_);
         const double wide_scale = wide.pixel_scale();
         if (fitted && wide_pairs.size() > matched.size() &&
-            static_cast<double>(wide_pairs.size()) >=
-                2.0 + expected + std::max(6.0 * std::sqrt(expected), 4.0) &&
+            wide_pairs.size() >= clear_of_chance(expected) &&
             wide_scale >= trial.low / scale_slack && wide_scale <= trial.high * scale_slack) {
             coordinates = wide;
             fitted_order = wide_order;

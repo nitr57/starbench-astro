@@ -225,7 +225,7 @@ SkyPosition from_tangent_coordinates(const SkyPosition& centre, double xi, doubl
 
 int carried_order(std::size_t pairs, int order) noexcept {
     for (int o = std::max(order, 1); o >= 1; --o) {
-        if (pairs >= 3 * polynomial_terms(o) && pairs >= 6) {
+        if (pairs >= 3 * polynomial_terms(o)) {
             return o == 1 ? 0 : o;
         }
     }

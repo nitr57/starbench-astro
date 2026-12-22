@@ -87,4 +87,14 @@ propose_similarities(const TriangleSet& image, std::span<const MatchPoint> image
                      const TriangleSet& reference, std::span<const MatchPoint> reference_points,
                      double scale_low, double scale_high, double shortest);
 
+/// The least number of pairs that chance makes with a probability of at most 1e-6, when it makes
+/// expected of them on average (the pairs of stars spread at random follow a Poisson
+/// distribution): part of the test against chance of the plate solver and of the star matching of
+/// the registration. The winner of a search is the best of the hundred or so transformations it
+/// tries, so that a number of pairs that one transformation reaches by chance once in a thousand
+/// times is reached by the winner far more often: in fields of some hundred stars the standard
+/// deviations alone accepted a transformation between two different fields about once in five
+/// hundred times.
+[[nodiscard]] std::size_t pairs_beyond_chance(double expected);
+
 } // namespace starbench::detail

@@ -55,6 +55,8 @@ Help › What's New.
 - Cosmetic Correction writes DEFHOT, DEFCOLD, DEFNAN and its sources and limits into the header.
 - `calibrate --series-defects` prints how many defects were found and replaced.
 - The report of Match Fields names the bends of a curved background that were held at 0.
+- Plate Solve asks for more matching stars where chance could make them, so that it does not accept
+  a wrong place in the sky.
 
 ### Fixed
 
@@ -102,6 +104,7 @@ Help › What's New.
 - Plate Solve no longer fails when focal length and pixel size of the header give an impossible
   scale.
 - Images combined from channels with the same strongly distorted solution keep it without a warning.
+- Plate Solve says at once that 8 stars are too few; it needs 9.
 
 ## [0.2.1] - 2026-12-22
 

@@ -307,15 +307,18 @@ Chance alone gives $E$ pairs on average. A solution needs more:
 
 $$
 E = \frac{N_c N_i \pi r^2}{w h}, \qquad
-N \ge \max \left( 8, 2 + E + \max \left( 6 \sqrt{E}, 4 \right) \right)
+N \ge \max \left( 9, 2 + \max \left( E + \max \left( 6 \sqrt{E}, 4 \right), C(E) \right) \right)
 $$
 
 Code: `engine/src/astrometry/plate_solver.cpp`, functions `needed_pairs` and `conclude`.
 Source: [S1] for the idea to accept a suggestion only if chance cannot explain it; the count of pairs
 against its mean by chance is Starbench's choice: $E$ is the mean of a Poisson count, whose standard
-deviation is $\sqrt{E}$. The code gives no reason for the numbers 2, 4 and 6.
-[Star matching](../methods/star-matching.md#the-form-used-by-the-plate-solver) lists how this test
-differs from that for frames.
+deviation is $\sqrt{E}$. The code gives no reason for the numbers 2, 4 and 6. 9 is the least number of
+pairs that [the fit](#the-fit) needs.
+
+$C(E)$ is the number of pairs that chance reaches with a probability of at most $10^{-6}$, see [Star
+matching](../methods/star-matching.md#the-form-used-by-the-plate-solver), where the other differences
+from the matching of frames are listed too.
 
 $r$ is $0.004 H$, but at least 3 and at most 8 pixels. After the first rounds
 of the fit it becomes five times the RMS of the residuals, but at least 2 pixels and at most the first
@@ -407,7 +410,7 @@ with deeper stars brought the largest error from 0.54 to 0.12 pixels; on eight s
 - **Stretched images** are solved too. The tests hold them to the same limits as linear ones.
 - **NaN** and saturated samples matter only for the stars they touch; see [Star
   detection](../methods/star-detection.md).
-- **Few stars.** With fewer than 8 stars in the image the run ends before it asks the catalogue.
+- **Few stars.** With fewer than 9 stars in the image the run ends before it asks the catalogue.
 - **Mirrored images** need no setting. The result says that the image is mirrored.
 - **Wrong centre.** The search finds nothing if the centre is off by clearly more than the search
   radius. A blind solver, if there is one, is then asked unless Blind solve is off. Or widen the

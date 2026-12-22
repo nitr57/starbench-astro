@@ -27,6 +27,9 @@ constexpr double least_side_difference = 0.015;
 constexpr std::size_t proposing_pairs = 12;
 /// A similarity from two pairs may differ a little more in scale than the triangles allowed.
 constexpr double scale_margin = 1.03;
+/// The chance that is left to the pairs of a search's winner to be made by stars spread at
+/// random (pairs_beyond_chance).
+constexpr double winner_chance = 1e-6;
 
 std::complex<double> complex_of(const MatchPoint& point) { return {point.x, point.y}; }
 
@@ -259,6 +262,35 @@ std::vector<Similarity> propose_similarities(const TriangleSet& image,
         result.push_back(candidate.similarity);
     }
     return result;
+}
+
+std::size_t pairs_beyond_chance(double expected) {
+    if (!(expected > 0.0)) {
+        return 0;
+    }
+    // The terms from their logarithms, which neither underflow for a large mean nor overflow
+    // for a large count; the tail is summed from its own terms, since one minus the sum below
+    // it loses its digits.
+    const auto term = [expected](double k) {
+        return std::exp(k * std::log(expected) - expected - std::lgamma(k + 1.0));
+    };
+    const auto tail = [&](double from) {
+        double sum = 0.0;
+        for (double k = from;; k += 1.0) {
+            const double each = term(k);
+            sum += each;
+            if (k > expected && each <= sum * 1e-17) {
+                break;
+            }
+        }
+        return sum;
+    };
+    // Below the mean the tail is above a half: the search starts there.
+    double count = std::floor(expected);
+    while (tail(count) > winner_chance) {
+        count += 1.0;
+    }
+    return static_cast<std::size_t>(count);
 }
 
 } // namespace starbench::detail

@@ -55,6 +55,7 @@
 
 #include <starbench/registration.h>
 
+#include "astrometry/triangle_match.h"
 #include "frames/acquisition.h"
 #include "frames/distortion.h"
 #include "stars/linear_solve.h"
@@ -121,9 +122,6 @@ const double rayleigh_median = std::sqrt(2.0 * std::numbers::ln2);
 constexpr double chance_deviations = 6.0;
 constexpr double chance_margin = 4.0;
 constexpr double proposing_stars = 2.0;
-/// The chance that is left to the pairs of a search's winner to be made by stars spread at
-/// random (pairs_beyond_chance).
-constexpr double winner_chance = 1e-6;
 /// The uncertainty of a position along each axis: sqrt(2 / pi) / (peak signal to noise ratio)
 /// pixels for a Gaussian profile on a background of uniform noise (the Cramer-Rao bound; the
 /// Fisher information of the position is pi A^2 / (2 sigma_n^2) for the amplitude A and the
@@ -796,42 +794,6 @@ Hypothesis search(const std::vector<Position>& reference_points,
     return best;
 }
 
-/// The least number of pairs that chance makes with a probability of at most
-/// winner_chance, when it makes expected of them on average (the pairs of stars spread at random
-/// follow a Poisson distribution). The winner of a search is the best of the hundred or so
-/// transformations it tries, so that a number of pairs that one transformation reaches by chance
-/// once in a thousand times is reached by the winner far more often: in fields of some hundred
-/// stars the standard deviations alone accepted a transformation between two different fields
-/// about once in five hundred times.
-std::size_t pairs_beyond_chance(double expected) {
-    if (!(expected > 0.0)) {
-        return 0;
-    }
-    // The terms from their logarithms, which neither underflow for a large mean nor overflow
-    // for a large count; the tail is summed from its own terms, since one minus the sum below
-    // it loses its digits.
-    const auto term = [expected](double k) {
-        return std::exp(k * std::log(expected) - expected - std::lgamma(k + 1.0));
-    };
-    const auto tail = [&](double from) {
-        double sum = 0.0;
-        for (double k = from;; k += 1.0) {
-            const double each = term(k);
-            sum += each;
-            if (k > expected && each <= sum * 1e-17) {
-                break;
-            }
-        }
-        return sum;
-    };
-    // Below the mean the tail is above a half: the search starts there.
-    double count = std::floor(expected);
-    while (tail(count) > winner_chance) {
-        count += 1.0;
-    }
-    return static_cast<std::size_t>(count);
-}
-
 /// Whether a search's winner pairs at least minimum stars and clearly more than chance would:
 /// by deviations standard deviations of the chance pairs, and by margin stars at least, besides
 /// the proposed pairs it always makes.
@@ -840,7 +802,7 @@ bool significant(const Hypothesis& hypothesis, std::size_t minimum, double propo
     const double needed =
         proposed +
         std::max(hypothesis.chance + std::max(deviations * std::sqrt(hypothesis.chance), margin),
-                 static_cast<double>(pairs_beyond_chance(hypothesis.chance)));
+                 static_cast<double>(detail::pairs_beyond_chance(hypothesis.chance)));
     return hypothesis.transform && hypothesis.count >= minimum &&
            static_cast<double>(hypothesis.count) >= needed;
 }

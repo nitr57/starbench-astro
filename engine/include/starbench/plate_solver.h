@@ -289,8 +289,9 @@ enum class PlateSolveStatus {
 /// The identifier of a status, such as "no_match".
 [[nodiscard]] std::string_view plate_solve_status_identifier(PlateSolveStatus status) noexcept;
 
-/// The fewest stars the image must have for a solution.
-inline constexpr std::size_t least_plate_stars = 8;
+/// The fewest stars the image must have for a solution: the pairs that a fit without distortion
+/// needs, three for each of its three terms.
+inline constexpr std::size_t least_plate_stars = 9;
 
 /// The outcome of a run.
 struct PlateSolveResult {
