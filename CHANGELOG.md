@@ -11,9 +11,10 @@ Help › What's New.
 
 - The documentation is reorganised. `README.md` is a short entry page, and `docs/` holds pages for
   users, the command line, Python, file formats and developers beside the legal documents. Every
-  process, every command on frames and every method has a page of its own that says what it does
-  to an image and then gives its formulas with their sources, the meaning of each parameter, edge
-  cases and what the tests check. The former `docs/architecture.md` is a short overview now.
+  process and every method has a page of its own, and every command on frames is described on the
+  page of its procedure. A page says what its subject does to an image and then gives its formulas
+  with their sources, the meaning of each parameter, edge cases and what the tests check. The
+  former `docs/architecture.md` is a short overview now.
 
 ## [0.2.1] - 2026-12-22
 
