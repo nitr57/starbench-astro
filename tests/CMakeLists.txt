@@ -3294,6 +3294,12 @@ starbench_cli_test(solve_no_catalogue EXIT_CODE 1
     OPTIONS "-DSTDERR_MATCHES=no solution: the catalogue has no stars for the field: ")
 set_tests_properties(cli.solve_no_catalogue PROPERTIES FIXTURES_REQUIRED cli_plate_field)
 
+# The order 1 is the linear solution, which 0 asks for.
+starbench_cli_test(solve_order_one EXIT_CODE 2
+    ARGS solve "${_plate_dir}/field.fits" --order 1 --local "${_plate_dir}/catalogue" --offline
+    OPTIONS "-DSTDERR_MATCHES=--order takes the order of the distortion, 2 to 5, or 0 for none")
+set_tests_properties(cli.solve_order_one PROPERTIES FIXTURES_REQUIRED cli_plate_field)
+
 starbench_cli_test(solve_scale_twice EXIT_CODE 2
     ARGS solve "${_plate_dir}/field.fits" --scale 2 --focal-length 400 --pixel-size 4
     OPTIONS "-DSTDERR_MATCHES=give either --scale or --focal-length with --pixel-size")

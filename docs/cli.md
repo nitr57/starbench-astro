@@ -756,7 +756,7 @@ starbench-cli solve input.fits output.fits
 starbench-cli solve input.fits --centre 83.8,-5.4 --scale 1.2
 ```
 
-Ranges and defaults: `--scale` 0.01 to 3600, `--radius` up to 90 (2), `--order` 0 or 2 to 5 (2; 1 is accepted and means none),
+Ranges and defaults: `--scale` 0.01 to 3600, `--radius` up to 90 (2), `--order` 0 or 2 to 5 (2),
 `--timeout` 0 to 1000000 (120). The written image holds 32-bit floats. `--centre` takes degrees or sexagesimal text. Without a solution the
 command ends with "no solution: ..." (exit 1). See [Plate Solve](procedures/plate_solve.md).
 

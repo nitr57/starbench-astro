@@ -57,6 +57,7 @@ Help › What's New.
 - The report of Match Fields names the bends of a curved background that were held at 0.
 - Plate Solve asks for more matching stars where chance could make them, so that it does not accept
   a wrong place in the sky.
+- `solve --order 1` is refused; 0 fits no distortion.
 
 ### Fixed
 

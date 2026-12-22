@@ -8305,7 +8305,7 @@ int run_solve(Arguments arguments) {
         std::chrono::duration<double>(timeout));
     starbench::PlateSolveOptions options;
     const std::size_t order = count_option(parsed, "--order", 2);
-    if (order > 5) {
+    if (order == 1 || order > 5) {
         throw UsageError("--order takes the order of the distortion, 2 to 5, or 0 for none");
     }
     options.distortion_order = static_cast<int>(order);
