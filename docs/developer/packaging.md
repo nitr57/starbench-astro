@@ -52,16 +52,19 @@ cpack --config build/release/CPackConfig.cmake -B build/release/out
 bash packaging/smoke-test.sh build/release/out/starbench-*.tar.gz build/smoke <version>
 ```
 
-The smoke test unpacks the package into the given directory, runs both programs there in an
-empty environment (`--version`, and `--self-test` on Qt's offscreen platform) and checks that Qt
-and its plugins come from the package. Continuous integration builds the libraries from source
-for packages (the `STARBENCH_FETCH_*` options), so that a package does not depend on libraries of
-the machine that made it.
+The smoke test unpacks the package into the given directory and runs the programs there: both with
+`--version`, `starbench-cli processes`, and `starbench --self-test` on Qt's offscreen platform.
+Their environment holds only what they need to start, such as `HOME`, `PATH` and the folders for
+settings and temporary files. The test checks that Qt and its plugins come from the package, and
+that a copy whose Qt Core was replaced starts. Continuous integration builds the libraries from
+source for packages (the `STARBENCH_FETCH_*` options), so that a package does not depend on
+libraries of the machine that made it.
 
-With `STARBENCH_PACKAGE=ON` the install rules and CPack make a package of both
-programs; continuous integration makes one per system after the tests have passed, smoke-tests it
-(`packaging/smoke-test.sh`) and keeps it as an artifact of the run. The packages are not signed
-(macOS: an ad-hoc signature only) and are not installers.
+With `STARBENCH_PACKAGE=ON` the install rules and CPack make a package of both programs; continuous
+integration makes one per system after the tests have passed, and on Linux an AppImage from it as
+well. It smoke-tests each (`packaging/smoke-test.sh`) and keeps it as an artifact of the run. A
+release makes the packages anew. The packages are not signed (macOS: an ad-hoc signature only) and
+are not installers.
 
 CPack names a package `starbench-<version>-<system>-<architecture>`. A generator with several
 configurations, such as Visual Studio, needs `--config Release` for the build and `-C Release` for
@@ -285,7 +288,8 @@ icon from them (`program_icon()` in `style.h`), on macOS leaving the Dock to the
 resource compiler and windres alike); `Starbench.app` has the `.icns` in `Contents/Resources`,
 named by `CFBundleIconFile`; on Linux the install rules put
 `app/linux/org.starbench_astro.starbench.desktop` into `share/applications` and the icon under
-that name into `share/icons/hicolor` (the PNGs from 16 to 512 and `icon.svg` as the scalable one),
+that name into `share/icons/hicolor` (the PNGs of 16, 24, 32, 48, 64, 128, 256 and 512 pixels and
+`icon.svg` as the scalable one),
 and the program gives the same name to Qt (`setDesktopFileName`), by which Wayland compositors
 find the icon. `program_icon_test.cpp` compares the window icon, the `.ico` and the `.icns` with
 the committed images, and `app.desktop_file` checks the desktop file where desktop-file-validate

@@ -268,9 +268,11 @@ the parameters and, where the process changed the header on the way, the metadat
   `Process::settle` asks the catalogue and returns parameters that give the same result without
   it, with the metadata the process changed on the way (a solution it found); a document
   settles such a step before it applies it (`Document::apply`), so that its history keeps the
-  settled parameters and can compute the step again. Such a process cannot be an adjustment
-  layer, has no live preview in the program, and is left out of the generic tests' example
-  sets that would need the catalogue.
+  settled parameters and can compute the step again. Where the declaration sets
+  `settles_catalogue` to false (Broadband Star Colour), `settle` returns the parameters as they are,
+  and the document applies the step with the catalogue and keeps its result. A process that asks the
+  catalogue cannot be an adjustment layer, has no live preview in the program, and is left out of
+  the generic tests' example sets that would need the catalogue.
 
 ### Other images
 

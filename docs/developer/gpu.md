@@ -224,13 +224,14 @@ The kernels are the ones the processes use alone, so the bits are the same.
 
 ### Kernel files
 
-- **Kernel files.** Each kernel is a `.comp` file next to the process that uses it, with the
+- **Kernel files.** Each kernel is a `.comp` file next to the code that uses it, with the
   licence line, a comment that explains the computation and cites its published description, and
   the error analysis behind the tolerance. CMake embeds the files into the engine as text
   (`cmake/StarbenchEmbedKernels.cmake`, which needs nothing but CMake), rebuilding when a file
   changes; the device compiles a kernel when it is first used and keeps it. A test compiles every
   shipped kernel on every device (a kernel in 64-bit floats on every device that has them), an
-  exact kernel in each way the device takes.
+  exact kernel in each way the device takes. It leaves out the self-test of the 64-bit arithmetic
+  (`float64_check`), which `float64_way` compiles.
 
 The files and the headers they become are listed in `engine/CMakeLists.txt`
 (`starbench_embed_kernels`). A header is included as `kernels/<name>.comp.h`. The files must be ASCII.

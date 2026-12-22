@@ -373,7 +373,7 @@ of its own, with the hosts of `survey_cutout_hosts` and the name of the survey.
 Making a `FakeArchive` clears the memory of failed services, so each test starts afresh.
 `FakeArchive::set_mode` makes it fail in a chosen way.
 
-**Tests.** No test uses the network, except one that must be asked for (below). The archive is
+**Tests.** No test uses the network, except two that must be asked for (below). The archive is
 played by a stand-in (`tests/catalogue_test_support.h`) that answers the requests above from a
 made-up sky in exactly the archive's formats (FITS tables written by a writer of the tests' own,
 from the Standard, and CSV; it
@@ -386,7 +386,8 @@ VizieR's reader is checked against answers in the layout of real answers of
 VizieR and the archive, with made-up values (`tests/data/catalogue/`: 19 invented stars of a cone
 of 6 arcminutes in both formats, an invented sampled spectrum in VizieR's, an answer without
 rows, an unknown table and a mirror whose database could not be reached); the stars of both give
-the same engine form within the precision above. One test asks the real services, only when
+the same engine form within the precision above. One of the two asks the archive and VizieR, only
+when
 `STARBENCH_LIVE_CATALOGUE_TESTS` is set: it compares their answers for a sky tile and for the
 spectrum of one of its stars within the same precision and keeps nothing.
 

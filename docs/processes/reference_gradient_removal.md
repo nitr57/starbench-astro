@@ -94,8 +94,7 @@ with **Result** set to **Correction layer**.
 1. **Overlap.** A lattice of 33 × 33 points over the image goes to the sky by the solution of the
    image, and into the reference by that of the reference. The share of the points inside the
    reference is the coverage. None stops with "does not overlap the image", below a quarter with
-   "covers only ... %" (the least coverage of the survey gradient correction of Seti Astro Suite
-   Pro).
+   "covers only ... %" (see [Sources](#sources)).
 
    Below 99 % a caution says that the surface is continued beyond the reference and may be off
    there. Another caution comes if the reference is less than three times as wide as the image.

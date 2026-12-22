@@ -25,7 +25,7 @@ P-A05	A	docs/processes/star_stretch.md	words	1	209	9c0c7e9da10655280392c3e7b3de8
 P-A07	A	docs/processes/curves.md	words	1	149	29eba3303951d2561c5227d1250bdf2cce339064eb0373f0dadfde1302cbdbd0	-	-	Source of the idea: the VeraLux scripts for	code origin
 P-A10	A	docs/processes/line_pattern_removal.md	words	1	328	a5905857c140bdf6169cb92279f42a1579995d9afc04383b0283d104f3c34c65	-	-	**Sources.** L. Shao et al., Research in Astronomy	code origin
 P-A26	A	docs/processes/broadband_star_colour.md	words	2	170	40c1450b5b01e947528281bf1523079d7cea601d4529c2b92170ceced0971bc3	-	-	The idea of mapping narrowband star colours through	code origin
-P-A28	A	docs/processes/reference_gradient_removal.md	words	1	166	45c2af94220319822a10357972a214446266e4f6b58481cd1ac00a73917bf0a1	-	-	None stops with "does not overlap the image",	code origin
+P-A28	A	docs/processes/reference_gradient_removal.md	words	1	105	f022175ad3e6f44c022b8bcaee31166fd518c6f2cd5187b5f0aaa2bbaa6b5cbc	docs/processes/reference_gradient_removal.md#sources	-	None stops with "does not overlap the image",	code origin
 P-A29	A	docs/processes/reference_gradient_removal.md	words	1	2907	ae8799d6cf37ee27b6b9df08149ed9491672c2e125c8b1859523b1c44c1e414d	-	-	Reference: H-alpha all-sky map takes, in place of	data terms
 P-A30	A	docs/processes/reference_gradient_removal.md	words	1	388	45e51e6cbafc61df5e7053f3b7010577457448e48115f3f541971ef34dc8db11	-	-	**What the step does with it.** The access	service
 P-A31	A	docs/processes/reference_gradient_removal.md	words	1	818	944fb17150fe068bad6bb484f2d6f60a99b718264c83c2afa4948ef6914c772e	-	-	The step settles like any other: the history,	service
