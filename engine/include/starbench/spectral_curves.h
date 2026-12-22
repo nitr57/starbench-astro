@@ -284,6 +284,9 @@ void set_shipped_curve_folder(const std::filesystem::path& folder);
 /// values clearly contradict (range 1 with values up to 100, or range 100 with none above 1) is
 /// read as the values show and said in the source note, and values up to 1 % above the range
 /// count as 1. Points out of order are sorted, and points at one wavelength averaged.
+/// In the Starbench collection a single mono sensor can list other models in "proxyFor".
+/// These copies are labelled as approximations and take their identifiers from the model
+/// names using the same conversion as for file stems.
 ///
 /// file is the path within the collection's folder, '/' between folders, used in the
 /// identifiers and messages; its stem, in lower case with other characters than a-z, 0-9, '-'

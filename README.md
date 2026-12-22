@@ -1807,10 +1807,15 @@ made neutral afterwards; Camera describes the camera as you know it: not known (
 colour camera by its sensor (maker, then model; one choice for its three channels), or a mono
 camera with its sensor and three filters, as curves or narrowband lines by centre and width;
 then its protective glass (clear, UV/IR cut, or a built-in filter) and a filter in front of the
-whole camera, such as a light pollution filter. Starbench offers 16 collection curves alongside
+whole camera, such as a light pollution filter. Starbench offers 14 collection profiles alongside
 its built-in curves and your own imports.
 
-To get the full set of 414 collection curves, choose **Import Curve › Download Siril SPCC
+The IMX455 mono profile uses a [QHY600M Pro measurement](data/curves/starbench/README.md).
+The IMX411, IMX461, IMX533 and IMX571 mono profiles use that same curve as an approximation.
+Saved settings keep their profile names, so recalibrating an image can change its colours.
+For the removed IMX174 and IMX462 mono profiles, choose another response or import your own.
+
+To get the full set of 412 collection profiles, choose **Import Curve › Download Siril SPCC
 Database…** in the calibration or Dual-Band Separation window, or open **Edit › Settings ›
 Star Catalogue**. Confirm the download from
 [GitLab](https://gitlab.com/free-astro/siril-spcc-database) (about 2 MB). GitLab receives

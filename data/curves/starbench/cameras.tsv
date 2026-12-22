@@ -28,7 +28,6 @@ ZWO	ASI183MM Pro	Sony IMX183	mono	https://www.zwoastro.com/product/asi183/
 ZWO	ASI183MC	Sony IMX183	colour	https://www.zwoastro.com/product/asi183mm-mc/
 ZWO	ASI183MM	Sony IMX183	mono	https://www.zwoastro.com/product/asi183mm-mc/
 ZWO	ASI178MM	Sony IMX178	mono	https://astronomy-imaging-camera.com/product/asi178mm
-ZWO	ASI174MM	Sony IMX174	mono	https://www.zwoastro.com/product/asi174mm-mono/
 ZWO	ASI224MC	Sony IMX224	colour	https://www.zwoastro.com/product/zwo-asi224mc/
 ZWO	ASI385MC-Cool	Sony IMX385	colour	https://astronomy-imaging-camera.com/product/asi385mc/
 ZWO	ASI462MC	Sony IMX462	colour	https://astronomy-imaging-camera.com/product/asi462mc
@@ -61,13 +60,10 @@ Player One	Uranus-C Pro	Sony IMX585	colour	https://player-one-astronomy.com/prod
 Player One	Uranus-M Pro	Sony IMX585	mono	https://player-one-astronomy.com/product/uranus-m-pro-usb3-0-mono-cooled-camera-imx585/
 Player One	Xena 585M	Sony IMX585	mono	https://player-one-astronomy.com/product/xena-585m-usb3-0-mono-camera-imx585/
 Player One	Mars-C	Sony IMX462	colour	https://player-one-astronomy.com/product/mars-color-camera/
-Player One	Mars-M II	Sony IMX462	mono	https://player-one-astronomy.com/product/mars-m-ii-usb3-0-mono-camera-imx462/
-Player One	Ceres 462M	Sony IMX462	mono	https://player-one-astronomy.com/product/ceres-462m-usb3-0-mono-camera-imx462/
 Player One	Mars-C II	Sony IMX662	colour	https://player-one-astronomy.com/product/mars-c-ii-usb3-0-color-camera-imx662/
 Player One	Neptune-C	Sony IMX178	colour	https://player-one-astronomy.com/product/neptune-cusb3-0-color-camera-imx178/
 Player One	Neptune-M	Sony IMX178	mono	https://player-one-astronomy.com/product/neptune-m-usb3-0-mono-camera-imx178/
 Player One	Sedna-M	Sony IMX178	mono	https://player-one-astronomy.com/product/sedna-m-usb3-0-mono-camera-imx178/
-Player One	Apollo-M	Sony IMX174	mono	https://player-one-astronomy.com/product/apollo-m-imx174/
 QHYCCD	QHY600PH-M	Sony IMX455	mono	https://www.qhyccd.com/astronomical-camera-qhy600
 QHYCCD	QHY600PH-C	Sony IMX455	colour	https://www.qhyccd.com/astronomical-camera-qhy600
 QHYCCD	QHY268M	Sony IMX571	mono	https://www.qhyccd.com/qhy268ph-m-c/
@@ -80,14 +76,11 @@ QHYCCD	QHY183M	Sony IMX183	mono	https://www.qhyccd.com/astronomical-camera-qhy18
 QHYCCD	QHY183C	Sony IMX183	colour	https://www.qhyccd.com/astronomical-camera-qhy183/
 QHYCCD	QHY461PH	Sony IMX461	mono	https://www.qhyccd.com/qhy461ph-qhy411ph/
 QHYCCD	QHY411PH	Sony IMX411	mono	https://www.qhyccd.com/qhy461ph-qhy411ph/
-QHYCCD	QHY174GPS	Sony IMX174	mono	https://www.qhyccd.com/qhy174gps-imx174-scientific-cooled-camera/
-QHYCCD	QHY5III174M	Sony IMX174	mono	https://www.qhyccd.com/planetary-camera-qhy5iii174/
 QHYCCD	QHY585M	Sony IMX585	mono	https://www.qhyccd.com/qhy585-imx585/
 QHYCCD	miniCAM8M	Sony IMX585	mono	https://www.qhyccd.com/minicam8-imx585/
 QHYCCD	miniCAM8C	Sony IMX585	colour	https://www.qhyccd.com/minicam8-imx585/
 QHYCCD	QHY5III585M	Sony IMX585	mono	https://www.qhyccd.com/qhy5iii585/
 QHYCCD	QHY5III585C	Sony IMX585	colour	https://www.qhyccd.com/qhy5iii585/
-QHYCCD	QHY5III462M	Sony IMX462	mono	https://www.qhyccd.com/planetary-camera-qhy5iii462c/
 QHYCCD	QHY5III462C	Sony IMX462	colour	https://www.qhyccd.com/planetary-camera-qhy5iii462c/
 QHYCCD	QHY5III678C	Sony IMX678	colour	https://www.qhyccd.com/qhy5iii678/
 QHYCCD	QHY5III715C	Sony IMX715	colour	https://www.qhyccd.com/qhy5iii715c/
@@ -119,7 +112,6 @@ ToupTek	G3M678C	Sony IMX678	colour	https://www.touptek-astro.com/G3M678C
 ToupTek	G3M715C	Sony IMX715	colour	https://www.touptek-astro.com/G3M715C
 ToupTek	G3M462C	Sony IMX462	colour	https://www.touptek-astro.com/G3M462C
 ToupTek	GPM462C	Sony IMX462	colour	https://www.touptek-astro.com/GPM462C
-ToupTek	GPM462M	Sony IMX462	mono	https://www.touptek-astro.com/GPM462M
 ToupTek	G3M662C	Sony IMX662	colour	https://www.touptek-astro.com/G3M662C
 SVBONY	SV605CC	Sony IMX533	colour	https://www.svbony.com/products/sv605cc-camera
 SVBONY	SV605MC	Sony IMX533	mono	https://www.svbony.com/products/svbony-sv605mc-mono-cooled-camera
@@ -138,7 +130,6 @@ Altair	Hypercam 585M	Sony IMX585	mono	https://www.altairastro.com/altair-hyperca
 Altair	678C	Sony IMX678	colour	https://www.altairastro.com/altair-678c-colour-usb3-astronomy-camera-13440-p
 Altair	GPCAM3 715C	Sony IMX715	colour	https://www.altairastro.com/altair-gpcam3-715c-usb3-colour-camera-13626-p
 Altair	662C	Sony IMX662	colour	https://www.altairastro.com/altair-662c-colour-usb3-astronomy-camera-13438-p
-Altair	Hypercam 174M	Sony IMX174	mono	https://www.altairastro.com/altair-hypercam-174m-mono-fan-cooled-astronomy-camera-2737-p
 Altair	GPCAM2 224C	Sony IMX224	colour	https://www.altairastro.com/altair-gpcam2-224c-colour-guide--imaging--eaa-camera-34-p
 Altair	GPCAM3 224C	Sony IMX224	colour	https://www.altairastro.com/altair-gpcam3-224c-usb3-colour-guide--imaging--eaa-camera-39-p
 Altair	GPCAM3 178C	Sony IMX178	colour	https://www.altairastro.com/altair-gpcam3-178c-usb3-colour-astro-camera-imx178-37-p

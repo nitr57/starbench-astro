@@ -37,18 +37,19 @@
       ]
     },
     "sensor": {
-      "licence": "GPL-3.0-or-later",
-      "origin": "Starbench readings of published graphs and camera facts, see collection README",
-      "sha256": "f1244931d0652499dfdeb61e5e19723c05839123af38b0c58a89a749f8e4fd31",
+      "licence": "CC-BY-4.0",
+      "origin": "Alarcon et al. (2023), arXiv:2302.03700v2, Fig. 10. Digitised QHY600M Pro QE and mono approximations, see collection README",
+      "sha256": "3f2a5ea11b6f09d4a8545c84cda08eff952b8024cc2a033a5c2ec51b3f5a221e",
       "files": [
         "data/curves/starbench/README.md",
-        "data/curves/starbench/Sony_IMX174_mono.json",
-        "data/curves/starbench/Sony_IMX411_mono.json",
-        "data/curves/starbench/Sony_IMX455_mono.json",
-        "data/curves/starbench/Sony_IMX461_mono.json",
-        "data/curves/starbench/Sony_IMX462_mono.json",
-        "data/curves/starbench/Sony_IMX533_mono.json",
-        "data/curves/starbench/Sony_IMX571_mono.json",
+        "data/curves/starbench/Sony_IMX455_mono.json"
+      ]
+    },
+    "cameras": {
+      "licence": "GPL-3.0-or-later",
+      "origin": "Camera and sensor facts from the manufacturer pages listed in cameras.tsv",
+      "sha256": "09c2db27d5f304752153ebc8aeef2530dce825aabc35090bce6d97e6d6432c74",
+      "files": [
         "data/curves/starbench/cameras.tsv"
       ]
     },

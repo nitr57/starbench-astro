@@ -49,9 +49,8 @@ constexpr std::array<std::string_view, 3> hidden_curves{
     // "Full spectrum (no filter)", the built-in filter of a camera that has none: the same as
     // None, Clear.
     "spcc.full_spectrum_lpf",
-    // "Sony IMX411/455/461/533/571", one curve for a family of mono sensors, the same numbers as
-    // the collection's "Generic mono sensor": Starbench's collection has a curve for each of
-    // these sensors, read from the graph of a camera with that sensor (data/curves/starbench).
+    // Starbench offers these mono models under their own identifiers with a shared
+    // IMX455 reference. Keep the optional Siril family identifier for old settings.
     "spcc.sony_imx",
 };
 
