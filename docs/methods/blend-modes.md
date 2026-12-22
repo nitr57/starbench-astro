@@ -130,7 +130,8 @@ Source: [S1].
 
 Hard light multiplies by $2s$ where the layer is darker than mid grey and screens with $2s - 1$ where
 it is lighter. Overlay is the same function with the two samples exchanged: there the picture below
-decides which half applies, so its shadows get darker and its highlights brighter.
+decides which half applies. In both halves a layer darker than mid grey darkens the picture and a
+lighter one brightens it.
 
 ## Soft light
 
