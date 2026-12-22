@@ -828,6 +828,36 @@ that count are those in the sections above and in the tests.
 
 ### Normalisation, weights and integration
 
+**Automatic rejection of the masters: simulations.** From [Pixel rejection](../methods/pixel-rejection.md), `docs/architecture.md` lines 2296-2324:
+
+> […] The choice
+> from 6 frames on rests on simulations of the
+> methods with normally distributed samples (limits 4 and 3), clean, with 1 % of the samples hit
+> by cosmic rays of 5 to 100 σ, and with one frame 5 σ too bright. `sigma_clipping` leaves out
+> almost no good sample (0.1 % or less) and gives the noise of the plain mean on clean data, but
+> one outlier among n samples lies at most (n - 1) / sqrt(n) of their standard deviations from
+> their mean, below 3 up to 10 frames: up to 9 frames it leaves every cosmic ray in, with 10 it
+> leaves 27 %, with 15 4 % and with 30 0.4 %. With few samples the MAD varies much from pixel to
+> pixel, so `robust_sigma_clipping` leaves out more good samples than the nominal tails (0.14 %),
+> mostly from the high side: 4.8 % with 6 frames, 3.7 % with 9, 1.9 % with 15, a noise 8 to 10 %
+> above the plain mean's up to 9 frames; but it leaves only 1 to 2 % of the cosmic rays in.
+> `winsorised_sigma_clipping` leaves out 0.2 to 0.4 % of good samples, and from 10 frames on
+> leaves fewer cosmic rays in than `sigma_clipping` (1.6 % with 10) with a noise within 1.5 % of
+> the plain mean's from 12 frames on; below 9 frames it misses 5 to 25 % of them. Fewer than 6
+> frames give no usable spread. […]
+> Its limits are shares of the pixel's level, not of its noise. On frames whose level L lies far
+> above the noise σ, such as flats, it keeps the good samples. In runs of `combine_frames` on 3 to
+> 5 frames of normally distributed samples (the error of the master measured from the truth)
+> with L/σ = 100 or more it leaves out none, and the noise is that of the plain mean, where
+> `min_max` (of one sample at each end) is 16 % noisier with 3 frames, 9 % with 4 and 7 % with
+> 5; an outlier is left out once it lies more than 0.1 L above the median, so with L/σ = 1000
+> one of 100 σ, at that limit, stays in about half the time. With L/σ = 30 it leaves out 0.2 to
+> 0.3 % of good samples and the noise is about 2 % above the plain mean's. With L/σ = 10 it
+> leaves out 13 to 16 %, more above the median than below, and the error is 9 % (3 frames) to
+> 25 % (5 frames) above `min_max`'s. For frames whose median is near 0 (L/σ = 0.5, a dark with
+> the bias subtracted) it leaves out 16 to 74 % of the samples, and with 4 frames, where every
+> sample of a pixel would go and none does, three of four outliers stayed in.
+
 **Weights of resampled frames.** From [Frame weights](../methods/frame-weights.md), `docs/architecture.md` lines 2465-2529:
 
 > The measuring comes with one caution:
