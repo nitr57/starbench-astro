@@ -194,15 +194,21 @@ ProcessDeclaration lrgb_combination_declaration() {
         "luminance image to it by their medians. For linear images choose Luminance ratio: each "
         "pixel is multiplied by its new luminance over its old one, which keeps the proportions of "
         "its channels, and the image is stretched afterwards. That method raises the colour noise "
-        "of a dark sky together with the pixels, and it has no curves and no noise reduction.\n"
+        "of a dark sky together with the pixels, and it has no curves and no noise reduction. "
+        "With it a linear image stays linear; with CIE L*a*b* the result counts as a stretched "
+        "image.\n"
         "\n"
         "A pixel with a missing (NaN) or infinite value in any image that takes part ends without "
         "a value. A one-channel image has no colour, and the process leaves it as it is.";
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): it reads other images.
     declaration.reduced_preview = ReducedPreview::full;
-    // A replacement of the lightness and two curves: the result counts as stretched.
-    declaration.keeps_linearity = false;
+    // The luminance ratio multiplies each pixel by a factor. CIE L*a*b* replaces the lightness and
+    // has two curves: its result counts as stretched.
+    declaration.keeps_linearity = true;
+    declaration.changes_linearity_with = [](const ParameterSet& parameters) {
+        return parameters.choice("method") != options::ratio;
+    };
     // The noise reduction reads neighbours.
     declaration.pointwise = false;
 

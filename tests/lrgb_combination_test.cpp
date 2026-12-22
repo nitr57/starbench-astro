@@ -544,6 +544,13 @@ TEST_CASE("the luminance ratio scales each pixel to the new luminance", "[lrgb]"
     CHECK(moved > 0);
 }
 
+TEST_CASE("a linear image stays linear with the luminance ratio alone", "[lrgb]") {
+    ParameterSet parameters = lrgb().default_parameters();
+    CHECK_FALSE(starbench::keeps_linearity_with(parameters));
+    parameters.set("method", std::string("luminance_ratio"));
+    CHECK(starbench::keeps_linearity_with(parameters));
+}
+
 TEST_CASE("matching scales the luminance to the colour's lightness", "[lrgb]") {
     const Image image = colour_image(57, 39, 20);
     const Image own = lightness_of(image);

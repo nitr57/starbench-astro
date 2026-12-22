@@ -111,6 +111,7 @@ Help › What's New.
 - Star Measurement draws the pixels of a star in a colour image to match its fitted profile.
 - Arcsinh Stretch: **Background target** can be changed while **Strength from** is a given value.
 - Arcsinh Stretch: the black point from the sky is 0 for an image whose sky has no noise.
+- LRGB Combination: a linear image counts as linear after **Luminance ratio**.
 
 ## [0.2.1] - 2026-12-22
 
