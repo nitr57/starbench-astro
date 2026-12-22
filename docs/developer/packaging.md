@@ -252,7 +252,7 @@ The Windows programs can also be built on Linux, with MinGW-w64 (the posix threa
 for Windows built with MinGW next to the Linux Qt of the same version; the head of
 `cmake/toolchains/mingw-w64.cmake` says where each is looked for. The preset `windows-mingw` builds
 the engine, both programs and the tests, without the Python interface. The tests run through Wine
-(`cmake/toolchains/wine-run.sh`), if it is installed, with `ctest --test-dir build/windows-mingw`.
+(`cmake/toolchains/wine-run.sh`), if it is installed, with `ctest --preset windows-mingw`.
 The preset `windows-mingw-package` builds the libraries from source and makes the package:
 
 ```sh

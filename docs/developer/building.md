@@ -45,7 +45,7 @@ If Qt or Python is missing, the configuration stops and names the option that le
 | `windows-mingw-package` | Release | Ninja | the package of those, see [Packaging](packaging.md#windows-build-with-mingw) |
 
 All five serve `cmake --preset` and `cmake --build --preset`. `ctest --preset` knows the first
-three. Without a preset and without `CMAKE_BUILD_TYPE` the build type is Release, if the generator
+four. Without a preset and without `CMAKE_BUILD_TYPE` the build type is Release, if the generator
 has only one configuration.
 
 An option is added to the preset on the command line, for example
