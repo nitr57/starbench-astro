@@ -264,10 +264,11 @@ Such a continuum fills the narrowband image over the width $W$ and the broadband
 $\int T_j$. The weights make the two equal, and so multiply the broadband image by $W / \int T_j$.
 The line is in it with the transmission $T_j(\lambda_0)$. The unknown scales of the images drop out.
 
-$\lambda_0$ follows from `emission_line`: 656.28 nm, 500.68 nm or 671.64 nm. $T_j$ is
-`continuum_filter`, `second_continuum_filter` or `third_continuum_filter` for an image with one
-channel, and the curve of the channel in `colour_sensor` for a colour image. A share of 0.9 or more
-is refused.
+$\lambda_0$ follows from `emission_line`: 656.28 nm, 500.68 nm or 671.64 nm. For S II this is one
+line of the pair; the middle between its two lines, 672.4 nm, is the centre of the curves for S II
+filters in the collection. $T_j$ is `continuum_filter`, `second_continuum_filter` or
+`third_continuum_filter` for an image with one channel, and the curve of the channel in
+`colour_sensor` for a colour image. A share of 0.9 or more is refused.
 
 ### Checks on the images
 

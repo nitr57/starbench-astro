@@ -225,8 +225,9 @@ The kernels are the ones the processes use alone, so the bits are the same.
 ### Kernel files
 
 - **Kernel files.** Each kernel is a `.comp` file next to the code that uses it, with the
-  licence line, a comment that explains the computation and cites its published description, and
-  the error analysis behind the tolerance. CMake embeds the files into the engine as text
+  licence line and a comment that explains the computation. That comment, or the C++ code that uses
+  the kernel, names the published sources, where the method has any, and says where a tolerance
+  above 0 comes from. CMake embeds the files into the engine as text
   (`cmake/StarbenchEmbedKernels.cmake`, which needs nothing but CMake), rebuilding when a file
   changes; the device compiles a kernel when it is first used and keeps it. A test compiles every
   shipped kernel on every device (a kernel in 64-bit floats on every device that has them), an

@@ -111,8 +111,9 @@ adds, such as the least size for `starnet_star_removal` and `deepsnr_noise_reduc
 6. Run the program with `run_subprocess`. Each line of its output goes to `Bridge::read_line`, which
    puts progress, an error, files written and messages into a `ToolRunState`.
 7. Read the result with `read_exchange_result`. It must exist, be readable and have the width, the
-   height and the channels of the input. It gets the header keywords and the colour profile of the
-   input.
+   height and the channels of the input. Its samples are not checked: values outside 0 to 1 and
+   samples without a value stay as the program wrote them. It gets the header keywords and the
+   colour profile of the input.
 
 The input image is never changed, and the result replaces it only when it is complete. The destructor
 of `ExchangeFolder` removes the folder with everything in it, also after a failure or a cancellation.

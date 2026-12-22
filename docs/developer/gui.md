@@ -491,9 +491,6 @@ side, or no quick pass. The blocks are larger where the view shows fewer pixels,
 a length of a scaled process would become too short (`limited_stride`). `Settings` keeps the choice
 under `preview/resolution`.
 
-Showing a coarse result first and refining it follows progressive refinement (L. Bergman, H. Fuchs,
-E. Grant and S. Spach, Image rendering by adaptive refinement, SIGGRAPH 1986).
-
 ### Reuse of a preview
 
 - **By Apply.** An exact preview computed with the reference can become the step: the session

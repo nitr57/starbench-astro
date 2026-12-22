@@ -45,9 +45,9 @@ are then this far apart:
 | 60° | 0.40″ | 0.23″ | 0.17″ |
 
 At 1″ per pixel, blue and red are 1.2 pixels apart at an altitude of 30°. The shift points along the
-line from the horizon to the zenith, which turns against the stars during the night. So each frame
-has a shift of its own. The program does not compute these values; it measures the shift from the
-stars.
+line from the horizon to the zenith, with blue on the side of the zenith. This line turns against
+the stars during the night, so each frame has a shift of its own. The program does not compute these
+values; it measures the shift from the stars.
 
 **The optics** can make the image a little larger in one colour than in another. For camera lenses,
 differences of 0.0004 to 0.0008 between blue and green have been measured [S3]. A difference of
@@ -224,7 +224,5 @@ The option runs on the CPU. `tests/channel_alignment_test.cpp` checks on synthet
   colours of camera lenses.
   Used for: the size of the lateral colour.
 
-Read for the colours of a colour frame, from their documentation and
-source: Siril (team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril) and Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
-https://github.com/setiastro/setiastrosuitepro). No code of either is used here. Taken as an idea: green as the target, as Seti Astro Suite
-Pro does.
+Taken as an idea: green as the target, as Seti Astro Suite Pro does. No code of it is used here
+(Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro).

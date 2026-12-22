@@ -46,7 +46,7 @@ P-A152	A	docs/developer/annotation-data.md	words	1	574	396240bb0513fc78e136989aa
 P-A156	A	docs/developer/star-catalogue-services.md	words	1	3372	33b23bd85c043d4ac44f0e4d9de29938ec51e141a983b1f47c8a69980772cde8	-	-	**The archive.** The Gaia archive of ESA at	service
 P-A157	A	docs/developer/star-catalogue-services.md	words	1	9756	417049b87d9bbe7d967157ba2e9f9cfca92e173a74d65bf67c6a35ad8f09d365	-	-	The order follows from the sizes: for the	service
 P-A159	A	docs/developer/star-catalogue-services.md	words	1	734	623b6361c66e2f1abe39ae0e15b56bbecd02ffac45b6589b9a0e685d7fd804c5	-	-	**Progress.** `QueryControl::progress` receives a sentence per request (as	service
-P-A166	A	docs/developer/gpu.md	words	1	699	3810317d40d1bcc6d42adf7bf0b00c1a02bd33ede8c02d968540db4205389a13	-	-	- **Kernel files.** Each kernel is a `.comp`	shipped
+P-A166	A	docs/developer/gpu.md	words	1	775	ae19465a9ccc91b5ab1044d2eaad49818c46aa1611bd1c5c7f3d1fd7d326b5be	-	-	- **Kernel files.** Each kernel is a `.comp`	shipped
 P-A169	A	docs/developer/script-host.md	words	1	672	131a7f8bf6de7b2a8174bf788b8d1ba72c10ea67d516a870f9af0d7a96bcce51	-	-	- **Run.** The process writes the image as	privacy
 P-A171	A	docs/developer/script-host.md	words	1	258	e8ddb61cd83cdb2e7eb757c585892e477a9132330321c2476c0f67c950180a11	-	-	`ensure_installed` installs nothing; a missing package is named	shipped
 P-A172	A	docs/developer/gui.md	words	1	209	ff554db4b0fc924dd99d5fea3e8bb9e147a298e152dd5741628e41c0cfc145ee	-	-	The interface font is carried with the program	shipped

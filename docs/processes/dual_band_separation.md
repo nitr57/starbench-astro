@@ -41,8 +41,8 @@ curves](../procedures/spectral_curves.md).
 three channels apart. **RCD** and **VNG** interpolate across the channels and mix their noise. The
 weights below are then no longer the best and the noise stated is too low; a warning says so.
 
-The separation starts from the debayered image, not from the raw mosaic ([S8], [S9]). A photosite
-sees one channel only, so its neighbours are needed in any case.
+The separation starts from the debayered image, not from the raw mosaic. A photosite sees one
+channel only, so its neighbours are needed in any case.
 
 ## In the program
 
@@ -398,8 +398,6 @@ Each single line has the header and the plate solution of the colour image, `FIL
   channels and the measured weights are Starbench's choice, and no code and no table of it is used.
 - [S7] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", A&AS 117 (1996), 393.
   Used for: the background of a channel.
-- [S8] Buades and Duran 2018, arXiv:1812.11207, on demosaicking noisy images.
-- [S9] Guo et al. 2024, arXiv:2408.06684, on joint demosaicking and denoising.
 
 ## See also
 

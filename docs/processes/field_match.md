@@ -425,8 +425,9 @@ any.
 - [S5] A. E. Beaton and J. W. Tukey, "The fitting of power series, meaning polynomials, illustrated
   on band-spectroscopic data", Technometrics 16 (1974), 147-185. Used for: the last weights.
 - [S6] J. Conejero, PixInsight Forum, thread "The New MultiscaleGradientCorrection Tool", post of
-  2024-12-03 (prose only; no code read). Used for: the tie of every field to one flux scale through
-  spectra.
+  2024-12-03,
+  <https://pixinsight.com/forum/index.php?threads/the-new-multiscalegradientcorrection-tool.24528/>
+  (prose only; no code read). Used for: the tie of every field to one flux scale through spectra.
 
 ## See also
 
