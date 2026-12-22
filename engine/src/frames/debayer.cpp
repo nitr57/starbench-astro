@@ -1158,14 +1158,16 @@ bool same_file(const std::filesystem::path& a, const std::filesystem::path& b) {
     return absolute_a == absolute_b;
 }
 
-/// One channel of a colour image as an image of its own, with the colour image's metadata.
+/// One channel of a colour image as an image of its own, with the colour image's metadata; its
+/// noise and its PSF signal are those of the channel, as channel 0.
 Image channel_image(const Image& colour, std::size_t channel) {
     Image result(colour.width(), colour.height(), 1);
     const auto source = colour.plane(channel);
     std::copy(source.begin(), source.end(), result.plane(0).begin());
     result.metadata() = colour.metadata();
-    std::erase_if(result.metadata().keywords,
-                  [](const HeaderKeyword& keyword) { return is_noise_keyword(keyword.name); });
+    std::erase_if(result.metadata().keywords, [](const HeaderKeyword& keyword) {
+        return is_noise_keyword(keyword.name) || is_psf_signal_keyword(keyword.name);
+    });
     const char* names[] = {"red", "green", "blue"};
     const std::string noise_name = "NOISE" + two_digits(channel);
     for (const HeaderKeyword& keyword : colour.metadata().keywords) {
@@ -1173,6 +1175,12 @@ Image channel_image(const Image& colour, std::size_t channel) {
             HeaderKeyword copy = keyword;
             copy.name = "NOISE00";
             result.metadata().keywords.push_back(copy);
+        }
+    }
+    if (std::optional<PsfSignal> signal = read_psf_signal(colour.metadata(), colour.channels())) {
+        signal->channels = {signal->channels[channel]};
+        for (HeaderKeyword& keyword : psf_signal_keywords(*signal)) {
+            result.metadata().keywords.push_back(std::move(keyword));
         }
     }
     result.metadata().keywords.push_back(

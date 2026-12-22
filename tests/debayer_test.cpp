@@ -17,6 +17,8 @@
 #include <starbench/image.h>
 #include <starbench/image_io.h>
 #include <starbench/process.h>
+#include <starbench/psf_signal.h>
+#include <starbench/star_field.h>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -735,6 +737,46 @@ TEST_CASE("A batch writes colour images or channels, the same for any threads an
     CHECK_FALSE(std::filesystem::exists(integers.directory / "bright_debayered_B.fits"));
     CHECK(frame.limited.above >= one.above);
     CHECK(frame.limited.above <= both.frames[0].limited.above);
+}
+
+TEST_CASE("A file of one channel has the PSF signal of that channel", "[debayer]") {
+    const auto directory = starbench::test::fresh_directory("debayer_channel_psf_signal");
+    Scene scene;
+    scene.width = 240;
+    scene.height = 200;
+    for (std::size_t k = 0; k < 20; ++k) {
+        scene.stars.push_back({30.0 + 45.0 * static_cast<double>(k % 5),
+                               25.0 + 48.0 * static_cast<double>(k / 5),
+                               0.5,
+                               {1.0, 0.6, 0.3}});
+    }
+    const std::vector<std::filesystem::path> frames{
+        save_mosaic(scene.mosaic(pattern_of("RGGB")), directory / "light.fits", "RGGB", 0, 0)};
+    auto output = output_in(directory / "out");
+    output.kind = starbench::DebayerOutputKind::both;
+    const auto report = starbench::debayer_frames(frames, {}, output);
+    REQUIRE(report.debayered == 1);
+    const auto& paths = report.frames[0].outputs;
+    REQUIRE(paths.size() == 4);
+    const Image colour = starbench::load_image(paths[0]);
+    const auto all = starbench::read_psf_signal(colour.metadata(), 3);
+    REQUIRE(all.has_value());
+    REQUIRE(all->channels[0].flux > 1.2 * all->channels[1].flux);
+    REQUIRE(all->channels[1].flux > 1.2 * all->channels[2].flux);
+    for (std::size_t c = 0; c < 3; ++c) {
+        CAPTURE(c);
+        const Image channel = starbench::load_image(paths[1 + c]);
+        const auto own = starbench::read_psf_signal(channel.metadata(), 1);
+        REQUIRE(own.has_value());
+        CHECK(own->channels[0].flux == all->channels[c].flux);
+        CHECK(own->channels[0].mean_flux == all->channels[c].mean_flux);
+        CHECK(own->channels[0].background == all->channels[c].background);
+        CHECK(own->channels[0].background_noise == all->channels[c].background_noise);
+        CHECK(own->channels[0].stars == all->channels[c].stars);
+        CHECK(own->profile == all->profile);
+        CHECK(find_keyword(channel, "PSFFLX01") == nullptr);
+        CHECK(find_keyword(channel, "PSFSGN02") == nullptr);
+    }
 }
 
 TEST_CASE("A cancelled debayer batch leaves no partial results", "[debayer]") {

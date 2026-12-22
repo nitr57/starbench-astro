@@ -69,9 +69,7 @@ be written, the frame fails and the files written before stay.
   the PSF signal of the colour image as the keywords PSFFLX, PSFMFL, PSFMST, PSFNST and PSFSGN with the
   number of the channel, and PSFSGTYP for the profile that was fitted; see
   [Frame weights](../methods/frame-weights.md).
-- A file of a single channel has the noise of this channel as NOISE00. It keeps the PSF signal of all
-  three channels. Integration takes from it, where its weights need it, the values of red, also for the
-  files of green and blue.
+- A file of a single channel has the noise and the PSF signal of this channel, with the number 00.
 - A weight that was stored for the frame is stored for each of the three channels.
 - HISTORY names the method, the pattern and where the pattern came from.
 - With `superpixel` the pixel sizes XPIXSZ, YPIXSZ, PIXSIZE1 and PIXSIZE2 are doubled. An astrometric
