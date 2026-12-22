@@ -10,6 +10,7 @@ check the zero points against invented instruments of known throughput.)"""
 import math
 import os
 import subprocess
+import warnings
 
 import numpy as np
 import pytest
@@ -79,6 +80,22 @@ def test_the_zero_points_are_measured_and_recorded(field):
     again = original.copy()
     starbench.flux_calibration(again, **parameters)
     assert starbench.read_flux_scale(again) == scale
+
+
+def test_a_process_that_removes_the_calibration_says_so(field):
+    image = starbench.load_image(field / "colour.fits")
+    starbench.calibrate_flux(image, **catalogue(field))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        starbench.apply(image, "crop", width=300, height=200)
+    assert starbench.read_flux_scale(image) is not None
+    with pytest.warns(UserWarning, match="flux calibration"):
+        starbench.apply(image, "invert")
+    assert starbench.read_flux_scale(image) is None
+    # Nothing is left to remove.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        starbench.apply(image, "invert")
 
 
 def test_the_samples_can_be_scaled_to_surface_brightness(field):

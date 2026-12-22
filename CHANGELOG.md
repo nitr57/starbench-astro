@@ -67,6 +67,7 @@ Help › What's New.
 - Process icons with such a value are read with the least value, and a message says so.
 - A preview of Annotation reads the objects again after Catalogues changed, as Apply does.
 - Stars and spectra from VizieR and Gaia's files are kept one by one, also after a failure.
+- Python: `starbench.apply` warns when a step removes the flux calibration.
 
 ### Fixed
 

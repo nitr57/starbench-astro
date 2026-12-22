@@ -9,6 +9,7 @@
 #include <starbench/background_model_check.h>
 #include <starbench/display.h>
 #include <starbench/document.h>
+#include <starbench/flux_scale.h>
 #include <starbench/halo_findings.h>
 #include <starbench/halo_stars.h>
 #include <starbench/process.h>
@@ -496,17 +497,22 @@ void apply(const py::handle& image_object, const std::string& identifier,
     context.gpu.max_tile_pixels = static_cast<std::size_t>(max_tile_pixels);
     context.gpu.accuracy = gpu_accuracy == "fast" ? GpuAccuracy::fast : GpuAccuracy::reference;
     // The warnings of a check of a background model (Gradient Removal), the cautions of Halo
-    // Removal and those about samples outside 0 to 1, kept until the GIL is held again.
+    // Removal, those about samples outside 0 to 1 and that of a flux calibration removed, kept
+    // until the GIL is held again.
     std::vector<std::string> warnings;
     collect_warnings(context, warnings);
     // Decided under the lock: no view can be made while it is held.
     run_on_image(image, bridge, [&] {
+        const bool flux_calibrated = holds_flux_scale(image.storage->metadata());
         if (image.storage.use_count() == 1) {
             process->apply(*image.storage, set, context);
         } else {
             Image work = *image.storage;
             process->apply(work, set, context);
             put_result(image, std::move(work));
+        }
+        if (flux_calibrated && !holds_flux_scale(image.storage->metadata())) {
+            warnings.push_back(flux_scale_removed_message(process->declaration().label));
         }
     });
     // Each as a UserWarning, once the image holds the result.

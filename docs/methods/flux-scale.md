@@ -201,8 +201,8 @@ Combination, Add Narrowband. Image Header, which changes no sample, and the proc
 selection leave it alone. Of the [astronomy tools](../procedures/astronomy_tools.md), HDR Composition,
 Narrowband Studio, Split Stack and Comet Stacking remove it from their results too.
 
-A document and the command line say so when a step has removed the scale; Python's `starbench.apply`
-removes it without a message. Undo brings the keywords back with the step. In a document the scale
+A document and the command line say so when a step has removed the scale, and Python's
+`starbench.apply` gives a `UserWarning`. Undo brings the keywords back with the step. In a document the scale
 also goes when an adjustment layer of a process that does not keep it is added or changed, because
 what is shown then runs through that process.
 
