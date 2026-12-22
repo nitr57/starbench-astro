@@ -2,233 +2,257 @@
 
 # Frame Review
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Frame Review shows many frames one after another, all at the same place, zoom and stretch, so that you
+find those with clouds, trails, wind or lost guiding before you stack them. It can also measure the
+frames, plot the numbers and reject frames by rules. It changes no image. Rejecting is only a mark,
+until you leave the frames out of a list or move their files.
 
 ## When to use it
 
+- Before [Integration](integration.md), to leave out bad frames; best before you spend time on
+  calibrating and aligning them.
+- To follow the sky, the focus or the guiding through a night in the plots.
+- Inside [Preprocessing](preprocess.md), where its rules work on their own for every stack.
+- Not to leave out every frame that is a little worse. Integration can give such frames a lower weight
+  instead: see [Frame weights](../methods/frame-weights.md).
+
 ## In the program
 
-<!-- MOVED FROM README.md 1070-1104 -->
+Process › Preprocessing › Frame Review opens the window. The search of the Processes list also finds it
+under "blink".
 
-Frame Review looks through many frames quickly before they are stacked, to find those with clouds,
-trails, wind or lost guiding (the Processes list finds it under "blink" too). Opened from the
-Processes list or Process › Preprocessing, it starts empty with a list of its own: Add Files..., Add
-Folder... (with its subfolders), files and folders dropped on it and Review... of the File Browser
-(the selected image files, or all shown) add frames after those there, never one twice, and Remove
-Selected and Clear take frames out of the review, never off the disk. Review... above the list of
-every window of frames (Preprocessing, Calibration, Cosmetic Correction, Debayer, Star Alignment,
-Local Normalisation, Integration, Drizzle Integration) shows that window's list instead; it asks
-first where the review's own list holds rejected frames, and frames added by hand to a window's list
-ask too, since the review then has a list of its own and no longer acts on the window's. The line
-above the list says which list it shows. Every frame is shown at the same zoom and place: Left and
-Right (or the wheel over the list) go to the previous and next frame, Home and End to the first and
-last, Space plays them at the rate set, F fits, 1 shows actual pixels. One stretch for all frames
-(from the reference frame) makes a brighter sky or thin cloud stand out; Each frame stretches every
-frame by itself. Colour channels are stretched linked or each by itself, and frames of a colour
-camera that are not debayered are shown in grey or in a quick colour. The list shows time, exposure
-and filter, the PSF signal weight and SNR where calibration or debayering wrote the PSF signal into
-the header, and airmass and focuser temperature where the header has them; Measure adds FWHM,
-eccentricity, stars, background, noise and weight, several frames at once and those in view first,
-and keeps the numbers in the program's cache folder until a file changes (Measure Anew measures
-again). Below the frames, up to three plots share one axis, in the order of the list or by time
-with the pauses between nights: the median with a band of ± k σ, a histogram at the side, and a
-click shows that frame. Rejection rules (FWHM above a value, stars below 0.6 × the median, noise
-above the median + 2 σ, the worst 5 % by weight, and so on, per filter if you like) reject frames
-as soon as they are measured; the limits are lines in the plots that you drag, and the list says
-which rule rejects a frame, with its value and the limit. X rejects the frame shown by hand or keeps
-it against the rules (C held shows the reference in its place); marks by hand stay when the rules
-change, and Drop Hand Marks forgets them. Leave Out in ... unticks or removes the rejected frames in
-the list the review was opened from, which Undo Review there takes back, Add Kept adds the kept
-frames to a window of frames, and Move Rejected Files moves the rejected files into a subfolder
-beside them ("rejected" unless you name another), after asking, never deleting or writing over a
-file; Move Back moves them back while the window is open. Frames are read as reduced copies on
-threads of their own, ahead of the frame shown, within half the memory of Edit › Settings for
-rendering; the full frame is read when you zoom in beyond the copy. Marks by hand are kept while
-the program runs, the rules and plots in the settings.
+### Which frames it shows
 
-<!-- MOVED FROM docs/architecture.md 13955-14133 -->
+**A list of its own.** Opened from the menu for the first time since the program started, the review
+is empty; later it is as you left it. Add Files..., Add Folder... (with its subfolders), files dropped
+on the window and Review... in the File Browser add frames. A frame that is there is not added again.
 
-Frame Review (`frame_review_window.{h,cpp}`) is one floating tool window for looking through many
-frames quickly before they are stacked, at one zoom, place and stretch, with marks for the frames
-to leave out. It works on files, never on open images. It is a `CatalogueCommand`
-("frame_review", with a symbol of its own: a strip of three frames, the middle one played) at the
-head of the group Preprocessing, since frames spoiled by cloud or guiding are best left out before
-work is spent on them; its search words (`CatalogueCommand::search_words`, "blink") let the
-search find it by that name while the label stays Frame Review. `MainWindow::open_entry` opens it
-with `open_frame_review_window`: the one window, empty with a list of its own the first time, as
-it was left afterwards. It keeps nothing as a process icon: its choices are views kept in the
-settings. Review... of the File
-Browser (`FileBrowserWindow::review_files`: the selected image files when two or more are, else
-every image file shown, in the order of the rows) and Review... above the list of every window of
-frames ask through the relay `FrameReviews` (`frame_review_link.{h,cpp}`), whose handler the main
-window sets (`MainWindow::open_frame_review`, which passes the request to
-`FrameReviewWindow::request`), so that no window of frames knows the review. There is one window
-in the program; every request reuses it.
+**The list of another window.** Review... above the list of Preprocessing, Calibration, Cosmetic
+Correction, Debayer, Star Alignment, Local Normalisation, Integration or Drizzle Integration, or of
+the dialog that makes a master, shows the frames of that list. The line above the frames says whose
+list you see. If the review's own list holds rejected frames, the program asks before it replaces
+them. If you add frames by hand to the list of another window, it asks too, because the review then
+has a list of its own.
 
-- **Two kinds of list.** The review shows its own list or the list of a window of frames
-  (`own_list`). Its own list takes frames by Add Files... and Add Folder... (`file_dialogs`, the
-  folder remembered under `frame_folders/frame_review`), by files and folders dropped on the
-  window, and by the File Browser's Review...; `add_frames` finds the image files of folders and
-  their subfolders with `preprocessing::image_files`, as the windows of frames do, on a thread of
-  its own (`listing`), and appends those not in the review already (by path, also the path a
-  moved file came from): the frames there keep their marks, numbers and places, the cache its
-  copies (`FrameCache::add_files`), and a sorted list sorts the new rows in. Remove Selected and
-  Clear take frames out of the review only (`remove_frames`: the cache drops their entries with
-  `FrameCache::remove`, runs that were under way are made again, headers not read yet are read
-  again, measuring goes on); a file on the disk is never touched. The rule between the kinds,
-  which the line above the list says (`source_line`): Review... of a window shows that window's
-  list, after the question Replace or Keep Own List in the message line where the own list holds
-  rejected frames; frames added by hand to the review of a window's list ask Add or Cancel, and
-  added, the review has a list of its own and no longer acts on the window's, which keeps what
-  Leave Out did there with its Undo Review; Remove Selected keeps the review on the window's
-  list; Clear leaves an empty own list. Marks are kept by path for the session, so frames taken
-  out and added again come back with them. One question is asked at a time; while it waits,
-  frames are neither added nor taken out.
+Remove Selected and Clear take frames out of the review. They never touch the files.
 
-- **What is read.** `frame_review_frames.{h,cpp}` holds what needs no widgets. A frame is shown
-  from a reduced copy (`read_reduced`): blocks of step x step pixels, each the mean of its finite
-  samples (area means, so that a thin trail or faint cloud stays as visible as on the screen),
-  step the least whole number that brings the longest side within 2048 pixels. Files whose rows
-  lie in the file as they are (`ImageRowReader::direct`) are read a band of step rows at a time,
-  others decoded whole first. A colour mosaic (one channel and a pattern by `read_cfa_pattern`)
-  has an even step, so that blocks hold whole cells: grey is the mean of the block, quick colour
-  the means of its red, green and blue sites (a superpixel debayer followed by the same means).
-  Only the channels a display shows are kept. The full frame (`read_full`) is read only where the
-  view shows more than the copy holds; a mosaic in colour is debayered bilinearly for it.
-- **The cache.** `frame_review_cache.{h,cpp}` (`FrameCache`) keeps copies and full frames and
-  reads them on a pool of its own (half the cores, two to four threads, never destroyed), never on
-  the thread of the window. `show` orders what is wanted: the frame shown, eight ahead in the
-  direction of travel (wrapping as playing does), the reference, one behind; full frames for the
-  frame shown and two ahead while the view needs them. Reads of frames no longer wanted stop
-  between bands. The budget is half the render cache budget of Edit › Settings, at least 256 MB
-  (`set_memory_budget`, followed when the setting changes). Reading ahead drops copies not wanted
-  any more, then copies wanted farther ahead, and stops where a copy would still not fit; over
-  the budget, full frames other than the one shown go first, then copies not wanted (least
-  recently used first), then wanted ones farthest first. The frame shown and the reference are
-  never dropped, and the frame shown is always read. Each copy remembers the size and time of
-  change of its file; showing a frame looks at the file again on a thread of its own (`check`),
-  and a changed file is forgotten and read anew, also one that had failed. A file moved by the
-  review is renamed in the cache and keeps its copy.
-- **The window.** A row of First, Previous, Play, Next, Last, the rate (0.5 to 30 frames a second),
-  Fit and Actual Pixels, the stretch, Link Channels, Mosaics and Set as Reference; the list
-  (`review::FrameModel`: keep box, number, name, local time, exposure, filter, FWHM,
-  eccentricity, stars, background, noise and the weight relative to the best frame) beside the
-  picture (`FrameReviewView` in `frame_review_view.{h,cpp}`, drawn by `render_display` from the
-  copy or the full frame with one scale and centre in pixels of the frame, kept from frame to
-  frame and clamped to its size; Fit fits each frame); two lines below the picture say which
-  frame is shown and how (`SteadyText`); the plot (`FrameReviewPlot`) of one number over the rows
-  marks rejected frames and the frame shown, jumps on a click and rejects above or below a value
-  from its menu. The header's facts are read on a thread of their own. Sorting is by a click on
-  a column title (frames without the value last); travel follows the list. Keys: Left and Up,
-  Right and Down, Home, End, Space, X, C held, F and 1; the wheel over the list goes one frame a
-  notch, over the picture it zooms by whole ratios (`next_whole_ratio`). Next and Previous stop at
-  the ends. Play is a timer at the rate whose beat (`play_tick`) shows the next frame that can be
-  read; a frame not read yet holds the play (the second line says for which), one that failed is
-  passed over. The window never waits for a read: until a frame is read the picture before it
-  stays and says so.
-- **The stretch.** `review_transfers` gives the transfers `choose_display_stretch` decides for a
-  new image, from the statistics of the copy. One for all, the default, takes those of the
-  reference frame (the first, or the one Set as Reference chose) for every frame with the same
-  channels, so that a change of sky brightness or transparency shows as such; Each frame takes
-  each frame's own. Link Channels (on by default) stretches colour channels together, so that a
-  colour cast shows. Mosaics are grey by default: nothing is interpolated, and the quick colour
-  is a choice. The choices are kept under `frame_review/` in the settings.
-- **Numbers.** Measure runs `measure_frame` on several frames at once (a quarter of the cores'
-  count, from 1 to 6, together on half the cores, within the memory budget by
-  `measuring_memory`), the rows in view of the list first, then on from the frame shown:
-  `measure_stars`, `summarise_star_field` and `frame_star_weight` as the Frames page of Star
-  Measurement uses them, but with `StarDetectionOptions::sample_stars` at
-  `review_sample_stars` (500): where more stars are found, a sample spread over the frame and
-  over the ranks of brightness is fitted, with the brightest stars and their neighbours for
-  the weight (`MeasuredStar::extra`: they take no part in the medians, which would lean towards
-  the bright stars' widths and shapes; the brightest are fitted until 40 of them are likely
-  used, so that crowded ones, spots as sharp as a pixel and poor fits, judged by the sample's
-  stars that the summary would judge them by (neither crowded nor at the edge), do not end the
-  search); the count of stars is still every star
-  found (`StarMeasurement::candidates`). Finding the stars costs most of the time, so several
-  frames at once gain more than the sample; the tests "a sample of the stars keeps the medians
-  ..." and "a sample keeps the medians where the stars' width and shape depend on their
-  brightness ..." (`[star_field]`) bound the sample's FWHM and weight within 2 % of every
-  star's and its eccentricity within 0.02. A mosaic
-  is measured on cells of 2 x 2 pixels, its widths given in pixels of the frame. Stop Measuring
-  stops between and inside frames (`ExecutionContext::cancel`); Measure goes on with the frames
-  not measured. A frame whose header has not told its size is measured alone (whatever the
-  budget becomes while it runs), and a measurement
-  holds its share of the budget until it has ended, also after a stop or with the window
-  closed (`review::MeasuringLoad`, one in the program), so that a run started again waits for
-  it. Numbers are kept by path, size and time of change in
-  `frame_review_numbers.json` of the program's cache folder (`numbers_version`; a file of another
-  version is written over; a record not whole or of the wrong kinds is left out), with the
-  time, by the clock as it is, when they were measured, and the order of their last use (the
-  clock's time, or one more than the last use where the clock has not moved on), at most
-  `most_numbers_kept` files, those used last (found or measured), written a few seconds after
-  measuring and when the window closes. Writing holds a lock file beside it (`QLockFile`, taken
-  over when stale; where another run holds it longer, the lock cannot be made, the file is there
-  but cannot be read, or it cannot be written, nothing is written, the numbers wait for the next
-  save and the log says why) while it merges what other runs wrote meanwhile, path by path the
-  newer by the time measured (`review::NumbersStore`); Measure Anew forgets those of the review,
-  also on disk, with a mark of its time that the file keeps for 30 days, also beside numbers
-  measured after it and when those leave the file, so that numbers measured before it do not
-  come back from another run (where its save fails, the log says that they may).
-  What arrives (numbers, headers) is gathered for a quarter of a second, then the rules, the
-  list and the plots are brought up to date once.
-- **Header figures.** `read_facts` takes from the header the PSF signal that calibration and
-  debayering write (`read_psf_signal`) with the noise (NOISEnn), from which `psf_figures` gives
-  the PSF signal weight and SNR of Integration (`psf_signal_weight`, `psf_snr`, the mean over
-  the channels; the noise measured stands in for a frame of one channel without NOISE00); the
-  airmass (AIRMASS, else from CENTALT or OBJCTALT by Pickering's formula) and the focuser's
-  temperature (FOCTEMP, else FOCUSTEM). A frame without them has none: the PSF signal is not
-  measured for the review.
-- **Rules.** `frame_review_rules.{h,cpp}` holds what needs no widgets: the measures, robust
-  statistics (median, 1.4826 x the median absolute deviation), the frames grouped by filter or
-  all as one, and `apply_rules`. A rule is a measure, above or below, and a limit: a value, a
-  factor of the median, k sigmas from the median, or the worst n % (the limit is the value of the
-  last frame kept). A rule that is off has its limit but rejects nothing; frames without a value
-  are never rejected. The outcome gives per frame the bits of the rules that reject it, per rule
-  its count and the frames it alone rejects, and the limit per group. `HandMark` (none, kept,
-  rejected) is kept by path for the session; `combined_rejection` rejects a frame rejected by
-  hand, or one a rule rejects unless it is kept by hand. X and the box mark by hand: rejected, or
-  kept where a rule rejects the frame. Rules are kept as text (`rule_key`) under
-  `frame_review/rules`. The panel (`frame_review_rules_panel.{h,cpp}`) lists them with their
-  counts and edits the chosen one at once; a change of kind keeps the limit where it was
-  (`amount_at`).
-- **Plots.** `FrameReviewPlot` (`frame_review_plot.{h,cpp}`) draws up to three strips over one
-  x axis: the list's order, or the time with pauses of more than two hours drawn as a narrow gap
-  with the date. Each strip has the median and a band of ± k sigma per group (k of the strip's
-  first sigma rule, else 2), the limits of its rules as dashed lines (the chosen rule's solid),
-  which a drag moves (`limit_dragged`, turned into the rule's amount by `amount_at`), the points
-  in the colour of their mark, the frame shown, and a histogram at the side on the strip's
-  scale. A click shows a frame, the pointer reads it and its value, the menu adds a rule or
-  rejects by hand at a value. The window's frames sit above a vertical splitter, the numbers
-  below (the plot choices over the rules beside the plots), so the picture keeps the most room
-  and the window fits a screen of 1366 x 768.
-- **Marks.** Rejected is a mark of the review, by hand or by the rules. Leave Out in ...
-  hands the rejected paths to the `FrameReviewButtons` of the list it was opened from: lists
-  with a box per frame (Star Alignment, Local Normalisation, Integration, Drizzle Integration)
-  untick them, the others (Preprocessing, Calibration, Cosmetic Correction, Debayer) remove them,
-  as one action; Undo Review, shown beside Review... while it can, gives the list back as it was
-  before (ticks, or the frames removed in their places), as long as the list has not changed
-  since (the hooks compare a state string of paths and ticks). The hooks of the usual lists are
-  the templates `review_hooks::ticking` and `removing`; Preprocessing (its lights only) and
-  Calibration have their own. Without a list (the File Browser) Add Kept adds the kept frames to
-  a window chosen among `FileTargets`, by where their files are now. Leave Out, Add Kept and
-  Move Rejected Files apply what was gathered first (`flush`), and the answer Move moves the
-  files rejected at the answer into the subfolder named then, or asks again where either changed
-  since the question. The plots' menu rejects by hand every frame beyond its value, also those
-  a rule rejects, so that they stay rejected when the rule goes.
-- **Moving.** Move Rejected Files... asks in the message line (Move, Cancel) with the count, the
-  subfolder and its folder, then `move_into_subfolder` runs on a thread of its own: it refuses a
-  name that is no folder name (`subfolder_problem`), refuses everything when a subfolder cannot
-  be made or a file stands where it would be, makes the subfolders, and moves each file with
-  `QFile::rename`, which never writes over a file; a file whose name the subfolder holds, or that
-  is gone, stays and is named. Move Back (`move_back`) moves the files moved while the window is
-  open back unless their old place was taken since, then removes the subfolders it made if they
-  are empty. Nothing is ever deleted. A move runs on past its window closed
-  (`review::MovesRunning`, one in the program): a window opened anew keeps its file actions off
-  until it has ended. A frame moved is read and measured at its new place again where its
-  header read or measurement failed or was dropped for the old path.
+### Looking through them
 
-<!-- MOVED FROM docs/architecture.md 14158-14171 -->
+| Key | Effect |
+|---|---|
+| Left or Up, Right or Down | the frame before, the next frame |
+| Home, End | the first, the last frame |
+| Space | plays the frames, or pauses |
+| X | rejects the frame shown, or keeps it although a rule rejects it |
+| C, held | shows the reference frame in its place |
+| F, 1 | fits the frame into the view, shows actual pixels |
+
+The wheel goes from frame to frame over the list and zooms over the picture. Rate sets how many frames
+are played in a second, 0.5 to 30.
+
+**Stretch.** One for all takes the [stretch](display_stretch.md) of the reference frame for
+every frame, so a brighter sky or thin cloud stands out. The reference is the first frame, or the one
+you choose with Set as Reference. Each frame stretches every frame on its own. Link Channels stretches
+the colours together. Frames of a colour camera that are not debayered are shown grey, or with Mosaics
+set to it in a quick colour.
+
+You see a reduced copy of each frame, whose pixels are means of blocks, so that a thin trail stays
+visible. If you zoom in further than the copy goes, the frame is read in full.
+
+### Measuring and plotting
+
+The list shows at once what the header holds. **Measure** adds the rest, for the frames in view first,
+and **Stop Measuring** stops it. The numbers are kept until a file changes; **Measure Anew** measures
+again.
+
+Up to three plots stand below the frames, over the order of the list or over time. Each shows the
+median, a band around it and a histogram at the side. A click on a point shows its frame. The menu of a
+plot adds a rule there, or rejects every frame above or below a value by hand.
+
+### Rejecting
+
+- **By hand** with X or the box in the list. Marks by hand stand above the rules. They last until the
+  program ends, or until Drop Hand Marks.
+- **By rules**, for example FWHM above 3.5, or stars below 0.6 times the median. Rules act as soon as a
+  frame is measured. The limit of a rule is a dashed line in its plot that you can drag. The list says
+  which rule rejects a frame, and the rule how many frames it rejects and how many of them no other rule
+  rejects.
+
+What happens to the rejected frames is your choice:
+
+- **Leave Out in ...** takes them out of the list the review was opened from. Star Alignment, Local
+  Normalisation, Integration and Drizzle Integration untick them; Preprocessing, Calibration, Cosmetic
+  Correction, Debayer and the dialog that makes a master remove them. Undo Review there takes it back as
+  long as the list has not changed since. For a stack of a paused run of Preprocessing only your marks by
+  hand are handed over: lights that you no longer reject come back, and what the rules reject, the run
+  leaves out itself.
+- **Add Kept** adds the kept frames of the review's own list to a window that you choose.
+- **Move Rejected Files...** moves the files into a subfolder beside them, named "rejected" unless you
+  change it. The program asks first. It deletes nothing and writes over nothing: a file whose name is
+  taken there stays where it is. Move Back brings the files back while the window is open.
+
+### Your own weight
+
+The field **Weight formula** replaces the usual weight by a formula of your own. Try
+`stars / max(fwhm, 0.1)^2` and watch the plot change. The names are those of
+[Weight formulas](../methods/frame-weights.md#weight-formulas). An invalid formula leaves the last valid
+one in force, and the window remembers it. Clearing the field restores the usual weight. A stack that a
+paused run of Preprocessing opened shows the weights and rules of that run instead.
+
+## What it measures
+
+| Measure | Identifier | From | Meaning |
+|---|---|---|---|
+| FWHM | `fwhm` | the image | Median width of the stars in pixels of the frame |
+| Eccentricity | `eccentricity` | the image | Median of the stars; 0 is round |
+| Stars | `stars` | the image | Number of stars found |
+| Background | `background` | the image | Level of the background |
+| Noise | `noise` | the image | Noise of one pixel |
+| Weight | `weight` | the image | [Star weight](../methods/frame-weights.md#star-weight) or your formula, relative to the best frame |
+| PSF Weight | `psf_weight` | the header | [PSF signal](../methods/frame-weights.md#psf-signal) as a weight, the mean of the channels |
+| PSF SNR | `psf_snr` | the header | The same as a ratio of signal to noise |
+| Airmass | `airmass` | the header | How much air the light passed through; 1 at the zenith |
+| Focuser Temp. | `focus_temperature` | the header | FOCTEMP, or else FOCUSTEM |
+
+[Calibration](calibration.md) and [Debayer](debayer.md) write the PSF signal into the header. Frame
+Review does not measure it.
+
+## Method
+
+1. Read the values of the header (`header_measures`, `airmass_of`).
+2. Find and measure the stars of each frame (`measure_image`).
+3. Put the frames into groups: one for each filter with Per filter, else one for all (`group_frames`).
+4. Compute the median and the spread of each measure in each group (`statistics_of`).
+5. Turn each rule into a limit and reject what lies beyond it (`limit_of`, `apply_rules`).
+6. Put your marks by hand above the rules (`combined_rejection`).
+
+Code: `engine/src/preprocessing/frame_review_rules.cpp`, functions `header_measures`, `airmass_of`,
+`group_frames`, `statistics_of`, `limit_of` and `apply_rules`; `app/src/frame_review_frames.cpp`,
+function `measure_image`; `engine/include/starbench/frame_review_rules.h`,
+function `combined_rejection`.
+
+How stars are found and measured is described in [Star detection](../methods/star-detection.md) and
+[Star profiles](../methods/star-profiles.md). To be quick, the window fits a sample of 500 stars where
+there are more. Tests on synthetic star fields bound what this changes: the FWHM and the weight by 2 %,
+the eccentricity by 0.02 (`tests/star_field_test.cpp`). The number of stars is always that of all stars found.
+
+## Mathematics
+
+| Symbol | Meaning |
+|---|---|
+| $z$ | Value of a measure for one frame |
+| $N$ | Number of frames in the group that have a finite value |
+| $z_{(1)} \le \dots \le z_{(N)}$ | These values in rising order |
+| $\tilde z$ | Their median |
+| $\sigma$ | Their robust spread |
+| $q$ | The amount of a rule |
+| $\ell$ | The limit of a rule |
+| $n$ | Number of frames that a rule of the kind `worst` rejects |
+| $X$ | Airmass |
+| $a$ | Altitude of the target above the horizon in degrees |
+
+### Median and spread
+
+$$\sigma = 1.4826 \times \mathrm{median} \lvert z - \tilde z \rvert$$
+
+Code: `engine/src/preprocessing/frame_review_rules.cpp`, function `statistics_of`.
+Source: [S2], as in [Robust statistics](../methods/robust-statistics.md#median-absolute-deviation).
+
+A few bad frames hardly move these two numbers, so they do not hide themselves.
+
+### The limit of a rule
+
+A rule has a measure, a side (above or below), a kind and an amount $q$:
+
+| Kind | Text form | Limit $\ell$ |
+|---|---|---|
+| Value | `value` | $q$ |
+| Times the median | `factor` | $q \tilde z$ |
+| σ from the median | `sigmas` | $\tilde z + q \sigma$ above, $\tilde z - q \sigma$ below |
+| Worst per cent | `worst` | the value of the last frame kept: $z_{(N - n)}$ above, $z_{(n + 1)}$ below, with $n = \lfloor q N / 100 \rfloor$ |
+
+A frame is rejected if $z > \ell$ for a rule above, or $z < \ell$ for a rule below. A value equal to the
+limit is kept, so `worst` can reject fewer frames than $n$ if values are equal. With $n = 0$ it rejects
+none.
+
+Code: `engine/src/preprocessing/frame_review_rules.cpp`, functions `limit_of` and `beyond`.
+Starbench's choice: the code gives no reason for the four kinds.
+
+A frame is rejected if any rule that is switched on rejects it. A new rule starts with 2 σ on the bad
+side of its measure. There can be 32 rules. Changing the kind of a rule in the window keeps its limit
+where it was (`amount_at`).
+
+### Airmass from the altitude
+
+If the header has no AIRMASS of 1 or more, the altitude from CENTALT or else OBJCTALT gives it:
+
+$$X = \frac{1}{\sin\left(a + \dfrac{244}{165 + 47 a^{1.1}}\right)}, \qquad 0 < a \le 90$$
+
+with the angle in degrees. The altitude is taken as the header gives it.
+
+Code: `engine/src/preprocessing/frame_review_rules.cpp`, function `airmass_of`.
+Source: [S1].
+
+## Edge cases, NaN and colour
+
+- **No value.** A frame without a value for a measure is never rejected by a rule on it, and leaves a gap
+  in the plot.
+- **Raw frames of a colour camera** are measured on cells of 2 × 2 pixels, and their FWHM is given in
+  pixels of the frame.
+- **PSF weight and PSF SNR** need the PSF signal and the noise of every channel in the header. For a frame
+  of one channel that is no mosaic, the window takes the measured noise if the header has none. The step
+  in Preprocessing leaves a gap.
+- **Exposure in a weight formula** is that of a single exposure: `DIT`, or else `EXPTIME` or `EXPOSURE`. A
+  stack whose header has only the total, `TEXPTIME`, has none. [Integration](integration.md) takes the
+  total, so the two can differ for files that are stacks themselves.
+- **Weights** are relative to the best frame measured so far, also with Per filter. A new best frame
+  changes the numbers of the others.
+- **A frame that changed on the disk** is read and measured again.
+
+## In Preprocessing
+
+As a step of [Preprocessing](preprocess.md), Frame Review looks at the registered lights of each stack
+and leaves out what the rules reject. It has these parameters:
+
+| Parameter | Identifier | Default | Meaning |
+|---|---|---|---|
+| Rules | `rules` | `fwhm above factor 1.5 on; stars below factor 0.5 on` | The rules as text, separated by semicolons |
+| Per filter | `per_filter` | `true` | Median and spread for each filter; off, for the whole stack. The window starts with it off |
+| Fewest lights | `least_lights` | 3 | A stack with fewer lights keeps all of them |
+| Weight formula | `weight_formula` | empty | The formula for the measure `weight`; empty for the star weight |
+| Review before integrating | `review` | `false` | Stops a run of the Preprocessing window so that you can look through the lights |
+
+- FWHM, stars, eccentricity, background and noise are those that Star Alignment measured on the lights.
+  The star weight is measured only if a rule that is on asks for it.
+- A formula without a valid result for a light gives a warning, and no rule on the weight rejects the
+  light. A formula without any positive weight in the stack stops the step.
+- If the rules leave out every light of a stack, the step fails.
+
+Code: `engine/src/preprocessing/preprocessing_settings.cpp`, function `make_frame_review_declaration`;
+`engine/src/preprocessing/preprocessing_run.cpp`, functions `review_lights` and `measure_weights`.
+
+## From the command line and Python
+
+The window has no command. The rules work through Preprocessing:
+
+```sh
+starbench-cli preprocess --frames night_1 --output out \
+    --set "frame_review.rules=fwhm above sigmas 2 on; stars below factor 0.6 on"
+```
+
+`--leave-out <light>` leaves a light out by hand and `--take-back <light>` takes that back. In Python
+`starbench.Arrangement` has `set`, `leave_out` and `take_back` for the same. The review formula is stored
+in the arrangement as `frame_review.weight_formula`, apart from that of Integration. See
+[Command line](../cli.md) and [Python](../python.md).
+
+## Sources
+
+- [S1] G. G. Pickering, "The Southern Limits of the Ancient Star Catalogues", DIO 12 (2002), 3-27. Used
+  for: the airmass from the altitude.
+- [S2] P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", Journal of the
+  American Statistical Association 88 (1993), 1273-1283. Used for: the spread of the measures.
+
+The same in full, with what was read for the window:
 
 - **Sources.** The airmass from the altitude: G. G. Pickering, "The Southern Limits of the
   Ancient Star Catalogues", DIO 12 (2002), 3-27. Read for comparison, at their versions of
@@ -245,14 +269,8 @@ in the program; every request reuses it.
   `src/setiastro/saspro/blink_comparator_pro.py`, `src/setiastro/saspro/gui/main_window.py`,
   `src/setiastro/saspro/stacking_suite.py`).
 
-## Method
-
-## Mathematics
-
-## Edge cases, NaN and colour
-
-## From the command line and Python
-
-## Sources
-
 ## See also
+
+- [Preprocessing](preprocess.md), which runs the rules for every stack
+- [Integration](integration.md) and [Star Alignment](star_alignment.md)
+- [Frame weights](../methods/frame-weights.md) and [Star profiles](../methods/star-profiles.md)

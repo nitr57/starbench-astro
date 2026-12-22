@@ -2,346 +2,394 @@
 
 # Preprocessing
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Preprocessing takes all frames of one or more nights and makes finished stacks of them: masters,
+calibrated and aligned frames, one stack for each target and filter, and if you like colour images with
+an astrometric solution. It sorts the frames itself, chooses the masters, checks everything before it
+starts and tells you what it did with every frame.
+
+This page says what Preprocessing decides by itself: how it groups frames, which master goes to which
+light, in which order the steps run and what it hands to them. What a step computes is described on the
+page of that step.
 
 ## When to use it
 
+- You have raw frames and want stacks without starting each command by hand.
+- You have several targets, filters or nights. Preprocessing keeps them apart and combines what belongs
+  together.
+- You want to change one setting and run again. With existing results on `skip`, only the steps that
+  depend on it are made again.
+- Use the single commands instead if you want to look at the result of each step before the next, or if
+  a step needs something that Preprocessing does not offer, for example weights from a keyword of the
+  header or a reference file for Local Normalisation.
+
+Which preset to take: **Balanced** is the default. **Quick**, for a first look, leaves out Local
+Normalisation and the search for defective pixels in the lights, and debayers with `bilinear`.
+**Thorough** adds a correction of distortion and the rejection of large trails.
+
 ## In the program
 
-## Method
+File › Preprocessing... opens the window. Add the frames, choose an output folder and a preset, look at
+the page Check, and press Run. [Preprocessing in the window](../user/preprocessing.md) describes the
+pages.
 
-## Frames, groups and masters of preprocessing
+The frames, choices and settings together are the *arrangement*. You can save it as a file and load it
+again; the command line and Python read the same file.
 
-<!-- MOVED FROM docs/architecture.md 1998-2058 -->
+## The steps
 
-`starbench/preprocessing_frames.h` and `starbench/preprocessing_masters.h`
-(`engine/src/preprocessing/`, namespace `starbench::preprocessing`, without Qt) hold what a
-preprocessing run decides about its files before anything is computed: what each file is, which
-files go together, and which master each group gets. Calibration's check of its masters, the
-File Browser, Frame Review, Make Master and the windows of frames read it through
-`app/src/preprocessing_frames.h` and `master_assignment.h`, which turn its results into their
-types and words; the Preprocessing window uses it as it is.
+A step runs only for what it applies to, and only if its process is switched on.
 
-- **Recognition** (`recognise`). Each value comes with its source (`ValueSource`: the user, a
-  header keyword, an XISF property, a folder name, the file name). The kind: what the user set;
-  IMAGETYP (a text with "flat" and "dark" names a dark of flats); the words of the folder names
-  along the path, the nearest first; the words of the file name. The words are bias, dark, flat
-  and light, each also with an "s" and with "master" in front, and flatdark, darkflat, "flat dark"
-  for darks of flats; words are runs of letters, split also where a lower-case letter meets an
-  upper-case one ("MasterDark"); a name that names two kinds names none. Values: the keywords of
-  the header (FILTER, DIT else EXPTIME or EXPOSURE unless only a total TEXPTIME is given, DARKTIME,
-  CCD-TEMP else SET-TEMP, GAIN, OFFSET, XBINNING, YBINNING, READOUTM, NCOMBINE, OBJECT, the CFA
-  pattern); where they lack a value, the standard properties of an XISF image (XISF Version 1.0
-  Specification, chapter 8 and section 11.5: Instrument:FrameExposureTime, else
-  Instrument:ExposureTime of a frame that is no integration, Instrument:Filter:Name,
-  Instrument:Camera:Gain, Instrument:Camera:XBinning and YBinning, Instrument:Sensor:Temperature
-  else TargetTemperature, Observation:Object:Name), which masters written by other programs often
-  carry instead of keywords; then `KEY_value` or `KEY-value` in the file name and the folder names
-  (FILTER, EXPOSURE/EXPTIME/EXP, BIN/BINNING as 2 or 2x2, GAIN, OFFSET, TEMP/TEMPERATURE, and every
-  keyword asked for), the file name first. A number followed by "s" in the file name ("180s",
-  "dark 300 s.fit") gives the exposure where nothing else does, whatever the switches (it did so
-  before them); in a folder name only with the values of the path. Where the header and the path
-  disagree the header wins, or the path with `path_before_header`, and `path_conflicts` says so.
-  Each of the three sources after the header can be switched off (`RecognitionOptions`); switched
-  off, none of its values counts, also not the exposure the reader of XISF files gives as EXPTIME
-  or TEXPTIME from a property (its comment says so). Calibration takes the kind
-  from the path but no values of the path and, of the properties, only the exposure, so that its
-  groups and results stay as they were.
-- **Nights** (`night_of`). A night runs from noon to noon local time, so that lights after midnight
-  stay with the flats of the evening before: DATE-LOC, else DATE-OBS (UTC) moved by the site's
-  longitude (SITELONG, OBSGEO-L or LONG-OBS, east positive) at 4 minutes per degree, else DATE-OBS;
-  a date alone counts as noon. Dates are `CalendarDate`, computed by days of the proleptic
-  Gregorian calendar.
-- **Groups** (`group_frames`). Frames are grouped by kind, master or not, filter (flats and
-  lights), exposure (not bias), binning, gain, offset, readout mode, size and, for flats and
-  lights, the night; the key joins these values as text, so that a choice kept for a group
-  survives as long as its values do. `GroupingOptions::keep_apart` adds keywords (header or path)
-  that split groups, stacks or both (Keep apart by): their values are added to the key as
-  `|KEYWORD=value`; a frame without the keyword joins the others where they have one value and
-  stays apart where they have several, since a missing value is no difference. Exposures of a group
-  are equal as six significant digits unless `group_exposure` gives a tolerance (a share, seconds or
-  any). Frames of unknown kind make one group, listed first.
-- **Targets and stacks** (`find_targets`, `find_stacks`). A light's target is the name the user gave
-  its group, else OBJECT; names are compared by their letters and digits, case folded
-  (`target_key`, which folds Latin, Greek and Cyrillic letters, keeps other letters and drops
-  punctuation, symbols and spaces). The lights of a target are stacked by filter (letter case
-  ignored) and exposure: a light joins the first stack whose first light's exposure agrees with
-  its own within `stack_exposure` (1 % by default, since `combine_frames` does not weight frames of
-  different exposures), then by the keywords kept apart in stacks.
-- **Masters** (`assign_masters`, `offered_masters`). The rules of the Preprocessing window (section
-  "Preprocessing" of the program), with every remark as data (`Remark`, a kind and its values) so
-  that each surface says it in its own words; `remark_text` gives English. Each dark assigned to
-  lights carries `DarkMatch`: whether it agrees with them in exposure (within 1 %), temperature
-  (within 1 °C) and gain, each unknown where one side does not record it; it fits when the exposure
-  agrees and neither the temperature nor the gain is known to differ. Choosing between subtracting
-  a dark as it is and optimising it reads this (`DarkScaling::automatic`).
+| Step | For each | What it does here |
+|---|---|---|
+| [Masters](masters.md) | group of raw bias, dark or flat frames | Combines them. Darks for flats come before the flats, because they are subtracted from them |
+| [Calibration](calibration.md) | group of lights | Applies the masters. [Cosmetic Correction](cosmetic_correction.md) works inside this step |
+| Line pattern | group of lights | Only if Cosmetic Correction is to remove a line pattern: a step of its own after Calibration |
+| [Debayer](debayer.md) | group of colour lights | Makes colour images. Frames of a monochrome camera skip it |
+| Reference | target | Takes your choice, or else chooses a light with many sharp stars |
+| [Star Alignment](star_alignment.md) | group of lights | Aligns the lights to the reference of their target |
+| [Frame Review](frame_review.md) | stack | Leaves out the lights that the rules reject |
+| [Local Normalisation](local_normalisation.md) | stack | Matches the background and brightness of the lights kept |
+| [Integration](integration.md) | stack | Makes the stack |
+| [Drizzle Integration](drizzle_integration.md) | stack | Makes a second stack by drizzle from the lights that Integration took |
+| [Combine Channels](channels.md) | target | Makes colour images of the stacks |
+| [Plate Solve](plate_solve.md) | target | Solves each stack, drizzle result and colour image |
 
-## The plan of preprocessing
+Some processes need others: Cosmetic Correction needs Calibration, Integration needs Star Alignment, and
+Frame Review, Local Normalisation, Drizzle Integration, Combine Channels and Plate Solve need Integration.
+If a needed one is off, the check says so and the run does not start. With Calibration off the lights go
+on as they are.
 
-<!-- MOVED FROM docs/architecture.md 2062-2111 -->
+Code: `engine/src/preprocessing/preprocessing_plan.cpp`, functions `make_plan`, `add_masters`,
+`add_calibration`, `add_debayer`, `add_registration`, `add_stack`, `add_drizzle`, `add_colour_images`
+and `add_plate_solving`.
 
-`starbench/preprocessing_settings.h`, `preprocessing_arrangement.h`, `preprocessing_plan.h`,
-`preprocessing_run.h`, `preprocessing_journal.h` and `preprocessing_report.h`
-(`engine/src/preprocessing/`, without Qt) turn
-an arrangement (the frames, the choices of masters, targets and references, and the settings of
-the processes) into a run that every surface carries out alike:
+## Presets and settings
 
-- **Settings** (`ProcessSettings`, `Settings`). Each process of preprocessing (Masters,
-  Calibration, Cosmetic Correction, Debayer, Star Alignment, Frame Review, Local Normalisation,
-  Integration, Drizzle Integration, Combine Channels, Plate Solve) has a switch, the values of its
-  declaration for all, and own settings of a scope (`scope_kinds_of`: a kind of frames or a group
-  for Masters; a group for Calibration, Cosmetic Correction and Debayer; a target for Star
-  Alignment, Combine Channels and Plate Solve; a stack for the others). `effective` applies the
-  scopes in their order over the values of all. The presets Quick, Balanced (the default) and
-  Thorough set values of all (`apply_preset`) and keep own settings; `preset_differences` lists
-  what differs from one.
-- **Arrangement** (`arrangement_json`, `parse_arrangement`). JSON of version 2, with only the
-  values that differ from the preset written. Version 1, which the earlier Preprocessing window
-  wrote, is refused with a message and not converted.
-- **Plan** (`make_plan`, a pure function of the arrangement and the facts of its frames). Masters,
-  calibration with the cosmetic correction inside (the dark's fit from the assignment passed as
-  `dark_fits`), debayering of a colour camera's lights, per target a reference and the registration
-  of each group with the target's registration record, per stack the measures and rules of Frame
-  Review (`starbench/frame_review_rules.h`, which the Frame Review window uses as well), the local
-  normalisation, the integration with `integrate_frames` (rejection Automatic by count:
-  `automatic_integration_rejection`) and the drizzle integration; per target the colour images of
-  its stacks (`combine_channels_declaration`) and the plate solving of each result. The line
-  pattern is removed in a step of its own after the calibration; Debayer's Channels and Both write
-  the stacks' channels. Results go to `masters/`, `calibrated/<group>/`, `debayered/<group>/`,
-  `registered/<target>/<group>/` with `registered/<target>/registration.json`,
-  `normalised/<target>/<stack>/`, `stacks/`, `drizzled/`, `colour/`, `logs/` (report.txt,
-  report.json, run.log, arrangement.json) and `.temporary/`.
-  Checks give findings (problems keep the plan from running, warnings, notes) as message forms
-  with values (`plan_message_forms`), so that each surface translates them; `system_findings` adds
-  the room on disk (at the peak and at the end), whether the folder can be written and results that
-  exist.
-- **Run** (`run_plan`). Step by step within the memory budget and the GPU of the context, a
-  `RunObserver` told of each step's start, progress and end, a report per step. Masters and
-  stacks are written as `.partial` and renamed when complete; a cancelled run removes the results
-  of the step it stopped in and every intermediate file, and leaves the logs. Plate solving uses
-  the star catalogue passed to `run_plan`. With `RunStop::for_review`, which only the window
-  passes, the local normalisation, integration and drizzle of each stack whose measures step has
-  Frame Review's `review` (`Step::review`) and is to be made wait (`StepState::waiting`, as does
-  every step that needs one of them): the run ends with `RunReport::waiting`, the stacks' keys,
-  in the record's state `waiting`, frees the lock and removes no intermediate file the waiting
-  steps read. The lights left out by hand (`Arrangement::left_out`, raw paths) reach the local
-  normalisation and the integration as `Step::left_out_by_hand` (their registered files); the
-  journal's `plan_text` names them, so that they are in those steps' digests and in none before,
-  and `review` is left out of the settings' digest. The run measures its own time
-  (`RunReport::seconds`, in report.txt as `run_report_text` writes it, report.json and the
-  record), without the steps it takes from earlier runs.
+A preset sets every value of every process and switches the processes on or off. What this section does
+not name has the default of its process, and the other processes are on.
 
-## Calibrating frames
+| Setting | Quick | Balanced | Thorough |
+|---|---|---|---|
+| Local Normalisation | off | on | on |
+| Drizzle Integration, Combine Channels, Plate Solve | off | off | off |
+| `masters.large_scale_flats` | `false` | `false` | `true` |
+| `cosmetic_correction.detect` and `cosmetic_correction.series` | `false` | `true` | `true` |
+| `debayer.method` | `bilinear` | `rcd` | `rcd` |
+| `star_alignment.model` | `affine` | `projective` | `projective` |
+| `star_alignment.distortion` | `false` | `false` | `true` |
+| `integration.large_scale` | `none` | `none` | `high` |
+| `integration.rejection_maps` | `false` | `false` | `true` |
 
-<!-- MOVED FROM docs/architecture.md 3631-3637 -->
+All three set `calibration.dark_optimisation` and `calibration.output_pedestal_mode` to `automatic`,
+`star_alignment.output` to `images_and_record`, `integration.weights` to `psf_signal` and
+`integration.rejection` to `automatic`.
 
-**Preprocessing** calls `calibrate_frames` with the options that keep its results as they were
-before this process: no input pedestal, the plain mean of the flat (`flat_trim = 0`), the inputs
-taken as they are (`detect_data_numbers` and `skip_empty_frames` off), its pedestal of 0 to 1 given
-in DN, the dark scaled by the exposures or not at all (its own choice), results not limited to 0
-to 1 and `minimum_flat` 0.01. The flat of a colour sensor is normalised per CFA colour, as by the
-Calibration process (`automatic`). It records PEDESTAL in DN and writes the noise keywords like the
-Calibration process.
+Code: `engine/src/preprocessing/preprocessing_settings.cpp`, function `apply_preset`.
+Starbench's choice: the code gives no reason for the values.
 
-## From the command line, Python and assistants
+**Own settings.** Every value and switch can also be set for one part of the run: Masters for a kind of
+frames or a group, Calibration, Cosmetic Correction and Debayer for a group, Star Alignment, Combine
+Channels and Plate Solve for a target, the others for a stack. The window has such a switch only for
+Debayer, Local Normalisation, Drizzle Integration, Combine Channels and Plate Solve; the command line and
+Python have it for every process. An own setting stays when you choose another preset. One that fits
+nothing in the run is named by the check and not used.
 
-<!-- MOVED FROM docs/preprocessing.md 3-12 -->
+## How frames are recognised
 
-### Preprocessing from the command line, Python and assistants
+**Kind.** Your own choice comes first, then IMAGETYP, then words in the names of the folders, the nearest
+first, then words in the file name: bias, dark, flat or light, also with an "s" or with "master" in front,
+and flat dark or dark flat for the darks of flats. A name with words for two kinds says nothing. Files of
+unknown kind and files that cannot be read are left out with a warning.
 
-The Preprocessing window goes the whole way from raw frames to stacks: masters of the raw bias,
-darks and flats, calibration of the lights with cosmetic correction, debayering of a colour
-camera's lights, registration of each target's lights onto a reference, the rules of Frame Review
-and the integration of each stack, and where they are on local normalisation, drizzle integration,
-colour images and plate solving. `starbench-cli preprocess`, the Python functions
-`starbench.Arrangement` and `starbench.preprocess` and the MCP tools `preprocessing_arrangement`,
-`preprocessing_check` and `preprocessing_run` do the same with the same engine functions, so a
-run from any of them gives the same files as the window.
+**Values** such as filter, exposure, temperature, gain, offset and binning come from the keywords of the
+header. If a keyword is missing, the standard properties of an XISF file [S1] and then `KEY_value` or
+`KEY-value` in the names of the file and its folders fill the gap. An exposure such as `180s` in the file
+name counts too. If header and name disagree, the header wins, unless you set it the other way round.
 
-## The arrangement
+**Master or raw.** A bias, dark or flat counts as a finished master if NCOMBINE is above 1, IMAGETYP says
+master, or its samples are floating point. You can decide it for each file.
 
-<!-- MOVED FROM docs/preprocessing.md 16-55 -->
+**Night.** A night runs from noon to noon, so lights after midnight belong to the flats of the evening
+before. See [the night of a frame](#the-night-of-a-frame).
 
-What to do is an arrangement: the frames, the output folder, the settings of each process and the
-settings of the run. Its file is JSON (format `starbench-preprocessing`, version 2), as
-`starbench-cli preprocess --write`, `Arrangement.write` and `preprocessing_arrangement` with `file`
-write it, and each run keeps one in its logs; any of them reads what the others wrote. Only the
-values that differ from the preset are written. A file of version 1 is refused and not converted;
-a value that does not fit keeps its default with a remark.
+Code: `engine/src/preprocessing/preprocessing_frames.cpp`, functions `recognise`, `kind_from_name`,
+`says_master` and `night_of`.
 
-The processes are named by their identifiers: `masters`, `calibration`, `cosmetic_correction`,
-`debayer`, `star_alignment`, `frame_review`, `local_normalisation`, `integration`,
-`drizzle_integration`, `combine_channels` and `plate_solve`. Their parameters are those of the
-program's windows of the same names; `starbench-cli preprocess --parameters <process>` and
-`starbench.preprocessing_parameters(process)` list them. A preset (`quick`, `balanced`, the
-default, or `thorough`) sets the values for all of every process and which processes are on.
+## How frames are grouped
 
-A value or a switch is for all, or an own setting of one scope, written `<kind>:<key>`:
+**Groups** hold frames that are calibrated alike: the same kind, filter (flats and lights), exposure (not
+for bias), binning, gain, offset, readout mode, size and night (flats and lights). Each finished master is
+a group of its own. You can let exposures differ by a share or by seconds.
 
-| Scope | Processes | Key |
-|-------|-----------|-----|
-| `kind:bias`, `kind:dark`, `kind:flat` | masters | the kind of frames |
-| `group:<key>` | masters, calibration, cosmetic_correction, debayer | the key of a group of frames, such as `light\|L\|60\|1x1\|100\|500\|Low Conversion Gain\|128x96x1\|2026-11-13` |
-| `target:<key>` | star_alignment, combine_channels, plate_solve | the key of a target, such as `m31` |
-| `stack:<key>` | frame_review, local_normalisation, integration, drizzle_integration | the key of a stack: target, filter and exposure, such as `m31\|L\|60` |
+**Targets.** The target of a light is the name you give its group, or else OBJECT. `M 31` and `m31` are
+the same: only letters and digits count.
 
-The plan gives the keys: each step names the group, target or stack it works on. An own setting of
-a scope the plan does not have is noted and not used. Own settings stay when a preset is chosen.
+**Stacks.** The lights of a target go into one stack if they have the same filter, whatever the case of
+its letters, and exposures that agree within 1 %. You can change this tolerance. Lights of several nights
+come together here.
 
-A process that is off, for all or for a scope, does nothing there: Masters off makes no master of
-those raw frames, Calibration off leaves those lights uncalibrated (they go on as they are) and
-Star Alignment off leaves the target's stacks unregistered. Where a process that is on needs one
-that is off, a problem says which: Cosmetic Correction needs Calibration, Integration needs Star
-Alignment, and Frame Review, Local Normalisation, Drizzle Integration and a target's colour images
-and plate solving need Integration. An own setting of a kind of scope that a process does not take
-(a switch of Calibration for a stack) is noted and not used.
+**Keep Apart By** names keywords whose values split groups, stacks or both, for example the panel of a
+mosaic. A frame without the keyword joins the others if they have one value, and stays apart if they have
+several.
 
-The run's settings are kept in the arrangement: what becomes of results that exist (`fail`, the
-default, `replace`, or `skip`, which takes what an earlier run made, see below), what becomes of
-the calibrated, debayered and registered lights (`remove`, the default, `keep_calibrated` or
-`keep_all`), the file format of the results (that of the frames, FITS or XISF) and the memory
-budget of each step in MiB, 64 to 1048576 (by default a quarter of the installed memory, at least
-2 GiB and at most 32 GiB); every surface takes the same range.
+Code: `engine/src/preprocessing/preprocessing_frames.cpp`, functions `group_frames`, `target_key`,
+`find_targets` and `find_stacks`.
 
-## The check and the plan
+## Which master goes to which frames
 
-<!-- MOVED FROM docs/preprocessing.md 59-74 -->
+A master fits if its size is right and binning, gain, offset and readout mode agree wherever both sides
+record them. On top of that:
 
-Before a run the arrangement is planned and checked, as the window's Check page does. The
-findings are problems, which keep the run from starting (no output folder, a group of lights
-without any master, a setting that does not fit, too little room on the drive, results that
-exist), warnings, which the run carries out anyway, and notes. The checks include the free room
-on the drive and whether the output folder can be written: a small file of a name of its own is
-made there and removed again. The room counts what the run writes at its peak with the temporary
-files of the step running; with `skip` it leaves out what the run takes. The plan lists the steps
-in the order they run, with what each reads and writes.
+| For | Preprocessing takes |
+|---|---|
+| raw flats | a dark with the exposure of the flats, or else a bias |
+| lights, dark | a dark with the exposure of the lights; one of any exposure if `scale_dark` is on and `dark_optimisation` is `never` |
+| lights, flat | a flat of the same filter, from the nearest night |
+| lights, bias | a bias if there is no dark, if the dark does not hold the bias, or if the dark is scaled or optimised |
 
-Check and Run inspect earlier runs in the background. Changing the output folder with Check
-open starts a new check. The page discards pending results from the previous folder.
-The output folder stays fixed while Starbench prepares and executes a run.
+A bias that fits is also taken in two cases where the lights can do without it: with
+`dark_optimisation` on `automatic` and a dark that fits, to measure the factor of the dark, and with
+`never`, if only the medians can tell whether a finished master dark holds the bias. If there is none,
+nothing is missing then.
 
-Where a target has several stacks of a filter, its colour images take the one whose integration
-holds the most exposure: the plan names the one of the most planned, and the run takes the one
-whose integration took the most once Frame Review and the integration have left lights out.
+Of several that fit, the one that agrees in the most recorded values wins, then the nearest in exposure
+and then in temperature. For flats the nearest night comes before all this, and the earlier of two nights
+decides last. Exposures agree within 1 %.
 
-## The results
+A master is marked as doubtful if its temperature differs by more than 1 °C, if a flat is of another night
+or one of the nights is not known, if the exposure of the lights or of their dark is not recorded, or if
+another master fits just as well. For raw flats, and for a dark scaled by exposure, a dark does not fit at
+all without both exposures. The check names the doubt, and you can choose another master or none.
 
-<!-- MOVED FROM docs/preprocessing.md 146-164 -->
+With `calibration.dark_optimisation` on `automatic`, a dark that agrees in exposure and is not known to
+differ in temperature or gain is subtracted as it is. Any other dark, such as one that you chose, is
+fitted to each light.
 
-A run writes into the output folder: `masters/`, `stacks/`, `registered/<target>/registration.json`
-and `logs/` with the report (`report.txt`, `report.json`), the run's log (`run.log`) and the
-arrangement as run (`arrangement.json`), which runs again as it is, and the record of the run
-(`journal.json`). The report gives the time of the run as the engine measured it (`Time of this
-run` in `report.txt`, `seconds` in `report.json`): of this run alone, so that a run that goes on
-after a stop or a review counts its own time, and the time of the steps taken from earlier runs is
-not counted. Cancelling keeps the results of the steps done; those of the step it stopped in
-and the intermediate files are removed, and the logs are written. A run keeps its temporary files
-in a folder of its own in the output folder (`.starbench-temporary-` and a random name), which it
-makes and removes; it removes nothing else it did not make.
+Code: `engine/src/preprocessing/preprocessing_masters.cpp`, functions `compare`, `preference`, `choose`,
+`fits` and `bias_need`.
+Starbench's choice: the code gives no reason for the 1 % and the 1 °C.
 
-One run at a time writes into an output folder. A run holds `logs/run.lock` with a lock of the
-system from before it reads the record until it ends; the system frees it when the run ends, also
-when the program stops. While it is held, the check of another run into the folder has a problem,
-and that run is refused, on every surface. Closing the Preprocessing window while it runs cancels
-the run, and the lock is held until the run has ended.
+## What Preprocessing hands to the steps
+
+The steps are the same commands that you can run alone. These points differ:
+
+- **Masters.** Flats are always normalised with `multiplicative`, bias and dark frames with `none`.
+- **Calibration.** If Cosmetic Correction is on, its settings decide about defective pixels, and those of
+  Calibration for them have no effect.
+- **Debayer.** The aligned lights are always colour images. `channels` and `both` say which stacks are
+  written: red, green and blue as separate files, or these besides the colour image.
+- **Star Alignment.** The reference is chosen for each target, not by `reference`. The aligned images are
+  always written.
+- **Local Normalisation.** `reference` cannot be a file. If `scale` is too large for the lights, the largest
+  one is taken that fits twice into the shorter side; if none does, the stack is made without it. Both
+  give a warning.
+- **Integration.** `rejection` has `automatic`, and `weights` cannot be `keyword`. A light without data
+  from Local Normalisation is left out, unless `local_fallback` is on. The parameter `weights_csv` writes a
+  table of the weights, `weighted_copies` copies of the lights that carry their weight.
+- **Drizzle Integration.** It takes the lights that Integration took. For a colour camera it starts from the
+  calibrated frames before Debayer, unless the method is `superpixel` or the weights need the PSF signal.
+- **Plate Solve.** The search starts from the header of each result. A result that cannot be solved stays
+  as it is, and the step counts as failed.
+- **All steps.** Output folder, file format, existing results, memory, threads and GPU device are those of
+  the run. A frame that fails does not stop the others. `sample_format` and `stop_on_error` of
+  Calibration have no effect: calibrated lights are always 32-bit floating point.
+
+Code: `engine/src/preprocessing/preprocessing_plan.cpp`, functions `add_masters`, `calibration_of`,
+`add_registration`, `add_normalisation`, `add_stack`, `add_drizzle` and `add_plate_solving`;
+`engine/src/preprocessing/preprocessing_run.cpp`, functions `integrate`, `drizzle` and `solve`.
+
+**Colour images.** With the palette `automatic` a target with red, green and blue stacks gives an RGB
+image. If it has a luminance stack too, a second image takes its lightness from there. A target with
+S II, H-alpha and O III stacks gives them to red, green and blue in this order; with H-alpha and O III
+alone, H-alpha goes to red and O III to green and blue. If a filter has several stacks, the one whose
+integration took the most exposure is used. The stack of a colour camera is in colour already and takes
+part only if Debayer writes its channels.
+
+## What is written
+
+| In the output folder | Content |
+|---|---|
+| `masters/` | Masters made in the run |
+| `stacks/` | Stacks, named by target and filter, with rejection maps and tables of weights. The name has the exposure if the filter has several stacks, and the values and filter patterns that keep stacks apart |
+| `drizzled/`, `colour/` | Drizzle results, colour images |
+| `registered/<target>/registration.json` | The transformations of the lights |
+| `normalised/` | Data of Local Normalisation |
+| `calibrated/`, `debayered/`, `registered/` | Lights between the steps. Each is removed after the last step that reads it, unless you keep them (`--intermediate`); one that no later step reads stays |
+| `weighted/` | Copies of lights with their weight, if asked for |
+| `logs/` | `report.txt`, `report.json`, `run.log`, `arrangement.json` and `journal.json` |
+
+A file gets its name only when it is complete. Temporary files stand in a folder of the run's own, whose
+name begins with `.starbench-temporary-`; the run removes it. The format is that of the frames, or FITS or
+XISF as you choose.
 
 Plate Solve solves the results against the star catalogue as each surface's own plate solving
 does: the local catalogue, the cache and, where that surface allows them, online queries.
 
-## Taking an earlier run, and resuming
+## What keeps a run from starting, and what stops it
 
-<!-- MOVED FROM docs/preprocessing.md 168-187 -->
+The check plans the run and lists what it finds:
+
+- **Problems** keep the run from starting. Examples: no output folder, lights without any master, a needed
+  process that is off, a setting that does not fit, too little room on the drive, results that exist, or
+  another run in the same folder.
+- **Warnings** do not. Examples: a doubtful or missing master, fewer than 3 lights in a group, or stacks for
+  a colour image that are each cropped to their own area.
+- **Notes** tell you what will happen.
+
+The room is what the run needs at its peak, with temporary files.
+
+During a run a failure stops only what depends on it. If some frames of a step fail, the others go on. A
+step whose input could not be made is not run, with the reason in the report. A stack from which every light
+is left out fails. If you cancel, the files of the running step and the intermediate files are removed;
+finished results and the logs stay.
+
+Code: `engine/src/preprocessing/preprocessing_plan.cpp`, functions `make_plan` and `system_findings`;
+`engine/src/preprocessing/preprocessing_run.cpp`, function `run_plan`.
+
+## Running again
+
+The setting for existing results (`existing`) decides what happens to results that are there:
+
+- `fail`, the default: the check refuses.
+- `replace`: every step is made again.
+- `skip`: steps whose frames and settings are unchanged are taken from the earlier run. The others are
+  made, and so is every step that reads what they make.
 
 The record of a run (`logs/journal.json`) holds, for each step, the frames and files it read
 with their size and time of change, a digest of its settings and of what it reads, the program's
 version, its state and what it made: the files with their size and time of change, and its
 summary, results and measures; for a plate solving, also the star catalogue it solved against
 (the release, a digest of the names, sizes and times of the files of a local catalogue, and
-whether online queries were allowed). With `existing` `skip` a run into the same folder takes each
-step whose digest is unchanged and whose files are there unchanged; the other steps are made
-again, and so is every step that reads what one made again makes: nothing proves that a step made
-again made the same as before. A changed setting therefore makes its own steps and those after
-them again, and a light added, removed or changed makes the steps of its group, target and stack
-again. Intermediate files that a step made again needs are made again by the steps that made them.
-A step that failed, was cancelled or was not run is made again.
+whether online queries were allowed).
 
-The record knows a raw frame and a given master by its path, its size and its time of change: a
-file replaced by another of the same size whose time of change is kept is not seen. The run
-option "Compare frames by content" (`compare_content` in the arrangement, `--compare-content`,
-`Arrangement.compare_content`, `compare_content` of `preprocessing_arrangement`), off by default,
-adds a digest of the content of each raw frame and given master. Each of them is read once per
-change, in parallel within the memory budget; the check's note says by what the frames were
-compared.
+`skip` takes a result only if this record can be trusted. If results are there but the record is missing,
+damaged or of another version of the program, the check refuses: choose `replace` or another folder. It
+also refuses if a step would write a file that is there but that a trusted record does not know. `skip`
+never replaces such a file.
 
-<!-- MOVED FROM docs/preprocessing.md 248-262 -->
+A frame that was replaced by another of the same size and the same time of change is not noticed, unless
+you let the run compare frames by content (`compare_content`).
 
-Resuming is a run of the arrangement that started the latest run into the output folder (as its
-record, or else `logs/arrangement.json`, holds it), with `skip`: a run that was cancelled, failed
-or stopped goes on where it stopped (`starbench-cli preprocess --resume <folder>`,
-`starbench.Arrangement.resume(folder)`, `resume` of `preprocessing_check` and
-`preprocessing_run`). The check says how many steps will be taken, and the report gives each step
-taken the time of the run it comes from (`earlier`).
+**Resume** goes on with a run that was cancelled, that failed or that waits. It is a run of the same
+arrangement with `skip`.
 
-`skip` takes a result only through a trusted record of the run that made it. A record of another
-version of the program, one that cannot be read or one that is not trusted is not used: the check
-warns, and no result is taken from it. Without a trusted record (also without any, as in a folder
-of an older run or one made otherwise) a run with `skip` into a folder that holds results of the
-plan is refused: the check has a problem, and the run reads and removes nothing. Choose `replace`
-to make everything again, or another output folder. Into a folder without results every step is
-made. A file in the way of a step that a trusted record does not know is a problem, rather than
-being replaced.
+**Review before integrating** (`frame_review.review`, off at first) stops a run of the window after the
+lights are aligned and measured. You look through the lights of each stack, leave some out by hand, and
+Continue goes on. The command line, Python and assistants never stop there; they go on with the lights that
+the rules keep. Lights left out by hand are part of the arrangement (`left_out`).
 
-## Review before integrating
+## Method
 
-<!-- MOVED FROM docs/preprocessing.md 266-305 -->
+Preprocessing reads the headers (`read_frame`), makes the decisions above in the order of this page, and
+plans every step with its input, output and settings. If existing results are to be taken, it compares the
+plan with the record of the earlier run (`plan_reuse`). Then it runs the steps one after another and writes
+the record after each.
 
-Frame Review's parameter `review` (Review before integrating), off by default, stops a run of the
-Preprocessing window once every target is registered and the lights of every stack are measured,
-before local normalisation and integration, so that the lights of each stack can be looked through
-in Frame Review and left out by hand. The run ends in a state of its own, waiting (not failed, not
-cancelled): the steps after the measures of the stacks it waits for are not run and wait, the
-report says `Waiting for the review of N stack(s)` with their names (`waiting` in `report.json`,
-the stacks' keys), the record holds the state and the stacks, the lock of the output folder is
-freed and nothing after the stop is made. The command line, Python and assistants never stop for
-it: they integrate the lights the rules keep, and the check notes that. Any of them goes on with a
-run that waits, as resuming does.
-
-The lights left out by hand are part of the arrangement (`left_out`, the paths of raw lights,
-written only where there are any), besides what the rules of Frame Review leave out: the window's
-Leave Out writes them, `--leave-out` and `--take-back`, `Arrangement.leave_out` and `take_back`, and
-`left_out` and `taken_back` of the MCP tools change them. They are an input of the local
-normalisation and the integration of their stack (and so of what reads those): they enter those
-steps' digests, while the measures of the stack do not depend on them, and neither does the
-setting `review` itself enter any digest. Going on after the review takes the steps that still
-qualify for reuse. Local normalisation and integration omit the lights left out by hand and those
-rejected by the rules.
-A stack whose every light is left out fails with a message that says so. A light left out by hand
-that is in no stack of the plan is noted and changes nothing.
-
-Run and Continue check file identities and refresh changed headers in the background before
-planning. Cancelling during preparation leaves the previous record intact.
-Review shows the successfully registered lights of the waiting stack in plan order,
-with the recorded measurements and weights of the executions it read. The stack's filters and
-rules apply even if the review has cached older measurements. Keep Own List preserves its marks
-and measurements. Stack weights stay out of the ordinary cache. An interrupted run that never
-passed a review does not suppress the next review in the window.
-
-What the record holds decides when frames or settings changed between the stop and going on, as
-for any run with `skip`: a step whose digest changed is made again, with every step that reads what
-it makes (a changed rule of Frame Review makes the measures again, a light added or removed the
-steps of its group, target and stack). Continue checks each stack separately. If a failed group
-succeeds on retry, its new lights wait for review. A stack already offered for review can go on
-when its measures digest and successful lights still match, even if another group forced a new
-registration. A missing registered light is rebuilt before review, including when only drizzle
-needs new results. Hand exclusions follow the raw lights from the plan shown in Frame Review.
-A new run waits again wherever a step after the review needs to run.
+Code: `engine/src/preprocessing/preprocessing_frames.cpp`, function `read_frame`;
+`engine/src/preprocessing/preprocessing_journal.cpp`, function `plan_reuse`.
 
 ## Mathematics
 
+The mathematics of each step stands on its page. Preprocessing itself computes little:
+
+| Symbol | Meaning |
+|---|---|
+| $d$ | Date of the time in the header, counted in days |
+| $t$ | Time of day of that time, in seconds |
+| $\lambda$ | Longitude of the site in degrees, positive to the east; 0 if it is not used |
+| $D$ | The night, as a date |
+| $e_1$, $e_2$ | Two exposures in seconds |
+| $\tau$ | Tolerance between exposures, as a share |
+
+### The night of a frame
+
+$$D = d + \left\lfloor \frac{t + 240 \lambda - 43200}{86400} \right\rfloor$$
+
+$d$ and $t$ come from DATE-LOC, the local time, with $\lambda = 0$. Without it they come from DATE-OBS, which
+is in UTC, and the longitude from SITELONG, OBSGEO-L or LONG-OBS moves it by 240 seconds for each degree.
+Without a longitude DATE-OBS is taken as it is. A date without a time counts as noon.
+
+Code: `engine/src/preprocessing/preprocessing_frames.cpp`, functions `night_of` and `night_from_local`.
+Starbench's derivation: the earth turns by one degree in 240 seconds, and the 43200 seconds move the change
+of the date from midnight to noon.
+
+### When exposures agree
+
+$$\lvert e_1 - e_2 \rvert \le \tau \max(\lvert e_1 \rvert, \lvert e_2 \rvert)$$
+
+$\tau$ is 0.01 for masters and, unless you change it, for stacks (`stack_exposure`). In a group exposures
+must be equal to six significant digits, unless `group_exposure` gives a tolerance. A tolerance can also be a
+number of seconds.
+
+Code: `engine/src/preprocessing/preprocessing_frames.cpp`, function `within`;
+`engine/src/preprocessing/preprocessing_masters.cpp`, function `same_exposure`.
+Starbench's choice: the code gives no reason.
+
+### Rejection by the number of lights
+
+`automatic` chooses the method by the number of lights: see
+[Pixel rejection](../methods/pixel-rejection.md#automatic-choice) for the table and the reasons.
+The lights that the stack really integrates count. If Integration leaves some out and the smaller number
+calls for another method, it runs again with that method.
+
+Code: `engine/src/preprocessing/preprocessing_settings.cpp`, function
+`automatic_integration_rejection`; `engine/src/preprocessing/preprocessing_run.cpp`, function `integrate`.
+Starbench's choice: the bounds are those of Masters, says the comment of the code.
+
 ## Edge cases, NaN and colour
+
+- **Several images in a file.** The first is used, with a warning.
+- **Few lights.** A stack of 1 or 2 lights is made without rejection, with a warning for the group.
+- **Colour lights with Debayer off** are stacked grey, with a warning. An unknown filter pattern with
+  Debayer on is a problem. Lights of one channel without a filter pattern count as monochrome and never
+  share a stack with colour lights. Lights with a Bayer pattern and lights that are in colour already can
+  share one.
+- **NaN and samples without a value** are treated as each step treats them.
+- **Threads and GPU.** Masters, Integration, the reference of Local Normalisation and the first result of
+  Drizzle Integration can use a GPU device; the other steps run on the CPU. A test finds the same bits
+  with one thread, four threads and a device (`tests/preprocessing_run_test.cpp`); see
+  [GPU exactness](../methods/gpu-exactness.md).
+- **Memory.** Each step stays within the budget of the run: by default a quarter of the installed memory, at
+  least 2 GiB and at most 32 GiB.
 
 ## From the command line and Python
 
+```sh
+# Look at the plan, then run it.
+starbench-cli preprocess --frames night_1 --frames night_2 --output out --plan
+starbench-cli preprocess --frames night_1 --frames night_2 --output out
+# Another preset, one process off, one value for all and one for a single stack.
+starbench-cli preprocess --frames night_1 --output out --preset thorough --off frame_review \
+    --set integration.sigma_high=2.5 --set "integration.sigma_high=2@stack:m31|L|60"
+# Go on with a run that was cancelled.
+starbench-cli preprocess --resume out
+```
+
+`--plan` prints the names of the groups, targets and stacks for own settings.
+`starbench-cli preprocess --parameters integration` lists the parameters of a process.
+
+```python
+arrangement = starbench.Arrangement()
+arrangement.add("night_1")
+arrangement.output_folder = "out"
+arrangement.set("integration", "sigma_high", 2.5)
+report = starbench.preprocess(arrangement)
+```
+
+See [Command line](../cli.md) and [Python](../python.md). Assistants have the tools
+`preprocessing_arrangement`, `preprocessing_check` and `preprocessing_run`.
+
 ## Sources
 
+- [S1] XISF Version 1.0 Specification, chapter 8 and section 11.5. Used for: the standard properties that
+  stand in for missing keywords.
+
+The rules for groups, masters and the order of the steps name no other source in the code. The sources of the
+methods stand on the pages of the steps.
+
 ## See also
+
+- The pages of the steps in the table [above](#the-steps)
+- [Frame weights](../methods/frame-weights.md), [Pixel rejection](../methods/pixel-rejection.md) and
+  [Normalisation model](../methods/normalisation-model.md)
+- [The area all frames cover](common_area.md), to crop the stacks
