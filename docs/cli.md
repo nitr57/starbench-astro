@@ -251,8 +251,10 @@ starbench-cli apply graxpert_denoising input.fits output.fits --strength 0.5 \
 ## Frames
 
 The procedure pages say what each command computes and explain every setting; this section gives
-the call. Frame commands write their results under the names of their inputs plus a suffix, and
-report a frame that fails and go on (exit 3) unless `--stop-on-error`.
+the call. `calibrate`, `cosmetic-correction`, `debayer` and `register` write their results under the
+names of their inputs plus a suffix, and report a frame that fails and go on (exit 3) unless
+`--stop-on-error`. `normalise` and `stars` go on too and have no such option. `combine`, `integrate`
+and `drizzle` make one image from all frames.
 
 ### combine
 
