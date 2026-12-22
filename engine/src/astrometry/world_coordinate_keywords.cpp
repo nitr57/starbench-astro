@@ -239,10 +239,16 @@ std::string distortion_note(const ImageMetadata& metadata, bool sip) {
             return double_indexed(name, "PV") && name != "PV1_0" && name != "PV1_1" &&
                    name != "PV1_2" && name != "PV1_3" && name != "PV1_4";
         });
+    // A polynomial of zeros alone would put every pixel at one point: the terms are only filled in.
+    const bool zeros = std::none_of(
+        metadata.keywords.begin(), metadata.keywords.end(), [&](const HeaderKeyword& keyword) {
+            const std::string name = detail::to_upper_ascii(keyword.name);
+            return double_indexed(name, "PV") && number(metadata, name).value_or(0.0) != 0.0;
+        });
     std::vector<std::string> terms;
     for (const HeaderKeyword& keyword : metadata.keywords) {
         const std::string name = detail::to_upper_ascii(keyword.name);
-        const bool pv = polynomial && double_indexed(name, "PV");
+        const bool pv = polynomial && !zeros && double_indexed(name, "PV");
         const bool sip_term = !sip && (double_indexed(name, "A_") || double_indexed(name, "B_"));
         if (!pv && !sip_term) {
             continue;

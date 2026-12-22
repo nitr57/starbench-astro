@@ -46,8 +46,8 @@ header take FITS and XISF only; PNG and JPEG are written by `convert` alone. A c
 `--overwrite` refuses an existing output without it ("the file exists already; use --overwrite to
 replace it") and never writes onto one of its inputs. `apply`, `convert`, `solve`,
 `illumination`'s `--background` and `--flattened`, `aberration`'s `--mosaic` and `stars`' `--csv`
-have no such option and replace an existing file. The commands that write an image refuse one that holds
-several images, or tables beside its image. What the output format does not hold, and what was lost with
+have no such option and replace an existing file, except that an image does not replace a file that holds
+several images, or tables beside its image. With `--overwrite` the other commands replace such a file too. What the output format does not hold, and what was lost with
 a replaced file, is said in warning lines; see [Image files](formats/image-files.md#what-a-file-keeps).
 
 **Common options.** Where a command has them, `--threads <n>` limits the processor threads (0, the

@@ -1455,7 +1455,8 @@ constexpr std::array commands{
             "copied from it.\n"
             "\n"
             "coverage shows what a catalogue folder holds (the cache without <folder>), and\n"
-            "clear-cache deletes the cached stars, but never the downloaded catalogue.",
+            "clear-cache deletes the cached stars. It refuses to delete the downloaded\n"
+            "catalogue in its standard folder.",
             &run_catalogue},
     Command{"objects",
             "objects status|sets|download|install <file>... [--set <names>] [--folder <folder>]",
@@ -8032,8 +8033,8 @@ int run_catalogue(Arguments arguments) {
             const std::filesystem::path folder = cache_option(parsed);
             if (clears_local_catalogue(folder)) {
                 throw std::runtime_error("clearing " + path_text(folder) +
-                                         " would delete the downloaded catalogue, which "
-                                         "clear-cache never does; to remove that catalogue, "
+                                         " would delete the downloaded catalogue in its "
+                                         "standard folder; to remove that catalogue, "
                                          "delete its folder yourself: " +
                                          path_text(starbench::standard_local_catalogue_folder()));
             }

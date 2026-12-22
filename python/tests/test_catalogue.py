@@ -488,7 +488,7 @@ def test_clearing_the_cache_never_deletes_the_downloaded_catalogue(tmp_path, mon
              "linked tiles": link, "parent": tmp_path / "outer",
              "relative": folder.relative_to(tmp_path)}[way]
     error = run_cli("catalogue", "clear-cache", "--cache", named, exit_code=1)
-    assert "would delete the downloaded catalogue, which clear-cache never does" in error
+    assert "would delete the downloaded catalogue in its standard folder" in error
     assert tile.read_bytes() == b"made up"
 
 

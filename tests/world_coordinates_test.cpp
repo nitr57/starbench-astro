@@ -409,6 +409,7 @@ TEST_CASE("Distortion terms that CTYPE does not announce are named", "[world_coo
                      {"PV1_3", 180.0, ""},
                      {"PV1_4", 90.0, ""}}))
               .empty());
+    CHECK(note(with({{"PV2_1", 0.0, ""}, {"PV2_2", 0.0, ""}})).empty());
     CHECK(note(with({{"PV1_0", 0.0, ""},
                      {"PV1_1", 1.0, ""},
                      {"PV1_7", 0.0, ""},
