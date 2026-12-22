@@ -2,13 +2,45 @@
 
 # Multiscale Detail
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`multiscale_detail` · Menu: Noise and Detail · Linear data: either · GPU: CPU only
 
-`multiscale_detail` · Menu: Noise and Detail · Linear data: not written yet · GPU: not written yet
+Multiscale Detail takes the image apart into scales, that is, into structures of 1, 2, 4 … 128 pixels.
+You strengthen, weaken or remove each scale on its own and reduce its noise.
 
 ## When to use it
 
+- The structure of a galaxy or nebula at one size, such as dust lanes of 8 to 16 pixels, should become
+  more distinct and everything else stay as it is.
+- The noise is grain in the small scales and blotches in the larger ones, and each needs a strength of
+  its own. The process also suits images whose noise is spread over neighbouring pixels by registration
+  and stacking, because it measures how far.
+- You want to strengthen a nebula without brightening its stars.
+- A colour image has colour noise: set **Colour** to **Colour** and reduce the noise of the small scales.
+- For a noise reduction or a sharpening with a few settings for all scales together, use
+  [Wavelet Noise Reduction](wavelet_noise_reduction.md) or [Wavelet Sharpening](wavelet_sharpening.md).
+
+It works on linear and on stretched images.
+
 ## In the program
+
+The window shows a table with one row for each scale from 1 to 128 pixels and the columns **Amount**,
+**Threshold** and **Noise reduction**. **Result**, **Layers**, **Colour** and **Protect stars** stand
+above it, beside a plot of the amounts.
+
+- The box before a scale skips it without losing its settings. They stay in the window until you reset
+  it or load settings; saved settings hold zeros for a skipped scale.
+- The eye switches the preview on and shows the scale alone, as it is in the original image. Grey is zero,
+  brighter parts stand above their surroundings and darker parts below. Click it again, or change a setting,
+  to see the result. Apply uses all scales that are switched on, also while the eye shows one of them.
+- The arrow at the end of a row resets the scale.
+- A bar on the left marks the scales that affect the image.
+
+Some fields are switched off while they would have no effect: all three of a skipped scale,
+**Noise reduction** while the threshold is 0, **Threshold** and **Noise reduction** while the amount is -1,
+and **Protect stars** while no scale that is switched on has an amount above 0.
+
+The preview always computes the whole image at full size. The larger the largest scale in use, the longer
+the process takes, above all with **Median-wavelet**.
 
 ## Parameters
 
@@ -47,120 +79,212 @@ This page holds text moved from the former documentation and is not rewritten ye
 
 <!-- END GENERATED PARAMETERS multiscale_detail -->
 
+### Which settings when
+
+- **Layers**: keep **Median-wavelet** if you strengthen the scales of 1 and 2 pixels in an image with
+  bright stars. **Wavelet** draws dark rings around them. It is faster.
+- **Protect stars**: switch it on if the stars should keep their light while you strengthen small
+  scales. The nebula then gains less at the same amount and threshold.
+- **Colour**: **Each channel** is the general choice. **Brightness** strengthens structure without raising
+  the colour noise of the dark sky. **Colour** leaves the brightness of every pixel and is meant for colour
+  noise.
+- **Threshold**: 3 keeps almost all noise out of a strengthening. A threshold alone changes nothing; it
+  acts together with an amount above 0 or with a noise reduction.
+- **Noise reduction**: a place to start is the setting the tests use for the scales of 1, 2, 4 and 8
+  pixels, with thresholds of 3, 2, 1 and 0.5 and reductions of 1, 0.7, 0.5 and 0.3.
+- **Amount** below 0: weakening acts on stars as well, also with Protect stars. Removing the scales of 1
+  and 2 pixels with Median-wavelet takes about three quarters of the light of bright stars within 8 pixels,
+  as the comment at the top of `engine/src/processes/multiscale_detail.cpp` states. With Wavelet it takes
+  little but leaves a bright halo.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 1221-1326 -->
+1. The image is taken as single channels, as its brightness, or as two colour planes.
 
-  - `multiscale_detail`: strengthens, weakens, removes and denoises each scale of 1, 2, 4, ...,
-    128 pixels on its own, with an amount, a noise threshold and a noise reduction per scale
-    (identifiers and scales in `starbench/multiscale_detail.h`). Each plane (each channel by
-    default, the brightness I1, or the colour planes I2 and I3) is taken apart by the
-    median-wavelet transform of `multiscale/median_wavelet.h` (the default) or the starlet,
-    only up to the largest scale that is set, and the layers are worked on one at a time as the
-    transform hands them over, never all held. Its medians, and those of the model of compact
-    sources below, are each of one disc, dx^2 + dy^2 <= r^2 + r / 2 (`MedianDiscs::one` of
-    `multiscale/median_transform.h`), not the mean of the medians of the discs r^2 and r^2 + r
-    that `dark_structure_enhancement` takes: a mean of two medians is no median and, beside a
-    bright star whose wing the two discs share differently, overshoots the sky more; with it a
-    boost of 1 and 2 pixels dug a ring about twice as deep around the brightest star of the
-    study's scenes. The noise of each scale is not measured on the
-    scale: `multiscale/neighbour_noise.h` takes the noise of one sample and the width b of a
-    Gaussian blur of it from the clipped MAD of the differences of neighbours at lags 1 and 2
-    (the ratio fits b on a grid of 0.05 px; samples in areas without noise, a 5 by 5 block of
-    one value and the equal samples up to two steps from it, such as a border of zeros or a
-    clipped core, take no part there or in `noise_level.h`, and an image without such a block
-    gives the bits it gave without the rule; an area that holds no complete block, such as a
-    strip narrower than 5 samples, squares of side 4 or an area with an unusable sample in
-    every fifth row and column, still takes part, and at a sky on a whole step with less than
-    about half a step of noise most differences are 0 and the noise is 0), and the noise of
-    layer s is sigma e_s(b), the
-    exact factor of the starlet for noise so blurred, so that registered and stacked images with
-    correlated noise get the right thresholds at every scale and a nebula is never taken for
-    noise. `multiscale/noise_level.h` fits sigma^2 = a + b level (level the plane smoothed to 16
-    pixels, 24 quantile bins of at least 2000 samples, the clipped MAD of the finest layer per
-    bin, weighted least squares, b >= 0), and the thresholds of the noise reduction and of the
-    model below are multiplied by f = sigma(level) / sigma(sky) >= 1: linear data, whose photon
-    noise grows with the light, get higher thresholds on a bright nebula; stretched data get f
-    near 1. A boost keeps the threshold t_s = threshold_s sigma_s of the sky, so that a nebula's
-    detail is boosted as much as one on the sky and the gain needs no larger amount, which would
-    deepen the rings and raise the sky noise (on the made-up scenes of the study with f in the
-    boost too, the boost of 1 and 2 pixels needed up to twice the ring depth and 4 to 8 % more
-    sky noise for the same gain); f is fitted only where the model is needed. With a noise
-    reduction (or Protect stars and a boost) `multiscale/compact_sources.h` builds the model S of
-    the stars and compact knots: the estimate by iterative filtering with the multiresolution
-    support (`multiscale/support_estimate.h`), above the four finest scales of its median
-    transform, cut to a window of discs about the local maxima of the starlet layers of 2 and 4
-    pixels whose radius follows the ring profile, and smoothed where the source is faint; and
-    the core weight kappa = exp(-d^2 / (2 0.7^2)) about the centres. Its detection is reckoned in
-    the noise of the layers, its profile floor and blend in sigma, the noise of one sample as
-    measured, also for correlated noise, where sigma_0 / e_0 would be only a part of it (about
-    0.47 for a blur of width 1). On the colour planes I2 and I3, where a star of another colour
-    than its surroundings stands above or below them, S is the model of the plane minus that of
-    its negative and kappa the larger of the two core weights, so that Protect stars and the
-    noise reduction keep such a star's colour; every other plane takes the sources above their
-    surroundings alone. The noise part
-    n_s = clamp(w^R_s, -u_s, u_s), u_s = t_s f, is taken from the layers of the rest R = x - S, so
-    that the
-    reduction r_s = reduction_s n_s (1 - kappa) takes no light from stars and draws no halo, and
-    the change of scale s is amount_s (w_s - clamp(w_s, -t_s, t_s)) - r_s for amounts of 0 and
-    above and (1 + amount_s)(w_s - r_s) - w_s below: a boost strengthens only what stands out of
-    the noise, each part is continuous in its coefficient, and -1 removes the scale. With
-    Protect stars a boost acts on the layers of the rest and S keeps its height. `result`
-    `details` gives the sum of the changes. Brightness uses the colour rule of
-    `wavelet_sharpening` above, testing for zero also on the float plane it took apart.
-    No ring limit acts on the boosts. Median-wavelet layers draw far weaker dark rings than
-    wavelet layers, within about one sigma of the sky
-    noise at a contrast gain of 1.5 on the made-up star fields of the tests, deeper for stronger
-    boosts and beside saturated areas, whose flat tops the medians keep in the smoothing (a
-    square of 5 x 5 at 1 on black, its layer of 1 pixel boosted by 1, loses 9/32 beside its edge,
-    5/16 with the starlet); the description says so. Neutral settings copy the image bit for bit
-    and compute nothing; samples that are not finite keep their values and take part in nothing;
-    nothing is clipped; the changes are summed as floats, so that a layer, a change or a sum of
-    changes beyond the range of a float (samples near the largest float) gives an infinite
-    sample, also where the exact result would be finite; the result does not depend on the
-    threads. On made-up scenes after the study of the method (the regression tests of
-    `tests/multiscale_detail_test.cpp`; the hidden case `[multiscale_detail_values]` prints
-    their measures): denoising with thresholds 3, 2, 1, 0.5
-    and reductions 1, 0.7, 0.5, 0.3 leaves 0.14 of the sky noise and keeps 97 % of the peak and
-    99 % of the flux of faint stars, with halos of bright stars below 1 % of their flux; a boost
-    of 1 and 2 pixels at threshold 3 to a contrast gain of 1.5 on the nebula leaves rings of at
-    most 0.10 noise widths and raises the sky noise 0.9 %, to a gain of 2 rings of 0.32 and 1.7 %,
-    and dark lanes beside stars deepen as without the star;
-    the median keeps a bright star's core in those scales, so that its flux within 8 pixels rises
-    1.4 to 3 times unless Protect stars keeps it (x1.00); removing 1 and 2 pixels takes most of
-    a bright star's flux. With full reduction at threshold 3 on every scale, correlated noise
-    keeps 2.3 (median-wavelet) to 3 times the noise power white noise keeps, mostly the noise
-    that the model of compact sources holds. The peak memory above the image and the result, per
-    pixel of one plane, measured on 6000 x 4000 x 3, is 8 bytes with Wavelet and only boosts and
-    33 with a reduction, 25 to 31 bytes with median-wavelet layers up to 16 to 128 pixels and only
-    boosts, and 37 to 44 with a reduction (45 up to 16 pixels with Colour, whose two models of
-    a colour plane are held together for a while). Median-wavelet layers up to 128 pixels take
-    about four times as long as up to 16, and fifteen (up to 16 pixels) to fifty times (up to
-    128) as long as the starlet; a reduction, or Protect stars, adds the noise-level fit and the
-    model of compact sources, about ten times a starlet boost. Sources: J.-L. Starck, F. Murtagh
-    and A. Bijaoui
-    (1998, above), chapter 1, and J.-L. Starck, F. Murtagh and J. M. Fadili (2010, above), chapter 6
-    (the transforms and changing their layers); J.-L. Starck and F. Murtagh (2006, above), chapters
-    2 and 6, and J.-L. Starck, F. Murtagh and A. Bijaoui, "Multiresolution support applied to image
-    filtering and restoration", Graphical Models and Image Processing 57 (1995), 420-431 (thresholds
-    from the noise, the iterative filtering with the support); J. Rice, Annals of Statistics 12
-    (1984), 1215-1230, and P. Hall, J. W. Kay and D. M. Titterington, Biometrika 77 (1990), 521-528
-    (noise from differences of neighbours); A. Foi, M. Trimeche, V. Katkovnik and K. Egiazarian,
-    IEEE Transactions on Image Processing 17 (2008), 1737-1754 (a noise-level function fitted from
-    one image); J.-L. Starck, M. Elad and D. L. Donoho, IEEE Transactions on Image Processing 14
-    (2005), 1570-1582 (point-like and extended content apart). The two-lag model with the exact
-    factors of blurred noise, the model of compact sources, the core weight, the change of a scale
-    with its noise reduction and Protect stars are Starbench's own construction.
-    The eye in `MultiscaleEditor` requests `multiscale_detail_preview`, a process outside the
-    registry with its own identifier so its result cannot serve as a prepared edit. It uses
-    the chosen decomposition and colour mode. A unit boost on just one scale with zero
-    threshold and star protection off gives that layer in the Details output. The preview
-    maps each signed sample x to 0.5 + 0.5 x / (|x| + k), with zero at 0.5 and k three times
-    the mean absolute value of all finite samples across channels. It reuses the layer buffer.
+   Code: `engine/src/processes/multiscale_detail.cpp`, type `MultiscaleDetail`.
+
+2. The noise of one pixel is measured, and how far neighbouring pixels share it. The noise of every scale
+   follows from both. No scale is measured itself, because a nebula in it would be taken for noise.
+
+   Code: `engine/src/processes/multiscale_detail.cpp`, function `change_of_plane`.
+
+3. For a noise reduction, and for a strengthening with Protect stars, the stars and compact knots are
+   taken out of the image. What is left is called the rest.
+
+   Code: `engine/src/processes/multiscale_detail.cpp`, functions `change_of_plane` and
+   `signed_source_model`.
+
+4. The image, and the rest where it is needed, is split into layers, one for each scale up to the largest
+   one that changes something.
+
+   Code: `engine/src/processes/multiscale_detail.cpp`, functions `needs_of` and `for_each_layer`.
+
+5. In each layer the noise part and the amount give the change of the scale. The noise part comes from
+   the layers of the rest, so stars lose no light to the noise reduction and get no halo.
+
+   Code: `engine/src/processes/multiscale_detail.cpp`, function `change_of_plane`.
+
+6. The changes of all scales are added to the image. With **Result** set to **Details** the process gives
+   their sum alone.
+
+   Code: `engine/src/processes/multiscale_detail.cpp`, type `MultiscaleDetail`.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $s$ | scale in pixels: 1, 2, 4 … 128 |
+| $x$, $x'$ | a sample of the treated plane before and after |
+| $w_s$ | layer of scale $s$ of the image |
+| $w^R_s$ | layer of scale $s$ of the rest $R$ |
+| $S$ | model of the stars and compact knots |
+| $\kappa$ | core weight of the model: 1 at the centre of a star, near 0 from 2 pixels on |
+| $\sigma$, $b$ | noise of one sample, and the width of the blur that neighbouring pixels share |
+| $e_s(b)$ | noise factor of the layer for such noise |
+| $k_s$ | threshold of the scale (`scale_1_threshold` to `scale_128_threshold`), in noise widths |
+| $t_s$, $u_s$ | threshold for the strengthening and for the noise reduction |
+| $F$ | factor by which the noise at the sample exceeds that of the sky, at least 1 |
+| $a_s$ | amount of the scale (`scale_1_amount` to `scale_128_amount`) |
+| $\rho_s$ | noise reduction of the scale (`scale_1_reduction` to `scale_128_reduction`) |
+| $n_s$ | noise part of the layer |
+| $r_s$ | what the noise reduction removes |
+| $\Delta_s$ | change of the scale |
+
+### Layers
+
+The parameter Layers (`layers`) chooses between the
+[median-wavelet transform](../methods/multiscale-median.md#the-median-wavelet-transform) [S2], with the
+median of one disc, and the [starlet transform](../methods/starlet-transform.md#the-layers) [S1] [S3].
+The layer of scale $s = 2^j$ is layer $j$ on those pages. It holds structures of $s$ to $2s$ pixels.
+
+### Noise and thresholds
+
+$\sigma$ and $b$ are measured
+[from neighbouring samples](../methods/noise-estimation.md#from-neighbouring-samples), and $F$ is fitted
+as the [noise that grows with the brightness](../methods/noise-estimation.md#noise-that-grows-with-the-brightness).
+
+$$
+t_s = k_s \sigma e_s(b), \qquad u_s = t_s F
+$$
+
+Code: `engine/src/processes/multiscale_detail.cpp`, function `change_of_plane`.
+Source: [S3] for a threshold for each scale from the noise; the two thresholds are Starbench's choice: in
+linear data a bright nebula has more noise than the sky, and a reduction with $t_s$ would take it for
+structure and leave it. A strengthening keeps $t_s$, so that a detail of the nebula gains as much as an
+equally strong one on the sky.
+
+### Noise reduction
+
+The [model of the compact sources](../methods/compact-sources.md) gives $S$ and $\kappa$, and the rest is
+$R = x - S$.
+
+$$
+n_s = \min(\max(w^R_s, -u_s), u_s), \qquad r_s = \rho_s n_s (1 - \kappa)
+$$
+
+Code: `engine/src/processes/multiscale_detail.cpp`, function `change_of_plane`.
+Starbench's choice: the light of a star is in $S$, so the threshold takes nothing of it and leaves no halo;
+$\kappa$ keeps the noise at the centre of a star.
+
+$r_s$ is 0 if the noise reduction or the threshold of the scale is 0. In the colour planes a star can stand
+above or below its surroundings. There $S$ is the model of the plane minus that of its negative, and
+$\kappa$ the larger of the two weights.
+
+### The change of a scale
+
+$$
+\Delta_s = \begin{cases}
+a_s \left(w_s - \min(\max(w_s, -t_s), t_s)\right) - r_s & a_s \ge 0 \cr
+(1 + a_s)(w_s - r_s) - w_s & a_s < 0
+\end{cases}
+\qquad x' = x + \sum_s \Delta_s
+$$
+
+Code: `engine/src/processes/multiscale_detail.cpp`, functions `change_of_plane`, `reduces` and
+`from_image`, type `MultiscaleDetail`.
+Source: [S1] for changing the layers of a decomposition; the two rows are Starbench's choice: a
+strengthening acts only on what stands out of the noise and grows continuously from the threshold on, so
+no edge appears.
+
+With $a_s = 1$ the part beyond the threshold is doubled. With $a_s = -1$ the second row gives
+$\Delta_s = -w_s$, and the scale is gone. With $a_s = -0.5$ half of the scale stays and half of its noise
+reduction acts.
+
+With Protect stars (`protect_stars`) the first row takes $w^R_s$ in place of $w_s$. The stars are not in
+the rest and keep their height. The second row always acts on the image.
+
+With Result (`result`) set to Details the process gives $x' - x$ for every channel, with values around 0.
+
+### Colour
+
+**Each channel** treats every channel with its own noise. The other two split the pixel as described in
+[Opponent colour](../methods/opponent-colour.md):
+
+- **Brightness** treats $I_1$ and [puts the new brightness
+  back](../methods/opponent-colour.md#putting-a-new-brightness-back). Bright pixels keep the ratios of
+  their channels; near black the change is added.
+- **Colour** treats $I_2$ and $I_3$, each with its own noise, and keeps $I_1$.
+
+### What it does to stars and sky
+
+`tests/multiscale_detail_test.cpp` measures the process on made-up scenes of one channel: a star field with a
+nebula, and dark lanes beside stars. The comments and limits of the test state these results.
+
+**Noise reduction** on the scales of 1, 2, 4 and 8 pixels, with thresholds of 3, 2, 1 and 0.5 and reductions
+of 1, 0.7, 0.5 and 0.3, with either choice of Layers:
+
+- On the clear sky away from stars 0.14 of the noise is left.
+- Faint stars of 3 to 10 noise widths keep 97 % of their peak, and at least 99 % of their light within 4
+  pixels. Both are medians over the stars.
+- Bright stars of 100 to 1000 noise widths get no halo. Between 3 and 10 pixels from the centre the light
+  differs from the true one by 0.3 to 0.6 % of the light of the star, as the median over the stars.
+
+**Strengthening.** All rows have a threshold of 3. The contrast is that of the nebula in the scales that are
+strengthened, where its structure stands out of the noise. The ring is the darkest circle around a bright
+star, against the same image without the bright stars, in noise widths of the sky, for the worst star. The
+light is that within 8 pixels of a bright star, as the median over the stars.
+
+| Scales in pixels | Layers | Amount | Protect stars | Contrast | Ring on the sky | Ring on the nebula | Light |
+|---|---|---|---|---|---|---|---|
+| 1 and 2 | Median-wavelet | 2.5 | off | 1.57 times | 0.01 | 0.10 | 2.8 times |
+| 1 and 2 | Median-wavelet | 4.5 | off | 2.02 times | 0.03 | 0.32 | not stated |
+| 1 and 2 | Median-wavelet | 3 | on | 1.08 times | below 0.1 | below 0.1 | 1.00 times |
+| 1 and 2 | Wavelet | 1 | off | not stated | 8.3 | not stated | not stated |
+| 4 and 8 | Median-wavelet | 1 | off | 1.7 times | at most 0.09 | at most 0.09 | not stated |
+| 16 and 32 | Median-wavelet | 1 | off | 2.0 times | at most 0.09 | at most 0.09 | not stated |
+
+The noise of the sky grows by 0.9 % in the first row and by 1.7 % in the second. In the last two rows a dark
+lane within 40 pixels of a star deepens 1.00 to 1.02 times as much as without the star.
+
+No limit acts on the rings. They become deeper with larger amounts and beside saturated areas, whose flat
+top the medians keep in the smoothing. A white square of 5 × 5 pixels on black, with the scale of 1 pixel
+strengthened by 1, darkens the pixel beside the middle of its edge by 9/32 of its height, and by 5/16 with
+Wavelet.
+
+**Noise that neighbouring pixels share.** With a threshold of 3 and full reduction on every scale of an empty
+sky, 0.0105 of the noise power is left with Median-wavelet and 0.0092 with Wavelet, if the noise is blurred by
+0.6 pixels. Of independent noise 0.0046 and 0.0031 are left. Two to three times as much shared noise therefore
+stays, mostly noise that the model of the compact sources holds.
+
 ## Edge cases, NaN and colour
+
+- All amounts and noise reductions at 0: the image stays as it is, bit for bit, whatever the thresholds
+  are. With **Result** set to **Details** the result is then 0.
+- NaN and infinite values: stay as they are, also in the details, and do not affect their neighbours.
+  With **Brightness** and **Colour** this holds for the whole pixel if one of its channels has no finite
+  value; in the details its finite channels are then 0.
+- Values outside 0 to 1: nothing is clipped. A strengthening can give values below 0 and above 1. Samples
+  near the largest 32-bit float can become infinite.
+- No noise to measure: the thresholds are 0. A strengthening then acts on every detail, and a noise
+  reduction removes nothing.
+- An image of one channel: **Brightness** acts on it as Each channel does. **Colour** changes nothing, and
+  the process says so.
+- Images of two channels, or of more than three, are treated channel by channel, whatever **Colour** is
+  set to.
+- Selection and mask: the noise and the stars are measured in the whole image. A selection mixes the result
+  with the old sample by its weight.
+- A flux calibration in the header stays, because a unit of the samples still stands for the same light.
+  The light of single stars can change all the same.
 
 ## GPU
 
@@ -170,8 +294,37 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU multiscale_detail -->
 
+Apply, previews, the command line, Python and the MCP server all compute the process on the CPU,
+whatever device is chosen. The page [GPU exactness](../methods/gpu-exactness.md) gives the general rule.
+
 ## From the command line and Python
+
+- `starbench-cli apply multiscale_detail input.xisf output.xisf --scale-8-amount 0.5 --scale-8-threshold 3`;
+  see [Command line](../cli.md).
+- `starbench.multiscale_detail(image, scale_8_amount=0.5, scale_8_threshold=3)`; see
+  [Python](../python.md). The image is changed in place.
 
 ## Sources
 
+- [S1] J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data Analysis: The Multiscale
+  Approach", Cambridge University Press (1998), chapter 1. Used for: the wavelet layers and changing the
+  layers of a decomposition.
+- [S2] J.-L. Starck, F. Murtagh and J. M. Fadili, "Sparse Image and Signal Processing", Cambridge
+  University Press (2010), chapter 6. Used for: the median-wavelet transform.
+- [S3] J.-L. Starck and F. Murtagh, "Astronomical Image and Data Analysis", 2nd ed., Springer (2006),
+  chapters 2 and 6. Used for: the starlet transform and thresholds for each scale from the noise.
+
+The noise part from the rest without the compact sources, the core weight, the part beyond the threshold,
+weakening and noise reduction together, the strengthening of the rest, and the choice of the constants are
+Starbench's own construction, and no code was taken from anywhere. The sources of the noise measurement and
+of the model of the compact sources are on the method pages linked above.
+
 ## See also
+
+- [Multiscale median](../methods/multiscale-median.md), [Starlet transform](../methods/starlet-transform.md),
+  [Compact sources](../methods/compact-sources.md) and
+  [Detail layer thresholds](../methods/detail-layer-thresholds.md), the mathematics
+- [Wavelet Noise Reduction](wavelet_noise_reduction.md) and [Wavelet Sharpening](wavelet_sharpening.md), with
+  a few settings for all scales
+- [Dark Structure Enhancement](dark_structure_enhancement.md), to deepen dark nebulae only
+- [Faint Stars](faint_stars.md), to lift faint stars
