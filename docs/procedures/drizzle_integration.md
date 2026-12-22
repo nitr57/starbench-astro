@@ -77,10 +77,11 @@ the result goes on the workspace.
 
 ## Frames and files
 
-**Frames.** Drizzle reads the frames as they were before the registration, not the registered copies. It
-looks for each at the path in the [registration record](../formats/registration-record.md), and for a
-relative path also from the folder of the record. All must have the kind and the size of the reference.
-These frames are left out, with the reason in the report:
+**Frames.** Drizzle reads the frames as they were before the registration, not the registered
+copies. It looks for each at the path in the
+[registration record](../formats/registration-record.md), and for a relative path also from the
+folder of the record. All must have the kind and the size of the reference, or of the first usable
+frame if the reference cannot be used. These frames are left out, with the reason in the report:
 
 - frames that were not registered or that the registration left out
 - a file that is missing, cannot be read or has another size than the record says
@@ -171,7 +172,7 @@ other ways to run it differ from the table in these points:
 | | `starbench-cli drizzle` | `starbench-cli preprocess` |
 |---|---|---|
 | `drop_shrink` | any value above 0 up to 1; also in Python | |
-| `reference` | not offered: always the reference of the record; also in Python | |
+| `reference` | not offered: the reference of the record, or another frame if that one cannot be used or weighs too little; also in Python | |
 | `weights` | | `noise` in every preset, while Integration has `psf_signal`; `keyword` is refused |
 | `open_result` | not offered | no effect |
 | `overwrite` | | no effect; the option `--existing` of the run decides |
@@ -274,8 +275,8 @@ In a mosaic green has twice the samples and about twice the weight of red and bl
 with $W = 0$ is empty: it is NaN in the result.
 
 A drop covers about $(z p)^2$ output pixels if the frame has the scale of the reference. $N$ frames
-therefore give an output pixel the weight $N p^2$ on average, and at a small $p$ chance decides which
-pixels get little or nothing.
+of weight 1 therefore give an output pixel the weight $N p^2$ on average, and at a small $p$ chance
+decides which pixels get little or nothing.
 
 ### The kernels
 
@@ -293,7 +294,8 @@ Source: [S1] for the kernel; [S4] for the clipping of the quadrilateral to the p
 Code: `engine/src/frames/drizzle.cpp`, function `drop_frame`.
 Starbench's choice: no spreading at all, for many well-dithered frames at a scale near 1.
 
-`drop_shrink` has no effect on the point. Its weight map counts drops instead of areas.
+`drop_shrink` has no effect on the point. Its weight map adds up the weights of the drops,
+whatever their area.
 
 **`gaussian`.** The drop is a round Gaussian in the pixels of the frame. For the centre of each output
 pixel the offset $(u, v)$ from $c$ is found with $J^{-1}$, and
@@ -307,8 +309,8 @@ Code: `engine/src/frames/drizzle.cpp`, functions `drop_frame` and `gaussian_map`
 Source: [S3] for a Gaussian as an option; its width is Starbench's choice: it has the second
 moment of the square drop.
 
-The sum runs over the output pixels whose centres lie within $3\beta$. If there is none, the whole
-drop goes to the pixel that contains $T(c)$.
+The sum runs over the output pixels whose centres lie within $3\beta$, also those beyond the edge of
+the result. If there is none, the whole drop goes to the pixel that contains $T(c)$.
 
 **`circular`.** The drop is a disc with the area of the square one, so its radius is
 
@@ -353,7 +355,8 @@ measured on it would follow the shift.
 | $S$ | The spread of the other samples that the first result kept there |
 | $n$ | The fewest samples that any pixel of the first result read for $F$ kept |
 
-A sample is rejected if $\delta > E_H$ or $-\delta > E_L$, with the limits
+A sample is rejected if $\delta > E_H$ or $-\delta > E_L$; a limit of 0 rejects nothing. The limits
+are
 
 $$
 E_H = \max \left( H \sigma + q \thinspace t (R + C), \thinspace H S \right), \qquad

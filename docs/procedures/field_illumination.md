@@ -100,8 +100,8 @@ fit, and it says where a flat came from.
 5. A single fit is taken if HISTORY names it or names none. Otherwise the ones that fit are listed for
    you to choose from.
 
-A folder with more than 1000 entries is passed over, and the search reads at most 32 headers; at that
-limit it takes nothing.
+A folder with more than 1000 entries is passed over, and the search reads at most 32 headers; if
+more would have to be read, it takes nothing.
 
 Code: `engine/src/illumination/illumination_files.cpp`, function `find_illumination_flat`.
 
@@ -137,7 +137,7 @@ Code: `engine/src/illumination/illumination.cpp`, function `inspect_illumination
 | $t$ | Slope from the darkest to the brightest corner |
 | $\sigma$ | Robust scatter of the cells about the model |
 | $F$ | Level of the flat in a cell, over the median of its cells |
-| $C$ | Background of the corrected image in a cell, over the median of its cells |
+| $C$ | Background of the corrected image in a cell, over the median of the cells tested |
 | $A$, $B$ | Level of the sky and share of the error in the test of the correction |
 | $E$ | Error of the correction at the dimmest part of the flat |
 
@@ -207,12 +207,13 @@ $$t = \frac{\max_k (1 + g_x u_k + g_y v_k)}{\min_k (1 + g_x u_k + g_y v_k)} - 1$
 Code: `engine/src/illumination/illumination.cpp`, function `figures_of`;
 `engine/src/illumination/illumination_text.cpp`, function `magnitudes`.
 Starbench's choice: in the mean of the four corners the slope cancels to first order. For $t$ the code
-gives no reason.
+gives no reason. $t$ has no value if the plane is not above 0 at every corner.
 
-Each figure has a standard error from the mean square residual of the cells used, not from $\sigma$, and
-the covariance of the fit, carried over by the derivatives of the figure. It takes the cells as independent
-of each other. Where the model does not follow the shape exactly, neighbouring cells err together and the
-stated errors are too small.
+Each figure has a standard error from the squared residuals of the cells used, not from $\sigma$
+(their sum over the number of cells less the 7 parameters), and the covariance of the fit, carried
+over by the derivatives of the figure. It takes the cells as independent of each other. Where the
+model does not follow the shape exactly, neighbouring cells err together and the stated errors are
+too small.
 
 When something is named:
 
@@ -223,9 +224,10 @@ When something is named:
 | Colours that fall off differently | the falloffs differ by at least 2 % and by at least $3 \sqrt{2}$ times the largest error |
 | Brighter corner or side | its cells lie more than 1 % and 4 standard errors above the model, or 15 % of them or more were left out as too bright and lie that far above |
 
-A shifted centre and a slope look nearly alike in one image. If the image is not a flat and $t$ is at
-least 1 %, 3 standard errors and half of $D$, the centre is therefore not named, and the slope comes
-from a second fit whose centre is held at the centre of the image.
+A shifted centre and a slope look nearly alike in one image. If the image is not a flat and $t$ is
+at least 1 %, 3 standard errors and half of $\lvert D \rvert$, the centre is therefore not named,
+and the slope comes from a second fit whose centre is held close to the centre of the image, by a
+prior with a standard deviation of 0.01.
 
 Code: `engine/src/illumination/illumination.cpp`, functions `figures_of`, `fit_part` and
 `local_excess`; `engine/src/illumination/illumination_text.cpp`, function `falloff_findings`.

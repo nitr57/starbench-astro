@@ -297,7 +297,7 @@ outside 0.05 to 20, as in a frame through cloud. One channel is enough. `unmeasu
 | `unmeasured_scale` | Take it if | What happens |
 |---|---|---|
 | `skip` | you want to look at such frames | The frame fails and gets no data. Unless `local_fallback` is on, Integration run on its own then stops, and Preprocessing leaves the light out |
-| `mark_invalid` | such frames are not to be stacked | The data are marked invalid, no normalised frame is written, and Integration leaves the frame out |
+| `mark_invalid` | such frames are not to be stacked | The data are marked invalid, no normalised frame is written, and Integration leaves the frame out. It stops if the frame is its marked reference, or if no frame has valid data |
 | `offsets_only` | the stars are few, but the sky is clear | $k$ is 1 in all channels, the offsets are measured, and the run warns |
 
 With `match_brightness` off no stars are needed and $k$ is 1 for every frame.

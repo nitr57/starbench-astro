@@ -206,9 +206,9 @@ The $k$ are up to 32 points of a ring of radius $\rho = 0.65 \thinspace d$, at l
 most half the longer side of the area that the image and the shifted source share. A point counts if
 both samples have a value; if none does, $C$ is 0.
 
-$C$ is computed on a grid with a spacing of $\rho/3$ and interpolated linearly in between. Only the
-correction is interpolated, so noise and fine detail of the source stay intact. The painted value is
-$I(p + \Delta) + C$.
+$C$ is computed on a grid with a spacing of $\rho/3$, rounded down to whole pixels and at least 1,
+and interpolated linearly in between. Only the correction is interpolated, so noise and fine detail
+of the source stay intact. The painted value is $I(p + \Delta) + C$.
 
 ### When the repair is narrowed
 
@@ -220,7 +220,9 @@ median, and its MAD, for each channel.
   innermost band of a click, which holds up to four pixels, one is enough.
 - A band is quiet if at most 10 % of its pixels are more than 4 MAD away.
 
-One channel is enough to make a band strong, but a quiet band must be quiet in all of them.
+One channel is enough to make a band strong, but a quiet band must be quiet in all of them. Of a
+band of $n$ pixels every $(1 + \lfloor n/512 \rfloor)$-th is looked at. A pixel without a value
+counts as far away, and not for the background.
 
 The repair is narrowed if the innermost band is strong and, after the last strong band, four quiet
 ones follow within the inner half. It then ends at the fourth, with a soft edge, in all channels
@@ -231,8 +233,9 @@ Starbench's choice: the code gives no reason for the numbers.
 
 ### Choice of the source
 
-For each place $\Delta$ and each channel, $\delta = I(p) - I(p + \Delta)$ is taken over the rim. The
-score is the sum over the channels:
+For each place $\Delta$ and each channel, $\delta = I(p) - I(p + \Delta)$ is taken over the pixels
+of the rim that have a partner. A pixel that touches the repair on several sides counts once for
+each. The score is the sum over the channels:
 
 $$
 Q(\Delta) = \sum_{\text{channels}} \left( \mathrm{mean} \lvert \delta - \mu_\delta \rvert + 0.01 \thinspace \lvert \mu_\delta \rvert + X \right)
@@ -240,8 +243,8 @@ $$
 
 Code: `engine/src/document/brush.cpp`, type `SpotSource`, function `best_match`.
 Starbench's choice: the median takes out a plain difference in brightness or colour. $X$ is the
-furthest that a source pixel plus $\mu_\delta$ lies outside the range of the rim; it penalises bright
-stars and dark holes. The code gives no reason for the factor 0.01.
+furthest that a source pixel plus $\mu_\delta$ lies outside the range of these rim pixels; it
+penalises bright stars and dark holes. The code gives no reason for the factor 0.01.
 
 A place counts only if all its pixels are finite, inside the image and outside the repair, and if at
 least half of the rim has a partner.

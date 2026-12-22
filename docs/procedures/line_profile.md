@@ -142,10 +142,10 @@ $$
 Code: `engine/src/line_profile.cpp`, function `line_profile`.
 Starbench's choice: the plain mean over the width; the code gives no reason.
 
-$A_k$ leaves out points outside the image, points whose interpolation touches a sample that is NaN or
-infinite, and with `selection` points in a pixel that the selection does not choose. A pixel is chosen
-if its weight is above 0, or below 1 if the selection is inverted. The weight itself does not count in
-the mean.
+$A_k$ leaves out points outside the image, points whose interpolation gives a weight above 0 to a
+sample that is NaN or infinite, and with `selection` points in a pixel that the selection does not
+choose. A pixel is chosen if its weight is above 0, or below 1 if the selection is inverted. The
+weight itself does not count in the mean.
 
 ### Across the path
 

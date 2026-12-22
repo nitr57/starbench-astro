@@ -60,7 +60,8 @@ much the signal-to-noise ratio gains from an additional time, and how much extra
 takes. If the header does not say clearly what the total is, the window asks you to enter it.
 
 The time is read from `TEXPTIME`, or for a single frame from `EXPTIME` or `EXPOSURE`. A header that
-records a stack without `TEXPTIME`, or keywords that contradict each other, give no time.
+records a stack without `TEXPTIME` gives no time. Nor does one without `TEXPTIME` whose `EXPTIME`
+and `EXPOSURE` differ.
 
 ### Light Pollution Simulator
 
@@ -167,7 +168,7 @@ The tools that compute more than a formula work in these steps:
 | $F_R$, $F_C$ | The light of a star, measured in the two images before the alignment |
 | $z$ | The scale from the reference to the comparison image |
 | $G$, $D$ | The gain that takes $C$ to the brightness of $R$, and the difference image |
-| $\rho$ | Half the larger of the two median star widths, but at least 1.25 pixels |
+| $\rho$ | Half the larger of the two median star widths, but at least 1.25 pixels; over the pairs that count, in pixels of the reference |
 | $\delta$, $A$ | The change of a star, and its height on the scale of the reference |
 | $\sigma_D$, $\sigma_{\text{ring}}$, $\sigma_G$ | The scatter of the difference image, of the ring around a star and of the ratios behind $G$ |
 | $\epsilon$ | The relative uncertainty of the gain |

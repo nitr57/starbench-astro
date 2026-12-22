@@ -81,7 +81,8 @@ A superbias is never written over its master.
 
 **Header.** The master has the keywords and the colour profile of the first frame. NCOMBINE gives the
 number of frames, and HISTORY the rejection with its limits, the normalisation and the master that was
-subtracted. The astrometric solution stays only if all frames have the same one. With an overscan
+subtracted. An astrometric solution follows the rule for
+[images made from images](../methods/world-coordinates.md#images-made-from-images). With an overscan
 correction the fields SBOVCNT, SBOV00, SBOV01 and so on record it, and PEDESTAL is removed.
 
 A superbias has the keywords of its master without the noise keywords, and also `BIASMODL` with the
@@ -184,8 +185,8 @@ Hot pixels stay in a master dark. They are in every frame, so none of their samp
 ### The normalisation
 
 The four normalisations and the measurement of median and spread stand in
-[Normalisation model](../methods/normalisation-model.md#masters). For a flat of a colour camera with
-`cfa_sites` on, each place $g$ of the 2 × 2 cell has a factor of its own:
+[Normalisation model](../methods/normalisation-model.md#masters). With `multiplicative` and
+`cfa_sites` on, each place $g$ of the 2 × 2 cell of a colour camera has a factor of its own:
 
 $$
 v'_i = v_i \frac{m_{0,g}}{m_{i,g}}
@@ -244,9 +245,13 @@ The report gives the noise the model leaves out, 1.4826 times the
 [median absolute deviation](../methods/robust-statistics.md#median-absolute-deviation) of $P - S$, and in
 the same way the spread of $c$ and of $r$.
 
+Code: `engine/src/frames/superbias.cpp`, functions `robust_spread` and `make_superbias`.
+
 **What it gains.** Subtracting a master of $N$ frames raises the noise of a light by the factor
 $\sqrt{1 + 1/N}$, if both have the same read noise and nothing else. The mean of a column of $h$ rows has
 the noise of the master divided by $\sqrt{h}$, which is small enough to leave the light its own noise.
+Starbench's derivation: the variances of independent noise add up, and that of a mean of $h$ samples
+is $h$ times smaller.
 
 ### How close the masters come
 
@@ -270,9 +275,9 @@ These are limits of tests on made-up frames, not measurements of real ones:
   [Pixel rejection](../methods/pixel-rejection.md#edge-cases).
 - **Median of 0 or less.** `multiplicative` cannot scale such a frame, and the run ends with a message.
   So does `additive_with_scaling` with a spread of 0.
-- **Bayer patterns.** With `cfa_sites` on, flats whose patterns differ, or of which only some name one,
-  are refused. Flats that all name none get one factor per channel. Switch `cfa_sites` off to use one
-  factor for a mosaic.
+- **Bayer patterns.** With `multiplicative` and `cfa_sites` on, flats whose patterns differ, or of
+  which only some name one, are refused. Flats that all name none get one factor per channel. Switch
+  `cfa_sites` off to use one factor for a mosaic.
 - **Superbias of a master with NaN.** Samples without a value count nowhere, and the superbias has a value
   there as long as the column, the row and the large scale have one.
 - **Channels** are combined, and modelled, each by itself. A satellite trail can go in one channel and
@@ -285,7 +290,7 @@ These are limits of tests on made-up frames, not measurements of real ones:
 The rejection and the mean can run on the GPU, with the same bits as on the CPU
 (`tests/frame_combination_gpu_test.cpp`); [GPU exactness](../methods/gpu-exactness.md) explains how, and
 [Pixel rejection](../methods/pixel-rejection.md#accuracy) lists when the CPU takes over. The CPU computes
-a share of the rows at the same time. Reading, the subtraction and the statistics always run on the CPU,
+a share of the rows at the same time. Reading and the statistics always run on the CPU,
 and so do a run with `large_scale_flats` and the superbias.
 
 Make Master uses the device chosen in the menu Device. The command `combine` runs on the CPU unless you

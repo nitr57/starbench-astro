@@ -267,11 +267,13 @@ the picture stays within one of the 256 levels (`app/tests/display_stretch_windo
 ## Edge cases, NaN and colour
 
 - NaN: a screen pixel is magenta if one of its shown channels has no sample with a value there. Zoomed
-  out, NaN samples are left out of the mean. Infinite samples are shown black or white.
+  out, NaN samples are left out of the mean. Infinite samples are shown black or white, or
+as the ends of the range expansion if a stored display function has one.
 - Colour: an image with three or more channels shows its first three as red, green and blue. One with
   fewer shows its first channel in grey.
 - Background at or above the target, at or below 0, or at or above 1: the samples are shown as they
   are, while the switch stays on. With the channels together one channel at or above 1 is enough.
+  For data numbers, see below, 65535 stands in place of 1, and the target is multiplied by it.
   Apart, each channel decides for itself.
 - A channel without a finite sample is not measured and is shown without the curve.
 - No measurable noise (MAD 0): the black point is 0.

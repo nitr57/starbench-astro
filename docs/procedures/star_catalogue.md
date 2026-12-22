@@ -193,7 +193,7 @@ formulas of the planning.
 | $e_t$ | The number of stars expected in the tile |
 | $c_t$ | The number of stars that an answer had for the tile |
 | $G_t$ | The magnitude down to which a stored tile is complete |
-| $G'$ | The magnitude down to which an answer that reached the limit of rows is complete |
+| $G'$ | The faintest magnitude in an answer that reached the limit of rows |
 | $M$, $S$ | The number of missing tiles, and the number of stars expected in them |
 | $q$ | The number of requests of a plan, those for spectra included |
 | $B$ | The size of the stars in bytes, without their spectra |
@@ -241,8 +241,8 @@ margin is for the plane of the Milky Way, where it is coarser.
 
 A request also has at most 32 runs of tiles that follow each other.
 
-If an answer reaches the limit of rows, it is complete only down to $G'$. Its tiles are
-grouped again by the same rule, now with
+If an answer reaches the limit of rows, it is complete only for stars brighter than $G'$. Its tiles
+are grouped again by the same rule, now with
 
 $$
 e_t = \max \left( c_t \cdot \max \left( 1, \frac{n(G)}{n(G')} \right),
@@ -257,7 +257,7 @@ Starbench's choice: the code gives no reason for taking the larger of the two nu
 The plan of a download adds up the stars expected in the missing tiles, $S = \sum_t e_t$, and shows
 
 $$
-B = 64 M + 52 S, \qquad T = q - 1
+B = 64 M + 52 S, \qquad T = \max(0, q - 1)
 $$
 
 Code: `engine/src/catalogue/star_catalogue.cpp`, function `plan_catalogue_download`.

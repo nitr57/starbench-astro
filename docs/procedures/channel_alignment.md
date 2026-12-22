@@ -91,9 +91,10 @@ of the reference, and the keywords of the area common to a set of frames are rem
 also loses the keywords of its colour pattern, because its pixels no longer stand behind the filters
 these name. HISTORY gets the transformation, the pairs and their residual, and the interpolation.
 
-**Accuracy.** On made-up star fields with shifts, turns, scales, mirror images, shear and perspective
-the transformation is within 0.08 pixels of the true one everywhere inside the field, and the result is
-the same for any number of threads (`tests/star_alignment_test.cpp`).
+**Accuracy.** On made-up star fields with shifts, turns, scales, mirror images, shear and
+perspective the transformation is within 0.08 pixels of the true one, tested every 8 pixels up to 24
+pixels from the edge, and the result is the same for any number of threads
+(`tests/star_alignment_test.cpp`).
 
 There is no GPU version; the CPU does the work.
 

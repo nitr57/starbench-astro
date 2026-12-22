@@ -121,14 +121,16 @@ The setting Blind solve decides when a blind solver is asked for the place to st
 Its answer is only a start. Its centre and scale go into an ordinary search with a radius of 0 and a
 tolerance of 5 % on the scale, and every check below applies. If the stars of the catalogue do not
 confirm the position, the run fails and names the position. If the scale is known, the blind solver
-looks only for fields between the width it gives divided by 1.5 and times 1.5.
+looks only for fields between the width it gives divided by 1.5 and times 1.5. If the scale times
+XBINNING is [tried too](#the-scales-tried), the upper end is 1.5 times the width that this one
+gives.
 
 The search itself has six steps:
 
-1. **Stars.** The stars of the image are found and measured as [Star
-   detection](../methods/star-detection.md) and [Star profiles](../methods/star-profiles.md) describe.
-   Spots much longer than wide are left out. The 25 brightest form triangles; up to 600 check and fit
-   a solution.
+1. **Stars.** The stars of the image are found and measured as
+   [Star detection](../methods/star-detection.md) and [Star profiles](../methods/star-profiles.md)
+   describe. Spots much longer than wide are left out, unless fewer than 8 stars would remain. The
+   25 brightest form triangles; up to 600 check and fit a solution.
 2. **Trial fields.** The search starts at the centre given (the hint). If the image does not match
    there, trial centres on rings around it follow, out to the search radius. Every scale in question
    is tried on one ring before the next ring.
@@ -218,7 +220,8 @@ extra stars, mirroring, poles, RA 0, distortion up to order 4 and proper motion.
 **Time.** A run has a budget of 120 seconds unless the command line or Python sets another. It starts
 when the stars of the image have been found. It covers the blind solver too, which gets at most 30
 seconds of it, plus a minute for its own start. If it runs out during the search, the run fails. If it
-runs out during the last fit, the solution of the search stands. A request that is under way is not
+runs out during the last fit, no further round follows: what the finished rounds gave is taken if it
+passes the checks, otherwise the solution of the search stands. A request that is under way is not
 interrupted by it.
 
 Process › Astrometry › Plate Solve opens a window in the workspace with the hint (centre in

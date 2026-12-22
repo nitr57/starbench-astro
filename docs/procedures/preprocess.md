@@ -180,9 +180,10 @@ The steps are the same commands that you can run alone. These points differ:
   written: red, green and blue as separate files, or these besides the colour image.
 - **Star Alignment.** The reference is chosen for each target, not by `reference`. The aligned images are
   always written.
-- **Local Normalisation.** `reference` cannot be a file. If `scale` is too large for the lights, the largest
-  one is taken that fits twice into the shorter side; if none does, the stack is made without it. Both
-  give a warning.
+- **Local Normalisation.** `reference` cannot be a file. If `scale` is too large for the lights, the
+  largest one is taken that fits twice into the shorter side; if none does, the stack is made
+  without it. Both give a warning. If Integration is itself set to use local normalisation, the
+  second is a problem instead.
 - **Integration.** `rejection` has `automatic`, and `weights` cannot be `keyword`. A light without data
   from Local Normalisation is left out, unless `local_fallback` is on. The parameter `weights_csv` writes a
   table of the weights, `weighted_copies` copies of the lights that carry their weight.
@@ -306,9 +307,10 @@ The mathematics of each step stands on its page. Preprocessing itself computes l
 
 $$D = d + \left\lfloor \frac{t + 240 \lambda - 43200}{86400} \right\rfloor$$
 
-$d$ and $t$ come from DATE-LOC, the local time, with $\lambda = 0$. Without it they come from DATE-OBS, which
-is in UTC, and the longitude from SITELONG, OBSGEO-L or LONG-OBS moves it by 240 seconds for each degree.
-Without a longitude DATE-OBS is taken as it is. A date without a time counts as noon.
+$d$ and $t$ come from DATE-LOC, the local time, with $\lambda = 0$. Without it they come from
+DATE-OBS, which is in UTC, and the longitude from SITELONG, OBSGEO-L or LONG-OBS moves it by 240
+seconds for each degree, rounded to whole seconds. Without a longitude from −180 to 180 degrees
+DATE-OBS is taken as it is. A date without a time counts as noon.
 
 Code: `engine/src/preprocessing/preprocessing_frames.cpp`, functions `night_of` and `night_from_local`.
 Starbench's derivation: the earth turns by one degree in 240 seconds, and the 43200 seconds move the change

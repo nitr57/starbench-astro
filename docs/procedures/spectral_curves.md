@@ -91,9 +91,10 @@ A file holds one curve or a list of them. Its type says what the curve is:
 
 - Wavelengths in `nm`, `micrometer`, `angstrom` or `m`, or a common spelling of these, become
   nanometres.
-- Values are divided by the `range` of the file, 1 or 100. If the values contradict it, they are read
-  as they show: as percent for a range of 1 with values up to 100, as shares for a range of 100 with
-  no value above 1. Values up to 1 % above the range become 1. White references are taken as they are.
+- Values are divided by the `range` of the file, 1 or 100. If the values contradict it, they are
+  read as they show: as percent for a range of 1 with a largest value above 1.5 and up to 101, as
+  shares for a range of 100 with no value above 1. Values up to 1 % above the range become 1. White
+  references are taken as they are.
 - Points out of order are sorted, and points at one wavelength are averaged.
 - The note on the source of the curve says where values were read against the `range`, cut to 1 or
   averaged, and where points were sorted.

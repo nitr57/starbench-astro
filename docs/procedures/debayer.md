@@ -428,10 +428,11 @@ These are limits of the test on made-up frames without noise, not measurements o
 
 ## Edge cases, NaN and colour
 
-- **NaN and infinite samples** take no part. Bilinear, VNG and RCD first fill the place with the mean of
-  the finite samples of the same colour within two pixels, both greens counting as one colour, or
-  without any with the median of that colour in the frame. The pixel itself becomes NaN in all three
-  channels, and its neighbours keep finite values. The report counts these pixels.
+- **NaN and infinite samples** take no part. Bilinear, VNG and RCD first fill the place with the
+  mean of the finite samples of the same colour within two pixels, both greens counting as one
+  colour, or without any with the median of that colour in the frame, or 0 if the frame has none of
+  that colour. The pixel itself becomes NaN in all three channels, and its neighbours keep finite
+  values. The report counts these pixels.
 - **Superpixel** computes each colour from the finite samples of its cell. A colour without any is NaN;
   the other colours of the pixel keep their values.
 - **Values outside 0 to 1** are kept. Only the integer sample formats limit them to 0 to 1 when the file

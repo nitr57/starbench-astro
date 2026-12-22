@@ -82,9 +82,10 @@ image files the program reads are accepted. One frame is enough to run; a reject
 memory budget allows. Files that cannot be read row by row are first decoded into a temporary folder.
 
 **The noise of each frame** is read from its keywords NOISE00, NOISE01 …, which Calibration and
-Debayer write and Star Alignment carries over. Without them it is measured on the registered frame,
-where it [reads too low](../methods/frame-weights.md#noise-and-spread), and the run gives a caution. It
-is best to register frames that went through Calibration.
+Debayer write and Star Alignment carries over. Without them, and if the weights or the noise of an
+average or a median need it, it is measured on the registered frame, where it
+[reads too low](../methods/frame-weights.md#noise-and-spread), and the run gives a caution. It is
+best to register frames that went through Calibration.
 
 **Results.** The result is a 32-bit floating-point image. `rejection_maps` adds two images of the same
 size that show where the rejection worked; see [Rejection maps](#rejection-maps). Look at them for a
@@ -232,8 +233,9 @@ To weigh by a formula of your own, set `weights` to `formula` and write it into 
 ## Method
 
 1. The frames are opened and checked for equal size (`integrate_frames`).
-2. The median and the scale of every frame are measured (`measure_frames`), then its noise if the header
-   does not give it (`measure_noise`), and the PSF signal if the weights need it.
+2. The median and the scale of every frame are measured (`measure_frames`), then its noise if it is
+   needed and the header does not give it (`measure_noise`), and the PSF signal if the weights need
+   it.
 3. From these follow the weights (`raw_weights`, `weigh_frames`), the reference and the normalisation of
    every frame (`set_normalisation`). Frames that weigh too little are left out.
 4. For every pixel and channel, NaN and infinite samples are left out, then those of the range
@@ -355,7 +357,8 @@ noise and hide the reduction where the noise dominates it.
 
 $K$ brings the noise of the result to the scale of the reference, so that both numbers belong to the
 same signal. The $w_i$ here are always the weights of the frames, also with `median`, `minimum` and
-`maximum`. Equal frames give about $\sqrt{N}$.
+`maximum`. Equal frames give about $\sqrt{N}$ for an average and
+$\sqrt{2N/\pi}$ for a median, if few samples are rejected.
 
 ### How close it comes
 
@@ -392,9 +395,9 @@ The pages named above give the accuracy of the rejection, the normalisation and 
 - **Large-scale rejection** reads the frames twice and keeps one bit for every sample and side switched
   on. For 100 frames of 6000 × 4000 pixels with one channel that is 300 MB for each side, beside the
   memory budget.
-- **Sensor noise clipping** expects the signal of all frames at one level. With `additive_with_scaling`
-  and frames of different transparency or exposure this holds only for the sky, and the cores of stars
-  are rejected. Use local normalisation with it.
+- **Sensor noise clipping** expects the signal of all frames at one level. With
+  `additive_with_scaling` and frames of different transparency or exposure this often holds only for
+  the sky, and the cores of stars can be rejected. Use local normalisation with it.
 - **Local normalisation.** If one of the two normalisations is `local`, these decide which side uses the
   data, and `local_rejection` and `local_output` do not count. Without a folder the data are looked for
   beside the frames.

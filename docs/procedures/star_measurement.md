@@ -99,7 +99,7 @@ Beside the mosaic stand the figures of the evaluation:
 |---|---|
 | FWHM at the centre, At the corners | the fitted surface at these places |
 | Tilt | the difference between the best and the worst corner of the fitted plane, its standard error, its share of the median FWHM, and the direction in which the stars grow |
-| Curvature | how much wider the stars are at the corners than at the centre |
+| Curvature | how much wider the stars are at the corners than at the centre, without the tilt and the difference of two sides |
 | Two sides | how much wider the stars are on two opposite sides than on the other two, and the axis of the worse sides |
 | Shared elongation | the eccentricity all stars have in common, and its direction |
 | Radial elongation | the eccentricity of the stars at the corners along or across the radius |
@@ -175,7 +175,7 @@ two worse sides apart.
 | $W$ | FWHM of a star in pixels |
 | $c_0$ | fitted FWHM at the centre |
 | $g_x$, $g_y$ | slope of the fitted plane |
-| $k$ | curvature: the corners less the centre |
+| $k$ | curvature: the growth with $r^2$ from the centre to the corners |
 | $s_1$, $s_2$ | difference of two opposite sides |
 | $T$, $D$ | size of the tilt and of the difference of two sides |
 | $W_1$, $W_2$ | FWHM along the longest and the shortest axis |
@@ -319,9 +319,9 @@ Code: `engine/src/stars/star_field.cpp`, function `robust_fit`.
 Source: [S3].
 
 The weights are the second rule under [Reweighting](../methods/least-squares.md#reweighting), here
-without the first. The fit starts with equal weights and ends when the solution no longer changes,
-after at most 30 rounds. The standard errors are the [errors of the
-result](../methods/least-squares.md#errors-of-the-result) of the last round.
+without the first. The fit starts with equal weights and ends when the solution no longer changes or
+the median of $\lvert R_j \rvert$ is 0, after at most 30 rounds. The standard errors are the
+[errors of the result](../methods/least-squares.md#errors-of-the-result) of the last round.
 
 ### Findings
 

@@ -187,8 +187,9 @@ Code: `engine/src/frames/defects.cpp`, functions `make_defect_map` and `column_b
 Starbench's choice: a level from a line is less certain than the median of six columns, whose variance is
 0.2145, so the difference is scaled down there and noise does not pass more often than elsewhere.
 
-$K$ is `dark_column_sigma`. A column beyond it is defective in its whole height. The test is repeated without
-the columns found, at most four times in all. With 0 no column is defective.
+$K$ is `dark_column_sigma`. A column beyond it is defective in its whole height. The columns found
+no longer count as neighbours, and the test of all columns is repeated, at most four times in all.
+With 0 no column is defective.
 
 **Pixels.** From $d$ the median of each row and then of each column is taken off, because patterns of whole
 lines are no defects. A pixel is hot if $d / \sigma$ lies above `dark_hot_sigma` and cold if it lies below minus
@@ -304,9 +305,10 @@ In raw colour frames $\rho(w/2)$ stands here. Cold pixels of the map are always 
 
 ### Defects that recur
 
-A faint hot pixel hides in the noise of one frame, but it sits at the same place in all. With $l_i$ the median
-and $\sigma_i$ the noise of a channel of frame $i$, the average over the $n$ frames with a value at the pixel is
-given below. In raw colour frames $l_i$ is the median of each place of the Bayer cell, and $\sigma_i$ one value.
+A faint hot pixel hides in the noise of one frame, but it sits at the same place in all. With $l_i$
+the median (from about a million evenly spaced samples if there are more) and $\sigma_i$ the noise
+of a channel of frame $i$, the average over the $n$ frames with a value at the pixel is given below.
+In raw colour frames $l_i$ is the median of each place of the Bayer cell, and $\sigma_i$ one value.
 
 $$
 A = \frac{1}{n} \sum_i \frac{v_i - l_i}{\sigma_i}
@@ -315,7 +317,8 @@ $$
 Code: `engine/src/frames/defects.cpp`, functions `add` and `finish_judging`.
 Starbench's choice: in units of their own level and noise the frames may differ in sky, pedestal and exposure.
 
-Each term is limited to 1024 noise units either way.
+Each term is limited to about 1024 noise units either way. A frame without measurable noise in the
+channel does not count.
 
 $A$ is judged by the tests of a frame, but for the points below, with $H$ and $C$ in its own, lower noise. A
 pixel found counts only if it lies on the same side of its neighbours in at least nine tenths of the $n$
@@ -371,9 +374,10 @@ Limits of tests on made-up frames:
   leaves it out.
 - **More than 1 % of the pixels** marked by a dark or found in a frame gives a warning: a limit is too low, or
   the file is no dark.
-- **Fewer than 8 frames:** `series` finds nothing, and the report says so. The average would be less than
-  about 2.8 times less noisy than one frame, and with 6 frames the vote could no longer keep a cosmic-ray
-  hit and a chance agreement of the noise apart from a defect (`engine/include/starbench/defects.h`).
+- **Fewer than 8 frames:** `series` finds nothing, and the report says so, except for a single
+  frame. The average would be less than about 2.8 times less noisy than one frame, and with 6 frames
+  the vote could no longer keep a cosmic-ray hit and a chance agreement of the noise apart from a
+  defect (`engine/include/starbench/defects.h`).
 - **Colour images** are corrected channel by channel. A source with one channel serves all.
 - **Values outside 0 to 1** are kept in floating-point files.
 

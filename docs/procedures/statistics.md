@@ -73,8 +73,9 @@ While **Normalise Scale Estimators** is on, three labels carry the factor:
 | Variance | the square of the standard deviation |
 | Noise (multiscale, 1 layer) | noise from pixel to pixel, without stars and nebulae |
 
-One pixel at the maximum is a hot pixel or the core of a star. Thousands are a clipped image. The
-surface brightness is that of the sky only as long as the background has not been taken off.
+One pixel at the maximum is usually a hot pixel or the core of a star. Thousands often mean a
+clipped image. The surface brightness is that of the sky only as long as the background has not been
+taken off.
 
 ## Method
 

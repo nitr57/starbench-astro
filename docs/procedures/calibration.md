@@ -280,8 +280,9 @@ Starbench's choice: the second limit keeps a well measured factor near 0.
 or if fewer than 20 of the pixels differ in their dark current, or if one pixel alone decides the factor.
 Then $k = 1$, and a warning says so.
 
-With fewer than 16 pixels of strong dark current all pixels of the square are fitted instead, without the
-comparison with their neighbours. Three of them are then enough, if their dark current differs.
+A strong pixel needs at least three neighbours that are not strong. With fewer than 16 such pixels
+all pixels of the square are fitted instead, without the comparison with their neighbours. Three of
+them are then enough, if their dark current differs.
 
 **A dark that fits** is measured all the same if a master bias is given or the dark is free of the bias. The
 factor is not applied. A warning names it if

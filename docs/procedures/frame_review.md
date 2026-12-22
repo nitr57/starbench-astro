@@ -178,9 +178,10 @@ none.
 Code: `engine/src/preprocessing/frame_review_rules.cpp`, functions `limit_of` and `beyond`.
 Starbench's choice: the code gives no reason for the four kinds.
 
-A frame is rejected if any rule that is switched on rejects it. A new rule starts with 2 σ on the bad
-side of its measure. There can be 32 rules. Changing the kind of a rule in the window keeps its limit
-where it was (`amount_at`).
+A frame is rejected if any rule that is switched on rejects it. A new rule starts with 2 σ on the
+bad side of its measure. There can be 32 rules. Changing the kind of a rule in the window keeps its
+limit where it was, as closely as the new kind allows (`amount_at`). With several groups this holds
+for the first one that has a limit.
 
 ### Airmass from the altitude
 
@@ -222,8 +223,9 @@ and leaves out what the rules reject. It has these parameters:
 | Weight formula | `weight_formula` | empty | The formula for the measure `weight`; empty for the star weight |
 | Review before integrating | `review` | `false` | Stops a run of the Preprocessing window so that you can look through the lights |
 
-- FWHM, stars, eccentricity, background and noise are those that Star Alignment measured on the lights.
-  The star weight is measured only if a rule that is on asks for it.
+- FWHM, stars, eccentricity, background and noise are those that Star Alignment measured on the
+  lights. If a resumed run lacks the number of stars found for a light, the fitted stars are counted
+  in every light of that stack. The star weight is measured only if a rule that is on asks for it.
 - A formula without a valid result for a light gives a warning, and no rule on the weight rejects the
   light. A formula without any positive weight in the stack stops the step.
 - If the rules leave out every light of a stack, the step fails.
