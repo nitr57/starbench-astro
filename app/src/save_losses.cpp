@@ -232,9 +232,18 @@ QString replacing_text(const ImageSession& session, const QString& file_path, bo
     if (look_inside) {
         std::size_t images = 0;
         std::size_t tables = 0;
+        bool layers = false;
         for (const LeftOut& part : held_beside_image(to_path(file_path))) {
             images += part.kind == LeftOutKind::images ? part.count : 0;
             tables += part.kind == LeftOutKind::tables ? part.count : 0;
+            layers = layers || part.kind == LeftOutKind::layers;
+        }
+        // The layers of the image's own project are in the program, or named above.
+        const bool own_project =
+            session.is_own_file(file_path) && session.file_contents() != FileContents::picture;
+        if (layers && !own_project) {
+            texts
+                << Texts::tr("%1 is a Starbench project. Saving here loses its layers.").arg(file);
         }
         if (images > 0) {
             texts << Texts::tr("%1 holds %n images. Saving here replaces all of them with this "

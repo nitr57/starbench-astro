@@ -56,6 +56,7 @@ over the same file without that question, but Starbench warns if the file on dis
 opened or saved it. The same warning names what else would be lost:
 
 - several images in the file, or tables beside its image, whichever file you replace,
+- the layers of another Starbench project,
 - when you save over the file the image came from: the layers of a project that was opened as a flat
   picture, or the parts of a project that Starbench did not read (see [Project files](#project-files)).
 

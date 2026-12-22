@@ -394,6 +394,37 @@ TEST_CASE("saving losses: a project with another image in its file asks before t
     CHECK(fixture.save({}).isEmpty());
 }
 
+TEST_CASE("saving losses: the layers of another project are named before it is replaced",
+          "[app][project][saving_losses]") {
+    if (!starbench::format_available(FileFormat::xisf)) {
+        SKIP("XISF is not part of this build");
+    }
+    const bool as_project = GENERATE(true, false);
+    CAPTURE(as_project);
+    const auto directory = starbench::test::fresh_directory("app_other_project");
+    const auto path = directory / "work.xisf";
+    write_project(path);
+    const std::string before = read_file(path);
+    starbench::save_image(linear_image(40, 30, 1), directory / "other.fits");
+
+    Fixture fixture(QStringLiteral("other-project"));
+    fixture.open(directory / "other.fits");
+    fixture.files.answer = {{text_of(path)},
+                            Fixture::format_of(FileFormat::xisf, as_project).filter};
+    QStringList asked = fixture.save({}, save_as);
+    REQUIRE(asked.size() == 1);
+    CHECK(asked.front().contains(QStringLiteral("work.xisf is a Starbench project")));
+    CHECK(asked.front().contains(QStringLiteral("Replace the existing file")));
+    CHECK(fixture.questions.defaults().last() == QStringLiteral("Cancel"));
+    CHECK(read_file(path) == before);
+
+    // The image's own project keeps its layers in the program.
+    fixture.open(path);
+    asked = fixture.save({}, save_as);
+    REQUIRE_FALSE(asked.isEmpty());
+    CHECK_FALSE(asked.front().contains(QStringLiteral("is a Starbench project")));
+}
+
 TEST_CASE("saving losses: a project with damaged layers opens as its picture",
           "[app][project][saving_losses]") {
     if (!starbench::format_available(FileFormat::xisf)) {

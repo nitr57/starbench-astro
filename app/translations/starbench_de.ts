@@ -23288,6 +23288,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <source>%1 has snapshots or variants that this Starbench could not read: %2. Saving here removes them from the file.</source>
         <translation>%1 hat Zwischenstände oder Varianten, die dieses Starbench nicht lesen konnte: %2. Wenn Sie hier speichern, verschwinden sie aus der Datei.</translation>
     </message>
+    <message>
+        <source>%1 is a Starbench project. Saving here loses its layers.</source>
+        <translation>%1 ist ein Starbench-Projekt. Wenn Sie hier speichern, gehen seine Ebenen verloren.</translation>
+    </message>
     <message numerus="yes">
         <source>%1 holds %n images. Saving here replaces all of them with this one image.</source>
         <translation>

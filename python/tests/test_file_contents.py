@@ -381,13 +381,25 @@ def test_a_colour_image_in_fits_is_one_image(tmp_path):
 
 
 @pytest.mark.skipif("xisf" not in FORMATS, reason="needs XISF")
-def test_a_project_is_replaced_with_a_note(tmp_path):
+def test_a_project_is_not_replaced_with_a_picture(tmp_path):
     path = tmp_path / "project.xisf"
     document = starbench.Document(starbench.Image(SMALL))
     starbench.save_project(document, path)
-    assert notes_both_ways(path, path) == [
-        "project.xisf: the file that was replaced also held the layers of a Starbench project" +
-        GONE]
+    before = path.read_bytes()
+    message = ("the file is a Starbench project, and saving would replace its layers with one "
+               "image; choose another file name")
+    source = tmp_path / "in.fits"
+    source.write_bytes(fits_primary(SMALL))
+    with pytest.raises(starbench.ImageIoError, match=re.escape(message)):
+        starbench.save_image(starbench.Image(SMALL), path)
+    assert message in command("convert", source, path, exit_code=1)
+    assert message in command("apply", "invert", source, path, exit_code=1)
+    assert message in command("apply", "invert", path, path, exit_code=1)
+    assert path.read_bytes() == before
+    # A project still replaces a project, and its picture goes into another file.
+    starbench.save_project(document, path)
+    command("convert", path, tmp_path / "picture.xisf")
+    np.testing.assert_array_equal(starbench.load_image(tmp_path / "picture.xisf").samples[0], SMALL)
 
 
 @pytest.mark.skipif("fits" not in FORMATS, reason="built without FITS")

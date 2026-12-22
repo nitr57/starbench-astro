@@ -30,11 +30,11 @@ Help › What's New.
 - Integration says before the run, not after it, that a file it would write exists already.
 - Image Header refuses an `EQUINOX` that would make the astrometric solution unreadable.
 - Files of process icons have format version 1.6.
-- `convert`, `apply`, `solve` and Python's `save_image` refuse to replace a file that holds several
-  images, or tables beside its image.
+- `convert`, `apply`, `solve` and Python's `save_image` refuse to replace a Starbench project, and a
+  file that holds several images, or tables beside its image.
 - FITS and TIFF files of several images are counted, and saving over them asks, as for XISF.
-- One question before a file is replaced names several images and tables in it, and what of the
-  image's own project was not read.
+- One question before a file is replaced names several images and tables in it, the layers of
+  another project, and what of the image's own project was not read.
 - Local Normalisation names a normalised frame of an earlier run that stays beside newer data.
 - Assistants (MCP): `save_image` never replaces a file with several images or tables.
 - Cancel is the default answer to "Save the flattened image?".

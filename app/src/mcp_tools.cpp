@@ -6975,9 +6975,10 @@ void McpTools::save_image(Call& call) {
     const bool replaces = info.exists();
     ImageSession& session = *image->session;
     if (replaces) {
-        // Nobody is asked here, so overwrite does not cover the other contents of such a file.
+        // Nobody is asked here, so overwrite does not cover the other contents of such a file. It
+        // covers a project, which this tool also writes.
         try {
-            check_replaces_one_image(to_path(clean));
+            check_replaces_one_image(to_path(clean), false);
         } catch (const ImageIoError& error) {
             refuse(call, QStringLiteral("Nothing was written: %1.")
                              .arg(to_qstring(std::string_view(error.what()))));

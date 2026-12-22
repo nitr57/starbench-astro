@@ -358,10 +358,15 @@ std::vector<std::string> saving_notes(const Image& image, const std::filesystem:
     return notes;
 }
 
-void check_replaces_one_image(const std::filesystem::path& path) {
+void check_replaces_one_image(const std::filesystem::path& path, bool projects) {
     std::size_t images = 1;
     std::size_t tables = 0;
     for (const LeftOut& part : held_beside_image(path)) {
+        if (projects && part.kind == LeftOutKind::layers) {
+            throw ImageIoError(path,
+                               "the file is a Starbench project, and saving would replace its "
+                               "layers with one image; choose another file name");
+        }
         if (part.kind == LeftOutKind::images) {
             images += part.count;
         } else if (part.kind == LeftOutKind::tables) {

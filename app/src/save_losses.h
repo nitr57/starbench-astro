@@ -31,8 +31,9 @@ class ImageSession;
 
 /// What saving the image over the file at the path would take from the file, so that it is asked
 /// about first: the parts of the image's own project that were not read (ImageSession::
-/// file_unread), and with look_inside, which reads the header of the file, further images and
-/// tables. Empty for a file that is not there or loses nothing of that kind.
+/// file_unread), and with look_inside, which reads the header of the file, the layers of another
+/// project, further images and tables. Empty for a file that is not there or loses nothing of that
+/// kind.
 [[nodiscard]] QString replacing_text(const ImageSession& session, const QString& file_path,
                                      bool look_inside);
 

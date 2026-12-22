@@ -73,17 +73,19 @@ If you save such an image over its file, these parts are gone from the file. Wha
 where you save:
 
 - **The window** says so in its question whether to replace the file, when that file holds several images or
-  tables beside its image, whether the image came from it or not. Images are counted in XISF, FITS and TIFF
-  files. Export asks only whether to replace the file.
+  tables beside its image, whether the image came from it or not, and when it is another Starbench project.
+  Images are counted in XISF, FITS and TIFF files. Export asks only whether to replace the file.
 - **The MCP tool `save_image`** replaces a file only with `overwrite`, and one with several images or tables
-  not even then.
+  not even then. With `overwrite` it replaces a Starbench project.
 - **`starbench-cli convert`, `apply`, `solve`, the images of `illumination` and `aberration`, and Python's
   `save_image`** replace an existing file without asking, but not one that holds several images, or tables
   beside its image: "the file holds 2 images and 1 table, and saving would replace everything in it with one
-  image; choose another file name". Nothing is written then.
+  image; choose another file name". A Starbench project is refused likewise: "the file is a Starbench project,
+  and saving would replace its layers with one image; choose another file name". Nothing is written then.
+  `save_project` in Python replaces a project.
 - **Any other part** that was in the replaced file is named after the save: "the file that was replaced also
-  held 57 properties and the resolution, now lost. Save under another name to keep such a file." This
-  includes the layers of a Starbench project. The window says it in similar words.
+  held 57 properties and the resolution, now lost. Save under another name to keep such a file." The window
+  says it in similar words, for the layers of a project it replaced too.
 
 In a FITS file, an extension with an image of two axes or more counts as an image, compressed or not. The
 channels of a colour image are one image. In a TIFF file every page counts, except those marked as a reduced
