@@ -247,6 +247,21 @@ any tools used to write code.
   (Pleiades Astrophoto,
   https://pixinsight.com/forum/index.php?threads/range-selection-ranges.11428/). No code was
   taken from any of them.
+- SCNR (`engine/src/processes/green_cast_removal.cpp`). The four protection methods (average
+  neutral, maximum neutral, additive mask, maximum mask), their formulas and the defaults (average
+  neutral, amount 1, lightness preserved as CIE L\*) are those of the Siril documentation:
+  Free-Astro Team, Siril 1.4.4 documentation, "Other Color Tools", section "Remove Green Noise" and
+  its command rmgreen (2025), https://siril.readthedocs.io/en/stable/processing/colors.html. There
+  the amount applies to the mask methods only; here it blends the neutral methods as well.
+- Linear Fit (`engine/src/processes/linear_fit.cpp`). The limits follow two descriptions: the
+  announcement of the tool LinearFit of PixInsight by Juan Conejero (Pleiades Astrophoto), thread
+  "New Tool: LinearFit" of the PixInsight Forum, 10 September 2010,
+  https://pixinsight.com/forum/index.php?threads/new-tool-linearfit.2236/, which also describes the
+  line of least mean absolute deviation, defines the sampling interval as open at both ends and
+  shows it from 0 to 0.92 in its example; and Siril's documentation of Linear Match (Team
+  free-astro, "Linear Match", Siril 1.4 documentation,
+  https://siril.readthedocs.io/en/stable/processing/lmatch.html), which fits by least squares and
+  gives 0.92 as the default upper limit. The default High limit, 0.92, is the value both give.
 - Balanced Stretch (`engine/src/processes/balanced_stretch.cpp`) takes the idea of fitting the
   black point on a cumulative histogram and choosing a target median from S. Dimant (darkarchon),
   Cloudy Nights, 24 July 2020, first post in topic 719344, section “EZ Soft Stretch”
@@ -255,6 +270,31 @@ any tools used to write code.
   The regression interval, clipping limit, channel linking and adjustment rules are Starbench's
   own. The script was consulted only for a subsequent comparison. No code or interface text
   was taken.
+- Arcsinh Stretch (`engine/src/processes/arcsinh_stretch.cpp`). The strength found for a background
+  target (bisection), the black point from the sky, the highlights that turn white and the mix of
+  the colour-keeping result with the stretch of each channel follow the method of VeraLux
+  HyperMetric Stretch 1.5.2 by Riccardo Paterniti (GPL-3.0-or-later),
+  https://gitlab.com/free-astro/siril-scripts. It is written from the description of that method,
+  not translated from the script, and it differs from it: the black point is the median of the sky
+  less a number of noise widths measured on the darker half of the sky's samples (measuring the
+  noise on the darker half is after Statistical Stretch of Seti Astro Suite Pro, see
+  [Sky background](methods/sky-background.md)), it is the lowest of the channels' own black points,
+  the strength is the s of Lupton's curve without the script's offset, and the overflow rule of
+  Lupton et al. stays in force after the highlights turn white. The default of the number of noise
+  widths, 2.8, is the default Auto Stretch has for the same setting.
+- Masked Stretch (`engine/src/processes/masked_stretch.cpp`). Masked stretching is an established
+  technique among astrophotographers; the process is built from public descriptions of it, and no
+  code was read. Juan Conejero (Pleiades Astrophoto) announced the tool MaskedStretch of PixInsight
+  1.8.1 in the thread "New MaskedStretch Tool" of the PixInsight Forum, 23 January 2014,
+  https://pixinsight.com/forum/index.php?threads/new-maskedstretch-tool.6420/, crediting the
+  technique to Carlos Sonnenstein. V. Peris, "Dynamic Range and Local Contrast", tutorial, Pleiades
+  Astrophoto, https://pixinsight.com/tutorials/NGC7023-HDR/, describes the earlier script of the
+  technique the same way. C. van den Berge, CEDIC 2017, slide 30, shows the settings used here:
+  https://www.cedic.at/arc/c17/dwn/pub/CEDIC17_L04_Christian_vd_Berge.pdf#page=30. Used from them:
+  repeated weaker curves, each masked by the image the one before left; a background target; a black
+  point by a share of the samples; limits for the background and a region to measure it in; the
+  default values. The descriptions leave open how a step mixes, whether the limits act before or
+  after the black point, and how the midtone is found. These parts are Starbench's own.
 - Statistical Stretch and Star Stretch (`engine/src/processes/statistical_stretch.cpp`,
   `star_stretch.cpp`) follow the tools of the same names in Seti Astro Suite Pro (GPL-3.0,
   Franklin Marek, address above; `stat_stretch.py`, `star_stretch.py`, `imageops/stretch.py` and
@@ -284,6 +324,16 @@ any tools used to write code.
   Also compared: WaveScale HDR and Statistical Stretch of Seti Astro Suite Pro (GPL-3.0, address
   above) and the stretches of Siril (`GPL-3.0-or-later`, address above). Nothing was taken from any
   of them; the shared sky measure comes from Statistical Stretch (`processes/sky_measure.h`).
+- The black point, white point and the midtone transfer function of Histogram Stretch and the
+  stretches that use it (`engine/src/processes/midtone_transfer.h`) are as described in the Siril
+  documentation, "Image stretching", section "Midtone Transfer Function Transformation (MTF)",
+  equations 1 and 2, https://siril.readthedocs.io/en/stable/processing/stretching.html.
+- Auto Stretch (`engine/src/processes/auto_stretch.cpp`). The Siril documentation ("Image
+  stretching", address above) describes an automatic stretch with the same kind of settings, shadows
+  clipping in sigma units below the background and a target background; the formulas here are
+  derived independently. The defaults, 2.8 noise widths and a background of 0.25, are the defaults
+  that the same documentation gives for that command: Free-Astro Team, Siril 1.4.4 documentation,
+  "Commands", autostretch (2025), https://siril.readthedocs.io/en/stable/Commands.html.
 - The display stretch of the image windows (`app/src/display_stretch_window.cpp`). Read, nothing
   taken: Free-Astro Team, Siril documentation, "Main Toolbar",
   https://siril.readthedocs.io/en/stable/GUI/toolbar.html, read 2026-12-12; Siril source,
