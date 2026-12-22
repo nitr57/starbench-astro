@@ -15,6 +15,7 @@
 
 #include "frames/calibration_hook.h"
 #include "process/first_failure.h"
+#include "test_random.h"
 #include "test_support.h"
 
 #include <starbench/calibration.h>
@@ -88,16 +89,15 @@ struct Series {
 
     Series(double fwhm_, bool cfa_, bool dithered_, std::size_t frames_, unsigned seed)
         : fwhm(fwhm_), cfa(cfa_), dithered(dithered_), frames(frames_) {
-        std::mt19937 random(seed);
-        std::uniform_real_distribution<double> unit(0.0, 1.0);
+        starbench::test::TestRandom random(seed);
         const double sigma = fwhm / (2.0 * std::sqrt(2.0 * std::log(2.0)));
         for (std::size_t gy = spacing / 2; gy < size; gy += spacing) {
             for (std::size_t gx = spacing / 2; gx < size; gx += spacing) {
                 // Peaks of 5 to 2000 noise units, evenly in their logarithm; the brightest
                 // saturate.
-                const double peak = noise * 5.0 * std::pow(400.0, unit(random));
-                stars.push_back({static_cast<double>(gx) + 6.0 * (unit(random) - 0.5),
-                                 static_cast<double>(gy) + 6.0 * (unit(random) - 0.5),
+                const double peak = noise * 5.0 * std::pow(400.0, random.unit());
+                stars.push_back({static_cast<double>(gx) + 6.0 * (random.unit() - 0.5),
+                                 static_cast<double>(gy) + 6.0 * (random.unit() - 0.5),
                                  peak * 2.0 * std::numbers::pi * sigma * sigma});
             }
         }
@@ -109,21 +109,20 @@ struct Series {
                 }
             }
         }
-        std::uniform_int_distribution<int> shift(-4, 4);
         for (std::size_t k = 0; k < frames; ++k) {
             int dx = 0;
             int dy = 0;
             if (dithered) {
-                dx = shift(random);
-                dy = shift(random);
+                dx = static_cast<int>(random.index(9)) - 4;
+                dy = static_cast<int>(random.index(9)) - 4;
                 if (cfa) {
                     dx -= dx % 2;
                     dy -= dy % 2;
                 }
             }
             shifts.emplace_back(dx, dy);
-            seeing.push_back(fwhm * (0.9 + 0.2 * unit(random)));
-            levels.push_back(0.8 + 0.7 * unit(random));
+            seeing.push_back(fwhm * (0.9 + 0.2 * random.unit()));
+            levels.push_back(0.8 + 0.7 * random.unit());
             pedestals.push_back(0.0);
         }
     }
@@ -153,9 +152,7 @@ struct Series {
     /// RGGB colours 1, 0.8, 0.6), noise, cosmic-ray hits, the defects and the pedestal, limited
     /// to 1.
     [[nodiscard]] Image frame(std::size_t k, unsigned seed = 0) const {
-        std::mt19937 random(static_cast<unsigned>(k * 7919U + seed * 104729U + 17U));
-        std::normal_distribution<double> gauss(0.0, 1.0);
-        std::uniform_real_distribution<double> unit(0.0, 1.0);
+        starbench::test::TestRandom random(static_cast<unsigned>(k * 7919U + seed * 104729U + 17U));
         Image image(size, size, 1);
         auto samples = image.plane(0);
         const double level = levels[k];
@@ -167,7 +164,7 @@ struct Series {
                     sky * level * (cfa ? colour : 1.0) *
                     (1.0 + 0.2 * static_cast<double>(x) / static_cast<double>(size));
                 double value = background + level * colour * starlight(k, x, y) +
-                               noise * gauss(random) + pedestals[k];
+                               noise * random.normal() + pedestals[k];
                 const std::size_t index = y * size + x;
                 if (hot.contains(index)) {
                     value += 3.0 * noise;
@@ -180,10 +177,10 @@ struct Series {
         }
         // Cosmic-ray hits of 1 to 3 pixels, 20 to 500 noise units.
         for (int hit = 0; hit < 20; ++hit) {
-            const auto x = static_cast<std::size_t>(unit(random) * static_cast<double>(size - 2));
-            const auto y = static_cast<std::size_t>(unit(random) * static_cast<double>(size - 2));
-            const double height = noise * 20.0 * std::pow(25.0, unit(random));
-            const int pixels = 1 + static_cast<int>(unit(random) * 3.0);
+            const auto x = static_cast<std::size_t>(random.unit() * static_cast<double>(size - 2));
+            const auto y = static_cast<std::size_t>(random.unit() * static_cast<double>(size - 2));
+            const double height = noise * 20.0 * std::pow(25.0, random.unit());
+            const int pixels = 1 + static_cast<int>(random.unit() * 3.0);
             for (int p = 0; p < pixels; ++p) {
                 float& sample = samples[(y + static_cast<std::size_t>(p / 2)) * size + x +
                                         static_cast<std::size_t>(p % 2)];

@@ -439,7 +439,12 @@ TEST_CASE("A worker keeps at most 2 MiB of working memory, until the loop ends",
     const auto caller = std::this_thread::get_id();
     const std::vector<std::pair<const ScratchSite*, std::size_t>> asked{
         {&test_site, mib + mib / 2}, {&other_site, mib}, {&test_site, 3 * mib}};
-    pool.run(400, 1, with_threads(4), [&](std::size_t, std::size_t, std::size_t) {
+    pool.run(400, 1, with_threads(4), [&](std::size_t, std::size_t begin, std::size_t) {
+        // The caller can finish all blocks before a worker wakes. Leave work for a worker
+        // until we have observed its retained buffer.
+        if (begin == 0 && std::this_thread::get_id() == caller) {
+            eventually([&] { return most_in_pool.load() > 0; });
+        }
         for (const auto& [site, bytes] : asked) {
             const ScratchBuffer buffer(*site, bytes);
             buffer.data()[0] = std::byte{1};

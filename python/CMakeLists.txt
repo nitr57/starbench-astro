@@ -67,6 +67,13 @@ set_target_properties(starbench_python PROPERTIES
     OUTPUT_NAME _engine
     LIBRARY_OUTPUT_DIRECTORY "$<1:${STARBENCH_PYTHON_PACKAGE_DIR}>")
 target_link_libraries(starbench_python PRIVATE starbench::engine)
+# On Apple Silicon libc++ treats hidden and default-visible RTTI for the same type as
+# unequal. Match the static engine so std::any_cast can read its process findings, and
+# restrict exports at link time instead.
+if(APPLE AND NOT DEFINED CMAKE_CXX_VISIBILITY_PRESET)
+    set_target_properties(starbench_python PROPERTIES CXX_VISIBILITY_PRESET default)
+    target_link_options(starbench_python PRIVATE "LINKER:-exported_symbol,_PyInit__engine")
+endif()
 add_dependencies(starbench_python starbench_python_files)
 starbench_target_warnings(starbench_python)
 starbench_target_exact_arithmetic(starbench_python)

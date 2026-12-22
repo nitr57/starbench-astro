@@ -192,7 +192,8 @@ float reference_blend(BlendMode mode, float below, float layer) {
     const double s = layer;
     // The black and white of the dodge and burn family, and keeping a value between two others
     // (NaN stays NaN).
-    const double lo = std::min(0.0, b);
+    // Black is positive zero even when the sample below is negative zero.
+    const double lo = std::min(0.0, b) + 0.0;
     const double hi = std::max(1.0, b);
     const auto keep = [](double value, double low, double high) {
         if (std::isnan(low) || std::isnan(high)) {
