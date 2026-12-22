@@ -1065,7 +1065,7 @@ def own_text(page):
     return any(line.strip() not in {"", NOT_WRITTEN, MOVED_TEXT} for line in text.split("\n"))
 
 
-def check_state(repository, page, template):
+def check_state(repository, name, page, template):
     """(state, [(line, message)]): which of the three states a page is in, and whether it says so.
     Of a written page nothing of the skeleton may be left."""
     problems = []
@@ -1112,10 +1112,14 @@ def check_state(repository, page, template):
             problems.append((start, f"the section \"{heading}\" has no text"))
     parts = template_parts(repository, *template) if template else None
     flow = Flow(page.read)
+    # A protected text stands word for word, also where it has the words of a placeholder.
+    kept = [span for row in repository.protected if row["file"] == name
+            for span in protected_places(page, row)[0]] if parts else []
     for place in sorted(parts[2]) if parts else ():
         for match in re.finditer(re.escape(place), flow.text):
-            line = page.line(flow.place(match.start()))
-            if line not in generated:
+            at = flow.place(match.start())
+            line = page.line(at)
+            if line not in generated and not any(start <= at < end for start, end in kept):
                 problems.append((line, f"{place} is left from the template"))
     problems += escaped_in_formulas(page.text)
     return state, problems
@@ -1215,7 +1219,7 @@ def check_structure(repository):
                 problems.append((name, titles[0], "the title does not follow the first line"))
         problems += [(name, line, message)
                      for line, message in check_template(repository, name, page, commands)]
-        state, wrong = check_state(repository, page, template_of(name, page, commands))
+        state, wrong = check_state(repository, name, page, template_of(name, page, commands))
         states[state] += 1
         problems += [(name, line, message) for line, message in wrong]
         if posixpath.basename(name) == "README.md":
