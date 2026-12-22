@@ -981,21 +981,21 @@ SharedStrip DeviceIntegration::share(const FrameStrip& strip, const DeviceStripO
     };
     const unsigned threads = std::max(context.thread_count(), 1U);
     const unsigned workers = threads > device_thread_reserve ? threads - device_thread_reserve : 1U;
-    Sharing& sharing = *sharing_;
     // The two times a large-scale rejection shares every strip are work of two kinds.
     std::string key = kind_ + '|' + std::to_string(workers);
     if (output.rejected != nullptr) {
         key += "|marks";
     }
-    if (sharing.key != key) {
-        sharing = Sharing{};
-        sharing.key = std::move(key);
+    if (sharing_->key != key) {
+        sharing_ = std::make_unique<Sharing>();
+        sharing_->key = std::move(key);
         const std::lock_guard lock(remembered_mutex);
-        if (const auto found = remembered.find(sharing.key); found != remembered.end()) {
-            sharing.speeds = found->second;
-            sharing.remembered = true;
+        if (const auto found = remembered.find(sharing_->key); found != remembered.end()) {
+            sharing_->speeds = found->second;
+            sharing_->remembered = true;
         }
     }
+    Sharing& sharing = *sharing_;
     sharing.halve();
 
     SharedStrip result;

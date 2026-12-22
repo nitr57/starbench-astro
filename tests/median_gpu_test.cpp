@@ -548,7 +548,7 @@ TEST_CASE("Multiscale Detail gives the same image on the GPU", "[multiscale_deta
     CHECK(on_gpu({"median_wavelet", "each_channel", {{2, 0.5}}, 0.0}));
     CHECK_FALSE(on_gpu({"wavelet", "each_channel", {{5, 0.5}}, 0.0}));
     CHECK(on_gpu({"wavelet", "each_channel", {{5, 0.5}}, 0.8}));
-    const std::vector<Choice> choices{
+    const std::vector<Choice> adjustments{
         {"median_wavelet", "each_channel", {{2, 0.8}, {5, 1.5}}, 0.0},
         {"median_wavelet", "brightness", {{3, 0.8}, {4, -0.4}}, 0.7},
         {"median_wavelet", "colour", {{3, 0.5}}, 0.9},
@@ -561,10 +561,10 @@ TEST_CASE("Multiscale Detail gives the same image on the GPU", "[multiscale_deta
         }
         // Colour finds nothing to change in one channel, and no device is asked.
         const Run nothing = run_on(device, multiscale(), picture(60, 50, 1, false),
-                                   settings_of(multiscale(), choices[2]));
+                                   settings_of(multiscale(), adjustments[2]));
         CHECK(nothing.processor);
         CHECK_FALSE(nothing.device);
-        for (const Choice& choice : choices) {
+        for (const Choice& choice : adjustments) {
             CAPTURE(choice.layers, choice.colour);
             const std::array<const Process*, 2> both{&multiscale(),
                                                      &starbench::multiscale_detail_preview()};
