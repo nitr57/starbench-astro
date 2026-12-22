@@ -603,6 +603,9 @@ class ImageSession : public QObject {
         /// without the display stretch, as the step will leave the image (display_stretch.h,
         /// "Stretches"). False for a preview of an adjustment layer.
         bool stretch_preview = false;
+        /// Whether the active preview is of a process that changes the size of the image: such a
+        /// process acts on the whole image, and a selection does not limit it.
+        bool size_preview = false;
     };
 
     /// A session for an image read from file_path, with the document made from it and its

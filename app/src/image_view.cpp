@@ -998,7 +998,8 @@ void ImageView::paintEvent(QPaintEvent* /*event*/) {
         text = tr("Preview failed: the image is shown unchanged");
     } else {
         // A preview through the selection names it where it names what it shows.
-        const bool through = shown.selection.weights && shown.selection.enabled;
+        const bool through =
+            shown.selection.weights && shown.selection.enabled && !shown.size_preview;
         const QString what = shown.selection_preview ? tr("Preview of the selection: not applied")
                              : shown.layer_preview ? tr("Preview: stored in the layer once settled")
                              : through ? tr("Preview through the selection: not applied")

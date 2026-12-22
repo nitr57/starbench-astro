@@ -2767,7 +2767,8 @@ void ProcessWindow::update_state() {
                     }
                     tip_what = what;
                 }
-                if (selection && selection->enabled() && !process_.declaration().header_only &&
+                if (selection && selection->enabled() && process_.declaration().keeps_size &&
+                    !process_.declaration().header_only &&
                     !(gradient_grid_ && measures_selection(form_->parameters()))) {
                     what = tr("%1 through the selection").arg(what);
                     tip_what = tr("%1 through the selection").arg(tip_what);

@@ -88,6 +88,7 @@ Help › What's New.
 - Automatic neighbours no longer take a frame with `BAYERPAT = NONE` for a colour frame.
 - No NaN in the PSF signal of a frame with samples at the end of the number range.
 - Join Fields on an image keeps its layer masks and its selection: they move with the image.
+- Crop, Rotate and Resample no longer claim to act through the selection.
 
 ## [0.2.1] - 2026-12-22
 
