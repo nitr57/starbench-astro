@@ -350,8 +350,9 @@ Starbench's choice: the bounds are those of Masters, says the comment of the cod
   Drizzle Integration can use a GPU device; the other steps run on the CPU. A test finds the same bits
   with one thread, four threads and a device (`tests/preprocessing_run_test.cpp`); see
   [GPU exactness](../methods/gpu-exactness.md).
-- **Memory.** Each step stays within the budget of the run: by default a quarter of the installed memory, at
-  least 2 GiB and at most 32 GiB.
+- **Memory.** The budget of the run limits how much of the frames a step holds at a time: by default a quarter
+  of the installed memory, at least 2 GiB and at most 32 GiB. It is not a limit for the whole program: the
+  results and the masks of large-scale rejection, for example, come on top.
 
 ## From the command line and Python
 
