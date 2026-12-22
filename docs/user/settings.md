@@ -127,9 +127,10 @@ The menu also has **Check for Updates...**, **Tutorials** and **Show Program Log
   omitted, while the window cuts long paths in their middle and shows them whole in their tooltips.
   The logo is `packaging/icons/logo-on-dark.svg`, a resource of the program, whose few path elements
   the dialog reads and draws itself rather than depending on Qt SVG; without it the dialog shows the
-  program's icon and the name. Licences and Acknowledgements show the notices of the build (see
-  [Packages](../developer/packaging.md#packages)) verbatim. The acknowledgements are HTML whose
-  links take the accent colour when the text is set, so the dialog sets it again when the palette
+  program's icon and the name. Licences shows the notices of the build (see
+  [Packages](../developer/packaging.md#packages)) verbatim. Acknowledgements takes single credit and
+  licence lines from them and adds text of its own and the credits of the processes. The
+  acknowledgements are HTML whose links take the accent colour when the text is set, so the dialog sets it again when the palette
   changes; links open in the system's browser only when clicked. The dialog is at most 780 × 720 and
   smaller on a smaller screen, where the About tab scrolls.
 

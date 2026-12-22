@@ -19,7 +19,7 @@ P-A56	A	docs/user/star-catalogue.md	words	1	696	babd025f4a0081781268bdb5adc75347
 P-A65	A	docs/user/external-tools.md	words	1	1325	b63c3c1c74098da075e63b7d46a7e82b6c869aebd14f0ed7e46e40a5d8785637	-	-	**Licence acceptance** (`starbench/external_tool_licences.h`, `engine/src/external/licences.cpp`). A tool whose description	consent
 P-A66	A	docs/user/external-tools.md	words	1	1110	806d2bbcdae898f9943d9272bf25d66a82ddefda55ac4b25aa34a05cf770a99b	-	-	An acceptance is the tool, the fingerprint, the	consent
 P-A67	A	docs/user/external-tools.md	words	1	261	f370828a9ad242c0a8504e71d3d76e6e40be610546fbf2e65d27580e2276f0f4	-	-	**Limits.** Bridges see the image only as a	shipped
-P-A74	A	docs/user/settings.md	words	1	1279	a2963b6c2e3e73a0f1e232f19f82ae37df13e02dbccb0d6116a1d67d72e5cc4d	docs/developer/packaging.md#packages	-	- **Help.** The last menu opens one dialog	licence
+P-A74	A	docs/user/settings.md	words	1	1383	986e3332cf0c84b3ffafbe2d3d848ea4b59e54fb87c05d65181724bce4434fe7	docs/developer/packaging.md#packages	-	- **Help.** The last menu opens one dialog	licence
 P-A75	A	docs/user/settings.md	words	1	873	f3b34dcf9ae70e6e16cf69899e26026f1451c251708b6be1233c75609da729df	-	-	`Log::add_entry` masks common credentials before storing a message	privacy
 P-A86	A	docs/user/external-tools.md	words	1	334	3e4ca327de3d88f30f5479fb9a616b38fbdb1bd0c75946958cf785b8cc0b031c	-	-	`external_tool_licence` gives the state (no acceptance needed, no	consent
 P-A161	A	docs/user/star-catalogue.md	words	1	624	45f6bf2a166e00bf471d994f08df700f51b940cb480f17500f467598953f60fb	-	-	**The cache.** In the program's cache location, beside	service
