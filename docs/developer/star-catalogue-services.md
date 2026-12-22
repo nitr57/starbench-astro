@@ -245,8 +245,8 @@ the files themselves:
   bytes (`CatalogueProgress::bulk_file`, `bulk_files`, `bulk_bytes`) and the bytes of the file
   that arrived (`answer`), which the bars of the program and of the calibration follow.
 - The whole sky stays with the archive: its stars at G = 16 are 3.3 GB through TAP and about
-  750 GB of files. The spectra of the whole sky are about 34 million (as many as stars to
-  G = 15), about 110 GB of files, which a download refuses as before.
+  750 GB of files. The spectra of the whole sky are, by the program's estimate, about 30 million
+  (as many as stars to G = 15), about 99 GB of files, which a download refuses as before.
 
 ## Progress
 

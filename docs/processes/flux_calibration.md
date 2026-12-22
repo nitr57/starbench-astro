@@ -130,12 +130,10 @@ stretches that find their settings from the median of the image still work.
    Code: `engine/src/processes/flux_calibration.cpp`, functions `compute` and `scale_samples`;
    `engine/src/spectra/flux_scale.cpp`, function `write_flux_scale`.
 
-**The process.** As SPCC, it settles: Measurement Fit asks the catalogue (`asks_catalogue`),
-and `settle_with_catalogue` turns it into Measurement Given with the result in the text parameter
-Measured scale (`flux_scale_text`: per channel "channel ZP error pivot_nm passband", then
-"pixel_scale s"), which `compute` writes into the header without the catalogue; the history keeps
-that step, so undo, redo and replay need neither the catalogue nor the curves (a curve removed
-since is no longer read). A process icon keeps Fit and measures anew.
+**The process.** As SPCC, it settles: with Measurement at Fit it asks the catalogue, and the history
+keeps the step with Measurement at Given and the result in Measured scale. So undo, redo and replay
+need neither the catalogue nor the curves (a curve removed since is no longer read). A process icon
+keeps Fit and measures anew.
 
 ## Mathematics
 
@@ -160,12 +158,12 @@ janskys per square arcsecond, and which keywords hold all this is on the page
 
 ### The expected light
 
-On the grid of the Gaia spectra (336 to 1020 nm, 2 nm) the integral is the sum of the weights of
-`SyntheticPhotometry` (the response times lambda over hc times the interpolation function of each
-sample) over the star's fluxes, S; the same sum over the spectrum of AB magnitude 0, F_lambda = 3631
-Jy c / lambda^2, gives S_AB, and <f_nu> = 3631 Jy S / S_AB. This is $f$ for a star with a spectrum,
-with $\sigma_f = 0$. [Synthetic photometry](../methods/synthetic-photometry.md) derives the weights.
-If more than 2 % of a channel lies outside the spectra, a warning says so.
+On the grid of the Gaia spectra (336 to 1020 nm, 2 nm) the integral is a weighted sum $S$ over the
+star's fluxes. The same sum over the spectrum of AB magnitude 0,
+$F_\lambda = 3631 \thinspace \mathrm{Jy} \cdot c / \lambda^2$, gives $S_{AB}$, and
+$\langle f_\nu \rangle = 3631 \thinspace \mathrm{Jy} \cdot S / S_{AB}$. This is $f$ for a star
+with a spectrum, with $\sigma_f = 0$. [Synthetic photometry](../methods/synthetic-photometry.md)
+derives the weights. If more than 2 % of a channel lies outside the spectra, a warning says so.
 
 A star without a spectrum has only $G$ and $x$. The stars that have both show how the one leads to
 the other:

@@ -40,10 +40,10 @@ P-A130	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	902	e68
 P-A131	A	docs/processes/broadband_star_colour.md	words	1	1165	6ea5a0e57ee96576e1dc891701141f013e6af9a5b2147ad6c4eeb6eaae1ab9c6	-	-	It finds the stars with `measure_stars` and takes	data origin
 P-A132	A	docs/processes/broadband_star_colour.md	words	1	746	4dc53017f1e4bfef8e54b8d4f57b1d17502022a464f64fb2d5e03fafe7115f54	docs/developer/process-declarations.md#curves-kept-with-a-step	-	The declaration sets `settles_catalogue` false: `Document::apply` runs the	service
 P-A133	A	docs/processes/broadband_star_colour.md	words	1	312	7596a7b833b25beb4d2488de3ef6d80d97d8426777289e178bcbcc106e94f08f	-	-	The luminance holds within 1e-6, nothing outside the	service
-P-A134	A	docs/processes/flux_calibration.md	words	1	355	bfab1cfac0daf39a1e1585970ae3fda77c2deef3be47d31a13b78e678dbafaea	-	-	On the grid of the Gaia spectra (336	data terms
+P-A134	A	docs/processes/flux_calibration.md	words	1	318	aedb35665ef1aaef838f6c6bf578599d55997e721ae3becbdff3cc44f7480b7f	-	-	On the grid of the Gaia spectra (336	data terms
 P-A135	A	docs/processes/flux_calibration.md	words	1	182	77f1fb27b3d2576c0a742f6e7a2dfa467e2240cc39aa9803ad896365ee3859be	-	-	Stars whose BP and RP disagree with G	data terms
 P-A136	A	docs/processes/flux_calibration.md	words	1	156	dd40f5dc1cf3ab6369d037e68e5fd08b35cbafdb16c371b37f63bcfcf6180650	-	-	The Gaia DR3 catalogue as Starbench stores it	data terms
-P-A137	A	docs/processes/flux_calibration.md	words	1	543	54d3aa60bacb6f5edd148a356e67ce4dee5384aaca1cf5d36333d0b507575d5d	-	-	**The process.** As SPCC, it settles: Measurement Fit	service
+P-A137	A	docs/processes/flux_calibration.md	words	1	329	c11efefe2586337097ca7100908de5382a91a894175da027e84a16da2a7f805a	-	-	**The process.** As SPCC, it settles: with Measurement at Fit	service
 P-A138	A	docs/processes/flux_calibration.md	words	1	485	29d3ec8fc1f493e8fee01f4fd1a0e78ebee97e0d801e34adbf5c15b47b1fb1e6	-	-	**Limits.** Gaia's XP spectra hold their absolute flux	data terms
 P-A139	A	docs/processes/flux_calibration.md	words	1	432	7d00c9de57991c134e60d91ebadef7793d8572218b82635ad6a205ea301d86b6	-	-	- P. Montegriffo et al., "Gaia Data Release	data terms
 P-A140	A	docs/processes/reference_gradient_removal.md	words	1	139	73d130ab9f1f90dea576dfb4e14987aa838a48e5c6a1cb20eed83efa159822d4	-	-	- Offline, with nothing in the cache, the	service

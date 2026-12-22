@@ -115,7 +115,7 @@ The legal documents:
 | [Provenance](docs/provenance.md) | Where code and algorithms may come from |
 | [Privacy and support](docs/privacy.md) | What is stored and sent, and how to share a bug report |
 
-### Star catalogue
+## Star catalogue
 
 Plate solving and colour calibration use stars of the Gaia catalogue (Data Release 3 of ESA's Gaia
 mission): positions, proper motions, G, BP and RP magnitudes and, for stars up to about G = 15,

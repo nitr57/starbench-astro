@@ -471,7 +471,8 @@ Code: `engine/src/document/brush.cpp`, function `paint_mask_strokes`;
 Starbench's choice: the eraser moves back towards the current automatic weight, also after the
 settings of the range have changed.
 
-The coverage $e$ is that of the brush among the [painting tools](../user/selections-and-tools.md):
+The coverage $e$ is that of the brush, as [Retouching](../procedures/retouching.md#footprint)
+describes it:
 with full flow it is 1 in the middle and falls to 0 at the edge as the hardness says; a lower flow
 makes it smaller.
 

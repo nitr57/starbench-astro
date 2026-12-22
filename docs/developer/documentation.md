@@ -26,8 +26,9 @@ change. A subject is described in one place, and other pages link to it.
 
 - **The code is the source of truth.** A page says what the code does today, checked by reading the
   code and not taken from memory or from an older page. A figure that no test and no comment of the
-  code states does not go onto a page. No check enforces this. The one exception is the last section of [Testing](testing.md),
-  which keeps figures of the former documentation and says so.
+  code states does not go onto a page. No check enforces this. The one exception is the page
+  [Recorded figures](recorded-figures.md), which keeps figures of the former documentation and says
+  so.
 - **A section on accuracy** says only what a test asserts, and names the file of the test. What a test
   prints without checking it is not a bound.
 - **A help text that is wrong** stays in the generated table, which repeats the declaration word for

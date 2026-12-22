@@ -11,6 +11,7 @@ overview of the parts, and [CONTRIBUTING.md](../../CONTRIBUTING.md) says how to 
 |---|---|
 | [Building](building.md) | What the build needs, its options and targets, and how programs and tests run from the build folder |
 | [Testing](testing.md) | How the test suites are organised, how to run them, and what the tests of each area check |
+| [Recorded figures](recorded-figures.md) | Measured figures of the former documentation that no test asserts |
 | [Writing the documentation](documentation.md) | The rules for every page under `docs/` |
 
 ## The engine
