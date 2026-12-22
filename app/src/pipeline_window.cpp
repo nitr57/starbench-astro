@@ -76,6 +76,8 @@ constexpr const char* help_property = "starbench_help";
 /// The arrangement in the program's settings, as JSON of version 2. The earlier window kept one
 /// of version 1 under "preprocessing/arrangement", which is not read and goes.
 const QString arrangement_key = QStringLiteral("preprocessing/arrangement_v2");
+/// Whether a file holds the arrangement as it is kept.
+const QString arrangement_in_file_key = QStringLiteral("preprocessing/arrangement_v2_in_file");
 const QString former_arrangement_key = QStringLiteral("preprocessing/arrangement");
 /// Headers read by one task of the pool.
 constexpr std::size_t files_per_task = 32;
@@ -242,6 +244,7 @@ PipelineWindow::PipelineWindow(QThreadPool& pool, Log& log, QSettings* store, QW
     connect(poll_timer_, &QTimer::timeout, this, &PipelineWindow::poll_run);
 
     show_explanation(QString());
+    empty_arrangement_ = arrangement_;
     restore_arrangement();
     replan();
     show_page(Page::frames);
@@ -904,6 +907,17 @@ void PipelineWindow::store_arrangement() {
         return;
     }
     store_->setValue(arrangement_key, text_of(pre::arrangement_json(arrangement_)));
+    store_->setValue(arrangement_in_file_key, !arrangement_unsaved());
+}
+
+bool PipelineWindow::arrangement_unsaved() const {
+    return !(arrangement_ == empty_arrangement_) &&
+           !(arrangement_in_file_ && arrangement_ == *arrangement_in_file_);
+}
+
+void PipelineWindow::note_arrangement_in_file() {
+    arrangement_in_file_ = arrangement_;
+    store_arrangement();
 }
 
 void PipelineWindow::restore_arrangement() {
@@ -919,6 +933,9 @@ void PipelineWindow::restore_arrangement() {
     try {
         restoring_ = true;
         set_arrangement(pre::parse_arrangement(kept.toStdString()));
+        if (store_->value(arrangement_in_file_key, false).toBool()) {
+            arrangement_in_file_ = arrangement_;
+        }
         restoring_ = false;
     } catch (const std::exception& error) {
         restoring_ = false;
@@ -1414,6 +1431,7 @@ bool PipelineWindow::load_arrangement(const QString& file, QString* problem) {
     }
     const bool withdrawn = run_waiting();
     set_arrangement(std::move(read));
+    note_arrangement_in_file();
     for (const std::string& remark : remarks) {
         log_.warning(tr("Arrangement %1: %2").arg(QFileInfo(file).fileName(), text_of(remark)));
     }
@@ -1451,6 +1469,7 @@ bool PipelineWindow::open_run_folder(const QString& folder, QString* problem) {
         return refuse(pipeline::engine_text(error.what()));
     }
     set_arrangement(std::move(read));
+    note_arrangement_in_file();
     for (const std::string& remark : remarks) {
         log_.warning(tr("Arrangement of the run in %1: %2")
                          .arg(QDir::toNativeSeparators(folder), text_of(remark)));
@@ -1478,6 +1497,7 @@ bool PipelineWindow::save_arrangement(const QString& file, QString* problem, boo
         show_message(why, true);
         return false;
     }
+    note_arrangement_in_file();
     show_message(tr("Saved the arrangement as %1.").arg(QDir::toNativeSeparators(file)));
     return true;
 }
@@ -1486,8 +1506,28 @@ void PipelineWindow::choose_load() {
     const QString file = file_dialogs::open_file(this, tr("Load Arrangement"), QString(),
                                                  tr("Arrangements (*.json);;All files (*)"));
     if (!file.isEmpty()) {
-        load_arrangement(file);
+        open_arrangement(file);
     }
+}
+
+bool PipelineWindow::open_arrangement(const QString& file, QString* problem) {
+    // While a run lasts, load_arrangement refuses.
+    if (!running_ && arrangement_unsaved() &&
+        QMessageBox::question(this, tr("Load Arrangement"),
+                              tr("The frames, choices and settings in Preprocessing are not saved "
+                                 "as an arrangement. Replace them with %1?")
+                                  .arg(QFileInfo(file).fileName()),
+                              QMessageBox::Discard | QMessageBox::Cancel,
+                              QMessageBox::Cancel) != QMessageBox::Discard) {
+        const QString kept =
+            tr("The arrangement was kept; %1 was not loaded.").arg(QFileInfo(file).fileName());
+        if (problem != nullptr) {
+            *problem = kept;
+        }
+        show_message(kept);
+        return false;
+    }
+    return load_arrangement(file, problem);
 }
 
 void PipelineWindow::choose_save() {

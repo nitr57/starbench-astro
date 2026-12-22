@@ -19614,6 +19614,14 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Anordnungen (*.json);;Alle Dateien (*)</translation>
     </message>
     <message>
+        <source>The frames, choices and settings in Preprocessing are not saved as an arrangement. Replace them with %1?</source>
+        <translation>Die Aufnahmen, Auswahlen und Einstellungen in der Vorverarbeitung sind nicht als Anordnung gespeichert. Durch %1 ersetzen?</translation>
+    </message>
+    <message>
+        <source>The arrangement was kept; %1 was not loaded.</source>
+        <translation>Die Anordnung wurde behalten; %1 wurde nicht geladen.</translation>
+    </message>
+    <message>
         <source>Save Arrangement</source>
         <translation>Anordnung speichern</translation>
     </message>

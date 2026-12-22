@@ -2021,7 +2021,7 @@ FileBrowserWindow* MainWindow::open_file_browser(const QString& target, const QS
         window->set_use_handler(
             browser::FileUse::arrangement, [this](const QStringList& files, int) {
                 QString problem;
-                if (!open_preprocessing_window()->load_arrangement(files.front(), &problem)) {
+                if (!open_preprocessing_window()->open_arrangement(files.front(), &problem)) {
                     return problem;
                 }
                 return tr("Loaded the arrangement “%1” into Preprocessing.")

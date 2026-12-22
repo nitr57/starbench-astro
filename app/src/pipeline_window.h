@@ -81,8 +81,8 @@
 // Check) and the window's messages. The control under the pointer explains itself in its tooltip.
 //
 // The arrangement is kept in the program's settings as it changes (as JSON of version 2) and comes
-// back when the window opens again. Closing the window while it runs asks whether to cancel the
-// run.
+// back when the window opens again. Loading another over one that is in no file as it is asks
+// first. Closing the window while it runs asks whether to cancel the run.
 
 #pragma once
 
@@ -233,6 +233,12 @@ class PipelineWindow : public QWidget {
     /// arrangement of a run in its output folder (logs/arrangement.json beside the run's record)
     /// is read as open_run_folder reads it.
     bool load_arrangement(const QString& file, QString* problem = nullptr);
+    /// load_arrangement for a file the user chose: asks first where the arrangement would be
+    /// lost with it (arrangement_unsaved).
+    bool open_arrangement(const QString& file, QString* problem = nullptr);
+    /// Whether the arrangement differs from an empty window's and from what was last saved to a
+    /// file or loaded from one, also before the window was opened again.
+    [[nodiscard]] bool arrangement_unsaved() const;
     /// Takes the arrangement of the last run into the output folder (resumed_arrangement): its
     /// frames, choices and settings, the folder as the output folder and Existing results Skip,
     /// so that Run goes on with it; false, with the reason, if the folder holds none.
@@ -477,6 +483,8 @@ class PipelineWindow : public QWidget {
     /// The arrangement changed: the plan anew, the settings kept.
     void arrangement_changed(bool marks_only = false);
     void store_arrangement();
+    /// The arrangement is in a file as it is now.
+    void note_arrangement_in_file();
     /// The recognition options of the Fine tuning changed: the frames are read again.
     void set_recognition(const ::starbench::preprocessing::RecognitionOptions& options);
     /// Compute reuse off the UI thread. Only the most recent request may update the window.
@@ -568,6 +576,10 @@ class PipelineWindow : public QWidget {
     QSettings* store_;
 
     ::starbench::preprocessing::Arrangement arrangement_;
+    /// The arrangement as it was last saved or loaded; none if that is not known. And that of a
+    /// window without frames and changes.
+    std::optional<::starbench::preprocessing::Arrangement> arrangement_in_file_;
+    ::starbench::preprocessing::Arrangement empty_arrangement_;
     std::vector<::starbench::preprocessing::Frame> frames_;
     ::starbench::preprocessing::Plan plan_;
     std::vector<::starbench::preprocessing::Finding> system_findings_;

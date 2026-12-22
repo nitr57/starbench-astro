@@ -65,7 +65,7 @@ contents. **Open** then does what the menus do:
 | File | Open does |
 |---|---|
 | process icons | loads them onto the workspace |
-| arrangement | loads it into Preprocessing, replacing the one there without a question |
+| arrangement | loads it into Preprocessing; asks first if the one there is not saved |
 | registration record | reads it in Drizzle Integration |
 | curve | asks its kind, then imports it for Spectrophotometric Colour Calibration |
 | script of the script folder | opens its process |
