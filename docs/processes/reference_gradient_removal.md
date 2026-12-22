@@ -216,9 +216,10 @@ and the centre and size it was sent, before it is asked.
 ### Whether the map fits the image
 
 Before the request, the process refuses an image of more than one channel, an image whose keyword
-FILTER names another filter, and a field that is too small. Without FILTER it goes on with a
-caution. After the request, it refuses a cutout with values for less than a quarter of the field,
-and cautions below 99 %.
+FILTER names another filter, and a field that is too small. Without FILTER, or with a name that
+Starbench does not know, it goes on with a caution: check then that the image is an H-alpha image.
+After the request, it refuses a cutout with values for less than a quarter of the field, and
+cautions below 99 %.
 
 The cutout has the orientation of the image and lies around its centre. Its pixels are
 
