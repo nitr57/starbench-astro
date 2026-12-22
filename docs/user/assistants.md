@@ -68,7 +68,9 @@ the last 16 completed file runs until it stops.
 
 The assistant sees what runs on a busy image (since when, on which device, who started it) and can
 stop it with `cancel_step`, as **Cancel** in the window does, whoever started it. A step goes on when
-the assistant only stops waiting for its answer, and its result is added to the history.
+the assistant only stops waiting for its answer, and its result is added to the history. It stops
+when the assistant cancels the call. In revision 2026-07-28 of the protocol, closing the connection
+before the answer cancels the call too. A step started in the background goes on.
 
 ## Preprocessing
 
