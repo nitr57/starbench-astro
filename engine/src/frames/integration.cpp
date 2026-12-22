@@ -1940,9 +1940,10 @@ void write_observation_keywords(ImageMetadata& metadata,
     }
 }
 
-/// Warnings for the frames used whose measured weight (noise, snr, psf_signal, psf_snr) is more
-/// than dominant_weight times the median weight of the frames used, in any channel; none for
-/// fewer than three frames or other weights, which the user gives.
+} // namespace
+
+namespace detail {
+
 std::vector<std::string> dominant_weight_warnings(IntegrationWeighting weighting,
                                                   const std::vector<IntegratedFrame>& frames,
                                                   const std::vector<std::size_t>& used,
@@ -1982,9 +1983,40 @@ std::vector<std::string> dominant_weight_warnings(IntegrationWeighting weighting
     return warnings;
 }
 
-} // namespace
+std::optional<std::string> replaced_reference_warning(
+    const IntegrationOptions& options, const std::vector<IntegratedFrame>& frames,
+    const FrameWeighing& weighing, std::span<const std::filesystem::path> paths) {
+    if (!weighing.replaced_reference) {
+        return std::nullopt;
+    }
+    const std::size_t replaced = *weighing.replaced_reference;
+    return "the reference frame " + detail::path_text(paths[replaced]) +
+           (frames[replaced].weight_overshoot
+                ? " has a weight that overshoots"
+                : " has a weight below the minimum weight (" +
+                      detail::number_text(options.minimum_weight) + " of the highest)") +
+           " and is left out; the frame of the highest weight, " +
+           detail::path_text(paths[weighing.reference]) + ", is the reference instead";
+}
 
-namespace detail {
+std::optional<std::string> earlier_profile_warning(const std::vector<IntegratedFrame>& frames,
+                                                   const std::vector<std::size_t>& used) {
+    // Frames that all name one earlier profile keep their values, which are of one method; the
+    // present profile's vary less from frame to frame.
+    if (std::none_of(used.begin(), used.end(), [&](std::size_t frame) {
+            const IntegratedFrame& f = frames[frame];
+            return f.psf_signal_source == NoiseSource::keyword &&
+                   f.psf_signal.profile != psf_signal_profile;
+        })) {
+        return std::nullopt;
+    }
+    return "the PSF signal in the headers of the frames was measured with an earlier profile "
+           "(PSFSGTYP not " +
+           std::string(psf_signal_profile) +
+           "), whose weights vary more from frame to frame than those of the present one. "
+           "Calibrating mono frames again, or debayering colour frames again, writes the present "
+           "one.";
+}
 
 FrameWeighing weigh_integration_frames(const IntegrationOptions& options,
                                        std::vector<IntegratedFrame>& results,
@@ -2401,21 +2433,15 @@ Integration integrate(std::span<const std::filesystem::path> paths,
     clock.mark(&detail::FrameStackTimes::noise);
 
     report.included = used.size();
-    if (weighing.replaced_reference) {
-        report.warnings.push_back(
-            "the reference frame " + detail::path_text(paths[*weighing.replaced_reference]) +
-            (report.frames[*weighing.replaced_reference].weight_overshoot
-                 ? " has a weight that overshoots"
-                 : " has a weight below the minimum weight (" +
-                       detail::number_text(options.minimum_weight) + " of the highest)") +
-            " and is left out; the frame of the highest weight, " +
-            detail::path_text(paths[reference]) + ", is the reference instead");
+    if (const auto warning =
+            detail::replaced_reference_warning(options, report.frames, weighing, paths)) {
+        report.warnings.push_back(*warning);
     }
     for (std::string& warning : detail::weight_overshoot_warnings(options, report.frames, paths)) {
         report.warnings.push_back(std::move(warning));
     }
-    for (std::string& warning :
-         dominant_weight_warnings(options.weighting, report.frames, used, channels, paths)) {
+    for (std::string& warning : detail::dominant_weight_warnings(options.weighting, report.frames,
+                                                                 used, channels, paths)) {
         report.warnings.push_back(std::move(warning));
     }
 
@@ -2480,22 +2506,8 @@ Integration integrate(std::span<const std::filesystem::path> paths,
                 "signal weights are less exact. Calibrating mono frames and debayering colour "
                 "frames writes the PSF signal before they are resampled.");
         }
-        // Frames that all name one earlier profile keep their values, which are of one method;
-        // the present profile's vary less from frame to frame.
-        const auto earlier = static_cast<std::size_t>(
-            std::count_if(used.begin(), used.end(), [&](std::size_t frame) {
-                const IntegratedFrame& f = report.frames[frame];
-                return f.psf_signal_source == NoiseSource::keyword &&
-                       f.psf_signal.profile != psf_signal_profile;
-            }));
-        if (earlier > 0) {
-            context.report_caution(
-                "Integration: the PSF signal in the headers of the frames was measured with an "
-                "earlier profile (PSFSGTYP not " +
-                std::string(psf_signal_profile) +
-                "), whose weights vary more from frame to frame than those of the present one. "
-                "Calibrating mono frames again, or debayering colour frames again, writes the "
-                "present one.");
+        if (const auto warning = detail::earlier_profile_warning(report.frames, used)) {
+            context.report_caution("Integration: " + *warning);
         }
     }
 

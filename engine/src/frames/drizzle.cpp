@@ -2148,7 +2148,24 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
         }
     }
 
-    // Remarks: frames left out, settings that differ from the reference's.
+    // Remarks: a replaced reference, frames that dominate, an earlier PSF profile, frames left
+    // out, settings that differ from the reference's. Without the record's reference among the
+    // frames none was asked for, unless it is the frame of the highest weight.
+    if (reference_usable || options.integration.reference_highest_weight) {
+        if (const auto warning = detail::replaced_reference_warning(options.integration, statistics,
+                                                                    weighing, paths)) {
+            report.warnings.push_back(*warning);
+        }
+    }
+    for (std::string& warning : detail::dominant_weight_warnings(
+             options.integration.weighting, statistics, used, channels, paths)) {
+        report.warnings.push_back(std::move(warning));
+    }
+    if (weights_need_psf) {
+        if (const auto warning = detail::earlier_profile_warning(statistics, used)) {
+            report.warnings.push_back(*warning);
+        }
+    }
     {
         std::size_t left_out = 0;
         for (const DrizzledFrame& frame : report.frames) {

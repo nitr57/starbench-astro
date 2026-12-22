@@ -2386,6 +2386,59 @@ TEST_CASE("drizzle measures anew the PSF signals of another profile among mixed 
     CHECK(earlier[3] / earlier[0] > 50.0);
 }
 
+TEST_CASE("drizzle warns of a replaced reference, a frame that dominates and an earlier profile",
+          "[drizzle]") {
+    // Five frames of one field with their noise and PSF signal in the header; the weights are
+    // those of the PSF signal, proportional to the light given for each.
+    const auto warnings = [](const char* name, const std::vector<double>& light,
+                             const char* profile, std::size_t drizzled) {
+        SceneSet set = scene_frames(star_scene(0.9), light.size(), 57);
+        for (std::size_t k = 0; k < light.size(); ++k) {
+            Image& frame = set.frames[k];
+            starbench::test::set_keyword(frame, "NOISE00", 0.002);
+            starbench::test::set_keyword(frame, "PSFFLX00", light[k]);
+            starbench::test::set_keyword(frame, "PSFMFL00", 1.0);
+            starbench::test::set_keyword(frame, "PSFMST00", 1.0);
+            starbench::test::set_keyword(frame, "PSFSGN00", 40.0);
+            frame.metadata().keywords.push_back({"PSFSGTYP", std::string(profile), ""});
+        }
+        const auto folder = starbench::test::fresh_directory(name);
+        const auto record =
+            starbench::test::write_scene_record(folder, set.frames, set.transforms, 0);
+        DrizzleOptions options = plain_options();
+        options.scale = 1.0;
+        options.integration.weighting = starbench::IntegrationWeighting::psf_signal;
+        const starbench::Drizzle result = starbench::drizzle_frames(record, options);
+        CHECK(result.report.included == drizzled);
+        return result.report.warnings;
+    };
+    const auto count = [](const std::vector<std::string>& list, std::string_view part) {
+        return std::count_if(list.begin(), list.end(), [&](const std::string& warning) {
+            return warning.find(part) != std::string::npos;
+        });
+    };
+    const std::string present(starbench::psf_signal_profile);
+    const std::string replaced = "is the reference instead";
+    const std::string dominates = "times the median weight of the frames";
+    const std::string earlier = "measured with an earlier profile";
+
+    const auto even =
+        warnings("drizzle_warnings_even", {1.0, 1.0, 1.0, 1.0, 1.0}, present.c_str(), 5);
+    CHECK(count(even, replaced) == 0);
+    CHECK(count(even, dominates) == 0);
+    CHECK(count(even, earlier) == 0);
+    const auto weak =
+        warnings("drizzle_warnings_weak", {1e-4, 1.0, 1.0, 1.1, 1.0}, present.c_str(), 4);
+    CHECK(count(weak, replaced) == 1);
+    CHECK(count(weak, dominates) == 0);
+    const auto strong =
+        warnings("drizzle_warnings_strong", {1.0, 1.0, 4.0, 1.0, 1.0}, present.c_str(), 5);
+    CHECK(count(strong, dominates) == 1);
+    CHECK(count(strong, replaced) == 0);
+    const auto old = warnings("drizzle_warnings_old", {1.0, 1.0, 1.0, 1.0, 1.0}, "Moffat", 5);
+    CHECK(count(old, earlier) == 1);
+}
+
 TEST_CASE("the drizzle's header carries the solution scaled and the history", "[drizzle]") {
     const Scene scene = star_scene(0.6);
     SceneSet set = scene_frames(scene, 4, 71, *starbench::parse_cfa_pattern("RGGB"));

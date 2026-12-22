@@ -24,6 +24,8 @@ Help › What's New.
 - Workspaces with process icons of a newer Starbench say so, and saving over them asks first.
 - Assistants (MCP): `open_image` says what of a project was not read, and `save_image` returns notes
   on what is lost.
+- Drizzle Integration names a replaced reference, a frame that dominates by its weight, and a PSF
+  signal of an earlier profile.
 
 ### Changed
 
