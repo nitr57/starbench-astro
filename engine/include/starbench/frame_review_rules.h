@@ -79,6 +79,11 @@ using MeasureTable = std::array<std::vector<double>, measure_count>;
 /// Catalogues", DIO 12 (2002), 3-27; NaN without either.
 [[nodiscard]] double airmass_of(const ImageMetadata& metadata);
 
+/// The exposure in seconds that a weight formula takes, as Integration does: the one the data of
+/// the file stand for, TEXPTIME, else EXPTIME, else EXPOSURE (for a stack the total of its
+/// frames); NaN without any.
+[[nodiscard]] double formula_exposure(const ImageMetadata& metadata);
+
 /// Header measures (from_header) include PSF signal weight and SNR. These use Integration's
 /// calculation from the PSF signal keywords (read_psf_signal of
 /// starbench/psf_signal.h) and the noise keywords NOISE00, NOISE01, ... (the means over the

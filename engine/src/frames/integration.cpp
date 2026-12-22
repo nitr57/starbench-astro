@@ -890,18 +890,6 @@ void set_local_normalisation(const LocalPlan& plan, std::vector<IntegratedFrame>
     }
 }
 
-/// The exposure a file's data stand for, in seconds: TEXPTIME, else EXPTIME, else EXPOSURE; for
-/// an integration the total of its frames (DIT holds the exposure of one of them).
-std::optional<double> total_exposure(const ImageMetadata& metadata) {
-    if (auto exposure = detail::numeric_keyword(metadata, "TEXPTIME")) {
-        return exposure;
-    }
-    if (auto exposure = detail::numeric_keyword(metadata, "EXPTIME")) {
-        return exposure;
-    }
-    return detail::numeric_keyword(metadata, "EXPOSURE");
-}
-
 /// The exposure of one of the frames a file's data come from, in seconds: DIT, else what a
 /// single frame gives as EXPTIME or EXPOSURE; nothing for an integration of frames of several
 /// exposures, which has TEXPTIME and no DIT.
@@ -959,8 +947,8 @@ std::vector<std::vector<double>> raw_weights(const IntegrationOptions& options,
                 break;
             case IntegrationWeighting::exposure_time:
                 // The exposure the frame's data stand for: the total of an integration.
-                w[c] =
-                    header_value(total_exposure(metadata), "exposure time (EXPTIME or EXPOSURE)");
+                w[c] = header_value(detail::total_exposure(metadata),
+                                    "exposure time (EXPTIME or EXPOSURE)");
                 break;
             case IntegrationWeighting::keyword:
                 w[c] = header_value(detail::numeric_keyword(metadata, options.weight_keyword),
@@ -1848,7 +1836,7 @@ void write_observation_keywords(ImageMetadata& metadata,
     std::vector<std::optional<ObservationMoment>> ends;
     std::vector<std::optional<double>> dark_times;
     for (const ImageMetadata* header : headers) {
-        exposures.push_back(total_exposure(*header));
+        exposures.push_back(detail::total_exposure(*header));
         singles.push_back(single_exposure(*header));
         dark_times.push_back(detail::numeric_keyword(*header, "DARKTIME"));
         std::optional<ObservationMoment> given_end;

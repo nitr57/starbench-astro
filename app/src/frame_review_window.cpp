@@ -315,14 +315,19 @@ int FrameModel::row_of(int frame) const {
 }
 
 double FrameModel::raw_weight(int frame) const {
-    const auto& numbers = frames_[static_cast<std::size_t>(frame)].numbers;
+    const ReviewFrame& each = frames_[static_cast<std::size_t>(frame)];
+    const auto& numbers = each.numbers;
     if (!formula_ || recorded_weights_) {
         return numbers ? numbers->weight : FrameMeasures::missing;
     }
-    const FrameMeasures values{number(frame, stars_column),        number(frame, fwhm_column),
-                               number(frame, eccentricity_column), number(frame, background_column),
-                               number(frame, noise_column),        number(frame, psf_weight_column),
-                               number(frame, psf_snr_column),      number(frame, exposure_column)};
+    const FrameMeasures values{number(frame, stars_column),
+                               number(frame, fwhm_column),
+                               number(frame, eccentricity_column),
+                               number(frame, background_column),
+                               number(frame, noise_column),
+                               number(frame, psf_weight_column),
+                               number(frame, psf_snr_column),
+                               each.facts ? each.facts->formula_exposure : FrameMeasures::missing};
     const double result = formula_->evaluate(values);
     return result >= 0 && std::isfinite(result) ? result : FrameMeasures::missing;
 }

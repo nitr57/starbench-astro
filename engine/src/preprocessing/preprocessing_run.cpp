@@ -2,7 +2,6 @@
 
 #include <starbench/preprocessing_run.h>
 
-#include "frames/acquisition.h"
 #include "io/binary_file.h"
 #include "io/format.h"
 #include "preprocessing_journal_detail.h"
@@ -1545,8 +1544,7 @@ class Runner {
                 if (formula) {
                     const auto found = state_.measures.find(normal(inputs[i]));
                     auto values = found == state_.measures.end() ? FrameMeasures{} : found->second;
-                    values.exposure = starbench::detail::acquisition_settings(info.metadata)
-                                          .exposure.value_or(FrameMeasures::missing);
+                    values.exposure = review::formula_exposure(info.metadata);
                     values.psf_signal = header.psf_weight;
                     values.snr = header.psf_snr;
                     const double weight = formula->evaluate(values);

@@ -392,6 +392,7 @@ FrameFacts read_facts(const QString& path) {
         const double noise = keyword_number(info.metadata, name.c_str());
         facts.noise.push_back(noise > 0.0 ? noise : std::nan(""));
     }
+    facts.formula_exposure = ::starbench::review::formula_exposure(info.metadata);
     facts.airmass = ::starbench::review::airmass_of(info.metadata);
     facts.focus_temperature = keyword_number(info.metadata, "FOCTEMP");
     if (!std::isfinite(facts.focus_temperature)) {

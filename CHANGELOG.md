@@ -50,6 +50,7 @@ Help › What's New.
   it says that only the picture is saved.
 - A workspace takes an image with applied steps only once it is saved as a Starbench project, and
   says so.
+- Frame Review takes the total exposure of a stack in a weight formula, as Integration does.
 
 ### Fixed
 

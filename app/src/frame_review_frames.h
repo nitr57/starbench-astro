@@ -122,6 +122,9 @@ struct FrameFacts {
     /// (NaN where there is none).
     std::vector<PsfSignalChannel> psf_signal;
     std::vector<double> noise;
+    /// The exposure a weight formula takes, in seconds (review::formula_exposure of the engine);
+    /// NaN without one.
+    double formula_exposure = 0.0;
     /// The airmass and the focuser's temperature in degrees Celsius; NaN without them.
     double airmass = 0.0;
     double focus_temperature = 0.0;

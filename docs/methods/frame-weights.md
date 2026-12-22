@@ -127,7 +127,8 @@ not read the keywords and measures the noise of each colour.
   `EXPTIME`, or else `EXPOSURE`. For an integration that is the total of its frames.
 - `keyword` takes the number in the header keyword that `weight_keyword` names.
 
-Code: `engine/src/frames/integration.cpp`, functions `total_exposure` and `raw_weights`.
+Code: `engine/src/frames/acquisition.cpp`, function `total_exposure`;
+`engine/src/frames/integration.cpp`, function `raw_weights`.
 Starbench's choice: what counts is the exposure for which the data stand, and for an integration
 that is the total.
 
@@ -372,8 +373,10 @@ value in its place.
 a step of Preprocessing. The numbers can differ there. `psf_signal` and `snr` are means over the
 channels and need the PSF signal in the header. The noise in them comes from the header too; only
 the window takes that of the star measurement for a frame of one channel that is no mosaic.
-`exposure` is that of a single exposure, `DIT` before `EXPTIME` and `EXPOSURE`; an integration of
-frames of several exposures has none.
+
+`exposure` is the exposure the data of the frame stand for: `TEXPTIME` before `EXPTIME` and
+`EXPOSURE`, so the total for a frame that is a stack itself. Integration, Drizzle Integration and
+Frame Review take the same.
 
 ## Stored weights
 

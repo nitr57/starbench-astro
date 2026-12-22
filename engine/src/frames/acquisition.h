@@ -61,6 +61,10 @@ struct NumericKeyword {
 [[nodiscard]] std::optional<double> numeric_keyword(const ImageMetadata& metadata,
                                                     std::string_view name);
 
+/// The exposure a file's data stand for, in seconds: TEXPTIME, else EXPTIME, else EXPOSURE; for
+/// an integration the total of its frames (DIT holds the exposure of one of them).
+[[nodiscard]] std::optional<double> total_exposure(const ImageMetadata& metadata);
+
 /// An exposure time written as text (an XISF property, a keyword's value), in seconds: a finite
 /// number at or above 0, spaces around it allowed; nothing for anything else, a negative number
 /// included. The reader of XISF files and the recognition of Preprocessing take exposure

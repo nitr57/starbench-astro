@@ -1427,6 +1427,38 @@ TEST_CASE("Frame Review of preprocessing measures the weight where a rule asks f
         }));
 }
 
+TEST_CASE("Frame Review of preprocessing takes the total exposure in a weight formula",
+          "[preprocessing][preprocessing_run]") {
+    const fs::path folder = starbench::test::fresh_directory("preprocessing_formula_exposure");
+    starbench::test::write_synthetic_nights(folder / "frames", small_nights({"L"}));
+    // Every light stands for a total of its own, with exposures of one length.
+    std::vector<fs::path> lights;
+    for (const auto& entry : fs::recursive_directory_iterator(folder / "frames" / "lights")) {
+        if (entry.is_regular_file()) {
+            lights.push_back(entry.path());
+        }
+    }
+    std::sort(lights.begin(), lights.end());
+    REQUIRE(lights.size() == 4);
+    for (std::size_t k = 0; k < lights.size(); ++k) {
+        starbench::Image light = starbench::load_image(lights[k]);
+        light.metadata().keywords.push_back({"DIT", 60.0, "[s]"});
+        light.metadata().keywords.push_back({"TEXPTIME", k == 0 ? 120.0 : 240.0, "[s]"});
+        starbench::save_image(light, lights[k]);
+    }
+    Arrangement arrangement = arrangement_of(folder / "frames", folder / "out");
+    arrangement.settings.of(ProcessId::local_normalisation).on = false;
+    auto& review = arrangement.settings.of(ProcessId::frame_review).all;
+    review.set_from_text("weight_formula", "exposure");
+    review.set_from_text("rules", "weight below value 0.75 on");
+    const Plan plan = plan_of(arrangement);
+    const RunReport report = run(plan);
+    require_done(plan, report);
+    const auto& reviewed = report_of(plan, report, StepKind::measures, "· L");
+    REQUIRE(reviewed.left_out.size() == 1);
+    CHECK_THAT(text_of(reviewed.left_out.front()), ContainsSubstring(text_of(lights[0].stem())));
+}
+
 TEST_CASE("Existing results of preprocessing are skipped, refused or replaced",
           "[preprocessing][preprocessing_run]") {
     const fs::path folder = starbench::test::fresh_directory("preprocessing_existing");
