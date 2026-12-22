@@ -15,8 +15,62 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    name: Check for a version change
+    runs-on: ubuntu-24.04
+    outputs:
+      changed: ${{ steps.compare.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          sparse-checkout: /CMakeLists.txt
+          sparse-checkout-cone-mode: false
+
+      - name: Compare the project versions
+        id: compare
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.pull_request.head.sha || github.sha }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          # A new PR introduces its whole branch. Later pushes (including PR updates)
+          # compare the two ends of the push, even when it contains several commits.
+          if [[ $ACTION == opened ]]; then
+            BEFORE=$(git merge-base "$BASE" "$AFTER")
+          elif [[ $ACTION == reopened || $BEFORE =~ ^0+$ ]]; then
+            # Reopening a PR or creating a branch has no previous tip to compare.
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          elif [[ -z $BEFORE ]]; then
+            echo "::error::Missing previous commit for version comparison"
+            exit 1
+          elif ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            # The previous tip can be outside the current history after a force push.
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+          fi
+
+          version() {
+            git show "$1:CMakeLists.txt" | sed -nE \
+              's/^project\(starbench VERSION ([0-9]+\.[0-9]+\.[0-9]+)[ )].*/\1/p'
+          }
+          old=$(version "$BEFORE")
+          new=$(version "$AFTER")
+          if [[ -z $old || -z $new ]]; then
+            echo "::error::Could not read the Starbench version from CMakeLists.txt"
+            exit 1
+          fi
+          echo "Starbench $old -> $new"
+          changed=false
+          if [[ $old != "$new" ]]; then changed=true; fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
   build:
     name: Build and test (${{ matrix.os }})
+    needs: version
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -124,7 +178,7 @@ jobs:
           STARBENCH_REQUIRE_VALIDATION: ${{ runner.os == 'Linux' && '1' || '0' }}
 
       # After a failure: the failed tests run once more, so that their output stands on its own
-      # at the end of the log, and the log of that run is kept as a download.
+      # at the end of the log. Only version changes also keep it as a download.
       - name: Show the failed tests again
         if: ${{ failure() && steps.test.conclusion == 'failure' }}
         run: ctest --preset ci --build-config RelWithDebInfo --rerun-failed --output-on-failure
@@ -133,7 +187,7 @@ jobs:
           STARBENCH_REQUIRE_VALIDATION: ${{ runner.os == 'Linux' && '1' || '0' }}
 
       - name: Keep the log of the failed tests
-        if: ${{ failure() && steps.test.conclusion == 'failure' }}
+        if: ${{ failure() && steps.test.conclusion == 'failure' && needs.version.outputs.changed == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: failed-tests-${{ matrix.system }}
@@ -151,8 +205,8 @@ jobs:
   # identify the workflow run even for a pull request built from the head commit.
   package:
     name: Package
-    needs: build
-    if: ${{ !cancelled() }}
+    needs: [build, version]
+    if: ${{ !cancelled() && needs.version.outputs.changed == 'true' }}
     permissions:
       contents: read
       actions: read
