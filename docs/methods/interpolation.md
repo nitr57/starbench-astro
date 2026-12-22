@@ -252,7 +252,8 @@ Code: `engine/src/sampling/interpolation.h`, function `interpolate_known`.
 Source: [S6] for the quotient; the nearest sample below a quarter is Starbench's choice: weights of
 both signs can nearly cancel, and the quotient would then have no meaning.
 
-A hole of one pixel therefore stays a hole of one pixel, and no rings start from it.
+A hole therefore covers the same part of the picture as before, to within a pixel, and no rings start
+from it. In an image enlarged to twice its size, a hole of one pixel becomes one of four.
 
 **Holes spread.** The layer transforms let such a sample act on every pixel whose kernel reaches it.
 A NaN gives NaN. Infinities of one sign give that infinity, and infinities of both signs give NaN.
