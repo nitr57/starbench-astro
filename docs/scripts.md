@@ -31,10 +31,11 @@ and a layer the script fails on leaves the whole image as it was.
 Starbench reads the files that end in `.py` directly in the script folder; files whose name begins
 with a dot and files larger than 1 MiB declare no process. A script's process has the identifier
 `script_` followed by the file name without its extension, in lower case, with every run of other
-characters than letters and digits made one underscore: `Local-Contrast.py` gives
-`script_local_contrast`. Two files that would get the same identifier cannot both declare a
-process. The menu **Scripts** lists the processes, and below them the files that declare none,
-with the reason. It also has **Open Script Folder**, **Add Sample Scripts** and **Reload Scripts**.
+characters than the letters a to z and digits made one underscore, and none at the start or the end:
+`Local-Contrast.py` gives `script_local_contrast`. Two files that would get the same identifier
+cannot both declare a process. The menu **Scripts** lists the processes, and below them the files
+that declare none, with the reason. It also has **Open Script Folder**, **Add Sample Scripts** and
+**Reload Scripts**.
 
 ## A script
 
@@ -163,9 +164,9 @@ say so in the console.
 defined from 0 to 1 and continues outside as a straight line with the slope it has at its end
 (`curve_with_straight_ends`), so it keeps rising and samples above 1 stay apart: Whites at +100
 makes 1 into 1.1, and Contrast at +100 makes 1.5 into about 1.17. The weights of Shadows and
-Highlights are small enough that their curves rise everywhere. Clarity fades out towards 0 and 1
-and leaves samples above 1 as they are. Saturation and Vibrance may push channels above 1 or below
-0, which are kept.
+Highlights are small enough that their curves rise everywhere. Clarity fades out towards a luminance
+of 0 and 1 and leaves pixels with a luminance above 1 as they are. Saturation and Vibrance may push
+channels above 1 or below 0, which are kept.
 
 **Speed and preview.** Everything is vectorised numpy, a few passes over the image per step. The
 blur of Clarity is three box filters in a row computed from running sums, so its time does not

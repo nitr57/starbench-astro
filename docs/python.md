@@ -60,7 +60,7 @@ keeps the samples from before.
 
 | Call | Returns and raises |
 |---|---|
-| `load_image(path, *, as_stored=False, image=None)` | The `Image` of a FITS, XISF, TIFF or camera raw file. Integer samples are scaled to 0 to 1 by the range of their type. Floating-point samples stored as data numbers (more than half above 1) are divided by 65535 with a `UserWarning`; `as_stored=True` keeps them. `image` is an index from 0 or an id (`IndexError` if absent). A project loads as its composite. `ImageIoError` |
+| `load_image(path, *, as_stored=False, image=None)` | The `Image` of a FITS, XISF, TIFF or camera raw file. Integer samples are divided by the largest number of the unsigned type of their size; signed ones can give negative samples. Floating-point samples stored as data numbers (more than half of the finite samples above 1) are divided by 65535 with a `UserWarning`; `as_stored=True` keeps them. `image` is an index from 0 or an id (`IndexError` if absent). A project loads as its composite. `ImageIoError` |
 | `save_image(image, path, *, samples=None, format=None, quality=None, longest_side=None)` | Writes FITS, XISF, TIFF, PNG or JPEG, the format from `format` or the extension. `ImageIoError`; a failed save leaves an existing file untouched |
 | `list_images(path)` | Per image of the file a dict with `index`, `id`, `width`, `height`, `channels`, `samples`, `problem` |
 | `read_header(path, *, image=None)` | The keywords without the pixels |
@@ -110,6 +110,7 @@ left outside by Pixel Math, comes as a `UserWarning` once the image holds the re
 `star_selection` and `brightness_selection` turn an image into its weights (one channel, 0 to 1),
 which you can use with numpy as a mask,
 `result = original + (processed - original) * weights`; the same holds for `starbench-cli apply`.
+Where `processed` is NaN or infinite, this gives NaN also at weight 0.
 
 A [script of your own](scripts.md) that you have allowed in the program runs with
 `starbench.apply(image, "script_name", ...)`. `processes()` does not list scripts, and they have
@@ -450,10 +451,12 @@ See [Annotate](processes/annotate.md).
 The colour calibration from star spectra can be tried with arrays: `starbench.spectral_curves()`
 lists the curves as dicts with numpy arrays (`import_spectral_curve` imports a file),
 `starbench.synthetic_signals(wavelength, fluxes, channels, sensor=...)` gives the photon counts of
-spectra in a camera's channels (the integral of F T Q lambda / (h c)),
-`starbench.fit_colour(measured, expected, white)` fits the three channel factors robustly from
-the measured and expected signals of stars, and `starbench.calibrate_colour_from_spectra` does
-all of it on an image, from star positions and their spectra:
+spectra in a camera's channels (the integral of F T Q lambda / (h c), with the flux F, the
+transmission T of the channel, the quantum efficiency Q of the sensor and the wavelength lambda, see
+[Synthetic photometry](methods/synthetic-photometry.md#the-signal-of-a-channel)),
+`starbench.fit_colour(measured, expected, white)` fits the three channel factors robustly from the
+measured and expected signals of stars, and `starbench.calibrate_colour_from_spectra` does all of it
+on an image, from star positions and their spectra:
 
 ```python
 import numpy as np

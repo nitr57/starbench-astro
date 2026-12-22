@@ -59,13 +59,13 @@ the CPU is usually faster, because the image has to travel to the device and bac
 file with one path per line, empty lines and lines starting with `#` skipped, relative paths
 against the current folder.
 
-**Data numbers.** Some programs store counts of 0 to 65535 as floating-point numbers. When more
-than half of the samples of such a file lie above 1, `convert`, `apply` and `illumination` divide
+**Data numbers.** Some programs store counts of 0 to 65535 as floating-point numbers. When more than
+half of the finite samples of such a file lie above 1, `convert`, `apply` and `illumination` divide
 them all by 65535 and say so; `--as-stored` keeps them as stored, and the stretches and Curves then
-refuse the image. DATAMIN, DATAMAX and a HISTORY keyword record the division. `calibrate` and
-`preprocess` take such inputs back to 0 to 1 by a rule of their own
-([Calibration](procedures/calibration.md)); `--keep-data-numbers` of `calibrate` turns that off.
-The other commands read the file as it is.
+refuse the image. An export to PNG or JPEG divides them in any case. DATAMIN, DATAMAX and a HISTORY
+keyword record the division. `calibrate` and `preprocess` take such inputs back to 0 to 1 by a rule
+of their own ([Calibration](procedures/calibration.md)); `--keep-data-numbers` of `calibrate` turns
+that off. The other commands read the file as it is.
 
 ## About the program
 
@@ -175,7 +175,7 @@ starbench-cli convert <input> <output> [--samples u8|u16|u32|f32] [--quality <1-
 |---|---|---|
 | `--samples` | `u8`, `u16`, `u32`, `f32`; a PNG takes `u8` or `u16`, a JPEG `u8` | `f32`; `u8` for PNG and JPEG |
 | `--quality` | 1 to 100, JPEG only | 92 |
-| `--longest-side` | 1 to 65535 pixels, PNG and JPEG only | the image's size |
+| `--longest-side` | 1 to 65535 pixels, for JPEG to 65500; PNG and JPEG only | the image's size |
 
 PNG and JPEG are exports for sharing: taken as sRGB and tagged so, without header keywords. Stretch
 a linear image first. Integer samples limit values outside 0 to 1, with a warning that counts them.
@@ -193,10 +193,10 @@ starbench-cli describe <process>
 ```
 
 `processes` lists identifier and summary of every process of Starbench, marking with `*` those that
-can run on a GPU device and with `+` those that run an external program. `describe` prints a
-process's label, description, credits, whether it keeps the size, linearity, selection, the GPU
-tolerance and fast variant, whether its external tool is found, and each parameter with its option,
-type, allowed values, default and help. An unknown name ends with
+can run on a GPU device with the reference accuracy and with `+` those that run an external program.
+`describe` prints a process's label, description, credits, whether it keeps the size, linearity,
+selection, the GPU tolerance and fast variant, whether its external tool is found, and each
+parameter with its option, type, allowed values, default and help. An unknown name ends with
 "unknown process 'X'; 'starbench-cli processes' lists them" (exit 2). A [script](scripts.md) you
 allowed is named `script_...`; `processes` does not list it.
 

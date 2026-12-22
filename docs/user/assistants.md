@@ -89,7 +89,8 @@ The open images are not touched.
   on which image, and a refusal with its reason. Checking an arrangement (`preprocessing_check`),
   and asking for or stopping a file run in the background (`run_result`, `cancel_run`), are not
   written there.
-- A change to an open image is a step of its history, which you can undo. It is refused while a step
+- A change to an open image is a step of its history, which you can undo. Showing or hiding a layer,
+  switching a mask off or on and choosing the active layer are not steps. It is refused while a step
   runs on that image.
 - The status bar shows the port while the server runs, and the name of the assistant while one is
   connected (it made a request in the last minute, or one of its calls is running).

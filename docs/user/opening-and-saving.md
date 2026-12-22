@@ -45,11 +45,13 @@ Without debayering they give a grey stack. See [Debayer](../procedures/debayer.m
 **Compress losslessly** applies to XISF files. An integer format limits values outside 0 to 1, and
 the status line and the console say how many; see [Value ranges](../methods/value-ranges.md).
 
-Starbench asks before it replaces an existing file, and warns if the file on disk changed since you
-opened or saved it (Save, Save As or Cancel). It warns once more in two cases, when you save over
-the XISF file the image came from: the file holds several images, or it is a project that was opened
-as a flat picture. For the further images and tables of a FITS file, or the further images of a TIFF
-file, there is only the question whether to replace the existing file. They are gone after the save.
+For a file chosen in Save As, Starbench asks before it replaces an existing one. A later Save writes
+over the same file without that question, but Starbench warns if the file on disk changed since you
+opened or saved it (Save, Save As or Cancel). Starbench warns once more in two cases, when you save
+over the XISF file the image came from: the file holds several images, or it is a project that was
+opened as a flat picture. For the further images and tables of a FITS file, or the further images of
+a TIFF file, there is only the question whether to replace the existing file. They are gone after
+the save.
 
 ## What counts as unsaved
 
@@ -94,9 +96,9 @@ program cannot open it, save with **Compress losslessly** off. Details are on
 
 - If the composite was changed elsewhere, Starbench asks whether to open the layers as saved or the
   changed picture.
-- A project written by a newer Starbench, or with an adjustment layer whose process or setting this
-  one does not know, opens as a flat picture. Saving over that file loses its layers, after a
-  question.
+- A project in a newer format than this Starbench reads, or with an adjustment layer whose process
+  or setting this one does not know, opens as a flat picture. Saving over that file loses its
+  layers, after a question.
 - A project with two, four or more channels cannot be opened again once it has a snapshot or a
   variant; see [Project files](../formats/project.md#reading).
 - The title bar of an opened project says "(project)".

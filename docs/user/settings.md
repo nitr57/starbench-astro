@@ -35,10 +35,10 @@ render could not keep the composites of all layers.
 
 ## Files
 
-**Scale data numbers in floating-point files to 0 to 1**, on at first. Some files store counts of
-0 to 65535 as floating-point numbers. When more than half of the samples of such a file lie above 1,
-opening divides them all by 65535 and says so in the console. Switched off, they stay as stored, and
-the stretches and Curves refuse the image.
+**Scale data numbers in floating-point files to 0 to 1**, on at first. Some files store counts of 0
+to 65535 as floating-point numbers. When more than half of the finite samples of such a file lie
+above 1, opening divides them all by 65535 and says so in the console. Switched off, they stay as
+stored, and the stretches and Curves refuse the image.
 
 ## Workspace
 

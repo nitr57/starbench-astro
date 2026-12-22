@@ -78,7 +78,8 @@ A registered frame has also the following. `pairs`, `rms_residual`, `model` and 
     with ri the distance from (u, v) to (ui, vi) and phi(r) = r^2 ln r (0 at r = 0), a thin-plate
     spline [S1]; [Distortion spline](../methods/distortion-spline.md) says how it is fitted;
   - `smoothing` (optional): the smoothing the fit chose (for the human reader);
-  - `largest` (optional): the largest correction within the bounds, in pixels.
+  - `largest` (optional): the largest correction found at the nodes and on a grid of 17 x 17 points
+    over the bounds, in pixels.
 
   The point in the frame is then (x' / w + dx, y' / w + dy).
 - `channels` (version 2, only when the colour channels were aligned each by itself: Star
@@ -98,8 +99,9 @@ A registered frame has also the following. `pairs`, `rms_residual`, `model` and 
   with its channel's transformation. [Channel alignment](../methods/channel-alignment.md) says how the
   channels are measured.
 
-Numbers are written with the shortest text that reads back to the same double, so a record read
-and written again gives the same file. A value that is not finite is written as `null`.
+Numbers are written with the shortest text that reads back to the same double, so a record written
+by this version, read and written again, gives the same file. A value that is not finite is written
+as `null`.
 
 The inverse, from a point of the frame to the reference, is the inverse of the matrix refined by
 fixed-point iteration where there is a distortion

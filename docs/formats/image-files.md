@@ -213,11 +213,11 @@ of an XISF file.
 
 ## TIFF
 
-**What is read.** The first image of the file, classic TIFF [S4] or BigTIFF, in strips or tiles, in either byte
-order. Grey images and RGB; samples of 8 to 64-bit integers with or without a sign and 32 or 64-bit
-floating point. A grey image that stores white as 0 is turned round. The orientation in the file is
-applied. Compressed files are read if the build has the decoder; otherwise the message is "the compression
-… is not supported by this build".
+**What is read.** The first image of the file, classic TIFF [S4] or BigTIFF, in strips or tiles, in
+either byte order. Grey images and RGB; samples of 8 to 64-bit integers with or without a sign and
+32 or 64-bit floating point. A grey image that stores white as 0 is turned round; with signed
+integers it is refused. The orientation in the file is applied. Compressed files are read if the
+build has the decoder; otherwise the message is "the compression … is not supported by this build".
 
 Samples of other widths, such as 1 or 12 bits or 16-bit floating point, are refused: "… samples are not
 supported; supported are 8, 16, 32 and 64-bit integers and 32 and 64-bit floating point". So are complex

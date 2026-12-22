@@ -99,8 +99,9 @@ There is one box each for GraXpert, StarNet2, Siril, RC-Astro, DeepSNR, Skyshot 
 | **Choose…** | Picks the program |
 | **Test** | Runs the program's version option and shows what it reports, or why it failed |
 
-Below the boxes, **Time limit** sets how many minutes a run of any of these programs may take, 60 at
-first. 0 means **No limit**.
+Below the boxes, **Time limit** sets how many minutes a process of these programs or a script may
+run, 60 at first. 0 means **No limit**. **Test** stops after two minutes, and the
+[blind solver](../procedures/plate_solve.md#blind-solving) has a limit of its own.
 
 StarNet2 and DeepSNR also have a line on their licence agreement, **Review Agreement…** and
 **Withdraw Acceptance**. Until you have accepted, the dialog of an agreement has **Choose
@@ -165,10 +166,11 @@ a selection, the image keeps its own samples where nothing is selected, also tho
 
 ## Keeping the stars
 
-A star removal can keep the stars it takes away. The row **Stars** in its window stands at
-**As a layer above, screened**: one run gives the starless image as the layer and the stars as a
-layer of their own directly above it, so that both together show the image as it was. It can be set
-while **Result** is **Starless image** and the process acts on the pixels of one layer.
+A star removal can keep the stars it takes away. The row **Stars** in its window stands at **As a
+layer above, screened**: one run gives the starless image as the layer and the stars as a layer of
+their own directly above it, so that both together show the image as it was, except where the
+removal made a sample brighter or the image was above 1. It can be set while **Result** is
+**Starless image** and the process acts on the pixels of one layer.
 
 | Stars | What you get |
 |---|---|
