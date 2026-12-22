@@ -187,8 +187,9 @@ scatter of the stars around the curve, at least 0.01. For a star bluer or redder
 made the curve, it is at least the typical size of the $d_i$ themselves, so that such a star counts
 for almost nothing.
 
-Stars whose BP and RP disagree with G (`bp_rp_excess`) are left out; with no relation, so are all
-stars without a spectrum. No passband of G is needed, which Starbench does not have.
+A star whose BP and RP disagree with G (`bp_rp_excess`) does not enter the relation and, if it has
+no spectrum, is left out; with no relation, so are all stars without a spectrum. No passband of G is
+needed, which Starbench does not have.
 
 ### The light outside the circle
 
