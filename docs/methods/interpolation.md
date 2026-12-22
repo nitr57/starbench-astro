@@ -252,8 +252,8 @@ Code: `engine/src/sampling/interpolation.h`, function `interpolate_known`.
 Source: [S6] for the quotient; the nearest sample below a quarter is Starbench's choice: weights of
 both signs can nearly cancel, and the quotient would then have no meaning.
 
-A hole therefore covers the same part of the picture as before, to within a pixel, and no rings start
-from it. In an image enlarged to twice its size, a hole of one pixel becomes one of four.
+A hole therefore covers the same part of the picture as before, to within a pixel, and no rings
+start from it. In an image enlarged to twice its size, a hole of one pixel becomes one of four.
 
 **Holes spread.** The layer transforms let such a sample act on every pixel whose kernel reaches it.
 A NaN gives NaN. Infinities of one sign give that infinity, and infinities of both signs give NaN.
@@ -326,8 +326,8 @@ Limiting a value changes the light of the image. The page
 - **Nearest samples:** the box is cut at the edges of the image, and samples without a value are
   left out. If none is left, the clamp acts alone.
 - **Moves by whole pixels, quarter turns and mirror images** in Crop, Rotate and the layer
-  transforms copy the samples and interpolate nothing, if pixel centres fall on pixel centres. Star Alignment copies a frame whose
-  transformation is the identity.
+  transforms copy the samples and interpolate nothing, if pixel centres fall on pixel centres. Star
+  Alignment copies a frame whose transformation is the identity.
 
 ## Accuracy
 
