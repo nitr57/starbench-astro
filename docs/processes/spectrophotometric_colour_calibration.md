@@ -175,11 +175,11 @@ lie on two straight lines of slope 1.
 
 <!-- END GENERATED PARAMETERS spectrophotometric_colour_calibration -->
 
-The curves of a mono camera must differ. If two channels have the same filter or the same line, the
-fit is refused, because it could not tell the colours of the stars apart. A filter in front of the
-whole camera belongs under **Filter in front** and not into the three filters. The curves of a
-colour sensor already contain its efficiency; together with a curve under **Sensor** they are
-refused as well.
+The curves of a mono camera must differ. If two channels have the same filter, or a line with the
+same centre and width, the fit is refused, because it could not tell the colours of the stars apart.
+A filter in front of the whole camera belongs under **Filter in front** and not into the three
+filters. The curves of a colour sensor already contain its efficiency; together with a curve under
+**Sensor** those that come with Starbench are refused as well. Imported ones are not recognised.
 
 **Free slope** needs **Fewest stars** of at least 5. **Factors: Given** applies the three factors
 below it. It reads neither the catalogue nor a curve, and of the other settings only those of the

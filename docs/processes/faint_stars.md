@@ -115,7 +115,7 @@ Starbench's choice: the code gives no reason. The step joins 0 and 1 without a c
 |---|---|
 | $P$, $S$ | brightness of a pixel, and the model of the compact sources |
 | $\sigma$, $\rho(k)$ | noise width of $P$, and correlation of the noise at a distance of $k$ pixels |
-| $F$ | factor of the noise at the brightness of the star, at least 1 |
+| $F$ | factor of the noise at the smoothed brightness around the centre of the star, at least 1 |
 | $C$, $\sigma_C$ | contrast of a candidate, and its noise width |
 | $C_e$ | contrast in channel $e$ |
 | $\alpha_i$ | weight of sample $i$ in the contrast |
@@ -189,6 +189,8 @@ $$
 Code: `engine/src/processes/faint_stars.cpp`, functions `add_source` and `plane_noise`.
 Starbench's choice: for a star of width 0.7 the six hold 1.2 to 1.3 times the height of the
 brightest sample, for a hot pixel, a pair or a line of three nothing.
+
+If $P_0$ is not above $Q$, $K_4$ is 0.
 
 The share $l$, from 0 to 1, is the one that gives the six the least noise: about 0.3 for white noise,
 0.94 for noise blurred by 0.7 pixels and 1 for noise blurred by 1 pixel or more. It is reckoned for a
@@ -295,8 +297,8 @@ These numbers come from simulations with stars, noise and defects on made-up ima
 - NaN and infinite samples: keep their values, in both settings of Result. A candidate with such a
   sample within 5 pixels is skipped, and so is one less than 5 pixels from the edge of the image.
 - Values outside 0 to 1: are not clipped, neither before nor after. An image kept in data numbers
-  (more than half of the samples of a channel above 1) is refused with a message. As an adjustment
-  layer the process takes what lies below it as it is.
+  (more than half of the finite samples of a channel above 1) is refused with a message. As an
+  adjustment layer the process takes what lies below it as it is.
 - Colour, alpha and further channels: with three or more channels the first three are lifted, with
   two only the first. The others, such as an alpha channel, keep their values.
 - No measurable noise: nothing is lifted. This happens when the noise is far below the steps of the

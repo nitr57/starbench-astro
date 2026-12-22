@@ -199,8 +199,9 @@ If $T < x$ the stretch darkens, as with an image that was stretched before.
   infinity becomes 0 and plus infinity 1.
 - Values outside 0 to 1: samples at 0 and below, such as empty borders, are not measured. What lies
   outside the range from black to white is clipped, at strength 0 too. An image kept in data numbers
-  (more than half of the samples of a channel above 1) is refused with a message. An adjustment layer
-  takes what lies below it as it is, but stops as well if the median of a channel lies at or above 1.
+  (more than half of the finite samples of a channel above 1) is refused with a message. An
+  adjustment layer takes what lies below it as it is, but stops as well if the median of a channel
+  lies at or above 1.
 - No finite sample above 0, or a median at or above 1 in any channel: the process stops with a message,
   and the image stays as it was.
 - A constant image: the foot is 0 and white stays at 1, because the brightest sample equals the sky. At

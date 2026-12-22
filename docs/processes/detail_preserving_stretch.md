@@ -244,7 +244,8 @@ Code: `engine/src/processes/detail_preserving_stretch.cpp`, function `adaptive_s
 Starbench's derivation: $\sigma_0$ follows from $\sigma(x_s) = \sigma_s$, so that the sky lands on
 the target; $a$ is the largest knee, times $r$, for which smooth areas keep their order.
 
-With $h = 0$ the knee is 0 and every pixel gets $\sigma_s$. Far above the knee $\sigma$ grows in
+With $h = 0$ the knee is 0 and every pixel gets $\sigma_s$. At $A = 0$ it is $\sigma_0$, also with
+the knee at 0. Far above the knee $\sigma$ grows in
 proportion to $h A$. At $A = a$ the added term has half of that value.
 
 ### Colour
@@ -270,11 +271,12 @@ protection 0, on a made-up field of stars, a bright core and noise:
 ## Edge cases, NaN and colour
 
 - NaN and infinite samples: NaN stays NaN, plus infinity becomes 1 and minus infinity 0. A pixel
-  with such a sample takes no part in the measurements or the smoothing. Its other samples are
-  stretched each on its own, with the curve that its neighbours give.
+  with such a sample takes no part in the measurement of the brightness or the smoothing. Neutral
+  background measures each channel by itself and leaves out only the sample. The other samples of
+  such a pixel are stretched each on its own, with the curve that its neighbours give.
 - Values outside 0 to 1: below the black point is black. A pixel whose brightness is above 1 becomes
-  white. An image kept in data numbers (more than half of the samples of a channel above 1) is
-  refused with a message.
+  white. An image kept in data numbers (more than half of the finite samples of a channel above 1)
+  is refused with a message.
 - Colour, alpha and further channels: with three channels the brightness is the luminance. With four
   or more it is the mean of all of them, an alpha channel included, and all get the same factor.
 - An image whose sky lies at or above Background target after the black point is left as it is, with

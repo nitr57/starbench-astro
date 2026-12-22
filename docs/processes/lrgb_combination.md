@@ -282,9 +282,9 @@ protected layers, and only 2.2 without them.
 
 ## Edge cases, NaN and colour
 
-- NaN and infinite samples: if a sample of the pixel is not finite, in the image or in an image that
-  takes part, the pixel becomes NaN in all three channels. The noise reduction leaves such pixels
-  out of the smoothing of their neighbours.
+- NaN and infinite samples: if a sample that goes into the pixel is not finite, the pixel becomes
+  NaN in all three channels. The noise reduction leaves pixels without a finite colour out of the
+  smoothing of their neighbours. A pixel that lacks only its luminance still counts there.
 - Values outside 0 to 1: without **Keep within 0 to 1** nothing is limited. With it, the result lies
   from 0 to 1 where the samples of the colour and the new luminance do.
 - Mono images: an image of one channel stays as it is if no other image is named. With images named
@@ -328,7 +328,8 @@ these have no GPU path of their own.
   `chrominance_noise_reduction="on"`.
 
 A new image takes over the header entries on which its images agree and their [astrometric
-solution](../methods/world-coordinates.md). A `HISTORY` entry names the images and the settings.
+solution](../methods/world-coordinates.md). A `HISTORY` entry names the images, the lightness and
+the saturation.
 
 ## Sources
 

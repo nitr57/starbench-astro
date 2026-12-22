@@ -187,10 +187,10 @@ that is taken.
   noise. In a colour image this holds for the whole pixel if one of its channels has such a sample.
   The structure mask is 0 there.
 - Values outside 0 to 1: nothing is clipped. A sample below 0 stays as it is, since a factor below 1
-  would raise it. A sample above 1 stays as it is; in a colour image the whole pixel stays then, so
-  that its colour is kept.
-- An image kept in data numbers (more than half of the samples of a channel above 1) is refused with
-  a message. An adjustment layer takes what lies below it as it is.
+  would raise it. So does a whole pixel whose $P$ is not above 0. A sample above 1 stays as it is;
+  in a colour image the whole pixel stays then, so that its colour is kept.
+- An image kept in data numbers (more than half of the finite samples of a channel above 1) is
+  refused with a message. An adjustment layer takes what lies below it as it is.
 - An image that looks linear gives a warning: the median of its luminance, or of its first channel
   if it has no three channels, is below 0.02. The result is computed all the same.
 - Alpha and further channels: an image of two or more than three channels is treated channel by

@@ -202,9 +202,10 @@ parameters are its symbols:
 - Values outside 0 to 1: samples at or below the black point become 0, if the highlights keep their
   colour. A sample above 1 becomes 1 when the channels are stretched on their own. With **Keep colour**
   on it takes part with its full value, and the pixel is then darkened until its brightest channel is
-  1. Minus infinity counts as 0 after the black point, plus infinity as the largest 32-bit float.
-- An image kept in data numbers (more than half of the samples of a channel above 1) is refused with a
-  message. An adjustment layer takes what lies below it as it is.
+  1. Minus infinity counts as 0 after the black point, plus infinity and whatever is larger than the
+  largest 32-bit float as that number.
+- An image kept in data numbers (more than half of the finite samples of a channel above 1) is
+  refused with a message. An adjustment layer takes what lies below it as it is.
 - The background is already at or above the target: the smallest strength is used. If even the largest
   one does not reach the target, that is used. The console says so in both cases.
 - No pixel above 0, or a median brightness at or below the black point, when the strength is to be

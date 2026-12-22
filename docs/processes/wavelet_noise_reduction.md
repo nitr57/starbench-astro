@@ -52,8 +52,9 @@ settings show sooner.
 
 - **Strength** and **Falloff** act together. With the defaults the thresholds of the first four layers
   are 2.5, 1.5, 0.9 and 0.54 noise widths.
-- **Soft** or **Hard**: take Soft for a smooth result. Take Hard where stars must keep their peaks
-  exactly; the noise that is left can look speckled.
+- **Soft** or **Hard**: take Soft for a smooth result. Take Hard where details above the
+  threshold, such as the peaks of stars, must keep their full value; the noise that is left can look
+  speckled.
 - **Protect bright areas** is for smooth bright areas, such as the core of a galaxy, whose finest
   structure lies within the noise. Stars do not need it, because step 3 below spares them. A value
   above 0 and below 10 is refused, since it would protect the noise itself.
@@ -174,9 +175,10 @@ Code: `engine/src/processes/wavelet_noise_reduction.cpp`, functions `reduce_plan
 Starbench's choice: the finest structure of a smooth bright area, such as the core of a galaxy, lies
 within the noise and would be smoothed; a $p$ below 10 would protect the noise itself.
 
-Up to half of $p$ noise widths above the background everything is treated, from $p$ on nothing, and in
-between the removal fades out. The brightness is that of the smoothed plane $c_1$, not of the sample.
-With **Brightness and colour** the brightness plane decides $g$ for all three planes.
+Up to half of $p$ noise widths above the background everything is treated, from $p$ on nothing, and
+in between the removal fades out. The brightness is that of the smoothed plane $c_1$, not of the
+sample. With **Brightness and colour** the brightness plane decides $g$ for all three planes. If
+that plane has no noise, $g$ is 0 above the background and 1 elsewhere.
 
 ### What it does to stars and sky
 
@@ -204,8 +206,8 @@ The comment at the top of `engine/src/processes/wavelet_noise_reduction.cpp` giv
 - NaN and infinite values: stay as they are and do not affect their neighbours. With **Brightness and
   colour** this holds for the whole pixel if one of its channels has no finite value.
 - Values outside 0 to 1: nothing is clipped.
-- No noise to measure: the image stays unchanged. This happens in a constant image, and where more than
-  half of the frame is clipped to black.
+- No noise to measure: the image stays unchanged. This happens in a constant image, and where
+  unbroken black covers more than half of the frame.
 - Brighter areas of a linear image have more noise than the sky. The process measures one noise for the
   whole plane, so they keep a little more of it.
 - Colour, alpha and further channels: an image of three channels follows **Colour**. Any other image is

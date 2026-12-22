@@ -145,7 +145,7 @@ once to a 32-bit float.
   that a colour image does not have is refused.
 - An own channel in **Fit to** stays as it is, apart from the clipping. A grey image has nothing to
   be fitted to then and stays as it is in the same way.
-- A line with $a = 0$ and $b = 1$ copies the channel bit for bit.
+- A line with $a = 0$ and $b = 1$ copies the channel bit for bit, apart from the clipping.
 - The process stops if fewer than three pairs lie within the limits, or if all of them have the same
   value in the image. An image in data numbers far above 1 is such a case; scale it to the range 0
   to 1 first. It also stops if the search for the line does not end, and asks you to check the

@@ -227,8 +227,12 @@ Code: `engine/src/channels/dual_band.cpp`, functions `block_noise`, `spread` and
 Source: [S4] for the MAD as a width; the rest is Starbench's derivation: a difference of two means
 has twice the variance of one, and a mean of $n^2$ independent pixels $1/n^2$ of that of a pixel.
 
-Differences of neighbours do not change with a smooth background. With fewer than 32 pairs of
-neighbouring sky blocks, as in a very small image, $\sigma_c = \tau_c$.
+The neighbours lie side by side in a row of blocks; a rest at the edge that fills no block is left
+out. Differences of neighbours do not change with a smooth background. With fewer than 32 pairs of
+neighbouring sky blocks, as in a very small image, $\sigma_c = \tau_c$. A $\sigma_c$ below a
+millionth of the largest of the three is raised to it, so that a channel without noise has a finite
+weight. If all three are 0, the weights are equal. $\tau_c$ is raised in the same way for the noise
+of the results below; if all three are 0, $\nu_H$, $\nu_O$ and $z$ are 0.
 
 If two channels share their noise, the weights are no longer right. The same differences show it.
 Each is divided by its own spread, which gives $u$ and $v$:
@@ -241,7 +245,7 @@ $$
 Code: `engine/src/channels/dual_band.cpp`, function `block_noise`.
 Source: [S5]
 
-Above 0.5 in size, a warning names the two channels.
+Above 0.5 in size, a warning names the two channels. If a channel shows no spread, $\rho$ is 0.
 
 ### The two lines
 
@@ -290,7 +294,8 @@ Code: `engine/src/channels/dual_band.cpp`, function `normal_equations`.
 Starbench's derivation: $(N^{-1})_{HH}$ is the variance of $H$ in the least-squares solution, and
 $1 / N_{HH}$ is that variance with $H$ as the only unknown, both up to the scale of the weights.
 
-From 2 on there is a warning. From 10 on the process stops, and also if $N$ has no inverse.
+From 2 on there is a warning. From 10 on the process stops, and also if $N$ has no inverse. The same
+limit is tested before the image is measured, with three equal weights.
 
 ### Other lines and starlight
 
@@ -302,6 +307,9 @@ From 2 on there is a warning. From 10 on the process stops, and also if $N$ has 
   $\lambda$ this is $\sum_c P_{Hc} \thinspace r_c(\lambda) / M$ in H-alpha, and with $P_{Oc}$ in O
   III. A line counts as passed if the filter transmits more than 1 % of what it transmits at the
   best of all ten lines.
+  Code: `engine/src/channels/dual_band.cpp`, functions `dual_band_matrix` and `solve_dual_band`.
+  Starbench's derivation: the factors $P$ above, applied to what the channels see of this line. The
+  limit of 1 % is Starbench's choice: the code gives no reason.
 - Stars and reflection nebulae shine at all wavelengths. Their light counts in the band it passes,
   as it would with a mono camera and two filters. The starlight of the O III band that red sees goes
   to O III. To take it off, use [Continuum Subtraction](continuum_subtraction.md) on the single

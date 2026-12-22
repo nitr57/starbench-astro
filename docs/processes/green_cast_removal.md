@@ -116,8 +116,8 @@ $$
 
 Code: `engine/src/processes/green_cast_removal.cpp`, function `corrected`.
 Source: [S1] for the masks, the formula and the upper limit of the additive mask; the other limits are
-Starbench's choice: with values outside 0 to 1 the colour is then never raised, and never lowered by more
-than the amount.
+Starbench's choice: with values outside 0 to 1 the colour then never moves away from 0, and never
+loses more than the share $k$.
 
 The colour is multiplied by a factor between $1 - k$, where the other two are dark, and 1, where they
 are bright.

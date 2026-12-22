@@ -222,7 +222,8 @@ Source: [S4] for the smooth step; the rest is Starbench's choice: the weight is 
 range of [Saturation](saturation.md), so that the two processes agree where they overlap.
 
 $g(H - h_F)$ is computed from $a$ and $b$ without the angle, as $q \lvert q \rvert / (a^2 + b^2)$
-with $q = a \cos h_F + b \sin h_F$. Without softness, $w_F$ is 1 up to $\delta_1$ and 0 beyond.
+with $q = a \cos h_F + b \sin h_F$. Without softness, $w_F$ is 1 up to $\delta_1$ and 0 beyond. From
+0° to 360° it is 1 for every hue, whatever the softness.
 
 ### The protection
 

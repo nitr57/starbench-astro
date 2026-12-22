@@ -161,7 +161,8 @@ within 1e-6 on the samples and within 1e-5 through the display stretch. The blur
 
 ## Edge cases, NaN and colour
 
-- NaN: a pixel gets the weight 0 if a sample its value is made of is NaN, and 1 with **Invert**. A NaN
+- NaN: a pixel gets the weight 0 if a sample its value is made of is NaN, and 1 with **Invert**.
+  **Blur** and brush strokes act on this weight as on any other. A NaN
   in red does not matter when you select by green.
 - Infinite values: they count as 0 or 1 by their sign. With **Sample values**, or where the stretch
   changes nothing, two values have no result for them, the lightness and the saturation, and neither
@@ -170,6 +171,8 @@ within 1e-6 on the samples and within 1e-5 through the display stretch. The blur
 - Values outside 0 to 1: they count as 0 or 1. An upper limit of 1 therefore takes in everything above
   1 too. A lower limit of 0 and an upper limit of 1 have no transition on their side. An image kept in
   data numbers up to 65535 needs **As shown stretched**; as sample values, nearly all of it counts as 1.
+  If its median is above about 16384, the display stretch changes nothing either: scale it to 0 to 1
+  first.
 - Colour, alpha and further channels: the value of a pixel comes from the first three channels. In an
   image of one or two channels it is the first sample; for **Lightness** it is the lightness of that
   grey, for **Saturation** 0.

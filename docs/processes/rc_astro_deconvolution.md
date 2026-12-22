@@ -95,8 +95,8 @@ a tool](../user/external-tools.md#running-a-tool). For BlurXTerminator in partic
   `RcAstroDeconvolution`, function `add_options`.
 
 - **Before the run.** Once Test (or `starbench.probe_external_tool` in the same Python session) has
-  asked, a model version that the answer did not list is refused. Otherwise the version is passed on
-  and the program decides.
+  asked and the answer lists the model versions of this product, one that is not in the list is
+  refused. Otherwise the version is passed on and the program decides.
 
   Code: `engine/src/external/rc_astro.cpp`, type `RcAstroBridge`, function `check_combination`.
 

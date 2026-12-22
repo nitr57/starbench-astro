@@ -219,8 +219,8 @@ and the centre and size it was sent, before it is asked.
 Before the request, the process refuses an image of more than one channel, an image whose keyword
 FILTER names another filter, and a field that is too small. Without FILTER, or with a name that
 Starbench does not know, it goes on with a caution: check then that the image is an H-alpha image.
-After the request, it refuses a cutout with values for less than a quarter of the field, and
-cautions below 99 %.
+After the request, it refuses a cutout with values in less than a quarter of its pixels,
+and cautions below 99 %.
 
 The cutout has the orientation of the image and lies around its centre. Its pixels are
 
@@ -233,8 +233,9 @@ Starbench's choice: two samples across the finest resolution of the map, 6', and
 1024 pixels of the working grid.
 
 Here $\ell$ is the angle that the longer side of the image spans. That side has to span at least 64
-such pixels, which gives the 3.2 degrees. The cutout reaches 2 pixels beyond the edges of the image.
-A field that would need more than 2048 pixels on a side is refused as too wide.
+such pixels, a part of a pixel counting as a whole one, which gives the 3.2 degrees. The cutout
+reaches 2 pixels beyond the edges of the image. A field that would need more than 2048 pixels on a
+side is refused as too wide.
 
 How finely the map resolves the field is told from the cutout itself, by the share of its variance
 between neighbouring pixels: the mean square of each sample less the mean of its eight neighbours,
@@ -347,7 +348,8 @@ the same file).
 
 A pixel more than 5 noise widths above 0 in a star layer is a star pixel. $c$ is the share of the
 star pixels of the image that lie on or next to one of the reference. $c_0$ is the share of all
-pixels that lie on or next to a star pixel of the reference: what a wrong solution would give. The
+pixels that lie on or next to a star pixel of the reference: what a wrong solution would give. Only
+pixels with a value in both images count. The
 process goes on if
 
 $$
@@ -360,8 +362,8 @@ Code: `engine/src/processes/reference_gradient_removal.cpp`, functions `star_coi
 Starbench's choice: the last condition is for a reference so full of stars that three times the
 chance cannot be reached.
 
-The first channel decides. With fewer than 20 star pixels in one of the images there is no test, and
-a caution asks you to check the result.
+The first channel decides. With fewer than 20 star pixels or no measurable noise in one of the
+images there is no test, and a caution asks you to check the result.
 
 ### The vignetting part
 
@@ -431,7 +433,7 @@ Starbench's derivation: from $T = B R + S$; the surface is taken off first, what
 by the fall of the light, and the level comes back.
 
 Without the vignetting part, $V = 1$ and $J = I - C$. The console gives the smallest and the largest
-$V$ over the image.
+$V$ at 17 × 17 points from edge to edge, and as the largest correction that of the nodes.
 
 ### When the scale is uncertain
 
@@ -495,8 +497,9 @@ pixels and noise. All numbers are shares of the peak of the nebula:
 
 ## Edge cases, NaN and colour
 
-- NaN stays NaN and infinite samples stay infinite. Neither is measured. Nothing is clipped, so
-  samples can fall below 0.
+- In the corrected image NaN stays NaN and infinite samples stay infinite. The background model and
+  the correction layer have values there too. Neither is measured. Nothing is clipped, so samples
+  can fall below 0.
 - Colour and further channels: each channel has its own scale and surface. With **Matching**, a
   colour image is compared channel by channel with a reference of as many channels, and a grey image
   with the luminance of a colour reference. One grey reference serves all channels. For a colour

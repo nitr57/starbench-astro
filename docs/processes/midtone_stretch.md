@@ -143,8 +143,8 @@ For every other channel, $v' = T(v)$.
 
 - NaN: stays NaN. Minus infinity becomes 0 and plus infinity becomes 1.
 - Values outside 0 to 1: are clipped, also with the default settings. An image kept in data numbers
-  (more than half of the samples of a channel above 1) is refused with a message. As an adjustment
-  layer the process takes what lies below it as it is, and clips it.
+  (more than half of the finite samples of a channel above 1) is refused with a message. As an
+  adjustment layer the process takes what lies below it as it is, and clips it.
 - Colour, alpha and further channels: every channel is stretched with the same points unless you
   give a channel its own. Channels after the third are stretched as well; they have no stretch of
   their own.

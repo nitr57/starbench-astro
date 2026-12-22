@@ -71,7 +71,7 @@ The window writes this list for you. You need its form for the command line and 
 | `add NAME PLACE = VALUE / COMMENT` | adds a keyword that is not there yet |
 | `add HISTORY PLACE 'text'` | adds a record of text |
 | `remove NAME` | removes every record of this name; `remove NAME#2` only the second |
-| `rename NAME to NEWNAME` | changes the name of a record; the new name must not be taken |
+| `rename NAME to NEWNAME` | changes the name of a record; the new name must not be taken, unless it is one of a record of text |
 | `move NAME PLACE` | moves a record |
 
 - PLACE is `at start`, `at end`, `before OTHER` or `after OTHER`. With `add` it can be left out and is

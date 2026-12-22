@@ -319,7 +319,8 @@ $$
 Code: `engine/src/processes/dynamic_range_compression.cpp`, function `into_range`.
 Starbench's choice: the code gives no reason.
 
-A strong correction therefore changes the brightness of the whole image.
+A strong correction therefore changes the brightness of the whole image. If all samples are equal,
+they are clipped to 0 to 1 instead.
 
 ### Amount
 
@@ -401,8 +402,8 @@ After these three the samples are clipped to 0 to 1.
   the lightness mask then weights them by their own values, and **Preserve hue** leaves the pixel
   out.
 - **Values outside 0 to 1** are clipped first, also with **Amount** at 0. An image kept in data
-  numbers (more than half of the samples of a channel above 1) is refused with a message. As an
-  adjustment layer the process takes what lies below it as it is, and clips it.
+  numbers (more than half of the finite samples of a channel above 1) is refused with a message. As
+  an adjustment layer the process takes what lies below it as it is, and clips it.
 - **Pure white areas**: in the middle of a white area that is wider than the reach of all scales,
   every $t_j$ is 1. $J$ is then $L$, the largest value it can have, and $N$ is 1. The pass leaves
   the area white, without structure, and scales the rest of the image down more than it would

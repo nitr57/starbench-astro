@@ -146,11 +146,12 @@ background](../methods/sky-background.md#in-the-cells-of-a-grid). Between the ce
 the surface is interpolated linearly in both directions, and it is continued in a straight line
 beyond the outer ones.
 
-A cell on a large object must not lift the surface. A cell is therefore left out if it stands above
-the median of the cells within two of it by more than $k$ times the usual scatter of such
-differences, or below it by more than $2 k$ times. From the second round on, the cells are measured
-without the masked pixels and with the offsets found so far taken off, and a cell more than half
-masked is left out too. Cells without a level take the mean of their neighbours.
+A cell on a large object must not lift the surface. For each cell the median of the cells within two
+of it is taken off its level. A cell is left out if this difference lies above the median of all
+differences by more than $k$ times their scatter, or below it by more than $2 k$ times. With fewer
+than 8 differences no cell is left out. From the second round on, the cells are measured without the
+masked pixels and with the offsets found so far taken off, and a cell more than half masked is left
+out too. Cells without a level take the mean of their neighbours.
 
 ### The offset of a line
 
@@ -170,13 +171,16 @@ Starbench's choice: the reference takes out what the surface left of the sky. A 
 beside a galaxy for most of its length shares that error with the lines beside it.
 
 $E_l(t)$ is $E$ in line $l$ at the place $t$. Only pixels outside the objects count. At the border
-of the image more lines of the reference are taken from the inner side. The mean over $t$ is
-clipped: samples more than $3 \sigma$ from the median are left out, then those more than $3 \sigma$
-from the mean of the rest. $\sigma$ is 1.4826 times the [median absolute
-deviation](../methods/robust-statistics.md#median-absolute-deviation) of $E$ outside the objects. A
-line of which fewer than a tenth of the samples, or fewer than 8, are left is not measured and gets
-no offset. Each time a direction is measured, the mean of its offsets is taken off them, so that the
-brightness of the image stays.
+of the image more lines of the reference are taken from the inner side. In an image of few lines $h$
+is at most half of the other lines. The mean over $t$ is clipped: samples more than $3 \sigma$ from
+the median are left out, then those more than $3 \sigma$ from the mean of the rest. $\sigma$ is
+1.4826 times the
+[median absolute deviation](../methods/robust-statistics.md#median-absolute-deviation) of $E$
+outside the objects, in a large image over a regular sample of the pixels. If that deviation is 0,
+as in coarsely quantised data, $\sigma$ is 1.2533 times the mean absolute deviation from the median.
+A line of which fewer than a tenth of the samples, or fewer than 8, are left is not measured and
+gets no offset. Each time a direction is measured, the mean of its offsets is taken off them, so
+that the brightness of the image stays.
 
 A mean of $n$ samples has noise too, and it is subtracted with the offset:
 
@@ -190,7 +194,8 @@ it is 3 % of the noise of the image.
 
 With `pieces` above 1 the line is cut into that many equal pieces and each is measured so. Between
 the middles of the pieces the offset runs in a straight line; before the first middle and after the
-last it is constant.
+last it is constant. A piece that could not be measured is passed over: the line runs between the
+measured pieces beside it.
 
 ### Leaving out objects
 
@@ -250,6 +255,8 @@ offset of the line there.
 ## Edge cases, NaN and colour
 
 - NaN and infinite samples are not measured and stay as they are.
+- With **Line pattern** as the result, the output holds the offsets also at such samples, and 0 in a
+  channel in which no pattern is found.
 - Values outside 0 to 1: nothing is clipped or scaled, so the image stays linear. Samples can fall
   below 0.
 - Colour: every channel has a pattern of its own. A channel in which no pattern is found keeps its

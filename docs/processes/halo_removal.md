@@ -151,7 +151,8 @@ The steps are done for each star.
 8. The model is subtracted, from nothing at the core to all of it farther out and back to nothing at
    the reach.
 
-   Code: `engine/src/processes/halo_removal.cpp`, type `StarModel`, function `run`.
+   Code: `engine/src/processes/halo_removal.cpp`, type `StarModel`, function `weight_at`; type
+   `HaloRemoval`, function `run`.
 
 With several stars, the steps are repeated in rounds; see [Several stars](#several-stars).
 
@@ -291,12 +292,13 @@ Starbench's choice: structure under a ring does not average out over its pixels,
 as uncertain as its scatter.
 
 $\mu$ is the typical step from ring to ring: 1.4826 times the median of
-$\lvert h_{k+1} - h_k \rvert / \max(s_k, s_{k+1})$, divided by $\sqrt{2}$. Rings far from the curve
-pull less in this sum than in a sum of squares. $\alpha$ lies between 0.3 and 8 and $r_0$ between
-0.3 pixels and $4 R$. [Least squares](../methods/least-squares.md#models-that-are-not-a-sum) says
-how such a fit is solved. The constant $b$ takes up structure that is equally bright in all rings,
-so that it stays in the image. With fewer than 5 rings there is no fit, and the model follows the
-medians.
+$\lvert h_{k+1} - h_k \rvert / \max(s_k, s_{k+1})$, divided by $\sqrt{2}$, and at least $10^{-9}$ of
+the largest $\lvert h_k \rvert / s_k$. A scatter below $10^{-30}$ counts as $10^{-30}$ here. If
+$\mu$ is 0, there is no fit. Rings far from the curve pull less in this sum than in a sum of
+squares. $\alpha$ lies between 0.3 and 8 and $r_0$ between 0.3 pixels and $4 R$.
+[Least squares](../methods/least-squares.md#models-that-are-not-a-sum) says how such a fit is
+solved. The constant $b$ takes up structure that is equally bright in all rings, so that it stays in
+the image. With fewer than 5 rings there is no fit, and the model follows the medians.
 
 ### Rings near the star, curve farther out
 
@@ -314,8 +316,8 @@ Starbench's choice: near the star the halo stands far above the structure and th
 freely, so that a ring of light around the star goes too; farther out the curve leaves the
 variations of a nebula in the image.
 
-$y_k$ is the median of $m/s$ over the ring and its two neighbours on either side. The smallest $g$
-so far holds for all rings farther out.
+$y_k$ is the median of $m/s$ over the ring and its two neighbours on either side; with $s = 0$ the
+ratio counts as infinite. The smallest $g$ so far holds for all rings farther out.
 
 ### One shape for all channels
 
@@ -332,7 +334,8 @@ Starbench's choice: a ring over bright structure tells less about the halo than 
 
 Here $m_{c,k}$ and $s_{c,k}$ are the median and the scatter of channel $c$ in ring $k$, and
 $\operatorname{median}_w$ is the [weighted median](../methods/robust-statistics.md#weighted-median).
-Only rings with $M_k > 0$ count. With `independent`, every channel has a fit and a model of its own.
+Only rings with $M_k > 0$ count; without one, $a_c = 0$. Where $s_{c,k} = 0$ the weight is
+$n_k M_k^2$. With `independent`, every channel has a fit and a model of its own.
 
 ### The cap
 
@@ -345,7 +348,7 @@ E = q_B + 1.2816 \thinspace \sigma_B
 $$
 
 $$
-M(r) \le L_k + T(r) - T(r_k)
+M(r) \le \max\left(0, L_k + T(r) - T(r_k)\right)
 $$
 
 Code: `engine/src/processes/halo_removal.cpp`, functions `build_model`, `describe_background` and
@@ -375,17 +378,20 @@ Starbench's choice: the halo has then faded well below the noise.
 
 $\sigma(R)$ is the noise of the rings at that distance. For this fit nothing is masked but clipped
 pixels, brightness takes the place of a channel, and the weight of a ring is $\sqrt{n_k}$ in place
-of $1/s_k$. $R$ is at least 16 pixels and 4.5 core radii, and at most the distance of the farthest
-corner divided by 1.25. If no curve can be fitted, it is the least value.
+of $1/s_k$. $R$ is searched in steps of 1 %, from the larger of 16 pixels and 4.5 core radii up to
+the distance of the farthest corner divided by 1.25. If the halo still changes more there, $R$ is
+that greatest value. If no curve can be fitted, or the least value is the larger one, it is the
+least value.
 
 ### What is left out of the measurement
 
 - Compact sources: found as in [Star detection](../methods/star-detection.md), each with a disc
   around it that grows with its area and its peak.
 - Clipped pixels: samples in the top 2 % between the median and the highest sample of a channel
-  around the star, if at least 5 lie there, and the pixels within 2 pixels of them. The clipped
-  pixels themselves are not changed within the reach, in any channel; the pixels around them are
-  corrected.
+  around the star, if at least 5 lie there, and the pixels within 2 pixels of them. For a clipped
+  star the highest sample of its own flat top is tried too, and the lower limit counts, so that a
+  brighter star nearby does not hide it. The clipped pixels themselves are not changed within the
+  reach, in any channel; the pixels around them are corrected.
 - Spikes: directions from the star that are clearly brighter than the directions next to them.
 
 ### The reflection disc
@@ -417,15 +423,18 @@ Source: [S7] and [S8] for the way it is solved, see [Least
 squares](../methods/least-squares.md#unknowns-that-enter-as-factors); the model is Starbench's
 choice: the code gives no reason.
 
-$i$ counts the pixels, $\sigma_{c,i}$ is the noise of the ring a pixel lies in, and $W_1$ is $W$
-with $A = 1$. All channels share the shape; $A_c$, $D_c$ and $b_c$ belong to one channel. A hole is
-kept only if it makes the sum clearly smaller. The halo $M$ itself is then measured as described
-above, on the image without the disc.
+$i$ counts the pixels, $\sigma_{c,i}$ is the noise of the rings at the distance of the pixel,
+interpolated between them, and $W_1$ is $W$ with $A = 1$. All channels share the shape; $A_c$, $D_c$
+and $b_c$ belong to one channel. A hole is kept only if it makes the sum clearly smaller. The halo
+$M$ itself is then measured as described above, on the image without the disc.
 
-The disc is subtracted only if its edge stands out all round, and only in the channels in which it
-stands out as well and $D_c$ is above 0. If the centre found lies at the end of the search area, or
-the disc is as large as the reach allows, nothing of it is subtracted. Whenever no disc is
-subtracted, a warning says so.
+The disc is subtracted only if its edge stands out nearly all round, and only in the channels in
+which it stands out as well and $D_c$ is above 0. For this the edge is cut into 8 sectors, of which
+at least 5 must be measured. The lower quartile of their steps, each divided by its error, must
+reach 5 for the channels together and 3 in the single channel; it counts for less where the steps
+differ much from sector to sector. If the centre found lies at the end of the search area, or the
+disc is as large as the reach allows, nothing of it is subtracted. Whenever no disc is subtracted, a
+warning says so.
 
 With `ring_cap` the disc has a cap of the same kind, in rings around its own centre.
 
@@ -469,8 +478,9 @@ $$
 Code: `engine/src/processes/halo_removal.cpp`, function `run`.
 Starbench's choice: no pixel is taken below the background plane.
 
-$v_{5 \times 5}$ is the median of the 5 x 5 pixels around the pixel. The process says for how many
-pixels it lowered the model.
+$v_{5 \times 5}$ is the median of the finite samples among the 5 x 5 pixels around the pixel. Where
+halos overlap, $B$ is the plane of the star whose model is largest there. The process says for what
+share of the pixels it lowered the model.
 
 ## Edge cases, NaN and colour
 
@@ -480,6 +490,8 @@ pixels it lowered the model.
 - Values outside 0 to 1: nothing is clipped or scaled. Samples can fall below 0.
 - Core and clipped pixels: clipped pixels within the reach keep their bits. So does the core, unless
   the halo of another star of the list reaches into it.
+- With **Halo model** as the result, the output is 0 where nothing is subtracted, and it has a value
+  also where the image has NaN or infinity.
 - Colour: with Shared, the channels have halos of the same shape and different brightness. Each
   channel has its own background plane, cap and clamp.
 - Alpha and further channels: every channel is measured and corrected like a colour channel. The

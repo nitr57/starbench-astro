@@ -32,8 +32,9 @@ reduced version may appear first. The process can also be an adjustment layer.
   noise. The default of 0.25 suits a background as [Auto Stretch](auto_stretch.md) leaves it.
 - If nothing seems to change, look at the brightness of the object. With the defaults the full effect is
   reached only from a luminance of 0.5 on.
-- To make the whole image grey, set **Amount**, **Protect shadows below** and **Shadow fade** to 0 and
-  switch **Protect highlights** off. Otherwise the protected parts keep some of their colour.
+- To make the whole image grey, set **Amount**, **Protect shadows below** and **Shadow fade** to 0,
+  leave **Hue range** at 360 and switch **Protect highlights** off. Otherwise the protected parts
+  and the other hues keep some of their colour.
 
 ## Parameters
 

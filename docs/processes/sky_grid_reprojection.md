@@ -200,9 +200,9 @@ Source: [S2] and [S3] for going from the pixel of the result to the image; witho
 $p' = p$, else $p'$ is the place that the [correction](../methods/mosaic-placement.md) moves to $p$.
 
 [World coordinates](../methods/world-coordinates.md) gives $G$ and $T_f$. The map is computed
-exactly at every sixteenth pixel along both axes and linearly in between; next to a point that the
-solution of the field cannot place it is computed exactly for every pixel. The sample at $q$ comes
-from the [interpolation](../methods/interpolation.md) chosen with `interpolation`, with
+exactly at the corner of every sixteenth pixel along both axes and linearly in between; next to a
+point that the solution of the field cannot place it is computed exactly for every pixel. The sample
+at $q$ comes from the [interpolation](../methods/interpolation.md) chosen with `interpolation`, with
 `ringing_limit` as its $\rho$. Where the grid is coarser than the field, the kernel is widened, so
 that a pixel of the grid averages over the area it covers. Nearest neighbour is the exception: it
 always takes one pixel. With Lanczos-3 and Bicubic the light that the ringing limit takes from a
@@ -224,7 +224,8 @@ field, so the same area of the sky has $s_f^2/s^2$ times as many pixels, at the 
 
 The history in the header states this factor where the scales differ. On a grid finer than the field
 the noise per pixel drops and neighbouring pixels become correlated. On a coarser grid the widened
-kernel averages over several pixels, which lowers the noise per pixel too.
+kernel averages over several pixels, which lowers the noise per pixel too. With Nearest neighbour
+the noise per pixel stays as it is on either grid.
 
 ### Wide mosaics
 
@@ -270,9 +271,10 @@ Refused, with a message that says what to do:
 - raw data of a colour camera (one channel, with `BAYERPAT` in the header):
   [debayer](../procedures/debayer.md) it first.
 
-The console warns of:
+With Grid at Automatic the console warns of:
 
-- a field that overlaps none of the others;
+- a field whose box on the grid overlaps none of the others; boxes can overlap where the fields
+  themselves do not;
 - fields whose scales differ by more than 1 %;
 - a mirrored field, which comes onto the grid the right way round;
 - a mosaic that reaches more than 5 degrees from the centre of the grid.

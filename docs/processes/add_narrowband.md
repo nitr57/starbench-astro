@@ -170,13 +170,14 @@ result of Combine Channels bit for bit on the CPU.
 
 - NaN: a NaN in the source makes the channels NaN that its colour reaches; a channel with the weight
   0 is not touched. A NaN in the image stays.
-- Infinite samples in the source: Add and Lighten give infinity, Screen gives 1 in an image from 0
-  to 1.
+- Infinite samples in the source, in the channels its colour reaches: at plus infinity Add and
+  Lighten give infinity, and Screen gives 1 in an image from 0 to 1. At minus infinity Add gives
+  minus infinity, and the other two keep the sample.
 - Values outside 0 to 1: Add clips nothing. In Lighten, noise below the background never wins
   against a channel above 0. Screen limits only what the source brings: a sample of the image that
   is above 1 already is pulled towards 1.
 - Dark pixels: where $v$ is 0 or below, Screen keeps the sample bit for bit. Add makes the pixel
-  darker there, as noise has to.
+  darker where $v$ is below 0, as noise has to.
 - Background: if the source has no finite sample up to 1, such as an image in data numbers, nothing
   is taken off and a message says so.
 - Mono images: an image of one channel is refused; make a colour image with Combine Channels first.

@@ -41,8 +41,8 @@ process cannot be an adjustment layer.
 - **Feathered mean**: the usual choice when the stars of the fields are equally sharp and lie at the
   same places. The noise is lowest.
 - **Seam lines**: the fields differ in star size or placement, and the stars are to stay sharp. As a
-  rule each star then comes whole from one field. The price is noise: up to 1.41 times that of the
-  mean where two fields overlap, and up to 2 times where four meet.
+  rule each star then comes whole from one field. The price is noise: with equally noisy
+  fields, 1.41 times that of the mean where two fields overlap, and 2 times where four meet.
 
 The page [Seams](../methods/seams.md) describes the lines.
 
@@ -114,8 +114,8 @@ w_{f,c} = S\left(\min\left(1, \frac{d_f}{F}\right)\right) g_{f,c}, \qquad
 S(t) = t^2 (3 - 2t)
 $$
 
-Code: `engine/src/mosaic/join.cpp`, functions `join_fields`, `smooth_step` and
-`squared_distance_line`.
+Code: `engine/src/mosaic/join.cpp`, functions `join_fields` and `smooth_step`;
+`engine/src/mosaic/seam.cpp`, function `squared_distance_line`.
 Source: [S1] for the mean with a feather and the noise weights; [S2] for the distances; [S3]
 for the smooth step.
 
@@ -156,8 +156,9 @@ Code: `engine/src/mosaic/overlap_step.cpp`, function `overlap_difference`;
 Starbench's derivation: the noise of a difference of two independent fields is the root of the sum
 of their squared noises.
 
-The median goes over the pixels where both fields have data, in a large overlap over a regular sample
-of them. The largest $\lvert z_c \rvert$ of the channels decides what the console says:
+The median goes over the pixels where both fields have data, in a large overlap over a regular
+sample of them. A channel in which both fields have the noise 0 has no $z_c$ and does not count. The
+largest $\lvert z_c \rvert$ of the other channels decides what the console says:
 
 | Step | Message |
 |---|---|

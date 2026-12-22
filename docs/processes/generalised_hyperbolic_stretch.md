@@ -292,8 +292,8 @@ darker than the curve asks for, and keeps its colour. Both formulas are on the p
   the slope the curve has there. With the default curve and Local intensity at 0, a strong stretch
   without highlight protection makes that slope practically 0, and samples above 1 become 1. The
   linear curve sets what lies at or below its black point to 0. An image kept in data numbers (more
-  than half of the samples of a channel above 1) is refused with a message. As an adjustment layer
-  the process takes what lies below it as it is.
+  than half of the finite samples of a channel above 1) is refused with a message. As an adjustment
+  layer the process takes what lies below it as it is.
 - Colour, alpha and further channels: without Keep colour every channel goes through the same curve,
   which pales bright colours. Channels after the third have no stretch of their own but take part in
   the stretch of all channels, and with Keep colour also in the mean.

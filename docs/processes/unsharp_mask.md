@@ -177,12 +177,12 @@ Source: [S2] and [S3] for the opening and the top-hat; the smoothing before the 
 taking out the part are Starbench's choice: single noisy pixels then do not lower the opening, and a star
 makes up most of the value of its core, faint nebula detail only little.
 
-This $d$ takes the place of the first one, before the threshold. $\varrho$ is 0 where $s_p = 0$. Up to a
-share of 0.3 nothing is protected, from 0.6 on everything. Where $W = 1$ and $P = 1$ the star's own
-difference $s_p - G * s_p$ is gone. Its peak does not rise, its own ring does not appear, and its light
-stays, because $p - G * p$ adds up to 0. The least half width of 8 pixels lets the square pass over the
-white core of a saturated star of up to about 7 pixels' radius. The spread over 9 × 9 pixels keeps the
-weight even over the core.
+This $d$ takes the place of the first one, before the threshold. $\varrho$ is 0 where $s_p = 0$. Up
+to a share of 0.3 nothing is protected, from 0.6 on everything. Where $P = 1$ and $W = 1$ as far as
+the blur reaches, the star's own difference $s_p - G * s_p$ is gone. Its peak does not rise, its own
+ring does not appear, and its light stays, because $p - G * p$ adds up to 0. The least half width of
+8 pixels lets the square pass over the white core of a saturated star of up to about 7 pixels'
+radius. The spread over 9 × 9 pixels keeps the weight even over the core.
 
 In an image of three channels with **Each channel**, all channels share the weight $W$ of the brightness
 $I_1$. A weight of its own for each channel would hold a coloured star in one channel and sharpen it in

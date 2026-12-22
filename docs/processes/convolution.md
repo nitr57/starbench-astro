@@ -91,8 +91,8 @@ While you look at the image reduced in size, the preview may use a reduced copy,
    Code: `engine/src/processes/convolution_kernel.cpp`, functions `shape_kernel`, `matrix_kernel` and
    `image_kernels`.
 
-2. With **Keep brightness** they are divided by their sum. A kernel whose sum counts as 0, such as an edge
-   filter, stays as it is.
+2. With **Keep brightness** they are divided by their sum. A matrix whose sum counts as 0, such as
+   an edge filter, stays as it is. A kernel image with such a sum is refused.
 
    Code: `engine/src/processes/convolution_kernel.cpp`, functions `keep_brightness` and
    `sum_counts_as_zero`.
@@ -285,16 +285,17 @@ round Gaussian stands on the page of Gaussian Blur.
 ## Edge cases, NaN and colour
 
 - NaN and infinite values: stay as they are. Around them a kernel without negative weights takes the
-  weighted mean of the samples that have a value. A kernel with negative weights counts a missing sample
-  as the one at the centre, so a level area stays level.
+  weighted mean of the samples that have a value, or 0 if all its weights fall on others. Without
+  **Keep brightness** this mean is multiplied by the sum of the weights. A kernel with negative
+  weights counts a missing sample as the one at the centre, so a level area stays level.
 - Values outside 0 to 1: nothing is clipped. Kernels with negative weights give values below 0 and above
   the brightest sample. **Absolute** and **Rescaled** act on finite samples; a NaN stays.
-- Where only 0 lies within reach, the result is exactly 0.
+- Where only 0 lies within reach, the result is exactly 0, before **Rescaled** moves it.
 - An image smaller than the kernel: is mirrored as often as needed.
 - Refused with a message: a kernel image with a pixel without a value, with more than 2049 pixels on a
   side, or with a number of channels that is neither 1 nor that of the image; one that reaches more than
   1024 pixels from its centre; one without a sample above 0, if the centroid is asked for; and, with **Keep
-  brightness**, one whose sum is not above 0.
+  brightness**, one whose sum is below 0 or counts as 0.
 - **Result** has no effect on a shape.
 - With **Absolute** or **Rescaled** the result no longer counts as linear data. A flux calibration in the
   header stays only with **Keep brightness**, a sum that does not count as 0, and **As computed**.

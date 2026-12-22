@@ -270,10 +270,11 @@ can bend the line, and the message names clipping too.
   no weight in the factor. It still counts as used, in the window and for `fewest_stars`. If most of
   the stars used are without a spectrum, turn off **Use stars without a spectrum** and see whether
   enough stars remain and the zero points stay.
-- The process stops if there is no astrometric solution (with **Solve first**: if solving fails), if
-  the catalogue cannot give the stars or a chosen curve is missing, if fewer than `fewest_stars`
-  stars are left in a channel, if more than half of the stars disagree, if the image is not linear,
-  or if the root in $\sigma_Z$ is above `largest_factor_error`, which is in percent.
+- With Measurement at Fit, the process stops if there is no astrometric solution (with **Solve
+  first**: if solving fails), if the catalogue cannot give the stars or a chosen curve is missing,
+  if fewer than `fewest_stars` stars are left in a channel, if more than half of the stars disagree,
+  if the image is not linear, or if the root in $\sigma_Z$ is above `largest_factor_error`, which is
+  in percent.
 - A background that was subtracted before does not change the factor, since the sky is measured
   around each star. But the brightness of the sky can no longer be read. It is given only if the
   median lies more than 3 noise widths above 0; otherwise a warning says so. A constant that was

@@ -231,7 +231,7 @@ smaller (help text in `engine/src/processes/masked_stretch.cpp`).
 - NaN: stays NaN. A channel without a value is left out of the protection, and the other channels
   are still stretched.
 - Values outside 0 to 1: are clipped. Minus infinity becomes 0 and plus infinity becomes 1. An image
-  kept in data numbers (more than half of the samples of a channel above 1) is refused with a
+  kept in data numbers (more than half of the finite samples of a channel above 1) is refused with a
   message.
 - Colour: all channels of a pixel take a step with the same weight, so the brightest channel stays
   the brightest. The ratios between the channels do change. Each channel goes through the curve on

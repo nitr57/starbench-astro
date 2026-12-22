@@ -59,7 +59,7 @@ for the full preview and is not available for an adjustment layer:
 | Mark | Meaning |
 |---|---|
 | green circle | the cell counts as sky |
-| red cross | the cell was rejected as no sky; the flexible surface gives it a very small weight |
+| red cross | the cell was rejected as no sky; the flexible surface gives it a very small weight, or none if the clipping left too little of it |
 | orange dashes | the cell is excluded, by you or by the selection |
 | grey | too little data in the cell |
 
@@ -297,7 +297,8 @@ For a light dome with dark corners, see [Accuracy](../methods/background-surface
 
 ## Edge cases, NaN and colour
 
-- NaN stays NaN and infinite samples stay infinite. Neither is measured.
+- NaN stays NaN and infinite samples stay infinite. Neither is measured. **Background model** and
+  **Correction layer** have their values at these pixels too.
 - Nothing is clipped. With **Subtract**, samples darker than the surface less the level fall below
   0, and with **Keep background level** off about half of the sky does.
 - Colour and further channels: every channel is measured, fitted and corrected by itself. The cells

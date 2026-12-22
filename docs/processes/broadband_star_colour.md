@@ -351,15 +351,16 @@ Starbench's derivation: the definition of a magnitude, solved for $Z$ and for $M
 Starbench's choice: through narrow bands, red and blue stars of the same magnitude differ by about
 that much.
 
-The median goes over the matched stars that are not saturated, and $\Phi_{\text{min}}$ is the light
-of the faintest star found. The limit is rounded up to a tenth. With fewer than 3 stars for $Z$ it
-is the first limit plus 2, again at most 19. The second limit is used only if it lies deeper than
-the first.
+The median goes over the matched stars whose fit finds no flat top, and $\Phi_{\text{min}}$ is the
+light of the faintest star found. The limit is rounded up to a tenth. With fewer than 3 stars for
+$Z$ it is the first limit plus 2, again at most 19. The second limit is used only if it lies deeper
+than the first.
 
 A star of the catalogue belongs to the nearest star of the image that is still free, within
 `search_radius`, the brightest first. If its $M$ differs from $Z - 2.5 \log_{10} \Phi$ by more than
-2.5 magnitudes, the match is dropped as wrong. Saturated stars are not tested in this way. Of the
-matched stars that have a spectrum, the brightest `most_spectra` take their colour from it.
+2.5 magnitudes, the match is dropped as wrong. Stars whose fit finds a flat top are not tested in
+this way. Of the matched stars that have a spectrum, the brightest `most_spectra` take their colour
+from it.
 
 ### How a pixel takes the colour
 
@@ -410,8 +411,10 @@ Code: `engine/src/spectra/broadband_colours.cpp`, function `recolour_stars`.
 Starbench's choice: the fitted profiles $P_i$ share the pixel and not the widened ones, so that the
 halo of a bright star does not take over a faint neighbour.
 
-$U_{i,j}$ is the curved background of the measurement. Light beyond the cap is more than the
-profiles of the stars explain, for example a bright knot of the nebula, and keeps its colour.
+$U_{i,j}$ is the curved background of the measurement. With fewer than 8 usable pixels in the ring
+around the star it is the one level that the star's fit found, the same in all channels. Light
+beyond the cap is more than the profiles of the stars explain, for example a bright knot of the
+nebula, and keeps its colour.
 
 The light has the colour $o_j$. It is to have the colour $n_j$, the mean of the colours of the stars
 at this pixel, weighted by their profiles. A star that stays as it is counts with $o_j$:

@@ -120,8 +120,8 @@ a wrong share gives a wrong scale.
 2. The weights of the continuum images are fitted to the stars. A candidate that does not help gets
    0. Stars that do not fit, such as those with an emission line of their own, are rejected.
    Code: `engine/src/spectra/continuum_fit.cpp`, functions `fit_weights` and `non_negative`.
-3. If a star removal is chosen, the starless images are read or made. The weights always come from
-   the images with their stars.
+3. If a star removal is chosen, the starless images are read or made. Measured weights always
+   come from the images with their stars.
    Code: `engine/src/processes/continuum_subtraction.cpp`, function `compute`.
 4. The sharper images are blurred to the star size of the broadest.
    Code: `engine/src/processes/continuum_subtraction.cpp`, functions `measured_plan` and `blurred`.
@@ -183,9 +183,10 @@ Source: [S1], section 4.1, and [S2], section 2.2, for the ratio of the stars wit
 image; [S6] for the weights of a blend of several, fitted by non-negative least squares; the
 logarithm is Starbench's choice: it treats faint and bright stars alike.
 
-The fit starts with one candidate alone: the one whose ratios $y_i / x_{ij}$ scatter least, with
-their median as its weight. The rest of the fit follows the [robust line
-fit](../methods/robust-line-fit.md#the-same-weights-in-other-fits), with these errors:
+The fit starts with one candidate alone, one with light above 0 in more than half of the stars. Of
+these it is the one whose ratios $y_i / x_{ij}$ scatter least, by the median distance of their
+logarithms from that of their median. This median is its weight. The rest of the fit follows the
+[robust line fit](../methods/robust-line-fit.md#the-same-weights-in-other-fits), with these errors:
 
 $$
 \sigma_i^2 = \left(\frac{\delta y_i}{y_i}\right)^2 + \frac{\sum_j w_j^2 \thinspace \delta x_{ij}^2}{m_i^2}
@@ -194,6 +195,9 @@ $$
 Code: `engine/src/spectra/continuum_fit.cpp`, function `fit_weights`.
 Starbench's derivation: the error of a logarithm is the relative error, and independent errors add
 as squares.
+
+$\sigma_i$ is at least $10^{-9}$. A star whose $m_i$ is not above 0 has no residual and gets
+$\beta_i = 0$.
 
 The [intrinsic scatter](../methods/robust-line-fit.md#intrinsic-scatter) turns $\sigma_i$ into
 $t_i$, and [Tukey's biweight](../methods/robust-line-fit.md#weights-and-repetition) of $r_i$, $t_i$
@@ -219,9 +223,13 @@ The share of a candidate is $s_j = \sum_i w_j x_{ij} / \sum_i m_i$ over the star
 shown is 1.4826 times the median of $\lvert r_i \rvert$ over the same stars. A value of 0.05 is
 about 5 % of the light of a star.
 
+Code: `engine/src/spectra/continuum_fit.cpp`, function `measure_continuum`.
+Starbench's choice: the code gives no reason.
+
 ### The subtraction
 
-The images are blurred as [PSF matching](../methods/psf-matching.md#the-blur) describes. The sky
+The images are blurred as [PSF matching](../methods/psf-matching.md#the-blur) describes. A width
+above 0 in `given_blur` counts as at least 0.3 and at most 100 pixels. The sky
 levels are [clipped medians](../methods/sky-background.md#the-clipped-median) with $k = 3$ and no
 ceiling, measured after the blur. Then:
 
@@ -263,6 +271,7 @@ the width $W$ and nothing beside it.
 Such a continuum fills the narrowband image over the width $W$ and the broadband one over
 $\int T_j$. The weights make the two equal, and so multiply the broadband image by $W / \int T_j$.
 The line is in it with the transmission $T_j(\lambda_0)$. The unknown scales of the images drop out.
+A candidate whose $s_j$ or whose $\int T_j$ is not above 0 is left out of the sum.
 
 $\lambda_0$ follows from `emission_line`: 656.28 nm, 500.68 nm or 671.64 nm. For S II this is one
 line of the pair; the middle between its two lines, 672.4 nm, is the centre of the curves for S II
@@ -275,12 +284,13 @@ filters in the collection. $T_j$ is `continuum_filter`, `second_continuum_filter
 | What is found | What happens |
 |---|---|
 | fewer than `fewest_stars` stars, or fewer than a third, are found again in a continuum image | refused: the images are not registered |
-| fewer than `fewest_stars` stars can be used, or all weights are 0 | refused |
+| fewer than `fewest_stars` stars can be used, or all measured weights are 0 | refused |
 | the median shift of the stars is above 0.5 pixels, or the shifts scatter by more than 0.5 pixels | warning |
 | the brighter and the fainter half of at least 10 stars give ratios that differ by more than about 10 % and three standard errors | warning: linear images do not do that |
 | the sky level of an image lies from 0.2 to 1 | warning: the image looks stretched |
 
-After a warning the result is computed all the same.
+After a warning the result is computed all the same. With given weights no star is measured, so only
+the last row applies. Given weights that are all 0 are accepted; nothing is subtracted then.
 
 ### Accuracy
 
@@ -296,8 +306,9 @@ measurement, bit for bit on the CPU, with any number of threads.
 ## Edge cases, NaN and colour
 
 - NaN: a pixel without a value in the narrowband image, or in a continuum image with a weight above
-  0, is NaN in the result. The same holds for the starless images. The blur does not fill such
-  pixels and leaves them out of their neighbours.
+  0, is NaN in the result. After a star removal the starless images count in their place, and with
+  **Keep stars** the narrowband image as well. The blur does not fill such pixels and leaves them
+  out of their neighbours.
 - Values outside 0 to 1: nothing is clipped. Noise below the sky level stays, as a linear image
   needs it.
 - Mono images: the narrowband image must have one channel. Take the channel of the line out of a

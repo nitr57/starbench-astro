@@ -4,7 +4,8 @@
 
 `resample` · Menu: Geometry · Linear data: either · GPU: CPU only
 
-Resample changes the number of pixels of the image. The field of view stays the same.
+Resample changes the number of pixels of the image. The field of view stays the same, apart
+from a few columns and rows that an integer reduction can leave out at the edge.
 
 ## When to use it
 
@@ -56,8 +57,9 @@ cosmic ray in blocks of at least 2 × 2 pixels.
 
 ## Method
 
-1. The parameters give the size of the result. The edges of the result lie on the edges of the image, because
-   pixels count as areas and not as points.
+1. The parameters give the size of the result. The edges of the result lie on the edges of the
+   image, because pixels count as areas and not as points. An integer reduction starts at the top
+   left corner and leaves out what does not fill a block.
 
    Code: `engine/src/processes/resample.cpp`, functions `resample_plan` and `rounded_side`.
 
@@ -113,7 +115,7 @@ pixels it covers.
 - Selection and mask: Resample acts on the whole image, with every layer, every mask and the selection. A
   selection does not limit it. Resample cannot be an adjustment layer.
 - Raw data of a colour filter array: an image of one channel with `BAYERPAT` in its header counts as raw and
-  is refused. [Debayer](../procedures/debayer.md) it first.
+  is refused, unless the size does not change. [Debayer](../procedures/debayer.md) it first.
 - Size: columns and rows that do not fill a block of an integer reduction are left out at the right and at
   the bottom. An image smaller than one block is refused, and so is a result with a side above 1,000,000
   pixels.
@@ -121,8 +123,9 @@ pixels it covers.
 ### The header
 
 - **Astrometric solution.** A solution that Starbench can read is scaled with the pixels, with its
-  distortion. World coordinates it cannot read are removed, and a caution says so; solve the result again.
-  See [When the pixels move](../methods/world-coordinates.md#when-the-pixels-move).
+  distortion. World coordinates it cannot read are removed if the size changes, and a caution says
+  so; solve the result again. See
+  [When the pixels move](../methods/world-coordinates.md#when-the-pixels-move).
 - **Flux calibration.** Its keywords stay as they are. The zero point is then right only together with the
   astrometric solution, from which Starbench finds the new pixel scale. Without a solution, or where only
   the keywords of the zero point are read, magnitudes of stars from the sum of their samples are wrong: after

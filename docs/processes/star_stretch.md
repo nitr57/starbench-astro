@@ -127,10 +127,11 @@ its centre even where single channels reach white.
 
 - NaN: stays NaN. With **Colour keeping** above 0 the other channels of the pixel are stretched without
   it.
-- Values outside 0 to 1: every sample below 0 becomes 0 and every sample above 1 becomes 1, also at
-  amount 0. Infinities count the same way. An image kept in data numbers (more than half of the samples
-  of a channel above 1) is refused with a message. An adjustment layer takes what lies below it as it
-  is, and clips it.
+- Values outside 0 to 1: before the curve every sample below 0 becomes 0 and every sample above 1
+  becomes 1, also at amount 0. With **Colour keeping** above 0 the move towards grey can then change
+  them. Infinities count the same way. An image kept in data numbers (more than half of the finite
+  samples of a channel above 1) is refused with a message. An adjustment layer takes what lies below
+  it as it is, and clips it.
 - Black pixels stay black.
 - Colour, alpha and further channels: every channel gets the same curve. With **Colour keeping** above 0
   all channels of the image enter the mean. In an image of one channel the colour settings do nothing.

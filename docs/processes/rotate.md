@@ -116,7 +116,8 @@ Starbench's derivation: from the reflection of a point at the middle of the imag
   [When the pixels move](../methods/world-coordinates.md#when-the-pixels-move).
 - **Flux calibration.** Its keywords stay as they are and stay right, because the size of the pixels on the
   sky does not change.
-- **Pixel size.** A quarter turn exchanges `XPIXSZ` with `YPIXSZ`, and `PIXSIZE1` with `PIXSIZE2`.
+- **Pixel size.** A quarter turn exchanges `XPIXSZ` with `YPIXSZ`, and `PIXSIZE1` with `PIXSIZE2`,
+  where the header has both.
 - **The area all frames cover.** Its record moves with quarter turns, the half turn and mirror images. Any
   other angle removes it without a message.
 

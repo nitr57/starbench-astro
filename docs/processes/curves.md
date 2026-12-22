@@ -487,8 +487,8 @@ A selection or the mask of a layer mixes the result once more, so the weights mu
   whole pixel as it is.
 - **Values outside 0 to 1** go through the curve as shown above. The curves of hue and saturation
   leave a pixel with a sample below 0 as it is. An image kept in data numbers (more than half of the
-  samples of a channel above 1) is refused with a message. As an adjustment layer the process takes
-  what lies below it as it is.
+  finite samples of a channel above 1) is refused with a message. As an adjustment layer the process
+  takes what lies below it as it is.
 - **Black and grey**: a pixel whose luminance is not above 0 has no ratios to keep; the curve of the
   luminance adds the same amount to all its channels. Greys stay as they are in the curves of
   chroma, relative chroma, hue and saturation. The curve of the relative chroma also leaves pixels

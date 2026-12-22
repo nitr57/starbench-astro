@@ -99,8 +99,8 @@ With `gains` off, every gain stays 1, also with Reference at Catalogue stars.
 
    Code: `engine/src/mosaic/match.cpp`, functions `measure_cells` and `solve_backgrounds`.
 
-3. Each field is corrected. The noise in its header is multiplied by the gain, so that Join Fields
-   weighs the field by its noise after the matching.
+3. Each field is corrected. The noise in its header is multiplied by the gain. Join Fields does
+   not read it; it measures the noise of the corrected field.
 
    Code: `engine/src/mosaic/match.cpp`, function `correct_field`.
 
@@ -233,9 +233,9 @@ After the correction the two fields must agree in each cell: $B_p - B_q = -D_j$.
 goes into one solution, with $B_p$ and $B_q$ taken at the centroid of the pixels used:
 
 $$
-\min \left( \sum_j \frac{\omega_j}{S_j^2} \left(B_p - B_q + D_j\right)^2 +
-\sum_f \sum_k \frac{b_{f,k}^2}{\left(P_k L_f\right)^2} \right), \qquad
-L_f = \max\left(\sigma_f, \thinspace \frac{\operatorname{med} \lvert v \rvert}{1000}\right)
+\min \left( \sum_j \frac{\omega_j}{S_j^2} \left(B_p - B_q + D_j\right)^2 + \sum_f \sum_k
+\frac{b_{f,k}^2}{\left(P_k L_f\right)^2} \right), \qquad L_f = \max\left(\sigma_f, \thinspace
+\frac{\operatorname{med} \lvert v \rvert}{1000}, \thinspace 10^{-9}\right)
 $$
 
 Code: `engine/src/mosaic/match.cpp`, functions `solve_backgrounds` and `match_fields`.
