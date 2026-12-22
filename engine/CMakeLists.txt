@@ -204,6 +204,7 @@ add_library(starbench_engine STATIC
     src/preprocessing/preprocessing_settings.cpp
     src/header/header_keywords.cpp
     src/image.cpp
+    src/image_with_metadata.h
     src/line_profile.cpp
     src/io/binary_file.cpp
     src/io/binary_file.h

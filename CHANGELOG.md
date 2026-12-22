@@ -20,6 +20,8 @@ Help › What's New.
 
 - Star Alignment registers short series faster on processors with many threads: threads that were
   left idle now help. The registered frames are the same.
+- Applying a process and computing adjustment layers take less time and memory on large images,
+  because the image is no longer copied first. The results are the same.
 - The slider of an integer parameter now moves on the steps of the parameter, so it no longer
   gives values between them, such as a Region Size that is not a multiple of 4, or a number of
   stars such as Most stars of Flux Calibration that is not a multiple of 10.

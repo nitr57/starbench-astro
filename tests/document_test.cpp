@@ -34,6 +34,7 @@ using starbench::DocumentError;
 using starbench::ExecutionContext;
 using starbench::HistoryStep;
 using starbench::Image;
+using starbench::ImageMetadata;
 using starbench::Layer;
 using starbench::LayerId;
 using starbench::LayerKind;
@@ -45,6 +46,7 @@ using starbench::ProcessError;
 using starbench::StepKind;
 using starbench::Target;
 using starbench::TargetPart;
+using starbench::test::HeaderOffsetProcess;
 using starbench::test::identical;
 using starbench::test::OffsetProcess;
 using starbench::test::same_state;
@@ -1020,7 +1022,7 @@ TEST_CASE("apply reports rising progress up to 1 on the calling thread", "[docum
     CHECK(std::is_sorted(fractions.begin(), fractions.end()));
 }
 
-TEST_CASE("apply copies the target once and keeps the process's result as it is", "[document]") {
+TEST_CASE("apply reads the target in place and keeps the process's result as it is", "[document]") {
     const bool with_selection = GENERATE(false, true);
     CAPTURE(with_selection);
     Document document(varied_image(61, 37, 3, 1));
@@ -1029,11 +1031,48 @@ TEST_CASE("apply copies the target once and keeps the process's result as it is"
     }
     const OffsetProcess offset;
     const auto original = document.layer_at(0).pixels();
+    const Image before = *original;
     document.apply(offset, offset.with_offset(0.25));
-    // The process worked on a copy, and its result became the layer's samples without another
-    // copy; mixing with the selection happened in that buffer.
-    CHECK(offset.last_input() != original->samples().data());
+    // The process read the layer's own samples, and its result became the layer's samples without
+    // a copy; mixing with the selection happened in that buffer.
+    CHECK(offset.last_input() == original->samples().data());
+    CHECK(identical(*original, before));
     CHECK(document.layer_at(0).pixels()->samples().data() == offset.last_result());
     document.undo();
     CHECK(document.layer_at(0).pixels() == original);
+}
+
+TEST_CASE("a failed or cancelled step leaves the target's samples and metadata as they were",
+          "[document]") {
+    const bool with_selection = GENERATE(false, true);
+    CAPTURE(with_selection);
+    const ImageMetadata header = HeaderOffsetProcess::header(0.125);
+    Image image = varied_image(61, 37, 3, 1);
+    image.metadata() = header;
+    Document document(std::move(image));
+    const auto original = document.layer_at(0).pixels();
+    const Image before = *original;
+    if (with_selection) {
+        document.set_selection(Image(61, 37, 1));
+    }
+    const OffsetProcess offset;
+    ParameterSet failing = offset.with_offset(0.25);
+    failing.set("fail", true);
+    CHECK_THROWS_AS(document.apply(offset, failing), ProcessError);
+    std::atomic<bool> cancel{false};
+    ExecutionContext context;
+    context.cancel = &cancel;
+    context.progress = [&](double) { cancel = true; };
+    CHECK_THROWS_AS(document.apply(offset, offset.with_offset(0.25), context), ProcessCancelled);
+    CHECK(document.layer_at(0).pixels() == original);
+    CHECK(identical(*original, before));
+    CHECK(document.metadata() == header);
+
+    // A process that reads the metadata sees those of the document, which the result keeps.
+    const HeaderOffsetProcess reading;
+    document.clear_selection();
+    document.apply(reading, reading.with_offset(0.25));
+    CHECK(document.layer_at(0).pixels()->at(3, 4, 1) == before.at(3, 4, 1) + 0.375F);
+    CHECK(document.metadata() == header);
+    CHECK(identical(*original, before));
 }

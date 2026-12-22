@@ -720,7 +720,30 @@ TEST_CASE("an adjustment layer whose process refuses the composite fails the ren
     CHECK_NOTHROW((void)document.render());
 }
 
-TEST_CASE("an adjustment layer's process gets a copy and its result is kept as it is",
+TEST_CASE("a failed or cancelled adjustment layer leaves the composite below as it was",
+          "[document][render]") {
+    const bool over_black = GENERATE(false, true);
+    CAPTURE(over_black);
+    const OffsetProcess offset;
+    Document document(varied_image(61, 37, 3, 1));
+    const auto base = document.layer_at(0).pixels();
+    const LayerId bottom = document.layer_at(0).id();
+    ParameterSet failing = offset.with_offset(0.25);
+    failing.set("fail", true);
+    const LayerId id = document.add_adjustment_layer(offset, failing, "A", 1);
+    document.set_layer_visible(bottom, !over_black);
+    CHECK_THROWS_AS((void)document.render(), ProcessError);
+    document.set_adjustment_parameters(id, offset.with_offset(0.25));
+    std::atomic<bool> cancel{false};
+    ExecutionContext context;
+    context.cancel = &cancel;
+    context.progress = [&](double) { cancel = true; };
+    CHECK_THROWS_AS((void)document.render(context), ProcessCancelled);
+    CHECK(same_samples(*base, varied_image(61, 37, 3, 1)));
+    CHECK(same_samples(*document.render(), reference_composite(document)));
+}
+
+TEST_CASE("an adjustment layer's process reads the composite and its result is kept as it is",
           "[document][render]") {
     const bool mixed = GENERATE(false, true);
     CAPTURE(mixed);
@@ -732,9 +755,10 @@ TEST_CASE("an adjustment layer's process gets a copy and its result is kept as i
         document.set_layer_mask(id, weight_image(61, 37, 2));
     }
     const auto result = document.render();
-    // The composite below (here the bottom layer's own samples) was copied for the process; the
-    // process's result is the composite, mixed in place.
-    CHECK(offset.last_input() != base->samples().data());
+    // The process read the composite below (here the bottom layer's own samples) and left it as
+    // it was; its result is the composite, mixed in place.
+    CHECK(offset.last_input() == base->samples().data());
+    CHECK(same_samples(*base, varied_image(61, 37, 3, 1)));
     CHECK(result->samples().data() == offset.last_result());
     CHECK(document.render_cache_memory() == 61 * 37 * 3 * sizeof(float));
 }

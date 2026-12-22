@@ -391,7 +391,7 @@ struct ExecutionContext {
     /// a LayerMeasurements (starbench/document.h), which gives each adjustment layer its own.
     std::any measured;
 
-    /// Original immutable samples of the document when the process works on their exact copy.
+    /// Original immutable samples of the document when the process works on exactly them.
     /// Only the document sets this. A different input, including a reduced copy, needs its own
     /// identity. A weak reference lets old versions leave memory with the history.
     std::weak_ptr<const Image> immutable_input;
@@ -707,6 +707,12 @@ class Process {
     void apply(Image& image, const ParameterSet& parameters,
                const ExecutionContext& context = {}) const;
 
+    /// The image that apply would make of the image, which is only read: for a caller that keeps
+    /// the original, without a copy of it (but for a process that changes only the header, whose
+    /// result has the same samples). Checks, reports and throws as apply does.
+    [[nodiscard]] Image result_for(const Image& image, const ParameterSet& parameters,
+                                   const ExecutionContext& context = {}) const;
+
     /// For a process that changes only the header (ProcessDeclaration::header_only): the
     /// metadata of an image of the size after the process, which apply would give the image.
     /// Checks and throws as apply does (ParameterError, ProcessError, ProcessCancelled); throws
@@ -751,6 +757,12 @@ class Process {
     /// image is left as it was then.
     [[nodiscard]] Image apply_keeping_model(Image& image, const ParameterSet& parameters,
                                             const ExecutionContext& context = {}) const;
+
+    /// The image that apply_keeping_model would make of the image, which is only read, with the
+    /// model in model, which is left as it was if an exception is thrown. Checks, reports and
+    /// throws as apply_keeping_model does.
+    [[nodiscard]] Image result_keeping_model(const Image& image, const ParameterSet& parameters,
+                                             const ExecutionContext& context, Image& model) const;
 
     /// Whether the process can run with the measurement, one that it reported through
     /// ExecutionContext::measurements, and these parameters instead of measuring the image
@@ -890,6 +902,15 @@ class Process {
                                           const ExecutionContext& context) const;
 
   private:
+    /// The complete result of apply for a process that changes the samples, without the last
+    /// progress report, which the caller makes once the result is in place.
+    [[nodiscard]] Image finished(const Image& image, const ParameterSet& parameters,
+                                 const ExecutionContext& context) const;
+
+    /// The same for apply_keeping_model, with the model in model.
+    [[nodiscard]] Image finished_with_model(const Image& image, const ParameterSet& parameters,
+                                            const ExecutionContext& context, Image& model) const;
+
     /// The refusals of apply and settle before anything is computed.
     void check_before_compute(const Image& image, const ParameterSet& parameters,
                               const ExecutionContext& context) const;

@@ -2,6 +2,8 @@
 
 #include <starbench/image.h>
 
+#include "image_with_metadata.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
@@ -153,4 +155,45 @@ TEST_CASE("an uninitialised image has the requested size and can be filled", "[i
     CHECK(copy.at(0, 0, 0) == 0.25F);
 
     CHECK_THROWS_AS(starbench::Image::uninitialized(0, 3, 1), std::invalid_argument);
+}
+
+TEST_CASE("an image with other metadata reads the samples of its source", "[image]") {
+    Image source(5, 4, 3);
+    source.at(2, 3, 1) = 0.5F;
+    source.metadata().keywords.push_back({"OBJECT", std::string("source"), ""});
+    starbench::ImageMetadata other;
+    other.keywords.push_back({"OBJECT", std::string("other"), ""});
+    const starbench::detail::ImageWithMetadata view(source, other);
+    const Image& image = view.image();
+    CHECK(image.width() == 5);
+    CHECK(image.height() == 4);
+    CHECK(image.channels() == 3);
+    CHECK(image.sample_count() == 60);
+    CHECK_FALSE(image.empty());
+    CHECK(image.samples().data() == source.samples().data());
+    CHECK(image.plane(1).data() == std::as_const(source).plane(1).data());
+    CHECK(image.at(2, 3, 1) == 0.5F);
+    CHECK(image.metadata() == other);
+
+    // A copy has samples of its own, and changing it changes nothing else.
+    Image copy = image;
+    CHECK(copy.sample_count() == 60);
+    CHECK(copy.samples().data() != source.samples().data());
+    CHECK(copy.metadata() == other);
+    copy.at(2, 3, 1) = 0.25F;
+    CHECK(std::as_const(copy).at(2, 3, 1) == 0.25F);
+    CHECK(source.at(2, 3, 1) == 0.5F);
+    const Image moved = std::move(copy);
+    CHECK(moved.at(2, 3, 1) == 0.25F);
+    Image assigned(2, 2, 1);
+    assigned = image;
+    CHECK(assigned.samples().data() != source.samples().data());
+    CHECK(assigned.at(2, 3, 1) == 0.5F);
+    CHECK(source.metadata().keywords.front().value ==
+          starbench::HeaderValue{std::string("source")});
+
+    const Image none;
+    const starbench::detail::ImageWithMetadata empty(none, other);
+    CHECK(empty.image().empty());
+    CHECK(empty.image().samples().empty());
 }

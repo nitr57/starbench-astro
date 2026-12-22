@@ -1103,7 +1103,7 @@ class Document {
     /// document has by the rule of SelectionCombination (a selection that is switched off takes
     /// part as well). The new selection is switched on.
     ///
-    /// The result r is computed with Process::apply on a copy of the composite (on the context's
+    /// The result r is computed with Process::result_for from the composite (on the context's
     /// GPU device if the process has a GPU implementation). With replace, or without a selection,
     /// r becomes the selection as it is (1 - r is stored as r inverted). Otherwise the new
     /// weights are computed from the stored samples s of the selection by the mixing rule at the
@@ -1130,7 +1130,7 @@ class Document {
 
     /// Applies a process to the weights of the selection, such as a blur that feathers its edges
     /// (gaussian_blur) or a local maximum that grows it (morphological_filter). The process runs
-    /// through Process::apply on a copy of the stored samples; for an inverted selection it runs
+    /// through Process::result_for on the stored samples; for an inverted selection it runs
     /// on the weights 1 - s, computed first by pixel_math, so that it always acts on what is
     /// selected. The result becomes the selection, not inverted and switched on; the selection
     /// does not limit a process that acts on itself. Both images can be recomputed by the
@@ -1356,7 +1356,7 @@ class Document {
     /// replayable, without a target, described as "<label> (<what changed>)", such as "Image
     /// Header (set FILTER)". Replay applies it the same way.
     ///
-    /// Whole image. The process is applied, through Process::apply on a copy as below, to every
+    /// Whole image. The process is applied, through Process::result_for as below, to every
     /// distinct image of the document: the pixels of every pixel layer (with the document's
     /// metadata), then every mask of a layer or group and the selection (single-channel,
     /// without metadata), these with the parameters changed as the declaration's
@@ -1382,7 +1382,7 @@ class Document {
                const ExecutionContext& context = {});
 
     /// Applies a process to a target: the pixels of a pixel layer or the mask of any layer. The
-    /// process runs through Process::apply on a copy of the target's samples (a mask is a
+    /// process runs through Process::result_for, which only reads the target's samples (a mask is a
     /// single-channel image), on the context's GPU device if it names one, and its result
     /// replaces the target. The process sees the document's metadata with a layer's pixels (and
     /// none with a mask); if the result's metadata differs, it becomes the document's metadata,
@@ -1478,8 +1478,8 @@ class Document {
     ///   clipping do not matter either.
     /// - Layer masks stay untouched, and so do their switches: the process acts on pixels.
     /// - The selection limits every layer alike, by the rule of apply with a target.
-    /// - Each layer is computed as apply with a target computes it: the process runs on a copy
-    ///   of the layer's pixels with the document's metadata, as the layer before it left it. A
+    /// - Each layer is computed as apply with a target computes it: the process reads
+    ///   the layer's pixels with the document's metadata, as the layer before it left it. A
     ///   process that measures on its input (an automatic stretch, a colour calibration that
     ///   settles its factors with the star catalogue) measures on each layer for itself. Layers
     ///   that share their pixels (a copy not changed since, duplicate_layer) share the result,

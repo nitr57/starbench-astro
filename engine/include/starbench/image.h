@@ -133,6 +133,8 @@ template <typename T> class DefaultInitAllocator {
     }
 };
 
+class ImageWithMetadata;
+
 } // namespace detail
 
 /// An image held in memory.
@@ -160,7 +162,8 @@ class Image {
     [[nodiscard]] static Image uninitialized(std::size_t width, std::size_t height,
                                              std::size_t channels);
 
-    Image(const Image& other) = default;
+    /// A copy holds its own samples.
+    Image(const Image& other);
     Image& operator=(const Image& other);
     Image(Image&& other) noexcept;
     Image& operator=(Image&& other) noexcept;
@@ -174,9 +177,9 @@ class Image {
     [[nodiscard]] std::size_t plane_size() const noexcept { return width_ * height_; }
 
     /// Number of samples in all planes.
-    [[nodiscard]] std::size_t sample_count() const noexcept { return samples_.size(); }
+    [[nodiscard]] std::size_t sample_count() const noexcept { return plane_size() * channels_; }
 
-    [[nodiscard]] bool empty() const noexcept { return samples_.empty(); }
+    [[nodiscard]] bool empty() const noexcept { return sample_count() == 0; }
 
     /// Samples of one channel. Throws std::out_of_range for an invalid channel.
     [[nodiscard]] std::span<float> plane(std::size_t channel);
@@ -184,7 +187,9 @@ class Image {
 
     /// All samples, plane after plane.
     [[nodiscard]] std::span<float> samples() noexcept { return samples_; }
-    [[nodiscard]] std::span<const float> samples() const noexcept { return samples_; }
+    [[nodiscard]] std::span<const float> samples() const noexcept {
+        return {borrowed_ != nullptr ? borrowed_ : samples_.data(), sample_count()};
+    }
 
     /// One sample; x counts from the left, y from the top. Throws std::out_of_range if a coordinate
     /// is outside the image.
@@ -195,8 +200,13 @@ class Image {
     [[nodiscard]] const ImageMetadata& metadata() const noexcept { return metadata_; }
 
   private:
+    // Makes images that read the samples of another one, and gives them out as const only.
+    friend class detail::ImageWithMetadata;
+
     struct Uninitialized {};
+    struct Borrowed {};
     Image(std::size_t width, std::size_t height, std::size_t channels, Uninitialized tag);
+    Image(const Image& source, const ImageMetadata& metadata, Borrowed tag);
 
     [[nodiscard]] std::size_t index_of(std::size_t x, std::size_t y, std::size_t channel) const;
 
@@ -204,6 +214,9 @@ class Image {
     std::size_t height_ = 0;
     std::size_t channels_ = 0;
     std::vector<float, detail::DefaultInitAllocator<float>> samples_;
+    /// The samples of another image that this one reads instead of its own, which are none then;
+    /// null for every image but that of a detail::ImageWithMetadata.
+    const float* borrowed_ = nullptr;
     ImageMetadata metadata_;
 };
 
