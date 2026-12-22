@@ -83,7 +83,10 @@ menu. The steps are listed with their frames, state and time, and you can read t
 chosen step. **Copy Report**, **Show Output Folder** and **Open Results** are there too. The output
 folder stays fixed once the run has started preparing.
 
-- **Cancel** stops the run after the step that is running. Closing the window while it runs
+- **Cancel** stops the step that is running as soon as it can, and the run with it. The new files of
+  that step and the intermediate files that would not be kept are removed; the results of finished
+  steps and the logs stay. **Resume** makes the stopped step and the steps not done yet, and makes
+  removed intermediate files again where they are needed. Closing the window while it runs
   cancels the run without a question; only a minimised window asks first.
 - **Resume** goes on with the last run into the output folder, when it was cancelled, failed or did not end.
 - With **Review before integrating** switched on for Frame Review, the run stops after the lights are

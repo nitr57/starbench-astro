@@ -486,8 +486,9 @@ outside 2^-200 to 2^200 in magnitude, the kernel lists the pixel, and the CPU co
 ### When the CPU takes the whole run
 
 `device_integration_refusal` refuses a run with more than 512 frames, a device without 64-bit
-floating point, settings outside the range above, and a device whose memory does not hold one row of
-all frames. The run is then the CPU's, and `device_note` in the report says why.
+floating point, a run whose normalisation, weights or settings hold a number that is neither 0 nor
+between 2^-200 and 2^200 in magnitude, and a device whose memory does not hold one row of all frames.
+The run is then the CPU's, and `device_note` in the report says why.
 
 A device that fails during the run leaves the rows it had taken and all the rest to the CPU.
 

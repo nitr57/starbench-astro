@@ -6,7 +6,7 @@ Starbench keeps catalogue stars on disk in a folder of small binary files, one f
 There are two such folders: the local catalogue, which you fill yourself, and the cache, which fills as you
 work. [Star catalogue](../user/star-catalogue.md) in the user guide says how to use them, and
 [Star catalogue](../procedures/star_catalogue.md) how a process gets its stars from them. The origin and the
-terms of the data stand in [Data licences](../data-licences.md) and
+terms of the data stand in [Distribution review of bundled data](../data-licences.md) and
 [Licensing](../licensing.md#star-catalogue-data).
 
 ## Format

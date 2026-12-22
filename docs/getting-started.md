@@ -110,7 +110,8 @@ cmake --preset release
 cmake --build --preset release
 ```
 
-The graphical program is then in `build/release/app` and `starbench-cli` in `build/release/cli`.
+The graphical program is then in `build/release/app` and `starbench-cli` in `build/release/cli`. The
+Python package is not in the downloads: it comes from such a build, see [Python](python.md#import).
 [Building](developer/building.md) says which libraries and packages are needed and describes the
 options.
 

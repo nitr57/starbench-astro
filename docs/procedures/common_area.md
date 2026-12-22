@@ -86,8 +86,8 @@ $m \approx s N$. For 0.9 this gives 5.4 %. It is an estimate for you; the progra
 
 **Integration** looks at the samples of the registered frame. In each row a frame covers everything
 from its first to its last pixel with data. A pixel has data where the sample of every channel is
-finite and, with `range_low` on, above `range_low_limit`. At the defaults a border of zeros therefore
-counts as no data. A hole between the first and the last pixel does not split the row.
+finite and, with `range` set to `low` or `both`, above `range_low`. At the defaults a border of zeros
+therefore counts as no data. A hole between the first and the last pixel does not split the row.
 
 Code: `engine/src/frames/common_area.cpp`, function `footprint_run`.
 Starbench's choice: the outline of a shifted, turned, scaled or projected frame is convex, so each row of

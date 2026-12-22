@@ -129,8 +129,10 @@ With **Inverse** (`inverse`) the order is reversed. The inverse of the stretch o
 first, then those of the single channels.
 
 A stretch that changes nothing is left out. That is the case for every curve but the linear one when
-its stretch factor is 0. The linear curve always acts: even with a black point of 0 it sets negative
-samples to 0.
+its stretch factor is 0. The linear curve is never left out: even with a black point of 0 it sets
+negative values to 0 (with Keep colour only in pixels whose mean is 0, negative or infinite). With
+**Inverse** a black point of 0 gives every value back as it is, but Keep colour still divides a pixel by
+its brightest channel where that is above 1.
 
 ## Mathematics
 
@@ -318,7 +320,9 @@ The process runs on the CPU only.
   see [Command line](../cli.md). A display function stored in the input is left out of the output,
   because it would brighten the result a second time.
 - `starbench.generalised_hyperbolic_stretch(image, stretch_factor=7, symmetry_point=0.002)`; see
-  [Python](../python.md). The image is changed in place.
+  [Python](../python.md). The image is changed in place and keeps a stored display function; set
+  `image.display_function = None` before you save it as XISF, or the file is shown brightened a second
+  time.
 
 ## Sources
 

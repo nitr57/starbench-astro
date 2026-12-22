@@ -128,7 +128,7 @@ or for an employer or client. Credit each contributor as they request. A public 
 For third-party material, identify the affected files, original work, author or rights holder,
 source and revision, licence and changes. Include any required notices and credit the original
 work alongside an adaptation. For generated assets, record the inputs and generator as well.
-Follow [Provenance](docs/provenance.md) and the [data inventory](docs/data-licences.md).
+Follow [Provenance](docs/provenance.md) and the [Distribution review of bundled data](docs/data-licences.md).
 If permission is uncertain, discuss the source before submitting the material.
 
 ## AI and tool-assisted contributions

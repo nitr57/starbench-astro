@@ -125,7 +125,7 @@ and is the last.
 ## Range rejection
 
 Integration first leaves out samples at or beyond fixed values, before any other step and on the
-sample as it stands in the frame. $R_L$ and $R_H$ are `range_low_limit` and `range_high_limit`. A
+sample as it stands in the frame. $R_L$ and $R_H$ are `range_low` and `range_high`. A
 sample goes if one of these holds:
 
 $$

@@ -16,8 +16,9 @@ program. What a process computes and its parameters are on the pages under
 | About | `licences`, `devices`, `tools` |
 | One image file | `info`, `stats`, `header`, `convert`, `processes`, `describe`, `apply` |
 | Frames | `combine`, `superbias`, `defect-map`, `calibrate`, `cosmetic-correction`, `debayer`, `normalise`, `register`, `integrate`, `drizzle`, `stars`, `aberration`, `illumination` |
-| Colour channels | `combine-channels`, `lrgb`, `split-channels`, `extract-luminance`, `separate-dual-band`, `curves` |
+| Colour channels | `combine-channels`, `lrgb`, `split-channels`, `extract-luminance`, `separate-dual-band` |
 | Mosaics | `match-fields`, `join-fields` |
+| Spectral curves | `curves` |
 | Sky | `solve`, `catalogue`, `objects` |
 | Everything in one run | `preprocess` |
 
@@ -388,8 +389,9 @@ starbench-cli normalise <output-folder> <frame>... [--list <file>]
 ```
 
 Writes `<name>.sbnorm` data files for [Local Normalisation](procedures/local_normalisation.md).
-Defaults: `--reference best_frames` (20 frames), `--scale 1024` (snapped to 32 to 8192 in fixed
-steps), `--samples-per-scale 8`, `--frame-threshold 3.2`, `--reference-threshold 3`, `--lowest
+Defaults: `--reference best_frames` (a third of the frames, at least 3 and at most
+`--reference-frames`, 20), `--scale 1024` (snapped to 32 to 8192 in fixed steps),
+`--samples-per-scale 8`, `--frame-threshold 3.2`, `--reference-threshold 3`, `--lowest
 0.000045`, `--highest 0.85`, `--hot-pixel-radius 2`, `--fill-spacing 32`, `--faintest-snr 40`,
 `--rejection-limit 0.3`, `--growth 1`, `--most-stars 24576`, `--saturation 0.75`, `--least-stars
 10`, `--unmeasured skip`, `--best-by star_signal`, `--suffix _n`.
@@ -660,7 +662,7 @@ starbench-cli curves --suggest input.xisf
 `--column` is 2 or more (default 2). `--remove` removes an imported curve, `--show` prints one with
 its source, `--suggest` says what the header of an image suggests for the camera.
 `--spcc-status` and `--download-spcc --allow-download` check and fetch an optional collection of
-curves; its terms are on [Data licences](data-licences.md), see
+curves; its terms are on [Distribution review of bundled data](data-licences.md), see
 [Spectral curves](procedures/spectral_curves.md). The colour-temperature options manage the table of
 [Star colour temperature](methods/star-colour-temperature.md) and are used on their own.
 
@@ -706,8 +708,15 @@ A whole-sky download goes down to
 G = 16 at most. An action refuses the options of another ("catalogue X does not take Y");
 `download` takes no `--offline`. Without `--cache`, `clear-cache` refuses the folder of the downloaded
 catalogue; with `--cache <folder>` it clears whatever folder is given, also that one.
-A download that fails or is stopped exits with 1. Terms: [Data licences](data-licences.md); what is
-sent: [Privacy](privacy.md); the folders: [Star catalogue](procedures/star_catalogue.md).
+A download that fails or is stopped exits with 1. Terms: [Distribution review of bundled
+data](data-licences.md); what is sent: [Privacy](privacy.md); the folders:
+[Star catalogue](procedures/star_catalogue.md).
+
+`--bulk-limit` is the most megabytes that one request may read of the files of Gaia DR3 for bulk
+download. If the files it needs take more, they are left out and the next service is asked. The command
+line has no question to ask, so 0 leaves these files out. In the program, 0 under **Ask before
+downloading more than** asks at every query that needs them; the download window has no question either
+and leaves them out. See [Star catalogue](procedures/star_catalogue.md).
 
 ## Plate solving
 
@@ -801,7 +810,7 @@ what the steps do; the file of an arrangement is that of `--write`.
 | Option | Values and meaning | Default |
 |---|---|---|
 | `--frames`, `--bias`, `--darks`, `--flats`, `--lights` | Files and folders (with subfolders); `--frames` recognises the kind from IMAGETYP, folder and file names | |
-| `--output` | The output folder: `masters/`, `stacks/`, `registered/<target>/registration.json`, `logs/` with `report.txt`, `report.json`, `run.log`, the arrangement as run and `journal.json` | |
+| `--output` | The output folder: `masters/`, `stacks/`, `registered/<target>/registration.json`, `logs/` with `report.txt`, `report.json`, `run.log`, the arrangement as run and `journal.json`, and more folders by the steps that are on: [What is written](procedures/preprocess.md#what-is-written) | |
 | `--preset` | `quick`, `balanced` or `thorough`: the values for all and which processes are on | `balanced` |
 | `--set` | `<process>.<parameter>=<value>[@<scope>]`, repeatable | |
 | `--on`, `--off` | Switch a process, for all or a scope | |
@@ -810,7 +819,7 @@ what the steps do; the file of an arrangement is that of `--write`.
 | `--intermediate` | `remove`, `keep-calibrated` or `keep-all` | `remove` |
 | `--format` | `input`, `fits` or `xisf` | `input` |
 | `--memory` | 64 to 1048576 MiB per step | a quarter of the installed memory, 2 to 32 GiB |
-| `--device` | For masters and integrations; the results are the same on a device | `cpu` |
+| `--device` | For masters, integrations, the reference of Local Normalisation and the first result of Drizzle Integration; the results are the same on a device | `cpu` |
 | `--threads` | The threads of every step | one per core |
 | `--check` | Prints the findings and runs nothing | |
 | `--plan` | Also prints the steps and the keys of groups, targets and stacks | |

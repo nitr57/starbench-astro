@@ -16,9 +16,10 @@ Showing or hiding a layer, switching a mask off and on, and choosing the active 
 
 ## The History panel
 
-The panel lists saved steps first, then the state the image opened in and the steps of this session,
-numbered from 1, each with its time. The current state has a bar at the left; undone states are
-dimmed and in italics. Snapshots are rows marked with a diamond.
+The panel lists saved steps first, then the state the image opened in and the steps of this session.
+One numbering from 1 runs through all of them, the saved steps included, and each step has its time.
+The current state has a bar at the left; undone states are dimmed and in italics. Snapshots are rows
+marked with a diamond.
 
 - **Click** a row of this session to move the image there, in one go; you can cancel it. No step is
   added. Rows saved in an earlier session and snapshot rows do nothing on a click.

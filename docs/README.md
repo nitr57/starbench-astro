@@ -40,4 +40,4 @@ How to contribute is in [CONTRIBUTING.md](../CONTRIBUTING.md).
 | [Licensing](licensing.md) | The project's licensing and distribution practices |
 | [Distribution review of bundled data](data-licences.md) | The distribution review of the data bundled with Starbench |
 | [Provenance](provenance.md) | The rules on the origin of everything in the repository |
-| [Privacy and support](privacy.md) | What to share, and what to leave out, when you ask for help |
+| [Privacy and support](privacy.md) | Bug reports and crash logs, what to share when you ask for help, what stays on your computer and what can leave it |

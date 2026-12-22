@@ -9,7 +9,7 @@ sky surveys. Other pages hold the rest:
   a request.
 - [Star catalogue files](../formats/star-catalogue.md): the files on disk.
 - [Catalogue geometry](../methods/catalogue-geometry.md): tiles, moving stars, the density of the sky.
-- [Privacy and support](../privacy.md) and [Data licences](../data-licences.md).
+- [Privacy and support](../privacy.md) and [Distribution review of bundled data](../data-licences.md).
 
 ## Files
 

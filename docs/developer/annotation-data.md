@@ -7,7 +7,7 @@ fetches, reads and joins the catalogues it uses, and the two scripts that make i
 How the picture is laid out is on [Annotation layout](../methods/annotation-layout.md) and
 [Poster labelling](../methods/poster-labelling.md); the step itself is on
 [Annotation](../processes/annotate.md). For licences see [Licensing](../licensing.md) and
-[Data licences](../data-licences.md).
+[Distribution review of bundled data](../data-licences.md).
 
 ## Files
 

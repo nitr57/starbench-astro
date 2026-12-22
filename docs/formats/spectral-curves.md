@@ -6,7 +6,7 @@ A spectral curve gives the transmission of a filter, the efficiency of a sensor 
 reference for each wavelength. [Spectral curves](../procedures/spectral_curves.md) explains what Starbench
 does with them. This page describes the four kinds of file: the text files you can import, the files in
 which Starbench keeps imported curves, the files of its collections and the table of cameras. The origin
-and the terms of the data stand in [Data licences](../data-licences.md) and
+and the terms of the data stand in [Distribution review of bundled data](../data-licences.md) and
 [Licensing](../licensing.md).
 
 ## Curve files

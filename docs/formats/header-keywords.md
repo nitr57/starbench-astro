@@ -118,7 +118,7 @@ removed.
 
 | Keyword | Type | Meaning | Written by | Read by |
 |---|---|---|---|---|
-| `BAYERPAT` | text | colours of a raw colour frame: the top row and then the row below, `RGGB`, `BGGR`, `GRBG` or `GBRG` | camera raw files, Calibration, Make Master, defect maps; moved with the pixels by Crop and by the quarter turns and mirrors of Rotate; the window program for an XISF file that gives the pattern as an element | [Debayer](../procedures/debayer.md#the-bayer-pattern), Calibration, Cosmetic Correction, Registration, Drizzle Integration, Preprocessing, Field Illumination, geometry processes, camera suggestions, File Browser |
+| `BAYERPAT` | text | colours of a raw colour frame: the top row and then the row below, `RGGB`, `BGGR`, `GRBG` or `GBRG` | camera raw files, Calibration, Make Master, defect maps; moved with the pixels by Crop and by the quarter turns and mirrors of Rotate; the graphical program for an XISF file that gives the pattern as an element | [Debayer](../procedures/debayer.md#the-bayer-pattern), Calibration, Cosmetic Correction, Star Alignment, Drizzle Integration, Preprocessing, Field Illumination, geometry processes, camera suggestions, File Browser |
 | `XBAYROFF`, `YBAYROFF` | whole number | columns and rows by which the pattern is moved; missing or not whole: 0 | | with `BAYERPAT` |
 | `COLORTYP` | text | kind of colour data; counts only where it names a pattern | | camera suggestions |
 | `FILTER` | text | filter in front of the camera | [Dual-Band Separation](../processes/dual_band_separation.md): `Ha`, `OIII` | Preprocessing, Combine Channels, filter suggestions, Gradient Removal by Reference, Field Illumination, Match Fields, Narrowband Studio |
@@ -128,7 +128,7 @@ A camera raw file with another array gives its letters in `BAYERPAT` as well, su
 of 6 × 6. Debayer refuses it. The suggestions stand in
 [Spectral curves](../procedures/spectral_curves.md#suggestions-from-the-header).
 
-Debayer, Drizzle Integration and Registration remove `BAYERPAT` and the offsets from their results,
+Debayer, Drizzle Integration and Star Alignment remove `BAYERPAT` and the offsets from their results,
 because the pixels are no longer a mosaic. Reproject to Sky Grid refuses a frame with one channel and
 `BAYERPAT`.
 
@@ -147,8 +147,8 @@ What is taken first is explained in
 
 ### Astrometric solution
 
-[Plate Solve](../procedures/plate_solve.md) writes these keywords. Star Alignment, Registration and
-Reproject to Sky Grid give their results the solution of the grid they lie on. Processes that move
+[Plate Solve](../procedures/plate_solve.md) writes these keywords. Star Alignment and Reproject
+to Sky Grid give their results the solution of the grid they lie on. Processes that move
 pixels [adapt it](../methods/world-coordinates.md#when-the-pixels-move). What a value must be and what
 is refused stands under
 [Which keywords are read](../methods/world-coordinates.md#which-keywords-are-read).

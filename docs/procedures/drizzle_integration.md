@@ -40,10 +40,10 @@ Which settings to choose:
 Process › Preprocessing › Drizzle Integration opens the window.
 
 **The frames** come from a registration record, the file `registration.json` that Star Alignment
-writes when its Write is set to Frames and record or Record only. Choose it with **Choose...** or drop
-it on the window. **Use last Star Alignment** takes the last run of the Star Alignment window instead,
-as long as that window is open. If no output file is named, it also sets the box to New images. Frames
-cannot be added one by one.
+writes when its **Destination** is set to Frames and record or Record only. Choose it with
+**Choose...** or drop it on the window. **Use last Star Alignment** takes the last run of the Star
+Alignment window instead, as long as that window is open. If no output file is named, it also sets
+the box to New images. Frames cannot be added one by one.
 
 The list shows for every frame its stars, their FWHM, the residual of its registration and what the
 record says of it. The tick in the column Use says whether it takes part. Frames that were not

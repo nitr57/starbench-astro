@@ -354,8 +354,9 @@ for star in result["stars"][:5]:
     print(star["source_id"], star["ra"], star["dec"], star["g"], star["flux"] is not None)
 ```
 
-The terms of the catalogue data are on [Data licences](data-licences.md), what the requests carry
-on [Privacy](privacy.md); [Star catalogue](procedures/star_catalogue.md) describes the folders.
+The terms of the catalogue data are on [Distribution review of bundled data](data-licences.md), what
+the requests carry on [Privacy](privacy.md); [Star catalogue](procedures/star_catalogue.md) describes
+the folders.
 
 | Call | Signature after the positional arguments |
 |---|---|
@@ -479,7 +480,8 @@ name="", column=2)`, `import_spectral_curve(..., replace=False, folder=None)`,
 `measure_star_fluxes(image, positions, ...)`, `spectral_curve_folder()` and
 `set_spectral_curve_folder(folder)`. The optional collection of curves is fetched with
 `download_spcc_database(allow_download=True)` and checked with `spcc_database_installed()`; see
-[Spectral curves](procedures/spectral_curves.md) and [Data licences](data-licences.md).
+[Spectral curves](procedures/spectral_curves.md) and
+[Distribution review of bundled data](data-licences.md).
 The colour temperature table of a user is set with `import_temperature_table(path)`, shown with
 `temperature_table_status()` and removed with `reset_temperature_table()`;
 `temperature_from_bp_rp(colour)` and `bp_rp_from_temperature(kelvin)` convert
@@ -569,7 +571,7 @@ exception of `progress` cancels the run.
 | `pixel_math` refuses a formula that names other images; use `pixel_math_images` | [Pixel Math](processes/pixel_math.md) |
 | `debayer_image` reads the pattern from `BAYERPAT` and its offsets only | [Debayer](procedures/debayer.md) |
 | `drizzle_frames` has no `local` normalisation and no `open_result` or `overwrite` | [Drizzle Integration](procedures/drizzle_integration.md) |
-| Removing stars gives one result per call, not stars and starless at once | [StarNet2](processes/starnet_star_removal.md), [RC-Astro](processes/rc_astro_star_removal.md) |
+| Removing stars gives one result per call, not stars and starless at once | [Star Removal (StarNet)](processes/starnet_star_removal.md), [Star Removal (StarXTerminator)](processes/rc_astro_star_removal.md) |
 | There is no line profile; take a row or column of `samples` | [Line profile](procedures/line_profile.md) |
 | Statistics are given as measured, without the display factors of the window | [Statistics](procedures/statistics.md) |
 | Preprocessing never stops for the review of the lights | [Frame Review](procedures/frame_review.md) |

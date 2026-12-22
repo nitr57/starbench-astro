@@ -4,8 +4,8 @@
 
 A Starbench project stores one image with its layers, masks and their switches, groups, clipping,
 blend modes, opacities, visibility, names, adjustment settings, active layer, selection and
-display stretch. It also keeps applied steps, comments, named snapshots and the image's workflow.
-File › Save As writes one when "XISF with layers (Starbench project)" is chosen. The
+display stretch. It also keeps applied steps, comments, named snapshots, variants and the
+image's workflow. File › Save As writes one when "XISF with layers (Starbench project)" is chosen. The
 program proposes it for an image with more than a picture can hold, and for an image opened from
 a project. File › Open reads it back with its layers. Python has `read_project` and `save_project`.
 [Opening and saving](../user/opening-and-saving.md) is the page for using them.

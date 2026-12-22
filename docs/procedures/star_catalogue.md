@@ -323,4 +323,4 @@ geometry](../methods/catalogue-geometry.md#sources).
 - [Star catalogue](../user/star-catalogue.md) in the user guide
 - [Star catalogue files](../formats/star-catalogue.md), the format of the stored tiles
 - [Star catalogue services](../developer/star-catalogue-services.md), for developers
-- [Privacy](../privacy.md), [Licensing](../licensing.md) and [Data licences](../data-licences.md)
+- [Privacy](../privacy.md), [Licensing](../licensing.md) and [Distribution review of bundled data](../data-licences.md)

@@ -12,11 +12,15 @@ how it is read is described under [Star catalogue](../procedures/star_catalogue.
 | Setting | What it changes |
 |---|---|
 | Online queries | **Ask the first time** (at first), **Allowed** or **Never**. When asking, the question is **Ask for Gaia Data Online?** or **Ask for Survey Data Online?**, with **Allow** and **Not Now**; see [what is sent](../privacy.md#built-in-online-services) |
-| Ask before downloading more than | A size in MB, 500 at first; 0 asks every time |
+| Ask before downloading more than | A size in MB, 500 at first; 0 asks every time. The download window does not ask: it leaves out Gaia bulk files that take more than this size |
 | Local Catalogue: Folder | The folder of a local catalogue; empty means the downloaded one. **Choose...** picks another |
 | Local Catalogue: Download... | Opens the window that downloads the catalogue |
 | Cache: Size | The most the cache holds, 2 GiB at first |
 | Cache: Clear Cache | Empties the cache. It is off when the cache is empty, or is also the local folder |
+
+The same tab has **Download Siril SPCC Database…**, see
+[Spectral curves](../procedures/spectral_curves.md#siril-curve-database), and **Stellar Colour
+Temperature**, see [Star colour temperature](../methods/star-colour-temperature.md).
 
 The command line has `starbench-cli catalogue` for the same work, see
 [Command line](../cli.md).

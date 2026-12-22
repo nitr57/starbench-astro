@@ -109,7 +109,7 @@ The legal documents:
 | Document | What it says |
 |---|---|
 | [Licensing](docs/licensing.md) | What the GPL means for scripts, extensions, bridges and models |
-| [Data rights](docs/data-licences.md) | Where the bundled data come from and under which licences |
+| [Distribution review of bundled data](docs/data-licences.md) | Where the bundled data come from and under which licences |
 | [Provenance](docs/provenance.md) | Where code and algorithms may come from |
 | [Privacy and support](docs/privacy.md) | What is stored and sent, and how to share a bug report |
 

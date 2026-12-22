@@ -124,7 +124,7 @@ Use `starbench-cli curves --download-spcc --allow-download` or, in Python,
 `starbench.spcc_database_installed()` checks availability locally. The programs share the same
 user data folder. Settings that refer to additional profiles need that database to use them.
 
-## Spectral colour calibration
+## Built-in curves and collections
 
 **Built-in curves.** The built-in curves are computed from formulas, except five measured white
 references under CC BY 4.0 (below):
@@ -379,4 +379,4 @@ their sources on [Synthetic photometry](../methods/synthetic-photometry.md#sourc
 - [Star colour temperature](../methods/star-colour-temperature.md), with the table that can be
   imported for it
 - [Spectrophotometric Colour Calibration](../processes/spectrophotometric_colour_calibration.md)
-- [Data licences](../data-licences.md) and [Licensing](../licensing.md#curves-of-cameras-and-filters)
+- [Distribution review of bundled data](../data-licences.md) and [Licensing](../licensing.md#curves-of-cameras-and-filters)

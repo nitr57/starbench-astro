@@ -358,7 +358,7 @@ the top, where it covers less of the five most important objects, or in a free c
 cover too much of the most important one at both. With Band (`band`) a dark strip lies behind a
 caption at the bottom or top; with Over the picture (`over_picture`), and in a corner, only the
 letters are drawn. The picture keeps its size. With Off (`off`) the credit line still stands at the
-bottom left, since the licences of the catalogues ask for it, and the legend at the bottom right.
+bottom left, and the legend at the bottom right.
 
 It holds a title (the most important object with a label), a line of data, the credit line (which
 names every catalogue the picture used, broken between words over as many lines as it needs) and the
