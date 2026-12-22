@@ -171,7 +171,9 @@ Code: `engine/src/processes/linear_fit.cpp`, function `least_squares`;
 Starbench's derivation: the errors above for $K = 2$; $S_{yy} - b S_{xy}$ is the sum of the squared
 residuals.
 
-`line_fit` adds the residuals up directly.
+`line_fit` adds the residuals up directly. For the dark scale it takes the larger of this error and a
+second one, which grows where a few pixels decide the line; see
+[Robust line fit](robust-line-fit.md#start-by-a-weighted-median-slope).
 
 ## Priors
 
