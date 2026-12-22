@@ -134,7 +134,7 @@ the order of the former document, which pages now hold the subject of each.
 | Python interface | [Python](python.md); [Building](developer/building.md#python) (Python) |
 | Document model | [Document model](developer/document-model.md); [Blend modes](methods/blend-modes.md); [Mixing and tone range](methods/mixing-and-tone-range.md); [Range Selection](processes/brightness_selection.md); [Retouching](procedures/retouching.md); [Testing](developer/testing.md#document-and-program) (Document and program); a part: Not carried over (comparison) |
 | What a process acts on | [Concepts](user/concepts.md); [Document model](developer/document-model.md#targets-and-applying-a-process) (Targets and applying a process) |
-| Compute layer | [Compute layer](developer/compute-layer.md) |
+| Compute layer | [Compute layer](developer/compute-layer.md); [Roadmap](roadmap.md#design-notes-of-the-former-documentation-that-are-not-built) (Design notes of the former documentation that are not built) |
 | Memory over a long session | [Compute layer](developer/compute-layer.md#memory-over-a-long-session) (Memory over a long session); [Testing](developer/testing.md#times-memory-and-the-gpu) (Times, memory and the GPU) |
 | GPU interface | [GPU](developer/gpu.md#the-interface) (The interface); [Testing](developer/testing.md#times-memory-and-the-gpu) (Times, memory and the GPU) |
 | Processes on a GPU device | [GPU](developer/gpu.md#a-process-on-a-device) (A process on a device); [GPU exactness](methods/gpu-exactness.md); [Testing](developer/testing.md#times-memory-and-the-gpu) (Times, memory and the GPU) |

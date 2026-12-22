@@ -12,7 +12,7 @@ English, read in the repository as it is; no generator turns it into a site.
 | `docs/user/` | How the program is used: windows, layers, selections, settings |
 | `docs/processes/` | One page per process, named by its identifier: `docs/processes/<identifier>.md` |
 | `docs/procedures/` | The commands that work on lists of frames, each by its identifier, and further procedures that are no processes |
-| `docs/methods/` | Mathematics that several processes or procedures share |
+| `docs/methods/` | Mathematics behind the processes and procedures; most of it is shared by several |
 | `docs/formats/` | The files Starbench reads and writes |
 | `docs/developer/` | How the program is built, for those who change it |
 
@@ -50,7 +50,9 @@ change. A subject is described in one place, and other pages link to it.
 - **Outside texts** are not taken over, not even closely reworded. A method is explained in our own
   words and its source cited; see [Provenance](../provenance.md).
 - **Examples** hold no real paths, names or observing sites; see
-  [Privacy and support](../privacy.md).
+  [Privacy and support](../privacy.md). Write a home folder as `~/`: the check before a release
+  (`packaging/compliance.py`) reports every path under `/home/`, `/Users/` or `C:\Users\` that has a
+  name, an invented one too.
 - The first line is the SPDX comment, followed by an empty line and the title, the only heading of
   the first level.
 
