@@ -311,6 +311,8 @@ Code: `engine/src/astrometry/plate_solver.cpp`, functions `needed_pairs` and `co
 Source: [S1] for the idea to accept a suggestion only if chance cannot explain it; the count of pairs
 against its mean by chance is Starbench's choice: $E$ is the mean of a Poisson count, whose standard
 deviation is $\sqrt{E}$. The code gives no reason for the numbers 2, 4 and 6.
+[Star matching](../methods/star-matching.md#the-form-used-by-the-plate-solver) lists how this test
+differs from that for frames.
 
 $r$ is $0.004 H$, but at least 3 and at most 8 pixels. After the first rounds
 of the fit it becomes five times the RMS of the residuals, but at least 2 pixels and at most the first

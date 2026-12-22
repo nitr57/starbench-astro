@@ -175,7 +175,8 @@ will be useful, but without any warranty, as sections 15 and 16 of the licence s
 
 Starbench Astro is a non-commercial project. The optional Siril download includes
 [RIT camera measurements](data/curves/siril-spcc-database/README.md) under CC BY-NC-SA 4.0.
-The software retains its GPL licence. Check [data rights](docs/data-licences.md) before sharing.
+The software retains its GPL licence. Check the
+[distribution review of bundled data](docs/data-licences.md) before sharing.
 
 The software and data of other authors in a build, with their versions and licences, are listed
 in a package's `THIRD-PARTY-NOTICES.txt`, under Help › Licences in the program and by

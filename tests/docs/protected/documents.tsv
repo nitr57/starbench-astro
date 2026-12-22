@@ -16,7 +16,7 @@ P-R28	A	docs/cli.md	words	1	1080	287ea9130ef261a1a0b934c711ac3a94b6fb901925b7790
 P-R29	A	docs/cli.md	words	1	508	3f19568b17106d9e81d739fe7afdadb45888104728420cbfecdabd6f3e2d3f40	-	-	`starbench-cli objects status` shows whether the object catalogue	service
 P-R30	A	docs/python.md	words	1	905	877524c05b2f139b53bc577e1dd874adde7380c7607be08460f259adfc243c11	-	-	`starbench.read_world_coordinates(image)` gives the astrometric solution in an image's	service
 P-R31	A	docs/python.md	words	1	830	7c0e54d7573548e6e346cb39e970f398d7c0a8f8fa67f0193e6eedff82ead188	docs/processes/annotate.md	-	`starbench.download_object_catalogue()` fetches the object catalogue of Annotation (see	service
-P-R32	A	README.md	bytes	1	1437	5e87baeba47973da338ed41f25731cad17d0b969fd93f3cef6d9a4d08a4c9914	-	-	## Licence	byte for byte: licence
+P-R32	A	README.md	bytes	1	1465	b275dd90b9ab166fa0412ff38ceae6a2fc1d89716af2605db4b1925b8c33d769	-	-	## Licence	byte for byte: licence
 P-R33	A	README.md	bytes	1	1509	cc51cead9fb12b5561d4b01b6fe297e1db0e72f73b621b6ebc376f6964297438	-	-	### Gaia data	byte for byte: Gaia data
 P-R34	A	README.md	bytes	1	140	8190bfd46fce2c7cf4149bb9a421095672c6a2220a7edd5a7b1108216edb64ea	-	-	## About the name	byte for byte: about the name
 P-R35	A	README.md	words	1	110	d83d7228458d0674cc69676d6ca7162ff7fa45bb53fd5ff5248537fb7642a8cf	docs/privacy.md	-	See [Privacy and support]() for what Starbench stores,	privacy
@@ -35,7 +35,7 @@ P-P04	B	docs/python.md	words	1	487	ba00e34d18430e5f553c3a444b9f374d2a6f2d69d142c
 P-A63	A	docs/roadmap.md	words	1	390	c9f76584af87b31f5b90130f80db07112fe64cfa244b3520e93b5b7c72d75df0	-	-	## AI inference - One ONNX Runtime core	shipped
 P-A121	A	docs/architecture.md	words	1	197	57fdf5dae089d5028884f59f4360b80d12f53c68b07c876ad353aea7fe4fac3c	docs/developer/mcp-server.md	-	| MCP server | Lets an AI assistant	shipped
 P-A170	A	docs/scripts.md	words	1	1186	97bf6b836dddcfcead9074ea894ea48cd6494dfc13494c554ac611dc19440254	-	-	- **Trust.** A script runs only after the	consent
-P-L01	A	docs/licensing.md	file	1	51565	ea3fb8ed2ceed6bde87fbba582cafa062e02ce3c6a5faba107bf72a23fcafe83	-	-	# Licensing Starbench is licensed under the GNU	legal document
+P-L01	A	docs/licensing.md	file	1	51614	1ce152d9700c18198136ae587424c7212718bc9d774fde9bb2eb5ed80168315a	-	-	# Licensing Starbench is licensed under the GNU	legal document
 P-L02	A	docs/data-licences.md	file	1	12571	da0c2c5f28615664c474497037dedcbf8bef30552462149e7c54d5ece7d66c33	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Distribution review of	legal document
 P-L03	A	docs/provenance.md	file	1	80503	238440febd159250a825960f085fc9d0c37eeaf89c0760996bac6bf86377493c	-	-	# Provenance Starbench is written from scratch. Everything	legal document
 P-L04	A	docs/privacy.md	file	1	9961	fea84d1e5c484010e15955a1e73dae4ca5a499c0c2a6d448dc91ee34d645aabf	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document

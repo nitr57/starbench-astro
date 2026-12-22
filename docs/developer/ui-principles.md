@@ -378,7 +378,9 @@ told by its size and ring, so the accent is kept there.
   of Local Normalisation and of Star Alignment) takes an open image in its place: Choose... lists
   the open images by name, and the field shows "M31 (open image)", never a path. The run takes the
   image as it is when it starts and names it by its name; closed, the image stays named
-  "M31 (not open)" and the run is refused with that reason. Lists of frames take files only.
+  "M31 (not open)" and the run is refused with that reason. Lists of frames take open images too
+  (Add Open Images...), under their names; the list of Drizzle Integration comes from its
+  registration record and holds files only.
 - A layer made by a command of the Layer menu starts Normal and opaque, whatever it holds: the
   program does not guess how a layer is meant to mix (the stars a star removal keeps as a layer
   get the mode chosen in its window). Where a mode is the usual one for a purpose (Add for stars
@@ -417,7 +419,6 @@ told by its size and ring, so the accent is kept there.
   (menu entries, the tools of the tool bars, the rows of the side panels); otherwise, at rest,
   the hint of the active tool. An explanation goes when the pointer leaves and never wipes out a
   message. A text too long for the line is cut at its end and can be read whole in its tooltip.
-- At first start the user chooses between a guided mode and one that shows everything.
 - A form whose settings hold for many things and can differ for one shows **Settings for**
   above it (German: "Einstellungen für"). A value that differs for the one shown is an **own
   setting** (German: "eigene Einstellung"), marked before its label by a filled diamond in the
@@ -757,16 +758,20 @@ told by its size and ring, so the accent is kept there.
   first icon that fails, is refused (also by a dialog that comes before the run) or is cancelled
   in its window, and says which. An icon of a process without settings has no window and is
   applied at once. Calibration, Cosmetic Correction, Debayer, Star Alignment, Local
-  Normalisation and Integration, which work on files, Plate Solve and Display Stretch are kept
+  Normalisation, Integration and Drizzle Integration, which work on files, Plate Solve and Display
+  Stretch are kept
   as icons from their windows too (below); the other commands with
   windows of their own (the channel commands, Statistics, Star Measurement, Aberration
   Inspector) cannot be kept as icons. The MCP tools
   that apply processes open no windows.
-- An icon of Calibration, Cosmetic Correction, Debayer, Star Alignment, Local Normalisation or
-  Integration opens the one window of its command (a double-click, Enter, Open in its menu) with all
+- An icon of Calibration, Cosmetic Correction, Debayer, Star Alignment, Local Normalisation,
+  Integration or Drizzle Integration opens the one window of its command (a double-click, Enter,
+  Open in its menu) with all
   of its settings; a window that is
   open takes them in place of its own, and the status line says so, as for an icon applied in an
-  open process window. The files the window works on stay. A window that runs refuses them with a
+  open process window. The files the icon holds take the place of the window's; where it holds none,
+  the window's stay, but an icon of Integration without an output folder empties that field. A
+  window that runs refuses them with a
   message, and a master the icon names that is not there is named in a message and stays in its
   field, where the window's problem line names it too. Dropped on its window, floating or minimised,
   the icon loads its settings there. It is never applied to an image: dropped on one, or applied
@@ -774,8 +779,9 @@ told by its size and ring, so the accent is kept there.
   refused with the reason before anything runs. Renaming, duplicating, deleting, selecting, moving,
   saving and loading it work as for every icon; its tooltip lists the options and the window's other
   settings that differ from a new window's, a master by its path.
-- An icon of Plate Solve keeps the search radius and the distortion order, and the centre and the
-  scale only where the user gave them: what the window took from the image's header (or the
+- An icon of Plate Solve keeps the search radius, the distortion order and the choice of Blind
+  solve, and the centre and the scale only where the user gave them: what the window took from the
+  image's header (or the
   image's own solution) is kept as "from the image", never as fixed numbers, so that the icon
   applied to another image takes that image's centre and scale, as the window does for a newly
   active image. Its tooltip says what comes from the image. Opened, it fills the window as icons
@@ -796,7 +802,9 @@ told by its size and ring, so the accent is kept there.
 - A process icon keeps everything its window was set to, in every way it is made (Keep as Icon,
   its handle dragged, the file of icons): the parameters, and the window's choices that are no
   parameters, what becomes of the part a star removal takes out and of the background Gradient
-  Removal fits, and how a new selection combines. The history's "Open with These Settings" and
+  Removal fits, and how a new selection combines. Left out are the strokes of a mask brush, which
+  were painted on one image and are not written to a file of icons, and the copy of imported curves
+  that a step keeps: an icon reads the curves anew. The history's "Open with These Settings" and
   "Keep as Icon" carry what became of the background too.
   Its tooltip lists them where they differ from a new window's.
 - A process window opens with the defaults of its process, every time, also when a window of the
@@ -1139,13 +1147,15 @@ told by its size and ring, so the accent is kept there.
   numbers in its tooltip. Its icon, dropped on an image, sets that window's display stretch and
   makes no step.
 - Processes that work on files rather than on an image, Calibration, Cosmetic Correction,
-  Debayer, Star Alignment, Local Normalisation and Integration, are such commands, in the group
+  Debayer, Star Alignment, Local Normalisation, Integration and Drizzle Integration, are such
+  commands, in the group
   Preprocessing, the first of the
   list, in the order they are used, since their results are what the other groups work on.
   Frame Review leads the group: it changes no frame and has no primary button, and it keeps
   nothing as an icon. Their
   windows float, minimise and keep their place as a process window does, each with one primary
-  button (Calibrate, Correct, Debayer, Align, Normalise, Integrate) and without a target line or
+  button (Calibrate, Correct, Debayer, Align, Normalise, Integrate, Drizzle) and without a target
+  line or
   Preview. Keep as
   Icon stands where a process window has it, at the left of the command row, and does what it
   does there: the icon appears on the workspace and the window stays open. The icon keeps the
@@ -1154,9 +1164,12 @@ told by its size and ring, so the accent is kept there.
   debayered frames and the source files of Cosmetic Correction; the keyword of the input
   pedestal, the suffix and the masters), and the files a run works on (the lights and the output
   folder of Calibration, the frames and the output folders of Cosmetic Correction, Debayer, Star
-  Alignment and Local Normalisation, the list of frames of Integration). The masters and the
-  reference are kept because a calibration is set up with the same masters night after night; a
-  file of icons that holds them names those paths. The windows also keep their options themselves
+  Alignment and Local Normalisation, the list of frames, the output folder and the folder of the
+  local normalisation data of Integration, the registration record, the frames in use, the output
+  file and the weight-map file of Drizzle Integration). The masters and the
+  reference are kept because a calibration is set up with the same masters night after night. A
+  file of icons names the paths of all these files and folders. The windows also keep their options
+  themselves
   for the next time they open, also after a restart, but not their files. Preprocessing, which
   arranges the frames of whole nights, stays in the File menu.
 - Every process has a symbol of its own, shown wherever processes are listed or kept: in the rows

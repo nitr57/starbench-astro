@@ -16,7 +16,8 @@ SPDX-License-Identifier: GPL-3.0-or-later
 contributions. Third-party code, fonts, data and their notices keep their
 respective terms. For example, the generated [glyph table](../engine/src/annotation/glyph_table.cpp)
 uses `OFL-1.1` and the [reference spectra](../engine/src/spectra/measured_spectra_data.cpp)
-use `CC-BY-4.0`. See the [data inventory](data-licences.md) and the notices in each package.
+use `CC-BY-4.0`. See the [distribution review of bundled data](data-licences.md) and the
+notices in each package.
 
 The following examples distinguish ported code from methods implemented independently.
 
@@ -327,7 +328,8 @@ must be able to give those sources.
 
 ## Releases
 
-Read the [data inventory and unresolved permissions](data-licences.md) before publishing.
+Read the [distribution review of bundled data](data-licences.md), with its unresolved
+permissions, before publishing.
 The source job runs `python packaging/compliance.py --public` for tags and public builds.
 It compares the copyright list in `packaging/licenses/glslang/COPYRIGHT.txt` with the pinned
 glslang library sources, including platform variants. For a version change, review upstream
