@@ -148,11 +148,11 @@ produces the notices of the package, the copy that every build writes to
 licence with `LICENSE`. The licence texts of the libraries are kept in `packaging/licenses/`, one
 folder for each, as their upstream releases carry them. Two files are the project's own compilations
 from notices inside the sources: `glslang/COPYRIGHT.txt` and `libraw/INCLUDED-CODE.txt`. When the
-build downloads a library, the configuration compares those texts with the downloaded ones and stops
-if they differ, so that a new release with a changed licence is not shipped under the old text. A
-library taken from the system is listed with its installed version and the text of the release the
-build would download; a package build warns about it, because a package is meant to carry the
-libraries the build compiled.
+build downloads a library, the configuration compares the texts taken from its release with the
+downloaded ones and stops if they differ, so that a new release with a changed licence is not
+shipped under the old text. A library taken from the system is listed with its installed version
+and the text of the release the build would download; a package build warns about it, because a
+package is meant to carry the libraries the build compiled.
 
 The Windows builds published by CI use the system installation of the Microsoft Visual C++ v14
 Redistributable (x64). The ZIP contains instructions in `README-WINDOWS.txt` for obtaining it
