@@ -138,8 +138,9 @@ command line or `as_stored=True` in Python.
 If an image is kept in data numbers, the processes that need 0 to 1 refuse it with a message, as soon
 as one channel meets the rule. These are Curves, Dynamic Range Compression, Colour Ranges, Dark
 Structure Enhancement, Faint Stars and every stretch except Auto Stretch, which has a check of its own:
-it refuses an image whose sky lies at 1 or above. An adjustment layer takes such an image, because the
-layers below it can bring a picture above 1. An export without the display stretch divides it by 65535
+it refuses an image whose sky lies at 1 or above. An adjustment layer skips the rule, because the
+layers below it can bring a picture above 1. Auto Stretch, Balanced Stretch and Statistical Stretch
+still refuse a sky at 1 or above there, and Detail-Preserving Stretch leaves such a picture as it is. An export without the display stretch divides it by 65535
 as opening does.
 
 ## Limits of external tools
