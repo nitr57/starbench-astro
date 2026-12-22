@@ -1072,7 +1072,10 @@ QJsonObject register_frames_definition() {
             "align_channels, for colour frames, channels: per red, green and blue the fit "
             "(shift_and_scale, shift, or none for a channel with too few stars that keeps the "
             "frame's transformation), shift_x, shift_y and scale against the frame's "
-            "transformation, shift_error, stars and pairs. Takes about a second per frame."),
+            "transformation, shift_error, stars and pairs. The frames are resampled on the GPU "
+            "device of the Device menu where it can do it exactly, with the CPU's results: "
+            "device names it (empty if none did), device_frames counts the frames, device_note "
+            "says why the CPU did it instead. Takes about a second per frame."),
         schema, annotations(QStringLiteral("Align frames by their stars"), false, true));
 }
 
@@ -1166,6 +1169,10 @@ QJsonObject alignment_report_json(const RegistrationReport& report) {
                        {QStringLiteral("failed"), static_cast<qint64>(report.failed)},
                        {QStringLiteral("rejected"), static_cast<qint64>(report.rejected)},
                        {QStringLiteral("record"), path_text(report.record)},
+                       {QStringLiteral("device"), to_qstring(report.device)},
+                       {QStringLiteral("device_frames"),
+                        static_cast<qint64>(report.device_frames)},
+                       {QStringLiteral("device_note"), to_qstring(report.device_note)},
                        {QStringLiteral("warnings"), warnings},
                        {QStringLiteral("frames"), frames}};
 }
@@ -12560,7 +12567,8 @@ void McpTools::register_frames(Call& call) {
             }
             call.finish(frame_result(summary, alignment_report_json(made.report),
                                      made.report.registered, made.report.failed));
-        });
+        },
+        {}, IntegrationDevice{workspace_.devices().current(), workspace_.devices().pool()});
 }
 
 // --- Calibration --------------------------------------------------------------------------------

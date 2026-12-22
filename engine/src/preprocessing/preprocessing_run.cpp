@@ -1457,6 +1457,9 @@ class Runner {
                          std::to_string(done.frames.size()) + " light(s) onto " +
                          name_of(done.reference) + " into " + path_text(step.output) + ".";
         report.warnings = done.warnings;
+        if (!done.device.empty()) {
+            report.details.push_back("Resampled on " + done.device + ".");
+        }
         for (const RegisteredFrame& frame : done.frames) {
             const std::string name = name_of(frame.input);
             if (frame.status == RegisteredFrame::Status::registered) {

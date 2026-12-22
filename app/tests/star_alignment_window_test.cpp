@@ -398,6 +398,54 @@ TEST_CASE("star alignment window: opened from the Processes list, a run writes t
     CHECK(window->report()->registered == 4);
 }
 
+TEST_CASE("star alignment window: a run follows the Device menu, with the CPU's result",
+          "[app][star_alignment_window][gpu]") {
+    const std::size_t index = starbench::test::device_under_test();
+    const starbench::test::ValidationMessages messages;
+    {
+        QThreadPool pool;
+        TestSettings settings(QStringLiteral("star_alignment_window_device"));
+        const Frames frames(settings.directory / "frames");
+        MainWindow main(pool, settings.settings, messages.options());
+        main.show();
+        StarAlignmentWindow* window = main.open_star_alignment_window();
+        REQUIRE(window != nullptr);
+        REQUIRE(window->add_files(frames.files()) == 4);
+        QSignalSpy finished(window, &StarAlignmentWindow::run_finished);
+        const auto run_into = [&](const char* folder) {
+            window->set_output_folder(text_of(settings.directory / folder));
+            const int before = static_cast<int>(finished.count());
+            REQUIRE(window->run());
+            main.devices().choose(std::nullopt);
+            REQUIRE(wait_until([&] { return finished.count() == before + 1; },
+                               std::chrono::seconds(120)));
+            REQUIRE(window->report().has_value());
+            CHECK(window->report()->registered == 4);
+        };
+        // The device chosen when the run starts.
+        main.devices().choose(index);
+        run_into("gpu");
+        if (window->report()->device.empty()) {
+            CHECK(logged(main.log(), QStringLiteral("64-bit")));
+        } else {
+            CHECK(window->report()->device == main.devices().devices().devices[index].name);
+            CHECK(window->report()->device_frames == 3);
+            CHECK(logged(main.log(), QStringLiteral("Resampled on the GPU device ")));
+        }
+
+        // On the CPU now.
+        run_into("cpu");
+        CHECK(window->report()->device.empty());
+        CHECK(window->report()->device_note.empty());
+        for (int k = 0; k < 4; ++k) {
+            const std::string name = "light_" + std::to_string(k) + "_registered.fits";
+            CHECK(same_samples(starbench::load_image(settings.directory / "cpu" / name),
+                               starbench::load_image(settings.directory / "gpu" / name)));
+        }
+    }
+    messages.check_none();
+}
+
 TEST_CASE("star alignment window: Channels separately aligns the colours of colour frames",
           "[app][star_alignment_window]") {
     QThreadPool pool;

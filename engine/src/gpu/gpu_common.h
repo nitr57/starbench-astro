@@ -179,10 +179,10 @@ void note_device(const GpuDevice& device, const std::string& note);
 // (VK_EXT_memory_budget), what is free less a reserve of 10 % of the device's memory, at least
 // 512 MiB, so that the desktop and other programs keep room; elsewhere half of the device's
 // memory. Every process that sizes its buffers by the device's memory takes this allowance
-// (tiled_kernel.h, Dynamic Range Compression, the integration of frames). The answer may be out of
-// date as soon as it is given, when another program takes memory meanwhile; an allocation that
-// fails then throws GpuMemoryError, and the process runs on the CPU (Process::apply, and the
-// integration of frames by itself).
+// (tiled_kernel.h, Dynamic Range Compression, the integration of frames, the resampling of the
+// registration). The answer may be out of date as soon as it is given, when another program takes
+// memory meanwhile; an allocation that fails then throws GpuMemoryError, and the process runs on
+// the CPU (Process::apply, and the integration and registration of frames by themselves).
 //
 // Runs of this program on one device share the allowance through reservations
 // (reserve_gpu_memory). A run states the least it needs and what it would like, and reserves
@@ -194,13 +194,14 @@ void note_device(const GpuDevice& device, const std::string& note);
 // ended; where it would not fit even without them, it leaves the device at once.
 //
 // One reservation per run: the first function on a run's call chain that sizes buffers by the
-// allowance (the tile loop, Masked Stretch, Dynamic Range Compression, the integration of frames)
-// reserves, and hands the reservation down in GpuExecution::reservation. A function below it
-// that asks again (the tile loop under Masked Stretch) draws from that reservation: it neither
-// waits nor reserves anew, so a run never waits for itself; what it takes beyond the reservation
-// is entered in the ledger as long as it holds it, so that no other run counts it as free. A run
-// that waits holds no reservation and every run that holds one goes on without waiting, so the
-// waits end. A run that leaves the device ends its reservation then, not when it returns.
+// allowance (the tile loop, Masked Stretch, Dynamic Range Compression, the integration of
+// frames, the resampling of the registration) reserves, and hands the reservation down in
+// GpuExecution::reservation. A function below it that asks again (the tile loop under Masked
+// Stretch) draws from that reservation: it neither waits nor reserves anew, so a run never waits
+// for itself; what it takes beyond the reservation is entered in the ledger as long as it holds
+// it, so that no other run counts it as free. A run that waits holds no reservation and every
+// run that holds one goes on without waiting, so the waits end. A run that leaves the device
+// ends its reservation then, not when it returns.
 //
 // The buffers' memory enters the ledger (GpuMemoryLedger::allocated) in one step with its
 // allocation, and leaves it in one step with its release, under the ledger's mutex, so that a

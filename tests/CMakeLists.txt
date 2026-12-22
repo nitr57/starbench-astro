@@ -300,6 +300,7 @@ target_sources(starbench_tests PRIVATE
     midtone_transfer_gpu_test.cpp
     preprocessing_journal_test.cpp
     preprocessing_run_test.cpp
+    resampling_gpu_test.cpp
     tiled_kernel_test.cpp
 )
 # The generated headers of the embedded kernels (kernels/kernel_list.h).
@@ -2352,6 +2353,25 @@ starbench_cli_test(register EXIT_CODE 0
     OPTIONS "-DSTDOUT_MATCHES=${_register_output}")
 set_tests_properties(cli.register PROPERTIES
     FIXTURES_REQUIRED cli_star_fields FIXTURES_SETUP cli_registered)
+
+# The same on the GPU device: the same frames, bit for bit.
+starbench_cli_test(register_gpu EXIT_CODE 0
+    ARGS register "${_star_dir}/registered_gpu" "${_star_dir}/light_1.fits"
+        "${_star_dir}/light_2.fits" "${_star_dir}/light_3.fits" --device gpu --overwrite --quiet
+    OPTIONS "-DSTDOUT_MATCHES=\n3 of 3 frames registered\n(device: +[^\n]+, 2 frames resampled\n)?$"
+        "-DREMOVE_FIRST=${_star_dir}/registered_gpu/light_2_registered.fits" -DNEEDS_GPU=ON)
+set_tests_properties(cli.register_gpu PROPERTIES
+    FIXTURES_REQUIRED cli_star_fields FIXTURES_SETUP cli_registered_gpu
+    SKIP_REGULAR_EXPRESSION "GPU test skipped")
+foreach(_frame IN ITEMS 1 2 3)
+    add_test(NAME cli.register_gpu_result_${_frame}
+        COMMAND compare_cli_results register
+            "${_star_dir}/registered/light_${_frame}_registered.fits"
+            "${_star_dir}/registered_gpu/light_${_frame}_registered.fits")
+    set_tests_properties(cli.register_gpu_result_${_frame} PROPERTIES
+        FIXTURES_REQUIRED "cli_registered;cli_registered_gpu"
+        SKIP_REGULAR_EXPRESSION "GPU test skipped")
+endforeach()
 
 starbench_cli_test(info_registered EXIT_CODE 0
     ARGS info "${_star_dir}/registered/light_3_registered.fits"

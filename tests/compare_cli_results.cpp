@@ -4,13 +4,14 @@
 // size and the header keywords of the CPU result, every sample without a value (NaN) is so in
 // both, and every other sample differs from the CPU result by at most the tolerance that the
 // process declares for its GPU implementation, or for its fast variant with "<process>:fast"
-// (--gpu-accuracy fast). With "integrate" or "combine" instead of a process, the result of that
-// command on a GPU device: every sample has the bits of the CPU's.
+// (--gpu-accuracy fast). With "integrate", "combine" or "register" instead of a process, the
+// result of that command on a GPU device: every sample has the bits of the CPU's.
 //
 // When the GPU output does not exist because there was no usable device, the program prints
 // "GPU test skipped" and succeeds, unless STARBENCH_REQUIRE_GPU=1 is set in the environment.
 //
-// Usage: compare_cli_results <process>|<process>:fast|integrate|combine <CPU output> <GPU output>
+// Usage: compare_cli_results <process>|<process>:fast|integrate|combine|register <CPU output>
+//     <GPU output>
 
 #include <starbench/image.h>
 #include <starbench/image_io.h>
@@ -57,7 +58,7 @@ int main(int argc, char* argv[]) {
     }
     try {
         std::string_view name = argv[1];
-        const bool integrate = name == "integrate" || name == "combine";
+        const bool integrate = name == "integrate" || name == "combine" || name == "register";
         const bool fast = name.ends_with(":fast");
         if (fast) {
             name.remove_suffix(std::string_view(":fast").size());

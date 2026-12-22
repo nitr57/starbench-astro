@@ -527,6 +527,10 @@ rules apply to maintainers, contributors and to any tools used to write code.
   - Read as well, nothing taken: Pleiades Astrophoto, PixInsight forum, thread "Artifacts at
     bright stars", 2023-11-13 and 2023-11-14,
     https://pixinsight.com/forum/index.php?threads/artifacts-at-bright-stars.22082/.
+- The sine and the root of the resampling kernels (`engine/src/frames/resampling_kernel.h`,
+  `resampling.comp`) are Starbench's own: the Taylor series of the sine (M. Abramowitz and
+  I. A. Stegun, "Handbook of Mathematical Functions", 4.3.65) and Newton's method for the inverse
+  square root, both common knowledge. No implementation was read for them, and no code was taken.
 - The seam lines of Join Fields (`engine/src/mosaic/seam.cpp`) are written from F. Meyer and S.
   Beucher, Journal of Visual Communication and Image Representation 1 (1990), 21-46 (the
   watershed by flooding from markers) and P. Soille, IEEE Transactions on Pattern Analysis and

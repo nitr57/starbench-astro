@@ -70,19 +70,22 @@ struct IntegratedDocuments {
 
 using IntegrationOutcome = Outcome<std::shared_ptr<IntegratedDocuments>>;
 
-/// Where the rejection and combination of a run go: the device chosen when it started (the
-/// Device menu) and the pool that opens it; the CPU without a pool.
+/// Where the rejection and combination of a run, or the resampling of Star Alignment, go: the
+/// device chosen when it started (the Device menu) and the pool that opens it; the CPU without a
+/// pool.
 struct IntegrationDevice {
     ComputeChoice choice;
     std::shared_ptr<GpuDevicePool> devices;
 };
 
-/// The GPU device of a run of integrate_frames or combine_frames, opened from the pool on the
-/// thread of the run; none for the CPU, or with the note for the report (a sentence) where it
-/// could not be opened, the CPU then doing the work.
+/// The GPU device of a run of integrate_frames, combine_frames or register_frames, opened from
+/// the pool on the thread of the run; none for the CPU, or with the note for the report of an
+/// integration (a sentence) and the bare reason where it could not be opened, the CPU then doing
+/// the work.
 struct OpenedIntegrationDevice {
     std::shared_ptr<GpuDevice> gpu;
     QString unopened;
+    QString reason;
 };
 [[nodiscard]] OpenedIntegrationDevice open_integration_device(const IntegrationDevice& device);
 

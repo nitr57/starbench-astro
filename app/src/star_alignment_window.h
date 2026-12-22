@@ -113,6 +113,12 @@ class StarAlignmentWindow : public QWidget, public CommandIconWindow, public Run
     /// What keeps the alignment from running, for the user; empty if nothing does.
     [[nodiscard]] QString problem() const;
 
+    /// Where runs resample the frames: source gives the device chosen when a run starts (the
+    /// Device menu). Without a source, the CPU.
+    void set_device_source(std::function<IntegrationDevice()> source) {
+        device_source_ = std::move(source);
+    }
+
     /// Where the window finds the open images (the main window's).
     void set_open_sessions(OpenSessions sessions);
     /// The open images changed: an open image chosen as the reference follows.
@@ -199,6 +205,7 @@ class StarAlignmentWindow : public QWidget, public CommandIconWindow, public Run
     Log& log_;
     QSettings* store_;
     OpenSessions open_sessions_;
+    std::function<IntegrationDevice()> device_source_;
     /// The open image last chosen as the reference, followed when it is renamed.
     OpenImageChoice reference_choice_;
     /// Names at run start, even if an image was renamed or closed meanwhile.

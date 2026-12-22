@@ -1642,6 +1642,14 @@
 <context>
     <name>StarAlignment</name>
     <message>
+        <source>The frames were resampled on the CPU: the GPU device %1 could not be opened (%2).</source>
+        <translation>Die Aufnahmen wurden auf der CPU neu abgetastet: Das GPU-Gerät %1 konnte nicht geöffnet werden (%2).</translation>
+    </message>
+    <message>
+        <source>Resampled on the GPU device %1: %2 frame(s).</source>
+        <translation>Auf dem GPU-Gerät %1 neu abgetastet: %2 Aufnahme(n).</translation>
+    </message>
+    <message>
         <source>Open image</source>
         <translation>Geöffnetes Bild</translation>
     </message>
@@ -21067,6 +21075,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Combined on {1}.</source>
         <translation>Kombiniert auf {1}.</translation>
+    </message>
+    <message>
+        <source>Resampled on {1}.</source>
+        <translation>Neu abgetastet auf {1}.</translation>
     </message>
     <message>
         <source>{1}: median {2}, noise {3}, scale {4}</source>

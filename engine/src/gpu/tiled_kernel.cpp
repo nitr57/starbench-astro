@@ -115,7 +115,7 @@ void measure_tile_runs(TileRunTimes* sink) noexcept { measured_runs.store(sink);
 namespace {
 
 /// The declarations, in alphabetical order (float64_declarations).
-constexpr std::array<Float64Declaration, 20> declarations{{
+constexpr std::array<Float64Declaration, 21> declarations{{
     {"adaptive_histogram_equalisation", Float64Arithmetic::with_division},
     {"arcsinh_stretch", Float64Arithmetic::with_division},
     {"channel_scale", Float64Arithmetic::without_division},
@@ -133,6 +133,7 @@ constexpr std::array<Float64Declaration, 20> declarations{{
     {"green_cast_removal", Float64Arithmetic::with_division},
     {"integration", Float64Arithmetic::without_division},
     {"masked_stretch", Float64Arithmetic::with_division},
+    {"resampling", Float64Arithmetic::with_division},
     {"saturation", Float64Arithmetic::with_division},
     {"star_stretch", Float64Arithmetic::with_division},
     {"unsharp_mask", Float64Arithmetic::with_division},

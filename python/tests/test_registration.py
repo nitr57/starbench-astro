@@ -78,6 +78,30 @@ def frames(directory, stars):
     return paths
 
 
+def test_register_frames_on_every_device_gives_the_cpu_bits(tmp_path, gpu_devices_under_test):
+    paths = frames(tmp_path, field())
+    cpu = starbench.register_frames(paths, tmp_path / "cpu", reference=paths[0])
+    assert cpu["registered"] == len(paths)
+    assert (cpu["device"], cpu["device_frames"], cpu["device_note"]) == ("", 0, "")
+    for index, device in enumerate(gpu_devices_under_test):
+        folder = tmp_path / f"gpu_{index}"
+        report = starbench.register_frames(paths, folder, reference=paths[0], device=device)
+        for ours, theirs in zip(report["frames"], cpu["frames"]):
+            np.testing.assert_array_equal(
+                starbench.load_image(ours["output"]).samples.view(np.uint32),
+                starbench.load_image(theirs["output"]).samples.view(np.uint32))
+        if report["device"]:
+            assert report["device"] == device.name
+            # The reference is written as it is.
+            assert report["device_frames"] == len(paths) - 1
+            assert report["device_note"] == ""
+        else:
+            assert report["device_frames"] == 0
+            assert "64-bit" in report["device_note"]
+    with pytest.raises(TypeError):
+        starbench.register_frames(paths, tmp_path / "never", device="gpu")
+
+
 def test_measure_stars_finds_the_stars_with_their_widths(tmp_path):
     stars = field()
     samples = render(stars)

@@ -123,7 +123,7 @@ constexpr std::size_t distortion_step = 16;
 constexpr std::size_t resampling_rows_per_block = 4;
 
 /// The most taps along an axis that the kernel takes here: those of a widening up to 2.5. A wider
-/// kernel takes resample_frame's own taps.
+/// kernel takes axis_taps (sampling/interpolation.h).
 constexpr std::size_t most_taps = 16;
 
 /// cos k d, sin k d, cos k d / 3 and sin k d / 3 for d = pi / widen and k = 0, 1, ...: the
@@ -524,7 +524,7 @@ void resample_planes(const Image& frame, std::size_t first, std::size_t count,
                         widen_y = widen((m[3] - matrix_y * m[6]) / w, (m[4] - matrix_y * m[7]) / w);
                     }
                     // The ordinary kernel along both axes (lanczos3_six), or lanczos3_taps'; a
-                    // kernel wider than most_taps takes resample_frame's taps.
+                    // kernel wider than most_taps takes axis_taps'.
                     const bool six_columns =
                         lanczos3_six(qx, widen_x, frame_width, column_angles, columns);
                     const bool six_rows = lanczos3_six(qy, widen_y, frame_height, row_angles, rows);

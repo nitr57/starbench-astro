@@ -180,6 +180,9 @@ add_library(starbench_engine STATIC
     src/frames/psf_signal.cpp
     src/frames/registration.cpp
     src/frames/registration_record.cpp
+    src/frames/resampling_device.cpp
+    src/frames/resampling_device.h
+    src/frames/resampling_kernel.h
     src/frames/star_matching.cpp
     src/frames/superbias.cpp
     src/frames/thread_shares.h
@@ -573,6 +576,7 @@ target_sources(starbench_engine PRIVATE
 include(StarbenchEmbedKernels)
 starbench_embed_kernels(starbench_engine
     src/frames/integration.comp
+    src/frames/resampling.comp
     src/gpu/float64.glsl
     src/gpu/float64_bits.glsl
     src/gpu/float64_check.comp

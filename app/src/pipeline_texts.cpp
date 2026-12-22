@@ -310,6 +310,7 @@ const char* const run_forms[] = {
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun", "Made {1} from {2} frame(s)."),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun", "Subtracted {1}."),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun", "Combined on {1}."),
+    QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun", "Resampled on {1}."),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun", "{1}: median {2}, noise {3}, scale {4}"),
     // Calibration, line pattern and debayering.
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingRun",

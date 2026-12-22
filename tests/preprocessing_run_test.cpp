@@ -9,6 +9,8 @@
 // results under Skip, Fail and Replace. Plate solving solves against a catalogue in memory made
 // of the synthetic field (plate_test_support.h).
 
+#include "gpu/float64_way.h"
+#include "gpu/gpu_common.h"
 #include "plate_test_support.h"
 #include "preprocessing_test_frames.h"
 #include "test_support.h"
@@ -1084,6 +1086,7 @@ TEST_CASE("A run of preprocessing gives the same bits with one and four threads 
     SyntheticNights nights = small_nights({"Ha", "OIII"});
     nights.pointing = true;
     starbench::test::write_synthetic_nights(folder / "frames", nights);
+    std::set<std::string> resampled_on;
     const auto run_into = [&](const std::string& name, starbench::ExecutionContext context) {
         const fs::path out = folder / name;
         fs::remove_all(out);
@@ -1092,6 +1095,14 @@ TEST_CASE("A run of preprocessing gives the same bits with one and four threads 
         const Plan plan = plan_of(arrangement);
         const RunReport report = run(plan, context);
         require_done(plan, report);
+        resampled_on.clear();
+        for (const auto& step : report.steps) {
+            for (const std::string& detail : step.details) {
+                if (detail.starts_with("Resampled on ")) {
+                    resampled_on.insert(detail);
+                }
+            }
+        }
         return out;
     };
     starbench::ExecutionContext one;
@@ -1127,10 +1138,27 @@ TEST_CASE("A run of preprocessing gives the same bits with one and four threads 
             without_written_date(starbench::test::read_file(other / "stacks" / "M_31_Ha.fits")));
     };
     same_results(many);
+    CHECK(resampled_on.empty());
     starbench::test::on_each_device([&](starbench::GpuDevice& device) {
         starbench::ExecutionContext gpu;
         gpu.gpu.device = &device;
+        // Whatever other programs leave of the device's memory.
+        starbench::detail::fix_gpu_memory_allowance(
+            device, starbench::detail::GpuMemoryAllowance{
+                        .bytes = std::uint64_t{1} << 30U,
+                        .device_memory = device.info().device_local_memory,
+                        .free = std::nullopt});
         same_results(run_into("gpu", gpu));
+        // The registration takes a device that divides 64-bit numbers exactly by itself.
+        using starbench::detail::Float64Arithmetic;
+        using starbench::detail::Float64Way;
+        const bool takes_part =
+            device.info().float64 &&
+            starbench::detail::float64_way(device, Float64Arithmetic::with_division) ==
+                Float64Way::native;
+        CHECK(resampled_on ==
+              (takes_part ? std::set<std::string>{"Resampled on " + device.info().name + "."}
+                          : std::set<std::string>{}));
     });
 }
 
