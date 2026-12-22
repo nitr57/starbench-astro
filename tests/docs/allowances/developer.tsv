@@ -3,8 +3,6 @@
 kind	check	file	text	until	reason
 allow	checker	docs/developer/bridges.md	Runs of {{other programs}} on the computer	-	programs that use the graphics card at the same time
 allow	checker	docs/developer/bridges.md	close {{other programs}} that use the	-	programs that use the graphics card at the same time
-allow	checker	docs/developer/compute-layer.md	{{VkFFT was several times faster}} than a simple	Phase 3	a measurement of two libraries; the project owner decided that both statements on VkFFT go when the page is rewritten
-allow	checker	docs/developer/gpu.md	the desktop and {{other programs}} keep;	-	programs that use the graphics card at the same time
 allow	checker	docs/developer/gui.md	are never above {{other programs}}.	-	the windows of the desktop
 allow	checker	docs/developer/ui-principles.md	never kept above {{other programs}}' windows.	-	the windows of the desktop, above which the start picture does not stay; no comparison
 allow	checker	docs/developer/ui-principles.md	the headers of {{other programs}}.	-	says in which files the words "master light" occur; no comparison and no name

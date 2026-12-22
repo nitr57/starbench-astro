@@ -24,7 +24,6 @@ P-A55	A	docs/developer/star-catalogue-services.md	words	1	1525	f89d4eb6d3d728d1e
 P-A58	A	docs/developer/star-catalogue-services.md	words	1	560	ab03e5d71be01cd5b558488ab1534f357e9b780cf2693f53dec0030a9523b124	-	-	The archive is played by a stand-in (`tests/catalogue_test_support.h`)	data terms
 P-A59	A	docs/developer/star-catalogue-services.md	words	1	210	b8a2eade0b3620958e2d96605c1a78d9518d8e7b980812abc7f943d71880f86f	-	-	One test asks the real services, only when	service
 P-A61	A	docs/developer/document-model.md	words	1	171	a45a6bd2662da57ca2c62caada98406f4ea7fb704e9697f5b8b5f70575a3bd23	-	-	Sources for switching a mask, read 2026-12-12; no	code origin
-P-A62	A	docs/developer/compute-layer.md	words	1	56	1e85bb12d0f4b41d82f6b9ada872ca0d7ab04d771e778bfc7ff6af6ea2bd8ac4	-	-	- FFTs on the GPU use **VkFFT** (MIT	licence
 P-A64	A	docs/developer/bridges.md	words	1	220	897d0ca0edda79835a451af8a485f7f8e9617d504f9cb2cbee3782a795cb51c2	-	-	Other tools (GraXpert, StarNet, DeepSNR, Siril, RC-Astro) are	shipped
 P-A68	A	docs/developer/script-host.md	words	1	125	fdc952d9a9d187141d6a8bb25d97d0e1f4d222019657c571d7043d9337836a05	-	-	Starbench installs nothing and reaches no network for	shipped
 P-A69	A	docs/developer/script-host.md	words	1	376	306451c9b7d5ad2f27abdd53914ae76286cba0d8beb7aef0cd28c30416770af9	-	-	- **Siril's Python module.** A file that imports	code origin
