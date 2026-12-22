@@ -2,15 +2,90 @@
 
 # Masters
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`masters` · Menu: File › Preprocessing · Command: `starbench-cli combine` · GPU: bit-equal for the rejection and the mean
 
-`masters` · Menu: not written yet · Command: not written yet · GPU: not written yet
+Masters combines many bias, dark or flat frames into one image of the same kind. The noise falls with
+the number of frames, and what only one frame has, such as a cosmic-ray hit, is left out. A master
+bias can also be turned into a superbias, which keeps the pattern of the sensor without the noise.
 
 ## When to use it
 
+- You have raw bias, dark or flat frames and need the masters [Calibration](calibration.md) works with.
+- [Preprocessing](preprocess.md) makes the masters of its raw frames on its own; there this page
+  explains the settings.
+- Not for lights. [Integration](integration.md) combines them, with weights and more methods of
+  rejection.
+
+What to choose for each kind of frame:
+
+| Frames | Normalisation | Subtract |
+|---|---|---|
+| Bias | `none` | nothing |
+| Dark, flat-dark | `none` | nothing. The master then contains the bias. Calibration recognises that, or takes it for granted on the command line and in Python |
+| Flat | `multiplicative`, because their light changes from frame to frame | the master bias or a dark of the flats' exposure; or nothing, if Calibration gets a master flat-dark |
+
+A flat has to lose its bias here or through the flat-dark: Calibration does not subtract the master bias from it.
+
+`additive` and `additive_with_scaling` are for other frames whose level, or level and spread, differ.
+
+Which rejection to take stands under [Pixel rejection](../methods/pixel-rejection.md#which-one-to-take);
+`automatic` chooses by the number of frames.
+
+**Superbias or master bias?** A master of few frames still carries noise into every frame it
+calibrates; there a superbias helps most. It holds only what repeats along whole columns or rows, and
+what changes slowly over the sensor. A pattern of single pixels is lost in it.
+
 ## In the program
 
+- **File › Preprocessing...** has the page Masters, before Calibration. Its table lists the groups of
+  bias, dark and flat frames with the number of frames, what is subtracted and the number of own
+  settings; a double-click on Subtracted chooses another master for a group of flats. The settings
+  apply to all masters, to one kind of frame or to one group, and masters can be switched off for a
+  group.
+- **Make...** beside a master field of the window [Calibration](calibration.md) opens Make Master for
+  this kind of frame. It has the list of frames, Rejection, Normalisation, Subtract, Overscan and the
+  Master file. The frames can also be open images (Add Open Images...), and the master can become a file, a
+  new image or both. Calibration takes it when it is made.
+
+Make Master shows more for some kinds:
+
+- **Flats:** Scale Bayer sites separately and Large-scale rejection. The second can be switched on only
+  with the normalisation Multiplicative and a rejection.
+- **Bias:** Superbias with None, Columns, Rows, or Columns and rows, and Layers. The superbias is
+  written beside the master, and Calibration takes it in place of the master. If the model fails or is
+  cancelled, the master is taken.
+- **Flats and darks:** Subtract offers the master bias that stands in Calibration. For flats it is
+  chosen already.
+
+The dialogue has no fields for the limits of the rejection and for the trimming of the superbias; it
+uses their defaults. It asks before it replaces a file.
+
+Preprocessing makes no superbias. You can give it a superbias as the master bias.
+
 ## Frames and files
+
+**Frames.** All frames must have the same size and number of channels, otherwise the run ends with a
+message that names the frame. A file listed twice and a frame whose exposure, temperature, gain, offset
+or binning differs from the first give a warning.
+
+**Results.** The master is a file with 32-bit floating-point samples, FITS or XISF.
+
+| Way | Name |
+|---|---|
+| Preprocessing | in the folder `masters` of the output folder |
+| Make Master | yours; the suggestion is `master_` and the kind, then what the header of the first frame gives: the exposure for darks and flat-darks; the filter, exposure and night for flats |
+| Superbias of Make Master | the name of the master with `_superbias` |
+| Command line | the name you give |
+
+A superbias is never written over its master.
+
+**Header.** The master has the keywords and the colour profile of the first frame. NCOMBINE gives the
+number of frames, and HISTORY the rejection with its limits, the normalisation and the master that was
+subtracted. The astrometric solution stays only if all frames have the same one. With an overscan
+correction the fields SBOVCNT, SBOV00, SBOV01 and so on record it, and PEDESTAL is removed.
+
+A superbias has the keywords of its master without the noise keywords, and also `BIASMODL` with the
+value `superbias`, `BIASSRC` with the name of the master, and HISTORY.
 
 ## Parameters
 
@@ -32,142 +107,235 @@ This page holds text moved from the former documentation and is not rewritten ye
 
 <!-- END GENERATED PARAMETERS masters -->
 
+The normalisation is not in the table. Preprocessing always takes `multiplicative` for flats and `none`
+for bias and dark frames. The shares `percentile_low` and `percentile_high` are shares of 1, not percent.
+`large_scale_flats` is on in the preset Thorough and off in Quick and Balanced.
+
+The command `combine` has the same settings as options of its own, with hyphens. They differ from the
+table here:
+
+| Table | `starbench-cli combine` |
+|---|---|
+| `cfa_sites` | on; `--no-cfa-sites` switches it off |
+| `large_scale_flats` | `--large-scale-flats` |
+| not in the table | `--normalisation` (`none` without it), `--subtract`, `--overscan` |
+
+The superbias has settings of its own. Make Master offers the first three:
+
+| Setting | Values | Default | Meaning |
+|---|---|---|---|
+| `columns`, `rows` | on or off, at least one on | columns on, rows off | The lines whose pattern is modelled |
+| `layers` | 1 to 10 | 7 | How many layers of small structure are taken off to find the large scale. Fewer suit small sensors, where they keep a glow out of the means, and masters of many frames |
+| `transform` | `median`, `starlet` | `median` | How the large scale is found; `median` is robust to hot pixels and defective columns |
+| `exclude_large_scale` | on or off | on | Off, the large scale is not separated, and the model is the pattern of the lines alone |
+| `trim` | 0 to 0.4 | 0.2 | The share of each line left out at each end before its mean |
+
 ## Method
 
-## Combining frames
+1. With an overscan, every frame and the master to subtract are corrected and cropped
+   (`combine_frames`); see [Calibration](calibration.md#overscan).
+2. The master to subtract is taken off every sample.
+3. Median and spread of each frame are measured (`measure_frames`), and from them the normalisation
+   (`set_normalisation`).
+4. For each pixel, samples that stand apart are left out, and the rest are averaged (`PixelCombiner`).
+5. With `large_scale_flats`, a second pass enlarges the rejected areas and averages again
+   (`combine_frames`).
+6. The superbias is a step of its own, made from the finished master bias (`make_superbias`).
 
-<!-- MOVED FROM docs/architecture.md 2194-2196 -->
-
-The frames must have the same size and channel count (otherwise `ProcessError`, naming the frame).
-A master given as `subtract` (a master bias, or a dark of the flats' exposure, for flat frames) is
-loaded whole and subtracted from every sample first.
-
-<!-- MOVED FROM docs/architecture.md 2241-2263 -->
-
-**Statistics.** For each frame and channel the median m and the robust standard deviation
-σ = 1.4826 x MAD (P. J. Rousseeuw and C. Croux, JASA 88, 1993) are measured on the finite samples
-(after the subtraction) of evenly spaced rows, row k of n at (2k + 1) x height / (2n), with n chosen
-for at most 2^21 samples per channel (all rows of smaller frames). The rows depend only on the image
-size, so neither the budget nor the threads change them. Both are exact order statistics; without a
-master to subtract they are selected on several threads by the radix selection of the image
-statistics (`statistics_range.h`), which gives the values of a selection by `std::nth_element` bit
-for bit, except where a sample is -0, which compares equal to +0 and makes either the median: such
-channels, and those after a subtraction, are measured with `std::nth_element` as before.
-
-**Normalisation** brings every frame to the first frame's level: a sample v of frame i becomes
-(v - offset) x scale + reference, per channel:
-
-| Method | offset | scale | reference | For |
-|---|---|---|---|---|
-| `none` (default) | 0 | 1 | 0 | bias and dark frames |
-| `multiplicative` | 0 | m_1 / m_i | 0 | flat frames under changing light |
-| `additive` | m_i | 1 | m_1 | frames whose level differs by an offset |
-| `additive_with_scaling` | m_i | σ_1 / σ_i | m_1 | light frames under a changing sky |
-
-A median of 0 or less (multiplicative) or a spread of 0 (scaling) is a `ProcessError`. Scaling flat
-frames to a common level before they are combined follows S. B. Howell, Handbook of CCD Astronomy,
-2nd edition (2006), chapter 4.
-
-<!-- MOVED FROM docs/architecture.md 2332-2341 -->
-
-Samples that are NaN or infinite (after the subtraction) do not count and are reported as
-`non_finite_samples`; a pixel without any finite sample is NaN. The report gives the methods used,
-per frame the medians, noise, normalisation and the samples rejected low and high, per channel the
-totals, the strips, the frames decoded, and warnings for files listed twice and for frames whose
-exposure, temperature, gain, offset or binning differ from the first frame's (see below). The result
-has the first frame's keywords and ICC profile, NCOMBINE and HISTORY entries that name the methods
-and the master subtracted. Its astrometric solution follows the rule of "Images made from images"
-(World coordinates): registered frames carry the reference frame's solution, which the stack
-keeps; frames whose solutions differ, such as dithered frames solved one by one and not
-registered, give a stack without one and a warning.
-
-## Superbias
-
-<!-- MOVED FROM docs/architecture.md 3927-3951 -->
-
-A master bias holds the fixed pattern of the sensor and the read noise of its frames divided by
-the root of their number, and subtracts both from every frame it calibrates. `make_superbias`
-(`starbench/superbias.h`, `engine/src/frames/superbias.cpp`) keeps the pattern without the noise.
-Per channel, with P the plane of the master:
-
-1. L, the large-scale structure: the residual of a multiscale transform after `layers` layers
-   (7; 1 to 10; scales of 1, 2, 4, ... pixels) are removed. The median transform (the default)
-   takes for layer j the median of the square of 2^(j + 1) + 1 pixels around each pixel, over 3 x 3
-   samples for the first layer and 5 x 5 samples spaced 2^(j - 1) apart for the others, the
-   borders mirrored and non-finite samples left out; it is robust to hot pixels and defective
-   columns. The starlet transform (`multiscale/starlet.h`) is the other choice.
-2. c(x), the pattern of the columns (`columns`, on): the mean of each column of P - L, trimmed by
-   `trim` (0.2; 0 to 0.4) at each end.
-3. r(y), the pattern of the rows (`rows`, off): the same of each row of P - L - c.
-4. The superbias L + c + r. Without `exclude_large_scale` (on) L is left out of all three: the
-   means are those of P and the model is the line pattern alone.
-
-At least one orientation is needed. Both at once make one model, the rows taken from what the
-columns leave. The image keeps the master's keywords but its noise keywords (NOISEnn), gets
-`BIASMODL = 'superbias'`, `BIASSRC` (the master's file name) and HISTORY entries that say from
-what and how it was modelled and the noise left out; the report gives per channel that noise
-(1.4826 x MAD of P less the model) and the spread of each pattern. `write_superbias` reads the
-master from a file and writes the model as 32-bit floating point, by default next to it as
-`<name>_superbias` (`superbias_path`), never over the master and over an existing file only when
-asked. Every line runs in parallel on its own, so the result does not depend on the threads.
-
-<!-- MOVED FROM docs/architecture.md 3958-3971 -->
-
-[Henne, slide 8][henne-super] shows seven median layers with large structures excluded,
-applied along rows. Starbench defaults to columns. The fraction trimmed at each end is
-rounded down to a whole sample, as in [SciPy's trimmed mean][trim-mean]. Trimming 20 %
-at each end is also used in robust statistics, for example in [WRS2][trim-example].
-The median transform is that of J.-L. Starck, F. Murtagh and A. Bijaoui, "Image
-Processing and Data Analysis: The Multiscale Approach", Cambridge University Press 1998. The
-sampled squares of the transform, the one model of both orientations and the report are
-Starbench's. A transform of 7 layers sees structures of a few hundred pixels: on a small frame
-fewer layers keep a glow out of the line means.
-
-The command line has `superbias <master-bias> <output>` (`--rows`, `--no-columns`, `--transform`,
-`--layers`, `--trim`, `--keep-large-scale-in-means`), Python `make_superbias(image)`, the MCP
-server `make_superbias`, and the Make Master dialogue of Calibration a Superbias choice for a
-master bias, which writes the model next to the master and takes it as the master bias.
-
-## Master flats
-
-<!-- MOVED FROM docs/preprocessing.md 76-88 -->
-
-### Master flats and overscan
-
-With `masters.cfa_sites` on (the default), a Bayer flat is scaled separately at the four
-positions of its repeating cell, including the two green positions. The median at each
-position after subtraction is brought to that of the first flat. A mixture of known and
-missing or different Bayer patterns fails this check. Frames without a pattern use one
-factor per channel. Switch this option off to use a single factor for a mosaic.
-
-`masters.large_scale_flats` is on in Thorough and off in Quick and Balanced. For flats
-with rejection, a second CPU pass extends coherent low and high rejection areas, using
-two smoothing layers and growth of two. It keeps the original estimate if the enlarged
-areas would remove every remaining sample. Allow an extra two bits per sample for masks
-with each row rounded up to whole bytes.
+Code: `engine/src/frames/frame_combination.cpp`, functions `combine_frames`, `measure_frames` and
+`set_normalisation`; `engine/src/frames/pixel_rejection.cpp`, type `PixelCombiner`;
+`engine/src/frames/superbias.cpp`, function `make_superbias`.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $i$ | The number of a frame; frame 0 is the first of the list |
+| $v_i$, $v'_i$ | A sample of frame $i$ after the subtraction, and after the normalisation |
+| $K$ | The set of the frames whose sample is kept at a pixel, with $\lvert K \rvert$ members |
+| $m_{i,g}$ | The median of frame $i$ at the place $g$ of the Bayer cell |
+| $P(x, y)$ | The master bias; $x$ is the column and $y$ the row |
+| $L(x, y)$ | Its large-scale structure |
+| $c(x)$, $r(y)$ | The pattern of the columns and of the rows |
+| $S(x, y)$ | The superbias |
+| $\tau$ | The share trimmed at each end, `trim` |
+
+### The mean
+
+Each pixel of the master is the mean of the samples that were kept:
+
+$$
+\frac{1}{\lvert K \rvert} \sum_{i \in K} v'_i
+$$
+
+Code: `engine/src/frames/pixel_rejection.cpp`, function `combine`.
+Source: [S1], chapter 4.
+
+What decides about $K$ stands in [Pixel rejection](../methods/pixel-rejection.md): `rejection` chooses the
+method, `sigma_low` and `sigma_high` are its $L$ and $H$, `min_max_low` and `min_max_high` the numbers of
+samples left out, `percentile_low` and `percentile_high` the shares. In Masters
+`winsorised_sigma_clipping` is the method called
+[robust winsorised sigma clipping](../methods/pixel-rejection.md#robust-winsorised-sigma-clipping) there.
+`large_scale_flats` is its [large-scale rejection](../methods/pixel-rejection.md#large-scale-rejection)
+with fixed settings.
+
+Hot pixels stay in a master dark. They are in every frame, so none of their samples stands apart.
+
+### The normalisation
+
+The four normalisations and the measurement of median and spread stand in
+[Normalisation model](../methods/normalisation-model.md#masters). For a flat of a colour camera with
+`cfa_sites` on, each place $g$ of the 2 × 2 cell has a factor of its own:
+
+$$
+v'_i = v_i \frac{m_{0,g}}{m_{i,g}}
+$$
+
+Code: `engine/src/frames/frame_combination.cpp`, functions `measure_frames` and `set_normalisation`.
+Source: [S1], chapter 4, for scaling flats to a common level; a factor for each place is Starbench's
+choice: it keeps changes in the colour of the light out of the rejection.
+
+### The superbias
+
+A bias frame is a fixed pattern plus read noise. The pattern is an offset of each column, sometimes of
+each row, and a structure that changes slowly over the sensor. The mean of many samples of a column shows
+its offset almost without noise. The model is made for each channel by itself.
+
+**The large scale.** $L$ is what remains of $P$ when `layers` layers of structures of 1, 2, 4, … pixels
+are taken off. With `median` this is the
+[median transform in the form for a superbias](../methods/multiscale-median.md#the-form-for-a-superbias),
+with `starlet` the residual of the [starlet transform](../methods/starlet-transform.md). It is taken off
+before the means, so that a gradient does not move the trimming.
+
+**The lines.** The pattern of a column is the trimmed mean of what is left in it; that of a row is taken
+from what the columns leave:
+
+$$
+c(x) = \underset{y}{\mathrm{tmean}} \left( P(x, y) - L(x, y) \right), \qquad
+r(y) = \underset{x}{\mathrm{tmean}} \left( P(x, y) - L(x, y) - c(x) \right)
+$$
+
+Code: `engine/src/frames/superbias.cpp`, functions `make_superbias` and `line_means`.
+Source: [S2] and [S3] for the means of the lines, [S4] for leaving the large scale out of them; both
+orientations in one model, the columns first, is Starbench's choice: the code gives no reason.
+
+The trimmed mean leaves hot pixels and other outliers out. Of the $n$ finite samples of a line in rising
+order, $z_0$ to $z_{n-1}$, it leaves out $t$ at each end:
+
+$$
+\mathrm{tmean} = \frac{1}{n - 2t} \sum_{j=t}^{n-t-1} z_j, \qquad t = \lfloor \tau n \rfloor
+$$
+
+Code: `engine/src/frames/superbias.cpp`, function `trimmed_mean`.
+Source: [S5] for rounding down to whole samples.
+
+**The model.**
+
+$$
+S(x, y) = L(x, y) + c(x) + r(y)
+$$
+
+Code: `engine/src/frames/superbias.cpp`, function `make_superbias`.
+Source: [S2] and [S3]; both orientations in one model are Starbench's choice: the code gives no reason.
+
+A pattern that is switched off is 0. With `exclude_large_scale` off, $L$ is 0 everywhere.
+
+The report gives the noise the model leaves out, 1.4826 times the
+[median absolute deviation](../methods/robust-statistics.md#median-absolute-deviation) of $P - S$, and in
+the same way the spread of $c$ and of $r$.
+
+**What it gains.** Subtracting a master of $N$ frames raises the noise of a light by the factor
+$\sqrt{1 + 1/N}$, if both have the same read noise and nothing else. The mean of a column of $h$ rows has
+the noise of the master divided by $\sqrt{h}$, which is small enough to leave the light its own noise.
+
+### How close the masters come
+
+These are limits of tests on made-up frames, not measurements of real ones:
+
+- A superbias of a master of 16 frames, with 240 rows and 5 layers, differs from the true pattern by less
+  than 0.15 times the noise of the master, with either transform. Four times the frames halve its error
+  (`tests/superbias_test.cpp`).
+- A light calibrated with a master of 4 frames has √1.25 times its own noise, with the superbias of that
+  master its own noise, both within 5 % (`tests/superbias_test.cpp`).
+- A master bias of 20 frames is within 1.25 times the noise of a plain mean, with cosmic-ray hits and a
+  satellite trail rejected (`tests/frame_combination_test.cpp`).
+- For 12 flats whose light changes by about half, the factors are right within 1 %, and the shape of the
+  master differs from the true one by less than 0.65 % (`tests/frame_combination_test.cpp`).
+
 ## Edge cases, NaN and colour
+
+- **NaN and infinite samples** do not count and are reported. A pixel without any finite sample is NaN
+  in the master.
+- **Rejection that finds nothing usable**, such as a spread of 0, is described under
+  [Pixel rejection](../methods/pixel-rejection.md#edge-cases).
+- **Median of 0 or less.** `multiplicative` cannot scale such a frame, and the run ends with a message.
+  So does `additive_with_scaling` with a spread of 0.
+- **Bayer patterns.** With `cfa_sites` on, flats whose patterns differ, or of which only some name one,
+  are refused. Flats that all name none get one factor per channel. Switch `cfa_sites` off to use one
+  factor for a mosaic.
+- **Superbias of a master with NaN.** Samples without a value count nowhere, and the superbias has a value
+  there as long as the column, the row and the large scale have one.
+- **Channels** are combined, and modelled, each by itself. A satellite trail can go in one channel and
+  stay in another.
+- **Values outside 0 to 1** are kept.
+- **Selection and mask** have no effect.
 
 ## GPU
 
+The rejection and the mean can run on the GPU, with the same bits as on the CPU
+(`tests/frame_combination_gpu_test.cpp`); [GPU exactness](../methods/gpu-exactness.md) explains how, and
+[Pixel rejection](../methods/pixel-rejection.md#accuracy) lists when the CPU takes over. The CPU computes
+a share of the rows at the same time. Reading, the subtraction and the statistics always run on the CPU,
+and so do a run with `large_scale_flats` and the superbias.
+
+Make Master uses the device chosen in the menu Device. The command `combine` runs on the CPU unless you
+give `--device gpu`; Python has the argument `device`.
+
+The result does not depend on the number of threads or on the memory budget.
+
 ## From the command line and Python
+
+- `starbench-cli combine master_flat.xisf flat_1.xisf flat_2.xisf flat_3.xisf --normalisation multiplicative --subtract master_bias.xisf`
+  makes a master flat. `--list` takes the names of the frames from a text file; see
+  [Command line](../cli.md).
+- `starbench-cli superbias master_bias.xisf superbias.xisf --rows` models columns and rows of a master
+  bias. `--keep-large-scale-in-means` stands for `exclude_large_scale` off.
+- `image, report = starbench.combine_frames(["flat_1.xisf", "flat_2.xisf", "flat_3.xisf"], normalisation="multiplicative", subtract="master_bias.xisf")`
+  gives the master as an image; see [Python](../python.md). `starbench.save_image` writes it.
+- `superbias, report = starbench.make_superbias(image, rows=True)` models an image in memory.
+
+The [MCP server](../user/assistants.md) has the tools `combine_frames` and `make_superbias`.
 
 ## Sources
 
-<!-- MOVED FROM docs/architecture.md 3953-3957 -->
+- [S1] S. B. Howell, "Handbook of CCD Astronomy", 2nd edition, Cambridge University Press 2006,
+  chapter 4. Used for: masters as the mean of frames, and flats scaled to a common level.
+- [S2] J. Conejero (Pleiades Astrophoto), "New Tool: Superbias", PixInsight Forum, 5 July 2014,
+  https://pixinsight.com/forum/index.php?threads/new-tool-superbias.7022/. Used for: the method of the
+  superbias.
+- [S3] J. Conejero (Pleiades Astrophoto), "Superbias: Some Clarification", PixInsight Forum, 10 July
+  2014, https://pixinsight.com/forum/index.php?threads/superbias-some-clarification.7042/. Used for: the
+  method of the superbias.
+- [S4] T. Henne, "Bildkalibrierung und Datenreduktion" (2019), slide 8. Used for: seven median layers.
+  [Henne, slide 8][henne-super] shows seven median layers with large structures excluded,
+  applied along rows. Starbench defaults to columns.
+- [S5] The fraction trimmed at each end is
+  rounded down to a whole sample, as in [SciPy's trimmed mean][trim-mean]. Trimming 20 %
+  at each end is also used in robust statistics, for example in [WRS2][trim-example].
+  Used for: the trimmed mean.
 
-The method follows J. Conejero (Pleiades Astrophoto), "New Tool: Superbias",
-PixInsight Forum, 5 July 2014,
-https://pixinsight.com/forum/index.php?threads/new-tool-superbias.7022/, and "Superbias: Some
-Clarification", 10 July 2014,
-https://pixinsight.com/forum/index.php?threads/superbias-some-clarification.7042/.
-
-<!-- LINK DEFINITIONS FROM docs/architecture.md 15155, 15162, 15164 -->
+The sources of the rejection, the normalisation and the two transforms stand on their method pages. The
+idea of the median transform is that of J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and
+Data Analysis: The Multiscale Approach", Cambridge University Press 1998, and of J.-L. Starck and
+F. Murtagh, "Astronomical Image and Data Analysis", 2nd edition, Springer 2006.
 
 [trim-example]: https://search.r-project.org/CRAN/refmans/WRS2/help/yuend.html
 [henne-super]: https://www.skypixels.at/downloads/PixInsight/Tagung_IX/THenne/Bildkalibrierung.pdf#page=8
 [trim-mean]: https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.trim_mean.html
 
 ## See also
+
+- [Calibration](calibration.md), which uses the masters
+- [Pixel rejection](../methods/pixel-rejection.md) and
+  [Normalisation model](../methods/normalisation-model.md)
+- [Preprocessing](preprocess.md), which runs all steps

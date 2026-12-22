@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # What the checks let pass in the pages in docs/procedures/; README.md here says how.
 kind	check	file	text	until	reason
-allow	checker	docs/procedures/calibration.md	as 0.5, which {{other programs}} write.	-	says what files written by other programs hold, which Starbench reads; names no program and compares no results; the project owner decides whether such sentences stay
 allow	checker	docs/procedures/common_area.md	zero borders of {{other programs}} count as no	-	says what files written by other programs hold, which Starbench reads; names no program and compares no results; the project owner decides whether such sentences stay
 allow	checker	docs/procedures/display_stretch.md	display function, which {{other programs}} write):	-	says what files written by other programs hold, which Starbench reads; names no program and compares no results; the project owner decides whether such sentences stay
 allow	checker	docs/procedures/display_stretch.md	and functions of {{other programs}} included (whose components	-	says what files written by other programs hold, which Starbench reads; names no program and compares no results; the project owner decides whether such sentences stay

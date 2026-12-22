@@ -2,87 +2,89 @@
 
 # Calibration
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`calibration` · Menu: Preprocessing · Command: `starbench-cli calibrate` · GPU: CPU only
 
-`calibration` · Menu: Preprocessing · Command: not written yet · GPU: not written yet
+Every raw frame carries signals of the camera besides the light of the sky. Calibration subtracts the
+offset of the electronics (bias) and the signal that heat makes in the sensor (dark current), and divides
+by the unevenness of the light path (flat field: vignetting, dust, the sensitivity of each pixel). It
+works with master frames that you have or make.
 
 ## When to use it
 
+- You have light frames and masters, and want calibrated lights. It is the first step, before
+  [Cosmetic Correction](cosmetic_correction.md), [Debayer](debayer.md) and
+  [Star Alignment](star_alignment.md).
+- [Preprocessing](preprocess.md) calibrates on its own as the first step of the whole way to a stack.
+- Not for frames that are calibrated already. Calibration warns about those Starbench has calibrated.
+
+**Which masters.** For the lights, best is a dark with their exposure, temperature and gain. Such a dark
+contains the bias, so no master bias is needed. If a dark of another exposure or temperature contains the
+bias, give a master bias too: without it the dark current cannot be told from the bias and is not fitted. A
+dark that is free of the bias always needs the master bias, or the bias stays in the lights.
+
+The flat must be free of its own bias and dark signal. Subtract a bias or a dark when you
+[make it](masters.md), or give the master flat-dark, which Calibration subtracts from the flat. The master
+bias and the master dark are subtracted from the lights only, never from the flat.
+
+**Which dark optimisation:**
+
+- **Automatic** suits most cases. It fits only a dark that does not match the light by its header.
+- **Always** fits every dark.
+- **Never** subtracts the dark as it is. With it, **Scale by dark time** trusts the exposure times
+  instead of a measurement. That suits lights in which too little dark current shows to measure it.
+
+**Limits and pedestal.** A dark background scatters around 0, and Limit to 0 to 1 cuts what lies below.
+That raises the mean of a stack. An output pedestal, or switching the limit off with 32-bit
+floating-point results, keeps these values.
+
 ## In the program
 
-<!-- MOVED FROM README.md 947-968 segment 4 -->
+Process › Preprocessing › Calibration opens a window. On the left is the list of lights: Add Files..., Add
+Folder..., Browse..., Add Open Images... and dropping files fill it. Lights are grouped by filter, exposure
+and night, and each group shows whether the masters fit. On the right are the fields Master bias, Master dark,
+Master flat and Master flat-dark:
 
-Calibration can do Cosmetic Correction's work within its run (the section Cosmetic Correction, with
-a defect list beside its masters), and its Make Master dialogue can model a master bias as a
-superbias: the bias pattern without the master's noise.
+- **Choose...** takes a file, a master used lately or an open image.
+- **Make...** makes the master from raw frames; see [Masters](masters.md#in-the-program).
+- A master dropped on the list goes into its field if the field is empty.
 
-<!-- MOVED FROM docs/architecture.md 14175-14237 -->
+The options stand below in sections. Four fields are not in the table of parameters: Keyword, which names
+the header keyword of the input pedestal, Suffix, and Defect list and Defect map under Cosmetic Correction.
+The section Defects shows only if settings of an earlier version have `detect_defects` on.
 
-Calibration (`calibration_window.{h,cpp}`) calibrates light frames with masters the user already
-has (`calibrate_frames`, see "Calibrating frames") into an output folder; Preprocessing, in the
-File menu, stays the place for the whole way from raw frames to stacks. It is a
-`CatalogueCommand` with the identifier `calibration` and a symbol of its own in the group
-Preprocessing, the first after Frame Review in the tool panel and the Process menu, so it is
-found by the search and kept among the entries used last; `MainWindow::open_entry` opens its
-window. As a command it is no engine process: it has no step in the history (its row dragged
-onto the workspace becomes an icon of the command with its default settings),
-and `apply_process`, `describe_process`, the command line's `apply` and Python do not know it. Its
-window floats, minimises and keeps its place and its folded sections as a process window does;
-there is only one, and chosen again it comes to the front. It has no target line or Preview; its
-Keep as Icon keeps its settings as an icon of the command (Process icons of commands, below).
-At the left is the list of lights (Add Files, Add Folder, drag and drop, Remove, Clear); at the
-right the master bias, dark, flat and flat-dark, the defect map and the defect list, each a file
-field with Choose, Clear and, except for the defect map and list, Make, and below them the options
-as a parameter form (`calibration_options.{h,cpp}`: the declaration, the conversion to
-`CalibrationOptions` and `CalibrationOutput`, the checks before a run and the texts of the
-results) in the sections Dark, Flat, Pedestals and Output, with Overscan, Checks, Cosmetic
-Correction and Defects folded. Cosmetic Correction has the options and defaults of the Cosmetic
-Correction window (`cosmetic_` before their identifiers) and From the master dark; on, it takes
-the defect map, the defect list and the master dark as its sources and the options of Defects are
-not used. Settings and icons without these options keep it off, so they calibrate as before. The
-credit of the test across the colours stands above the window's parts (`make_credit_line`) with
-its help, as in the process windows. The keyword of the input pedestal and
-the suffix of the results are single-line fields added to the form's sections
-(`ParameterForm::add_row` after a parameter). Calibrate stays disabled while a problem line says
-what is missing. The run goes to the thread pool with the window's progress bar and Cancel; the
-engine reports each light as it ends (`frame_done`, called from several threads at once), so the
-list shows a light as running until then and as cancelled after Cancel, when the results already
-written stay and none is left half written. Each light's row then shows its status (calibrated,
-failed, skipped), its result, the dark's factor, the pedestals in data numbers, the noise, and
-below it its error and warnings; warnings about the
-masters stand above the list, and everything goes to the console. The report also has the samples
-the cosmetic correction repaired in each light and the defects of its sources. A double-click
-opens a result; Copy Report copies the whole report. Make (`master_dialog.{h,cpp}`) is a small
-dialogue that combines raw frames with `combine_frames` (rejection, normalisation, and the
-master bias subtracted from darks and flats if one is chosen) into a FITS or XISF file of 32-bit
-floats and takes it as the master. Make asks about each file that exists then, the master and the
-model on their own, and replaces only those it was told to (a file that was not there is written
-without replacing); a file that appears while the work runs where none was
-stays and is not written, a yes holds for the name whatever lies there when the write comes,
-neither the master nor the model may be one of the frames, and nothing carries over to the
-next Make. For a master bias its
-Superbias choice (columns, rows or both, and the layers) writes the model next to the master
-(`write_superbias`) and takes the model as the master bias; where the model is cancelled or fails
-after the master was written, the dialogue says so and the master is taken. Closed while it
-works, the dialogue cancels the work and stays hidden until it has ended, so that a master written
-by then is still taken. The
-options, the keyword of the input pedestal and the suffix are kept in the settings as they change
-(under `calibration/`, the options in the text form of `ParameterSet::to_text`) and come back
-when the window opens, also after a restart; a kept value the declaration refuses is left at its
-default. The lights, the masters and the output folder are not kept there; a process icon keeps
-them.
-`app/tests/calibration_window_test.cpp` drives the window with small synthetic frames: the list,
-the masters and the options as the engine gets them, what is kept and what is not, a run with
-its results, an empty light skipped, results that exist failing without overwrite, the warnings
-of a dark without its bias, a bias subtracted twice and a light in data numbers, Cancel, Make
-with and without a superbias, the cosmetic correction within a run with its credit, its sources
-and its checks, settings without its options, the entry in the Processes list and the Process menu
-(and none in the File menu), minimising, and the sections and options kept; and the MCP tools
-`calibrate_frames` (also with `cosmetic_correction`) and `make_superbias` with their reports and
-refusals, and `calibration` refused as a process by `apply_process`, `add_adjustment_layer` and
-`describe_process`.
+The line above the buttons says what the run will do, or what keeps it from starting. Without a master the
+window needs a defect correction. Groups that cannot be calibrated, for example because of another size, are
+left out. Results go into the output folder, into new images, or both. Afterwards the list shows for each
+light the status, the result, the factor of the dark, the noise, the pedestals and any warnings.
+
+The options are kept for the next time. Keep as Icon stores them with the lights, the masters and the folder
+on the workspace.
 
 ## Frames and files
+
+**Frames.** Lights and masters must have the same size and number of channels. A light that does not fit
+fails with a message, and the others go on unless `stop_on_error` is set.
+
+**Results.** Each is named after its light with the suffix `_calibrated`: `input.xisf` gives
+`input_calibrated.xisf`. The run is refused before any light is read if a result would replace a light or
+a master, or if two lights would give the same file. A result is written under a temporary name and
+renamed when it is complete, so a cancelled run leaves no partial file.
+
+**Header.** The result keeps the keywords, the colour profile and the HISTORY of the light, with these
+changes:
+
+- HISTORY names the masters that were applied, the factor of the dark, the means of the flat, the
+  pedestals and the defects.
+- PEDESTAL is removed, and so is another keyword from which a pedestal was read. PEDESTAL is written anew if
+  an output pedestal was added, so that the next program can take it off.
+- With `measure_noise` the noise of each channel is written as NOISE00, NOISE01 and so on. All frames but
+  raw colour frames also get their PSF signal, as the keywords PSFFLX, PSFMFL, PSFMST, PSFNST and PSFSGN with the
+  number of the channel, and PSFSGTYP; see [Frame weights](../methods/frame-weights.md). For raw colour
+  frames Debayer writes it. [Integration](integration.md) reads these keywords for its weights.
+- BAYERPAT is written anew if the pattern as loaded differs from it, for example after an odd crop. How
+  the pattern is read stands under [Debayer](debayer.md#the-bayer-pattern).
+- If defects were corrected, DEFHOT and DEFCOLD count the hot and cold pixels, and DEFNAN those without a
+  valid neighbour, which became NaN.
 
 ## Parameters
 
@@ -135,312 +137,302 @@ refusals, and `calibration` refused as a process by `apply_process`, `add_adjust
 
 <!-- END GENERATED PARAMETERS calibration -->
 
+The ways to run Calibration differ in these points:
+
+| | Window | `starbench-cli calibrate` | Preprocessing |
+|---|---|---|---|
+| `dark_includes_bias` | Automatic | yes; `--dark-without-bias` for no, `--detect-dark-bias` for automatic | Automatic |
+| `dark_optimisation`, `scale_dark` | two controls | `--dark-scaling` with `automatic`, `optimise`, `exposure_time` or `none` | two settings |
+| `flat_trim`, `automatic_pedestal_limit` | percent | shares of 1: 0.05 and 0.0001 | percent |
+| `output_pedestal_mode` | Fixed, 0 | automatic, or 0 with `--no-clip` | automatic |
+| `overwrite` | Skip | `--existing`; without it `fail` | the setting of the run |
+| `file_format`, `sample_format`, `stop_on_error` | as set | options of their own | no effect |
+| `cosmetic_correction` | off | off; `--cosmetic`, and `--cosmetic-dark` for the master dark | replaced by the settings of [Cosmetic Correction](cosmetic_correction.md) |
+
+The command line also has a defect map and defects that recur in the lights without the rest of the
+cosmetic correction: `--defect-map`, `--detect-defects` and `--series-defects`. These, and the section
+Defects of the window, work without the test of the other colours in raw colour frames.
+
 ## Method
 
-## Calibrating frames
+The functions are those of `engine/src/frames/calibration.cpp`.
 
-<!-- MOVED FROM docs/architecture.md 3313-3512 -->
-
-A raw frame is the bias, plus the dark current, which grows with the exposure time, plus the light
-multiplied by the flat field (vignetting, dust, the sensitivity of each pixel) (Howell, chapter 4;
-R. Berry and J. Burnell, The Handbook of Astronomical Image Processing, 2nd edition, 2005; the
-error budget of each step follows R. A. Newberry, "Signal-to-noise considerations for sky-subtracted
-CCD data", PASP 103, 1991). `CalibrationMasters` (`starbench/calibration.h`,
-`engine/src/frames/calibration.cpp`) loads the masters once and calibrates one frame;
-`calibrate_frames` calibrates a list of files with it. Each sample is calibrated in double precision
-and rounded once:
-
-    result = (s x raw - p - B - k x D) / (F / mean(F)) + pedestal
-
-with every master already freed of its own input pedestal (below), and
-
-| Masters and options (`dark_scaling`) | B | D | k |
-|---|---|---|---|
-| bias only | bias | 0 | - |
-| dark (contains the bias), `none` | 0 | dark | 1 |
-| dark with `dark_includes_bias = false`, `none` | bias | dark | 1 |
-| dark and bias, `automatic` (default), dark fits the light | bias | dark - bias | 1 |
-| dark and bias, `automatic` (default), dark does not fit | bias | dark - bias | fitted per frame |
-| dark and bias, `optimise` | bias | dark - bias | fitted per frame |
-| dark with `dark_includes_bias = false`, `optimise` | bias (if given) | dark | fitted per frame |
-| dark without bias, `optimise` | 0 | dark | 1 (nothing separates the dark current) |
-| dark, `exposure_time` | bias | dark - bias | t_light / t_dark |
-| dark with `dark_includes_bias = false`, `exposure_time` | bias | dark | t_light / t_dark |
-
-The dark times t come from DARKTIME, else DIT, else EXPTIME or EXPOSURE where no TEXPTIME marks a
-total of several exposures (`dark_scaling_time`), of the light and of the dark (DARKTIME is the
-time the sensor collected dark current, longer than the exposure for a shutter that reads out
-slowly); the HISTORY entry says whether dark times or exposures were used. Scaling
-by them without them, without a master dark, or with a dark that contains the bias but no master
-bias, is an error. A bias given with an unscaled dark that contains it is not used (a warning says
-so); a dark without the bias and no bias, or a flat without bias or dark, are warnings too.
-
-**Dark optimisation** (`optimise`) fits k to each light: the k that leaves the least noise of
-the dark current in it. When the masters are loaded, the dark current D (the dark less its
-pedestal, and less the bias where the dark contains it) is read in a window: the whole frame, or
-with `dark_optimisation_window` w > 0 the central square of w pixels (the whole frame where it is
-smaller). Per channel, the samples of D above median + t x 1.4826 MAD, t =
-`dark_optimisation_threshold` (3; 0 to 10), are the samples of strong dark current, the hot and
-warm pixels; the limit is applied over the whole frame for the neighbours and within the window
-for the samples measured. Each measured sample keeps the median of its 8 neighbours that are not
-of strong dark current and finite (at 1 pixel, or at 2 pixels, the same colour, where a master
-records a CFA pattern), if it has at least 3 of them, and its residual d = D - that median. Where
-masters of one channel record no pattern, the samples are also measured at 2 pixels, for the
-lights that record one: a light is always measured against neighbours of its own colour. Where
-masters record a pattern, they decide for every light, also one that records another pattern or
-none (the light's own warning names a pattern that differs).
-
-A plain slope of the light on D over these samples lets every star, nebula and gradient under
-them enter with its full signal, and moves from frame to frame with the field: on a synthetic
-night of 10 frames of one factor 0.72 with moving stars, a nebula and a gradient
-(`dark_optimisation_test.cpp`) it ranges from 0.68 to 0.86, and a bright star core on each of 40
-of the strongest hot pixels takes it to 1.5. k is therefore measured on the small-scale part of
-both. For each light, the residual r of (light - B) at each measured sample is the light less the
-median of the same neighbours, so that sky, gradient, nebula, the wings of stars and the
-vignetting drop out, as the dark current of a hot pixel does not. Samples whose neighbours in the
-light spread (largest less smallest) more than 3 times as widely as at the median sample are in a
-star and left out (all are kept if fewer than 16 remain). The fit of r = a + k d starts from the
-weighted median of the slopes (r - median r) / (d - median d), weighted by |d - median d| but
-none by more than 5 % of the sum (the weights above a cap are lowered to it), so that the strong
-dark current decides and neither a minority of outliers nor one sample of much stronger dark
-current with a star or a cosmic ray on it moves it (20 samples d = 1 ... 19 and 1000 with r = d
-but 2000 on the last: 2.01 with the plain weights, 1 with the cap), with a the
-median of r - k d. Only the samples whose d differs from median d give a slope, and no cap can
-keep each of fewer than 20 slopes at 5 %: with fewer than 20 such samples the factor is too
-uncertain (16 samples of which one alone has stronger dark current, or 20 of which 18 share one d
-and 2 another, would each give whatever the contaminated few say, without a residual). Then k and
-a are fitted by least squares over the samples whose residual
-r - a - k d lies within 3 x 1.4826 MAD of the residuals, again until the samples kept no longer
-change (at most 50 rounds), which leaves out a star core on a hot pixel. k is at least 0, one
-factor for all channels. Its standard error is the larger of sqrt(Σ e² / (n - 2) / Σ (d - d̄)²)
-over the n samples kept and sqrt(Σ ((d - d̄) e / (1 - h))²) / Σ (d - d̄)², h = 1 / n + (d - d̄)² /
-Σ (d - d̄)² the leverage of a sample (HC3 of J. G. MacKinnon and H. White, Journal of
-Econometrics 29, 1985, 305): a slope that a few samples of much stronger dark current decide has
-about the error of the slope without them, not the small one their leverage gives. A sample whose
-leaving out leaves the others less than 1e-9 of Σ (d - d̄)² (h = 1 within rounding) decides the
-slope alone: its error is then undetermined, never 0, and the factor too uncertain. On the
-synthetic night k lies within 0.3 % of 0.72 in every frame (standard error 0.0013 to 0.0015, the
-leverage adding up to 10 % to the classic error); on frames without stars it agrees with the
-plain slope within their errors. The
-comparison is made on the light less the bias, before the flat divides it, where the dark is
-subtracted: the factor is the one for the dark as it is subtracted, and the vignetting of the sky
-drops out with the neighbours.
-
-With fewer than 16 measured samples (a dark without warm pixels, or very few), k is the plain
-least-squares slope of (light - B) on D over every sample of the window, with an intercept,
-k = Σ (D - D̄)(L - L̄) / Σ (D - D̄)², at least 0 (none where D has no spread there); the
-HISTORY says so ("optimised over all n samples, m above the threshold: too few to measure on
-their own"). A factor whose standard error exceeds both 5 % of it and 0.025 (which keeps a well measured
-factor near 0) is too uncertain, and so is one without the support of its samples, whose error is
-then not known (NaN): with the neighbours fewer than 20 usable samples whose d differs from the
-median, over every sample of the window fewer than 3 samples finite in the light or no spread of
-D, and in both one sample that alone gives D its spread. The dark is then
-subtracted as it is (k = 1, `dark_scaling` none), and the frame's warning gives the factor and
-its error, or the number of usable samples and which of the two reasons holds: too few usable
-samples, or a dark current that varies too little among them (no spread at all, at most one
-sample that differs from the median or that alone gives the spread, or, from 20 usable samples
-on, fewer than 20 that differ), and, where the exposure times
-of light and dark differ or one is missing, that the
-dark current subtracted is then wrong by their ratio. The HISTORY entry gives k with its error
-and the samples the fit used of those measured ("scaled by 0.721338 +- 0.0013 (optimised over
-2990 of 3081 samples)"; "all n samples" only where every sample of the window was finite in the
-light), or for a factor without support the reason and the samples usable ("not scaled: the
-optimised factor 2 is too uncertain: the dark current varies too little among the usable samples
-(16 of 16 samples usable)"); `FrameCalibration::dark_scale_error` holds the error, which the
-command line, the window's console and table, Python and the assistants' tool report beside the
-factor. The
-residuals are computed in blocks on the threads, each sample from its inputs alone, and the
-medians and sums run in the order of the samples, so that k does not depend on the threads.
-Without a master bias a dark that contains the bias is subtracted as it is (k = 1), and its
-HISTORY says why. Per frame the fit holds at most 58 bytes per measured sample at once (the
-working copy, d and r, the slopes of the start and the copy of their weights the cap sorts, and
-marks; the residuals and ranges of the neighbours are freed before, the slopes after the start;
-`optimisation_frame_size`), which the memory budget counts.
-
-**Automatic** (`automatic`, the default; Automatic, Always and Never in the Calibration window,
-the command line, Python and the assistants' tool) decides per light: a master dark that fits it
-is subtracted as it is, one that does not is optimised as above. Whether it fits is
-`CalibrationOptions::dark_fits` where the caller knows it (a run of preprocessing gives the
-`DarkMatch` of the assignment of masters for each group of lights), else `dark_fits_light` of the
-headers by the same rules: the exposures agree within 1 % of the longer, and neither the
-temperatures (more than 1 °C) nor the gains are known to differ. For a dark that fits the factor
-is measured all the same and not applied (`FrameCalibration::measured_dark_scale` and its error);
-where it differs clearly from 1 (`dark_scale_differs_clearly`: more than three standard errors and
-more than 0.1 from 1) a warning names it, since the dark then fits by its header only. Three
-standard errors keep the scatter of the measurement from raising it (about one light in 370 of a
-dark that truly fits); 0.1 keeps a factor measured so well that a few per cent are significant from
-raising it, since the dark current changes by about a tenth within the degree of temperature by
-which darks are taken as fitting. A fitting dark goes through the same subtraction as one scaled
-by 1 (bias + 1 x (dark - bias)), which differs from Never's subtraction of the dark in the last
-bit of a sample at most.
-
-**Overscan.** `overscan` (text form `x,y,w,h; x,y,w,h > x,y,w,h; ...`, empty for none;
-`parse_overscan`) names the image rectangle and one to four regions, each a source rectangle of
-the sensor's overscan and a target rectangle; targets must not overlap. On every input of the raw
-size, the light and each master, the median of each source (per channel, after the data-number
-factor and the input pedestal) is subtracted from the samples of its target, and the image
-rectangle is cut out; a master of the image rectangle's size is taken as it is. Cutting at an odd
-column or row moves the CFA pattern, which BAYERPAT of the result then records. The HISTORY says
-"subtracted overscan (region medians), cropped to w x h at x, y". Rectangles outside the frame are
-a `ProcessError`.
-
-**Pedestals** are counted in data numbers (DN) of 16 bits: 1 DN is 1/65535 on the scale of 0 to 1
-(`pedestal_data_numbers`), as cameras and the FITS convention of a PEDESTAL keyword record them.
-
-- *Input pedestal* (`input_pedestal`): every input, the light and each master, first loses its
-  pedestal p. `keyword` (default) reads the absolute value of `input_pedestal_keyword` (PEDESTAL)
-  of that file, a number or a text holding one; writers disagree on its sign, so the sign is
-  ignored. `literal` subtracts `input_pedestal_value` DN from every input, `none` nothing. The
-  keyword is removed from the result.
-- *Files of earlier versions.* Earlier versions of Starbench wrote PEDESTAL in units of the samples
-  (0 to 1), always with a comment saying "units of the samples". Such a keyword is subtracted as it
-  is (a HISTORY entry says so); every other value is |v| DN, also a fraction of a DN such as 0.5,
-  which other programs write.
-- *Output pedestal* (`output_pedestal_mode`): `literal` adds `output_pedestal` DN (0) to every
-  result. `automatic` chooses it per frame: with n finite results and k = floor(limit x n)
-  (`automatic_pedestal_limit`, 1e-4, at most 0.05), if more than k results are below 0, the
-  pedestal is ceil(-x_k x 65535) DN, x_k being the (k + 1)-th smallest result; else it is 0. It is
-  the smallest whole number of DN that leaves at most k results below 0, found with a heap of k + 1
-  values, and it is limited to 1000 DN (`maximum_automatic_pedestal`, a warning says so), so that
-  a frame with a wrong master does not get a pedestal that hides the mistake. A pedestal above 0 is
-  recorded as PEDESTAL in DN (a whole number as an integer), which the next calibration of the file
-  takes off again.
-
-**Values below 0.** `clip` (on) limits every result to 0 to 1 in the calibration, after the
-output pedestal (an automatic pedestal is chosen before the limits); noise around a dark
-background then loses its part below 0, which an output pedestal keeps. With `clip` off a 32-bit
-floating-point result keeps values below 0 (its HISTORY says "values below 0 kept"), so that the
-means stacking takes stay unbiased; the integer results (`CalibrationOutput::sample_format`
-`uint16` or `uint32`) cannot, so their values are limited to 0 to 1 and NaN is stored as 0, which
-their HISTORY says. `samples_below_zero` counts the results below 0 before any limit.
-
-**Data numbers.** Some programs and cameras store floating-point data in DN (0 to 65535) instead of
-0 to 1, and some 16-bit data in 32-bit integers without scaling. With `detect_data_numbers` (on) an
-input is taken back to 0 to 1, with a warning and a HISTORY entry: a floating-point file (or an
-image without a file) of which more than half the finite samples are above 1 is multiplied by
-1/65535; a file of 32-bit integers whose samples all lie within 0 to 65535 (as loaded: within
-±65535 / (2^32 - 1)) with one above 0 is multiplied by (2^32 - 1) / 65535. An input whose median is
-still above 1 is an error. Lights and masters follow the same rule.
-
-**The flat.** The master flat is free of bias and dark signal, or `master_flat_dark` (a master dark
-of the flats' exposure, with the bias) is subtracted from it first; a flat-dark without a flat is an
-error. It is scaled to a mean of 1 by the mean of its finite samples trimmed by `flat_trim` (0.05)
-at each end: with n samples and t = floor(trim x n), the mean of the samples ranked t to n - t - 1,
-which keeps dust shadows, hot pixels and the edges from moving it; `flat_trim = 0` is the plain
-mean. The mean is taken per group (`flat_normalisation`):
-
-| Choice | Groups |
-|---|---|
-| `per_channel` | each channel |
-| `per_cfa_colour` | red, green (both green places of the 2 x 2 cell together) and blue of a single-channel flat of a colour filter array; needs its pattern |
-| `per_cfa_site` | each of the four places of the 2 x 2 cell, whatever the pattern |
-| `automatic` (default) | `per_channel` for several channels; else `per_cfa_colour` if the pattern is known, `per_cfa_site` if BAYERPAT is present but not a Bayer pattern of 2 x 2, `per_channel` without BAYERPAT |
-
-Per CFA colour every filter keeps its level and the difference of sensitivity of the two greens
-that the flat records is divided out, so the greens of a calibrated frame agree; per site the four
-places are scaled apart and the greens keep any difference of the flat's illumination between
-them. Frames are not demosaiced. Where the scaled flat is below `minimum_flat` (0.005) or not
-finite, the result is NaN and counted.
-
-<!-- MOVED FROM docs/architecture.md 3531-3566 -->
-
-**Checks.** Sizes and channel counts of masters and frames must agree (`ProcessError`). Settings
-that differ between a frame and a master are warnings in the frame's report: exposure (more than
-1 %), temperature (CCD-TEMP or SET-TEMP, more than 1 degree), GAIN, OFFSET, XBINNING and YBINNING
-against the dark (the exposure only if the dark is not scaled), gain, offset and binning against
-the bias, binning against the flat; a light without exposure time where it is compared with the
-dark is a warning. `combine_frames` compares every frame with the first in the same way. Further
-warnings:
-
-- *The bias subtracted twice or kept.* With a master bias of median m_B > 0 (after its pedestal)
-  and a master dark of median m_D: a dark taken as containing the bias but with m_D - m_B < -m_B / 2
-  holds no bias, so the bias (or, scaled, part of it) stays in the results; a dark taken as dark
-  current only but with m_D > m_B / 2 contains the bias, which is then subtracted twice; a dark
-  that contains the bias and is scaled but whose HISTORY says a master bias was subtracted already.
-  In each frame with a bias subtracted, more than half of the finite results below
-  pedestal - m_B / 2 asks whether the bias was subtracted twice.
-- *Calibrated already*: a light whose HISTORY has an entry of this calibration.
-- *A flat-dark given for a flat whose HISTORY says a master was subtracted from it.*
-- *Empty frames.* A light whose finite samples are all 0, or which has none, is skipped with
-  `skip_empty_frames` (on): its status is `skipped` and no result is written.
-
-**Keywords.** The result keeps the input's keywords, ICC profile and HISTORY and gets HISTORY
-entries that name the calibration, every master with its pedestal, the dark's factor and the kind
-of times, the flat's choice and means ("flat means: red x, green y, blue z" per CFA colour), the
-pedestals, the data-number factor, the defects and the limits. PEDESTAL (and the keyword of the
-input pedestal) is removed and written anew for an output pedestal above 0, DEFHOT and its kin as
-in "Defective pixels". With `measure_noise` (on) the noise of each channel c is written as NOISE00,
-NOISE01, ... (two digits) in units of the samples (0 to 1), the old ones removed: the engine's
-noise estimate from the multiresolution support ("Statistics"; `detail::noise_sigma`; J.-L.
-Starck and F. Murtagh, "Automatic noise estimation from the multiresolution support", PASP 110,
-1998), the standard deviation of the first detail layer of the à trous starlet transform where no
-layer holds significant structure. It is
-measured on the calibrated frame after defects and before the limits, without interpolation; for
-a single-channel frame of a colour filter array on each of the four places of the 2 x 2 cell as
-an image of its own, and the root mean square of the four is written, so that the pattern does not
-count as noise. Integration (`integrate_frames`) reads these keywords for the weights and the noise
-of its frames.
-
-## Dark optimisation and flat limit
-
-<!-- MOVED FROM docs/architecture.md 3514-3521 segments 1, 4 -->
-
-[Siril's calibration guide][siril-cal] describes dark optimisation. [Henne, slide 11][henne-cal]
-shows a threshold of 3 with a 1024-pixel window. Starbench uses 3 and the whole frame by
-default. A minimum normalised flat of 0.005 bounds the reciprocal at 200. Samples below that
-limit are invalid. The robust fit of k to the residuals against the neighbours is Starbench's.
-
-## CFA pattern
-
-<!-- MOVED FROM docs/architecture.md 3523-3529 -->
-
-**The CFA pattern** (`starbench/colour_filter_array.h`, `read_cfa_pattern`) is that of the top left
-pixel of the image as loaded, RGGB, BGGR, GRBG or GBRG. An XISF file's ColorFilterArray element of
-2 x 2 comes first; else BAYERPAT, shifted by XBAYROFF and YBAYROFF (each taken modulo 2), and, for a
-FITS file stored bottom up (ROWORDER = 'BOTTOM-UP', `ImageFileInfo::row_order`), by height - 1
-rows, since its first row in the file is the last row of the image. A frame or master whose pattern
-differs from the flat's is a warning, as is `per_cfa_colour` for a light without pattern. A result
-whose pattern as loaded differs from its BAYERPAT gets BAYERPAT rewritten to it, without offsets.
-
-## Overscan
-
-<!-- MOVED FROM docs/preprocessing.md 90-104 -->
-
-Set `calibration.overscan` to the image rectangle followed by up to four source and target
-pairs. For example, `8,0,4000,3000; 0,0,8,3000 > 8,0,4000,3000` keeps 4000 columns after
-subtracting the median of the first eight. Rectangles use x, y, width and height in raw
-pixels starting at zero. The same text works with `combine --overscan` and Make Master.
-
-Each input is corrected and cropped before master subtraction, scaling and rejection.
-The cropped frames use temporary storage as 32-bit samples. A crop shifts the Bayer
-pattern by its origin. Groups sharing a master must agree on the correction. The master
-records it in `SBOVCNT` and successive `SBOV00`, `SBOV01` fields. A different requested
-correction is rejected. For older masters, Calibration still uses the size of the image
-rectangle to recognise a corrected frame. Keep the overscan setting for raw lights.
-
-A camera raw file opens as the visible area of its sensor, without the masked borders. It never
-counts as corrected already. Rectangles that reach into the masked borders lie outside the frame
-and are refused.
+1. Each master is taken to 0 to 1, freed of its pedestal and corrected for the overscan
+   (`apply_overscan`). The flat-dark is subtracted from the flat, whose means are taken (`means_of_flat`).
+2. Each light goes through the same step, and the factor of the dark is found (`optimised_dark_scale`).
+3. Bias and dark are subtracted, and the flat divides (`calibrate_row_scalar`).
+4. Defective pixels are replaced, if asked for; then an automatic output pedestal is chosen and added.
+5. Noise and PSF signal are measured (`frame_noise`), and the result is limited to 0 to 1 and written.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $X$ | A sample of an input as the file gives it |
+| $s$, $a$, $O$ | Of this input: the factor for data numbers, the input pedestal, the level of the overscan |
+| $L$, $B$, $D$, $F$ | The samples of light, bias, dark and flat at one pixel, after the step [Inputs](#inputs); $F$ less the flat-dark, if there is one |
+| $B'$, $D'$ | The bias and the dark current that are subtracted |
+| $k$, $\sigma_k$ | The factor of the dark current and its standard error |
+| $f$ | The flat, scaled to a mean of 1 |
+| $q$ | The output pedestal |
+| $C$ | The calibrated sample |
+
+### The calibrated sample
+
+A raw frame is the bias, plus the dark current, which grows with the exposure time, plus the light, which
+the flat field has multiplied. Solved for the light:
+
+$$
+C = \frac{L - B' - k D'}{f} + q
+$$
+
+Code: `engine/src/frames/calibration.cpp`, functions `calibrate_row_scalar` and `calibrate_frame`.
+Source: [S1], chapter 4, and [S2]; the output pedestal $q$ is Starbench's choice: values below 0 keep
+their values in files and programs that would cut them.
+
+A missing master leaves its term out. What $B'$, $D'$ and $k$ are follows from the masters and from
+`dark_includes_bias`, `dark_optimisation` and `scale_dark`:
+
+| Masters | Choice | $B'$ | $D'$ | $k$ |
+|---|---|---|---|---|
+| Bias only | | $B$ | | |
+| Dark that contains the bias | Never | 0 | $D$ | 1 |
+| | Automatic or Always, with a master bias | $B$ | $D - B$ | fitted; 1 with Automatic if the dark fits |
+| | Automatic or Always, without a master bias | 0 | $D$ | 1 |
+| | Scale by dark time, needs a master bias | $B$ | $D - B$ | ratio of the times |
+| Dark without the bias | Never | $B$ | $D$ | 1 |
+| | Automatic or Always | $B$ | $D$ | fitted; 1 with Automatic if the dark fits |
+| | Scale by dark time | $B$ | $D$ | ratio of the times |
+
+The bias has to leave the dark before scaling, because it does not grow with time. In the last three rows
+$B'$ is 0 if there is no master bias.
+
+**Does the dark contain the bias?** With `automatic` the answer is no if the HISTORY of the dark says that
+a master was subtracted. Otherwise, with a master bias whose median is above 0, the medians decide:
+
+$$
+\mathrm{med}(D) > \tfrac{1}{2} \mathrm{med}(B)
+$$
+
+Code: `engine/src/frames/calibration.cpp`, function `CalibrationMasters`.
+Starbench's choice: the code gives no reason.
+
+If this holds, the dark contains the bias. Without a master bias it is taken to contain it.
+
+### Inputs
+
+Every light and every master first goes through the same step:
+
+$$
+s X - a - O
+$$
+
+Code: `engine/src/frames/calibration.cpp`, function `apply_overscan`.
+Source: [S3] for the overscan; the rest is Starbench's choice: programs disagree about the sign of a pedestal,
+so it is ignored, and a fixed factor for data numbers keeps the zero point and the linearity.
+
+**Data numbers, $s$.** Some programs store counts from 0 to 65535 instead of numbers from 0 to 1. With
+`detect_data_numbers` a floating-point file of this kind gets $s = 1/65535$, by the rule under
+[Value ranges](../methods/value-ranges.md#images-in-data-numbers). A file of 32-bit integers that all lie
+in that range gets $s = (2^{32} - 1)/65535$. Otherwise, and with the switch off, $s = 1$. An input whose median
+is still above 1 after that is an error.
+
+**Input pedestal, $a$.** Pedestals are counted in data numbers of 16 bits (DN); 1 DN is $1/65535$. With
+`keyword` the value of the keyword, PEDESTAL by default, counts without its sign, as DN. If its comment
+says "units of the samples", as in files of earlier versions of Starbench, the value is subtracted as it
+is. With `literal` it is `input_pedestal_value`, with `none` 0.
+
+#### Overscan
+
+Some sensors have covered columns or rows that see no light. Their level is the offset of the electronics
+during this exposure. `overscan` gives the image rectangle and one to four regions, each as source >
+target. All rectangles are x, y, width and height in raw pixels from 0. For example,
+`8,0,4000,3000; 0,0,8,3000 > 8,0,4000,3000` keeps 4000 columns after subtracting the level of the first
+eight.
+
+$O$ is the median of the finite samples of the source, for each channel, in every pixel of its target.
+Targets must not overlap. The frame is then cut to the image rectangle.
+
+A master or light that has the size of the image rectangle already counts as corrected, unless it is a camera
+raw file. A master that records another correction in its header is refused.
+
+### The factor of the dark
+
+**Does the dark fit?** With `automatic` a dark fits a light if the exposures differ by at most 1 % of the
+longer, the temperatures by at most 1 °C and the gains not at all. A temperature or gain that is not
+recorded counts as fitting, a missing exposure does not. Preprocessing decides it for each group.
+
+**Fitted.** The fit looks at pixels of strong dark current and compares each with its neighbours, in the
+dark and in the light. Sky, nebulae and gradients drop out, and what remains grows with the dark current.
+[Robust line fit](../methods/robust-line-fit.md#start-by-a-weighted-median-slope) has the formulas for $k$
+and $\sigma_k$, with $x$ from $D'$ and $y$ from $L - B'$. `dark_optimisation_threshold` says which pixels
+are strong, `dark_optimisation_window` where they are looked for. All channels share one factor.
+
+The factor is too uncertain if
+
+$$
+\sigma_k > \max(0.05 \thinspace k, 0.025)
+$$
+
+Code: `engine/src/frames/calibration.cpp`, function `calibrate_frame`.
+Starbench's choice: the second limit keeps a well measured factor near 0.
+
+or if fewer than 20 of the pixels differ in their dark current, or if one pixel alone decides the factor.
+Then $k = 1$, and a warning says so.
+
+With fewer than 16 pixels of strong dark current all pixels of the square are fitted instead, without the
+comparison with their neighbours. Three of them are then enough, if their dark current differs.
+
+**A dark that fits** is measured all the same if a master bias is given or the dark is free of the bias. The
+factor is not applied. A warning names it if
+
+$$
+\lvert k - 1 \rvert > \max(3 \sigma_k, 0.1)
+$$
+
+Code: `engine/src/frames/calibration.cpp`, function `dark_scale_differs_clearly`.
+Starbench's choice: three standard errors are passed by chance in about one light of 370, and the dark
+current changes by about a tenth within the degree by which darks count as fitting.
+
+The dark then fits by its header only: look at the temperature of the dark, or choose Always.
+
+**Scaled by dark time.** With $t_L$ and $t_D$ the times of light and dark:
+
+$$
+k = \frac{t_L}{t_D}
+$$
+
+Code: `engine/src/frames/calibration.cpp`, function `calibrate_frame`;
+`engine/src/frames/acquisition.cpp`, function `acquisition_settings`.
+Source: [S1], chapter 4, and [S2].
+
+A time is DARKTIME, else DIT, else EXPTIME or EXPOSURE where no TEXPTIME marks a total of several
+exposures. A light without a time fails, and with a dark without one every light does.
+
+### The flat
+
+$F$ is the master flat less the flat-dark, if there is one. Neither $B$ nor $D$ is taken off it. It is divided
+by its own mean, so that the level of the light stays:
+
+$$
+f = \frac{F}{\bar{F}_g}, \qquad
+\bar{F}_g = \frac{1}{n - 2t} \sum_{j=t}^{n-t-1} F_{(j)}, \qquad t = \lfloor \tau n \rfloor
+$$
+
+Code: `engine/src/frames/calibration.cpp`, functions `means_of_flat` and `calibrate_frame`.
+Source: [S1], chapter 4, and [S2] for the mean of 1; the trimming is Starbench's choice: dust shadows, dead
+columns, hot pixels and dark corners do not move the mean.
+
+$F_{(0)}$ to $F_{(n-1)}$ are the finite samples of a group $g$ in rising order. $\tau$ is `flat_trim`
+divided by 100. `flat_normalisation` chooses the groups:
+
+| Value | Groups | Effect |
+|---|---|---|
+| `per_channel` | each channel | |
+| `per_cfa_colour` | red, green and blue of a raw colour flat | every colour keeps its level; a difference between the two greens is divided out |
+| `per_cfa_site` | each of the four places of the 2 × 2 cell | the two greens keep a difference of the light between them |
+
+`automatic` takes `per_channel` for several channels. For one channel it takes `per_cfa_colour` if the
+Bayer pattern is known, `per_cfa_site` if BAYERPAT names something else, and `per_channel` without it.
+
+A group whose mean is not above 0 is an error. Where $f$ is below `minimum_flat`, $C$ is NaN. With 0.005 no
+sample is multiplied by more than 200.
+
+### The automatic output pedestal
+
+It is the smallest whole number of DN that leaves only a small share of the samples below 0. With
+$x_0 \le x_1 \le \dots$ the $n$ finite samples of the result in rising order and $\lambda$ =
+`automatic_pedestal_limit` divided by 100:
+
+$$
+q = \frac{\min \left( \lceil -65535 \thinspace x_m \rceil, 1000 \right)}{65535}, \qquad
+m = \lfloor \lambda n \rfloor
+$$
+
+Code: `engine/src/frames/calibration.cpp`, function `calibrate_frame`.
+Starbench's choice: at most 1000 DN, so that a frame with a wrong master does not get a pedestal that
+hides the mistake.
+
+If at most $m$ samples lie below 0, $q$ is 0. With `literal`, $q$ is `output_pedestal` divided by 65535.
+
+### Defective pixels and noise
+
+With `cosmetic_correction` the run does the work of [Cosmetic Correction](cosmetic_correction.md#mathematics)
+on each light, before an automatic pedestal is chosen. A dead pixel then does not raise the pedestal. The
+parameters are those of that page with `cosmetic_` before their names.
+
+The noise is measured before the limit to 0 to 1; see
+[Noise estimation](../methods/noise-estimation.md#from-the-multiresolution-support).
+
+### How close the results come
+
+On made-up frames a sky with vignetting of more than 15 % is flat within 1 % after calibration
+(`tests/calibration_test.cpp`), and the fitted $k$ is right within 1 % on each of ten lights with moving stars
+and a nebula (`tests/dark_optimisation_test.cpp`).
+
 ## Edge cases, NaN and colour
+
+- **NaN** in the light, or in an applied master at that pixel, gives NaN.
+- **An infinite value** in the light, the bias or the dark becomes 0 or 1 with `clip`, and stays infinite
+  without it; where two of them cancel, and wherever the flat is infinite, the result is NaN. The means and
+  medians leave NaN and infinite values out.
+- **Empty lights**, whose finite samples are all 0, are skipped with `skip_empty_frames`.
+- **Values below 0 and above 1** are cut by `clip`. Without it a floating-point file keeps them. Integer
+  formats always cut them and store NaN as 0.
+- **Differing settings** give a warning: exposure, temperature, gain, offset and binning against the dark
+  (the exposure only if the dark is not scaled), gain, offset and binning against the bias, binning against
+  the flat, and the Bayer pattern.
+- **A bias subtracted twice or not at all** gives a warning when the medians of bias and dark contradict
+  the choice, or when more than half of a result lies below 0 by more than half the level of the bias. So
+  does a dark free of the bias without a master bias.
+- **A master bias that is not needed** gives a warning: the dark contains the bias, and Dark optimisation is
+  Never without Scale by dark time.
+- **A flat with neither a master bias nor a master dark** gives a warning: it then divides the bias of the
+  lights too, and part of the vignetting stays.
+- **A flat that still holds its own bias** is not noticed. The bias makes it look more even than the light
+  path is, so it corrects too little. Only the opposite gives a warning: a flat-dark for a flat whose HISTORY
+  says that a master was subtracted from its frames.
+- **Colour.** Raw colour frames are not interpolated. Channels are calibrated each by itself, with one
+  factor of the dark for all.
 
 ## GPU
 
+Calibration has no GPU path. The result is the same bit for bit for every number of threads and every
+memory budget (`tests/calibration_test.cpp`, `tests/calibration_cosmetic_test.cpp`).
+
 ## From the command line and Python
+
+- `starbench-cli calibrate calibrated input.xisf --bias bias.xisf --dark dark.xisf --flat flat.xisf` writes
+  `input_calibrated.xisf` into the folder `calibrated`; see [Command line](../cli.md). The exit code is 3
+  if some lights were not calibrated. Skipped lights and results that were kept do not count.
+- `starbench.calibrate_frames(["input.xisf"], "calibrated", master_dark="dark.xisf", master_flat="flat.xisf")`
+  does the same and returns a report; see [Python](../python.md). Its output pedestal is 0 unless you give
+  `pedestal="automatic"`.
+
+The MCP server has the tool `calibrate_frames`; see [Assistants](../user/assistants.md).
 
 ## Sources
 
-<!-- MOVED FROM docs/architecture.md 3514-3521 segment 3 -->
-
-For overscan see E. L. Radice, ImageCalibration (Pleiades Astrophoto,
-generated 2023-02-21, https://pixinsight.com/doc/tools/ImageCalibration/ImageCalibration.html,
-read 2026-12-11 in the copy of 2024-07-25 at https://web.archive.org).
-
-<!-- LINK DEFINITIONS FROM docs/architecture.md 15160, 15161 -->
+- [S1] S. B. Howell, "Handbook of CCD Astronomy", 2nd edition, Cambridge University Press 2006, chapter 4.
+  Used for: the model of a raw frame and its correction.
+- [S2] R. Berry and J. Burnell, "The Handbook of Astronomical Image Processing", 2nd edition,
+  Willmann-Bell 2005. Used for: the same.
+- [S3] E. L. Radice, ImageCalibration, cited in full in the next sentence. For overscan see E. L. Radice,
+  ImageCalibration (Pleiades Astrophoto, generated 2023-02-21,
+  https://pixinsight.com/doc/tools/ImageCalibration/ImageCalibration.html, read 2026-12-11 in the copy of
+  2024-07-25 at https://web.archive.org). Used for: the overscan.
+- [Siril's calibration guide][siril-cal] describes dark optimisation. [Henne, slide 11][henne-cal]
+  shows a threshold of 3 with a 1024-pixel window. Starbench uses 3 and the whole frame by
+  default.
+- The place of the cosmetic correction within the run follows Siril (Team free-astro, GPL-3.0-or-later,
+  `src/core/preprocess.c` of https://gitlab.com/free-astro/siril) and Seti Astro Suite Pro (F. Marek,
+  GPL-3.0, `stacking_suite.py` of https://github.com/setiastro/setiastrosuitepro), both read 2026-12-11.
 
 [siril-cal]: https://siril.readthedocs.io/en/latest/preprocessing/calibration.html
 [henne-cal]: https://www.skypixels.at/downloads/PixInsight/Tagung_IX/THenne/Bildkalibrierung.pdf#page=11
 
 ## See also
+
+- [Masters](masters.md), which makes the masters
+- [Cosmetic Correction](cosmetic_correction.md) and [Debayer](debayer.md), the next steps
+- [Preprocessing](preprocess.md), which runs all steps
