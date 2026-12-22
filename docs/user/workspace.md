@@ -127,7 +127,11 @@ the start for that many milliseconds; a click ends it. See [Settings](settings.m
   under another name.
 - A workspace holds up to 256 images and 64 process windows.
 - Closing or switching a workspace is refused while a task runs, an edited image is not saved or a tool
-  window other than a process window is open.
+  window other than a process window is open. File › Close All Process Windows closes every process
+  and tool window, also floating and minimised ones; the images and the panels stay. It cancels a run
+  of Preprocessing or of a window that works on frames, such as Calibration or Integration, without a
+  question. Only a minimised Preprocessing window asks first, and stays open with **Keep Running**.
+  A step that runs on an image goes on.
 
 ## See also
 

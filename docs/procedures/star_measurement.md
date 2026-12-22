@@ -365,7 +365,7 @@ widened by the area of a pixel.
 
 ```sh
 starbench-cli stars input.xisf --profile moffat --brightest 10
-starbench-cli aberration input.xisf --grid 5 --mosaic output.png --magnify 2
+starbench-cli aberration input.xisf --grid 5 --mosaic output.tif --magnify 2
 ```
 
 - `stars` prints a table of frames with their weights and writes it to a file with `--csv`. Its

@@ -119,8 +119,9 @@ The windows of Calibration, Cosmetic Correction, Debayer, Star Alignment, Local 
 Integration and Drizzle Integration have Keep as Icon too. Their icon keeps the settings, the
 masters or reference files, the list of frames and the output. Double-clicking it opens the
 window with all of them; missing files are named. A list or path the icon does not hold stays
-as it is in the window. Such an icon is never applied to an image. The pages of these
-processes in the Preprocessing window have Keep as Icon too.
+as it is in the window, except the output folder of Integration, which is then emptied. Such an
+icon is never applied to an image. The pages of these processes in the Preprocessing window have
+Keep as Icon too.
 
 The icon of Plate Solve keeps the search radius, the distortion order, the Blind solve choice
 and a centre or scale you typed. A centre or scale from the header is not kept; it is read from

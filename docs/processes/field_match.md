@@ -212,8 +212,10 @@ few stars; only their background is matched. The console names these fields.
 
 ### The cells
 
-Each overlap is cut into square cells of 8 to 64 pixels. Stars are left out if `gains` is on, and
-outliers are clipped. The pixels that are left in a cell give
+Each overlap is cut into square cells of 8 to 64 pixels. Stars are left out if `gains` is on.
+Outliers are clipped three times: values more than three robust standard deviations from the median
+of the cell. A cell counts only if at least a quarter of its pixels, and no fewer than 16, can be used
+before and after the clipping. The pixels that are left in a cell give
 
 $$
 D_j = \operatorname{med}\left(g_p v_p - g_q v_q\right), \qquad

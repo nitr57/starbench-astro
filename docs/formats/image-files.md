@@ -22,9 +22,10 @@ published specification or through libXISF.
 | Camera raw | `.dng`, `.cr2`, `.cr3`, `.crw`, `.nef`, `.nrw`, `.arw`, `.sr2`, `.raf`, `.orf`, `.rw2`, `.rwl`, `.pef`, `.srw`, `.3fr`, `.iiq`, `.erf` | yes | no |
 
 **When a file is opened,** its content decides and not its name. There is one exception: most raw files
-begin like TIFF files. Such a file is read as a raw file if it has the extension of one. A raw file
-with a beginning of its own is recognised under any name. Anything else is refused: "unknown file
-format (not a FITS, XISF, TIFF or camera raw file)".
+begin like TIFF files. Such a file is read as a raw file if it has the extension of one. A file with such
+an extension that begins like none of the formats is read as a raw file too. A raw file with a beginning
+of its own is recognised under any name. Anything else is refused: "unknown file format (not a FITS,
+XISF, TIFF or camera raw file)".
 
 **When a file is saved,** the extension decides, unless the format is chosen. Capitals and small letters
 are alike. XISF, TIFF and camera raw files are parts that a build of Starbench can leave out. Such a

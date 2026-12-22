@@ -127,11 +127,15 @@ the file opens as it was shown. With the display stretch off the file gets none.
 hand opens as set by hand again, and channels stretched apart open apart.
 
 A window whose file has a display function that changes the picture starts with the display stretch
-on. The function describes the pixels of the file. It is therefore used only for the state the file
-holds, and only while the automatic settings are the defaults and the choice for the channels is the
-one it was made with. Any other state gets the automatic stretch. This does not concern a stretch
-stored as set by hand, which holds for every state. Saving the unchanged image again keeps the
-function of the file exactly.
+on. The function describes the pixels of the file. It is therefore used only for the state in which
+the file was opened, and only while the automatic settings are the defaults and the choice for the
+channels is the one it was made with. Any other state gets the automatic stretch. This does not
+concern a stretch stored as set by hand, which holds for every state. Saving the unchanged image
+again keeps the function of the file exactly.
+
+A duplicate of the image keeps the function of the file if it was made from the state in which the
+file was opened. Saving a later state over the file does not change that. A duplicate with the history
+always keeps it, for that first state.
 
 Other formats have no place for a display function. The export dialog can apply the display stretch to
 the samples of the file it writes.

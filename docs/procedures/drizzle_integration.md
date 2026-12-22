@@ -498,7 +498,8 @@ Code: `engine/src/preprocessing/preprocessing_run.cpp`, function `drizzle`;
 ## From the command line and Python
 
 - `starbench-cli register registered input_1.fits input_2.fits input_3.fits --record
-  registered/registration.json --transforms-only` writes the record without registered frames.
+  registration.json --transforms-only` writes the record into the folder `registered`, without
+  registered frames.
 - `starbench-cli drizzle output.xisf registered/registration.json --scale 2 --drop-shrink 0.8` drizzles
   them and writes the weight map as `output_weights.xisf`. An existing output is replaced only with
   `--overwrite`; see [Command line](../cli.md).

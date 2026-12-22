@@ -83,8 +83,8 @@ menu. The steps are listed with their frames, state and time, and you can read t
 chosen step. **Copy Report**, **Show Output Folder** and **Open Results** are there too. The output
 folder stays fixed once the run has started preparing.
 
-- **Cancel** stops the run after the step that is running. Closing the window while it runs asks
-  whether to cancel.
+- **Cancel** stops the run after the step that is running. Closing the window while it runs
+  cancels the run without a question; only a minimised window asks first.
 - **Resume** goes on with the last run into the output folder, when it was cancelled, failed or did not end.
 - With **Review before integrating** switched on for Frame Review, the run stops after the lights are
   aligned and measured. **Review...** opens [Frame Review](../procedures/frame_review.md) on the

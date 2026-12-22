@@ -210,6 +210,12 @@ Starbench's derivation: from $q = T(p) + d(p)$, solved for the $p$ inside $T$.
 
 The steps end when $p$ moves by no more than $10^{-9}$ pixels.
 
+Drizzle Integration does this at every 16th pixel of the frame along both axes. In between it
+interpolates linearly what the spline adds to $T^{-1}(q)$. Where the edge of the rectangle around the
+nodes crosses a cell of this grid, every point of the cell is solved in steps.
+
+Code: `engine/src/frames/drizzle_geometry.cpp`, functions `FrameToReference` and `correction`.
+
 ## Edge cases
 
 - **Fewer than 30 pairs:** no spline.

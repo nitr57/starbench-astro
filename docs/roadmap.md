@@ -61,3 +61,16 @@ of log ratio ln(F_a / F_b) with the zero points' errors), so that fields no over
 scale without asking the catalogue again. Linear Fit and integration could normalise frames by the
 ratio of their factors, which also takes out transparency, instead of fitting levels. See
 [Flux Calibration](processes/flux_calibration.md).
+
+## Design notes of the former documentation that are not built
+
+The former architecture document stated the following as design; neither is built, and no decision to
+build them is recorded.
+
+- Image data stays on the GPU between steps. For display, only the visible region is read back and
+  shown through ordinary Qt drawing. Direct sharing of GPU memory with the display is added only if
+  measurement demands it. Today no image data stays on the device when a step ends; see
+  [Compute layer](developer/compute-layer.md).
+- No Vulkan type appears outside that interface (`starbench/gpu.h`), so another backend can be added
+  later without touching the processes. Today there is no second backend; see
+  [GPU](developer/gpu.md).
