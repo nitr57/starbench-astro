@@ -23,15 +23,15 @@ COLOURS = {"R": 0.75, "G": 0.5, "B": 0.25}
 SHAPES = [(12, 10), (13, 10), (12, 11), (13, 11)]
 
 
-def command(*arguments, exit_code=0):
-    """Runs the command-line program; returns its error stream."""
+def command(*arguments, exit_code=0, stream="stderr"):
+    """Runs the command-line program; returns its error stream, or its output."""
     program = os.environ.get("STARBENCH_TEST_CLI")
     if not program:
         pytest.skip("STARBENCH_TEST_CLI is not set (run the tests through ctest)")
     result = subprocess.run([program, *map(str, arguments)], capture_output=True, text=True,
                             check=False)
     assert result.returncode == exit_code, result.stderr
-    return result.stderr
+    return getattr(result, stream)
 
 
 def record(name, value, comment=""):
@@ -388,3 +388,18 @@ def test_a_project_is_replaced_with_a_note(tmp_path):
     assert notes_both_ways(path, path) == [
         "project.xisf: the file that was replaced also held the layers of a Starbench project" +
         GONE]
+
+
+@pytest.mark.skipif("fits" not in FORMATS, reason="built without FITS")
+@pytest.mark.parametrize("order", ["TOP-DOWN", "BOTTOM-UP"])
+def test_info_names_distortion_terms_whatever_the_row_order(tmp_path, order):
+    path = tmp_path / "field.fits"
+    path.write_bytes(fits_primary(
+        np.zeros((12, 10), np.float32), record("ROWORDER", order),
+        record("CTYPE1", "RA---TAN"), record("CTYPE2", "DEC--TAN"),
+        record("CRVAL1", 10.0), record("CRVAL2", 20.0), record("CRPIX1", 5.5),
+        record("CRPIX2", 6.5), record("CD1_1", -0.001), record("CD1_2", 0.0),
+        record("CD2_1", 0.0), record("CD2_2", 0.001), record("PV2_3", 0.01)))
+    output = command("info", path, stream="stdout")
+    assert "solution:  TAN\n" in output
+    assert re.search(r"^note: .*PV2_3", output, re.MULTILINE), output

@@ -405,7 +405,8 @@ in [Catalogue geometry](catalogue-geometry.md).
   `Astrometry:Note` among the properties in Image Header, `note` of `starbench-cli info` and of the MCP
   tool `image_info`, a warning in the console when the image is opened, and a warning of the steps that
   place stars, objects or other images by the solution or write it anew. For a FITS file stored bottom
-  up only the warning on opening names them: its solution is written anew when the rows are turned.
+  up only the warning on opening and `starbench-cli info` name them: its solution is written anew when
+  the rows are turned.
   Terms that change nothing give no note, nor do `PV1_1` to `PV1_4` alone, which can restate the
   reference point and the poles.
 - `sky_to_pixel` gives nothing for a direction 90 degrees or more from the reference point, and

@@ -1799,9 +1799,9 @@ std::string sexagesimal_text(const starbench::SkyPosition& position) {
 }
 
 /// The astrometric solution of an image, or why its keywords make none, and the pointing that
-/// acquisition keywords give.
+/// acquisition keywords give. file_note is ImageFileInfo::solution_note.
 void print_astrometry(const starbench::ImageMetadata& metadata, std::size_t width,
-                      std::size_t height) {
+                      std::size_t height, const std::string& file_note = {}) {
     const starbench::WorldCoordinatesReading reading = starbench::read_world_coordinates(metadata);
     if (reading.solution) {
         const starbench::WorldCoordinates& wcs = *reading.solution;
@@ -1817,8 +1817,9 @@ void print_astrometry(const starbench::ImageMetadata& metadata, std::size_t widt
         if (!wcs.distortion.empty()) {
             std::cout << "sip order: " << wcs.distortion.a.order() << '\n';
         }
-        if (!reading.note.empty()) {
-            std::cout << "note:      " << reading.note << '\n';
+        if (const std::string& note = reading.note.empty() ? file_note : reading.note;
+            !note.empty()) {
+            std::cout << "note:      " << note << '\n';
         }
     } else if (!reading.problem.empty()) {
         std::cout << "solution:  none usable: " << reading.problem << '\n';
@@ -1882,7 +1883,7 @@ int run_info(Arguments arguments) {
     if (const auto& function = info.metadata.display_function) {
         std::cout << "display:   " << display_function_text(*function) << '\n';
     }
-    print_astrometry(info.metadata, info.width, info.height);
+    print_astrometry(info.metadata, info.width, info.height, info.solution_note);
     return EXIT_SUCCESS;
 }
 
