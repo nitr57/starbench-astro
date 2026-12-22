@@ -294,8 +294,8 @@ at the smallest and largest midtones, next to the black point and on images with
 - [S1] Siril documentation, "Image stretching", section "Midtone Transfer Function Transformation
   (MTF)", equations 1 and 2, <https://siril.readthedocs.io/en/stable/processing/stretching.html>.
   Used for: black point, white point and curve.
-- [S2] XISF Version 1.0 Specification, revision 2, sections 8.5.6 and 11.9 (display function). Used
-  for: the range expansion.
+- [S2] XISF Version 1.0 Specification, revision 2 (version 1.02, October 2026), sections 8.5.6 and
+  11.9 (display function). Used for: the range expansion.
 - [S3] D. Payne and M. Cranfield, "Generalized Hyperbolic Stretch" (2021 to 2022), documentation of
   version 3.0.4 (2023), section 5 "Transformation equations". Used for: the curve by the
   factor of the hyperbolic curves and its inverse.

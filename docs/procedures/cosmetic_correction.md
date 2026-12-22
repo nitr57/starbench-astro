@@ -399,14 +399,15 @@ The MCP server has the tool `cosmetic_correct_frames`; see [Assistants](../user/
   Used for: defects mapped from calibration frames and replaced by their neighbours.
 - [S2] R. Berry and J. Burnell, "The Handbook of Astronomical Image Processing", 2nd edition,
   Willmann-Bell 2005. Used for: the same.
-- [S3] P. J. Rousseeuw and C. Croux, Journal of the American Statistical Association 88 (1993), 1273-1283.
-  Used for: the spread from the MAD.
+- [S3] P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", Journal of the
+  American Statistical Association 88 (1993), 1273-1283. Used for: the spread from the MAD.
 - [S4] J. E. Rhoads, "Cosmic-Ray Rejection by Linear Filtering of Single Images", PASP 112 (2000), 703-710.
   Used for: comparing a feature with the width of a star.
 - [S5] P. G. van Dokkum, "Cosmic-Ray Rejection by Laplacian Edge Detection", PASP 113 (2001), 1420-1427.
   Used for: comparing the sharpness of a feature with its surroundings.
-- [S6] A. F. J. Moffat, Astronomy and Astrophysics 3 (1969), 455-461. Used for: the profile the Gaussian is
-  compared with.
+- [S6] A. F. J. Moffat, "A theoretical investigation of focal stellar images in the photographic
+  emulsion and application to photographic photometry", Astronomy and Astrophysics 3
+  (1969), 455-461. Used for: the profile the Gaussian is compared with.
 - [S7] Seti Astro Suite Pro, https://github.com/setiastro/setiastrosuitepro, GPL-3.0. Used for: the test of the
   other colours. Judging a candidate by its neighbours of the other colours, on each axis apart,
   follows the idea of the cosmetic correction of Seti Astro Suite Pro (GPL-3.0); the measures,

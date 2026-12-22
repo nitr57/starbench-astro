@@ -338,8 +338,8 @@ removal program decides for itself what it runs on.
 
 ## Sources
 
-- [S1] James et al., A&A 414 (2004), 23, section 4.1. Used for: the scale from the stars with a red
-  image under H-alpha, and the correction for the line in the broadband filter.
+- [S1] P. A. James et al., A&A 414 (2004), 23, section 4.1. Used for: the scale from the stars with
+  a red image under H-alpha, and the correction for the line in the broadband filter.
 - [S2] E. Schinnerer et al., ApJ 887 (2019), 49, section 2.2. Used for: the scale from the stars,
   and blurring the sharper image before the subtraction.
 - [S3] C. L. Lawson and R. J. Hanson, "Solving Least Squares Problems", Prentice-Hall, 1974, chapter

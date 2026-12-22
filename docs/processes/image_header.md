@@ -219,8 +219,8 @@ There is nothing to compute; see [GPU exactness](../methods/gpu-exactness.md) fo
 - [S1] FITS Standard, version 4.0 (IAU FITS Working Group, 2018), sections 4.1.2, 4.2.1 to 4.2.4,
   4.4.1.1, 4.4.2.1 and 4.4.2.4. Used for: names, values, comments, records of text, and the records
   the file writer sets.
-- [S2] XISF Version 1.0 Specification, section 11.6 and chapter 8. Used for: the FITS keywords in
-  XISF files, and the types of the properties.
+- [S2] XISF Version 1.0 Specification, revision 2 (version 1.02, October 2026), section 11.6 and
+  chapter 8. Used for: the FITS keywords in XISF files, and the types of the properties.
 
 ## See also
 

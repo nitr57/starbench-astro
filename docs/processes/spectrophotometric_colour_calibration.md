@@ -527,10 +527,12 @@ exactness](../methods/gpu-exactness.md) gives the general rule.
 - [S1] M. S. Bessell and S. Murphy, "Spectrophotometric Libraries, Revised Photonic Passbands, and
   Zero Points for UBVRI, Hipparcos, and Tycho Photometry", PASP 124, 2012. Used for: the expected
   light of a star; see [Synthetic photometry](../methods/synthetic-photometry.md).
-- [S2] De Angeli et al., A&A 674, A2, 2023, and Montegriffo et al., A&A 674, A3, 2023. Used for: the
+- [S2] De Angeli et al., A&A 674, A2, 2023, and P. Montegriffo et al., "Gaia Data Release 3:
+  External calibration of BP/RP low-resolution spectroscopic data", A&A 674, A3, 2023. Used for: the
   sampled spectra of Gaia DR3.
-- [S3] Calabretta and Greisen, A&A 395, 1077, 2002. Used for: the places of the stars in the image;
-  see [World coordinates](../methods/world-coordinates.md).
+- [S3] M. R. Calabretta and E. W. Greisen, "Representations of celestial coordinates in FITS", A&A
+  395, 1077, 2002. Used for: the places of the stars in the image; see [World
+  coordinates](../methods/world-coordinates.md).
 - [S4] G. Wyszecki and W. S. Stiles, "Color Science", 2nd ed., Wiley 1982. Used for: a factor for
   each channel; see [Colour Balance](colour_balance.md).
 

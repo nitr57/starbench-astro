@@ -481,7 +481,7 @@ blocks are taken from:
   (MTF)", equations 1 and 2, <https://siril.readthedocs.io/en/stable/processing/stretching.html>.
   Used for: the curve of the midtones balance.
 - [S5] CIE 15:2004, "Colorimetry", 3rd ed., 8.2.1. Used for: CIE L\*a\*b\*, chroma and hue angle.
-- [S6] IEC 61966-2-1. Used for: the transfer function and the primaries of sRGB.
+- [S6] IEC 61966-2-1 (1999). Used for: the transfer function and the primaries of sRGB.
 - [S7] ICC.1:2010. Used for: the white D50 of the profile connection space and, from its Annex E,
   the Bradford transform.
 - [S8] K. M. Lam, "Metamerism and colour constancy", PhD thesis, University of Bradford 1985. Used

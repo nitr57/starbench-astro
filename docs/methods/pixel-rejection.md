@@ -692,16 +692,17 @@ What the methods cost and find, as the tests hold it:
 - [S10] NIST/SEMATECH, e-Handbook of Statistical Methods, section 1.3.5.17.3,
   https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h3.htm. Used for: the two-sided form of
   generalised ESD and how far its significance can be trusted.
-- [S11] NIST Digital Library of Mathematical Functions, 8.17.22 and 8.17.4. Used for: the incomplete
-  beta function, from which the quantile of Student's t is computed.
+- [S11] NIST Digital Library of Mathematical Functions, <https://dlmf.nist.gov/>, 8.17.22 and
+  8.17.4. Used for: the incomplete beta function, from which the quantile of Student's t is computed.
 - [S12] S. B. Howell, "Handbook of CCD Astronomy", 2nd edition, Cambridge University Press 2006,
   chapter 4. Used for: masters as the mean of frames whose outliers were removed first, and the
   normalisation against a reference frame.
 - [S13] robyx, "WBPP 2.4.0 released", PixInsight Forum, Pleiades Astrophoto, 2022-03-15,
   https://pixinsight.com/forum/index.php?threads/wbpp-2-4-0-released.18182/ (read 2026-12-13). Used
   for: the automatic rejection by the number of frames, percentile clipping below 6 frames.
-- [S14] R. G. Keys, IEEE Transactions on Acoustics, Speech, and Signal Processing 29 (1981), 1153.
-  Used for: the cubic convolution that carries the background between the cells.
+- [S14] R. G. Keys, "Cubic convolution interpolation for digital image processing", IEEE
+  Transactions on Acoustics, Speech, and Signal Processing 29 (1981), 1153-1160. Used for: the cubic
+  convolution that carries the background between the cells.
 - [S15] J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data Analysis: The Multiscale
   Approach", Cambridge University Press (1998), chapter 1. Used for: the smoothing with growing
   spacing.

@@ -317,15 +317,16 @@ on the CPU first.
 
 ## Sources
 
-- [S1] D. L. Donoho and I. M. Johnstone, Biometrika 81 (1994), 425-455. Used for: the noise from the
-  MAD of the finest layer.
+- [S1] D. L. Donoho and I. M. Johnstone, "Ideal spatial adaptation by wavelet shrinkage", Biometrika
+  81 (1994), 425-455. Used for: the noise from the MAD of the finest layer.
 - [S2] J.-L. Starck and F. Murtagh, "Handbook of Astronomical Data Analysis", Springer, 2002,
   section 2.3.3. Used for: the same as the start of the repetition.
 - [S3] J.-L. Starck and F. Murtagh, "Automatic noise estimation from the multiresolution support",
   Publications of the Astronomical Society of the Pacific 110 (1998), 193-199, section 3. Used for:
   the noise from the samples without significant structure.
-- [S4] J.-L. Starck, F. Murtagh and A. Bijaoui, Graphical Models and Image Processing 57 (1995),
-  420-431. Used for: the multiresolution support.
+- [S4] J.-L. Starck, F. Murtagh and A. Bijaoui, "Multiresolution support applied to image filtering
+  and restoration", Graphical Models and Image Processing 57 (1995), 420-431. Used for: the
+  multiresolution support.
 - [S5] J. Rice, "Bandwidth choice for nonparametric regression", Annals of Statistics 12 (1984),
   1215-1230. Used for: noise from differences of neighbours.
 - [S6] P. Hall, J. W. Kay and D. M. Titterington, "Asymptotically optimal difference-based

@@ -382,8 +382,8 @@ See [Command line](../cli.md) and [Python](../python.md). Assistants have the to
 
 ## Sources
 
-- [S1] XISF Version 1.0 Specification, chapter 8 and section 11.5. Used for: the standard properties that
-  stand in for missing keywords.
+- [S1] XISF Version 1.0 Specification, revision 2 (version 1.02, October 2026), chapter 8 and
+  section 11.5. Used for: the standard properties that stand in for missing keywords.
 
 The rules for groups, masters and the order of the steps name no other source in the code. The sources of the
 methods stand on the pages of the steps.

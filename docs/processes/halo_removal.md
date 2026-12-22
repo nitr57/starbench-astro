@@ -558,8 +558,9 @@ Stars** would propose.
   Statistics & Data Analysis 50 (2006), 3500, arXiv:math/0505419. Used for: the half-sample mode.
 - [S3] R. Racine, "The telescope point spread function", Publications of the Astronomical Society of
   the Pacific 108 (1996), 699, doi:10.1086/133788. Used for: the power law of the glow.
-- [S4] A. F. J. Moffat, Astronomy and Astrophysics 3 (1969), 455. Used for: the form of the power
-  law.
+- [S4] A. F. J. Moffat, "A theoretical investigation of focal stellar images in the photographic
+  emulsion and application to photographic photometry", Astronomy and Astrophysics 3
+  (1969), 455-461. Used for: the form of the power law.
 - [S5] I. R. King, "The profile of a star image", Publications of the Astronomical Society of the
   Pacific 83 (1971), 199, doi:10.1086/129100. Used for: the power law far from the core.
 - [S6] C. T. Slater, P. Harding and J. C. Mihos, "Removing Internal Reflections from Deep Imaging

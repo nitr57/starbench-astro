@@ -337,7 +337,8 @@ that the device computes the same bits. `tests/exact_gpu_processes_test.cpp` che
 
 ## Sources
 
-- [S1] ITU-R, Recommendation BT.709-6, item 3.2. Used for: the weights of the luminance.
+- [S1] Recommendation ITU-R BT.709-6, "Parameter values for the HDTV standards for production and
+  international programme exchange", 2015, item 3.2. Used for: the weights of the luminance.
 - [S2] R. C. Gonzalez and R. E. Woods, "Digital Image Processing", 3rd ed., Pearson, 2008, section
   6.2.3, equation 6.2-2. Used for: the hue as an angle in the chroma plane.
 - [S3] A. R. Smith, "Color gamut transform pairs", Computer Graphics 12(3) (SIGGRAPH 78), 1978,

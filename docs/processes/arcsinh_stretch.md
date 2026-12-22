@@ -259,7 +259,8 @@ at most $2^{-24}$, about 6e-8, and the bound is twice that. The analysis stands 
   point that was compared, the convergence to white and the mix follow the method of VeraLux
   HyperMetric Stretch 1.5.2 by Riccardo Paterniti (GPL-3.0-or-later,
   https://gitlab.com/free-astro/siril-scripts), written anew from its description.
-- [S3] Recommendation ITU-R BT.709-6, item 3.2. Used for: the weights of the luminance.
+- [S3] Recommendation ITU-R BT.709-6, "Parameter values for the HDTV standards for production and
+  international programme exchange", 2015, item 3.2. Used for: the weights of the luminance.
 
 ## See also
 

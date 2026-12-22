@@ -436,9 +436,10 @@ line](../cli.md#plate-solving) and [Python](../python.md#astrometry-and-the-cata
 
 - [S1] D. Lang et al., "Astrometry.net: blind astrometric calibration of arbitrary astronomical images",
   AJ 139, 1782 (2010). Used for: the check against chance.
-- [S2] M. R. Calabretta and E. W. Greisen, A&A 395, 1077 (2002), section 5.1.3. Used for: the
-  projection.
-- [S3] D. L. Shupe et al., ASP Conference Series 347, 491 (2005). Used for: the distortion polynomials.
+- [S2] M. R. Calabretta and E. W. Greisen, "Representations of celestial coordinates in FITS", A&A
+  395, 1077 (2002), section 5.1.3. Used for: the projection.
+- [S3] D. L. Shupe et al., "The SIP Convention for Representing Distortion in FITS Image Headers",
+  ASP Conference Series 347, 491 (2005). Used for: the distortion polynomials.
 
 The sources of the matching of triangles are on [Star matching](../methods/star-matching.md#sources).
 

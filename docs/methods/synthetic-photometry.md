@@ -204,5 +204,5 @@ The computation runs on the CPU only.
 - [S2] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", 1964. Used for: the
   integration over the pieces.
 - [S3] Planck's law, with the exact SI values of $h$, $c$ and $k_B$. Used for: black bodies.
-- [S4] J. B. Oke and J. E. Gunn, Astrophysical Journal 266 (1983), 713-717. Used for: the flat
-  spectrum of the AB system.
+- [S4] J. B. Oke and J. E. Gunn, "Secondary standard stars for absolute spectrophotometry",
+  Astrophysical Journal 266 (1983), 713-717. Used for: the flat spectrum of the AB system.

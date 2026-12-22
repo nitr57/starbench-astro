@@ -272,8 +272,8 @@ The computation runs on the CPU only.
   A&A][bp-rp]. Used for: the temperature from BP−RP between 0.5 and 4.
 - [S2] M. Riello et al., "Gaia Early Data Release 3: Photometric content and validation", A&A 649
   (2021), A3, section 6, tables 2 and 3, section 9.4. Used for: the test of the colour index.
-- [S3] A. F. Siegel, Biometrika 69 (1982), 242. Used for: the repeated median that starts the fit of
-  the relation.
+- [S3] A. F. Siegel, "Robust regression using repeated medians", Biometrika 69 (1982), 242-244. Used
+  for: the repeated median that starts the fit of the relation.
 - [S4] E. E. Mamajek, "A Modern Mean Dwarf Stellar Color and Effective Temperature Sequence",
   2022.04.16; M. J. Pecaut and E. E. Mamajek, ApJS 208 (2013), 9. Used for: the table that can be
   imported.

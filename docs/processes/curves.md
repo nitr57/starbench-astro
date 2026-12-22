@@ -555,8 +555,8 @@ leaves the rest to the reference path. `tests/exact_gpu_processes_test.cpp` and
   <https://pixinsight.com/developer/pcl/doc/html/classpcl_1_1RGBColorSystem.html>. Used for: the
   same description.
 - [S10] Recommendation ITU-R BT.709-6 (2015), item 3.2. Used for: the weights of the luminance.
-- [S11] IEC 61966-2-1. Used for: the transfer function and the matrix of sRGB behind the CIE
-  quantities.
+- [S11] IEC 61966-2-1 (1999). Used for: the transfer function and the matrix of sRGB behind the
+  CIE quantities.
 - Source of the idea: the VeraLux scripts for Siril (R. Paterniti, GPL-3.0-or-later, whose idea of
   curves on L* and chroma this follows, no code taken).
 

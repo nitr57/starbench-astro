@@ -387,7 +387,8 @@ Each single line has the header and the plate solution of the colour image, `FIL
   lines.
 - [S3] C. L. Lawson and R. J. Hanson, "Solving Least Squares Problems", Prentice-Hall, 1974, chapter
   1. Used for: the solution of all three channels.
-- [S4] P. J. Rousseeuw and C. Croux, JASA 88 (1993). Used for: the MAD as a width of the noise.
+- [S4] P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", JASA 88
+  (1993), 1273-1283. Used for: the MAD as a width of the noise.
 - [S5] R. Gnanadesikan and J. R. Kettenring, Biometrics 28 (1972), 81. Used for: the correlation
   from the spreads of sums and differences.
 - [S6] VeraLux Alchemy (R. Paterniti, GPL-3.0-or-later,

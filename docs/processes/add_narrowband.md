@@ -210,9 +210,11 @@ a few additions and multiplications, so the speed of the memory sets the pace.
 
 ## Sources
 
-- [S1] A. R. Smith, "Color gamut transform pairs", SIGGRAPH 1978. Used for: the colour of a hue.
-- [S2] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", A&AS 117 (1996), 393;
-  P. J. Rousseeuw and C. Croux, JASA 88 (1993). Used for: the background of the source.
+- [S1] A. R. Smith, "Color gamut transform pairs", Computer Graphics (SIGGRAPH '78 Proceedings)
+  12(3), 1978, pp. 12-19. Used for: the colour of a hue.
+- [S2] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", A&AS 117 (1996),
+  393-404; P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", JASA 88
+  (1993), 1273-1283. Used for: the background of the source.
 - [S3] JoLo, PixInsight Forum (Pleiades Astrophoto), thread "Are narrowband and RGB workflows
   mutually exclusive?", post of 30 October 2015,
   https://pixinsight.com/forum/index.php?threads/are-narrowband-and-rgb-workflows-mutually-exclusive.8845/.

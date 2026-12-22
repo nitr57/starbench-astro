@@ -463,8 +463,9 @@ Code: `engine/src/frames/integration.cpp`, function `integrate_frames`;
 
 The sources of the normalisation, the weights and the rejection stand on their pages.
 
-- [S1] ESO Science Data Products Standard, issue 8, 2022, ESO-044286. Used for: EXPTIME, TEXPTIME and
-  DIT and the start and end of the observation in the header of a stack.
+- [S1] ESO, "Science Data Products Standard", ESO-044286 version 8, 2022-03-15,
+  <https://www.eso.org/sci/observing/phase3/p3sdpstd.pdf>. Used for: EXPTIME, TEXPTIME and DIT and
+  the start and end of the observation in the header of a stack.
 - [S2] FITS Standard 4.0, section 9.4. Used for: the keyword DATE-END.
 - [S3] Stacking Suite of Seti Astro Suite Pro, Franklin Marek, GPL-3.0,
   https://github.com/setiastro/setiastrosuitepro. Used for: the idea of the share of the frames for the

@@ -294,5 +294,5 @@ The computation runs on the CPU only.
   source.
 - [S3] Gaia Collaboration, Vallenari et al., A&A 674, A1 (2023). Used for: the number of sources by
   magnitude.
-- [S4] The Hipparcos catalogue, ESA 1997, vol. 1, section 1.5.3. Used for: the rotation from ICRS to
-  galactic coordinates.
+- [S4] ESA, "The Hipparcos and Tycho Catalogues", SP-1200 (1997), volume 1, section 1.5.3. Used for:
+  the rotation from ICRS to galactic coordinates.

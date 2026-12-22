@@ -481,15 +481,17 @@ This was measured once, with $q = 4$ and without the outlier test;
 
 - [S1] S. B. Howell, "Handbook of CCD Astronomy", 2nd edition, Cambridge University Press 2006,
   chapter 4. Used for: normalising by location and scale against a reference frame.
-- [S2] National Optical Astronomy Observatory, help text "imcombine", its scale and zero options.
-  Used for: the same.
+- [S2] National Optical Astronomy Observatory, help text "imcombine", its scale and zero options,
+  https://iraf.readthedocs.io/en/latest/tasks/images/immatch/imcombine.html, read 2026-12-12. Used
+  for: the same.
 - [S3] Pleiades Astrophoto, reference documentation of the tool ImageIntegration of PixInsight,
   section "Image Normalization", generated 2014-02-18,
   https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html, no longer served there;
   equation 39 read 2026-12-11 in the copy of 2024-02-28 at https://web.archive.org. Used for: a
   normalisation of its own for the rejection, and multiplicative normalisation with scaling.
-- [S4] R. G. Keys, IEEE Transactions on Acoustics, Speech, and Signal Processing 29 (1981), 1153.
-  Used for: the cubic convolution between the cells of the background.
+- [S4] R. G. Keys, "Cubic convolution interpolation for digital image processing", IEEE Transactions
+  on Acoustics, Speech, and Signal Processing 29 (1981), 1153-1160. Used for: the cubic convolution
+  between the cells of the background.
 - [S5] F. Mosteller and J. W. Tukey, "Data Analysis and Regression", Addison-Wesley 1977. Used for:
   the biweight midvariance.
 - [S6] P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", Journal of the
@@ -506,8 +508,9 @@ This was measured once, with $q = 4$ and without the outlier test;
   Used for: medians of growing size.
 - [S11] J.-L. Starck, F. Murtagh and J. Fadili, "Sparse Image and Signal Processing", Cambridge
   University Press 2010. Used for: the same.
-- [S12] E. Bertin and S. Arnouts, Astronomy and Astrophysics Supplement Series 117 (1996), 393. Used
-  for: robust statistics in the cells of a grid.
+- [S12] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", Astronomy and
+  Astrophysics Supplement Series 117 (1996), 393-404. Used for: robust statistics in the cells of a
+  grid.
 - [S13] M. Unser, "Splines: a perfect fit for signal and image processing", IEEE Signal Processing
   Magazine 16 (1999), 22-38. Used for: the interpolating cubic B-spline.
 - [S14] M. P. Maples, D. E. Reichart et al., "Robust Chauvenet Outlier Rejection", The Astrophysical

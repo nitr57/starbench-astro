@@ -364,7 +364,9 @@ The writer gives a project the lowest of these versions that holds it: 1.1, or 1
 
 - [S1] XISF Version 1.0 Specification, revision 2 (version 1.02, October 2026). Used for: the file, its
   blocks, their compression and checksums, and elements of other namespaces.
-- [S2] Y. Collet, xxHash specification. Used for: the hash of the composite.
+- [S2] Y. Collet, "xxHash fast digest algorithm",
+  https://github.com/Cyan4973/xxHash/blob/dev/doc/xxhash_spec.md. Used for: the hash of the
+  composite.
 - [S3] NIST, FIPS 180-4 and FIPS 202. Used for: the checksums.
 
 ## See also

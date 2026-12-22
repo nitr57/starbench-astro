@@ -249,7 +249,8 @@ exactness](../methods/gpu-exactness.md).
 - [S5] H.-Y. Gao, "Wavelet shrinkage denoising using the non-negative garrote", Journal of
   Computational and Graphical Statistics 7 (1998), 469-488. Used for: the garrote as a threshold for
   coefficients.
-- Recommendation ITU-R BT.709-6, item 3.2. Used for: the weights of the luminance.
+- Recommendation ITU-R BT.709-6, "Parameter values for the HDTV standards for production and
+  international programme exchange", 2015, item 3.2. Used for: the weights of the luminance.
 
 Deepening the negative part of a band of scales is a general idea of image processing; this form of
 it is Starbench's own, and no code was taken from anywhere.

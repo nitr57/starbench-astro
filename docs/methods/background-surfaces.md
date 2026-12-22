@@ -458,8 +458,8 @@ mean squares over the sky, a constant offset left out.
   code.
 - [S8] C. Alard and R. H. Lupton, "A method for optimal image subtraction", ApJ 503 (1998), 325.
   Used for: the joint fit of a scale and a smooth background.
-- [S9] F. Mosteller and J. W. Tukey, "Data Analysis and Regression", 1977. Used for: the biweight in
-  the plane beyond a halo.
+- [S9] F. Mosteller and J. W. Tukey, "Data Analysis and Regression", Addison-Wesley, 1977. Used
+  for: the biweight in the plane beyond a halo.
 - [S10] W. A. Fuller, "Measurement Error Models", 1987, section 1.1. Used for: the term that takes
   the noise of the reference off the scale.
 - [S11] M. F. Hutchinson, Communications in Statistics - Simulation and Computation 19 (1990),

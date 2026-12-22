@@ -162,8 +162,8 @@ of the first.
 ## Sources
 
 - [S1] F. L. Bookstein, "Principal warps: thin-plate splines and the decomposition of
-  deformations", IEEE Transactions on Pattern Analysis and Machine Intelligence 11, 1989. Used for: the
-  thin-plate spline.
+  deformations", IEEE Transactions on Pattern Analysis and Machine Intelligence 11 (1989), 567-585.
+  Used for: the thin-plate spline.
 
 ## See also
 

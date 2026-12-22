@@ -467,8 +467,10 @@ Debayer has no GPU path. Everything runs on the CPU, on as many threads as there
 - [S1] B. K. Gunturk, J. Glotzbach, Y. Altunbasak, R. W. Schafer and R. M. Mersereau, "Demosaicking:
   color filter array interpolation", IEEE Signal Processing Magazine 22 (2005), 44-54. Used for:
   superpixel and bilinear.
-- [S2] H. Knutsson and C.-F. Westin, CVPR 1993. Used for: the weights of bilinear, which at the edges
-  of the frame use the neighbours there are (normalised convolution).
+- [S2] H. Knutsson and C.-F. Westin, "Normalized and differential convolution: methods for
+  interpolation and filtering of incomplete and uncertain data", Proceedings of the IEEE Conference
+  on Computer Vision and Pattern Recognition (1993), 515-523. Used for: the weights of bilinear,
+  which at the edges of the frame use the neighbours there are (normalised convolution).
 - [S3] E. Chang, S. Cheung and D. Pan, "Color filter array recovery using a threshold-based variable
   number of gradients", Proc. SPIE 3650 (1999), 36-43. Used for: VNG.
 - [S4] librtprocess, https://github.com/CarVac/librtprocess, GPL-3.0-or-later: VNG by Ingo Weyrich,
@@ -480,7 +482,8 @@ Debayer has no GPU path. Everything runs on the CPU, on as many threads as there
   Rodríguez and Ingo Weyrich, GPL-3.0-or-later. Used for: the code of RCD.
 - [S6] Siril, https://siril.org, GPL-3.0-or-later. Used for: taking the samples to 0 to 1 by the
   smallest and largest sample of the frame before RCD.
-- [S7] XISF 1.0, section 11.5. Used for: the colour filter array of an XISF file.
+- [S7] XISF Version 1.0 Specification, revision 2 (version 1.02, October 2026), section 11.5. Used
+  for: the colour filter array of an XISF file.
 - [S8] Conventions documented publicly by capture programs, not part of the FITS Standard. Used for: the
   keywords BAYERPAT, XBAYROFF, YBAYROFF and ROWORDER.
 

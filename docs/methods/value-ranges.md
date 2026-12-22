@@ -210,7 +210,7 @@ numbers and the refusal, and `tests/external_bridge_test.cpp` the limiting for e
 
 ## Sources
 
-- [S1] IEEE 754, rounding to the nearest number, as the comment in the code names it. Used for: the
+- [S1] IEEE 754-2019, the standard for floating-point arithmetic, clause 4.3.1. Used for: the
   rounding to a 32-bit float.
 - [S2] FITS Standard, version 4.0 (IAU FITS Working Group, 2018 July 22), section 4.4.2.5, equation
   3. Used for: zero point and scale of integers.
