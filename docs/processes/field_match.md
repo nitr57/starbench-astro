@@ -2,48 +2,68 @@
 
 # Match Fields
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`field_match` · Menu: Mosaic · Linear data: yes · GPU: CPU only
 
-`field_match` · Menu: Mosaic · Linear data: not written yet · GPU: not written yet
+Match Fields brings the fields of a mosaic to one brightness and one background, so that the joined
+image shows no seams. Each field gets one correction: its values are multiplied by a gain, and a
+smooth background is added. The corrections of all fields are found together from all overlaps.
 
 ## When to use it
 
+- The fields of your mosaic were taken on different nights, at different heights above the horizon
+  or under different skies, and differ in brightness or background.
+- [Join Fields](field_join.md) reports a step between two fields.
+- It is the second step of a mosaic. [Reproject to Sky Grid](sky_grid_reprojection.md) comes before
+  it, Join Fields after it. Match linear data, before any stretch.
+- A gradient that all fields share stays, because the overlaps cannot show it. Take it off the
+  joined mosaic with [Gradient Removal](gradient_removal.md).
+
 ## In the program
 
-<!-- MOVED FROM README.md 1685-1716 -->
+The window is in the menu Process › Mosaic. **Fields** lists the open images; tick all fields of one
+mosaic, and only one filter at a time.
 
-**Match Fields** brings fields on one grid to one brightness and background, so that the join
-shows no seams. Each field gets one correction, value × gain + background, and all corrections
-come from one solution over every overlap at once, so that an error does not pile up along a
-row of fields. With Gains on, the gain of each channel comes from the stars that can be measured
-in both fields of an overlap (saturated stars and stars with a neighbour left out, outliers
-weighed down); a gain the stars do not pin to 2 % stays 1 and the console says so, as it does
-for narrowband fields with few stars. The background comes from the differences of the fields in
-small cells of the overlaps, stars left out: a Constant, a Plane (the default) or Curved, a
-plane with a gentle bend. A slope needs overlaps on both sides of the field; one that no overlap
-shows stays 0, and the console names it. Reference names the field that keeps its values (the
-one with the most overlaps by default), or none, when the corrections are 0 on average, or
-Catalogue stars: the stars of the star catalogue with a spectrum say how bright each field's
-stars should be (through the star gathering and photometry of the Spectrophotometric Colour
-Calibration), which measures every gain once more. Gains the overlaps cannot pin are then found,
-and fields that no overlap ties share one brightness; the mean gain stays 1 and the backgrounds
-are 0 on average. Each field needs at least 10 catalogue stars with a spectrum that it shows
-unsaturated. A field taken through a narrowband filter is refused, and so is every field when
-the catalogue cannot give its stars (offline, without them stored); the fields are then not
-matched another way: choose another reference. The catalogue gives no sky background, so a
-gradient all fields share stays. Fields that overlap none of the others are matched as groups of
-their own, with a warning. Tick the
-fields and press Apply to All Fields: every field gets a step of its own history, and every
-step keeps the whole solution, so a process icon from any of them corrects any of the fields
-again without the others, and undo takes one field back. A field not among the ticked ones is
-refused. The table under the settings lists each field's gain and its error, the stars that
-measured it, its offset, the slopes held at 0, its noise after the correction and its misfit;
-the console lists the same and, for every overlap, the step between its fields in units of the
-noise before and after, and names an overlap or a field that fits none of its neighbours. The
-noise in the header is scaled by the gain, so that Join Fields weighs the fields by their noise
-after the matching. Join the fields afterwards, then take off a gradient that all fields share,
-which the matching cannot see, with Gradient Removal on the mosaic. With a selection on, only
-the selected part of a field is corrected: switch it off first.
+- **Apply to All Fields** corrects every ticked image at once, each in its own history. The button
+  is switched off while no field is ticked, a setting has a problem or a step runs.
+- **Apply** corrects only the target, which must be one of the ticked fields.
+- There is no preview, because the process reads all fields. It cannot be an adjustment layer.
+- With a selection on, only the selected part of a field is corrected. Switch it off first.
+
+After a run the table below the settings lists for each field its gain with the error in percent,
+the stars that gave it, the offset, the slopes held at 0, the noise after the correction and the
+misfit. The console holds the full report with every overlap. The [Report](#report) says how to read
+these figures.
+
+### Which background
+
+| Background | When |
+|---|---|
+| Constant | the fields differ only by an even brightness of the sky |
+| Plane | each field may have a gradient of its own; the usual case |
+| Curved | gradients are bent, and the fields have overlaps all round |
+
+### Which reference
+
+Reference names the field that keeps its values (the one with the most overlaps by default), or
+none, when the corrections are 0 on average, or Catalogue stars: the stars of the star catalogue
+with a spectrum say how bright each field's stars should be (through the star gathering and
+photometry of the Spectrophotometric Colour Calibration), which measures every gain once more. Gains
+the overlaps cannot pin are then found, and fields that no overlap ties share one brightness; the
+mean gain stays 1 and the backgrounds are 0 on average. Each field needs at least 10 catalogue stars
+with a spectrum that it shows unsaturated. A field taken through a narrowband filter is refused, and
+so is every field when the catalogue cannot give its stars (offline, without them stored); the
+fields are then not matched another way: choose another reference. The catalogue gives no sky
+background, so a gradient all fields share stays.
+
+| Reference | When |
+|---|---|
+| Most overlaps | the usual case |
+| Field | you choose the field whose values the others are to take |
+| None (mean of all) | no field is to stand out; the corrections are 0 on average |
+| Catalogue stars | groups of fields do not overlap each other, or the overlaps hold too few stars for the gains |
+
+Fields that overlap none of the others are matched as groups of their own, with a warning. Only
+Catalogue stars brings such groups to one brightness.
 
 ## Parameters
 
@@ -61,119 +81,305 @@ the selected part of a field is corrected: switch it off first.
 
 <!-- END GENERATED PARAMETERS field_match -->
 
+When a step is applied, it stores the corrections of all fields: `solution` turns into Given, and
+`given_solution` holds the text. Undo takes one field back. A process icon made of the step corrects
+any field of the same mosaic without reading the others or the catalogue, because each field is
+recognised by its box on the grid.
+
+With `gains` off, every gain stays 1, also with Reference at Catalogue stars.
+
 ## Method
 
-## Mosaics
+1. Every pair of fields that shares at least 64 pixels with data is an overlap. The stars of each
+   overlap, found in one field and measured in both, give the **gains**.
 
-<!-- MOVED FROM docs/architecture.md 8564-8666 -->
+   Code: `engine/src/mosaic/match.cpp`, functions `measure_overlap` and `solve_gains`.
 
-**Match Fields: the model.** Each field f gets one correction per channel, v' = g_f v + B_f(u,
-w), with u and w running from -1 to 1 across the field's box: B = b0 + b1 u + b2 w for a plane
-(the default), b0 alone for a constant, and b3 u^2 + b4 u w + b5 w^2 besides for Curved, the
-second degree held small by a prior (below). The corrections come from one solution over every
-overlap at once, never field by field along a chain: an error of one overlap then spreads over
-all fields instead of piling up along a row (on a row of 8 made-up fields the error of the last
-is about five times smaller than when each is matched to its neighbour,
-`tests/field_match_test.cpp`). An overlap is a pair of fields whose boxes meet and share at
-least 64 pixels with data.
+2. With the gains applied, small cells of each overlap, without the stars, give the **backgrounds**.
 
-**Two solves.** The gains come first, from stars, because the backgrounds of the cells depend
-on them; the gains do not depend on the backgrounds, which the annulus of each star takes off.
-*Gains*, per channel: the stars of each overlap are found in the first field and both fields
-are measured at those places with one aperture (`measure_star_fluxes`); both fields lie on one
-grid, so no pattern matching is needed, and a pair counts only where the two fitted centres lie
-within max(1, FWHM / 2) pixels, the star is usable in both (not saturated, not blended, not at
-an edge) and its annulus has data in both. Each pair gives r = ln F_a - ln F_b with the variance
-of its two relative uncertainties plus 0.01^2; the unknowns ln g are solved by weighted least
-squares with a prior of standard deviation 0.3 on ln g = 0, reweighted (one round of equal
-weights, two of Huber's with k = 2, three of Tukey's biweight with c = 4.685, the residuals in
-units of 1.4826 times their median absolute value). *Backgrounds*, per channel: each overlap is
-cut into cells of a quarter of its shorter side (8 to 64 pixels), the stars masked (1.5 FWHM + 1
-pixel, twice that for a saturated star), the difference g_a v_a - g_b v_b clipped three times at
-three robust standard deviations, and a cell with a quarter of its pixels left (at least 16)
-gives its median at the centroid of its pixels, with the uncertainty 1.2533 sigma / sqrt(n). The
-terms of all fields are solved together by the same reweighted least squares, with priors of 10
-times the field's noise on the slopes, 3 times on the second-degree terms and 10^6 times on the
-constant. Both solves are dense normal equations of the size of the number of fields (times six
-for Curved), solved by Cholesky decomposition; for mosaics of tens of fields that takes far less
-than the measurement.
+   Code: `engine/src/mosaic/match.cpp`, functions `measure_cells` and `solve_backgrounds`.
 
-**What is held.** A gain is held at 1 where the overlaps of its field give fewer than 5 pairs of
-stars, or where its standard error (from the normal matrix, times the reduced chi-square where
-above 1) is 2 % or more, and the system is solved again without it until no more are held; so
-are all gains with Gains off. Narrowband fields often hold too few unsaturated stars in their
-overlaps: their gains stay 1 and only the background is matched, which the console says, since
-a gain from cell statistics would mix gain, background and seeing. A slope along x is held at 0
-unless at least 4 cells of the field's overlaps lie at u < -1/3 and 4 at u > 1/3 (likewise along
-y); a square term needs its slope free and 4 cells in the middle third as well, the cross term
-both slopes. A field at the end of a row so keeps the slope along the row free and holds the
-other. The report names every held term.
+3. Each field is corrected. The noise in its header is multiplied by the gain, so that Join Fields
+   weighs the field by its noise after the matching.
 
-**The gauge.** The overlaps fix only the differences of the corrections. With a reference field
-(the one with the most overlaps by default, else the one named), that field keeps g = 1 and B =
-0. With none ("mean"), the measured gains are divided by their geometric mean, and the surface
-the overlaps cannot see (the constant and the terms every field of a group has free) is chosen so
-that the corrections, sampled on a 5 x 5 lattice of every box, have the least sum of squares.
-Fields are split into groups connected by overlaps; each group is solved with a reference of its
-own and named in a warning, and a field alone keeps its values. A gradient all fields share is
-invisible to the overlaps: Gradient Removal on the joined mosaic takes it off.
+   Code: `engine/src/mosaic/match.cpp`, function `correct_field`.
 
-**The catalogue as the gauge.** With Reference "catalogue" the stars of the star catalogue tie
-the gains. `catalogue_anchors` asks, per field, the spectrophotometric colour calibration
-(`fit_colour_to_catalogue`, the same star query, catalogue spectra, photometry and rejection;
-no second path) with the camera not known, so ideal red, green and blue bands, and with stars
-with a catalogue spectrum only (a black body from a colour index has no scale of its own). Per
-channel the anchor is the median over the usable stars of ln(measured / expected), its error
-1.2533 times 1.4826 times their median absolute deviation over the root of their number; a mono
-field is measured as three equal channels against the sum of the three bands. The camera's own
-curve differs from that, but alike in every field, so the differences between fields, the only
-part that counts, stay. In the gain solve each anchored field gets one more row, ln g_f = -anchor
-with the weight 1 / (error^2 + 0.01^2), the floor standing for the colour term that the mix of
-star colours leaves between fields; no field is fixed, the solution is shifted so that the mean
-log gain is 0, and the backgrounds take the mean gauge. So gains that the overlaps pin follow
-them (their pairs are many and precise), gains the overlaps leave open follow the catalogue
-instead of being held at 1, and groups that no overlap connects come onto one scale. A field
-needs at least 10 stars with a spectrum that it shows unsaturated. Refused, with "Choose another
-Reference", and never replaced by another gauge: a field whose header names a narrowband filter
-(FILTER, or FILTER_R, _G, _B: H-alpha, [O III], [S II]; its band holds a line the catalogue's
-continuum spectra do not), a field of other than 1 or 3 channels, too few stars, and every field
-when the catalogue gives no stars (offline without them stored). The anchors are measured when
-the solution is settled, so a replay of the step needs no catalogue. The catalogue gives gains
-only: a sky background from star catalogues is not possible (they hold the light of the stars,
-not the surface brightness between them; that would need a survey image of the sky, as a
-gradient reference does, which is not built here).
-
-**Settling and replay.** With Solution "solve" the process solves the fields its parameter names
-once (a cache keyed by the parameters and the identity of the images serves all fields of one
-Apply to All Fields), and `settle_with_images` writes the whole solution into the parameters as
-Solution "given" with its text: the grid and per field its box, channels and per channel the gain
-and six terms. Each field finds its correction by its box. The history and a process icon so
-correct any of the fields again without the others, and an icon from any field's step corrects
-every field, as Apply to All Fields did. `ExecutionContext::target_name` gives the name of the
-target; a target not among the fields is refused, and a field whose box is none of the
-solution's as well. The correction scales the noise keywords (NOISEnn, MNOISEnn) by the gain, so
-that Join Fields weighs the fields by their noise after the matching, and adds a HISTORY line.
-
-**The report.** Per field its gains with their errors and stars (and those held), the pairs'
-centre distance, its background terms and the held ones, its noise after the matching and its
-misfit; per overlap the step before and after in the units of Join Fields (the median difference
-over the noise of the difference, the noise after a correction being the noise before times the
-gain). An overlap disagrees when 1.4826 times the median absolute value of its cells' residuals
-over their uncertainties exceeds 3 and three times the median of all overlaps; a field's misfit
-is the median of its overlaps', and a field all of whose two or more overlaps disagree is named
-as fitting none of its neighbours (a field with a gradient of its own that the model cannot
-follow, or with a wrong solution). The process window shows the same as a table
-(`app/src/match_panel.cpp`).
-
-**Masks, selections, devices.** A mask has no place on a sky grid and is refused; a selection
-limits the correction as for every process, which the help advises to switch off. There is no
-GPU path: the time goes into finding and measuring stars on the CPU, and the correction itself
-is one multiply and add per sample, which a device would not speed up beyond the cost of the
-transfer. Memory: the fields, which are open anyway, and per overlap two crops.
+All fields are solved together, so that errors do not grow from field to field along a row. What the
+overlaps cannot show is held: a gain at 1, a slope or bend at 0.
 
 ## Mathematics
 
+The gains and backgrounds of each channel are found separately. The index of the channel is left out.
+
+| Symbol | Meaning |
+|---|---|
+| $v$, $v'$ | a sample of a field before and after the correction |
+| $g_f$ | gain of field $f$; 1 with `gains` off |
+| $B_f$ | background of field $f$, with the terms $b_0$ to $b_5$ |
+| $x$, $y$ | column and row of a pixel of the grid |
+| $X$, $Y$, $W$, $H$ | left edge, top edge, width and height of the field's box on the grid |
+| $u$, $w$ | position in the box, from -1 at the left or top edge to 1 at the right or bottom edge |
+| $p$, $q$ | the two fields of an overlap |
+| $F_{p,i}$, $F_{q,i}$ | light of star $i$ in the two fields, by [aperture photometry](../methods/aperture-photometry.md) |
+| $\varepsilon_{p,i}$, $\varepsilon_{q,i}$ | uncertainties of this light, from the same page |
+| $r_i$, $V_i$ | logarithm of the ratio of star $i$, and its variance |
+| $l_f$ | natural logarithm of the gain $g_f$ |
+| $\omega_i$, $\omega_j$ | weight of star pair $i$ or cell $j$, from 0 to 1; it falls with the residual |
+| $t_i$ | residual of star pair $i$ in units of its uncertainty |
+| $N$ | matrix of the [normal equations](../methods/least-squares.md) of the gains |
+| $\chi$ | weighted mean of the $t_i^2$ |
+| $e_f$ | standard error of $l_f$ |
+| $D_j$, $S_j$ | difference of the two fields in cell $j$, and its uncertainty |
+| $\sigma_j$, $n_j$ | robust spread and number of the differences in cell $j$ that are left after clipping |
+| $L_f$ | scale of field $f$, which sets the priors of its background |
+| $\sigma_f$ | [noise](../methods/noise-estimation.md) of field $f$, the multiscale estimate |
+| $P_k$ | width of the prior of term $k$, in units of $L_f$ |
+| $h$, $M$ | the fields of a group with a measured gain, and their number |
+| $A_f$, $\eta_f$ | anchor of field $f$ from the catalogue, and its error |
+| $E_s$ | light that the spectrum of catalogue star $s$ gives |
+| $F_{f,s}$ | light of catalogue star $s$ measured in field $f$ |
+| $m$ | number of catalogue stars used in a field |
+| $R$ | disagreement of an overlap |
+
+### The correction
+
+$$
+v' = g_f \thinspace v + B_f(u, w), \qquad
+B_f(u, w) = b_0 + b_1 u + b_2 w + b_3 u^2 + b_4 u w + b_5 w^2
+$$
+
+$$
+u = \frac{x - X + \frac{1}{2} - \frac{W}{2}}{W/2}, \qquad
+w = \frac{y - Y + \frac{1}{2} - \frac{H}{2}}{H/2}
+$$
+
+Code: `engine/src/mosaic/match.cpp`, functions `corrected_sample` and `field_background`.
+Source: [S3] for a scale and an offset per image, solved together; [S4] for planes; the terms of the
+second degree are Starbench's choice: they suit fields whose overlaps surround them.
+
+`background` at Constant uses $b_0$ alone, at Plane $b_0$ to $b_2$, at Curved all six.
+
+### Star pairs
+
+The stars of an overlap are [found](../methods/star-detection.md) in the first field and measured in
+both fields at the same places. A star counts if it is usable in both (not saturated, not blended,
+not at an edge), if both measured centres lie within half a star width (FWHM) or 1 pixel of each
+other, whichever is more, and if its surroundings have data in both fields. In each channel its
+light must be more than three times its uncertainty in both. It then gives
+
+$$
+r_i = \ln F_{p,i} - \ln F_{q,i}, \qquad
+V_i = \left(\frac{\varepsilon_{p,i}}{F_{p,i}}\right)^2 +
+\left(\frac{\varepsilon_{q,i}}{F_{q,i}}\right)^2 + 0.01^2
+$$
+
+Code: `engine/src/mosaic/match.cpp`, function `measure_overlap`.
+Starbench's choice: the 1 % stands for what a stack does to stars beyond its noise.
+
+### The gains
+
+If the gains are right, star $i$ is equally bright in both fields: $l_p - l_q = -r_i$. All pairs of
+all overlaps go into one solution:
+
+$$
+\min \left( \sum_i \frac{\omega_i}{V_i} \left(l_p - l_q + r_i\right)^2 +
+\sum_f \frac{l_f^2}{0.3^2} \right)
+$$
+
+Code: `engine/src/mosaic/match.cpp`, function `solve_gains`.
+Source: [S1] for the solution over all overlaps with a prior on gains of 1; [S5] and [S6] for the
+weights $\omega_i$; the star pairs are Starbench's choice: the sky around each star is taken off, so
+the gains do not depend on the backgrounds; the logarithms and the width 0.3 of the prior are
+Starbench's choice: the code gives no reason.
+
+[Least squares](../methods/least-squares.md) describes how the weights are renewed, so that a wrong
+pair loses its influence. A gain is used only if the stars pin it:
+
+$$
+e_f = \sqrt{\left(N^{-1}\right)_{ff} \max(1, \chi)}, \qquad
+\chi = \frac{\sum_i \omega_i t_i^2}{\sum_i \omega_i}, \qquad
+t_i = \frac{l_p - l_q + r_i}{\sqrt{V_i}}
+$$
+
+Code: `engine/src/mosaic/match.cpp`, function `solve_gains`.
+Source: [S2] for using a gain only where it is known to 2 %; the error is Starbench's derivation: the
+[error of a least-squares result](../methods/least-squares.md), enlarged where the pairs scatter
+more than their uncertainties say.
+
+A gain with $e_f \ge 0.02$ is held at 1, and the others are solved again. So is a gain with fewer
+than 5 star pairs, unless the catalogue ties it. This often happens to narrowband fields, which show
+few stars; only their background is matched. The console names these fields.
+
+### The cells
+
+Each overlap is cut into square cells of 8 to 64 pixels. Stars are left out if `gains` is on, and
+outliers are clipped. The pixels that are left in a cell give
+
+$$
+D_j = \operatorname{med}\left(g_p v_p - g_q v_q\right), \qquad
+S_j = \frac{1.2533 \thinspace \sigma_j}{\sqrt{n_j}}
+$$
+
+Code: `engine/src/mosaic/match.cpp`, function `measure_cells`.
+Starbench's derivation: $S_j$ is the [error of a median](../methods/robust-statistics.md); $\sigma_j$
+is 1.4826 times the median absolute deviation. A very small least value keeps $S_j$ above 0 in data
+without noise.
+
+### The backgrounds
+
+After the correction the two fields must agree in each cell: $B_p - B_q = -D_j$. Again everything
+goes into one solution, with $B_p$ and $B_q$ taken at the centroid of the pixels used:
+
+$$
+\min \left( \sum_j \frac{\omega_j}{S_j^2} \left(B_p - B_q + D_j\right)^2 +
+\sum_f \sum_k \frac{b_{f,k}^2}{\left(P_k L_f\right)^2} \right), \qquad
+L_f = \max\left(\sigma_f, \thinspace \frac{\operatorname{med} \lvert v \rvert}{1000}\right)
+$$
+
+Code: `engine/src/mosaic/match.cpp`, functions `solve_backgrounds` and `match_fields`.
+Source: [S4] for planes from the differences of overlapping images, solved together; [S2] for weak
+priors; [S5] and [S6] for the weights $\omega_j$; the widths $P_k$ are Starbench's choice: data that
+pin a term outweigh them.
+
+Here $k$ is the number of the term, with $P_0 = 10^6$, $P_1 = P_2 = 10$ and
+$P_3 = P_4 = P_5 = 3$: the solution expects slopes of up to about ten times the noise, and smaller
+bends. A term that the overlaps of a field cannot show is held at 0. The cells of the first channel
+decide:
+
+| Term | Free if the field has |
+|---|---|
+| $b_0$ | an overlap |
+| $b_1$ (slope along $u$) | 4 cells with $u < -1/3$ and 4 with $u > 1/3$ |
+| $b_2$ (slope along $w$) | 4 cells with $w < -1/3$ and 4 with $w > 1/3$ |
+| $b_3$ ($u^2$) | $b_1$ free and 4 cells with $\lvert u \rvert \le 1/3$ |
+| $b_4$ ($u w$) | $b_1$ and $b_2$ free |
+| $b_5$ ($w^2$) | $b_2$ free and 4 cells with $\lvert w \rvert \le 1/3$ |
+
+Code: `engine/src/mosaic/match.cpp`, function `free_terms`.
+Source: [S2] for a slope only along an axis with overlaps on both sides; the numbers are Starbench's
+choice: the code gives no reason.
+
+A field at the end of a row, with its cells on one side only, therefore has no slope along the row.
+The report names held gains and held slopes, but not held bends.
+
+### What stays in place
+
+The overlaps fix only the differences between the corrections. Reference (`reference`) decides about
+the rest, for each group of fields that hang together through overlaps:
+
+- **Most overlaps** or **Field** (`reference_field`): this field keeps $g = 1$ and $B = 0$. In a
+  group without the named field, the one with the most overlaps does.
+- **None (mean of all)**: the measured gains of a group are divided by their geometric mean, and one
+  common surface is added to its backgrounds, so that they are 0 on average.
+- **Catalogue stars**: as with None for the backgrounds; the gains are tied as described below.
+
+$$
+g_f \leftarrow \frac{g_f}{\left(\prod_h g_h\right)^{1/M}}
+$$
+
+Code: `engine/src/mosaic/match.cpp`, functions `match_fields` and `centre_backgrounds`.
+Starbench's choice: no field keeps its values, and the corrections are 0 on average.
+
+### Catalogue stars
+
+With Reference "catalogue" the stars of the star catalogue tie the gains. `catalogue_anchors` asks,
+per field, the spectrophotometric colour calibration (`fit_colour_to_catalogue`, the same star
+query, catalogue spectra, photometry and rejection; no second path) with the camera not known, so
+ideal red, green and blue bands, and with stars with a catalogue spectrum only (a black body from a
+colour index has no scale of its own).
+
+Per channel, the anchor of a field says how bright its stars are against their spectra:
+
+$$
+A_f = \operatorname{med}_s \ln \frac{F_{f,s}}{E_s}, \qquad
+\eta_f = \frac{1.2533 \cdot 1.4826}{\sqrt{m}} \operatorname{med}_s
+\left\lvert \ln \frac{F_{f,s}}{E_s} - A_f \right\rvert
+$$
+
+Code: `engine/src/mosaic/anchor.cpp`, function `catalogue_anchors`.
+Source: [S7] for tying every field of a mosaic to one scale through spectra; the median is
+Starbench's choice: the code gives no reason. $\eta_f$ is the
+[error of a median](../methods/robust-statistics.md).
+
+$E_s$ is the [light of the spectrum](../methods/synthetic-photometry.md) in the band of the channel.
+A mono field is compared with the sum of the three bands. Your camera sees other bands, but the same
+ones in every field, so the differences between the fields hold as long as the colours of their
+stars are alike. Between neighbouring fields these differ little. In the solution of the gains each
+field gets one more term,
+
+$$
+\frac{\left(l_f + A_f\right)^2}{\eta_f^2 + 0.01^2}
+$$
+
+Code: `engine/src/mosaic/match.cpp`, function `solve_gains`.
+Starbench's choice: the 1 % is the uncertainty of the catalogue's scale from one field to the next
+and keeps the catalogue from outweighing well-measured overlaps.
+
+No field is fixed. At the end all measured gains, across the groups, are divided by their geometric
+mean. A gain that the overlaps pin follows the overlaps, and one that they leave open follows the
+catalogue.
+
+### Report
+
+The step between two fields is given before and after the matching, in the units of
+[Join Fields](field_join.md#the-step-between-two-fields). For each overlap the residuals of the
+cells tell whether the correction fits:
+
+$$
+R = 1.4826 \thinspace \operatorname{med}_j \left\lvert \frac{B_p - B_q + D_j}{S_j} \right\rvert
+$$
+
+Code: `engine/src/mosaic/match.cpp`, function `match_fields`; `engine/src/mosaic/least_squares.h`,
+function `robust_scale`.
+Starbench's choice: the code gives no reason.
+
+Near 1 the differences that are left are as large as the noise of the cells makes them. The cells of
+all channels count together. Two fields **disagree** if $R$ is above 3 and above three times the
+median of all overlaps. The **misfit** of a field is the median $R$ of its overlaps. A field with
+two or more overlaps that all disagree is named as one that fits none of its neighbours: its
+background has a shape that the correction cannot follow, or it is damaged, for example by clouds or
+a bad flat. Look at it, or leave it out.
+
+The report also gives the distance of the star pairs of each overlap, as a root mean square in pixels
+of the grid. If it is large, refine the placement in
+[Reproject to Sky Grid](sky_grid_reprojection.md).
+
+### Accuracy
+
+Tests on made-up fields, on the CPU:
+
+- `tests/field_match_test.cpp`: in a mosaic of nine fields every gain is found to better than 1 %,
+  and the steps that are left are below 0.1 times the noise.
+- The same file: in a row of eight fields the error of the last one is less than a quarter of what it
+  is when each field is matched to the one before it.
+- `tests/field_anchor_test.cpp`: groups without a common overlap, tied by made-up catalogue stars,
+  end up equally bright within 1 %.
+
 ## Edge cases, NaN and colour
+
+Refused, with a message that says what to do:
+
+- fewer than two fields, a field on no sky grid, fields on different grids, fields with different
+  numbers of channels, and two fields with the same box;
+- an image that is not one of the fields, and a reference field that is not among them;
+- with Catalogue stars: a field with other than one or three channels, a field in which fewer than 10
+  stars with a spectrum can be measured, and a field whose header names a narrowband filter;
+- the mask of a layer, which has no place on a sky grid.
+
+To know the filter, the program reads the header keywords FILTER, FILTER_R, FILTER_G and FILTER_B.
+It knows H-alpha, O III and S II by names such as Ha, H-alpha, O3, OIII, S2 and SII, also with a
+bandwidth behind them ("Ha 7nm"). A field without these keywords, or with another name in them, is
+not refused by this check.
+
+What happens to the pixels:
+
+- NaN: stays NaN. A pixel counts as data in an overlap only if all its channels are finite.
+- Values outside 0 to 1: are kept, and the correction can create them. Nothing is clipped to that
+  range.
+- Colour, alpha and further channels: each channel has its own gain and background.
+- A field whose correction is none keeps every bit of its samples on the CPU.
+- A field that overlaps no other keeps its values; with Catalogue stars it gets its gain and keeps
+  its background.
 
 ## GPU
 
@@ -183,8 +389,52 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU field_match -->
 
+The time goes into finding and measuring the stars. The page
+[GPU exactness](../methods/gpu-exactness.md) describes the processes that use a GPU device.
+
 ## From the command line and Python
+
+- `starbench-cli match-fields matched grid1.xisf grid2.xisf grid3.xisf --background plane` writes the
+  corrected fields into the folder `matched` under their own names; see [Command line](../cli.md).
+  `--reference` takes one of the files, `mean` or `catalogue`.
+- `starbench.match_fields({"Field 1": field1, "Field 2": field2}, background="plane")` returns the
+  corrected images under `"fields"` and the report under `"messages"`; see [Python](../python.md).
+  The images given stay as they are.
 
 ## Sources
 
+The code names these sources as read for the study of mosaics and for this process; no code was taken
+from any.
+
+- [S1] M. Brown and D. G. Lowe, "Automatic panoramic image stitching using invariant features",
+  International Journal of Computer Vision 74 (2007), 59-73. Used for: gains by least squares over
+  all overlaps with a prior on gains of 1.
+- [S2] Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+  <https://github.com/setiastro/setiastrosuitepro>), `mosaic_master.py`,
+  `solve_global_panel_match`. Used for: a gain only where the overlaps pin it to 2 %, a slope only
+  along an axis with overlaps on both sides of the centre, and weak priors for the rest.
+- [S3] Siril 1.4 (Team free-astro, GPL-3.0-or-later, <https://gitlab.com/free-astro/siril>),
+  `src/stacking/normalization.c`. Used for: scale and offset over all pairs of images by weighted
+  least squares.
+- [S4] Montage (California Institute of Technology, BSD-3-Clause,
+  <http://montage.ipac.caltech.edu>), `mBgModel`, and its
+  [tutorial](https://irsa.ipac.caltech.edu/Montage/docs/m101tutorial.html). Used for: planes fitted
+  to the differences of overlapping images and solved together.
+- [S5] P. J. Huber, "Robust estimation of a location parameter", Annals of Mathematical Statistics 35
+  (1964), 73-101. Used for: the first weights.
+- [S6] A. E. Beaton and J. W. Tukey, "The fitting of power series, meaning polynomials, illustrated
+  on band-spectroscopic data", Technometrics 16 (1974), 147-185. Used for: the last weights.
+- [S7] J. Conejero, PixInsight Forum, thread "The New MultiscaleGradientCorrection Tool", post of
+  2024-12-03 (prose only; no code read). Used for: the tie of every field to one flux scale through
+  spectra.
+- J. Murphy, PixInsight Forum, thread "PhotometricMosaic 4.0", the author's description of the
+  PhotometricMosaic script: read, nothing taken.
+
 ## See also
+
+- [Mosaics](../user/mosaics.md), the three steps together
+- [Reproject to Sky Grid](sky_grid_reprojection.md) and [Join Fields](field_join.md)
+- [Least squares](../methods/least-squares.md), how all fields are solved together
+- [Spectrophotometric Colour Calibration](spectrophotometric_colour_calibration.md), which measures
+  the catalogue stars
+- [Linear Fit](linear_fit.md), to match two images of the same field

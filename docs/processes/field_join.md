@@ -2,37 +2,49 @@
 
 # Join Fields
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`field_join` · Menu: Mosaic · Linear data: yes · GPU: CPU only
 
-`field_join` · Menu: Mosaic · Linear data: not written yet · GPU: not written yet
+Join Fields puts the fields of a mosaic together into one image. Where fields overlap they are
+averaged and faded into each other, so that no edge shows, or cut along lines that run around the
+stars. Where only one field has data the mosaic has its values, and where none has it stays without
+a value.
 
 ## When to use it
 
+- Your fields lie on one sky grid, put there by [Reproject to Sky Grid](sky_grid_reprojection.md),
+  and are to become one image. This is the last step of a mosaic.
+- The process does not match the fields. If they differ in brightness or background, use
+  [Match Fields](field_match.md) first.
+- Join linear data, before any stretch.
+- Mono data: make one mosaic per filter, all on one grid, and combine the channels afterwards with
+  [Combine Channels](../procedures/channels.md).
+- To add up images of the same field, use [Integration](../procedures/integration.md).
+
 ## In the program
 
-<!-- MOVED FROM README.md 1718-1738 -->
+The window is in the menu Process › Mosaic. **Fields** lists the open images; tick those to join.
+**Result** says what Apply does:
 
-**Join Fields** joins fields on one grid into a new image (Result: Make a new image). Each pixel
-is the mean of the fields that have data there, weighted by a smooth step that rises over Feather
-width pixels from the edge of each field's data, and, with Weights by noise, by the inverse of
-each field's noise squared. Where only one field has data the mosaic has its value; where none
-has, no value (NaN). The line under the settings gives the mosaic's size and the memory the join
-takes before it starts, and a mosaic that would not fit is refused with the figures. The console
-lists every field's box, noise, weight and share of the mosaic, and for every overlap the step
-between its two fields in units of their noise: a step of more than about half the noise shows as
-a seam after a stretch. The join does not match fields that differ in brightness: Match Fields
-does that before. Seam: Seam lines, off by default, takes each pixel of an overlap from one field
-instead of the mean: the line between two fields runs where they agree and through the middle of
-the overlap, around every star, so each star comes whole from one field even where the fields'
-stars differ in size, and the fields are mixed over a band of 8 pixels on the line, weighted by
-their noise there. Corners of four or nine fields are cut the same way, every pixel from a field
-that has data there. The price is noise: in an overlap of two fields of equal noise the mean has
-1/1.41 of one field's noise, a seam line the noise of one field, 1.41 times as much (2 times at a
-corner of four fields); the console gives the noise of the result in every overlap and how much
-of it comes from one field alone. The fields must
-have the same number of channels; for mono data make one mosaic per filter on one grid and combine
-the channels afterwards. Coverage and field maps opens two more images: how many fields cover each
-pixel, and which field counts most there.
+- **Make a new image**, the choice at the start, opens the mosaic as a new image named "Mosaic". It
+  needs no target, and the fields stay as they are. With Coverage and field maps on, two more images
+  open, "Mosaic_coverage" and "Mosaic_fields". The line under the settings names the size of the
+  mosaic and the memory the join takes besides the fields. The preview is switched off.
+- **Change the target image** joins the target with the ticked fields, and the target becomes the
+  mosaic. The preview can be switched on. No maps are made.
+
+The console lists for each field its box, noise, weight and share of the mosaic, and for each
+overlap the [step](#the-step-between-two-fields) between its fields and the noise of the result. The
+process cannot be an adjustment layer.
+
+### Which seam
+
+- **Feathered mean**: the usual choice when the stars of the fields are equally sharp and lie at the
+  same places. The noise is lowest.
+- **Seam lines**: the fields differ in star size or placement, and the stars are to stay sharp. As a
+  rule each star then comes whole from one field. The price is noise: up to 1.41 times that of the
+  mean where two fields overlap, and up to 2 times where four meet.
+
+The page [Seams](../methods/seams.md) describes the lines.
 
 ## Parameters
 
@@ -48,51 +60,146 @@ pixel, and which field counts most there.
 
 <!-- END GENERATED PARAMETERS field_join -->
 
+- A wider `feather` hides a difference between two fields better, but needs a wider overlap. Seam
+  lines do not use it; their band is always 8 pixels wide.
+- `maps` acts only when a new image is made.
+
 ## Method
 
-## Mosaics
+1. The fields are checked: all must lie on one grid and have the same number of channels. The mosaic
+   is the smallest box of the grid that holds all of them.
 
-<!-- MOVED FROM docs/architecture.md 8492-8508 -->
+   Code: `engine/src/mosaic/join.cpp`, functions `check_fields` and `join_fields`.
 
-**The join.** `join_fields` takes fields on one grid with the same number of channels (one mosaic
-per filter for mono data; Combine Channels joins the channels afterwards) and makes the box of
-all of them. Per channel each pixel is sum(w_f v_f) / sum(w_f) over the fields with data there.
-The weight is the feather, the smooth step 3t^2 - 2t^3 of t = min(1, d / F), d the Euclidean
-distance of the pixel from the nearest pixel of the field's box without data and F the feather
-width in pixels of the grid, times, with noise weights, (sigma_min / sigma_f)^2 with the
-multiscale noise estimate of each field. A pixel that one field covers has that field's value;
-none, NaN. The join is linear and keeps the flux of anything the fields agree on. The distances
-come strip by strip (128 rows): a pass along the columns capped at the feather, then the exact
-row pass of Felzenszwalb and Huttenlocher; so the join holds the fields, the result, its maps and
-one strip, and `join_memory` estimates that before the join starts; a join that needs more than
-half of the physical memory is refused with both figures. The coverage map counts the fields per
-pixel; the field index map gives, from 1, the field of the largest weight in the first channel.
+2. The noise of each field is measured in each channel, and the step of each overlap.
 
-**Units of the feather.** Pixels of the grid: well defined at every pixel whatever the shape of
-the overlap, and the same in every field, which share the grid's scale. A share of the overlap
-would change with every pair of fields and be undefined where three fields meet.
+   Code: `engine/src/mosaic/join.cpp`, functions `measure_field` and `measure_overlap`.
 
-<!-- MOVED FROM docs/architecture.md 8548-8562 -->
+3. With Seam lines, each pixel of the mosaic is given to one field.
 
-**The report.** Per field its box, noise and weight per channel and its share of the mosaic; per
-overlap of two fields the median of their difference where both have data (on at most about
-2^18 samples) in units of the noise of the difference: above 0.5 the console says that the
-fields do not match, above 0.1 that a strong stretch may show the step. The result's header is
-the common keywords of the fields (`result_metadata`), the grid's solution on the mosaic's box,
-the record, and one HISTORY line per field with its box.
+   Code: `engine/src/mosaic/seam.cpp`, function `seam_labels`.
 
-**Where it is used.** The program's Join Fields window makes a new image named Mosaic (with
-Coverage and field maps two more), its history starting with the fields it came from
-(`ChannelCommands::join`); with Change the target image, and on the command line `apply`, the
-target is joined with the named fields. `starbench-cli join-fields` joins files (`--seam line`);
-Python has `sky_grid`, `refine_placement`, `match_fields` (with the catalogue's anchors) and
-`join_fields` (`seam="line"`); the MCP server's `join_fields` (`seam`) opens the mosaic, its
-`match_fields` takes `reference: "catalogue"`, and its `apply_process` reprojects, with
-`placement: "refined"` as for any parameter.
+4. Each pixel becomes the weighted mean of the fields that have data there.
+
+   Code: `engine/src/mosaic/join.cpp`, function `join_fields`.
+
+5. The mosaic gets a header with what the headers of the fields have in common, its astrometric
+   solution, the record of the grid, and a line in the history for each field.
+
+   Code: `engine/src/mosaic/join.cpp`, function `join_fields`.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $f$, $k$ | fields of the mosaic |
+| $c$ | channel |
+| $v_{f,c}$ | sample of field $f$ |
+| $R_c$ | sample of the mosaic |
+| $w_{f,c}$ | weight of field $f$ at a pixel |
+| $d_f$ | distance from the pixel to the nearest pixel at which field $f$ has no data, in pixels of the grid, from centre to centre; everything outside the box of the field counts as without data |
+| $F$ | width of the feather: `feather` |
+| $S(t)$ | smooth step from 0 to 1 |
+| $g_{f,c}$ | weight of field $f$ by its noise |
+| $\sigma_{f,c}$ | noise of field $f$, its [multiscale estimate](../methods/noise-estimation.md) |
+| $z_c$ | step between the fields $a$ and $b$ of an overlap, in units of the noise |
+
+A field has data at a pixel if all its channels hold a finite number there.
+
+### The feathered mean
+
+$$
+R_c = \frac{\sum_f w_{f,c} \thinspace v_{f,c}}{\sum_f w_{f,c}}, \qquad
+w_{f,c} = S\left(\min\left(1, \frac{d_f}{F}\right)\right) g_{f,c}, \qquad
+S(t) = t^2 (3 - 2t)
+$$
+
+Code: `engine/src/mosaic/join.cpp`, functions `join_fields`, `smooth_step` and
+`squared_distance_line`.
+Source: [S1] for the mean with a smooth feather and the noise weights; [S2] for the distances; [S3]
+for the smooth step.
+
+The sums go over the fields that have data at the pixel. The weight of a field rises from its edge
+inwards and reaches its full value $F$ pixels inside. A pixel at the very edge has $d_f = 1$, so
+every pixel with data has a weight above 0, and a pixel that only one field covers has exactly the
+value of that field. With $F = 0$ every field has its full weight up to its edge, and the edges can
+show.
+
+$F$ counts in pixels of the grid. The feather is therefore equally wide in all fields, whatever the
+shape of their overlaps, and stays defined where three or more fields meet.
+
+### Weights by noise
+
+$$
+g_{f,c} = \left(\frac{\min_k \sigma_{k,c}}{\sigma_{f,c}}\right)^2
+$$
+
+Code: `engine/src/mosaic/join.cpp`, function `join_fields`.
+Source: [S1].
+
+The deeper field counts more, and the noise of the result is lowest. With `noise_weights` off,
+$g_{f,c} = 1$.
+
+With Seam lines, the share of a field near a line takes the place of $S$; see [The
+band](../methods/seams.md#the-band). The noise of the result that the console gives for each overlap
+is described under [Noise](../methods/seams.md#noise). That page uses $d_f$ and $F$ for other
+quantities.
+
+### The step between two fields
+
+$$
+z_c = \frac{\operatorname{med}\left(v_{a,c} - v_{b,c}\right)}{\sqrt{\sigma_{a,c}^2 + \sigma_{b,c}^2}}
+$$
+
+Code: `engine/src/mosaic/overlap_step.cpp`, function `overlap_difference`;
+`engine/src/mosaic/join.cpp`, function `measure_overlap`.
+Starbench's derivation: the noise of a difference of two independent fields is the root of the sum
+of their squared noises.
+
+The median goes over the pixels where both fields have data, in a large overlap over a regular sample
+of them. The largest $\lvert z_c \rvert$ of the channels decides what the console says:
+
+| Step | Message |
+|---|---|
+| above 0.5 | the fields do not match, and the step shows as a seam |
+| above 0.1 | a strong stretch may show the step |
+
+### The maps
+
+The **coverage map** holds the number of fields with data at each pixel. The **field map** holds the
+number of a field, 1 for the first in the list and 0 for none: with Feathered mean the field with the
+largest weight in the first channel, with Seam lines the field the pixel was given to.
+
+### Accuracy
+
+`tests/sky_mosaic_test.cpp` checks the join on the CPU. Two flat fields that differ by 0.1 leave a
+step of 0.05 without a feather and less than 0.004 from pixel to pixel with a feather of 50 pixels.
+Two fields with the noise 0.01 and 0.02 join to the noise that the weights promise, within 5 %. For
+seam lines see [Accuracy](../methods/seams.md#accuracy) on the page Seams.
+
 ## Edge cases, NaN and colour
+
+- NaN: a pixel without data in any field is NaN in the mosaic. A field with a value that is not
+  finite in one channel counts as without data there, in all its channels.
+- Values outside 0 to 1: are kept; nothing is clipped.
+- Colour, alpha and further channels: all channels are joined in the same way, each with its own
+  noise weights.
+- If the noise of a field cannot be measured in a channel, or is 0, all fields count alike in that
+  channel, and a warning says so.
+- With Change the target image, a ticked field that is the target itself counts only once.
+- Selection and mask: Change the target image acts on the whole image; a selection does not limit it.
+  The process also runs on every layer mask and on the selection, switched on or off, and joins each
+  with the fields as if it were a field itself. They have one channel. With fields of three channels
+  the step is therefore refused. With fields of one channel, the values of the fields go into the
+  mask and the selection; the step is refused if one of the results has a pixel without a value or a
+  value outside 0 to 1.
+- Refused, with a message that says what to do: no field, a field on no sky grid, a field whose
+  solution has changed since it was put onto the grid, fields on different grids, and fields with
+  different numbers of channels.
+- Memory: the mosaic takes 4 bytes per pixel and channel, each map as much as one channel, and seam
+  lines about 4 bytes per pixel more. A join that needs more than half of the memory of the computer
+  is refused before it starts, with both figures. So is a mosaic of more than a million pixels on a
+  side.
 
 ## GPU
 
@@ -102,8 +209,36 @@ The process runs on the CPU only.
 
 <!-- END GENERATED GPU field_join -->
 
+A chosen GPU device changes nothing for this process. The page
+[GPU exactness](../methods/gpu-exactness.md) describes the processes that use one.
+
 ## From the command line and Python
+
+- `starbench-cli join-fields output.xisf grid1.xisf grid2.xisf --feather 150 --maps`; see
+  [Command line](../cli.md). `--seam line` takes seam lines. `--maps` saves the maps beside the
+  output as `output_coverage.xisf` and `output_fields.xisf`.
+- `starbench.join_fields({"Field 1": field1, "Field 2": field2}, feather=150)` returns the mosaic
+  under `"mosaic"` and the report under `"messages"`; see [Python](../python.md). `seam="line"` takes
+  seam lines.
 
 ## Sources
 
+- [S1] The join of the mosaic study made for Starbench. Its sources are Siril 1.4,
+  `src/stacking/blending.c` and `median_and_mean.c`, and Seti Astro Suite Pro, `mosaic_master.py`,
+  both GPL-3.0, read for the study; no code of either is used. Used for: the weighted mean with a
+  smooth feather and the inverse of the noise variance.
+- [S2] P. F. Felzenszwalb and D. P. Huttenlocher, "Distance transforms of sampled functions", Theory
+  of Computing 8 (2012), 415-428. Used for: the distance to the nearest pixel without data.
+- [S3] The cubic Hermite step of computer graphics, named so in the code, without a publication. Used
+  for: the smooth step.
+
+The programs read for all mosaic methods are listed under the sources of
+[Mosaic placement](../methods/mosaic-placement.md).
+
 ## See also
+
+- [Mosaics](../user/mosaics.md), the three steps together
+- [Seams](../methods/seams.md), how the lines find their way around the stars
+- [Reproject to Sky Grid](sky_grid_reprojection.md) and [Match Fields](field_match.md), the steps
+  before
+- [Gradient Removal](gradient_removal.md), for a gradient that the whole mosaic has
