@@ -140,7 +140,8 @@ graphics driver are never part of a package.
 The same list is compiled into the programs: the graphical program shows it under Help › Licences,
 with the full text of each entry and of Starbench's own licence, and `starbench-cli licences` prints
 it. The notice on ICU is the exception: it is added to the file of the Linux package when the
-package is made, and the programs do not show it. One list in `cmake/StarbenchNotices.cmake`
+package is made, and the programs do not show it. The AppImage adds the notices of its launcher to
+its file in the same way (see "Linux AppImage" below). One list in `cmake/StarbenchNotices.cmake`
 produces the notices of the package, the copy that every build writes to
 `notices/THIRD-PARTY-NOTICES.txt` in its build folder, and the table of the programs
 (`starbench/notices.h`); the tests compare the programs' table with that file and Starbench's
