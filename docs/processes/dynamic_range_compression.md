@@ -2,24 +2,39 @@
 
 # Dynamic Range Compression
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`dynamic_range_compression` · Menu: Tone · Linear data: no · GPU: within 2e-7
 
-`dynamic_range_compression` · Menu: Tone · Linear data: not written yet · GPU: not written yet
+Dynamic Range Compression brings out the structure inside bright areas, such as the core of a galaxy
+or of a bright nebula. It strengthens the local contrast at several scales, the more the closer to
+white, and then brings the background back to its brightness.
 
 ## When to use it
 
+- The stretch has left the core of a galaxy or a bright nebula as a pale blob. The nucleus, dust
+  lanes and filaments in it become visible again.
+- The image is still linear. Stretch it first: the process works on differences close to white, and
+  in a linear image hardly anything lies there.
+- A core is pure white over a large area. Where neighbouring samples are all 1, there is no
+  difference left to strengthen. In a colour image, a channel that is not clipped can still bring
+  something back. Choose a stretch that keeps the core just below white; [Edge
+  cases](#edge-cases-nan-and-colour) says what a white area does to the rest.
+- Single hot pixels are left in the image. Remove them first, for example with [Cosmetic
+  Correction](../procedures/cosmetic_correction.md) before stacking. The strongest structure of the
+  whole image sets the scale, so one such pixel can change the result everywhere.
+- The sky is noisy. The noise is strengthened with the rest: reduce it first, or turn on
+  **Lightness mask**.
+- Only the brightness of the core matters, not its structure. A curve does that more simply; see
+  [Curves](curves.md).
+
 ## In the program
 
-<!-- MOVED FROM README.md 648-694 segment 3 -->
+The window shows the parameters as rows. **Invert every second iteration**, **Lightness mask**, the
+two ringing corrections and **Amount** are in the folded section **Fine tuning**. **Midtone** is
+switched off unless **Midtones balance** is set to Manual, and **Preserve hue** unless **Colour** is
+set to Red, green and blue.
 
-When the stretch leaves the core of a galaxy
-or a bright nebula as a pale blob, Dynamic Range Compression, next to Curves in the Tone group,
-enhances the local contrast at several scales, the more the closer to white, so that the nucleus
-and the dust lanes show again, and then brings the background back to its brightness; its fine
-and broad ringing corrections lift dark rims around stars and dark halos around a core. Its
-Smoothing can take, instead of the fast wavelets, the medians of discs at each scale, which leave
-shallower dark rings around stars on the sky and keep sharp edges, at a far higher cost in time
-(on the processor only).
+The preview is computed on the whole image, also when you see only a part of it, because the result
+depends on the whole image.
 
 ## Parameters
 
@@ -43,150 +58,371 @@ shallower dark rings around stars on the sky and keep sharp edges, at a far high
 
 <!-- END GENERATED PARAMETERS dynamic_range_compression -->
 
+### Where to start
+
+Start with the defaults and change **Layers** first: a larger number brings out larger structures.
+For a stronger effect use two iterations or raise **Overdrive**.
+
+**Wavelets or Medians.** Take Wavelets as a rule. Medians leave a bright star out of its
+surroundings once it fills less than half of the disc. The dark rings around stars can then be
+shallower, but not everywhere. In a made-up star field in
+`tests/dynamic_range_compression_test.cpp`, with 4 to 6 layers, the rings on the sky were 6 to 30
+times shallower. On the slope of a bright core they were 3 times shallower with 4 layers, 1.5 times
+deeper with 5 and a little shallower with 6: there a star that fills a part of the disc moves the
+median along the slope.
+
+**Colour.** Red, green and blue also brings back the colours of a core the stretch has made nearly
+white; add **Preserve hue** if hues shift, but not where the core is grey or pure white in all
+channels (see [Edge cases](#edge-cases-nan-and-colour)). Lightness and Intensity change one
+brightness per pixel. With Lightness, a\* and b\* stay, with Intensity, hue and saturation of HSL,
+as far as no sample is clipped.
+
 ## Method
 
-<!-- MOVED FROM docs/architecture.md 935-1070 -->
+1. The planes to treat are made from the image: its channels, or one plane with the lightness or the
+   intensity. Samples are clipped to 0 to 1.
 
-  - `dynamic_range_compression`: multiscale compression by relative contrast. It rests on the
-    stationary ("à trous") wavelet transform with the B3-spline kernel, the starlet transform
-    (Holschneider, Kronland-Martinet, Morlet and Tchamitchian, "A real-time algorithm for signal
-    analysis with the help of the wavelet transform", 1989; Starck and Murtagh, "Astronomical
-    Image and Data Analysis", 2nd ed., 2006, chapter 2). How its layers are combined follows no
-    publication. One pass on a plane y in 0..1
-    with L layers: c_0 = 1 - y, the distance from white; c_{j+1} is c_j smoothed with
-    (1, 4, 6, 4, 1) / 16 with its taps 2^j apart, columns then rows, the border reflected with
-    the edge sample repeated (`... c b a | a b c ...`, period 2n beyond, unlike the mirror rule
-    of `multiscale/starlet.h`) and kept in double precision; J = sum over j < L of
-    (1 - c_j / c_{j+1}), a term 1 where c_{j+1} is not above 0 (inside pure white); a smoothing
-    whose kernel, 4 * 2^j + 1 samples wide, is wider than the shorter side of the plane gives
-    c_{j+1} = 0 and the term 1 - c_j / 1e-7, which outweighs the others, so that N follows the
-    large-scale brightness alone (L layers need a shorter side of 2^(L+1) + 1 samples). J measures
-    how much closer to white a pixel is than its surroundings, relative to its own distance
-    from white (for small differences about log(c_L / c_0)). N = (J - min J) / (max J - min J)
-    over the whole image and all planes treated together, 0 for a flat image, and the pass
-    gives z = y^(1 - overdrive) N: smooth areas are all scaled by one factor and structure gains
-    contrast, most of all near white. Each pass then applies the midtones balance, the midtone
-    transfer function (`processes/midtone_transfer.h`): automatic (the default) brings the
-    median of z, all planes pooled, back to the median of the pass's input y (`midtone_for`;
-    left out where either median is 0 or 1), manual uses the given midtone; then the lightness
-    mask mixes y and the balanced z as y + w (z - y), with w the lightness of y: L* / 100 of the
-    pixel's three y (`to_lab`, as in the Lightness mode below), the same for the three channels,
-    when red, green and blue are treated together (a pixel with a NaN or infinite sample weights
-    its other samples by their own y); y itself in the plane of the Lightness and Intensity modes
-    (L* / 100 or the intensity), in mono images and in images of other than three channels.
-    Iterations repeat the pass; with
-    `inverted_iterations` (on by default) every second one works on 1 - x and turns its result
-    back. Two ringing corrections follow the iterations, each only with a value above 0 (they
-    follow no publication either). `fine_ringing` f: with d = min x + 0.001, Q = (x + d) /
-    (y + d) the ratio of result to input, q = Q scaled from its extremes to 0..1, x becomes
-    x - 10 f (q - median q), the median of each plane being the value at rank n / 2: pixels the
-    treatment darkened more than most are raised, which fills dark rims next to stars and
-    edges. `broad_ringing` b: with A = 3 x + c_{L-1} + c_L + c_{L+1} of the input (3 (x - the
-    mean of the input smoothed L - 1, L and L + 1 times), up to a constant; a smoothing wider
-    than the shorter side of the image is left out), x becomes x + b (1 - (A - min A) /
-    (max A - min A)), which lifts dark halos around bright cores. After each, an x that left
-    0..1 is scaled linearly from its extremes back to 0..1. `amount` mixes the result with the
-    input. Colour images are treated as red, green
-    and blue together (one N and one median for the three), optionally with the hue angle of
-    CIE LCh of the input put back (`preserve_hue`); or through L* / 100 of CIE L*a*b* with the
-    sRGB transfer function and the sRGB matrix adapted to the D50 white, the white of the ICC
-    profile connection space (ICC.1:2010), by the Bradford transform (to seven decimals, as
-    tabulated by Lindbloom; `channels/lightness.h` gives the transfer function and f, its D65
-    matrix gives other lightnesses), a* and b* kept; or
-    through the HSL lightness (max + min) / 2 (Joblove and Greenberg, 1978) with hue and
-    saturation kept. The colour modes clip to 0..1. Mono images and images with other than
-    three channels are treated as red, green and blue are. Samples are clipped to 0..1 first;
-    NaN and infinite samples (whole pixels in the lightness and intensity modes) take no part
-    (normalised convolution, as in `multiscale/plane_filters.h`; left out of the extremes and
-    the medians) and keep their values. The result depends on the whole image (one pixel can
-    set max J or min J), so the process is not pointwise and previews compute it on the whole
-    image. On a GPU device the whole process runs there in 64-bit floating point when the device
-    holds the whole image: it goes there once and the result comes back once. The sums J are
-    computed on whole planes (`dynamic_range_compression.comp`; the reach of ten layers, 2046
-    pixels, is too wide for tiles) with the CPU's operations in the CPU's order: sums,
-    differences and products native and rounded to nearest (execution mode `RoundingModeRTE`),
-    divisions and the rounding of J to float with the prelude's `f64_div` and `f64_to_float`,
-    whose results are correctly rounded on every device in either of its ways.
-    `dynamic_range_compression_image.comp` prepares x, reduces the
-    extremes of J over all planes, makes the passes and the final result in every colour mode;
-    `gpu/median.h` finds the medians on the device by radix selection (four counting passes of 8
-    bits over the keys of `statistics.cpp`), exactly those of `range_statistics`, and only the
-    medians of each pass's input and result come back. The ringing corrections run there too,
-    their extremes taken of values
-    rounded to float as on the CPU and their medians of q found by `device_upper_median`; a few
-    of their extremes come back where the CPU decides on them. Without the power
-    y^(1 - overdrive) for an overdrive other than 0 and 1,
-    the cube root and sRGB transfer function (Lightness, `preserve_hue`, the lightness mask of
-    red, green and blue) and the hue of
-    `preserve_hue`, the result is the CPU's bit for bit; the power comes from a logarithm and an
-    exponential in double-double arithmetic, correctly rounded for all but a vanishing share of
-    arguments, and `preserve_hue` scales a* and b* of the input to the new chroma instead of
-    taking cosine and sine of the angle. On synthetic images of 24 megapixels the results were
-    the CPU's bit for bit with overdrive and at most 1.5e-8 apart in a few samples with Lightness
-    and `preserve_hue`; the tolerance is 2e-7. Single precision was measured and does not do: the
-    same arithmetic in float differed by up to 3e-6 after one iteration on images with large
-    areas close to white, 5e-5 after three and 6e-4 with `preserve_hue`, ten layers and two
-    iterations. With the whole image the device holds 48 bytes per pixel for a mono image and 80
-    for a colour one (56 with Lightness or Intensity), 16 more with NaN or infinite samples: 1.15
-    and 1.9 GB for 24, 2.9 and 4.8 GB for 60 megapixels; beyond four planes treated, 4 more for
-    each further one. A device whose largest buffer or what a process may take of its memory
-    when it starts (see "GPU interface") cannot hold that computes only the sums J and the
-    smoothings of the broad correction, one plane at a time (32 bytes per pixel, 48 with special
-    values), with them going back to the CPU for the rest; the
-    result is then the CPU's bit for bit. A device without 64-bit floats with rounding to nearest
-    (`GpuDeviceInfo::float64`), or one that cannot hold even one plane at a time, leaves the
-    process to the CPU, which the process reports as a message; the app shows such messages of a
-    step in its console. The tests compare the results for the defaults and every setting with
-    a plain NumPy implementation
-    (`tests/make_dynamic_range_compression_reference.py`, which writes the expected results of
-    its own synthetic images into `tests/dynamic_range_compression_reference.h`). `smoothing`
-    chooses how c_{j+1} comes from c_j: `wavelet` (the default, as above, bit for bit as before
-    the choice existed; settings stored without it get it) or `median`, scale j of the
-    multiscale median transform (Starck, Murtagh and Bijaoui, "Image Processing and Data
-    Analysis: The Multiscale Approach", 1998, chapter 1) of radius 2^j in
-    `multiscale/median_transform.h`: at each sample the mean of the medians of the discs
-    dx^2 + dy^2 <= r^2 and <= r^2 + r, true medians at every scale (a median of an even count is
-    the mean of the two middle values), the borders reflected with the edge sample repeated
-    (period 2n, so every radius is defined on every plane), samples that are not finite left out
-    and kept. Everything else is the same; the median variant has no rule for kernels wider than
-    the plane (every term is a ratio of two medians) and its broad correction always takes all
-    three c_k. A median leaves a bright star out of the surroundings of the pixels near it once
-    the star fills less than half of their discs, so the dark rings around stars on the sky are
-    shallower (6 to 30 times on the made-up star field of the tests with 4 to 6 layers; on the
-    slope of a bright core 3 times with 4 layers, but 1.5 times deeper with 5 and a little
-    shallower with 6, as a star that fills part of a disc there moves its median along the
-    slope), and sharp edges stay sharp. The transform is exact and fast: the plane is cut into
-    square blocks; the values a block's discs reach are sorted once (exact ranks local to the
-    block, Suomela, arXiv:1406.1717, 2014); the two discs travel through the block in a
-    serpentine updating counts over the ranks, one sample in and out per row they span, and two
-    pointers follow the medians (Huang, Yang and Tang, IEEE TASSP 27, 1979), with a second level
-    of counts per 64 ranks (Perreault and Hebert, IEEE TIP 16, 2007); a block that reaches more
-    than 2^15 values counts runs of 2^k ranks and finds the median inside its run by counting
-    the disc's positions of each rank. A scale costs about 8 r + 4 count updates per pixel and
-    its share of sorting the blocks; each layer more about doubles the time, which is far above
-    that of the wavelets, whose scales all cost the same five-tap passes. Its working memory is
-    bounded
-    by 16 bytes per pixel (the blocks get smaller and fewer run at once where the threads would
-    need more; for large radii all threads share one block at a time, sorting it by buckets and
-    traversing it in strips of rows), with a floor of one block of the smallest side for every
-    thread (`median_scratch_bytes`, at most 512 MiB: about 0.7 MB per thread at radius 64 and
-    8.3 MB at 256), since on a small plane at a large radius the bound alone left the threads one
-    shared block (1024 x 1024 at radius 64: 35 times as long); the result does not depend on the
-    number of threads or on that bound. With a GPU device chosen the process runs on the CPU and says so: a
-    device path would need a sort or a radix selection per block and the running counts as the
-    state of one invocation, and none is built. `tests/median_transform_test.cpp` compares the
-    transform with sorting every window, bit for bit (NaN, infinities, ties, both zeros, planes
-    smaller than the discs, radii up to 300, threads and memory bounds), and checks constant
-    planes, single bright pixels and straight edges; the NumPy reference models the median
-    variant with
-    a plain sort per window. The method
-    replaced a base and detail scheme with other parameters (`scales`, `strength`,
-    `protection`, `balance`, `passes`); a process icon file that names them is refused with
-    the message that names the parameter, as for any parameter a process does not have.
+   Code: `engine/src/processes/dynamic_range_compression.cpp`, type `Source`, function
+   `treatment_of`.
+
+2. For each pixel the distance from white is taken, and it is smoothed step by step, each time over
+   larger surroundings. At every scale the process measures how much closer to white the pixel is
+   than its surroundings, relative to the distance of the surroundings. The measures are added up.
+
+   Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `detail_sums` and
+   `median_detail_sums`.
+
+3. The sums are scaled to 0 to 1 over the whole image, and the image is multiplied by them. Smooth
+   areas that are not pure white all get about the same factor. A pixel brighter than its
+   surroundings gets a larger one, a darker pixel a smaller one.
+
+   Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `extremes` and
+   `pass_value`.
+
+4. The midtones balance makes up for the darkening, and the lightness mask, if it is on, keeps the
+   dark parts as they were.
+
+   Code: `engine/src/processes/dynamic_range_compression.cpp`, function `iterate`.
+
+5. Steps 2 to 4 are repeated as often as **Iterations** says, every second time on the negative.
+
+   Code: `engine/src/processes/dynamic_range_compression.cpp`, function `compressed`.
+
+6. The fine ringing correction, then the broad one, act on the result, each if its value is above 0.
+
+   Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `correct_fine` and
+   `correct_broad`.
+
+7. The result is mixed with the image by **Amount**, and in a colour image the colour is put back.
+
+   Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `compressed`, `from_lab`,
+   `with_hsl_lightness` and `with_hue_of`.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $y_0$ | sample of a treated plane before the process, clipped to 0 to 1 |
+| $x$ | the same sample after the iterations done so far; $y_0$ at the start |
+| $y$ | sample that enters a pass: $x$, or $1 - x$ in a pass on the negative |
+| $L$ | number of scales, `layers` |
+| $j$ | number of a scale, from 0 to $L - 1$ |
+| $c_j$ | distance from white, smoothed $j$ times |
+| $t_j$ | relative contrast at scale $j$ |
+| $J$ | sum of the relative contrasts of a pixel |
+| $N$ | the sum scaled to 0 to 1 |
+| $o$ | `overdrive` |
+| $z$ | result of a pass before balance and mask |
+| $T_m$ | [midtone transfer](../methods/midtone-transfer.md) with the midtone $m$, black point 0 and white point 1 |
+| $w$ | weight of the lightness mask |
+| $f$, $b$ | `fine_ringing` and `broad_ringing` |
+| $d$, $Q$, $q$ | offset, ratio of result to input, and this ratio scaled to 0 to 1 |
+| $A$ | how far the result lies above the large-scale brightness, up to a constant |
+| $\alpha$ | `amount` |
+| $R'$, $G'$, $B'$ | decoded samples of a pixel |
+| $X$, $Y$, $Z$ | its CIE XYZ, with the white of D50 at 1 |
+| $L^*$, $a^*$, $b^*$, $C^*$, $h$ | lightness, colour axes, chroma and hue angle of CIE |
+| $M$, $K$ | largest and smallest of the three samples of a pixel |
+| $\ell$, $S$ | lightness and saturation of HSL |
+
+All minima and maxima are taken over the whole image and over all planes treated together, unless a
+line says otherwise.
+
+### Contrast at one scale
+
+$$
+c_0 = 1 - y, \qquad
+t_j = \begin{cases}
+1 - \dfrac{c_j}{c_{j+1}} & c_{j+1} > 0 \cr
+1 & \text{otherwise}
+\end{cases}, \qquad
+J = \sum_{j=0}^{L-1} t_j
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `start_smoothing`,
+`detail_sums`, `start_medians` and `median_detail_sums`.
+Starbench's choice: a difference counts relative to the distance from white, so the same difference
+counts more the closer to white it lies.
+
+$t_j$ is above 0 where the pixel is closer to white than its surroundings, and below 0 where it is
+farther. Inside a pure white area both distances are 0, and $t_j$ is 1. What $J$ measures shows best
+for small differences. There $1 - c_j/c_{j+1}$ is about $\ln(c_{j+1}/c_j)$, and in the sum all
+distances but the first and the last cancel:
+
+$$
+J \approx \ln\frac{c_L}{c_0}
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, function `detail_sums`.
+Starbench's derivation: from the sum above, with $1 - 1/r \approx \ln r$ for a ratio $r$ near 1.
+
+An example: a filament of 0.98 in surroundings of 0.96 is half as far from white as they are. In the
+sky, 0.12 in surroundings of 0.10 is a difference of the same size, but its distance from white is
+only 2 % smaller.
+
+### Smoothing
+
+How $c_{j+1}$ is made from $c_j$ is chosen by `smoothing`:
+
+- **Wavelets**: the smoothing of the [starlet
+  transform](../methods/starlet-transform.md#smoothing-step-by-step) with the weights
+  $(1, 4, 6, 4, 1)/16$ along columns and rows, $2^j$ pixels apart (`smooth`) [S1] [S2].
+- **Medians**: the [median over two discs](../methods/multiscale-median.md#the-median-over-a-disc)
+  of radius $2^j$, one step of the multiscale median transform (`median_step`) [S3].
+
+Beyond the border the image continues as its mirror image [with the border sample
+repeated](../methods/convolution-and-boundaries.md#mirror-with-the-border-sample-repeated).
+
+The kernel of the wavelets is $4 \cdot 2^j + 1$ pixels wide. If it is wider than the shorter side of
+the image, there is no smoothing at this scale:
+
+$$
+c_{j+1} = 0, \qquad t_j = 1 - \frac{c_j}{10^{-7}}
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `kernel_fits` and
+`detail_sums`.
+Starbench's choice: the code gives no reason.
+
+This term is so large that it outweighs all others, and the result then follows only the large-scale
+brightness. For $L$ layers the shorter side therefore needs at least $2^{L+1} + 1$ pixels. Medians
+have no such limit.
+
+### One pass
+
+$$
+N = \begin{cases}
+\dfrac{J - \min J}{\max J - \min J} & \max J > \min J \cr
+0 & \text{otherwise}
+\end{cases}, \qquad
+z = y^{1 - o} N
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `extremes` and `pass_value`.
+Starbench's choice: large-scale brightness is scaled down as a whole and not bent by a tone curve,
+while structure gains contrast.
+
+In smooth areas that are not pure white, $J$ is about 0, so they all get about the factor
+$-\min J/(\max J - \min J)$. With $o = 0$ the image is multiplied by $N$, which never brightens.
+With $o = 1$ the input drops out, and only $N$ is left, a relief of the structure.
+
+### Midtones balance and lightness mask
+
+$$
+y_{\text{new}} = y + w \thinspace (T_m(z) - y), \qquad w = \begin{cases}
+1 & \text{lightness mask off} \cr
+L^*/100 & \text{on, red, green and blue together} \cr
+y & \text{on, otherwise}
+\end{cases}
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `iterate`, `balanced`,
+`lightness_weighted` and `lightness_weights`.
+Source: [S4] for $T_m$, through `engine/src/processes/midtone_transfer.h`; the mask is Starbench's
+choice: dark parts keep their values, and a pixel is protected by its lightness, not each channel by
+its own value.
+
+$L^*$ is that of the pixel that enters the pass, as in the section on colour below. The midtone $m$
+depends on `midtones`:
+
+- **Automatic**: the median of $z$ is brought to the median of $y$, both over all planes together.
+  The formula for $m$ is on the page [Midtone
+  transfer](../methods/midtone-transfer.md#the-midtone-for-a-target). The median is mostly the sky,
+  so the sky keeps its brightness. If one of the two medians is not between 0 and 1, the balance is
+  left out.
+- **Manual**: $m$ is `midtones_balance`.
+- **None**: $T_m(z)$ is $z$.
+
+### Iterations
+
+$$
+x_{\text{new}} = \begin{cases}
+1 - y_{\text{new}}, \quad y = 1 - x & \text{pass 2, 4, 6, 8 with inverted iterations} \cr
+y_{\text{new}}, \quad y = x & \text{otherwise}
+\end{cases}
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `compressed` and `iterate`.
+Starbench's choice: with $o = 0$ a pass darkens and one on the negative brightens; in turn they
+bring out bright and dark structure alike.
+
+`iterations` is the number of passes and `inverted_iterations` the switch. Every pass measures $J$,
+the extremes and the medians anew.
+
+### Ringing corrections
+
+The fine correction compares result and input at each pixel. Pixels that were darkened more than
+most are raised, the others are lowered:
+
+$$
+d = \min x + 0.001, \qquad Q = \frac{x + d}{y_0 + d}, \qquad
+q = \frac{Q - \min Q}{\max Q - \min Q}
+$$
+
+$$
+x_{\text{new}} = x - 10 f \left(q - \operatorname{med} q\right)
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `correct_fine` and
+`upper_median`.
+Starbench's choice: the dark rims next to stars and sharp edges are filled; the offset keeps the
+ratio above 0.
+
+The median is taken in each plane by itself, as the [upper of the two middle
+values](../methods/robust-statistics.md#median-one-of-the-two-middle-values). If all $Q$ are equal,
+nothing is done.
+
+The broad correction compares the result with the smoothed input. $c_k$ are here the distances from
+white of $y_0$, smoothed $k$ times as above:
+
+$$
+A = 3x + c_{L-1} + c_L + c_{L+1}, \qquad
+x_{\text{new}} = x + b \left(1 - \frac{A - \min A}{\max A - \min A}\right)
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `coarse_sums`,
+`median_coarse_sums` and `correct_broad`.
+Starbench's choice: pixels left furthest below the large-scale brightness, such as a dark halo
+around a core, gain $b$, those furthest above it nothing.
+
+Each $c_k$ is 1 less the smoothed input. So $A$ is, up to a constant, three times the distance of
+the result from the mean of the input smoothed $L - 1$, $L$ and $L + 1$ times. With Wavelets, a
+smoothing whose last kernel is wider than the shorter side of the image is left out of $A$. If all
+$A$ are equal, every pixel gains $b$.
+
+After each correction the image is checked. If a sample lies below 0 or above 1, all are scaled:
+
+$$
+x_{\text{new}} = \frac{x - \min x}{\max x - \min x}
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, function `into_range`.
+Starbench's choice: the code gives no reason.
+
+A strong correction therefore changes the brightness of the whole image.
+
+### Amount
+
+$$
+x_{\text{new}} = \alpha x + (1 - \alpha) y_0
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, function `compressed`.
+Starbench's choice: the code gives no reason.
+
+### Colour
+
+With **Red, green and blue** the three channels are three planes with one scale and one median.
+
+With **Lightness** the treated plane is $L^*/100$. The [formulas of CIE
+L\*a\*b\*](../methods/colour-spaces.md#cie-lab-and-lch) and the decoding of the samples are the
+usual ones, but the white is D50 and not the D65 of that page, so the lightness differs a little
+from the one there:
+
+$$
+X = \frac{0.4360747 R' + 0.3850649 G' + 0.1430804 B'}{0.9642200}, \qquad
+Y = 0.2225045 R' + 0.7168786 G' + 0.0606169 B'
+$$
+
+$$
+Z = \frac{0.0139322 R' + 0.0971045 G' + 0.7141733 B'}{0.8252100}
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, function `to_lab`.
+Source: [S5] for CIE L\*a\*b\*, [S6] for the transfer function, [S7] for the white, [S8] for the
+adaptation to it and [S9] for the numbers.
+
+The divisors are the sums of the rows, so white is at 1. The new $L^*$ goes back with the old $a^*$
+and $b^*$.
+
+With **Intensity** the treated plane is the lightness of HSL. Hue and saturation of HSL are kept:
+
+$$
+\ell = \frac{M + K}{2}, \qquad
+S = \begin{cases}
+\dfrac{M - K}{M + K} & \ell \le 0.5 \cr
+\dfrac{M - K}{2 - M - K} & \text{otherwise}
+\end{cases}
+$$
+
+$$
+M_{\text{new}} = \begin{cases}
+\ell_{\text{new}} (1 + S) & \ell_{\text{new}} \le 0.5 \cr
+\ell_{\text{new}} + S - \ell_{\text{new}} S & \text{otherwise}
+\end{cases}, \qquad
+K_{\text{new}} = 2 \ell_{\text{new}} - M_{\text{new}}
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, functions `hsl_lightness` and
+`with_hsl_lightness`.
+Source: [S10] and [S11], which the code names together.
+
+Each channel keeps its place between the smallest and the largest, which keeps the hue. A grey has
+$S = 0$.
+
+With **Preserve hue** the pixel of the result keeps its $L^*$ and $C^*$ and gets the hue angle $h$
+of the image before:
+
+$$
+a^*_{\text{new}} = C^* \cos h, \qquad b^*_{\text{new}} = C^* \sin h
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, function `with_hue_of`.
+Source: [S5].
+
+After these three the samples are clipped to 0 to 1.
+
 ## Edge cases, NaN and colour
+
+- **NaN and infinite samples** keep their values and do not affect the others. The smoothing [leaves
+  them out](../methods/convolution-and-boundaries.md#samples-without-a-value), and they do not count
+  for extremes and medians. With Lightness and Intensity this holds for the whole pixel if one of
+  its samples has no value. With Red, green and blue the other channels of the pixel are treated;
+  the lightness mask then weights them by their own values, and **Preserve hue** leaves the pixel
+  out.
+- **Values outside 0 to 1** are clipped first, also with **Amount** at 0. An image kept in data
+  numbers (more than half of the samples of a channel above 1) is refused with a message. As an
+  adjustment layer the process takes what lies below it as it is, and clips it.
+- **Pure white areas**: in the middle of a white area that is wider than the reach of all scales,
+  every $t_j$ is 1. $J$ is then $L$, the largest value it can have, and $N$ is 1. The pass leaves
+  the area white, without structure, and scales the rest of the image down more than it would
+  without such an area. A core below white cannot reach this value, so keep it below white in the
+  stretch.
+- **Grey and white pixels with Preserve hue**: they have no hue angle. If the treatment gives such a
+  pixel colour, because its channels have different surroundings, the switch turns this colour to a
+  hue that has nothing to do with the image: red for pure white, and for greys red or whatever
+  rounding leaves. Leave the switch off if a grey or white core turns reddish.
+- **A flat image** has the same $J$ everywhere, so $N$ is 0 and one pass makes it black, unless
+  **Lightness mask** or **Amount** keeps a part of it. The median of $z$ is then 0, so the automatic
+  balance is left out.
+- **A shorter side below 5 pixels**: with Wavelets no kernel fits, and $N$ is the image stretched
+  linearly from its darkest to its brightest sample.
+- **Mono images and images of two or more than three channels**: all channels are treated together
+  with one scale, and **Colour** and **Preserve hue** have no effect.
+- **A part of the image** treated by itself gives another result than the same part of the whole
+  image.
+- **Selection and mask**: a selection mixes the new sample with the old one by its weight, and a
+  pixel outside it keeps its bits. The measuring still takes in the whole image.
 
 ## GPU
 
@@ -195,9 +431,62 @@ shallower dark rings around stars on the sky and keep sharp edges, at a far high
 The process has a reference path for a GPU device. Its result differs from the CPU result by at most 2E-07 in every finite sample. NaN and infinities stand at the same samples in both.
 
 <!-- END GENERATED GPU dynamic_range_compression -->
+The page [GPU exactness](../methods/gpu-exactness.md) says when the program takes the CPU and when
+the GPU device. Dynamic Range Compression has no fast variant, so previews and kept steps on a GPU
+device use the same reference path.
+
+The CPU computes everything, and the process says so in a message, with **Smoothing** set to
+Medians, on a device without 64-bit floating point that rounds to nearest, or if not even one plane
+fits into the memory of the device. The whole process runs on the device if the whole image fits; a
+colour image of 24 megapixels needs 1.9 GB. If only single planes fit, device and CPU share the
+work.
+
+The bound of 2e-7 applies when the whole image is on the device and a step needs a power, a cube
+root, the transfer function of sRGB or the hue: with **Overdrive** between 0 and 1, **Lightness**,
+**Preserve hue**, or **Lightness mask** with Red, green and blue. Otherwise the result has the bits
+of the CPU. `tests/dynamic_range_compression_gpu_test.cpp` checks both.
 
 ## From the command line and Python
 
+- `starbench-cli apply dynamic_range_compression input.xisf output.xisf --layers 5 --iterations 2`;
+  see [Command line](../cli.md).
+- `starbench.dynamic_range_compression(image, layers=5, iterations=2)`; see [Python](../python.md).
+  The image is changed in place.
+
 ## Sources
 
+The way the scales are combined and the two ringing corrections follow no publication. The building
+blocks are taken from:
+
+- [S1] M. Holschneider, R. Kronland-Martinet, J. Morlet and Ph. Tchamitchian, "A real-time algorithm
+  for signal analysis with the help of the wavelet transform", in "Wavelets: Time-Frequency Methods
+  and Phase Space", Springer (1989), 286-297. Used for: the smoothing of the wavelets.
+- [S2] J.-L. Starck and F. Murtagh, "Astronomical Image and Data Analysis", 2nd ed., Springer
+  (2006), chapter 2. Used for: the smoothing of the wavelets.
+- [S3] J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data Analysis: The Multiscale
+  Approach", Cambridge University Press (1998), chapter 1. Used for: the multiscale median
+  transform.
+- [S4] Siril documentation, "Image stretching", section "Midtone Transfer Function Transformation
+  (MTF)", equations 1 and 2, <https://siril.readthedocs.io/en/stable/processing/stretching.html>.
+  Used for: the curve of the midtones balance.
+- [S5] CIE 15:2004, "Colorimetry", 3rd ed., 8.2.1. Used for: CIE L\*a\*b\*, chroma and hue angle.
+- [S6] IEC 61966-2-1. Used for: the transfer function and the primaries of sRGB.
+- [S7] ICC.1:2010. Used for: the white D50 of the profile connection space and, from its Annex E,
+  the Bradford transform.
+- [S8] K. M. Lam, "Metamerism and colour constancy", PhD thesis, University of Bradford 1985. Used
+  for: the Bradford transform.
+- [S9] B. Lindbloom, "RGB/XYZ Matrices", brucelindbloom.com. Used for: the matrix to seven decimals.
+- [S10] A. R. Smith, "Color gamut transform pairs", SIGGRAPH 1978. Named in the code, together with
+  [S11], for the lightness of HSL.
+- [S11] G. H. Joblove and D. Greenberg, "Color spaces for computer graphics", SIGGRAPH 1978. Named
+  in the code, together with [S10], for the lightness of HSL.
+
 ## See also
+
+- [Multiscale median](../methods/multiscale-median.md) and
+  [Starlet transform](../methods/starlet-transform.md), the two kinds of smoothing
+- [Midtone transfer](../methods/midtone-transfer.md), the curve of the midtones balance
+- [Curves](curves.md), for brightness and contrast without regard to the surroundings
+- [Multiscale Detail](multiscale_detail.md) and [Wavelet Sharpening](wavelet_sharpening.md), to
+  strengthen structures of a chosen size
+- [Dark Structure Enhancement](dark_structure_enhancement.md), for dust lanes and dark nebulae
