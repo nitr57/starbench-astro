@@ -264,6 +264,12 @@ sky samples with noise of 0.004 and stars on 4 percent of the pixels,
 `tests/neutral_background_test.cpp` checks that Neutral Background brings the backgrounds of the
 three channels within 1.5e-4 of their common level, for tolerances from 1 to 10.
 
+For the darker half, `tests/arcsinh_stretch_test.cpp` checks the black point that Arcsinh Stretch
+finds in made-up images of 1, 3 and 4 channels, with 150 stars on a sky of even, normally distributed
+noise. With **Shadow clipping** at 1, 2.8 and 5 it lies within 0.3 noise widths of the lowest sky
+level of the channels less that many noise widths. A gradient spreads the darker half, and what it
+adds counts as noise; remove it before the stretch.
+
 ## Sources
 
 - [S1] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", Astronomy and

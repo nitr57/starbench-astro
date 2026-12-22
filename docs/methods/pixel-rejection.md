@@ -25,7 +25,7 @@ These hold for the whole page. Symbols of a single method stand in its section.
 | $c$, $s$ | The centre and the spread a method measures |
 | $L$, $H$ | The limits below and above the centre in spreads, `sigma_low` and `sigma_high` |
 | $\mathrm{SD}$ | The standard deviation of samples about their mean, divided by $n - 1$ |
-| $\mathrm{MAD}$ | The median absolute deviation: the median of the distances of the kept samples from their median |
+| $\mathrm{MAD}$ | The [median absolute deviation](robust-statistics.md#median-absolute-deviation): the median of the distances of the kept samples from their median |
 | $o_i$, $k_i$, $r_i$, $B_i$ | Offset, scale, reference level and local offset of the normalisation of frame $i$ |
 
 ## Which one to take
@@ -89,10 +89,11 @@ $$
 
 Code: `engine/src/frames/integration.cpp`, function `integrate_frames`;
 `engine/src/frames/frame_combination.cpp`, function `combine_frames`.
-Starbench's choice: the rejection of Integration has a normalisation of its own, so that it can
-differ from that of the samples combined.
+Source: [S12] and [S2] for the normalisation against a reference frame; [S17] for a normalisation of
+its own for the rejection. For $B_i$ see [the local map](normalisation-model.md#the-local-map).
 
-The parameter `rejection_normalisation` chooses how $o_i$, $k_i$ and $r_i$ are measured; see
+In Integration the parameter `rejection_normalisation` chooses how $o_i$, $k_i$ and $r_i$ are
+measured, apart from `normalisation`, which holds for the samples combined; see
 [Normalisation model](normalisation-model.md). $B_i$ is 0 without local normalisation. With it,
 $k_i$ and $B_i$ belong to the pixel. Masters have one normalisation, for the rejection and the mean
 alike; a master to subtract is taken off $v$ first.
@@ -365,7 +366,8 @@ stars and avoids this.
 
 ## Robust sigma clipping
 
-The spread comes from the MAD, which a few outliers hardly change:
+The spread comes from the MAD, which a few outliers hardly change; see
+[Robust statistics](robust-statistics.md#median-absolute-deviation):
 
 $$
 c = m, \qquad s = 1.4826 \mathrm{MAD}(x)
@@ -671,7 +673,8 @@ What the methods cost and find, as the tests hold it:
 - [S2] National Optical Astronomy Observatory, IRAF, help text "imcombine" (avsigclip and ccdclip) and
   the procedures `ic_aavsigclip` and `ic_mavsigclip` of `icaclip.gx`, read 2026-12-13 at
   https://github.com/iraf-community/iraf; no code taken. Used for: averaged sigma clipping and the
-  noise model of sensor noise clipping.
+  noise model of sensor noise clipping; of the help text also the scale and zero options, for the
+  normalisation of the judged samples.
 - [S3] J. C. Shaw and K. Horne, "Noise model-based cosmic ray rejection for WF/PC images",
   Astronomical Data Analysis Software and Systems I, ASP Conference Series 25 (1992), 311. Used for:
   the noise model of sensor noise clipping.
@@ -693,7 +696,8 @@ What the methods cost and find, as the tests hold it:
 - [S11] NIST Digital Library of Mathematical Functions, 8.17.22 and 8.17.4. Used for: the incomplete
   beta function, from which the quantile of Student's t is computed.
 - [S12] S. B. Howell, "Handbook of CCD Astronomy", 2nd edition, Cambridge University Press 2006,
-  chapter 4. Used for: masters as the mean of frames whose outliers were removed first.
+  chapter 4. Used for: masters as the mean of frames whose outliers were removed first, and the
+  normalisation against a reference frame.
 - [S13] robyx, "WBPP 2.4.0 released", cited in full in the next paragraph. Used for: the automatic
   choice of percentile clipping.
 - [S14] R. G. Keys, IEEE Transactions on Acoustics, Speech, and Signal Processing 29 (1981), 1153.
@@ -703,6 +707,10 @@ What the methods cost and find, as the tests hold it:
   spacing.
 - [S16] J.-L. Starck and F. Murtagh, "Astronomical Image and Data Analysis", 2nd edition, Springer
   (2006), chapter 2. Used for: its kernel, the B3 spline.
+- [S17] Pleiades Astrophoto, reference documentation of the tool ImageIntegration of PixInsight,
+  section "Image Normalization", generated 2014-02-18,
+  https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html, no longer served there.
+  Used for: a normalisation of its own for the rejection.
 
 Sources: the automatic rejection by the number of frames, percentile clipping below 6 frames:
 robyx, "WBPP 2.4.0 released", PixInsight Forum, Pleiades Astrophoto, 2022-03-15,

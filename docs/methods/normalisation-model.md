@@ -127,7 +127,7 @@ measured:
 
 Code: `engine/src/frames/integration_pixel.cpp`, function `scale_of`.
 Source: [S5], [S6], [S7] and [S17], through [Robust statistics](robust-statistics.md), which also
-derives the factor of the average deviation.
+names the source of the factor of the average deviation.
 
 All three estimate the standard deviation of normally distributed samples.
 

@@ -115,7 +115,7 @@ Starbench's choice: the code gives no reason. The step joins 0 and 1 without a c
 |---|---|
 | $P$, $S$ | brightness of a pixel, and the model of the compact sources |
 | $\sigma$, $\rho(k)$ | noise width of $P$, and correlation of the noise at a distance of $k$ pixels |
-| $f$ | factor of the noise at the brightness of the star, at least 1 |
+| $F$ | factor of the noise at the brightness of the star, at least 1 |
 | $C$, $\sigma_C$ | contrast of a candidate, and its noise width |
 | $C_e$ | contrast in channel $e$ |
 | $\alpha_i$ | weight of sample $i$ in the contrast |
@@ -152,12 +152,12 @@ Neighbours can share their noise, so the noise of $C$ counts every pair of sampl
 and $\Delta y$ as their distances in columns and rows:
 
 $$
-\sigma_C = f \sigma \sqrt{\sum_i \sum_j \alpha_i \alpha_j \thinspace \rho(\lvert \Delta x \rvert) \thinspace \rho(\lvert \Delta y \rvert)}
+\sigma_C = F \sigma \sqrt{\sum_i \sum_j \alpha_i \alpha_j \thinspace \rho(\lvert \Delta x \rvert) \thinspace \rho(\lvert \Delta y \rvert)}
 $$
 
 Code: `engine/src/processes/faint_stars.cpp`, functions `contrast_noise` and `add_source`.
 Starbench's derivation: the variance of a weighted sum of correlated values. $\sigma$, $\rho$ and
-$f$ are those of [Noise estimation](../methods/noise-estimation.md#from-neighbouring-samples).
+$F$ are those of [Noise estimation](../methods/noise-estimation.md#from-neighbouring-samples).
 
 $$
 K_1 = q\left(\frac{C}{\sigma_C} - z\right)

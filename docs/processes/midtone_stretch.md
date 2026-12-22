@@ -44,9 +44,10 @@ One Apply applies all stretches as one step. On an image of fewer than three cha
 G and B are switched off. Stretches set there before are kept but not applied, and the window says
 so.
 
-The preview shows the image as Apply leaves it, without the display stretch. Applying the stretch to
-the pixels switches the display stretch of the window off, so that the image is not brightened
-twice. Undo switches it on again.
+The preview shows the image as Apply leaves it, without the display stretch. On a mask and in the
+window of an adjustment layer, the display stretch stays as it is. Applying the stretch to the pixels
+switches the display stretch of the window off, so that the image is not brightened twice. Undo
+switches it on again.
 
 ## Parameters
 

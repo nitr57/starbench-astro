@@ -6,7 +6,8 @@ Used by: [Layers and masks](../user/layers-and-masks.md),
 [Gradient Removal](../processes/gradient_removal.md),
 [Gradient Removal by Reference](../processes/reference_gradient_removal.md),
 [Halo Removal](../processes/halo_removal.md),
-[Line Pattern Removal](../processes/line_pattern_removal.md)
+[Line Pattern Removal](../processes/line_pattern_removal.md),
+[Add Narrowband](../processes/add_narrowband.md) (the formula of Screen)
 
 A blend mode is the rule by which a layer acts on what lies below it: it multiplies, adds, brightens,
 darkens or gives its colour. Every pixel layer and every adjustment layer has one of 23 modes; for an

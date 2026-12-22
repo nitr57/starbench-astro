@@ -15,15 +15,15 @@ strengthened together with a nebula.
 | Symbol | Meaning |
 |---|---|
 | $x$ | the plane: one channel, or a brightness or colour plane made from three |
-| $j$ | number of a layer of the [starlet transform](starlet-transform.md), counted from 0 |
+| $j$ | number of a layer of the [starlet transform](starlet-transform.md), counted from 0 for the finest |
 | $w_j$, $c_j$ | detail layers and smoothed planes of $x$ |
 | $\sigma$ | noise of one sample of $x$, as a standard deviation |
 | $\sigma_j$ | noise of layer $j$, $\sigma e_j(b)$ |
-| $f$ | factor for noise that grows with the light, see [Noise estimation](noise-estimation.md#noise-that-grows-with-the-brightness), where it is called $F$ |
+| $F$ | factor for noise that grows with the light, see [Noise estimation](noise-estimation.md#noise-that-grows-with-the-brightness) |
 | $M_j$ | support: 1 where layer $j$ holds significant structure, else 0 |
 | $E$ | estimate of the plane without its noise |
 | $v_j$, $d_5$ | detail layers and last smoothed plane of $E$ |
-| $F$ | floor of the estimate |
+| $E_{\min}$ | floor of the estimate |
 | $S_0$ | what is brighter than its surroundings in $E$ |
 | $m_r$ | median over a disc of radius $r$ |
 | $R$ | radius of a source, in pixels |
@@ -42,7 +42,7 @@ is clearly above the noise:
 
 $$
 M_j = \begin{cases}
-1 & \lvert w_j \rvert \ge 3 \sigma_j f \cr
+1 & \lvert w_j \rvert \ge 3 \sigma_j F \cr
 0 & \text{otherwise}
 \end{cases}
 $$
@@ -56,13 +56,13 @@ $E = c_5 + \sum_{j=0}^{4} M_j w_j$. It is then split into layers itself. Whateve
 marked places is added, three times in a row:
 
 $$
-E \leftarrow \max\left(E + (c_5 - d_5) + \sum_{j=0}^{4} M_j (w_j - v_j), F\right)
+E \leftarrow \max\left(E + (c_5 - d_5) + \sum_{j=0}^{4} M_j (w_j - v_j), E_{\min}\right)
 $$
 
 Code: `engine/src/multiscale/support_estimate.cpp`, function `support_estimate`.
 Source: [S1] and [S2] for the repeated correction and the limit from below; three rounds and the
-floor $F$, the smallest sample of $c_2$, are Starbench's choice: the estimate cannot fall below the
-darkest place of the lightly smoothed image.
+floor $E_{\min}$, the smallest sample of $c_2$, are Starbench's choice: the estimate cannot fall below
+the darkest place of the lightly smoothed image.
 
 After the rounds the estimate has nearly the coefficients of the image at the marked places, and is
 smooth elsewhere.
@@ -89,7 +89,7 @@ centre if in layer 1 or layer 2 (structures of 2 to 4 and 4 to 8 pixels) it is t
 3 x 3 samples around it and
 
 $$
-w_j > 3.5 \sigma_j f
+w_j > 3.5 \sigma_j F
 $$
 
 Code: `engine/src/multiscale/compact_sources.cpp`, function `compact_source_model`.
@@ -101,7 +101,7 @@ holds most of the noise, is not used.
 Around each centre the mean of $S_0$ is taken in rings one pixel wide. The radius $R$ of the source
 is the first ring, from 1 pixel on, for which one of these holds:
 
-- its mean is below $0.5 \sigma f$, with $f$ at the centre: the star has faded into the noise;
+- its mean is below $0.5 \sigma F$, with $F$ at the centre: the star has faded into the noise;
 - its mean is above that of the ring inside it: another source begins;
 - it holds no sample with a value.
 
@@ -122,7 +122,7 @@ S_1 = S_0 W, \qquad \kappa = \exp\left(-\frac{D^2}{2 \cdot 0.7^2}\right)
 $$
 
 $$
-u = \max\left(\min\left(\frac{S_s}{3 \sigma f}, 1\right), \kappa\right), \qquad
+u = \max\left(\min\left(\frac{S_s}{3 \sigma F}, 1\right), \kappa\right), \qquad
 S = u S_1 + (1 - u) S_s
 $$
 

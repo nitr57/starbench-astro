@@ -6,6 +6,7 @@ Used by: [Star Measurement and Aberration Inspector](../procedures/star_measurem
 [Frame Review](../procedures/frame_review.md),
 [Calibration](../procedures/calibration.md) and [Debayer](../procedures/debayer.md),
 [Star Alignment](../procedures/star_alignment.md),
+[Channel alignment](../procedures/channel_alignment.md),
 [Local Normalisation](../procedures/local_normalisation.md),
 [Integration](../procedures/integration.md),
 [Drizzle Integration](../procedures/drizzle_integration.md),

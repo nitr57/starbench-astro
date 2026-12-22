@@ -7,7 +7,8 @@ Used by: [Crop](../processes/crop.md),
 [Resample](../processes/resample.md),
 [Layers and masks](../user/layers-and-masks.md),
 [Export](../formats/export.md),
-[Drizzle Integration](../procedures/drizzle_integration.md)
+[Drizzle Integration](../procedures/drizzle_integration.md),
+[The area all frames cover](../procedures/common_area.md) (for the crop)
 
 A geometric transform puts the pixels of an image in a new place: it crops, turns, mirrors or scales
 them. Crop, Rotate and Resample turn their parameters into the same kind of plan and share the code

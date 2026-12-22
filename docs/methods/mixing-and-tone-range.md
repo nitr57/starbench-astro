@@ -4,7 +4,8 @@
 
 Used by: [Range Selection](../processes/brightness_selection.md), [Curves](../processes/curves.md),
 [Blend modes](blend-modes.md), [Layers and masks](../user/layers-and-masks.md),
-[Selections and tools](../user/selections-and-tools.md), [Retouching](../procedures/retouching.md)
+[Selections and tools](../user/selections-and-tools.md), [Retouching](../procedures/retouching.md),
+[Star Selection](../processes/star_selection.md) (the smooth step)
 
 Mixing takes a pixel part of the way from one image to another, by a weight from 0 to 1. The opacity
 and the mask of a layer, the selection that limits a process, the brush, the gradient tool and the
@@ -186,9 +187,14 @@ The function `finish_range_mask` in `engine/src/process/tone_range.cpp` does the
 - **Infinities in a mix**, for a weight between 0 and 1: if one sample is infinite, so is the result.
   Two infinities of the same sign stay, two of opposite sign give NaN.
 - **A pixel without a value.** A NaN in a sample the value is made of gives the weight 0. With
-  **Invert** such a pixel gets the weight 1. Lightness and saturation have no value for infinite
-  samples either, and neither has the luminance where one channel is plus infinity and another minus
-  infinity. Otherwise plus infinity counts as 1 and minus infinity as 0.
+  **Invert** such a pixel gets the weight 1.
+- **Infinite samples.** Curves measures them as they are, and so does Range Selection with **Sample
+  values** or where the display stretch changes nothing. The lightness then has no value, nor has the
+  saturation of a colour image, and neither has the luminance where one channel is plus infinity and
+  another minus infinity; such a pixel is treated as one with a NaN. With one or two channels the
+  saturation is 0, as for finite samples. Otherwise plus infinity counts as 1 and minus infinity
+  as 0. A display stretch that changes something turns infinite samples into 1 and 0 before the value
+  is computed, so the pixel has a value.
 - **Values outside 0 to 1** count as 0 or 1. A range from some limit up to 1 therefore takes in bright
   cores above 1.
 - **An open range.** From 0 to 1 without **Invert**, and without inward transitions of a width above

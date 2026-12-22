@@ -43,7 +43,7 @@ Used by: [Statistics](../procedures/statistics.md),
 [Multiscale Detail](../processes/multiscale_detail.md),
 [Convolution](../processes/convolution.md),
 [Resample](../processes/resample.md),
-[Brightness Selection](../processes/brightness_selection.md),
+[Range Selection](../processes/brightness_selection.md),
 [Annotation](../processes/annotate.md),
 [Reproject to Sky Grid](../processes/sky_grid_reprojection.md),
 [Retouching](../procedures/retouching.md),
@@ -198,7 +198,7 @@ $$
 
 Code: `engine/src/statistics.cpp`, functions `image_statistics` and `range_statistics`;
 `engine/include/starbench/statistics.h`, type `ChannelStatistics`.
-Source: [S1].
+Source: [S1]; [S6].
 
 The factor is $1/q_{3/4}$ with $q_{3/4} = 0.67449$, the upper quartile of the normal distribution of
 standard deviation 1: half of its values lie within $\pm q_{3/4}$. Statistics shows the MAD without
@@ -266,8 +266,8 @@ $$
 
 Code: `engine/src/statistics.cpp`, function `average_deviation`;
 `engine/src/frames/integration_pixel.cpp`, function `scale_of`.
-Starbench's derivation: the factor is the inverse of the mean of $\lvert z \rvert$ for a normally
-distributed $z$ of standard deviation 1.
+Source: [S7] for the factor, the inverse of the mean of $\lvert z \rvert$ for a normally distributed
+$z$ of standard deviation 1.
 
 Statistics shows $A$; its normalised display and Integration, as one of its scale estimators,
 multiply by $\sqrt{\pi/2} = 1.2533$.
@@ -348,7 +348,8 @@ $$
 $$
 
 Code: `engine/src/mosaic/match.cpp`, function `measure_cells`;
-`engine/src/spectra/flux_scale.cpp`, function `aperture_correction`.
+`engine/src/spectra/flux_scale.cpp`, function `aperture_correction`;
+`engine/src/processes/star_selection.cpp`, type `StarSelection`, function `compute`.
 Starbench's derivation: the variance of a median for large $n$ is $1/(4 n f^2)$, with
 $f = 1/(\sigma\sqrt{2\pi})$ the density of the normal distribution at its centre.
 
@@ -452,3 +453,6 @@ described in [GPU exactness](gpu-exactness.md).
   for: the clipped median.
 - [S5] M. P. Maples, D. E. Reichart et al., "Robust Chauvenet Outlier Rejection", Astrophysical
   Journal Supplement Series 238 (2018), 2. Used for: the 68.27 % value.
+- [S6] F. R. Hampel, Journal of the American Statistical Association 69 (1974), 383. Used for: the
+  MAD.
+- [S7] R. C. Geary, Biometrika 27 (1935). Used for: the factor of the average deviation.

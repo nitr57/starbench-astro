@@ -10,7 +10,8 @@ Used by: [Spectrophotometric Colour Calibration](../processes/spectrophotometric
 [Calibration](../procedures/calibration.md),
 [Cosmetic Correction](../procedures/cosmetic_correction.md),
 [Star Measurement and Aberration Inspector](../procedures/star_measurement.md),
-[Halo Removal](../processes/halo_removal.md)
+[Halo Removal](../processes/halo_removal.md),
+[Astronomy tools](../procedures/astronomy_tools.md)
 
 A robust line fit finds the straight line that most of the points follow and lets the others hardly
 pull it. The points are stars or pixels, and those that do not fit are variable or saturated stars,

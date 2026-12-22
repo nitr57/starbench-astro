@@ -83,9 +83,17 @@ The choice **Background** says what becomes of the fitted surface:
   above it holds the correction, with the blend mode Subtract or Divide. The image shows the
   corrected picture, and you can fade, mask or hide the correction. One undo takes the step back.
 
+A step of the history and a process icon keep this choice.
+
 The third way is for judging the correction. A process you apply next acts on the active layer,
 which still holds the uncorrected samples, and after a stretch of that layer the correction no
 longer fits. Merge the layer down before you go on, with Layer › Merge Down or Ctrl+E.
+
+The new layer is clipped to the layer it corrects, unless that one lies at the bottom of the stack,
+visible, with the blend mode Normal, full opacity, no mask and no layer clipped to it. If the layer
+to be corrected is itself clipped and has another blend mode, less opacity or a mask, the image can
+differ from the corrected picture: the correction then acts on what that layer has made of the one
+below it.
 
 **Background** is switched off for a mask, for all layers at once, for an adjustment layer, and
 while **Result** is not **Corrected image**.
@@ -305,9 +313,10 @@ For a light dome with dark corners, see [Accuracy](../methods/background-surface
   of its pixels in the sampling area, and at least half of those must be left after the clipping.
 - Mask: with Layer › Edit Mask the process corrects the mask of the layer like a mono image.
 - Layers: the correction that is kept as a layer gives the same bits as the corrected image on the
-  CPU, for both surfaces and both corrections (`tests/gradient_removal_test.cpp`). With
-  **Automatic**, the selection becomes the mask of the new layer; with the other two choices the
-  layer has no mask.
+  CPU, for both surfaces and both corrections, also after merging it down
+  (`tests/gradient_removal_test.cpp`). With **Automatic**, the selection becomes the mask of the new
+  layer; with the other two choices the layer has no mask. For an inverted selection the mask holds 1
+  less the selection, rounded to 32-bit floats; the image then agrees within 1e-7 in the same test.
 - Flux calibration: the keywords of [Flux Calibration](flux_calibration.md) are kept.
 
 ## GPU
@@ -338,6 +347,11 @@ document = starbench.Document(image)
 document.set_selection(nebula)
 document.apply("gradient_removal", sampling="outside")
 ```
+
+There the argument `keep_model` is the choice **Background** of the window: `"separate_image"`
+corrects and returns the surface as a new image, `"layer"` lays the correction above the layer. The
+MCP tool `apply_process` has the same argument. The command line writes one image per run; there
+`--result background` gives the surface and `--result correction` the correction.
 
 ## Sources
 

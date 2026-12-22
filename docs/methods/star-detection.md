@@ -4,6 +4,14 @@
 
 Used by: [Star Selection](../processes/star_selection.md),
 [Halo Removal](../processes/halo_removal.md),
+[Broadband Star Colour](../processes/broadband_star_colour.md),
+[Match Fields](../processes/field_match.md),
+[Star Measurement and Aberration Inspector](../procedures/star_measurement.md),
+[Frame Review](../procedures/frame_review.md),
+[Star Alignment](../procedures/star_alignment.md),
+[Channel alignment](../procedures/channel_alignment.md),
+[Plate Solve](../procedures/plate_solve.md),
+[Cosmetic Correction](../procedures/cosmetic_correction.md),
 [Star profiles](star-profiles.md), and through that page every part of the program that measures
 stars,
 [Aperture photometry](aperture-photometry.md)

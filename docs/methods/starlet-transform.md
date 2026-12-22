@@ -98,7 +98,7 @@ the size of the image. There are at most 10 layers.
 | 6 | 64 | 64 to 128 | 0.0051 |
 
 A coefficient is above 0 where the image is brighter than its surroundings at that size and below 0
-where it is darker. A star is bright in the first layers. Because the smoothing spreads its light,
+where it is darker. A star is bright in the finest layers. Because the smoothing spreads its light,
 the pixels around it lie below the smoothed plane and get negative coefficients. Strengthening the
 layer therefore draws a dark ring around the star. [Multiscale median](multiscale-median.md)
 describes layers that avoid most of this.
@@ -109,7 +109,7 @@ each layer and add the sum to the plane, or subtract it.
 
 ## The noise of a layer
 
-The first layer holds most of the noise, the later ones less and less. How much is known in
+The finest layer holds most of the noise, the coarser ones less and less. How much is known in
 advance if the noise of each sample is independent of its neighbours: it follows from the weights
 alone. A single sample of 1 becomes $a_j(x) a_j(y)$ after $j$ steps, with
 
@@ -139,8 +139,8 @@ processes do with $\sigma_j$ in [Detail layer thresholds](detail-layer-threshold
 
 ### Noise shared by neighbouring pixels
 
-Registration and stacking blur the noise a little, so that neighbouring pixels share it. The first
-layer then holds less of the noise and the later ones more than the table says. Multiscale Detail
+Registration and stacking blur the noise a little, so that neighbouring pixels share it. The finest
+layer then holds less of the noise and the coarser ones more than the table says. Multiscale Detail
 and Faint Stars therefore describe the noise as independent noise blurred by a Gaussian of width
 $b$, and use a factor of its own for each layer:
 

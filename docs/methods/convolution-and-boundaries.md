@@ -7,6 +7,7 @@ Used by: [Gaussian Blur](../processes/gaussian_blur.md),
 [Unsharp Mask](../processes/unsharp_mask.md),
 [Range Selection](../processes/brightness_selection.md),
 [Curves](../processes/curves.md),
+[Dynamic Range Compression](../processes/dynamic_range_compression.md),
 [Selections and tools](../user/selections-and-tools.md) (feathering a selection, Smoothing of the
 Magic Wand), [Continuum Subtraction](../processes/continuum_subtraction.md),
 [Astronomy tools](../procedures/astronomy_tools.md) (PSF Matching and Astro Detective),
@@ -118,8 +119,8 @@ reach.
 $\sigma$ is the parameter itself, without conversion: Radius (`radius`) of Gaussian Blur and Unsharp
 Mask, Blur (`blur`) of Range Selection, the blur of the range in Curves (`range_blur`), the radius
 when a selection is feathered, and Smoothing of the Magic Wand. Convolution uses the same Gaussian
-where its Shape (`shape`) is 2 and its Aspect ratio (`aspect`) is 1, with $\sigma$ its Radius. A
-value of 0 leaves out the smoothing where the parameter allows it. Continuum Subtraction, PSF
+where its Shape (`shape`) is 2 and its Aspect ratio (`aspect_ratio`) is 1, with $\sigma$ its Radius.
+A value of 0 leaves out the smoothing where the parameter allows it. Continuum Subtraction, PSF
 Matching and Astro Detective compute $\sigma$ from the widths of the stars, see
 [PSF matching](psf-matching.md#the-blur).
 

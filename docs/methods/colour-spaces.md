@@ -8,6 +8,7 @@ Used by: [Combine Channels, Split Channels, Extract Luminance](../procedures/cha
 [SCNR](../processes/green_cast_removal.md),
 [Dynamic Range Compression](../processes/dynamic_range_compression.md),
 [Broadband Star Colour](../processes/broadband_star_colour.md),
+[Add Narrowband](../processes/add_narrowband.md),
 [Range Selection](../processes/brightness_selection.md),
 [Mixing and tone range](mixing-and-tone-range.md); for the luminance also
 [Arcsinh Stretch](../processes/arcsinh_stretch.md),
@@ -15,7 +16,8 @@ Used by: [Combine Channels, Split Channels, Extract Luminance](../procedures/cha
 [Detail-Preserving Stretch](../processes/detail_preserving_stretch.md),
 [Dark Structure Enhancement](../processes/dark_structure_enhancement.md),
 [Halo Removal](../processes/halo_removal.md), [Star Selection](../processes/star_selection.md),
-[Annotation](../processes/annotate.md), [Statistics](../procedures/statistics.md),
+[Annotation](../processes/annotate.md), [Linear Fit](../processes/linear_fit.md),
+[Statistics](../procedures/statistics.md), [Astronomy tools](../procedures/astronomy_tools.md),
 [Layers and masks](../user/layers-and-masks.md), [Blend modes](blend-modes.md),
 [Colour-preserving stretch](colour-preserving-stretch.md), [Star detection](star-detection.md),
 [Star profiles](star-profiles.md)

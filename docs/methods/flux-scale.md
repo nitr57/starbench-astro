@@ -5,7 +5,11 @@
 Used by: [Flux Calibration](../processes/flux_calibration.md),
 [Gradient Removal by Reference](../processes/reference_gradient_removal.md),
 [Statistics](../procedures/statistics.md),
-[Astronomy tools](../procedures/astronomy_tools.md)
+[Astronomy tools](../procedures/astronomy_tools.md); for what becomes of the scale and its keywords
+also [Crop](../processes/crop.md), [Resample](../processes/resample.md),
+[Image Header](../processes/image_header.md),
+[Green Noise Removal (Siril)](../processes/siril_green_noise_removal.md),
+[Unclip Stars (Siril)](../processes/siril_unclip_stars.md)
 
 The numbers in an image have no unit: how much light a value of 0.01 stands for depends on the
 telescope, the exposure, the sensor and the air. The flux scale is a set of header keywords that

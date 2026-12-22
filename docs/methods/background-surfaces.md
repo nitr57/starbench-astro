@@ -352,8 +352,13 @@ splines above.
 
 Halo Removal needs the sky only just outside one halo, and takes a plane for it. The plane is fitted
 to the pixels between the reach of the halo and 1.25 times that reach. Other stars, clipped pixels,
-the spikes of the star and pixels without a value are left out. Beyond 256 pixels from the centre
-only a part of the pixels is taken, chosen by their position.
+the spikes of the star and pixels without a value are left out.
+
+Closer than 512 pixels to the centre every pixel is taken. Farther out only a part is: the distance
+is divided by 256 pixels and rounded down, and one pixel in the square of this number is taken. That
+is one in 4 from 512 pixels on and one in 9 from 768 on. A hash of the position chooses them and not
+a grid, so that a periodic pattern of the image is never taken or left as a whole (`sampled` in
+`engine/src/processes/halo_removal.cpp`; the hash is from [S12]).
 
 | Symbol | Meaning |
 |---|---|
@@ -393,8 +398,8 @@ step. With fewer than 30 pixels the median takes the place of the plane.
 - [Line Pattern Removal](../processes/line_pattern_removal.md) interpolates between the levels of
   the cells without a fit.
 - The surface that brings the frames of a night to one level is described in [Normalisation
-  model](normalisation-model.md), the levels of the tiles of a mosaic on the page of [Field
-  Match](../processes/field_match.md).
+  model](normalisation-model.md), the levels of the tiles of a mosaic on the page of [Match
+  Fields](../processes/field_match.md).
 
 ## Edge cases
 
@@ -460,3 +465,5 @@ mean squares over the sky, a constant offset left out.
 - [S11] M. F. Hutchinson, Communications in Statistics - Simulation and Computation 19 (1990),
   433-450, and C. Bekas, E. Kokiopoulou and Y. Saad, Applied Numerical Mathematics 57 (2007),
   1214-1229. Used for: estimating $K_{ii}$ from random signs.
+- [S12] Steele, Lea and Flood 2014, the finaliser of SplitMix64. Used for: the choice of the sampled
+  pixels in the plane beyond a halo.

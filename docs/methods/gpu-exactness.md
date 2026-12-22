@@ -28,7 +28,9 @@ Used by: [Arcsinh Stretch](../processes/arcsinh_stretch.md),
 [Masters](../procedures/masters.md),
 [Preprocessing](../procedures/preprocess.md),
 [Local Normalisation](../procedures/local_normalisation.md),
-[Drizzle Integration](../procedures/drizzle_integration.md)
+[Drizzle Integration](../procedures/drizzle_integration.md).
+For every process that Starbench computes itself, the section GPU of its page says whether it has a
+path for a GPU device or runs on the CPU only.
 
 A graphics card can compute many processes faster than the processor, but its arithmetic follows
 looser rules. This page says when Starbench uses a GPU device, how far a result from it can differ
