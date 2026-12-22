@@ -2,110 +2,137 @@
 
 # Opening and saving
 
-This page holds text moved from the former documentation and is not rewritten yet.
+This page is about File › Open, Save, Save As and Export, and what each file keeps.
+
+## Open images
+
+- File › **Open…** (Ctrl+O) opens FITS, XISF, TIFF and camera raw files. Starbench does not open PNG
+  or JPEG.
+- File › **Open Recent** holds the last 10 files.
+- Open starts in the folder you last opened or saved an image in, also after a restart.
+- Drop image files from your file manager onto the main window. Folders and other files dropped with
+  them are left out, and the console says how many. A drop without any image file is ignored without
+  a message.
+- A file with several images opens each in its own window. With more than 8, Starbench asks whether
+  to open all or only the first.
+
+A file that cannot be opened is reported. Floating-point files with counts up to 65535 are scaled to
+0 to 1 with a notice; see [Value ranges](../methods/value-ranges.md). Which forms of each format are
+read is on [Image files](../formats/image-files.md).
+
+### Camera raw files
+
+A raw file opens as one channel with the sensor's colour filter pattern, without debayering and
+without white balance. The header gets the capture data, such as exposure, ISO, camera and date. The
+ISO setting stands in GAIN, by which darks are matched. Starbench never writes or replaces raw
+files. Debayer does not know the 6×6 filter pattern, so such frames cannot be turned into colour.
+Without debayering they give a grey stack. See [Debayer](../procedures/debayer.md).
+
+## Save
+
+- **Save** (Ctrl+S) writes an opened project straight back into its file. For any other picture the
+  first Save opens Save As; later Saves use the same file, format and sample type.
+- **Save As…** starts in the image's own folder; for an image without a file, in the folder you last
+  opened or saved an image in. It offers:
+
+| Format | Samples |
+|---|---|
+| FITS | 32-bit floating point or 16-bit integer |
+| XISF | 32-bit floating point or 16-bit integer |
+| XISF with layers (Starbench project) | keeps the layers |
+| TIFF | 16-bit integer or 32-bit floating point |
+
+**Compress losslessly** applies to XISF files. An integer format limits values outside 0 to 1, and
+the status line and the console say how many; see [Value ranges](../methods/value-ranges.md).
+
+Starbench asks before it replaces an existing file, and warns if the file on disk changed since you
+opened or saved it (Save, Save As or Cancel). It also asks before it overwrites a file that holds
+several images, or a project that was opened as a flat picture.
+
+## What counts as unsaved
+
+An image has unsaved changes when
+
+- its history stands at another state than at opening or at the last save,
+- a layer is shown or hidden, or a mask switched off or on, otherwise than then,
+- a snapshot, a history comment, a variant or the workflow was changed since, or
+- it is a new image that was never saved.
+
+A changed display stretch or view does not count, although a project stores them.
+
+**Project data** are the selection, applied steps (also those saved by an earlier session),
+snapshots, variants and a workflow. An image **has layers** if it has more than one, or if its one
+layer has a mask, an opacity below 100 %, another blend mode than Normal, or is hidden. With layers
+or project data, Save As proposes the project format.
+
+### What a plain picture file loses
+
+A FITS, plain XISF or TIFF file holds one picture: the layers are flattened. It does not keep
+layers, masks, the selection, history, snapshots, variants or the workflow. FITS and XISF keep the
+header keywords and the astrometric solution. TIFF keeps neither.
+
+- If the image has layers, Starbench asks "Save the flattened image?" The default answer is
+  **Save**.
+- If it has project data but no layers, it asks "Save just the picture?" The default answer is
+  **Cancel**.
+
+After such a save, the image still has unsaved changes if it has layers, a selection, a snapshot or
+variant, a workflow, saved steps of an earlier session, or a comment on an applied step. Otherwise
+it **counts as saved**, even if you applied steps to it. Closing it then asks nothing, and the steps
+of its history are gone.
+
+### Project files
+
+A project is one XISF file that holds the layers, masks, blend modes, groups, adjustment settings,
+selection, display stretch, view settings, history of applied steps, comments, snapshots, variants
+and workflow. It does not hold undone steps, and undo does not carry over. Compatible XISF readers
+can open the composite; saving the file in another program may discard the layers. If another
+program cannot open it, save with **Compress losslessly** off. Details are on 
+[Project files](../formats/project.md).
+
+- If the composite was changed elsewhere, Starbench asks whether to open the layers as saved or the
+  changed picture.
+- A project written by a newer Starbench, or with an adjustment layer whose process or setting this
+  one does not know, opens as a flat picture. Saving over that file loses its layers, after a
+  question.
+- The title bar of an opened project says "(project)".
 
 ## Export
 
-<!-- MOVED FROM README.md 485-501 -->
+File › **Export…** writes a PNG or JPEG copy of the picture you see, layers flattened. The image
+itself does not change. In the window you choose:
 
-File › Export writes the image as it is composed, its layers flattened, to a PNG or JPEG file for
-sharing; the image keeps its own file, name and unsaved changes. After the file, a small dialog
-asks for 8 or 16 bits per sample (PNG) or the quality (JPEG, 92 at first; from 90 up the colours
-keep their full resolution, which small stars need), the longest side in pixels (empty for the
-image's size; the image is resampled to it) and As shown, which applies the window's display
-stretch so that the file looks as the window does. While the window shows the image stretched and
-As shown is off, the dialog says in one line that the file will look darker than the screen. The
-samples are taken as sRGB and the file is tagged so: PNG with its sRGB chunk, JPEG with a small ICC
-profile that Starbench makes from the numbers of the sRGB standard (IEC 61966-2-1). Values outside
-0 to 1 are clipped, and an image in data numbers is divided by 65535 first. Whenever a file is
-written with integer samples (Save As with 8, 16 or 32 bits, Export, the frame windows' integer
-outputs), the status line and the console say how many samples were limited, with the highest and
-lowest; a floating-point format keeps them. No header keyword goes
-into the file, since FITS headers can name observers, sites and instruments; only a comment names
-the program. The dialog keeps its choices, the format and the folder for the next export. Starbench
-does not open PNG and JPEG files, so Save As keeps to FITS, XISF and TIFF, which hold the samples,
-the header and the display function the program works with.
+- **Bits per sample** (PNG: 8 or 16),
+- **Quality** (JPEG, 1 to 100, default 92; from 90 up the colours keep their full resolution, which
+  small stars need),
+- **Longest side** in pixels, to make a smaller copy,
+- **As shown**, which applies the display stretch (off by default, and greyed out if the window
+  shows no stretch). Without it, a linear image looks much darker than on screen.
 
-## Saving
+An export loses layers, masks, history, the selection, header keywords and the astrometric solution.
+Without As shown, an image whose samples are counts up to 65535 (data numbers) is divided by 65535
+first. Values are then cut to 0 to 1 and rounded to 8 or 16 bits, and undefined pixels become black.
+The file is tagged as sRGB. The status line and the console say how many values were cut. See
+[Export](../formats/export.md).
 
-<!-- MOVED FROM README.md 503-527 -->
+## Closing and quitting
 
-**File › Save** updates an open Starbench project. For a new image or a picture opened from
-disk, the first save opens **Save As**. Subsequent saves use the file and sample format you
-chose. If another window or program has changed the file, choose **Save As** and a different
-name to keep both versions. Save As asks before replacing an existing file, including when
-Starbench adds or changes the extension.
+Closing an image window, **Close All Images** and quitting ask whether to close images that have
+unsaved changes (see above). The buttons are **Discard** and **Cancel**; there is no Save button, so
+cancel and save first. The undo history ends when the image closes.
 
-For XISF, tick **Compress losslessly** in **Save As** or choose a losslessly compressed
-format in the system file dialog. This preserves the samples in the chosen format. Choose
-32-bit floating point to avoid rounding or clipping to 16-bit integers. **Save** keeps the
-compression choice.
+Quitting also asks about unsaved process icons of the workspace and about a running star catalogue
+download. A step that is still running is cancelled without a question about it.
 
-Choose **XISF with layers (Starbench project)** to keep the composite and the editable
-project in one file. Compatible XISF readers can open the composite as a 32-bit floating-point
-image. If you enable **Compress losslessly**, the reader also needs to support Zstandard with
-byte shuffling (`zstd+sh`). Leave it off for direct row access or for readers without that
-support. Layers, masks and snapshots are always compressed.
+## Which file window opens
 
-Starbench reopens the [project](../formats/project.md) with its layers, masks, groups,
-adjustment layers, selection and view. The title bar marks it "(project)". Saving a flat picture
-leaves the image marked as modified if it has a selection, even when the selection is switched
-off. Save a project to keep the selection. Saving the file in another program may discard the
-layers. If the layers remain but the composite has changed, Starbench asks whether to
-open the layers as saved or the changed picture. An XISF file of several images, or a camera raw
-file with a series of exposures, opens each in a window of its own, named after the file and the
-image's id; above eight images Open asks first.
+Where Starbench asks for files or folders, it opens its [File Browser](file-browser.md) as a dialog.
+Edit › Settings › Appearance › Files, **Choose files with**, selects the system's file dialog
+instead. In a sandboxed installation that is the default.
 
-## Camera raw files
+## See also
 
-<!-- MOVED FROM README.md 1040-1048 -->
-
-The raw files of cameras (DNG, CR2, CR3, NEF, ARW, RAF, ORF, RW2 and others) open wherever images
-and frames are chosen, as what the sensor recorded: an image of one channel with the colour pattern,
-exposure, ISO, camera and date in its header, not debayered and not white balanced. Calibrate,
-debayer and stack them as the frames of an astronomy camera; the frame tools write FITS or XISF
-files, File › Save also TIFF, and the raw files are never written or replaced. The ISO setting
-stands in GAIN, so that darks are matched by it. Debayer knows the 2 × 2 Bayer patterns; the 6 × 6
-pattern of the X-Trans sensors of Fujifilm opens but is refused there. Registering such lights
-without Debayer mixes the colours of their filters, so their stack is grey. Lights of Bayer, X-Trans
-and monochrome cameras are stacked apart from each other.
-
-## File dialogs
-
-<!-- MOVED FROM README.md 1120-1127 -->
-
-Wherever the program asks for files, a folder or a program (opening and saving, frames, output
-folders, masters, curves, arrangements, process icons, external tools, also from Settings and other
-dialogs), it asks with the File Browser, in a dialog of its own: Open, Choose, Choose This Folder or
-Save, a name and a format to save, New Folder, and a question in the window before a file is
-replaced. Asked for files that are no images, it shows name, size and date and, where it can tell,
-what the file holds; asked for a program, it lists the programs and says why another file cannot
-be one. Edit › Settings › Appearance › Files chooses the system's file dialog instead; it is the
-default where the program runs in a sandbox.
-
-## Dropped files
-
-<!-- MOVED FROM docs/architecture.md 11734-11740 -->
-
-- **Dropped files.** Image files dragged from a file manager onto the main window open as with
-  File › Open (`MainWindow::dropped_image_files`, `open_files`): the local files whose extension
-  names a format the engine reads (FITS, XISF, TIFF, camera raw), in the order given; folders, other
-  files and addresses that are not local files are left out, and the console says how many. A drag
-  without such a file is not taken. The window takes the drop wherever the widget under the pointer
-  does not take the data itself, as the layer of the process icons does for files of icons and the
-  preprocessing window for frames. Tested in `main_window_test.cpp`.
-
-## The graphical program
-
-<!-- MOVED FROM docs/architecture.md 11986-11995 -->
-
-- **Saving.** Save updates an open project directly. For a picture, the first save opens
-  Save As and a successful save sets the path, format and sample type for subsequent saves.
-  `propose_save_file` prefers a project for editable data and otherwise follows the file's
-  extension where possible. `with_save_extension` adds or replaces the extension before the
-  user confirms replacement. Save checks the destination against the file identity recorded
-  when the image was opened or last saved. A change prompts the user to replace the file,
-  save elsewhere or cancel. For an existing destination, `ImageSession::save_as` serialises
-  the final check, rename and capture of the new identity across sessions in the application.
-  A new destination requires exclusive creation. The [project format](../formats/project.md)
-  describes the remaining race with external writers.
+- [History and variants](history-and-variants.md)
+- [Layers and masks](layers-and-masks.md)
+- [File browser](file-browser.md)
+- [Settings](settings.md)
