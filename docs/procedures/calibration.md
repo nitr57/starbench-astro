@@ -421,14 +421,12 @@ The MCP server has the tool `calibrate_frames`; see [Assistants](../user/assista
   ImageCalibration (Pleiades Astrophoto, generated 2023-02-21,
   https://pixinsight.com/doc/tools/ImageCalibration/ImageCalibration.html, read 2026-12-11 in the copy of
   2024-07-25 at https://web.archive.org). Used for: the overscan.
-- [Siril's calibration guide][siril-cal] describes dark optimisation. [Henne, slide 11][henne-cal]
-  shows a threshold of 3 with a 1024-pixel window. Starbench uses 3 and the whole frame by
-  default.
+- [Henne, slide 11][henne-cal] shows a threshold of 3 with a 1024-pixel window. Starbench uses 3
+  and the whole frame by default.
 - The place of the cosmetic correction within the run follows Siril (Team free-astro, GPL-3.0-or-later,
   `src/core/preprocess.c` of https://gitlab.com/free-astro/siril) and Seti Astro Suite Pro (F. Marek,
   GPL-3.0, `stacking_suite.py` of https://github.com/setiastro/setiastrosuitepro), both read 2026-12-11.
 
-[siril-cal]: https://siril.readthedocs.io/en/latest/preprocessing/calibration.html
 [henne-cal]: https://www.skypixels.at/downloads/PixInsight/Tagung_IX/THenne/Bildkalibrierung.pdf#page=11
 
 ## See also

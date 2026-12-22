@@ -102,12 +102,38 @@ any tools used to write code.
   sources of Multiscale Detail above. The checks on the contrast and shape, the curve of the
   peak heights and the sharing of light between channels and overlapping sources are Starbench's
   own construction, tested on made-up star fields. No outside code was used.
+- Debayer (`engine/src/frames/debayer.cpp`) has two methods ported from librtprocess
+  (https://github.com/CarVac/librtprocess, GPL-3.0-or-later). RCD is "Ratio Corrected Demosaicing"
+  by Luis Sanz Rodríguez, release 2.3 (2017, https://github.com/LuisSR/RCD-Demosaicing, GPL-3.0),
+  ported from `rcd.cc` of librtprocess (copyright 2017-2018 Luis Sanz Rodríguez and Ingo Weyrich).
+  For VNG the tables of the gradients, the way green is found with the two greens of a cell kept
+  apart, and red and blue by colour differences are ported from `vng4.cc` of librtprocess, by Ingo
+  Weyrich, itself after the `vng_interpolate` of dcraw by Dave Coffin; the red and blue rows follow
+  `interpolate_row_redblue` of `bayerhelper.h` (copyright 2018 Carlo Vaccari, 2019 Ingo Weyrich).
+  `vng4.cc` does not name dcraw: that its gradient terms are those of dcraw's `vng_interpolate`
+  shows in LibRaw's copy of that function (`src/demosaic/misc_demosaic.cpp` of
+  https://github.com/LibRaw/LibRaw). For RCD the samples are taken to 0 to 1 by the smallest and
+  largest finite sample of the frame first, as Siril (https://siril.org, GPL-3.0-or-later) does
+  before it calls librtprocess. The parts ported from librtprocess were changed for Starbench in
+  December 2026. The changes and the notices of the files they come from stand next to the code, the
+  authors also in the notices of every package ([Licensing](licensing.md)).
 - For the options in Calibration (`engine/src/frames/calibration.cpp`) and Integration
   (`engine/src/frames/integration.cpp`, `integration_pixel.cpp`), see also the reference
   documentation of ImageCalibration (Pleiades Astrophoto, E. L. Radice, generated 2023-02-21,
   https://pixinsight.com/doc/tools/ImageCalibration/ImageCalibration.html, read 2026-12-11 in the
   copy of 2024-07-25 at https://web.archive.org) and ImageIntegration of PixInsight (address and
   copy above).
+  The idea of fitting the scale of the dark to each light frame is from the Siril documentation,
+  "Calibration", https://siril.readthedocs.io/en/latest/preprocessing/calibration.html; the
+  differences from the neighbours and the start of the fit are Starbench's choice.
+  The normalisation of the samples that the rejection judges is kept apart from that of the samples
+  combined, as the reference documentation of ImageIntegration describes it (section "Image
+  Normalization"). The effective noise reduction is the ratio of the reference frame's noise to the
+  result's, with the result's scaled to the reference's level (the same documentation, section
+  "Quality Assessment"). The automatic choice of percentile clipping for 3 to 5 frames follows the
+  automatic rejection of a published preprocessing script, which takes it below 6 frames (robyx,
+  "WBPP 2.4.0 released", PixInsight Forum, Pleiades Astrophoto, 2022-03-15,
+  https://pixinsight.com/forum/index.php?threads/wbpp-2-4-0-released.18182/, read 2026-12-13).
   Linear fit clipping fits a least-absolute-deviation line (G. Bassett and R. Koenker,
   Journal of the American Statistical
   Association 73 (1978)) by the pivot descent of G. O. Wesolowsky, Communications in Statistics -
@@ -135,6 +161,13 @@ any tools used to write code.
   No code was taken; the summation in runs of columns, the least number of samples of a row and
   the treatment of medians of 0 or less are Starbench's own ([Pixel
   rejection](methods/pixel-rejection.md)).
+  The sensor noise model comes from the help text of "imcombine" (ccdclip) and from J. C. Shaw and
+  K. Horne, "Noise model-based cosmic ray rejection for WF/PC images", in Astronomical Data Analysis
+  Software and Systems I, ASP Conference Series 25 (1992), 311. The help text evaluates its model at
+  the level of each scaled image too; read 2026-12-12 at
+  https://iraf.readthedocs.io/en/latest/tasks/images/immatch/imcombine.html. The sources of the
+  normalisation by location and scale against a reference frame include the scale and zero options
+  of the help text.
 - The PSF signal weights (`engine/src/frames/psf_signal.cpp`) follow J. Conejero, E. L. Radice and
   R. Sartori, "New Image Weighting Algorithms in PixInsight", PixInsight Reference
   Documentation, Pleiades Astrophoto 2022,
@@ -179,6 +212,8 @@ any tools used to write code.
   and https://siril.readthedocs.io/en/latest/preprocessing/calibration.html) and of Seti Astro
   Suite Pro (GPL-3.0, Franklin Marek, `stacking_suite.py`), read 2026-12-11. No code was taken
   from any of them.
+  The fraction trimmed at each end is rounded down to a whole sample, as in SciPy's trimmed mean,
+  https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.trim_mean.html.
 - The lightness and chroma modes of Curves (`engine/src/processes/curves.cpp`) follow the idea of
   curves on CIE L* and on the chroma in the VeraLux scripts for Siril (`GPL-3.0-or-later`,
   Riccardo Paterniti, https://gitlab.com/free-astro/siril-scripts, folder VeraLux); their
