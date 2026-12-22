@@ -107,7 +107,9 @@ void MainWindow::add_workspace_actions(QMenu& file) {
     copy->setObjectName(QStringLiteral("save_workspace_as"));
     auto* close = menu->addAction(tr("Close Workspace"), this, [this, leave, report] {
         if (leave() && !close_workspace())
-            report(tr("Finish running tasks and save edited images before closing the workspace."));
+            report(
+                tr("Finish running tasks and save edited images before closing the workspace. An "
+                   "image with steps or layers is saved whole only as a Starbench project."));
     });
     close->setObjectName(QStringLiteral("close_workspace"));
     connect(menu, &QMenu::aboutToShow, this, [this, write, close, recent] {

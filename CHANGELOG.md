@@ -31,6 +31,8 @@ Help › What's New.
   once and name everything that still runs.
 - An image with applied steps stays marked as changed after a save as a plain picture, and closing
   it says that only the picture is saved.
+- A workspace takes an image with applied steps only once it is saved as a Starbench project, and
+  says so.
 
 ### Fixed
 
@@ -43,7 +45,7 @@ Help › What's New.
 - An unknown process in a snapshot or variant leaves out only that one, not all layers.
 - A file of process icons that could not be read whole is never overwritten without a copy.
 - Switching on "Keep the process icons between runs" first copies the icons kept before.
-- `catalogue clear-cache --cache` no longer deletes the downloaded catalogue.
+- `catalogue clear-cache --cache` no longer deletes the downloaded catalogue in its standard folder.
 - The command line and Python keep the right Bayer pattern of bottom-up FITS files and of XISF files
   that give it as an element.
 - A save or export that fails after its image was closed is reported.

@@ -16654,8 +16654,8 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Arbeitsbereich speichern unter…</translation>
     </message>
     <message>
-        <source>Finish running tasks and save edited images before closing the workspace.</source>
-        <translation>Beenden Sie laufende Aufgaben und speichern Sie bearbeitete Bilder, bevor Sie den Arbeitsbereich schließen.</translation>
+        <source>Finish running tasks and save edited images before closing the workspace. An image with steps or layers is saved whole only as a Starbench project.</source>
+        <translation>Beenden Sie laufende Aufgaben und speichern Sie bearbeitete Bilder, bevor Sie den Arbeitsbereich schließen. Ein Bild mit Schritten oder Ebenen wird nur als Starbench-Projekt ganz gespeichert.</translation>
     </message>
     <message>
         <source>Save Workspace…</source>
@@ -16684,6 +16684,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>The workspace has changed on disk. Save it under another name.</source>
         <translation>Der Arbeitsbereich wurde auf dem Datenträger geändert. Speichern Sie ihn unter einem anderen Namen.</translation>
+    </message>
+    <message>
+        <source>Save “%1” as a Starbench project first. Its file holds only the picture, not the steps and layers, and a workspace only refers to saved files.</source>
+        <translation>Speichern Sie „%1“ zuerst als Starbench-Projekt. Die Datei enthält nur das Bild, nicht die Schritte und Ebenen, und ein Arbeitsbereich verweist nur auf gespeicherte Dateien.</translation>
     </message>
     <message>
         <source>Save “%1” first. A workspace only refers to saved files.</source>

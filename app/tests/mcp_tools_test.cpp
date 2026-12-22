@@ -2664,6 +2664,13 @@ TEST_CASE("mcp tools: closing an image with unsaved changes needs a flag", "[app
                        image_arguments(id, {{QStringLiteral("discard_changes"), false}}))
               .contains(QStringLiteral("unsaved changes")));
 
+    // A picture of it in a file does not hold the step.
+    fixture.success(
+        QStringLiteral("save_image"),
+        image_arguments(id, {{QStringLiteral("path"), text_of(fixture.directory / "saved.fits")}}));
+    CHECK(fixture.failure(QStringLiteral("close_image"), image_arguments(id))
+              .contains(QStringLiteral("Only the picture of saved is saved")));
+
     // The window's own question is not asked, and the user's choice about it stays.
     CHECK(fixture.window.confirms_discard());
     fixture.success(QStringLiteral("close_image"),
@@ -2671,7 +2678,7 @@ TEST_CASE("mcp tools: closing an image with unsaved changes needs a flag", "[app
     CHECK(fixture.window.image_windows().empty());
     CHECK(fixture.window.confirms_discard());
     CHECK(fixture.logged(
-        QStringLiteral("Assistant tester closes c and discards its unsaved changes.")));
+        QStringLiteral("Assistant tester closes saved and discards its unsaved changes.")));
     CHECK(fixture.failure(QStringLiteral("close_image"), image_arguments(id))
               .contains(QStringLiteral("no image is open")));
 }

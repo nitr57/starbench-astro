@@ -494,6 +494,23 @@ TEST_CASE("closing: steps that stand in no file ask, with or without a comment",
     }
 }
 
+TEST_CASE("closing: a workspace asks for a project where only the picture is saved",
+          "[app][closing]") {
+    Fixture fixture(QStringLiteral("closing_workspace"));
+    ImageWindow& image = fixture.open("c.fits");
+    const QString workspace = text_of(fixture.settings.directory / "work.sbworkspace");
+    const QuestionAnswerer answers;
+    make_step(image.session());
+    CHECK(fixture.window.save_workspace(workspace).contains(QStringLiteral("Save “")));
+    // Saving the picture once more would not help; the text says what does.
+    save(fixture, image, "plain.fits", false);
+    CHECK(fixture.window.save_workspace(workspace).contains(QStringLiteral("Starbench project")));
+    CHECK_FALSE(fixture.window.close_workspace());
+    save(fixture, image, "whole.xisf", true);
+    CHECK(fixture.window.save_workspace(workspace).isEmpty());
+    CHECK(fixture.window.close_workspace());
+}
+
 TEST_CASE("closing: a save that fails is still reported after its image was closed",
           "[app][closing]") {
     Fixture fixture(QStringLiteral("closing_failed_save"));

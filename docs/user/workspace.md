@@ -121,7 +121,8 @@ the start for that many milliseconds; a click ends it. See [Settings](settings.m
 ## Limits
 
 - Saving a workspace is refused while an image has unsaved changes, has no file or is busy, or
-  while a process runs. Save the images first.
+  while a process runs. Save the images first; one with applied steps or layers has to be saved as a
+  Starbench project, since the workspace opens it from its file.
 - Saving is also refused while the file of an image or of a waiting preview is missing or has
   changed; locate it or close that window. If the workspace file has changed on disk, save
   under another name.

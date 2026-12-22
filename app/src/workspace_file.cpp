@@ -348,7 +348,8 @@ bool MainWindow::close_workspace() {
             return false;
     }
     for (const auto* window : image_windows()) {
-        if (window->session().busy() || window->session().modified())
+        if (window->session().busy() ||
+            window->session().closing_loss() != ImageSession::ClosingLoss::nothing)
             return false;
     }
     // Other tools may hold independent work (for instance a batch of frames).
@@ -401,6 +402,11 @@ QString MainWindow::save_workspace(const QString& path) {
         QJsonObject record;
         if (auto* image = qobject_cast<ImageWindow*>(sub->widget())) {
             const auto& session = image->session();
+            if (session.closing_loss() == ImageSession::ClosingLoss::more_than_picture)
+                return tr("Save “%1” as a Starbench project first. Its file holds only the "
+                          "picture, not the steps and layers, and a workspace only refers to "
+                          "saved files.")
+                    .arg(session.name());
             if (session.modified() || session.busy() || session.file_path().isEmpty())
                 return tr("Save “%1” first. A workspace only refers to saved files.")
                     .arg(session.name());
