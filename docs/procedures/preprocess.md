@@ -240,8 +240,9 @@ The room is what the run needs at its peak, with temporary files.
 
 During a run a failure stops only what depends on it. If some frames of a step fail, the others go on. A
 step whose input could not be made is not run, with the reason in the report. A stack from which every light
-is left out fails. If you cancel, the files of the running step and the intermediate files are removed;
-finished results and the logs stay.
+is left out fails. If you cancel, the new files of the running step and the intermediate files are removed;
+a file that stood at its path before the step began stays, also where the step replaced it. Finished
+results and the logs stay.
 
 Code: `engine/src/preprocessing/preprocessing_plan.cpp`, functions `make_plan` and `system_findings`;
 `engine/src/preprocessing/preprocessing_run.cpp`, function `run_plan`.
