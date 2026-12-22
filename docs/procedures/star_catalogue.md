@@ -167,7 +167,8 @@ local data location (Linux `$XDG_DATA_HOME/Starbench/Starbench/catalogue`, macOS
   answer or a quick empty one would make it wild. Cancel is honoured between requests, during the
   pause and while an answer arrives. With spectra, the stars with one in the region's tiles down to
   the spectra's limit (15, or the limit if brighter) are taken brightest first, at most 20000 of
-  them; spectra the folder or the cache has are not asked for again. They come first from the
+  them unless `--most-spectra` or, in Python, `most_spectra` gives another number; spectra the
+  folder or the cache has are not asked for again. They come first from the
   files of Gaia DR3 for bulk download that hold them, which bring every spectrum of their regions
   (all are stored), and the rest from the chain in the usual batches of 50; the plan estimates
   the files and their bytes (`CatalogueDownloadPlan::spectrum_files`, `spectrum_file_bytes`).

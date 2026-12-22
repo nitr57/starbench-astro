@@ -39,6 +39,6 @@ P-A149	A	docs/procedures/plate_solve.md	words	1	192	d7d598ad3fd2e1f5a8ca22b49b9d
 P-A155	A	docs/procedures/star_catalogue.md	words	1	3346	3b7b18de917a316f349127983c3ca8aa7bbd8c8cc78d7300addc3f421aed670d	-	-	`starbench/star_catalogue.h` (`engine/src/catalogue/`) gives the stars of Gaia DR3	service
 P-A158	A	docs/procedures/star_catalogue.md	words	1	3057	b06b31d92794bf0a2886966f5b71f69fb7b21e0534a1dd89bb4e4cf4c85442c2	-	-	Requests are sequential: one at a time in	service
 P-A162	A	docs/procedures/star_catalogue.md	words	1	994	96e7d43ef053e100ae05daffabfe1391c1acdbcaa39803a402976bcd1940dec1	-	-	**The downloaded catalogue.** The user can fetch the	service
-P-A163	A	docs/procedures/star_catalogue.md	words	1	3081	40071eecbe188fd20cfa4df513f62ff413c1209f729857f57dc5202f7a2b4552	-	-	It lists the tiles of the request (all	service
+P-A163	A	docs/procedures/star_catalogue.md	words	1	3156	a829224bf4cf30e9a17277726e909ddd5a9e24df9ae929b42c4552511ef122dd	-	-	It lists the tiles of the request (all	service
 P-A186	A	docs/procedures/calibration.md	words	1	235	6a2aecccb3dcbf5e2db4055841a6f0ccd59e6f7a06a0e9c30d6c5f1b2b58b237	-	-	For overscan see E. L. Radice, ImageCalibration (Pleiades	code origin
 P-A187	A	docs/procedures/local_normalisation.md	words	1	803	b39d92d7be10848142a0e7d5583a8ac1d56ae269827f21f39b4df6845bec3976	-	-	The method follows the published description of the kind	code origin
