@@ -45,8 +45,8 @@ Three commands work on one image:
 | `stars` | `measure_stars`, which finds and measures the stars of an image; its code is in `engine/src/stars` | `starbench/star_measurement.h` |
 
 These three read their options in `cli/main.cpp`. The settings of the commands of the first table
-are declared like those of a process, in `starbench/frame_commands.h`: see [Commands on frame
-files](process-declarations.md#commands-on-frame-files).
+are declared like those of a process, in `starbench/frame_commands.h`: see
+[Commands on frame files](process-declarations.md#commands-on-frame-files).
 
 ## From frames to a run
 
