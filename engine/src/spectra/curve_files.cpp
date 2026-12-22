@@ -408,8 +408,24 @@ Curve read_curve_text(std::string_view text, const CurveImportOptions& options,
     std::optional<double> nanometres_per_unit;
     bool percent = false;
     if (header_line) {
-        const std::vector<std::string_view> header =
-            fields_of(trimmed(lines[*header_line]), separator);
+        // The header may have its columns separated by another mark than the numbers: that mark
+        // counts where it gives as many columns as the numbers have. Spaces do not count, since
+        // they stand in a title too.
+        const std::string_view header_text = trimmed(lines[*header_line]);
+        const auto has = [header_text](char mark) {
+            return header_text.find(mark) != std::string_view::npos;
+        };
+        const Separator own = has(';')    ? Separator::semicolon
+                              : has('\t') ? Separator::tab
+                              : has(',')  ? Separator::comma
+                                          : Separator::spaces;
+        std::vector<std::string_view> header = fields_of(header_text, separator);
+        if (own != separator && own != Separator::spaces) {
+            std::vector<std::string_view> marked = fields_of(header_text, own);
+            if (marked.size() == fields_of(trimmed(lines[data_lines.front()]), separator).size()) {
+                header = std::move(marked);
+            }
+        }
         if (header.size() > value_index) {
             nanometres_per_unit = wavelength_unit(header[0]);
             if (nanometres_per_unit && *nanometres_per_unit == 0.0) {

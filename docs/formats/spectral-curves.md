@@ -44,8 +44,9 @@ wavelength (nm);transmission (%)
 | Wavelength | `nm`, `nanomet…`; `A`, `Å`, `angstr…`; `um`, `µm`, `micron…`, `micromet…`, alone or in brackets | micrometres if none is above 5, ångström if all are 1500 or more, otherwise nanometres |
 | Value | percent, if the header of the column has `%` or the word `percent` | for a filter or a sensor percent, if any value is above 1; otherwise as written |
 
-The header must have its columns separated like the lines with numbers and reach the column of the values.
-Otherwise its units are not read. The names of units are read in capitals and small letters. The values of a
+The header must reach the column of the values. Its columns can be separated by another mark than the
+numbers, a comma, a semicolon or a tab, if there are as many of them. Otherwise its units are not read.
+The names of units are read in capitals and small letters. The values of a
 white reference are the energy per wavelength on any scale.
 
 ### Rules

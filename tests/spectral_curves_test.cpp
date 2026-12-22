@@ -422,6 +422,14 @@ TEST_CASE("Curve files in every accepted layout", "[spectral_curves]") {
     check(read("nm,red,green,blue\n400,0.3,0.1,0.9\n500,0.2,0.5,0.4\n600,0.9,0.2,0.1\n",
                CurveKind::filter, 3),
           basic);
+    // A header whose columns are separated in another way than the numbers still gives the units.
+    const std::vector<CurvePoint> small{{400.0, 0.001}, {500.0, 0.005}, {600.0, 0.002}};
+    check(read("Wavelength (nm),Transmission (%)\n400;0.1\n500;0.5\n600;0.2\n"), small);
+    check(read("Wavelength (nm);Transmission (%)\n400,0.1\n500,0.5\n600,0.2\n"), small);
+    check(read("Wavelength (nm),Transmission (%)\n400 0.1\n500 0.5\n600 0.2\n"), small);
+    check(read("Wavelength (nm);T\n1600,0.1\n1700,0.5\n"), {{1600.0, 0.1}, {1700.0, 0.5}});
+    // A title in front of the numbers has no columns, and its words are no units.
+    check(read("A percent\n400,0.1\n500,0.5\n600,0.2\n"), basic);
     // White references keep their values, whatever their scale.
     check(read("400,5\n500,25\n", CurveKind::white_reference), {{400.0, 5.0}, {500.0, 25.0}});
 

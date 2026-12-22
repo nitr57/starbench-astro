@@ -144,6 +144,7 @@ Help › What's New.
 - Continuum Subtraction takes a grey continuum image with all colour channels switched off.
 - Python: `calibrate_colour` writes the curves and the white reference into the header.
 - Colour from the star catalogue gives the depth reached where the archive cuts a dense field short.
+- Curve files: units are read from a header whose columns are separated in another way.
 
 ## [0.2.1] - 2026-12-22
 

@@ -343,7 +343,8 @@ struct CurveImportOptions {
 /// numbers other than next to a comma). Numbers are written as in C: [sign] digits [. digits]
 /// [e [sign] digits]; with a semicolon, tab or space separator a comma may stand for the decimal
 /// point. Empty lines and lines starting with '#' are left out. The first other line is a header
-/// if its first field is not a number.
+/// if its first field is not a number; its columns may be separated by another of the marks than
+/// the numbers (not by spaces) where it has as many of them.
 ///
 /// Wavelengths are in nanometres unless the header of column 1 names a unit ("nm", "A", "Å",
 /// "angstrom", "um", "µm", "micron", in any case, alone or in brackets) or, without such a name,
