@@ -15,7 +15,7 @@ how it is read is described under [Star catalogue](../procedures/star_catalogue.
 | Ask before downloading more than | A size in MB, 500 at first; 0 asks every time. The download window does not ask: it leaves out Gaia bulk files that take more than this size |
 | Local Catalogue: Folder | The folder of a local catalogue; empty means the downloaded one. **Choose...** picks another |
 | Local Catalogue: Download... | Opens the window that downloads the catalogue |
-| Cache: Size | The most the cache holds, 2 GiB at first |
+| Cache: Size | The size to which the cache is cut back after a query that went online, 2 GiB at first. A cache in the folder of the local catalogue is not cut back |
 | Cache: Clear Cache | Empties the cache. It is off when the cache is empty, or is also the local folder |
 
 The same tab has **Download Siril SPCC Database…**, see
@@ -103,9 +103,10 @@ holds about 170000 stars, in 5 requests.
 `$XDG_CACHE_HOME/Starbench/Starbench/catalogue`, macOS `~/Library/Caches/Starbench/Starbench/
 catalogue`, Windows `%LOCALAPPDATA%\Starbench\Starbench\cache\catalogue`); the command line and
 Python compute the same folder (`standard_catalogue_cache_folder`), so what one fetched the others
-find. It holds at most its budget (2 GiB unless set otherwise); beyond it, the tiles used least
-recently (their files' modification time, renewed on use) are deleted, never those of the query
-that just ran. Clearing it deletes the catalogue's files only.
+find. After a query that went online it is cut back to its budget (2 GiB unless set otherwise),
+unless it lies in the folder of the local catalogue: the tiles used least recently (their files'
+modification time, renewed on use) are deleted, never those of the query that just ran. Clearing it
+deletes the catalogue's files only.
 
 ## See also
 

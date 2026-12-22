@@ -17,7 +17,7 @@ P-R56	A	docs/user/star-catalogue.md	words	1	913	fe7616acfd5307d5d663360dc1ae33b6
 P-P05	B	docs/user/assistants.md	words	1	355	d91ae6109fa467b1bea32b130134d4c98f3361e09657bf72557a3cde0036f33d	-	-	`preprocessing_run` runs it on the device of the	catalogue mention
 P-A56	A	docs/user/star-catalogue.md	words	1	696	babd025f4a0081781268bdb5adc75347ac1d74cc9c158c9df670c848ef0f1015	docs/privacy.md#built-in-online-services	-	**Consent.** Nothing is sent unless a query needs	consent
 P-A67	A	docs/user/external-tools.md	words	1	261	f370828a9ad242c0a8504e71d3d76e6e40be610546fbf2e65d27580e2276f0f4	-	-	**Limits.** Bridges see the image only as a	shipped
-P-A161	A	docs/user/star-catalogue.md	words	1	624	45f6bf2a166e00bf471d994f08df700f51b940cb480f17500f467598953f60fb	-	-	**The cache.** In the program's cache location, beside	service
+P-A161	A	docs/user/star-catalogue.md	words	1	698	6c33699f791dea68879f71c9b8a3da33383e7f208355e19f4b5928228161b637	-	-	**The cache.** In the program's cache location, beside	service
 P-A177	A	docs/user/assistants.md	words	1	597	28846fcde82c9bebe67037340c3a960b777bca87efd6ce1571220c0f22e92a84	-	-	The graphical program has a server for the	consent
 P-U05	A	docs/user/settings.md	words	1	500	210707e363827eacff84a590b7c078eaef0794bb472321f28952a17953a7d327	docs/privacy.md#what-stays-on-your-computer	-	The program log, in the window and in its files,	privacy
 P-U06	A	docs/user/external-tools.md	words	1	311	2b9f801f8e6b4a8905fb356c5fcf5d723039543775dc319d6ce4910696c4e780	-	-	A bridge whose program is not found cannot run. The	shipped
