@@ -13,6 +13,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <mutex>
 #include <optional>
@@ -55,12 +56,12 @@ std::vector<std::size_t> extended_positions(std::size_t n, std::size_t reach) {
     return positions;
 }
 
-/// One pass of the kernel over lines of length n held in the extended buffers values and
-/// (if certainties is not empty) certainties, each of length n + 2 reach, sample i of the line at
-/// position i + reach. Adds the weighted sums into sums and weights (both of length n), which
-/// the caller has set to 0.
+/// One pass of the kernel over a line of length n held in the extended buffer values of length
+/// n + 2 reach, sample i of the line at position i + reach. Adds the weighted sums into sums (of
+/// length n), which the caller has set to 0. The certainties of normalised convolution are summed
+/// in the same way, by a call of their own.
 void convolve_line(const SymmetricKernel& kernel, std::size_t reach, std::size_t n,
-                   const float* values, const float* certainties, double* sums, double* weights) {
+                   const float* values, double* sums) {
     const std::size_t spacing = kernel.spacing;
     const double* w = kernel.weights.data();
     {
@@ -68,12 +69,6 @@ void convolve_line(const SymmetricKernel& kernel, std::size_t reach, std::size_t
         const float* v = values + reach;
         for (std::size_t i = 0; i < n; ++i) {
             sums[i] += centre * static_cast<double>(v[i]);
-        }
-        if (certainties != nullptr) {
-            const float* c = certainties + reach;
-            for (std::size_t i = 0; i < n; ++i) {
-                weights[i] += centre * static_cast<double>(c[i]);
-            }
         }
     }
     for (std::size_t k = 1; k < kernel.weights.size(); ++k) {
@@ -83,37 +78,24 @@ void convolve_line(const SymmetricKernel& kernel, std::size_t reach, std::size_t
         for (std::size_t i = 0; i < n; ++i) {
             sums[i] += weight * (static_cast<double>(before[i]) + static_cast<double>(after[i]));
         }
-        if (certainties != nullptr) {
-            const float* cb = certainties + reach - k * spacing;
-            const float* ca = certainties + reach + k * spacing;
-            for (std::size_t i = 0; i < n; ++i) {
-                weights[i] += weight * (static_cast<double>(cb[i]) + static_cast<double>(ca[i]));
-            }
-        }
     }
 }
 
 /// convolve_line for a kernel of three weights (that of the starlet transform among them), for n
 /// samples side by side, sample i of the line at values[i] and its neighbours at multiples of
-/// step on either side: each sum in one pass, with the additions of convolve_line in its order,
-/// so the same bits. Without certainties only the sums are made.
+/// step on either side: the sums in one pass, with the additions of convolve_line in its order,
+/// so the same bits.
 void convolve_three(const double* w, std::size_t spacing, std::size_t step, std::size_t n,
-                    const float* values, const float* certainties, double* sums, double* weights) {
+                    const float* values, double* sums) {
     const auto near = static_cast<std::ptrdiff_t>(spacing * step);
     const auto far = 2 * near;
-    const auto pass = [&](const float* line, double* out) {
-        for (std::size_t i = 0; i < n; ++i) {
-            const float* v = line + i;
-            double sum = 0.0;
-            sum += w[0] * static_cast<double>(v[0]);
-            sum += w[1] * (static_cast<double>(v[-near]) + static_cast<double>(v[near]));
-            sum += w[2] * (static_cast<double>(v[-far]) + static_cast<double>(v[far]));
-            out[i] = sum;
-        }
-    };
-    pass(values, sums);
-    if (certainties != nullptr) {
-        pass(certainties, weights);
+    for (std::size_t i = 0; i < n; ++i) {
+        const float* v = values + i;
+        double sum = 0.0;
+        sum += w[0] * static_cast<double>(v[0]);
+        sum += w[1] * (static_cast<double>(v[-near]) + static_cast<double>(v[near]));
+        sum += w[2] * (static_cast<double>(v[-far]) + static_cast<double>(v[far]));
+        sums[i] = sum;
     }
 }
 
@@ -138,20 +120,62 @@ void extend_row(const float* row, const std::uint8_t* mask, const std::vector<st
     }
 }
 
-/// The sums of a row held in the extended buffers of convolve_line: by convolve_three for a
-/// kernel of three weights, else by convolve_line.
+/// The sums of n samples of a row held in the extended buffer of convolve_line: by
+/// convolve_three for a kernel of three weights, else by convolve_line.
 void convolve_row(const SymmetricKernel& kernel, std::size_t reach, std::size_t n,
-                  const float* values, const float* certainties, double* sums, double* weights) {
+                  const float* values, double* sums) {
     if (kernel.weights.size() == 3) {
-        convolve_three(kernel.weights.data(), kernel.spacing, 1, n, values + reach,
-                       certainties != nullptr ? certainties + reach : nullptr, sums, weights);
+        convolve_three(kernel.weights.data(), kernel.spacing, 1, n, values + reach, sums);
         return;
     }
     std::fill_n(sums, n, 0.0);
-    if (certainties != nullptr) {
-        std::fill_n(weights, n, 0.0);
+    convolve_line(kernel, reach, n, values, sums);
+}
+
+/// The samples begin to end - 1 of a row; none where end is not above begin.
+struct Stretch {
+    std::size_t begin = 0;
+    std::size_t end = 0;
+};
+
+/// The sums of the weights of a row whose certainties the extended buffer holds, as floats: full
+/// where every sample within the reach is usable, and summed only around the unusable ones. Only
+/// the stretch returned is written to out; the sums before and after it are full.
+Stretch row_weights(const SymmetricKernel& kernel, std::size_t reach, std::size_t n, float full,
+                    const std::vector<float>& certainties, std::vector<double>& sums, float* out) {
+    // The certainty at position i of the buffer takes part in the results i - 2 reach .. i. The
+    // stretches of results that an unusable sample takes part in, joined where they meet.
+    Stretch written;
+    Stretch current;
+    const auto sum_current = [&] {
+        if (current.begin >= current.end) {
+            return;
+        }
+        if (written.begin >= written.end) {
+            written.begin = current.begin;
+        } else {
+            std::fill(out + written.end, out + current.begin, full);
+        }
+        convolve_row(kernel, reach, current.end - current.begin,
+                     certainties.data() + current.begin, sums.data());
+        for (std::size_t x = current.begin; x < current.end; ++x) {
+            out[x] = static_cast<float>(sums[x - current.begin]);
+        }
+        written.end = current.end;
+    };
+    for (std::size_t i = 0; i < certainties.size(); ++i) {
+        if (certainties[i] != 0.0F) {
+            continue;
+        }
+        const std::size_t first = i > 2 * reach ? i - 2 * reach : 0;
+        if (first > current.end) {
+            sum_current();
+            current.begin = first;
+        }
+        current.end = std::min(i + 1, n);
     }
-    convolve_line(kernel, reach, n, values, certainties, sums, weights);
+    sum_current();
+    return written;
 }
 
 /// Columns per strip of the column pass of wide kernels: a strip holds 16 columns of all rows (64
@@ -602,6 +626,20 @@ std::size_t SymmetricKernel::reach() const noexcept {
     return weights.empty() ? 0 : (weights.size() - 1) * spacing;
 }
 
+FullWeights full_weights(const SymmetricKernel& kernel) noexcept {
+    // The additions of the direct sums, in their order.
+    const auto sum = [&kernel](double certainty) {
+        double total = 0.0;
+        total += kernel.weights.front() * certainty;
+        for (std::size_t k = 1; k < kernel.weights.size(); ++k) {
+            total += kernel.weights[k] * (certainty + certainty);
+        }
+        return total;
+    };
+    const auto row = static_cast<float>(sum(1.0));
+    return FullWeights{.row = row, .column = sum(static_cast<double>(row))};
+}
+
 bool all_finite(std::span<const float> plane) noexcept {
     return std::all_of(plane.begin(), plane.end(), [](float v) { return std::isfinite(v); });
 }
@@ -688,40 +726,44 @@ void smooth_plane(std::span<const float> source, std::span<float> target, PlaneS
         return;
     }
     const bool masked = !usable.empty();
-    if (masked) {
-        denominators.resize(size.count());
-    }
     if (!smooths_directly(kernel)) {
+        if (masked) {
+            denominators.resize(size.count());
+        }
         smooth_plane_wide(source, target, size, kernel, usable, denominators, context);
         return;
     }
     const std::size_t reach = kernel.reach();
     const bool three = kernel.weights.size() == 3;
+    // Where every sample within the reach is usable, the sums of the weights are these.
+    const FullWeights full = full_weights(kernel);
+    // The sums of the weights of each row that differ from the full one lie within its stretch of
+    // partial; only there does row_sums hold them, so that the rest of its memory is not touched.
+    std::vector<Stretch> partial(masked ? height : 0);
+    PlaneBuffer row_sums(masked ? size.count() : 0);
 
-    // Row pass: source -> target (and the sums of the weights -> denominators). Each row is read
-    // into an extended buffer first, so target may be source.
+    // Row pass: source -> target (and the sums of the weights -> row_sums). Each row is read into
+    // an extended buffer first, so target may be source.
     const std::vector<std::size_t> columns = extended_positions(width, reach);
     parallel_for(
         height, rows_per_block, context.part(0.0, 0.5), [&](std::size_t begin, std::size_t end) {
             std::vector<float> values(width + 2 * reach);
             std::vector<float> certainties(masked ? width + 2 * reach : 0);
             std::vector<double> sums(width);
-            std::vector<double> weights(masked ? width : 0);
             for (std::size_t y = begin; y < end; ++y) {
                 const float* row = source.data() + y * width;
                 const std::uint8_t* mask = masked ? usable.data() + y * width : nullptr;
-                extend_row(row, mask, columns, reach, values, certainties);
-                convolve_row(kernel, reach, width, values.data(),
-                             masked ? certainties.data() : nullptr, sums.data(), weights.data());
+                // A row without an unusable sample is summed as one without a mask.
+                const bool whole = !masked || std::memchr(mask, 0, width) == nullptr;
+                extend_row(row, whole ? nullptr : mask, columns, reach, values, certainties);
+                convolve_row(kernel, reach, width, values.data(), sums.data());
                 float* out = target.data() + y * width;
                 for (std::size_t x = 0; x < width; ++x) {
                     out[x] = float_result(sums[x]);
                 }
-                if (masked) {
-                    float* den = denominators.data() + y * width;
-                    for (std::size_t x = 0; x < width; ++x) {
-                        den[x] = static_cast<float>(weights[x]);
-                    }
+                if (!whole) {
+                    partial[y] = row_weights(kernel, reach, width, full.row, certainties, sums,
+                                             row_sums.data() + y * width);
                 }
             }
         });
@@ -734,8 +776,32 @@ void smooth_plane(std::span<const float> source, std::span<float> target, PlaneS
         strip_count(width), 1, context.part(0.5, 1.0), [&](std::size_t begin, std::size_t end) {
             std::vector<float> strip;
             std::vector<float> strip_weights;
+            // How many of the first i extended rows have a stretch of partial within the strip.
+            std::vector<std::size_t> partial_rows(masked ? rows.size() + 1 : 0);
             std::vector<double> sums(strip_width);
             std::vector<double> weights(strip_width);
+            // The sums of the rows of the strip around centre, n side by side.
+            const auto convolve = [&](const float* centre, std::size_t n, double* out) {
+                const double* w = kernel.weights.data();
+                if (three) {
+                    convolve_three(w, kernel.spacing, n, n, centre, out);
+                    return;
+                }
+                std::fill_n(out, n, 0.0);
+                const double middle = w[0];
+                for (std::size_t i = 0; i < n; ++i) {
+                    out[i] += middle * static_cast<double>(centre[i]);
+                }
+                for (std::size_t k = 1; k < kernel.weights.size(); ++k) {
+                    const double weight = w[k];
+                    const float* before = centre - k * kernel.spacing * n;
+                    const float* after = centre + k * kernel.spacing * n;
+                    for (std::size_t i = 0; i < n; ++i) {
+                        out[i] += weight *
+                                  (static_cast<double>(before[i]) + static_cast<double>(after[i]));
+                    }
+                }
+            };
             for (std::size_t s = begin; s < end; ++s) {
                 const std::size_t x0 = s * strip_width;
                 const std::size_t n = std::min(strip_width, width - x0);
@@ -747,56 +813,41 @@ void smooth_plane(std::span<const float> source, std::span<float> target, PlaneS
                 for (std::size_t i = 0; i < extended; ++i) {
                     const std::size_t y = rows[i];
                     std::copy_n(target.data() + y * width + x0, n, strip.data() + i * n);
-                    if (masked) {
-                        std::copy_n(denominators.data() + y * width + x0, n,
-                                    strip_weights.data() + i * n);
+                }
+                if (masked) {
+                    const auto within = [&](const Stretch& row) {
+                        return Stretch{.begin = std::clamp(row.begin, x0, x0 + n),
+                                       .end = std::clamp(row.end, x0, x0 + n)};
+                    };
+                    for (std::size_t i = 0; i < rows.size(); ++i) {
+                        const Stretch part = within(partial[rows[i]]);
+                        partial_rows[i + 1] = partial_rows[i] + (part.begin < part.end ? 1 : 0);
+                    }
+                    if (partial_rows.back() != 0) {
+                        std::fill(strip_weights.begin(), strip_weights.end(), full.row);
+                        for (std::size_t i = 0; i < rows.size(); ++i) {
+                            const Stretch part = within(partial[rows[i]]);
+                            if (part.begin < part.end) {
+                                std::copy_n(row_sums.data() + rows[i] * width + part.begin,
+                                            part.end - part.begin,
+                                            strip_weights.data() + i * n + (part.begin - x0));
+                            }
+                        }
                     }
                 }
                 for (std::size_t y = 0; y < height; ++y) {
-                    const float* centre = strip.data() + (y + reach) * n;
                     float* out = target.data() + y * width + x0;
-                    if (three) {
-                        convolve_three(kernel.weights.data(), kernel.spacing, n, n, centre,
-                                       masked ? strip_weights.data() + (y + reach) * n : nullptr,
-                                       sums.data(), weights.data());
-                        for (std::size_t i = 0; i < n; ++i) {
-                            out[i] = !masked            ? float_result(sums[i])
-                                     : weights[i] > 0.0 ? float_result(sums[i] / weights[i])
-                                                        : 0.0F;
-                        }
-                        continue;
-                    }
-                    std::fill_n(sums.begin(), n, 0.0);
-                    std::fill_n(weights.begin(), n, 0.0);
-                    const double* w = kernel.weights.data();
-                    for (std::size_t i = 0; i < n; ++i) {
-                        sums[i] += w[0] * static_cast<double>(centre[i]);
-                    }
-                    for (std::size_t k = 1; k < kernel.weights.size(); ++k) {
-                        const float* before = centre - k * kernel.spacing * n;
-                        const float* after = centre + k * kernel.spacing * n;
-                        for (std::size_t i = 0; i < n; ++i) {
-                            sums[i] += w[k] * (static_cast<double>(before[i]) +
-                                               static_cast<double>(after[i]));
-                        }
-                    }
+                    convolve(strip.data() + (y + reach) * n, n, sums.data());
                     if (!masked) {
                         for (std::size_t i = 0; i < n; ++i) {
                             out[i] = float_result(sums[i]);
                         }
                         continue;
                     }
-                    const float* wc = strip_weights.data() + (y + reach) * n;
-                    for (std::size_t i = 0; i < n; ++i) {
-                        weights[i] += w[0] * static_cast<double>(wc[i]);
-                    }
-                    for (std::size_t k = 1; k < kernel.weights.size(); ++k) {
-                        const float* before = wc - k * kernel.spacing * n;
-                        const float* after = wc + k * kernel.spacing * n;
-                        for (std::size_t i = 0; i < n; ++i) {
-                            weights[i] += w[k] * (static_cast<double>(before[i]) +
-                                                  static_cast<double>(after[i]));
-                        }
+                    if (partial_rows[y + 2 * reach + 1] == partial_rows[y]) {
+                        std::fill_n(weights.begin(), n, full.column);
+                    } else {
+                        convolve(strip_weights.data() + (y + reach) * n, n, weights.data());
                     }
                     for (std::size_t i = 0; i < n; ++i) {
                         out[i] = weights[i] > 0.0 ? float_result(sums[i] / weights[i]) : 0.0F;

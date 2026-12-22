@@ -1587,6 +1587,62 @@ TEST_CASE("the GPU Gaussian blur with a large radius gives the CPU's bits",
     });
 }
 
+TEST_CASE("the GPU Gaussian blur and unsharp mask give the CPU's bits near and far from samples "
+          "without a value",
+          "[gaussian_blur][unsharp_mask][gpu]") {
+    // Large enough for blocks of 32 x 32 pixels with and without such a sample in their reach.
+    constexpr std::size_t width = 421;
+    constexpr std::size_t height = 331;
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    std::vector<Image> images;
+    // An empty border, straight and slanted, each in one channel only.
+    Image borders = smooth_image(width, height, 3, 21);
+    for (std::size_t y = 0; y < height; ++y) {
+        for (std::size_t x = 0; x < width; ++x) {
+            if (x < 2 || y + 1 == height) {
+                borders.at(x, y, 0) = nan;
+            }
+            if (x * 25 < y || y * 40 + x < 90) {
+                borders.at(x, y, 2) = nan;
+            }
+        }
+    }
+    images.push_back(borders);
+    // Single holes: inside, at the edges of blocks and in the last corner.
+    Image holes = smooth_image(width, height, 3, 22);
+    holes.at(200, 150, 0) = nan;
+    holes.at(224, 160, 1) = nan;
+    holes.at(255, 191, 1) = std::numeric_limits<float>::infinity();
+    holes.at(width - 1, height - 1, 2) = nan;
+    images.push_back(holes);
+    const Process& blur = process("gaussian_blur");
+    const Process& sharpen = process("unsharp_mask");
+    on_each_float64_way([&](GpuDevice& device) {
+        for (const Image& image : images) {
+            // Reaches of 4, 32 and 33 pixels, the last two at and beyond the side of a block.
+            for (const double radius : {1.0, 8.0, 8.1}) {
+                CAPTURE(radius);
+                ParameterSet parameters = blur.default_parameters();
+                parameters.set("radius", radius);
+                check_exact(blur, image, parameters, device);
+                check_exact(blur, image, parameters, device, 170 * 170);
+            }
+            ParameterSet parameters = sharpen.default_parameters();
+            parameters.set("radius", 5.0);
+            check_exact(sharpen, image, parameters, device, 170 * 170);
+        }
+        // A reach of several blocks, with whole blocks beyond it, and sums of huge samples there.
+        Image corner = smooth_image(width, height, 1, 23);
+        corner.at(3, 5, 0) = nan;
+        corner.at(300, 200, 0) = std::numeric_limits<float>::max();
+        corner.at(301, 200, 0) = std::numeric_limits<float>::max();
+        ParameterSet parameters = blur.default_parameters();
+        parameters.set("radius", 25.0);
+        check_exact(blur, corner, parameters, device);
+        check_exact(blur, corner, parameters, device, 290 * 290);
+    });
+}
+
 TEST_CASE("the GPU Gaussian blur beyond radius 100 gives the CPU's bits", "[gaussian_blur][gpu]") {
     // The kernel sums directly up to radius 100; beyond it the CPU's Fourier transform computes
     // the result also with a device, whatever tiles the device would allow.

@@ -12,12 +12,16 @@
 // plane_filters.cpp) as image coordinates, rounded to float into scratch plane 0. With the
 // normalised convolution (the channel has a NaN or infinite sample), samples that are not finite
 // count as 0 and the sum of the weights of the finite ones, in the same order, goes to scratch
-// plane 1 as a float.
+// plane 1 as a float. Where every sample within the reach is finite that sum is always the same
+// number (full_weights of plane_filters.h), which the host passes, and it is not added up.
 // Pass 1 (over the core): the column pass over the results of pass 0, in the same way, then the
 // sum, or with the normalised convolution the sum divided by the sum of the weights (0 where
-// that is 0), rounded to float. Then, as the processes do: a sample that is not finite keeps its
-// value; gaussian_blur keeps the smoothed value; unsharp_mask adds amount times the difference
-// to it, shrunk towards 0 by the threshold.
+// that is 0), rounded to float. The sum of the weights is again the host's number in the blocks
+// of the image without a sample that is not finite within the reach of any of their pixels,
+// which the host marks: whole blocks, so that pixels side by side take the same way. The division
+// stays, as the number need not be 1. Then, as the processes do: a sample that is not finite
+// keeps its value; gaussian_blur keeps the smoothed value; unsharp_mask adds amount times the
+// difference to it, shrunk towards 0 by the threshold.
 //
 // Tiles. A pixel of the core needs the rows of pass 0 within K rows, and those need the samples
 // within K columns, so the margin is K. Mirrored positions stay within the padded tile: the
@@ -43,14 +47,18 @@ layout(std430, set = 0, binding = 0) readonly buffer Input { uint input_bits[]; 
 layout(std430, set = 0, binding = 1) writeonly buffer Output { uint output_bits[]; };
 // Plane 0: the row sums; plane 1: the row sums of the weights (normalised convolution only).
 layout(std430, set = 0, binding = 2) buffer Scratch { uint scratch_bits[]; };
-// The weights w_0 .. w_K as doubles, low word first.
-layout(std430, set = 0, binding = 3) readonly buffer Constants { uint weight_words[]; };
+// The weights w_0 .. w_K as doubles, low word first; then the full sum of the weights of the
+// column pass as a double and that of the row pass as a float (3 words), then for each channel
+// with the normalised convolution one bit for each block of the image, row after row, the lowest
+// bit first: 1 where every sample within the reach of the block's pixels is finite.
+layout(std430, set = 0, binding = 3) readonly buffer Constants { uint constant_words[]; };
 
 layout(push_constant) uniform Parameters {
     STARBENCH_TILE_HEADER
     // 0: gaussian_blur. 1: unsharp_mask.
     uint mode;
-    // 1 if the channel has a NaN or infinite sample: the normalised convolution.
+    // 0 if every sample of the channel is finite. Otherwise the normalised convolution, and the
+    // word of the constants at which the bits of the channel's blocks start.
     uint normalised;
     // K + 1, the number of weights.
     uint weight_count;
@@ -63,7 +71,21 @@ layout(push_constant) uniform Parameters {
 
 bool finite_bits(uint bits) { return (bits & 0x7F800000u) != 0x7F800000u; }
 
-uvec2 weight(uint k) { return uvec2(weight_words[2u * k], weight_words[2u * k + 1u]); }
+// The side of the blocks in pixels; whole_block_side of gaussian_smoothing.cpp.
+const uint block_side = 32u;
+
+uvec2 weight(uint k) { return uvec2(constant_words[2u * k], constant_words[2u * k + 1u]); }
+
+// The full sums of the weights, where every sample within the reach is finite.
+uvec2 full_column_weight() { return weight(p.weight_count); }
+uint full_row_weight_bits() { return constant_words[2u * p.weight_count + 2u]; }
+
+// Whether the block of the pixel (x, y) of the image has only finite samples within its reach.
+bool whole_block(uint x, uint y) {
+    uint across = (p.image_width + block_side - 1u) / block_side;
+    uint block = (y / block_side) * across + x / block_side;
+    return ((constant_words[p.normalised + block / 32u] >> (block % 32u)) & 1u) != 0u;
+}
 
 // mirror_index of plane_filters.cpp: the position in 0 .. n-1 of position i of a line of n.
 int mirror(int i, int n) {
@@ -111,15 +133,22 @@ void row_pass(uint x, uint y, uint c) {
     uint row = (c * p.tile_height + y) * p.tile_width - p.tile_x;
     uint centre = input_bits[row + p.tile_x + x];
     uvec2 sum = f64_add(uvec2(0u), f64_mul(weight(0u), usable_value(centre)));
+    // Whether every sample within the reach is finite; for the normalised convolution only.
+    bool whole = p.normalised != 0u && finite_bits(centre);
     for (uint k = 1u; k < p.weight_count; ++k) {
         ivec2 at = neighbours(image_x, int(k), width, inside);
         uint before = input_bits[row + uint(at.x)];
         uint after = input_bits[row + uint(at.y)];
+        whole = whole && finite_bits(before) && finite_bits(after);
         uvec2 pair = f64_add_floats(usable_bits(before), usable_bits(after));
         sum = f64_add(sum, f64_mul(weight(k), pair));
     }
     scratch_bits[scratch_index(0u, c, x, y)] = f64_to_float(sum);
     if (p.normalised == 0u) {
+        return;
+    }
+    if (whole) {
+        scratch_bits[scratch_index(1u, c, x, y)] = full_row_weight_bits();
         return;
     }
     uvec2 weights = f64_add(uvec2(0u), f64_mul(weight(0u), certainty(centre)));
@@ -160,7 +189,9 @@ uint smoothed_value(uint x, uint y, uint c) {
     if (p.normalised == 0u) {
         return f64_to_float(sum);
     }
-    uvec2 weights = column_sum(1u, x, y, c);
+    uvec2 weights = whole_block(p.tile_x + p.core_x + x, p.tile_y + p.core_y + y)
+                        ? full_column_weight()
+                        : column_sum(1u, x, y, c);
     return f64_less(uvec2(0u), weights) ? f64_to_float(f64_div(sum, weights)) : 0u;
 }
 

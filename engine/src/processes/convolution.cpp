@@ -432,7 +432,8 @@ void separable(const Image& input, Image& output, const ParameterSet& parameters
     for (std::size_t c = 0; c < input.channels(); ++c) {
         const auto plane = input.plane(c);
         const auto target = output.plane(c);
-        const std::vector<std::uint8_t> usable = detail::finite_mask(plane);
+        const std::vector<std::uint8_t> usable =
+            detail::finite_mask(std::span<const std::span<const float>>(&plane, 1), context);
         const ExecutionContext part =
             context.part(share * static_cast<double>(c), share * static_cast<double>(c + 1));
         detail::smooth_plane(plane, target, size, kernel, usable, denominators,

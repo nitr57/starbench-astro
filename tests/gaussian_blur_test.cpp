@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <limits>
 #include <random>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -177,6 +178,119 @@ TEST_CASE("gaussian_blur leaves special values out", "[gaussian_blur]") {
     Image image = empty;
     blur().apply(image, blur().default_parameters());
     CHECK(starbench::test::identical(image, empty));
+}
+
+namespace {
+
+/// One pass of smooth_plane's direct sums over the lines of a plane of n x lines values, value i
+/// of line l at i * step + l * line_step: w_0 v_0, then w_k (v_-k + v_k) for k = 1, 2, ..., added
+/// up in this order in double precision.
+std::vector<double> summed_lines(const std::vector<float>& values, std::size_t n, std::size_t lines,
+                                 std::size_t step, std::size_t line_step,
+                                 const starbench::detail::SymmetricKernel& kernel) {
+    std::vector<double> sums(values.size());
+    for (std::size_t l = 0; l < lines; ++l) {
+        for (std::size_t i = 0; i < n; ++i) {
+            const auto at = [&](std::ptrdiff_t offset) {
+                const std::size_t j =
+                    starbench::detail::mirror_index(static_cast<std::ptrdiff_t>(i) + offset, n);
+                return static_cast<double>(values[j * step + l * line_step]);
+            };
+            double sum = 0.0;
+            sum += kernel.weights[0] * at(0);
+            for (std::size_t k = 1; k < kernel.weights.size(); ++k) {
+                const auto distance = static_cast<std::ptrdiff_t>(k * kernel.spacing);
+                sum += kernel.weights[k] * (at(-distance) + at(distance));
+            }
+            sums[i * step + l * line_step] = sum;
+        }
+    }
+    return sums;
+}
+
+/// The normalised convolution with both sums added up at every sample.
+std::vector<float> normalised_convolution(std::span<const float> plane, std::size_t width,
+                                          std::size_t height,
+                                          std::span<const std::uint8_t> usable,
+                                          const starbench::detail::SymmetricKernel& kernel) {
+    const auto to_float = [](const std::vector<double>& from) {
+        std::vector<float> result(from.size());
+        std::transform(from.begin(), from.end(), result.begin(),
+                       [](double value) { return static_cast<float>(value); });
+        return result;
+    };
+    std::vector<float> values(plane.size());
+    std::vector<float> certainties(plane.size());
+    for (std::size_t i = 0; i < plane.size(); ++i) {
+        values[i] = usable[i] != 0 ? plane[i] : 0.0F;
+        certainties[i] = usable[i] != 0 ? 1.0F : 0.0F;
+    }
+    const auto both = [&](const std::vector<float>& from) {
+        return summed_lines(to_float(summed_lines(from, width, height, 1, width, kernel)), height,
+                            width, width, 1, kernel);
+    };
+    const std::vector<double> sums = both(values);
+    const std::vector<double> weights = both(certainties);
+    std::vector<float> result(plane.size());
+    for (std::size_t i = 0; i < plane.size(); ++i) {
+        result[i] = weights[i] > 0.0 ? static_cast<float>(sums[i] / weights[i]) : 0.0F;
+    }
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("smooth_plane gives the same bits as both sums added up at every sample",
+          "[gaussian_blur]") {
+    using starbench::detail::SymmetricKernel;
+    // Gaussians, the kernel of the starlet transform at two spacings, and one with a negative
+    // weight, whose sums of weights can be 0 or below.
+    const std::vector<SymmetricKernel> kernels = {
+        starbench::detail::gaussian_kernel(0.7), starbench::detail::gaussian_kernel(5.0),
+        SymmetricKernel{.weights = {0.375, 0.25, 0.0625}, .spacing = 1},
+        SymmetricKernel{.weights = {0.375, 0.25, 0.0625}, .spacing = 8},
+        SymmetricKernel{.weights = {0.8, 0.3, -0.1, -0.1}, .spacing = 2}};
+    // The last one is smaller than the reach of the widest kernel.
+    for (const auto& [width, height] : {std::pair<std::size_t, std::size_t>{211, 163}, {130, 7}}) {
+        Image image = random_image(width, height, 1, 11);
+        // Among them very small and very large samples, whose sums stay finite.
+        for (std::size_t i = 0; i < image.plane_size(); i += 97) {
+            image.plane(0)[i] = i % 2 == 0 ? 1e-41F : -3e37F;
+        }
+        for (const char* shape : {"none", "border", "slanted", "holes", "corner", "row", "all"}) {
+            std::vector<std::uint8_t> usable(width * height, 1);
+            const std::string name = shape;
+            for (std::size_t y = 0; y < height; ++y) {
+                for (std::size_t x = 0; x < width; ++x) {
+                    const bool missing =
+                        (name == "border" && x < 3) ||
+                        (name == "slanted" && (x * 20 < y || y * 30 + x < 60)) ||
+                        (name == "holes" && ((x == 100 && y == 3) || (x == 121 && y == 5) ||
+                                             (x == 64 && y == 90))) ||
+                        (name == "corner" && x + 1 == width && y + 1 == height) ||
+                        (name == "row" && y == height / 2) || name == "all";
+                    usable[y * width + x] = missing ? 0 : 1;
+                }
+            }
+            for (std::size_t k = 0; k < kernels.size(); ++k) {
+                CAPTURE(width, height, name, k);
+                std::vector<float> result(width * height);
+                std::vector<float> denominators;
+                starbench::detail::smooth_plane(image.plane(0), result, {width, height}, kernels[k],
+                                                usable, denominators, {});
+                const std::vector<float> expected =
+                    normalised_convolution(image.plane(0), width, height, usable, kernels[k]);
+                std::size_t different = 0;
+                for (std::size_t i = 0; i < result.size(); ++i) {
+                    if (std::bit_cast<std::uint32_t>(result[i]) !=
+                        std::bit_cast<std::uint32_t>(expected[i])) {
+                        ++different;
+                    }
+                }
+                CHECK(different == 0);
+            }
+        }
+    }
 }
 
 TEST_CASE("gaussian_blur cancelled midway leaves the image untouched", "[gaussian_blur]") {
