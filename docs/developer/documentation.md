@@ -100,6 +100,11 @@ The section `GPU` of a process page holds a second pair, which says `GPU` in pla
 Pages of bridges and of preprocessing commands have none: their declarations do not say what can run
 on a GPU, so that section is written by hand.
 
+The pages of Calibration and Debayer hold a further pair in the section `Parameters`, which says
+`PREPROCESSING`: a table of the settings that act otherwise in a run of Preprocessing, from
+`settings_in_run` in `engine/src/preprocessing/preprocessing_settings.cpp`. The check of a run warns by
+the same list.
+
 What stands between two markers is generated from the declaration in the code, with the help texts
 word for word. Do not write there by hand; notes go below the block. The table leaves out, and the
 page says below it where a reader needs it:

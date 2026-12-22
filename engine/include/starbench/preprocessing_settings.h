@@ -27,6 +27,7 @@
 #include <array>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -66,6 +67,24 @@ inline constexpr std::size_t process_count = 11;
 /// The declaration of a process's settings: its command's (starbench/frame_commands.h), or for
 /// Frame Review, Integration and Combine Channels those below.
 [[nodiscard]] const ProcessDeclaration& process_declaration(ProcessId process);
+
+/// A setting of a process that acts in a run otherwise than in the process's own command.
+struct SettingInRun {
+    /// The identifier of the parameter in the process's declaration.
+    std::string_view parameter;
+    /// What it does in a run, as the page of the process says it.
+    std::string_view effect;
+    /// The message form (plan_message_forms) of the warning where the setting is not at its
+    /// default, since it has no effect then; empty where it has another effect.
+    std::string_view warning;
+    /// Whether this holds only while Cosmetic Correction is on.
+    bool with_cosmetic_correction = false;
+};
+
+/// The settings of Calibration and of Debayer that act otherwise in a run, in the order of the
+/// declaration; none for the other processes. The checks of the plan warn by it, and the pages
+/// of the two processes list it.
+[[nodiscard]] std::span<const SettingInRun> settings_in_run(ProcessId process) noexcept;
 
 /// The settings of Frame Review in a run: the rules (frame_review_rules.h, as rules_text writes
 /// them), whether their statistics are taken per filter, and the fewest lights a stack must have

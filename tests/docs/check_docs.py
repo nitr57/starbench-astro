@@ -1162,7 +1162,8 @@ UNFILLED_LINE = re.compile(rf"^(?:`\w+` · Menu: |Used by: ).*?({UNFILLED})", re
 MARKER = re.compile(r"<!-- (BEGIN|END) GENERATED (\w+) (\S+) -->")
 GENERATED_BLOCK = re.compile(r"<!-- BEGIN GENERATED (\w+ \S+) -->.*?<!-- END GENERATED \1 -->",
                              re.DOTALL)
-GENERATED = {"PARAMETERS": "Parameters", "GPU": "GPU"}  # block: the section it stands in
+# block: the section it stands in
+GENERATED = {"PARAMETERS": "Parameters", "GPU": "GPU", "PREPROCESSING": "Parameters"}
 
 
 def frame_commands(path):
@@ -1324,6 +1325,9 @@ def check_template(repository, name, page, commands):
                 rf"^`{identifier}` · Menu: ", page.read, re.MULTILINE):
             problems.append((1, f"the header line \"`{identifier}` · Menu: ...\" is missing"))
     found = [(page.line(m.start()), *m.groups()) for m in MARKER.finditer(page.visible)]
+    if template == ("process", 1) and any(block == "PREPROCESSING" for _, _, block, _ in found):
+        # Only some frame commands have this block; docs.process_coverage knows which.
+        markers = [*markers, ("BEGIN", "PREPROCESSING"), ("END", "PREPROCESSING")]
     if [marker[1:] for marker in found] != [(*marker, identifier) for marker in markers]:
         blocks = " and one for ".join(block for kind, block in markers if kind == "BEGIN")
         problems.append((found[0][0] if found else 1, "the markers of the generated blocks are not "

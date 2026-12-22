@@ -26,6 +26,7 @@ Help › What's New.
   on what is lost.
 - Drizzle Integration names a replaced reference, a frame that dominates by its weight, and a PSF
   signal of an earlier profile.
+- Preprocessing warns of settings of Calibration and Debayer that have no effect in a run.
 
 ### Changed
 

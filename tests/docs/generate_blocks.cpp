@@ -17,6 +17,7 @@
 #include "declaration_blocks.h"
 
 #include <starbench/frame_commands.h>
+#include <starbench/preprocessing_settings.h>
 #include <starbench/process.h>
 
 #include <algorithm>
@@ -27,6 +28,7 @@
 #include <iostream>
 #include <iterator>
 #include <set>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -55,6 +57,14 @@ struct Subject {
     [[nodiscard]] bool has_gpu_block() const {
         return !frame_command && declaration->external_tool.empty();
     }
+    /// The settings that act otherwise in a run of Preprocessing; the page of a frame command
+    /// without any has no block for them.
+    [[nodiscard]] std::span<const starbench::preprocessing::SettingInRun> settings_in_run() const {
+        const auto process =
+            starbench::preprocessing::process_from_identifier(declaration->identifier);
+        return frame_command && process ? starbench::preprocessing::settings_in_run(*process)
+                                        : std::span<const starbench::preprocessing::SettingInRun>{};
+    }
     [[nodiscard]] std::vector<std::pair<std::string, std::string>> blocks() const {
         std::vector<std::pair<std::string, std::string>> all{
             {"PARAMETERS",
@@ -64,6 +74,10 @@ struct Subject {
                                                    : starbench::docs::PageOf::process)}};
         if (has_gpu_block()) {
             all.emplace_back("GPU", starbench::docs::gpu_block(*declaration));
+        }
+        if (!settings_in_run().empty()) {
+            all.emplace_back("PREPROCESSING",
+                             starbench::docs::preprocessing_block(settings_in_run()));
         }
         return all;
     }
@@ -205,10 +219,12 @@ int coverage(const fs::path& root) {
             problem(page, "the title is not the label of the declaration, \"" + declaration.label +
                               "\"");
         }
-        for (const std::string block : {"PARAMETERS", "GPU"}) {
+        for (const std::string block : {"PARAMETERS", "GPU", "PREPROCESSING"}) {
             const bool holds = starbench::docs::with_block(text, block, declaration.identifier, "")
                                    .has_value();
-            const bool wanted = block != "GPU" || subject.has_gpu_block();
+            const bool wanted = block == "GPU"             ? subject.has_gpu_block()
+                                : block == "PREPROCESSING" ? !subject.settings_in_run().empty()
+                                                           : true;
             if (wanted && !holds) {
                 problem(page, "does not hold the lines " +
                                   starbench::docs::begin_marker(block, declaration.identifier) +
@@ -216,8 +232,11 @@ int coverage(const fs::path& root) {
                                   starbench::docs::end_marker(block, declaration.identifier) +
                                   " once and in this order");
             } else if (holds && !wanted) {
-                problem(page, "holds the markers of the block GPU, which pages of frame commands "
-                              "and bridges do not have");
+                problem(page, block == "GPU"
+                                  ? "holds the markers of the block GPU, which pages of frame "
+                                    "commands and bridges do not have"
+                                  : "holds the markers of the block " + block +
+                                        ", for which there is nothing to say");
             }
         }
         const std::string index = subject.folder() + "README.md";

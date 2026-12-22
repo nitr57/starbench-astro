@@ -137,7 +137,23 @@ changes:
 
 <!-- END GENERATED PARAMETERS calibration -->
 
-The ways to run Calibration differ in these points:
+<!-- BEGIN GENERATED PREPROCESSING calibration -->
+
+Preprocessing takes these settings otherwise. Where one has no effect and is not at its default,
+the check of the run warns.
+
+| Identifier | In Preprocessing |
+|---|---|
+| `file_format` | no effect; the file format of the run decides (`--format`) |
+| `sample_format` | no effect; calibrated lights are always 32-bit floating point |
+| `overwrite` | no effect; the run's choice for existing results decides (`--existing`) |
+| `stop_on_error` | no effect; a frame that fails never stops the others |
+| `cosmetic_correction` | no effect while Cosmetic Correction is on, whose settings decide |
+| `detect_defects` | no effect while Cosmetic Correction is on, whose settings decide |
+
+<!-- END GENERATED PREPROCESSING calibration -->
+
+The ways to run Calibration differ in these points besides:
 
 | | Window | `starbench-cli calibrate` | Preprocessing |
 |---|---|---|---|
@@ -145,9 +161,9 @@ The ways to run Calibration differ in these points:
 | `dark_optimisation`, `scale_dark` | two controls | `--dark-scaling` with `automatic`, `optimise`, `exposure_time` or `none` | two settings |
 | `flat_trim`, `automatic_pedestal_limit` | percent | shares of 1: 0.05 and 0.0001 | percent |
 | `output_pedestal_mode` | Fixed, 0 | automatic, or 0 with `--no-clip` | automatic |
-| `overwrite` | Skip | `--existing`; without it `fail` | the setting of the run |
-| `file_format`, `sample_format`, `stop_on_error` | as set | options of their own | no effect |
-| `cosmetic_correction` | off | off; `--cosmetic`, and `--cosmetic-dark` for the master dark | replaced by the settings of [Cosmetic Correction](cosmetic_correction.md) |
+| `overwrite` | Skip | `--existing`; without it `fail` | see above |
+| `file_format`, `sample_format`, `stop_on_error` | as set | options of their own | see above |
+| `cosmetic_correction` | off | off; `--cosmetic`, and `--cosmetic-dark` for the master dark | the settings of [Cosmetic Correction](cosmetic_correction.md) |
 
 The command line also has a defect map and defects that recur in the lights without the rest of the
 cosmetic correction: `--defect-map`, `--detect-defects` and `--series-defects`. These, and the section

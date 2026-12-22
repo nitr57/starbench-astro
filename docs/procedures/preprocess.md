@@ -174,10 +174,13 @@ Starbench's choice: the code gives no reason for the 1 % and the 1 °C.
 The steps are the same commands that you can run alone. These points differ:
 
 - **Masters.** Flats are always normalised with `multiplicative`, bias and dark frames with `none`.
-- **Calibration.** If Cosmetic Correction is on, its settings decide about defective pixels, and those of
-  Calibration for them have no effect.
-- **Debayer.** The aligned lights are always colour images. `channels` and `both` say which stacks are
-  written: red, green and blue as separate files, or these besides the colour image.
+- **Calibration.** Some of its settings have no effect in a run. The table on
+  [its page](calibration.md#parameters) names them. If Cosmetic Correction is on, its settings decide
+  about defective pixels.
+- **Debayer.** Some of its settings act otherwise in a run. The table on
+  [its page](debayer.md#parameters) names them. The aligned lights are always colour images. `channels`
+  and `both` say which stacks are written: red, green and blue as separate files, or these besides the
+  colour image.
 - **Star Alignment.** The reference is chosen for each target, not by `reference`. The aligned images are
   always written.
 - **Local Normalisation.** `reference` cannot be a file. If `scale` is too large for the lights, the
@@ -192,8 +195,8 @@ The steps are the same commands that you can run alone. These points differ:
 - **Plate Solve.** The search starts from the header of each result. A result that cannot be solved stays
   as it is, and the step counts as failed.
 - **All steps.** Output folder, file format, existing results, memory, threads and GPU device are those of
-  the run. A frame that fails does not stop the others. `sample_format` and `stop_on_error` of
-  Calibration have no effect: calibrated lights are always 32-bit floating point.
+  the run. A frame that fails does not stop the others. A setting of Calibration or Debayer that is
+  not at its default although it has no effect gives a warning in the check.
 
 Code: `engine/src/preprocessing/preprocessing_plan.cpp`, functions `add_masters`, `calibration_of`,
 `add_registration`, `add_normalisation`, `add_stack`, `add_drizzle` and `add_plate_solving`;

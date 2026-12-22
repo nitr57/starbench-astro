@@ -68,6 +68,21 @@ const char* const finding_forms[] = {
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
                       "{1}: the setting {2} does not fit: {3}"),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
+                      "{1}: the setting {2} has no effect in Preprocessing; the file format of the "
+                      "run decides."),
+    QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
+                      "{1}: the setting {2} has no effect in Preprocessing; the run's choice for "
+                      "existing results decides."),
+    QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
+                      "{1}: the setting {2} has no effect in Preprocessing; a frame that fails "
+                      "never stops the others."),
+    QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
+                      "{1}: the setting {2} has no effect in Preprocessing; calibrated lights are "
+                      "always 32-bit floating point."),
+    QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
+                      "{1}: the setting {2} has no effect while Cosmetic Correction is on, whose "
+                      "settings decide."),
+    QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
                       "{1} has own settings of {2}, which is not among the frames of the plan; "
                       "they are not used."),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
@@ -823,8 +838,8 @@ QString finding_text(const pre::Finding& finding) {
         QString shown = QCoreApplication::translate(finding_context, form);
         for (std::size_t i = 0; i < finding.values.size(); ++i) {
             QString value = value_text(finding.values[i], 0);
-            // The setting that does not fit, by its label.
-            if (i == 1 && finding.form == "{1}: the setting {2} does not fit: {3}" &&
+            // The setting, by its label.
+            if (i == 1 && finding.form.starts_with("{1}: the setting {2} ") &&
                 finding.place.process) {
                 for (const ParameterDeclaration& parameter :
                      declaration(*finding.place.process).parameters) {

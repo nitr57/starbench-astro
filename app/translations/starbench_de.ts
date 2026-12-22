@@ -20385,6 +20385,26 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>{1}: die Einstellung {2} passt nicht: {3}</translation>
     </message>
     <message>
+        <source>{1}: the setting {2} has no effect in Preprocessing; the file format of the run decides.</source>
+        <translation>{1}: Die Einstellung {2} wirkt in der Vorverarbeitung nicht; es gilt das Dateiformat des Laufs.</translation>
+    </message>
+    <message>
+        <source>{1}: the setting {2} has no effect in Preprocessing; the run&apos;s choice for existing results decides.</source>
+        <translation>{1}: Die Einstellung {2} wirkt in der Vorverarbeitung nicht; es gilt, was der Lauf für vorhandene Ergebnisse vorgibt.</translation>
+    </message>
+    <message>
+        <source>{1}: the setting {2} has no effect in Preprocessing; a frame that fails never stops the others.</source>
+        <translation>{1}: Die Einstellung {2} wirkt in der Vorverarbeitung nicht; eine fehlgeschlagene Aufnahme hält die anderen nie auf.</translation>
+    </message>
+    <message>
+        <source>{1}: the setting {2} has no effect in Preprocessing; calibrated lights are always 32-bit floating point.</source>
+        <translation>{1}: Die Einstellung {2} wirkt in der Vorverarbeitung nicht; kalibrierte Lights haben immer 32-Bit-Gleitkommawerte.</translation>
+    </message>
+    <message>
+        <source>{1}: the setting {2} has no effect while Cosmetic Correction is on, whose settings decide.</source>
+        <translation>{1}: Die Einstellung {2} wirkt nicht, solange die Kosmetische Korrektur an ist; es gelten deren Einstellungen.</translation>
+    </message>
+    <message>
         <source>{1} has own settings of {2}, which is not among the frames of the plan; they are not used.</source>
         <translation>{1} hat eigene Einstellungen für {2}, das nicht unter den Aufnahmen des Plans ist; sie werden nicht verwendet.</translation>
     </message>

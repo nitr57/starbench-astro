@@ -520,6 +520,17 @@ std::string gpu_block(const ProcessDeclaration& declaration) {
     return text;
 }
 
+std::string preprocessing_block(std::span<const preprocessing::SettingInRun> settings) {
+    std::string text =
+        "Preprocessing takes these settings otherwise. Where one has no effect and is "
+        "not at its default,\nthe check of the run warns.\n\n"
+        "| Identifier | In Preprocessing |\n|---|---|\n";
+    for (const preprocessing::SettingInRun& setting : settings) {
+        text += "| " + cell_code(setting.parameter) + " | " + std::string(setting.effect) + " |\n";
+    }
+    return text;
+}
+
 std::string begin_marker(std::string_view block, std::string_view identifier) {
     return "<!-- BEGIN GENERATED " + std::string(block) + " " + std::string(identifier) + " -->";
 }

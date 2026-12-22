@@ -664,7 +664,31 @@ class Planner {
             options.detect_defects = false;
             options.series_defects = false;
         }
+        check_settings_in_run(ProcessId::calibration, scopes.back(), title, *parameters);
         return options;
+    }
+
+    /// Warns of settings of a group's step that are not at their defaults and have no effect in a
+    /// run (settings_in_run): at the group for its own settings, else once for all groups.
+    void check_settings_in_run(ProcessId process, const Scope& scope, const std::string& title,
+                               const ParameterSet& parameters) {
+        const OwnSettings* own = settings_.of(process).find_own(scope);
+        for (const SettingInRun& setting : settings_in_run(process)) {
+            const std::string identifier(setting.parameter);
+            const ParameterDeclaration* declared =
+                parameters.declaration().find_parameter(identifier);
+            if (setting.warning.empty() || declared == nullptr ||
+                parameters.value(identifier) == declared->default_value() ||
+                (setting.with_cosmetic_correction &&
+                 !on(ProcessId::cosmetic_correction, {scope}))) {
+                continue;
+            }
+            if (own != nullptr && own->values.contains(identifier)) {
+                warning(at(process, scope), std::string(setting.warning), {title, identifier});
+            } else {
+                warning(at(process), std::string(setting.warning), {label_of(process), identifier});
+            }
+        }
     }
 
     void add_calibration() {
@@ -846,6 +870,7 @@ class Planner {
         if (!parameters) {
             return;
         }
+        check_settings_in_run(ProcessId::debayer, scopes.back(), title, *parameters);
         Step step;
         step.kind = StepKind::debayer;
         step.process = ProcessId::debayer;

@@ -842,6 +842,88 @@ TEST_CASE("The checks of preprocessing find each problem and warning once",
                    Severity::warning);
         CHECK(count_kind(plan, StepKind::debayer) == 0);
     }
+    SECTION("settings of Calibration and Debayer that a run does not take") {
+        const fs::path colour = folder / "colour";
+        SyntheticNights nights = small_nights({""});
+        nights.bayer = "RGGB";
+        starbench::test::write_synthetic_nights(colour, nights);
+        const Arrangement plain = arrangement_of(colour, folder / "out");
+        const auto of_setting = [](const Plan& plan, ProcessId process,
+                                   std::string_view identifier) {
+            std::vector<Finding> found;
+            for (const Finding& finding : plan.findings) {
+                if (finding.place.process == process && finding.values.size() == 2 &&
+                    finding.values[1] == identifier) {
+                    found.push_back(finding);
+                }
+            }
+            return found;
+        };
+        struct Case {
+            ProcessId process;
+            const char* identifier;
+            const char* value;
+            const char* form;
+        };
+        const char* const format = "{1}: the setting {2} has no effect in Preprocessing; the file "
+                                   "format of the run decides.";
+        const char* const existing = "{1}: the setting {2} has no effect in Preprocessing; the "
+                                     "run's choice for existing results decides.";
+        const char* const failure = "{1}: the setting {2} has no effect in Preprocessing; a frame "
+                                    "that fails never stops the others.";
+        const char* const cosmetic = "{1}: the setting {2} has no effect while Cosmetic "
+                                     "Correction is on, whose settings decide.";
+        const std::vector<Case> cases{
+            {ProcessId::calibration, "sample_format", "uint16",
+             "{1}: the setting {2} has no effect in Preprocessing; calibrated lights are always "
+             "32-bit floating point."},
+            {ProcessId::calibration, "file_format", "xisf", format},
+            {ProcessId::calibration, "overwrite", "replace", existing},
+            {ProcessId::calibration, "stop_on_error", "true", failure},
+            {ProcessId::calibration, "cosmetic_correction", "true", cosmetic},
+            {ProcessId::calibration, "detect_defects", "true", cosmetic},
+            {ProcessId::debayer, "file_format", "xisf", format},
+            {ProcessId::debayer, "overwrite", "true", existing},
+            {ProcessId::debayer, "stop_on_error", "true", failure},
+        };
+        const Plan silent = plan_of(plain);
+        for (const Case& each : cases) {
+            INFO(each.identifier);
+            CHECK(of_setting(silent, each.process, each.identifier).empty());
+            // For all: one warning, whatever the number of groups.
+            Arrangement arrangement = plain;
+            arrangement.settings.of(each.process).all.set_from_text(each.identifier, each.value);
+            const Plan plan = plan_of(arrangement);
+            known(plan);
+            CHECK(plan.runnable());
+            check_once(plan, each.form, Severity::warning);
+            const auto all = of_setting(plan, each.process, each.identifier);
+            REQUIRE(all.size() == 1);
+            CHECK(all.front().place.scope.kind == ScopeKind::all);
+            // As an own setting: at the group it belongs to.
+            Arrangement own = plain;
+            const Scope scope = step_of(silent, StepKind::debayer, "Debayer").scope;
+            own.settings.of(each.process).own_settings(scope).values[each.identifier] = each.value;
+            const auto one = of_setting(plan_of(own), each.process, each.identifier);
+            REQUIRE(one.size() == 1);
+            CHECK(one.front().form == each.form);
+            CHECK(one.front().place.scope == scope);
+        }
+        // Without Cosmetic Correction the settings of Calibration for defects hold.
+        Arrangement without = plain;
+        without.settings.of(ProcessId::cosmetic_correction).on = false;
+        without.settings.of(ProcessId::calibration).all.set_from_text("detect_defects", "true");
+        const Plan plan = plan_of(without);
+        CHECK(of_setting(plan, ProcessId::calibration, "detect_defects").empty());
+        CHECK(step_of(plan, StepKind::calibration, "Calibration").calibration.detect_defects);
+        // The channels of Debayer have an effect of their own, and its samples are as set.
+        Arrangement debayered = plain;
+        debayered.settings.of(ProcessId::debayer).all.set_from_text("output", "both");
+        debayered.settings.of(ProcessId::debayer).all.set_from_text("sample_format", "uint16");
+        const Plan channels = plan_of(debayered);
+        CHECK(of_setting(channels, ProcessId::debayer, "output").empty());
+        CHECK(of_setting(channels, ProcessId::debayer, "sample_format").empty());
+    }
     SECTION("notes: exposures together, a reference that is not among the lights") {
         const fs::path more = folder / "more";
         SyntheticFrame light;

@@ -96,19 +96,30 @@ be written, the frame fails and the files written before stay.
 
 <!-- END GENERATED PARAMETERS debayer -->
 
+<!-- BEGIN GENERATED PREPROCESSING debayer -->
+
+Preprocessing takes these settings otherwise. Where one has no effect and is not at its default,
+the check of the run warns.
+
+| Identifier | In Preprocessing |
+|---|---|
+| `output` | the debayered lights are always colour images; `channels` and `both` say which stacks are written |
+| `file_format` | no effect; the file format of the run decides (`--format`) |
+| `overwrite` | no effect; the run's choice for existing results decides (`--existing`) |
+| `stop_on_error` | no effect; a frame that fails never stops the others |
+
+<!-- END GENERATED PREPROCESSING debayer -->
+
 The window starts with the values of the table and then keeps every option as you last used it. It has
 the field Suffix in addition. The command of its own takes the defaults of the table, with hyphens in
-the names (`--sample-format`), and Preprocessing the values of its preset. They differ from the table
-in these points:
+the names (`--sample-format`), and Preprocessing the values of its preset. Besides what the second
+table says, they differ from the first in these points:
 
 | | `starbench-cli debayer` | `starbench-cli preprocess` |
 |---|---|---|
 | `method` | | `bilinear` in the preset Quick, `rcd` in Balanced and Thorough |
-| `output` | | the debayered lights are always colour images; `channels` and `both` say which stacks are written |
 | `measure_noise` | `--no-noise` switches it off | |
-| `file_format` | `--format`; without it as the frame | no effect; the option `--format` of the run decides |
-| `overwrite` | | no effect; the option `--existing` of the run decides |
-| `stop_on_error` | | no effect; the other frames are always done |
+| `file_format` | `--format`; without it as the frame | |
 | Suffix | `--suffix` | always `_debayered` |
 
 ## Method
