@@ -486,9 +486,11 @@ blocks are taken from:
   the Bradford transform.
 - [S8] K. M. Lam, "Metamerism and colour constancy", PhD thesis, University of Bradford 1985. Used
   for: the Bradford transform.
-- [S9] B. Lindbloom, "RGB/XYZ Matrices", brucelindbloom.com. Used for: the matrix to seven decimals.
-- [S10] G. H. Joblove and D. Greenberg, "Color spaces for computer graphics", SIGGRAPH 1978, p. 22,
-  equation 4 and figure 5. Used for: the lightness of HSL as the height in a double cone.
+- [S9] B. Lindbloom, "RGB/XYZ Matrices", http://www.brucelindbloom.com/Eqn_RGB_XYZ_Matrix.html.
+  Used for: the matrix to seven decimals.
+- [S10] G. H. Joblove and D. Greenberg, "Color spaces for computer graphics", Computer Graphics
+  12(3) (Proceedings of SIGGRAPH 78), 20-25, p. 22, equation 4 and figure 5. Used for: the
+  lightness of HSL as the height in a double cone.
 
 ## See also
 

@@ -575,17 +575,18 @@ The method in its present form:
   sharpness.
 - [S2] M.-A. Miville-Deschenes and G. Lagache, "IRIS: a new generation of IRAS maps", ApJS 157
   (2005), 302-323. Used for: the scale from a band of sizes.
-- [S3] A. M. Meisner and D. P. Finkbeiner, ApJ 781 (2014), 5. Used for: the scale from a band of
-  sizes.
+- [S3] A. M. Meisner and D. P. Finkbeiner, "A Full-sky, High-resolution Atlas of Galactic 12 μm
+  Dust Emission with WISE", ApJ 781 (2014), 5. Used for: the scale from a band of sizes.
 - [S4] J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data Analysis: The Multiscale
   Approach", 1998, chapter 1. Used for: the median transform that takes the stars away.
 - [S5] P. H. C. Eilers, "A perfect smoother", Analytical Chemistry 75 (2003), 3631-3636. Used for:
   the smooth surface.
-- [S6] W. A. Fuller, "Measurement Error Models", 1987, section 1.1. Used for: the term that takes
-  the noise of the reference off the scale.
-- [S7] M. F. Hutchinson, Communications in Statistics - Simulation and Computation 19 (1990),
-  433-450, and C. Bekas, E. Kokiopoulou and Y. Saad, Applied Numerical Mathematics 57 (2007),
-  1214-1229. Used for: estimating $K_{ii}$.
+- [S6] W. A. Fuller, "Measurement Error Models", Wiley, 1987, section 1.1. Used for: the term that
+  takes the noise of the reference off the scale.
+- [S7] M. F. Hutchinson, "A stochastic estimator of the trace of the influence matrix for Laplacian
+  smoothing splines", Communications in Statistics - Simulation and Computation 19 (1990), 433-450,
+  and C. Bekas, E. Kokiopoulou and Y. Saad, "An estimator for the diagonal of a matrix", Applied
+  Numerical Mathematics 57 (2007), 1214-1229. Used for: estimating $K_{ii}$.
 
 ## See also
 

@@ -297,8 +297,9 @@ them beyond white. How the two paths relate is described in [GPU exactness](gpu-
   the division by the brightest channel.
 - [S2] Recommendation ITU-R BT.709-6 (2015), item 3.2. Used for: the weights of the luminance.
 - [S3] Riccardo Paterniti, VeraLux HyperMetric Stretch 1.5.2 (GPL-3.0-or-later),
-  <https://gitlab.com/free-astro/siril-scripts>. Used for: the highlights that turn white and the mix
-  in Arcsinh Stretch. Written from the description of the method, not translated from the script.
+  `VeraLux/VeraLux_HyperMetric_Stretch.py`, <https://gitlab.com/free-astro/siril-scripts>. Used
+  for: the highlights that turn white and the mix in Arcsinh Stretch. Written from the description
+  of the method, not translated from the script.
 - [S4] Riccardo Paterniti, VeraLux StarComposer (GPL-3.0-or-later),
   <https://gitlab.com/free-astro/siril-scripts>, `VeraLux_StarComposer.py`, read in version 2.1.2.
   Used for: the mix in Star Stretch and its weakening in the dark. No code was taken.

@@ -284,11 +284,16 @@ The pattern of a raw colour frame needs care when a file is converted without de
 
 - [S1] IAU FITS Working Group, Definition of the Flexible Image Transport System (FITS), Version 4.0, 2018.
   Used for: FITS files.
-- [S2] The convention for the row order that Siril and N.I.N.A. document publicly. Used for: `ROWORDER`.
+- [S2] The convention for the row order that Siril and N.I.N.A. document publicly: Siril
+  documentation, "Orientation of FITS images",
+  https://siril.readthedocs.io/en/stable/file-formats/FITS.html; N.I.N.A. documentation,
+  https://nighttime-imaging.eu/docs/master/site/advanced/file_formats/fits/. Used for: `ROWORDER`.
 - [S3] XISF Version 1.0 Specification, revision 2 (version 1.02, October 2026). Used for: XISF files;
   sections 8.5.6 and 11.9 for the display function, 10 for data blocks, compression and checksums.
 - [S4] TIFF, Revision 6.0, 1992. Used for: TIFF files.
 - [S5] NIST, FIPS 180-4 and FIPS 202. Used for: the checksums.
-- [S6] Exif 2.32. Used for: the capture data of camera raw files.
+- [S6] CIPA DC-008-Translation-2019, "Exchangeable image file format for digital still cameras:
+  Exif Version 2.32", Camera & Imaging Products Association, 2019. Used for: the capture data of
+  camera raw files.
 - Libraries: libXISF writes XISF files, libtiff reads and writes TIFF files, LibRaw reads camera raw files,
   zlib and zstd decode compressed blocks.

@@ -332,9 +332,11 @@ named on the pages of the processes and procedures.
   35 (1964), 73-101. Used for: the first rule of the reweighting.
 - [S5] A. E. Beaton and J. W. Tukey, "The fitting of power series, meaning polynomials, illustrated
   on band-spectroscopic data", Technometrics 16 (1974), 147-185. Used for: the second rule.
-- [S6] K. Levenberg, Quarterly of Applied Mathematics 2 (1944), 164-168. Used for: the damped steps.
-- [S7] D. W. Marquardt, Journal of the Society for Industrial and Applied Mathematics 11 (1963),
-  431-441. Used for: the damping by the diagonal of the matrix.
+- [S6] K. Levenberg, "A method for the solution of certain non-linear problems in least squares",
+  Quarterly of Applied Mathematics 2 (1944), 164-168. Used for: the damped steps.
+- [S7] D. W. Marquardt, "An Algorithm for Least-Squares Estimation of Nonlinear Parameters",
+  Journal of the Society for Industrial and Applied Mathematics 11 (1963), 431-441. Used for: the
+  damping by the diagonal of the matrix.
 - [S8] K. Madsen, H. B. Nielsen and O. Tingleff, "Methods for non-linear least squares problems",
   2nd edition, Informatics and Mathematical Modelling, Technical University of Denmark, 2004,
   section 3.2. Used for: the damped steps of Field Illumination.

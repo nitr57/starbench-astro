@@ -397,9 +397,11 @@ Which counts include the rejected spots is under [Counts of stars](#counts-of-st
 
 ## Sources
 
-- [S1] R. D. Blandford et al., Monthly Notices of the Royal Astronomical Society 251 (1991),
-  600-627. Used for: the ellipticity of an image as a vector with twice its angle.
-- [S2] G. M. Bernstein and M. Jarvis, Astronomical Journal 123 (2002), 583-618. Used for: the same.
+- [S1] R. D. Blandford et al., "The distortion of distant galaxy images by large-scale structure",
+  Monthly Notices of the Royal Astronomical Society 251 (1991), 600-627. Used for: the ellipticity
+  of an image as a vector with twice its angle.
+- [S2] G. M. Bernstein and M. Jarvis, "Shapes and Shears, Stars and Smears: Optimal Measurements
+  for Weak Lensing", Astronomical Journal 123 (2002), 583-618. Used for: the same.
 - [S3] P. W. Holland and R. E. Welsch, "Robust regression using iteratively reweighted
   least-squares", Communications in Statistics - Theory and Methods 6 (1977), 813-827. Used for: the
   repeated fit with weights; the constant 4.685 gives 95 % efficiency for normal errors.

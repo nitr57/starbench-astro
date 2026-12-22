@@ -358,7 +358,8 @@ MCP tool `apply_process` has the same argument. The command line writes one imag
 - [S1] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", Astronomy and
   Astrophysics Supplement Series 117 (1996), 393-404, section on background estimation. Used for:
   the sky level of a cell and the rejection of cells.
-- [S2] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", 1964, formula 22.7.10.
+- [S2] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", National Bureau of
+  Standards Applied Mathematics Series, U.S. Government Printing Office, 1964, formula 22.7.10.
   Used for: the polynomials of the surface.
 - [S3] G. H. Golub and C. F. Van Loan, "Matrix Computations", 4th ed., 2013, chapter 5. Used for:
   the least-squares fit of the polynomial.

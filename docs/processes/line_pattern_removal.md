@@ -309,9 +309,10 @@ For frame files, `starbench-cli cosmetic-correction` has the option `--line-patt
 
 ## Sources
 
-- [S1] L. Shao et al., "The Impact of Bias Row Noise to Photometric Accuracy: Case Study Based on a
-  Scientific CMOS Detector", Research in Astronomy and Astrophysics 24 (2024), 025021,
-  doi:10.1088/1674-4527/ad1793. Used for: offsets of the rows that are subtracted.
+- [S1] L. Shao, H. Zhan, C. Liu, H. Chi, Q. Luo, H. Mu and W. Shi, "The Impact of Bias Row Noise to
+  Photometric Accuracy: Case Study Based on a Scientific CMOS Detector", Research in Astronomy and
+  Astrophysics 24 (2024), 025021, doi:10.1088/1674-4527/ad1793. Used for: offsets of the rows that
+  are subtracted.
 - [S2] A. J. Scott and M. Knott, "A cluster analysis method for grouping means in the analysis of
   variance", Biometrics 30 (1974), 507-512. Used for: cutting a line in two again and again.
 - [S3] D. V. Hinkley, "Inference about the change-point in a sequence of random variables",

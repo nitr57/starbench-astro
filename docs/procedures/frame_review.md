@@ -247,8 +247,8 @@ in the arrangement as `frame_review.weight_formula`, apart from that of Integrat
 
 ## Sources
 
-- [S1] G. G. Pickering, "The Southern Limits of the Ancient Star Catalogues", DIO 12 (2002), 3-27. Used
-  for: the airmass from the altitude.
+- [S1] K. A. Pickering, "The Southern Limits of the Ancient Star Catalog and the Commentary of
+  Hipparchos", DIO 12 (2002), 3-27. Used for: the airmass from the altitude.
 - [S2] P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", Journal of the
   American Statistical Association 88 (1993), 1273-1283. Used for: the spread of the measures.
 

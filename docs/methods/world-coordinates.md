@@ -439,7 +439,9 @@ How well a solution fits the stars is another matter; Plate Solve reports it.
   ASP Conference Series 347, 491 (2005). Used for: the distortion polynomials.
 - [S4] FITS Standard, version 4.0 (IAU FITS Working Group, 2018). Used for: the form of `DATE-OBS`
   (section 9.1.1) and the celestial keywords (section 8).
-- [S5] SBFITSEXT 1.0, the SBIG FITS extension. Used for: the meaning of `XPIXSZ`.
-- [S6] Fliegel and Van Flandern, Communications of the ACM 11, 657 (1968). Used for: the day number
-  of a calendar date.
+- [S5] M. Longmire, "SBIG FITS Extensions (SBIGFITSEXT 1.0)",
+  https://diffractionlimited.com/sbig-fits-extensions-sbigfitsext-1-0/. Used for: the meaning of
+  `XPIXSZ`.
+- [S6] H. F. Fliegel and T. C. Van Flandern, "A machine algorithm for processing calendar dates",
+  Communications of the ACM 11 (1968), 657. Used for: the day number of a calendar date.
 - [S7] IAU 1976 system of astronomical constants. Used for: the Julian year.

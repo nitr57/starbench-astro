@@ -383,14 +383,15 @@ Each single line has the header and the plate solution of the colour image, `FIL
 - [S1] D. E. Osterbrock and G. J. Ferland, "Astrophysics of Gaseous Nebulae and Active Galactic
   Nuclei", 2nd edition, 2006. Used for: the Balmer decrement 2.86, for Case B at 10 000 K and 100
   electrons per cubic centimetre.
-- [S2] P. J. Storey and C. J. Zeippen, MNRAS 312 (2000), 813. Used for: the ratio of the O III
-  lines.
+- [S2] P. J. Storey and C. J. Zeippen, "Theoretical values for the [O III] 5007/4959 line-intensity
+  ratio and homologous cases", MNRAS 312 (2000), 813-816. Used for: the ratio of the O III lines.
 - [S3] C. L. Lawson and R. J. Hanson, "Solving Least Squares Problems", Prentice-Hall, 1974, chapter
   1. Used for: the solution of all three channels.
 - [S4] P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", JASA 88
   (1993), 1273-1283. Used for: the MAD as a width of the noise.
-- [S5] R. Gnanadesikan and J. R. Kettenring, Biometrics 28 (1972), 81. Used for: the correlation
-  from the spreads of sums and differences.
+- [S5] R. Gnanadesikan and J. R. Kettenring, "Robust Estimates, Residuals, and Outlier Detection
+  with Multiresponse Data", Biometrics 28 (1972), 81. Used for: the correlation from the spreads of
+  sums and differences.
 - [S6] VeraLux Alchemy (R. Paterniti, GPL-3.0-or-later,
   https://gitlab.com/free-astro/siril-scripts, folder VeraLux). Used for: the idea of removing the
   crosstalk of the colour filters by solving for the two lines. Alchemy solves red with green and

@@ -361,8 +361,10 @@ of a master. A negative property is ignored. Preprocessing has a setting that le
   coordinates.
 - [S2] XISF Version 1.0 Specification, revision 2 (version 1.02, October 2026), sections 11.5.3 and 11.6.
   Used for: the element `FITSKeyword`, the exposure properties.
-- [S3] The convention for the row order that Siril and N.I.N.A. document publicly. Used for:
-  `ROWORDER`.
+- [S3] The convention for the row order that Siril and N.I.N.A. document publicly: Siril
+  documentation, "Orientation of FITS images",
+  https://siril.readthedocs.io/en/stable/file-formats/FITS.html; N.I.N.A. documentation,
+  https://nighttime-imaging.eu/docs/master/site/advanced/file_formats/fits/. Used for: `ROWORDER`.
 - [S4] ESO, Science Data Products Standard, ESO-044286, issue 8, 2022. Used for: `EXPTIME` and
   `TEXPTIME` of a stack, `DIT`, the keywords of the flux scale.
 - [S5] D. L. Shupe et al., The SIP Convention for Representing Distortion in FITS Image Headers, 2005.

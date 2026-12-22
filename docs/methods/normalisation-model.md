@@ -496,13 +496,15 @@ This was measured once, with $q = 4$ and without the outlier test;
   the biweight midvariance.
 - [S6] P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", Journal of the
   American Statistical Association 88 (1993), 1273-1283. Used for: the scale from the MAD.
-- [S7] T. C. Beers, K. Flynn and K. Gebhardt, The Astronomical Journal 100 (1990), 32, equation 9.
-  Used for: the form of the biweight midvariance.
+- [S7] T. C. Beers, K. Flynn and K. Gebhardt, "Measures of location and scale for velocities in
+  clusters of galaxies - A robust approach", The Astronomical Journal 100 (1990), 32, equation
+  9. Used for: the form of the biweight midvariance.
 - [S8] Pleiades Astrophoto, class reference of LocalNormalizationData, documentation of PixInsight,
   https://pixinsight.com/developer/pcl/doc/html/classpcl_1_1LocalNormalizationData.html. Used for:
   the local map with a coarse grid of offsets, a cubic B-spline and a scale from star photometry.
-- [S9] D. M. Bramich et al. (2012), https://arxiv.org/abs/1210.2926. Used for: photometric scale and
-  sky that change across a frame.
+- [S9] D. M. Bramich et al., "Difference image analysis: extension to a spatially varying
+  photometric scale factor and other considerations", MNRAS 428 (2013), 2275-2289,
+  https://arxiv.org/abs/1210.2926. Used for: photometric scale and sky that change across a frame.
 - [S10] J.-L. Starck, F. Murtagh, B. Pirenne and M. Albrecht, "Astronomical image compression based
   on noise suppression", Publications of the Astronomical Society of the Pacific 108 (1996), 446.
   Used for: medians of growing size.
@@ -522,5 +524,5 @@ This was measured once, with $q = 4$ and without the outlier test;
   PixInsight Reference Documentation, Pleiades Astrophoto 2022,
   https://pixinsight.com/doc/docs/ImageWeighting/ImageWeighting.html (read 2026-12-11). Used for:
   the region in which a star is measured, the most stars and the saturation level.
-- [S17] F. R. Hampel, Journal of the American Statistical Association 69 (1974), 383. Used for: the
-  scale from the MAD.
+- [S17] F. R. Hampel, "The Influence Curve and its Role in Robust Estimation", Journal of the
+  American Statistical Association 69 (1974), 383-393. Used for: the scale from the MAD.

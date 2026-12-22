@@ -324,8 +324,8 @@ Code: `engine/src/annotation/object_catalogue.cpp` (`download_object_catalogue`,
 - [S6] G. M. Machado, M. M. Oliveira and L. A. F. Fernandes, "A Physiologically-based Model for Simulation of
   Color Vision Deficiency", IEEE Transactions on Visualization and Computer Graphics 15 (2009), 1291-1298.
   Used for: colour vision.
-- [S7] G. O. Abell, Astrophysical Journal Supplement Series 3 (1958), 211. Used for: the size of a cluster of
-  galaxies.
+- [S7] G. O. Abell, "The Distribution of Rich Clusters of Galaxies", Astrophysical Journal
+  Supplement Series 3 (1958), 211. Used for: the size of a cluster of galaxies.
 
 Sources of the figure lines. The data: O. Frohn, d3-celestial, release tag v0.7.32 of 2020-09-13
 (BSD-3-Clause), `data/constellations.lines.json` (last changed 2020-03-20) and `data/readme.md`,

@@ -446,13 +446,15 @@ described in [GPU exactness](gpu-exactness.md).
   factor.
 - [S2] F. Mosteller and J. W. Tukey, "Data Analysis and Regression", Addison-Wesley, 1977. Used for:
   the biweight midvariance.
-- [S3] T. C. Beers, K. Flynn and K. Gebhardt, Astronomical Journal 100 (1990), 32, equation 9. Used
-  for: the form of the biweight midvariance.
+- [S3] T. C. Beers, K. Flynn and K. Gebhardt, "Measures of location and scale for velocities in
+  clusters of galaxies - A robust approach", Astronomical Journal 100 (1990), 32, equation 9.
+  Used for: the form of the biweight midvariance.
 - [S4] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", Astronomy and
   Astrophysics Supplement Series 117 (1996), 393-404, the section on background estimation. Used
   for: the clipped median.
 - [S5] M. P. Maples, D. E. Reichart et al., "Robust Chauvenet Outlier Rejection", Astrophysical
   Journal Supplement Series 238 (2018), 2. Used for: the 68.27 % value.
-- [S6] F. R. Hampel, Journal of the American Statistical Association 69 (1974), 383. Used for: the
-  MAD.
-- [S7] R. C. Geary, Biometrika 27 (1935). Used for: the factor of the average deviation.
+- [S6] F. R. Hampel, "The Influence Curve and its Role in Robust Estimation", Journal of the
+  American Statistical Association 69 (1974), 383-393. Used for: the MAD.
+- [S7] R. C. Geary, "The Ratio of the Mean Deviation to the Standard Deviation as a Test of
+  Normality", Biometrika 27 (1935), 310-332. Used for: the factor of the average deviation.

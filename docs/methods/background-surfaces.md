@@ -439,7 +439,8 @@ mean squares over the sky, a constant offset left out.
 
 ## Sources
 
-- [S1] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", 1964, formula 22.7.10.
+- [S1] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", National Bureau of
+  Standards Applied Mathematics Series, U.S. Government Printing Office, 1964, formula 22.7.10.
   Used for: the recurrence of the Legendre polynomials.
 - [S2] G. H. Golub and C. F. Van Loan, "Matrix Computations", 4th ed., 2013, chapter 5. Used for:
   the least-squares fit of the polynomial.
@@ -460,10 +461,13 @@ mean squares over the sky, a constant offset left out.
   Used for: the joint fit of a scale and a smooth background.
 - [S9] F. Mosteller and J. W. Tukey, "Data Analysis and Regression", Addison-Wesley, 1977. Used
   for: the biweight in the plane beyond a halo.
-- [S10] W. A. Fuller, "Measurement Error Models", 1987, section 1.1. Used for: the term that takes
-  the noise of the reference off the scale.
-- [S11] M. F. Hutchinson, Communications in Statistics - Simulation and Computation 19 (1990),
-  433-450, and C. Bekas, E. Kokiopoulou and Y. Saad, Applied Numerical Mathematics 57 (2007),
-  1214-1229. Used for: estimating $K_{ii}$ from random signs.
-- [S12] Steele, Lea and Flood 2014, the finaliser of SplitMix64. Used for: the choice of the sampled
-  pixels in the plane beyond a halo.
+- [S10] W. A. Fuller, "Measurement Error Models", Wiley, 1987, section 1.1. Used for: the term that
+  takes the noise of the reference off the scale.
+- [S11] M. F. Hutchinson, "A stochastic estimator of the trace of the influence matrix for
+  Laplacian smoothing splines", Communications in Statistics - Simulation and Computation 19
+  (1990), 433-450, and C. Bekas, E. Kokiopoulou and Y. Saad, "An estimator for the diagonal of a
+  matrix", Applied Numerical Mathematics 57 (2007), 1214-1229. Used for: estimating $K_{ii}$ from
+  random signs.
+- [S12] G. L. Steele, D. Lea and C. H. Flood, "Fast splittable pseudorandom number generators", ACM
+  SIGPLAN Notices 49(10) (Proceedings of OOPSLA 2014), 453-472, the finaliser of SplitMix64. Used
+  for: the choice of the sampled pixels in the plane beyond a halo.

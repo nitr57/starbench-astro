@@ -215,10 +215,10 @@ The option runs on the CPU. `tests/channel_alignment_test.cpp` checks on synthet
   spectrophotometry", PASP 94 (1982), 715, doi:10.1086/131052 (the abstract read; the formulas
   as given by the next).
   Used for: the effect of the air.
-- [S2] B. Wehbe, A. Cabral, L. Sbordone and G. Ávila, "On-sky measurements of atmospheric dispersion:
-  II. Atmospheric models characterization", MNRAS, 2021, arXiv:2103.02273, section 2: the
-  differential refraction and the refractive index of air with its corrections.
-  Used for: the table of the distances between the colours.
+- [S2] B. Wehbe, A. Cabral, L. Sbordone and G. Ávila, "On-sky measurements of atmospheric
+  dispersion: II. Atmospheric models characterization", MNRAS 503 (2021), 3818-3827,
+  arXiv:2103.02273, section 2: the differential refraction and the refractive index of air with its
+  corrections. Used for: the table of the distances between the colours.
 - [S3] Lensfun, "Calculating lens transversal chromatic aberration",
   https://lensfun.github.io/calibration-tutorial/lens-tca.html: measured scale differences of the
   colours of camera lenses.

@@ -290,9 +290,11 @@ The computation runs on the CPU only.
 - [S1] K. M. Gorski et al., "HEALPix: A Framework for High-Resolution Discretization and Fast
   Analysis of Data Distributed on the Sphere", ApJ 622, 759 (2005). Used for: the tiles and their
   nested numbering.
-- [S2] Gaia DR3 documentation, `gaia_source.source_id`. Used for: the tile in the number of a
-  source.
+- [S2] Gaia DR3 documentation, release 1.3, section 20.1.1, [`gaia_source.source_id`][gaia-source].
+  Used for: the tile in the number of a source.
 - [S3] Gaia Collaboration, Vallenari et al., A&A 674, A1 (2023). Used for: the number of sources by
   magnitude.
 - [S4] ESA, "The Hipparcos and Tycho Catalogues", SP-1200 (1997), volume 1, section 1.5.3. Used for:
   the rotation from ICRS to galactic coordinates.
+
+[gaia-source]: https://gea.esac.esa.int/archive/documentation/GDR3/Gaia_archive/chap_datamodel/sec_dm_main_source_catalogue/ssec_dm_gaia_source.html

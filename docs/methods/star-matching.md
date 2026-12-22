@@ -298,5 +298,5 @@ The matching runs on the CPU. `tests/registration_test.cpp` checks on synthetic 
   near neighbours.
 - [S3] M. A. Fischler and R. C. Bolles, "Random sample consensus", Communications of the ACM 24
   (1981), 381-395. Used for: testing suggestions by the number of points that agree.
-- [S4] N. R. Draper and H. Smith, "Applied Regression Analysis", 3rd edition, 1998. Used for: the
-  comparison of two models by their sums of squares.
+- [S4] N. R. Draper and H. Smith, "Applied Regression Analysis", 3rd edition, Wiley, 1998. Used
+  for: the comparison of two models by their sums of squares.

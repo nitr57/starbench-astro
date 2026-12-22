@@ -684,11 +684,14 @@ What the methods cost and find, as the tests hold it:
   repeated winsorising at 1.5 spreads.
 - [S6] P. J. Rousseeuw and C. Croux, "Alternatives to the Median Absolute Deviation", Journal of the
   American Statistical Association 88 (1993), 1273-1283. Used for: the spread from the MAD.
-- [S7] G. Bassett and R. Koenker, Journal of the American Statistical Association 73 (1978), 618.
-  Used for: the line of least absolute deviation.
-- [S8] G. O. Wesolowsky, Communications in Statistics - Simulation and Computation 10 (1981),
-  479-491. Used for: finding that line from point to point.
-- [S9] B. Rosner, Technometrics 25 (1983), 165-172. Used for: generalised ESD.
+- [S7] G. Bassett and R. Koenker, "Asymptotic Theory of Least Absolute Error Regression", Journal
+  of the American Statistical Association 73 (1978), 618-622. Used for: the line of least absolute
+  deviation.
+- [S8] G. O. Wesolowsky, "A new descent algorithm for the least absolute value regression problem",
+  Communications in Statistics - Simulation and Computation 10 (1981), 479-491. Used for: finding
+  that line from point to point.
+- [S9] B. Rosner, "Percentage Points for a Generalized ESD Many-Outlier Procedure", Technometrics
+  25 (1983), 165-172. Used for: generalised ESD.
 - [S10] NIST/SEMATECH, e-Handbook of Statistical Methods, section 1.3.5.17.3,
   https://www.itl.nist.gov/div898/handbook/eda/section3/eda35h3.htm. Used for: the two-sided form of
   generalised ESD and how far its significance can be trusted.

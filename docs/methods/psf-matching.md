@@ -164,7 +164,8 @@ pixels wide.
 
 ## Sources
 
-- [S1] E. Schinnerer et al., ApJ 887 (2019) 49, section 2.2. Used for: blurring the sharper image to
-  the width of the broader before the subtraction.
+- [S1] E. Schinnerer et al., "The Gas-Star Formation Cycle in Nearby Star-forming Galaxies. I.
+  Assessment of Multi-scale Variations", ApJ 887 (2019) 49, section 2.2. Used for: blurring the
+  sharper image to the width of the broader before the subtraction.
 - [S2] C. Alard and R. H. Lupton, "A method for optimal image subtraction", ApJ 503 (1998), 325.
   Used for: the kernel that matches an image to its reference.

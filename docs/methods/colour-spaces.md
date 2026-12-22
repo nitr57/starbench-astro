@@ -444,4 +444,5 @@ page of the process gives the agreement with the CPU.
 - [S5] R. C. Gonzalez and R. E. Woods, "Digital Image Processing", 3rd ed. (Pearson 2008), section
   6.2.3. Used for: HSI and its inverse, the hue in the chroma plane.
 - [S6] P. Haeberli and D. Voorhies, "Image processing by linear interpolation and extrapolation", IRIS
-  Universe 28 (Silicon Graphics, 1994). Used for: the change of the saturation.
+  Universe 28 (Silicon Graphics, 1994); a shorter version stands at
+  http://www.graficaobscura.com/interp/index.html. Used for: the change of the saturation.

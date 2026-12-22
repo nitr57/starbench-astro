@@ -348,9 +348,12 @@ that the device computes the same bits. `tests/exact_gpu_processes_test.cpp` che
 - [S5] P. Haeberli, "Matrix operations for image processing", Grafica Obscura, Silicon Graphics,
   1993. Used for: the turn of the hue about the grey axis with the luminance kept.
 - [S6] P. Haeberli and D. Voorhies, "Image processing by linear interpolation and extrapolation",
-  IRIS Universe 28, 1994. Used for: the change of the saturation away from grey.
-- [S7] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", 1964, 4.3.65 and
-  4.3.66. Used for: the series of sine and cosine.
+  IRIS Universe 28, 1994; a shorter version stands at
+  http://www.graficaobscura.com/interp/index.html. Used for: the change of the saturation away
+  from grey.
+- [S7] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", National Bureau of
+  Standards Applied Mathematics Series, U.S. Government Printing Office, 1964, 4.3.65 and 4.3.66.
+  Used for: the series of sine and cosine.
 
 ## See also
 

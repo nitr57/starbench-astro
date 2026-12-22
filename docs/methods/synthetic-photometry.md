@@ -201,7 +201,8 @@ The computation runs on the CPU only.
 - [S1] M. S. Bessell and S. Murphy, "Spectrophotometric libraries, revised photonic passbands, and
   zero points for UBVRI, Hipparcos, and Tycho photometry", Publications of the Astronomical Society
   of the Pacific 124 (2012), 140-157. Used for: the signal of a detector that counts photons.
-- [S2] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", 1964. Used for: the
+- [S2] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", National Bureau of
+  Standards Applied Mathematics Series, U.S. Government Printing Office, 1964. Used for: the
   integration over the pieces.
 - [S3] Planck's law, with the exact SI values of $h$, $c$ and $k_B$. Used for: black bodies.
 - [S4] J. B. Oke and J. E. Gunn, "Secondary standard stars for absolute spectrophotometry",

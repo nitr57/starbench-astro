@@ -332,9 +332,10 @@ Colour Calibration and Linear Fit give the same result with any number of thread
 - [S6] J. G. MacKinnon and H. White, "Some heteroskedasticity-consistent covariance matrix
   estimators with improved finite sample properties", Journal of Econometrics 29 (1985), 305. Used
   for: the error of the dark scale.
-- [S7] H. Theil, Indagationes Mathematicae 12 (1950), 85-91. Used for: the median of all slopes.
-- [S8] P. K. Sen, Journal of the American Statistical Association 63 (1968), 1379-1389. Used for:
-  the same.
+- [S7] H. Theil, "A rank-invariant method of linear and polynomial regression analysis",
+  Indagationes Mathematicae 12 (1950), 85-91. Used for: the median of all slopes.
+- [S8] P. K. Sen, "Estimates of the Regression Coefficient Based on Kendall's Tau", Journal of the
+  American Statistical Association 63 (1968), 1379-1389. Used for: the same.
 - [S9] Siril documentation, "Calibration",
   https://siril.readthedocs.io/en/latest/preprocessing/calibration.html. Used for: fitting the scale
   of the dark to the light frame.

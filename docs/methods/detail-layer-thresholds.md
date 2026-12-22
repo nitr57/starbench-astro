@@ -214,5 +214,6 @@ the whole process. See [GPU exactness](gpu-exactness.md).
 - [S5] H.-Y. Gao, "Wavelet shrinkage denoising using the non-negative garrote", Journal of
   Computational and Graphical Statistics 7 (1998), 469-488. Used for: the garrote as a threshold for
   coefficients.
-- [S6] U. Pen (1999), <https://arxiv.org/abs/astro-ph/9904170>. Used for: three noise widths as the
-  threshold in the colour noise reduction of LRGB Combination.
+- [S6] U.-L. Pen, "Application of wavelets to filtering of noisy data", Philosophical Transactions
+  of the Royal Society A 357 (1999), 2561-2571, <https://arxiv.org/abs/astro-ph/9904170>. Used for:
+  three noise widths as the threshold in the colour noise reduction of LRGB Combination.

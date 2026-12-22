@@ -197,7 +197,9 @@ device. `tests/exact_gpu_processes_test.cpp` compares the bits.
 ## Sources
 
 - [S1] P. Haeberli and D. Voorhies, "Image processing by linear interpolation and extrapolation", IRIS
-  Universe 28, Silicon Graphics, 1994. Used for: moving a pixel away from its grey or towards it.
+  Universe 28, Silicon Graphics, 1994; a shorter version stands at
+  http://www.graficaobscura.com/interp/index.html. Used for: moving a pixel away from its grey or
+  towards it.
 - [S2] Recommendation ITU-R BT.709-6, "Parameter values for the HDTV standards for production and
   international programme exchange", 2015, item 3.2. Used for: the luminance weights.
 - [S3] R. C. Gonzalez and R. E. Woods, "Digital Image Processing", 3rd ed., Pearson 2008, section 6.2.3,

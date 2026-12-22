@@ -268,8 +268,8 @@ The computation runs on the CPU only.
 
 ## Sources
 
-- [S1] M. Montalto et al. (2021), "The all-sky PLATO input catalogue", equation 4, [article at
-  A&A][bp-rp]. Used for: the temperature from BP−RP between 0.5 and 4.
+- [S1] M. Montalto et al., "The all-sky PLATO input catalogue", A&A 653 (2021), A98, equation 4,
+  [article at A&A][bp-rp]. Used for: the temperature from BP−RP between 0.5 and 4.
 - [S2] M. Riello et al., "Gaia Early Data Release 3: Photometric content and validation", A&A 649
   (2021), A3, section 6, tables 2 and 3, section 9.4. Used for: the test of the colour index.
 - [S3] A. F. Siegel, "Robust regression using repeated medians", Biometrika 69 (1982), 242-244. Used

@@ -410,10 +410,11 @@ and that its legend lists exactly the kinds drawn.
   their order, and placing labels one after the other.
 - [S2] E. Imhof, "Positioning Names on Maps", The American Cartographer 2 (1975), 128-144. Used for:
   the order of the places, and the rule that a name belongs to one object without doubt.
-- [S3] K. Shoemake, "Animating Rotation with Quaternion Curves", SIGGRAPH 1985. Used for: points
-  along a great circle.
+- [S3] K. Shoemake, "Animating Rotation with Quaternion Curves", Computer Graphics 19(3)
+  (Proceedings of SIGGRAPH 85), 1985, 245-254. Used for: points along a great circle.
 - [S4] M. Okabe and K. Ito, "Color Universal Design (CUD): How to make figures and presentations
-  that are friendly to colorblind people" (2008). Used for: a guide to the colours of Chart.
+  that are friendly to colorblind people" (2002, modified 2008), https://jfly.uni-koeln.de/color/.
+  Used for: a guide to the colours of Chart.
 - [S5] Y.-D. Liang and B. A. Barsky, "A New Concept and Method for Line Clipping", ACM Transactions
   on Graphics 3 (1984), 1-22. Used for: clipping the figure lines at the edge of the picture.
 
