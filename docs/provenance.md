@@ -624,6 +624,14 @@ any tools used to write code.
 - Implement file formats from their published specifications, or use a library with a compatible
   licence.
 - Process icons and project files use Starbench's own formats.
+- The `ROWORDER` keyword is not part of the FITS Standard. It is a convention documented publicly by
+  Siril and N.I.N.A. (`engine/src/io/fits_format.cpp`). `BAYERPAT`, `XBAYROFF` and `YBAYROFF`
+  (`engine/src/frames/colour_filter_array.cpp`) are conventions documented publicly by capture
+  programs, not part of the FITS Standard.
+- The image weight property of XISF files (`engine/src/io/xisf_format.cpp`) is identified as a
+  per-channel vector in Pleiades Astrophoto, "PixInsight 1.9.6 Lockhart Released", 2026,
+  https://pixinsight.net/dev/index.php?articles/pixinsight-1-9-6-lockhart-released.28/. Starbench
+  uses F64Vector and accepts F32Vector as well.
 
 ## Names and appearance
 
@@ -639,6 +647,22 @@ any tools used to write code.
   `GPL-3.0-or-later`, Team free-astro, https://siril.readthedocs.io/en/latest/Python-API.html), so
   that scripts written for Siril run unchanged. It was written from that documentation; no code of
   `sirilpy` was taken.
+- The bridges (`engine/src/external/`) are written from the tools' published documentation and the
+  output of their help options, not from their source code. For Siril (`siril.cpp`) these are its
+  manual page and its command reference; for GraXpert (`graxpert.cpp`) its README and its --help
+  (versions 3 and 4); for StarNet2 2.6 and newer (`starnet.cpp`) its command-line reference; for the
+  RC-Astro tools (`rc_astro.cpp`) the integrator documentation that comes with the program and, for
+  the options of each product, its parameter document (`rc-astro <product> --json`); for DeepSNR
+  (`deepsnr.cpp`) the README.txt of its command-line package and its --help (version 1.3.2). The
+  fields of StarNet2's progress events are not documented; the bridge takes "current" of "total"
+  where an event has them, as version 2.6.2 sends them.
+- For blind solving Plate Solve can run Skyshot (A. Jesionkiewicz,
+  https://github.com/ashtree74/skyshot-solver), a blind plate solver whose code is under the Apache
+  License 2.0, as a separate program (`engine/src/external/skyshot.cpp`,
+  `engine/include/starbench/blind_solver.h`). Starbench writes a list of star positions for it and
+  reads its JSON answer, from its documented command line (`docs/CLI.md` of skyshot-solver 0.1.0);
+  that `ra` and `dec` of its answer are the position of the image's centre was checked in its source
+  code, which its licence allows to be read. No code of Skyshot is in Starbench.
 
 ## Reference data
 
@@ -660,6 +684,9 @@ any tools used to write code.
   The [distribution review](data-licences.md) lists the evidence and
   remaining gaps, including the other camera and filter sources. The collection licence does
   not resolve all rights in individual data files.
+  The reader of the collections' JSON format (`engine/src/spectra/curve_collection.cpp`) is written
+  from the format's schema and documentation
+  (`data/curves/siril-spcc-database/spcc-database-schema.json` and `UPSTREAM-README.md`).
 - The camera table `data/curves/starbench/cameras.tsv` (which sensor each camera has, and whether
   it is a colour or a mono camera) holds facts, one line per camera, each taken on 2026-12-11
   from the camera maker's own product or specification page, whose address stands on the line:
