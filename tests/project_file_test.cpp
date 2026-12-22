@@ -995,6 +995,7 @@ TEST_CASE("Projects ignore elements and attributes of a newer minor version", "[
     const ProjectReading reading = starbench::read_project(path);
     CHECK(reading.problem == ProjectProblem::none);
     CHECK(reading.format_version == "1.4");
+    CHECK(reading.written_in_newer_format);
     REQUIRE(reading.document.has_value());
     CHECK(starbench::test::same_state(starbench::test::snapshot(*reading.document),
                                       expected_after_reading(document, composite)));
@@ -1911,4 +1912,324 @@ TEST_CASE("Project and picture publication can veto a late change", "[project]")
     const auto saved = starbench::read_project(path);
     REQUIRE(saved.document);
     CHECK(saved.document->archive().snapshots.size() == 1);
+}
+
+TEST_CASE("Projects keep the snapshots and variants of any number of channels", "[project]") {
+    const auto path = starbench::test::fresh_directory("snapshot_channels") / "channels.xisf";
+    const std::size_t channels = GENERATE(std::size_t{2}, std::size_t{4}, std::size_t{5});
+    const bool variant = GENERATE(false, true);
+    const auto mode =
+        GENERATE(starbench::SnapshotLoading::immediate, starbench::SnapshotLoading::on_demand);
+    CAPTURE(channels, variant, mode == starbench::SnapshotLoading::on_demand);
+    Document document(test_image(13, 9, channels, 5, {payload_nan(), -0.0F}));
+    document.set_layer_mask(document.active_layer(), test_image(13, 9, 1, 6));
+    document.add_pixel_layer(test_image(13, 9, channels, 7), "Second", 1);
+    const auto before = starbench::test::snapshot(document);
+    const auto picture = document.render();
+    document.add_snapshot("Before", picture);
+    if (variant) {
+        auto archive = document.archive();
+        archive.snapshots.front().variant = starbench::ProjectVariant{"a", "", "", "", true};
+        archive.active_variant = "a";
+        document.set_archive(std::move(archive));
+    }
+    document.set_layer_opacity(document.active_layer(), 0.5);
+    const auto after = starbench::test::snapshot(document);
+    starbench::save_project(document, document.flattened_image(), path);
+    // Opened, then opened again as the opened project was saved.
+    for (int round = 0; round < 2; ++round) {
+        CAPTURE(round);
+        auto opened = starbench::read_project(path, starbench::HistoryStorage::shared(), {}, mode);
+        CHECK(opened.problem == ProjectProblem::none);
+        REQUIRE(opened.document);
+        CHECK(starbench::test::same_state(starbench::test::snapshot(*opened.document), after));
+        CHECK(opened.document->archive().active_variant == (variant ? "a" : ""));
+        REQUIRE(opened.document->archive().snapshots.size() == 1);
+        const auto saved = opened.document->archive().snapshots.front().loaded();
+        CHECK(saved.variant.has_value() == variant);
+        CHECK(starbench::test::same_state(starbench::test::snapshot(*saved.document), before));
+        CHECK(std::ranges::equal(std::as_bytes(saved.composite->samples()),
+                                 std::as_bytes(picture->samples())));
+        starbench::save_project(*opened.document, opened.document->flattened_image(), path);
+    }
+}
+
+TEST_CASE("Projects with a step of an unknown kind open as their composite", "[project]") {
+    const auto path = starbench::test::fresh_directory("unknown_step") / "steps.xisf";
+    Document document(test_image(13, 9, 3, 5));
+    document.rename_layer(document.active_layer(), "In the snapshot");
+    document.add_snapshot("Before", document.render());
+    document.undo();
+    document.set_layer_opacity(document.active_layer(), 0.5);
+    const Image composite = document.flattened_image();
+    starbench::save_project(document, composite, path);
+    // Rename (6) is the only step of the snapshot, and opacity (7) that of the current layers.
+    const bool in_snapshot = GENERATE(false, true);
+    const std::string kind = in_snapshot ? R"(<sb:Step kind="6")" : R"(<sb:Step kind="7")";
+    const auto mode =
+        GENERATE(starbench::SnapshotLoading::immediate, starbench::SnapshotLoading::on_demand);
+    CAPTURE(in_snapshot, mode == starbench::SnapshotLoading::on_demand);
+    SECTION("a number above the last kind") {
+        edit_header(path, kind, R"(<sb:Step kind="99")");
+        const auto reading =
+            starbench::read_project(path, starbench::HistoryStorage::shared(), {}, mode);
+        CHECK(reading.problem == ProjectProblem::newer_format);
+        CHECK(reading.step_kind == 99U);
+        CHECK_FALSE(reading.document.has_value());
+        const Image loaded = starbench::load_image(path);
+        CHECK(std::ranges::equal(loaded.samples(), composite.samples()));
+    }
+    SECTION("no number is damage") {
+        edit_header(path, kind, R"(<sb:Step kind="x")");
+        CHECK_THROWS_WITH(
+            starbench::read_project(path, starbench::HistoryStorage::shared(), {}, mode),
+            ContainsSubstring("invalid project history kind"));
+    }
+}
+
+TEST_CASE("Projects leave out just the snapshots with an unknown process", "[project]") {
+    const auto path = starbench::test::fresh_directory("snapshot_unknown") / "work.xisf";
+    Document document(test_image(13, 9, 3, 5));
+    document.add_snapshot("First", document.render());
+    const auto& curves = listed("curves");
+    document.add_adjustment_layer(curves, curves.default_parameters(), "Curves", 1);
+    document.add_snapshot("With curves", document.render());
+    document.undo();
+    document.rename_layer(document.active_layer(), "Renamed");
+    document.add_snapshot("Last", document.render());
+    const auto current = starbench::test::snapshot(document);
+    starbench::save_project(document, document.flattened_image(), path);
+    const auto mode =
+        GENERATE(starbench::SnapshotLoading::immediate, starbench::SnapshotLoading::on_demand);
+    CAPTURE(mode == starbench::SnapshotLoading::on_demand);
+    std::string unknown_process = "curves";
+    std::string unknown_parameter;
+    SECTION("an unknown process") {
+        unknown_process = "future_curves";
+        edit_header(path, R"(process="curves")", R"(process="future_curves")");
+    }
+    SECTION("an unknown parameter") {
+        unknown_parameter = "future";
+        edit_header(path, R"(<sb:Parameter id="interpolation")", R"(<sb:Parameter id="future")");
+    }
+    auto reading = starbench::read_project(path, starbench::HistoryStorage::shared(), {}, mode);
+    CHECK(reading.problem == ProjectProblem::none);
+    CHECK(reading.process.empty());
+    CHECK(reading.parameter.empty());
+    CHECK_FALSE(reading.composite_changed);
+    CHECK(reading.incomplete());
+    REQUIRE(reading.left_out.size() == 1);
+    CHECK(reading.left_out[0].name == "With curves");
+    CHECK_FALSE(reading.left_out[0].variant);
+    CHECK(reading.left_out[0].process == unknown_process);
+    CHECK(reading.left_out[0].parameter == unknown_parameter);
+    REQUIRE(reading.document);
+    CHECK(starbench::test::same_state(starbench::test::snapshot(*reading.document), current));
+    const auto& kept = reading.document->archive().snapshots;
+    REQUIRE(kept.size() == 2);
+    CHECK(kept[0].name == "First");
+    CHECK(kept[1].name == "Last");
+    CHECK(kept[1].loaded().document->layer_at(0).name() == "Renamed");
+    CHECK(starbench::snapshot_position(*reading.document, kept[1]) == 1);
+
+    // Saved again, the project no longer holds it, and there is nothing to report.
+    starbench::save_project(*reading.document, reading.document->flattened_image(), path);
+    const auto again = starbench::read_project(path);
+    REQUIRE(again.document);
+    CHECK_FALSE(again.incomplete());
+    CHECK(again.document->archive().snapshots.size() == 2);
+}
+
+TEST_CASE("Projects without a variant of an unknown process keep a whole tree", "[project]") {
+    const auto path = starbench::test::fresh_directory("variant_unknown") / "tree.xisf";
+    // Root a, the main variant, with the children b (open) and c; d is a child of c.
+    struct Branch {
+        std::string id, parent;
+    };
+    const std::vector<Branch> branches{{"a", ""}, {"b", "a"}, {"c", "a"}, {"d", "c"}};
+    const std::string unknown = GENERATE("a", "b", "c", "d");
+    const auto mode =
+        GENERATE(starbench::SnapshotLoading::immediate, starbench::SnapshotLoading::on_demand);
+    CAPTURE(unknown, mode == starbench::SnapshotLoading::on_demand);
+    Document document(test_image(13, 9, 3, 5));
+    starbench::ProjectArchive archive;
+    archive.active_variant = "b";
+    for (const auto& [id, parent] : branches) {
+        auto state = std::make_shared<Document>(test_image(13, 9, 3, 5));
+        if (id == unknown) {
+            const auto& curves = listed("curves");
+            state->add_adjustment_layer(curves, curves.default_parameters(), "Curves", 1);
+        }
+        const auto picture = state->render();
+        archive.snapshots.push_back({"Variant " + id,
+                                     state,
+                                     picture,
+                                     std::nullopt,
+                                     {},
+                                     starbench::ProjectVariant{id, parent, "", "", id == "a"}});
+    }
+    document.set_archive(std::move(archive));
+    starbench::save_project(document, document.flattened_image(), path);
+    edit_header(path, R"(process="curves")", R"(process="future_curves")");
+
+    auto reading = starbench::read_project(path, starbench::HistoryStorage::shared(), {}, mode);
+    if (unknown == "b") {
+        // The open variant is the state of the current layers.
+        CHECK(reading.problem == ProjectProblem::unknown_process);
+        CHECK(reading.process == "future_curves");
+        CHECK_FALSE(reading.document);
+        return;
+    }
+    CHECK(reading.problem == ProjectProblem::none);
+    REQUIRE(reading.left_out.size() == 1);
+    CHECK(reading.left_out[0].name == "Variant " + unknown);
+    CHECK(reading.left_out[0].variant);
+    REQUIRE(reading.document);
+    const auto tree = [](const Document& opened) {
+        std::string text;
+        for (const auto& saved : opened.archive().snapshots) {
+            text += saved.variant->id + "<" + saved.variant->parent +
+                    (saved.variant->primary ? "! " : " ");
+        }
+        return text;
+    };
+    const std::string expected = unknown == "a"   ? "b<! c<b d<c "
+                                 : unknown == "c" ? "a<! b<a d<a "
+                                                  : "a<! b<a c<a ";
+    CHECK(tree(*reading.document) == expected);
+    // The writer and the reader check the tree.
+    starbench::save_project(*reading.document, reading.document->flattened_image(), path);
+    const auto again = starbench::read_project(path);
+    REQUIRE(again.document);
+    CHECK_FALSE(again.incomplete());
+    CHECK(tree(*again.document) == expected);
+    CHECK(again.document->archive().active_variant == "b");
+}
+
+TEST_CASE("Projects say whether their format is newer than this build's", "[project]") {
+    const auto path = starbench::test::fresh_directory("project_newer_minor") / "work.xisf";
+    Document document(test_image(13, 9, 3, 5));
+    starbench::save_project(document, document.flattened_image(), path);
+    const auto own = std::string(starbench::project_format_version);
+    const auto [format, newer] = GENERATE_COPY(
+        table<std::string, bool>({{"1.0", false}, {own, false}, {"1.10", true}, {"2.0", true}}));
+    CAPTURE(format);
+    edit_header(path, R"(format="1.1")", "format=\"" + format + "\"");
+    const auto reading = starbench::read_project(path);
+    CHECK(reading.problem == ProjectProblem::none);
+    REQUIRE(reading.document);
+    CHECK(reading.format_version == format);
+    CHECK(reading.written_in_newer_format == newer);
+    CHECK(reading.incomplete() == newer);
+}
+
+TEST_CASE("Projects as version 0.2.1 wrote them open unchanged", "[project]") {
+    // The headers and blocks of files that version 0.2.1 wrote, with most of the parameters left
+    // out: formats 1.1 and 1.2, each with steps, a workflow, a mask, an adjustment layer and a
+    // snapshot, which is a variant in 1.2. They stand for the files in the field: this text must
+    // not be brought in step with a changed writer.
+    const bool variants = GENERATE(false, true);
+    const auto mode =
+        GENERATE(starbench::SnapshotLoading::immediate, starbench::SnapshotLoading::on_demand);
+    CAPTURE(variants, mode == starbench::SnapshotLoading::on_demand);
+    const std::string steps =
+        R"(<sb:Step kind="0" text="Histogram Stretch on &apos;Image&apos;" program="0.2.1" )"
+        R"(comment="A note" ms="1800000000000" layer="1" hidden="" disabled-masks="" )"
+        R"(process="midtone_stretch" label="Histogram Stretch on &apos;Image&apos;" model="0">)"
+        R"(<sb:Value id="midtone" type="real" value="0.25"/>)"
+        R"(<sb:Value id="channels_apart" type="bool" value="false"/></sb:Step>)"
+        R"(<sb:Step kind="9" text="Add a mask to the layer &apos;Image&apos;" program="0.2.1" )"
+        R"(ms="1800000000000" layer="1" mask="true"/><sb:Step kind="2" )"
+        R"xml(text="Add the adjustment layer &apos;Curves&apos; (Curves)" program="0.2.1" )xml"
+        R"(ms="1800000000000" layer="2"/>)";
+    const std::string workflow = R"(<sb:Workflow json="{&quot;steps&quot;:[]}"/>)";
+    const auto layers = [](const std::string& opacity) {
+        return R"(<sb:Layer kind="pixel" id="1" name="Image" visible="true" opacity="1" )"
+               R"(mask-enabled="true" blend="normal"><sb:Mask geometry="1:1:1" )"
+               R"(sampleFormat="Float32" location="attachment:12288:4" )"
+               R"(compression="zstd+sh:4:4" subblocks="4,4"/><sb:Pixels geometry="1:1:1" )"
+               R"(sampleFormat="Float32" location="attachment:16384:4" )"
+               R"(compression="zstd+sh:4:4" subblocks="4,4"/></sb:Layer>)"
+               R"(<sb:Layer kind="adjustment" id="2" name="Curves" visible="true" opacity=")" +
+               opacity +
+               R"(" blend="normal" process="curves"><sb:Parameter id="points" value="0,0; 1,1"/>)"
+               R"(<sb:Parameter id="interpolation" value="akima"/></sb:Layer>)";
+    };
+    const std::string xml =
+        R"(<?xml version="1.0" encoding="UTF-8"?><xisf version="1.0" )"
+        R"(xmlns="http://www.pixinsight.com/xisf" )"
+        R"(xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" )"
+        R"(xsi:schemaLocation="http://www.pixinsight.com/xisf )"
+        R"(http://pixinsight.com/xisf/xisf-1.0.xsd" xmlns:sb="urn:x-starbench:project">)"
+        R"(<Image id="composite" geometry="1:1:1" sampleFormat="Float32" bounds="0:1" )"
+        R"(colorSpace="Gray" location="attachment:8192:4"></Image>)" +
+        std::string(variants ? R"(<sb:Project format="1.2" reader="1.2" program="0.2.1" )"
+                               R"(active="2" next-layer="3" active-variant="a" )"
+                             : R"(<sb:Project format="1.1" reader="1.1" program="0.2.1" )"
+                               R"(active="2" next-layer="3" )") +
+        R"(composite-hash="xxh64:b1963ace30a08b7f"><sb:View stretch="on"/>)" + steps +
+        R"(<sb:Step kind="7" text="Set the opacity of the layer &apos;Curves&apos; to 0.5" )"
+        R"(program="0.2.1" ms="1800000000000" layer="2"/>)" +
+        workflow + layers("0.5") +
+        R"(<sb:Snapshot name="Before" ms="1800000000000" active="2" next-layer="3" )"
+        R"(active-mask="false")" +
+        (variants ? R"( variant="a" parent="" comment="Root" thumbnail="AQID" primary="true")"
+                  : "") +
+        R"(><sb:Composite geometry="1:1:1" sampleFormat="Float32" )"
+        R"(location="attachment:20480:4" compression="zstd+sh:4:4" subblocks="4,4">)"
+        R"(</sb:Composite>)" +
+        steps + workflow + layers("1") +
+        R"(</sb:Snapshot></sb:Project><Metadata>)"
+        R"(<Property id="XISF:CreationTime" type="TimePoint" value="2026-12-22T17:38:34Z"/>)"
+        R"(<Property id="XISF:CreatorApplication" type="String">Starbench 0.2.1</Property>)"
+        R"(</Metadata></xisf>)";
+    const auto composite = std::bit_cast<float>(std::uint32_t{0x3E66ABE3});
+    const auto weight = std::bit_cast<float>(std::uint32_t{0x3EBC2122});
+    const auto pixel = std::bit_cast<float>(std::uint32_t{0x3F1CF1E1});
+    std::string file(20484, '\0');
+    const std::uint32_t length = 8176;
+    REQUIRE(xml.size() <= length);
+    file.replace(0, 8, "XISF0100");
+    std::memcpy(file.data() + 8, &length, sizeof(length));
+    file.replace(16, xml.size(), xml);
+    for (const auto& [position, sample] : {std::pair(8192, composite), std::pair(12288, weight),
+                                           std::pair(16384, pixel), std::pair(20480, composite)}) {
+        std::memcpy(file.data() + position, &sample, sizeof(sample));
+    }
+    const auto path = starbench::test::fresh_directory("project_in_the_field") / "work.xisf";
+    starbench::test::write_file(path, file);
+
+    const auto reading =
+        starbench::read_project(path, starbench::HistoryStorage::shared(), {}, mode);
+    CHECK(reading.problem == ProjectProblem::none);
+    CHECK_FALSE(reading.incomplete());
+    CHECK_FALSE(reading.composite_changed);
+    CHECK(reading.view == starbench::ProjectViewSettings{{"stretch", "on"}});
+    REQUIRE(reading.document);
+    const auto check_layers = [&](const Document& document, double opacity) {
+        REQUIRE(document.layer_count() == 2);
+        CHECK(document.layer_at(0).pixels()->samples()[0] == pixel);
+        CHECK(document.layer_at(0).mask()->samples()[0] == weight);
+        CHECK(document.layer_at(1).process() == &listed("curves"));
+        CHECK(document.layer_at(1).opacity() == opacity);
+        CHECK(document.active_layer() == LayerId{2});
+        CHECK(document.next_layer_id() == 3);
+        CHECK(document.archive().workflow == R"({"steps":[]})");
+    };
+    check_layers(*reading.document, 0.5);
+    const auto& archive = reading.document->archive();
+    REQUIRE(archive.steps.size() == 4);
+    CHECK(archive.steps[0].comment == "A note");
+    CHECK(archive.steps[0].process->process == "midtone_stretch");
+    CHECK(archive.steps[3].kind == starbench::StepKind::set_opacity);
+    CHECK(archive.active_variant == (variants ? "a" : ""));
+    REQUIRE(archive.snapshots.size() == 1);
+    CHECK(starbench::snapshot_position(*reading.document, archive.snapshots[0]) == 3);
+    const auto saved = archive.snapshots[0].loaded();
+    CHECK(saved.name == "Before");
+    CHECK(saved.composite->samples()[0] == composite);
+    CHECK(saved.variant ==
+          (variants ? std::optional(starbench::ProjectVariant{"a", "", "Root", "AQID", true})
+                    : std::nullopt));
+    check_layers(*saved.document, 1.0);
 }

@@ -11,6 +11,7 @@ Help › What's New.
 
 - A note names distortion terms of a header that are not read: `PVi_j`, and SIP terms where `CTYPE`
   does not end in `-SIP`.
+- Python's `read_project` warns when it leaves something of a project out.
 
 ### Changed
 
@@ -23,6 +24,9 @@ Help › What's New.
   in the window nor over MCP.
 - Local Normalisation keeps the normalised frame of an earlier run when the new data file cannot be
   written.
+- Projects with two, four or more channels open again when they hold a snapshot or a variant.
+- A project with a step of an unknown kind, written by a newer Starbench, opens as a flat picture.
+- An unknown process in a snapshot or variant leaves out only that one, not all layers.
 
 ## [0.2.1] - 2026-12-22
 

@@ -96,11 +96,11 @@ program cannot open it, save with **Compress losslessly** off. Details are on
 
 - If the composite was changed elsewhere, Starbench asks whether to open the layers as saved or the
   changed picture.
-- A project in a newer format than this Starbench reads, or with an adjustment layer whose process
-  or setting this one does not know, opens as a flat picture. Saving over that file loses its
-  layers, after a question.
-- A project with two, four or more channels cannot be opened again once it has a snapshot or a
-  variant; see [Project files](../formats/project.md#reading).
+- A project whose format needs a newer Starbench, or with an adjustment layer whose process or
+  setting this one does not know, opens as a flat picture. Saving over that file loses its layers,
+  after a question.
+- If only a snapshot or a variant has such an adjustment layer, just that one is left out. It is gone
+  from the file when you save the project over it; see [Project files](../formats/project.md#reading).
 - The title bar of an opened project says "(project)".
 
 ## Export

@@ -152,6 +152,8 @@ struct ReadPlan {
     std::size_t selection = 0;
     double samples = 0;
     std::size_t profile = 0;
+    /// A snapshot that is not read (ProjectReading::left_out).
+    bool left_out = false;
 };
 
 // Only reuse attached pixels with exactly the same geometry and decoding instructions.
@@ -384,6 +386,27 @@ void check_variants(const ProjectArchive& archive) {
         }
         checked.insert(path.begin(), path.end());
     }
+}
+
+// Takes the snapshot out of the archive. A variant leaves the tree as one deleted in the program
+// does: its children move to its parent; of the children of the root the first takes its place,
+// and the others go under that one; for the main variant the open one becomes the main one.
+void take_out(ProjectArchive& archive, std::size_t index) {
+    if (const auto variant = archive.snapshots[index].variant) {
+        std::string parent = variant->parent;
+        for (auto& saved : archive.snapshots) {
+            if (!saved.variant)
+                continue;
+            if (saved.variant->parent == variant->id) {
+                saved.variant->parent = parent;
+                if (parent.empty())
+                    parent = saved.variant->id;
+            }
+            if (variant->primary && saved.variant->id == archive.active_variant)
+                saved.variant->primary = true;
+        }
+    }
+    archive.snapshots.erase(archive.snapshots.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 std::string time_attribute(std::optional<StepTime> time) {
@@ -1333,6 +1356,8 @@ Enum enum_attribute(const XmlElement& element, std::string_view key, Enum last) 
     return static_cast<Enum>(*number);
 }
 
+constexpr auto last_step_kind = StepKind::release_layer;
+
 // Read the original types even if the process is no longer installed. Validation against
 // today's declaration happens only when the user asks to reuse the settings.
 ParameterValue read_value(const XmlElement& entry) {
@@ -1384,10 +1409,25 @@ std::optional<StepTime> read_time(const XmlElement& entry) {
     return std::nullopt;
 }
 
+// The number of the first step in the element whose kind this build does not know.
+std::optional<std::uint64_t> unknown_step_kind(const detail::XisfHeader& header,
+                                               const XmlElement& element,
+                                               const std::string& prefix) {
+    for (const auto child : element.children) {
+        const auto& entry = header.elements[child];
+        if (entry.name != prefix + "Step")
+            continue;
+        const auto kind = detail::parse_unsigned(attribute_or(entry, "kind", ""));
+        if (kind && *kind > static_cast<std::uint64_t>(last_step_kind))
+            return kind;
+    }
+    return std::nullopt;
+}
+
 HistoryStep read_step(const detail::XisfHeader& header, const XmlElement& entry,
                       const std::string& prefix) {
     HistoryStep step;
-    step.kind = enum_attribute(entry, "kind", StepKind::release_layer);
+    step.kind = enum_attribute(entry, "kind", last_step_kind);
     step.description = attribute_or(entry, "text", "");
     step.program = attribute_or(entry, "program", "");
     step.comment = attribute_or(entry, "comment", "");
@@ -1757,6 +1797,8 @@ ProjectReading parse_project(const std::filesystem::path& path, const HistorySto
     if (!needed) {
         throw FormatError("the project names no readable format version");
     }
+    const auto written = parse_version(reading.format_version);
+    reading.written_in_newer_format = written && *written > *own;
     if (*needed > *own) {
         reading.problem = ProjectProblem::newer_format;
         return reading;
@@ -1791,17 +1833,34 @@ ProjectReading parse_project(const std::filesystem::path& path, const HistorySto
             return static_cast<std::size_t>(*n);
         };
         auto w = dimension(shape[0]), h = dimension(shape[1]), c = dimension(shape[2]);
-        if ((c != 1 && c != 3) ||
-            w > std::numeric_limits<std::size_t>::max() / h / c / sizeof(float)) {
+        if (w > std::numeric_limits<std::size_t>::max() / h / c / sizeof(float)) {
             throw FormatError("invalid snapshot size");
         }
         plans.push_back({&entry, index, w, h, c, {}});
     }
+    for (const auto& plan : plans) {
+        if (const auto kind = unknown_step_kind(header, *plan.element, found->prefix)) {
+            reading.problem = ProjectProblem::newer_format;
+            reading.step_kind = kind;
+            return reading;
+        }
+    }
+    const std::string active_variant = attribute_or(project, "active-variant", "");
     double total = 0;
     for (auto& plan : plans) {
         parser.layers(*plan.element, LayerId{}, plan.layers);
-        if (reading.problem != ProjectProblem::none)
-            return reading;
+        if (reading.problem != ProjectProblem::none) {
+            const std::string variant = attribute_or(*plan.element, "variant", "");
+            // The current layers are the state of the open variant, which the tree cannot miss.
+            if (!plan.composite || (!variant.empty() && variant == active_variant))
+                return reading;
+            reading.left_out.push_back({attribute_or(*plan.element, "name", ""), !variant.empty(),
+                                        std::exchange(reading.process, {}),
+                                        std::exchange(reading.parameter, {})});
+            reading.problem = ProjectProblem::none;
+            plan.left_out = true;
+            continue;
+        }
         plan.selection = parser.find_child(*plan.element, "Selection");
         if (plan.composite)
             plan.profile = parser.find_child(header.elements[plan.composite], "Profile");
@@ -1835,6 +1894,11 @@ ProjectReading parse_project(const std::filesystem::path& path, const HistorySto
                 attribute_or(root, "comment", ""), attribute_or(root, "thumbnail", ""),
                 boolean_attribute(root, "primary", false)};
         }
+        if (plan.left_out) {
+            // Its place in the tree of variants is checked with the others, then given up.
+            snapshots.push_back({attribute_or(root, "name", ""), {}, {}, {}, {}, variant});
+            continue;
+        }
         if (plan.composite && mode == SnapshotLoading::on_demand) {
             auto source = std::make_shared<SnapshotSource>();
             source->steps = std::move(archive.steps);
@@ -1867,8 +1931,12 @@ ProjectReading parse_project(const std::filesystem::path& path, const HistorySto
     if (!snapshots.empty() || project.attribute("active-variant")) {
         auto archive = reading.document->archive();
         archive.snapshots = std::move(snapshots);
-        archive.active_variant = attribute_or(project, "active-variant", "");
+        archive.active_variant = active_variant;
         check_variants(archive);
+        for (std::size_t index = plans.size(); index-- > 1;) {
+            if (plans[index].left_out)
+                take_out(archive, index - 1);
+        }
         reading.document->set_archive(std::move(archive));
     }
     return reading;

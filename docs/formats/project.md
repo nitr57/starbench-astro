@@ -105,8 +105,9 @@ whatever the file declares). Its attributes:
   `"1.1"` for ordinary projects and `"1.2"` for projects containing variants.
 - `reader`: the oldest format version that renders the file correctly; missing, it is `format`. A reader
   whose format version is at least that reads the file and ignores the elements and attributes it does
-  not know. They are gone when it saves the project again. One whose version is older opens the composite
-  only (see [Reading](#reading)).
+  not know. They are gone when it saves the project again; Python's `read_project` warns of that when
+  `format` is newer than its own. One whose version is older opens the composite only (see
+  [Reading](#reading)).
 - `program`: the version of Starbench that wrote the file. Processes have no version of their
   own, so this says which program's settings the adjustment layers have.
 - `active`: the id of the active layer, required; `active-mask="true"` when its mask is chosen.
@@ -218,9 +219,8 @@ The numbers of `kind`:
 - 22 paint, 23 gradient, 24 fill
 - 26 add a group, 27 group, 28 ungroup, 29 merge a group; 30 clip a layer, 31 release it
 
-A new kind gets a new number; those given keep theirs. A reader refuses the whole file when it meets a number
-it does not know, unless the file is opened as a flat picture for one of the reasons under
-[Reading](#reading).
+A new kind gets a new number; those given keep theirs. A file with a number that the reader does not know,
+also in a snapshot, opens as a flat picture (see [Reading](#reading)).
 
 The optional pair of attributes `hidden` and `disabled-masks` on a process step lists the space-separated
 layer identifiers whose visibility or mask was switched off when the process started. An empty list means
@@ -248,8 +248,7 @@ Its attributes are `name`, `ms`, `active`, `active-mask` and `next-layer`, and t
 [variant](#variants).
 Its `sb:Composite` is a compressed Float32 block with its own geometry, FITS keywords, display
 function if present and optional `sb:Profile` (its attribute `hex` holds the ICC bytes in lower-case
-hexadecimal). A reader takes snapshots of one or three channels only; what that means for a project is under
-[Reading](#reading). Pixel layers, masks
+hexadecimal). A snapshot can have any number of channels, as the document can. Pixel layers, masks
 and selections use the same block format as the main document. The application opens this
 picture and stack as an independent unsaved image. Further edits can render adjustment layers
 with the installed process implementations. Layers and snapshots sharing immutable pixels
@@ -308,25 +307,24 @@ leaves an existing file as it was. The program saves on a worker thread from a c
 
 - **A newer format.** A file whose `reader` version is newer than the reader's opens as its composite. The
   program says "… is a Starbench project written by a newer Starbench; it was opened as a flat picture. Its
-  layers are not kept if you save it here."
-- **An unknown process.** The same happens when an adjustment layer has a process, a parameter or a value that
-  the reader does not know or refuses, since leaving the layer out would change the picture. One such layer
-  is enough, also in a snapshot or a variant: then the whole project opens as a flat picture. The message
-  names the process.
+  layers are not kept if you save it here." The same happens when a step, also one of a snapshot or a
+  variant, has a number of its `kind` that the reader does not know.
+- **An unknown process.** A project also opens as a flat picture when one of its current layers is an
+  adjustment layer with a process, a parameter or a value that the reader does not know or refuses, since
+  leaving the layer out would change the picture. The message names the process.
+- **An unknown process in a snapshot or a variant.** Only that snapshot or variant is left out; the current
+  layers and the others are read. The tree of variants is joined as if it had been deleted: its children move
+  to its parent, the first child of a root takes its place, and for the main variant the open one becomes the
+  main one. The next save writes the project without it. Python's `read_project` warns and names it. If it is
+  the variant that is open, the project opens as a flat picture.
 - **Saving such a picture** to the same file asks first: "… is a Starbench project that was opened as a flat
   picture. Saving here replaces its layers with this image." Save it under another name to keep the project.
 - **A changed composite.** If the hash differs from the one written, another program changed the picture and
   kept the project element. The program says so and lets the user open the layers as saved or the changed
   picture alone. The layers do not have that change, and saving them drops it from the file.
-- **Snapshots or variants with two, four or more channels.** The program saves such a project with all
-  its layers, steps, snapshots and variants, but cannot open it again. One snapshot or variant is enough:
-  File › Open and Python's `read_project` then refuse the whole file with "invalid snapshot size", the
-  current layers included. Saving does not check this. The composite can still be read by the
-  command-line tool and Python's `load_image`. Projects of one or three channels, and projects without
-  snapshots and variants, are not affected.
 - **Damaged files.** A file is refused when its header is damaged, or when the composite or a block of
   the current layers is cut off, does not decode or does not match its size or its checksum. So is one
-  with an unknown number of a step, also in a snapshot, or with current layers that break the rules of
+  with a step whose `kind` is no number, also in a snapshot, or with current layers that break the rules of
   the document (sizes, mask values, identifiers, the order of groups, clipping without a base, an active
   layer that is not there). File › Open does not fall back to the picture. If the header and the
   composite are whole, the command-line tool and Python's `load_image` still read it.
@@ -344,8 +342,8 @@ leaves an existing file as it was. The program saves on a worker thread from a c
 
 The File Browser marks a project as such and previews its composite. The command-line tool reads
 the composite (`info` says that the file is a project), Python's `load_image` too, while
-`read_project` reads the layers. For a newer format or an unknown process `read_project` raises an error, and
-for a changed composite it gives a warning. The MCP server's `open_image` opens a project with its layers, as
+`read_project` reads the layers. Where a project would open as a flat picture, `read_project` raises an error,
+and for a changed composite it gives a warning. The MCP server's `open_image` opens a project with its layers, as
 File › Open does, and says what kind of file an image has. Its `save_image` accepts
 `project: true` for float32 XISF, the default for a layered image, a selection, edits or an
 existing project. With `project: false` it writes the composite. If the file omits layers, the

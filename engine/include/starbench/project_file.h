@@ -165,12 +165,25 @@ ProjectSaveResult save_project(const Document& document, const Image& composite,
 /// Why the layers of a project file were not read.
 enum class ProjectProblem {
     none,
-    /// The file needs a newer format version than this build's (ProjectReading::reader_version).
+    /// The file needs a newer format version than this build's (ProjectReading::reader_version),
+    /// or holds a step of a kind this build does not know (ProjectReading::step_kind).
     newer_format,
-    /// An adjustment layer names a process this build does not have, or a parameter it does not
-    /// know or a value it refuses (ProjectReading::process, ProjectReading::parameter): leaving
-    /// the layer out would change the picture.
+    /// An adjustment layer of the current layers or of the open variant names a process this
+    /// build does not have, or a parameter it does not know or a value it refuses
+    /// (ProjectReading::process, ProjectReading::parameter): leaving the layer out would change
+    /// the picture.
     unknown_process,
+};
+
+/// A snapshot or variant that read_project left out: one of its adjustment layers names a
+/// process this build does not have, or a parameter it does not know or a value it refuses.
+struct LeftOutSnapshot {
+    std::string name;
+    /// Whether it is a variant; otherwise it is a snapshot.
+    bool variant = false;
+    /// The process and parameter, as ProjectReading::process and ProjectReading::parameter.
+    std::string process;
+    std::string parameter;
 };
 
 /// What read_project found.
@@ -183,6 +196,11 @@ struct ProjectReading {
     /// process is known but a parameter is not, or its value is refused.
     std::string process;
     std::string parameter;
+    /// For newer_format: the number of the unknown kind of step, where that is the reason.
+    std::optional<std::uint64_t> step_kind;
+    /// The snapshots and variants that are in the file but not in the document, in the order of
+    /// the file. The variants that remain are joined as if those left out had been deleted.
+    std::vector<LeftOutSnapshot> left_out;
     /// Whether the file's image is not the composite the project wrote: another program changed
     /// the picture and kept the project element. The layers are as saved; the changed picture
     /// is what load_image reads.
@@ -192,7 +210,16 @@ struct ProjectReading {
     std::string program;
     std::string format_version;
     std::string reader_version;
+    /// Whether the format version of the file is newer than this build's, also where the layers
+    /// were read: what this build does not know of the file was then passed over.
+    bool written_in_newer_format = false;
     ProjectViewSettings view;
+
+    /// Whether the document lacks, or may lack, something the file holds, so that saving it over
+    /// the file loses that: tell the user on opening, and ask before saving over the file.
+    [[nodiscard]] bool incomplete() const noexcept {
+        return !document || written_in_newer_format || !left_out.empty();
+    }
 };
 
 /// Reads a project file. The document takes the metadata of the file's image (keywords, ICC

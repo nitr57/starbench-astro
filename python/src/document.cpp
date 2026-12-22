@@ -503,9 +503,12 @@ std::unique_ptr<PyDocument> read_project_file(const std::filesystem::path& path)
     case ProjectProblem::none:
         break;
     case ProjectProblem::newer_format:
-        throw ImageIoError(path, "the project was written by a newer Starbench (it needs format " +
-                                     reading.reader_version +
-                                     "); load_image reads its picture, without the layers");
+        throw ImageIoError(
+            path, "the project was written by a newer Starbench (it " +
+                      (reading.step_kind
+                           ? "has a step of the unknown kind " + std::to_string(*reading.step_kind)
+                           : "needs format " + reading.reader_version) +
+                      "); load_image reads its picture, without the layers");
     case ProjectProblem::unknown_process:
         throw ImageIoError(path, "an adjustment layer of the project uses " +
                                      (reading.parameter.empty()
@@ -520,6 +523,25 @@ std::unique_ptr<PyDocument> read_project_file(const std::filesystem::path& path)
                      "another program changed the picture of the project after Starbench saved "
                      "it; the layers are as saved and do not show that change (load_image reads "
                      "the changed picture)",
+                     1) != 0) {
+        throw py::error_already_set();
+    }
+    if (!reading.left_out.empty()) {
+        std::string names;
+        for (const auto& item : reading.left_out) {
+            names += (names.empty() ? "'" : ", '") + item.name + "'";
+        }
+        const std::string text = "snapshots or variants of the project use a process or setting "
+                                 "that this Starbench does not know and were left out: " +
+                                 names + "; saving over the file loses them";
+        if (PyErr_WarnEx(PyExc_UserWarning, text.c_str(), 1) != 0) {
+            throw py::error_already_set();
+        }
+    }
+    if (reading.written_in_newer_format &&
+        PyErr_WarnEx(PyExc_UserWarning,
+                     "the project was written in a newer format than this Starbench knows; what "
+                     "it does not know was passed over, and saving over the file loses it",
                      1) != 0) {
         throw py::error_already_set();
     }

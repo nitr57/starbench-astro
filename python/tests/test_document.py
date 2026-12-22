@@ -2185,3 +2185,25 @@ def test_a_project_with_a_changed_picture_warns(tmp_path):
     with pytest.warns(UserWarning, match="changed"):
         read = starbench.read_project(path)
     assert read.layer_count == 1
+
+
+def test_a_project_of_a_newer_starbench_warns_or_is_refused(tmp_path):
+    if "xisf" not in starbench.available_formats():
+        pytest.skip("XISF is not part of this build")
+    document = document_of()
+    document.set_selection(np.ones((document.height, document.width), dtype=np.float32))
+    path = tmp_path / "work.xisf"
+    starbench.save_project(document, path)
+    saved = path.read_bytes()
+    # A newer minor format that this version may read.
+    assert saved.count(b'<sb:Project format="1.1"') == 1
+    path.write_bytes(saved.replace(b'<sb:Project format="1.1"', b'<sb:Project format="1.9"'))
+    with pytest.warns(UserWarning, match="newer format"):
+        read = starbench.read_project(path)
+    assert_same_state(state(read), state(document))
+    # A step of a kind it does not know.
+    assert saved.count(b'<sb:Step kind="12"') == 1
+    path.write_bytes(saved.replace(b'<sb:Step kind="12"', b'<sb:Step kind="99"'))
+    with pytest.raises(starbench.ImageIoError, match="unknown kind 99"):
+        starbench.read_project(path)
+    assert starbench.load_image(path).shape == document.render().shape

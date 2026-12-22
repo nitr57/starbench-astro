@@ -479,7 +479,8 @@ memory, with its images in the shared storage. These histories are not saved. Th
 
 **A kind of step.** Add the value at the end of `StepKind`, because projects store its number,
 counted from 0 in the order of declaration. The same holds for `ModelKept` and
-`SelectionCombination`. A version that does not know a number refuses the whole project; see
+`SelectionCombination`. A version that does not know the number of a `StepKind` opens the project as a
+flat picture; one that does not know a number of the other two refuses it. See
 [Project files](../formats/project.md). For a new `StepKind`, extend
 
 - the reader in `engine/src/io/project_file.cpp`, which names the last value,
