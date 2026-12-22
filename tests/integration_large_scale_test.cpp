@@ -6,26 +6,27 @@
 #include "test_support.h"
 
 #include "document/history_store.h"
-#include "frames/integration_frames.h"
+#include "frames/large_scale_area.h"
+#include "multiscale/plane_filters.h"
+#include "multiscale/starlet.h"
 
-#include <starbench/gpu.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
 #include <starbench/integration.h>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
-#include <catch2/matchers/catch_matchers_string.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <iterator>
 #include <numbers>
 #include <string>
 #include <vector>
 
-using Catch::Matchers::ContainsSubstring;
 using Catch::Matchers::WithinAbs;
 using Catch::Matchers::WithinRel;
 using starbench::ExecutionContext;
@@ -237,21 +238,78 @@ TEST_CASE("The large-scale area keeps large structures and drops small ones",
     CHECK(bare[29 * 64 + 20] == 0);
 }
 
-TEST_CASE("Large-scale rejection runs on the CPU with a GPU device", "[integration][gpu]") {
-    const Stack frames = stack(starbench::test::fresh_directory("integration_large_scale_gpu"));
-    IntegrationOptions options = plain_options();
-    options.large_scale_high = true;
-    const starbench::Integration cpu = starbench::integrate_frames(frames.paths, options);
-    starbench::test::on_each_device([&](starbench::GpuDevice& device) {
-        ExecutionContext context;
-        context.gpu.device = &device;
-        const starbench::Integration gpu =
-            starbench::integrate_frames(frames.paths, options, context);
-        CHECK(starbench::detail::sample_hash(gpu.image) ==
-              starbench::detail::sample_hash(cpu.image));
-        CHECK(gpu.report.device_rows == 0);
-        CHECK_THAT(gpu.report.device_note, ContainsSubstring("large-scale rejection"));
-    });
+namespace {
+
+/// The large-scale area by the filters for planes of floats, which define it.
+std::vector<std::uint8_t> area_by_filters(const std::vector<std::uint8_t>& rejected,
+                                          starbench::detail::PlaneSize size, std::size_t layers,
+                                          std::size_t growth) {
+    std::vector<float> plane(rejected.begin(), rejected.end());
+    std::vector<float> denominators;
+    for (std::size_t scale = 0; scale < layers; ++scale) {
+        const auto kernel = starbench::detail::starlet_kernel(scale);
+        starbench::detail::smooth_plane(plane, plane, size, kernel, {}, denominators, {});
+    }
+    for (float& value : plane) {
+        value = value >= 0.5F ? 0.0F : 1.0F;
+    }
+    if (growth > 0) {
+        starbench::detail::local_minimum(plane, size, growth << (layers - 1), {}, {});
+    }
+    std::vector<std::uint8_t> area;
+    for (const float value : plane) {
+        area.push_back(value == 0.0F ? 1 : 0);
+    }
+    return area;
+}
+
+} // namespace
+
+TEST_CASE("The large-scale area is that of the starlet filters for every setting",
+          "[integration][large_scale]") {
+    using starbench::detail::PlaneSize;
+    Noise random(77);
+    unsigned with_both = 0;
+    // Narrow and low masks, whose mirrored borders meet; widths around a word of 64 pixels; and
+    // more rows than a block of the parallel loop.
+    for (const PlaneSize size :
+         {PlaneSize{.width = 1, .height = 1}, PlaneSize{.width = 1, .height = 70},
+          PlaneSize{.width = 3, .height = 5}, PlaneSize{.width = 63, .height = 2},
+          PlaneSize{.width = 64, .height = 33}, PlaneSize{.width = 65, .height = 40},
+          PlaneSize{.width = 130, .height = 1}, PlaneSize{.width = 97, .height = 601}}) {
+        // Empty, full, sparse and dense pixels, a dense stripe across sparse pixels, and one
+        // large square in an empty mask.
+        for (int kind = 0; kind < 6; ++kind) {
+            std::vector<std::uint8_t> mask(size.count());
+            for (std::size_t i = 0; i < mask.size(); ++i) {
+                const std::size_t x = i % size.width;
+                const std::size_t y = i / size.width;
+                const double draw = random.next();
+                const bool stripe = (x + 2 * y) % 90 < 9;
+                const bool set = kind == 1 || (kind == 2 && draw > 1.5) ||
+                                 (kind == 3 && draw > 0.0) ||
+                                 (kind == 4 && draw > (stripe ? -0.3 : 1.8)) ||
+                                 (kind == 5 && x / 20 == 1 && y / 20 == 1);
+                mask[i] = set ? 1 : 0;
+            }
+            for (std::size_t layers = 1; layers <= 6; ++layers) {
+                for (std::size_t growth = 0; growth <= 8; ++growth) {
+                    CAPTURE(size.width, size.height, kind, layers, growth);
+                    const std::vector<std::uint8_t> expected =
+                        area_by_filters(mask, size, layers, growth);
+                    const auto set = std::count(expected.begin(), expected.end(), 1);
+                    with_both += set > 0 && set < std::ssize(expected) ? 1U : 0U;
+                    ExecutionContext one;
+                    one.thread_limit = 1;
+                    CHECK(starbench::detail::large_scale_area(mask, size, layers, growth) ==
+                          expected);
+                    CHECK(starbench::detail::large_scale_area(mask, size, layers, growth, one) ==
+                          expected);
+                }
+            }
+        }
+    }
+    CHECK(with_both > 100);
 }
 
 TEST_CASE("Multiplicative normalisation with scaling multiplies by k m_0 / m_i",

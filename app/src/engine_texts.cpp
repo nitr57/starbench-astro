@@ -3052,7 +3052,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "High value"),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Samples at or above this value are left out."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "Large-scale rejection"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::integration", "After the pixel rejection, where a frame lost a large area (a trail, a cloud), its samples around that area are left out too: the faint edges and halo the pixel rejection keeps. An isolated rejected pixel is not grown. The frames are read twice, and the run stays on the CPU."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::integration", "After the pixel rejection, where a frame lost a large area (a trail, a cloud), its samples around that area are left out too: the faint edges and halo the pixel rejection keeps. An isolated rejected pixel is not grown. The frames are read twice."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "the pixel rejection alone."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "areas rejected above the centre."),
     QT_TRANSLATE_NOOP("starbench::app::processes::integration", "areas rejected below the centre."),

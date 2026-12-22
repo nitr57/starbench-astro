@@ -1082,7 +1082,8 @@ TEST_CASE("A device's chunks with all their buffers fit the memory the planner a
     // word) against the memory the planner gives a row: with exactly that sum a row fits, with
     // a word less none does. Three frames of rows of 4096 pixels, with and without the spread,
     // local normalisation and the row factors of averaged sigma clipping, one set of chunks and
-    // two.
+    // two; and 100 frames with large-scale rejection, whose marks need more room than the planes
+    // of the results.
     starbench::GpuDeviceInfo device;
     device.name = "a planned device";
     device.float64 = true;
@@ -1095,15 +1096,17 @@ TEST_CASE("A device's chunks with all their buffers fit the memory the planner a
          {IntegrationRejection::sigma_clipping, IntegrationRejection::averaged_sigma_clipping}) {
         const IntegrationOptions options = plain_options(method);
         for (const bool spread : {false, true}) {
-            for (const bool local : {false, true}) {
+            for (const auto& [local, large_scale] :
+                 {std::pair{false, false}, std::pair{true, false}, std::pair{false, true}}) {
                 for (const std::size_t sets : {std::size_t{1}, std::size_t{2}}) {
-                    CAPTURE(starbench::identifier(method), spread, local, sets);
+                    CAPTURE(starbench::identifier(method), spread, local, large_scale, sets);
                     starbench::detail::DeviceIntegrationRun run;
                     run.options = &options;
-                    run.frames = 3;
+                    run.frames = large_scale ? 100 : 3;
                     run.channels = 1;
                     run.width = 4096;
                     run.spread = spread;
+                    run.large_scale = large_scale;
                     if (local) {
                         run.column_taps = taps;
                         run.row_length = 16;
@@ -1113,6 +1116,11 @@ TEST_CASE("A device's chunks with all their buffers fit the memory the planner a
                         starbench::detail::device_integration_buffers(device, ample, run, 4096,
                                                                       sets);
                     REQUIRE(one_row.rows == 1);
+                    if (large_scale) {
+                        // A bit per sample and side: 128 words for a row of a frame's mask.
+                        CHECK(one_row.samples == std::uint64_t{4} * 100 * (4096 + 2 * 128));
+                        CHECK(one_row.results == std::uint64_t{4} * 100 * 2 * 128);
+                    }
                     starbench::detail::GpuMemoryAllowance exact = ample;
                     exact.bytes = one_row.total();
                     const auto fitting =
@@ -1469,6 +1477,338 @@ TEST_CASE("Linear fit clipping and generalised ESD on the GPU give the CPU's bit
             const Integration gpu = on_device(device, paths, options, 34);
             check_same(gpu, cpu);
             check_all_on_device(gpu, device);
+        }
+    });
+}
+
+namespace {
+
+// outlier_stack with a wide bright trail across frame 2 and a dark one across frame 4, whose
+// edges fade into the noise, so that both sides have large areas to grow.
+std::vector<Image> trail_stack(std::size_t frames, std::size_t width, std::size_t height,
+                               std::size_t channels, unsigned seed) {
+    std::vector<Image> images = outlier_stack(frames, width, height, channels, seed);
+    for (const std::size_t k : {std::size_t{2}, std::size_t{4}}) {
+        for (std::size_t c = 0; c < channels; ++c) {
+            auto plane = images[k].plane(c);
+            for (std::size_t i = 0; i < plane.size(); ++i) {
+                const auto x = static_cast<double>(i % width);
+                const auto y = static_cast<double>(i / width);
+                const double from_middle =
+                    std::abs(y - 0.5 * static_cast<double>(height) + (k == 2 ? 0.3 : -0.3) * x);
+                const double depth = from_middle < 4.0 ? 0.2 : from_middle < 9.0 ? 0.004 : 0.0;
+                plane[i] += static_cast<float>(k == 2 ? depth : -depth);
+            }
+        }
+    }
+    return images;
+}
+
+IntegrationOptions large_scale_options(IntegrationRejection method) {
+    IntegrationOptions options;
+    options.rejection = method;
+    options.sigma_low = 2.0;
+    options.sigma_high = 1.8;
+    options.min_max_low = 1;
+    options.min_max_high = 1;
+    options.percentile_low = 0.05;
+    options.percentile_high = 0.05;
+    options.sensor_read_noise = 3.0;
+    options.sensor_gain = 2.0;
+    options.sensor_scale_noise = 0.01;
+    options.large_scale_low = true;
+    options.large_scale_high = true;
+    return options;
+}
+
+} // namespace
+
+TEST_CASE("Large-scale rejection on the GPU gives the CPU's bits", "[integration][gpu]") {
+    const auto directory = starbench::test::fresh_directory("integration_gpu_large_scale");
+    const Paths grey = save_all(directory / "grey", trail_stack(9, 70, 61, 1, 17));
+    const Paths colour = save_all(directory / "colour", trail_stack(7, 45, 52, 3, 29));
+    on_each_float64_way([&](GpuDevice& device) {
+        if (!device.info().float64) {
+            return;
+        }
+        std::size_t grown_low = 0;
+        std::size_t grown_high = 0;
+        for (const IntegrationRejection method : all_methods) {
+            CAPTURE(starbench::identifier(method));
+            IntegrationOptions options = large_scale_options(method);
+            const Integration cpu = on_cpu(grey, options);
+            const Integration gpu = on_device(device, grey, options);
+            check_same(gpu, cpu);
+            check_all_on_device(gpu, device);
+            CHECK(gpu.report.device_cpu_pixels == 0);
+            check_same(on_device(device, colour, options), on_cpu(colour, options));
+            // The areas took samples the pixel rejection keeps.
+            options.large_scale_low = false;
+            options.large_scale_high = false;
+            const Integration pixel = on_cpu(grey, options);
+            grown_low += cpu.report.rejected_low[0] > pixel.report.rejected_low[0] ? 1U : 0U;
+            grown_high += cpu.report.rejected_high[0] > pixel.report.rejected_high[0] ? 1U : 0U;
+        }
+        CHECK(grown_low > 5);
+        CHECK(grown_high > 5);
+        // One side alone, other layers and growths, every combination, the range rejection in the
+        // maps, and a region.
+        for (const bool high : {false, true}) {
+            CAPTURE(high);
+            IntegrationOptions options =
+                large_scale_options(IntegrationRejection::winsorised_sigma_clipping);
+            options.large_scale_low = !high;
+            options.large_scale_high = high;
+            options.large_scale_low_layers = 1;
+            options.large_scale_high_layers = 3;
+            options.large_scale_high_growth = 5;
+            options.range_high = true;
+            options.range_high_limit = 0.9;
+            options.map_range_rejection = true;
+            for (const IntegrationCombination combination : all_combinations) {
+                CAPTURE(starbench::identifier(combination));
+                options.combination = combination;
+                const Integration gpu = on_device(device, colour, options);
+                check_same(gpu, on_cpu(colour, options));
+                check_all_on_device(gpu, device);
+            }
+            options.region = {.x = 3, .y = 5, .width = 37, .height = 40};
+            const Integration gpu = on_device(device, colour, options);
+            check_same(gpu, on_cpu(colour, options));
+            check_all_on_device(gpu, device);
+        }
+    });
+}
+
+TEST_CASE("Large-scale rejection on the GPU gives the CPU's bits for any width, chunk and share",
+          "[integration][gpu]") {
+    const auto directory = starbench::test::fresh_directory("integration_gpu_large_scale_chunks");
+    on_each_device([&](GpuDevice& device) {
+        if (!device.info().float64) {
+            return;
+        }
+        // Rows of whole and of broken words and bytes, and more frames than the results have
+        // room for beside the planes of the result and the maps.
+        for (const auto& [frames, width] :
+             {std::pair<std::size_t, std::size_t>{7, 1},
+              {7, 31},
+              {7, 32},
+              {7, 33},
+              {7, 64},
+              {7, 73},
+              {60, 5},
+              {60, 40}}) {
+            CAPTURE(frames, width);
+            const Paths paths =
+                save_all(directory / (std::to_string(frames) + "_" + std::to_string(width)),
+                         trail_stack(frames, width, 41, 1, static_cast<unsigned>(width)));
+            IntegrationOptions options =
+                large_scale_options(IntegrationRejection::winsorised_sigma_clipping);
+            options.memory_budget = frames * width * sizeof(float) * 20;
+            const Integration cpu = on_cpu(paths, options);
+            for (const bool one : {false, true}) {
+                starbench::detail::one_device_chunk_set(one);
+                for (const std::size_t rows : {std::size_t{0}, std::size_t{1}, std::size_t{3}}) {
+                    CAPTURE(one, rows);
+                    const Integration gpu = on_device(device, paths, options, rows * width);
+                    check_same(gpu, cpu);
+                    check_all_on_device(gpu, device);
+                }
+                for (const double share : {0.0, 0.5}) {
+                    for (const unsigned threads : {1U, 3U, 0U}) {
+                        CAPTURE(one, share, threads);
+                        check_same(on_device(device, paths, options, 3 * width, threads, share),
+                                   cpu);
+                    }
+                }
+                starbench::detail::one_device_chunk_set(false);
+            }
+        }
+    });
+}
+
+TEST_CASE("Large-scale rejection with the spread on the GPU gives the CPU's bits",
+          "[integration][gpu]") {
+    const auto directory = starbench::test::fresh_directory("integration_gpu_large_scale_spread");
+    const Paths paths = save_all(directory, trail_stack(7, 45, 52, 3, 5));
+    on_each_device([&](GpuDevice& device) {
+        if (!device.info().float64) {
+            return;
+        }
+        for (const bool maps : {false, true}) {
+            CAPTURE(maps);
+            IntegrationOptions options =
+                large_scale_options(IntegrationRejection::averaged_sigma_clipping);
+            options.rejection_maps = maps;
+            starbench::detail::KeptSpread cpu_spread;
+            starbench::detail::KeptSpread gpu_spread;
+            const Integration cpu =
+                starbench::detail::integrate_frames_with_spread(paths, options, cpu_spread, true);
+            const DeviceShare forced(1.0);
+            ExecutionContext context;
+            context.gpu.device = &device;
+            const Integration gpu = starbench::detail::integrate_frames_with_spread(
+                paths, options, gpu_spread, true, context);
+            check_same(gpu, cpu);
+            check_all_on_device(gpu, device);
+            CHECK(starbench::test::identical(gpu_spread.spread, cpu_spread.spread));
+            CHECK(gpu_spread.kept == cpu_spread.kept);
+            CHECK(starbench::test::identical(gpu_spread.offset, cpu_spread.offset));
+        }
+    });
+}
+
+TEST_CASE("Large-scale rejection marks the pixels a GPU leaves to the CPU", "[integration][gpu]") {
+    const auto directory = starbench::test::fresh_directory("integration_gpu_large_scale_range");
+    // As "Pixels beyond the GPU's exact range are computed on the CPU": every other pixel.
+    std::vector<Image> images = trail_stack(7, 45, 40, 1, 23);
+    for (Image& image : images) {
+        auto plane = image.plane(0);
+        for (std::size_t i = 0; i < plane.size(); i += 2) {
+            plane[i] *= 8192.0F;
+        }
+    }
+    const Paths paths = save_all(directory, images);
+    IntegrationOptions options = plain_options(IntegrationRejection::sensor_noise_clipping);
+    options.sensor_full_scale = 0x1p190;
+    options.sensor_read_noise = 0x1p180;
+    options.sigma_low = 2.0;
+    options.sigma_high = 2.0;
+    options.large_scale_low = true;
+    options.large_scale_high = true;
+    on_each_device([&](GpuDevice& device) {
+        if (!device.info().float64) {
+            return;
+        }
+        const Integration gpu = on_device(device, paths, options);
+        check_same(gpu, on_cpu(paths, options));
+        check_all_on_device(gpu, device);
+        // Counted once, though both passes left them to the CPU.
+        CHECK(gpu.report.device_cpu_pixels > 0);
+        CHECK(gpu.report.device_cpu_pixels <= 45 * 40 / 2);
+    });
+}
+
+TEST_CASE("The CPU takes over a large-scale rejection from a GPU that fails in either pass",
+          "[integration][gpu]") {
+    const auto directory = starbench::test::fresh_directory("integration_gpu_large_scale_failure");
+    const Paths paths = save_all(directory, trail_stack(6, 29, 40, 1, 31));
+    const IntegrationOptions options =
+        large_scale_options(IntegrationRejection::winsorised_sigma_clipping);
+    const Integration cpu = on_cpu(paths, options);
+    using starbench::detail::DeviceIntegrationStep;
+    on_each_device([&](GpuDevice& device) {
+        if (!device.info().float64) {
+            return;
+        }
+        // Chunks of four rows: ten in each pass.
+        for (const DeviceIntegrationStep step :
+             {DeviceIntegrationStep::upload, DeviceIntegrationStep::kernel,
+              DeviceIntegrationStep::wait, DeviceIntegrationStep::download}) {
+            for (const std::size_t chunk : {std::size_t{1}, std::size_t{4}, std::size_t{14}}) {
+                CAPTURE(static_cast<int>(step), chunk);
+                starbench::detail::fail_device_integration(chunk, step);
+                const Integration gpu = on_device(device, paths, options, std::size_t{4} * 29);
+                starbench::detail::fail_device_integration(0, step);
+                check_same(gpu, cpu);
+                CHECK_THAT(gpu.report.device_note, ContainsSubstring("failed"));
+                if (chunk <= 10) {
+                    // Failed in the first pass: the CPU combined every row.
+                    CHECK(gpu.report.device_rows == 0);
+                    CHECK_THAT(gpu.report.device_note, ContainsSubstring("the rows from 1 on"));
+                } else {
+                    CHECK(gpu.report.device_rows > 0);
+                    CHECK(gpu.report.device_rows < 40);
+                }
+            }
+        }
+    });
+}
+
+TEST_CASE("Large-scale rejection with local normalisation on the GPU gives the CPU's bits",
+          "[integration][gpu]") {
+    const auto directory = starbench::test::fresh_directory("integration_gpu_large_scale_local");
+    const std::size_t width = 45;
+    const std::size_t height = 40;
+    const Paths paths = save_all(directory, trail_stack(7, width, height, 1, 41));
+    std::mt19937 random(7);
+    std::uniform_real_distribution<double> offset(-0.002, 0.002);
+    // Offsets within the device's exact range, and those of one frame below it, for which the CPU
+    // computes every pixel of a chunk again, in both passes.
+    for (const bool exact : {true, false}) {
+        CAPTURE(exact);
+        IntegrationOptions options = large_scale_options(IntegrationRejection::sigma_clipping);
+        options.local_output = true;
+        options.local_rejection = true;
+        for (std::size_t k = 0; k < paths.size(); ++k) {
+            auto data = std::make_shared<starbench::LocalNormalisationData>();
+            data->frame = paths[k].filename().string();
+            data->width = width;
+            data->height = height;
+            data->channels = 1;
+            data->reference = "a test reference";
+            data->reference_identity = "test";
+            data->scale = 128;
+            data->samples_per_scale = 4;
+            data->columns = 4;
+            data->rows = 3;
+            data->brightness.push_back(1.0);
+            data->bias.push_back(0.0);
+            data->stars.push_back(100);
+            std::vector<double> nodes;
+            for (std::size_t i = 0; i < 12; ++i) {
+                nodes.push_back(!exact && k == 5 ? 1e-70 : offset(random));
+            }
+            data->offsets.push_back(std::move(nodes));
+            options.local_normalisation.push_back(std::move(data));
+        }
+        const Integration cpu = on_cpu(paths, options);
+        on_each_device([&](GpuDevice& device) {
+            if (!device.info().float64) {
+                return;
+            }
+            const Integration gpu = on_device(device, paths, options, 3 * width);
+            check_same(gpu, cpu);
+            check_all_on_device(gpu, device);
+            CHECK(gpu.report.device_cpu_pixels == (exact ? 0 : width * height));
+        });
+    }
+}
+
+TEST_CASE("Large-scale rejection on the GPU can be cancelled in either pass",
+          "[integration][gpu]") {
+    const auto directory = starbench::test::fresh_directory("integration_gpu_large_scale_cancel");
+    const Paths paths = save_all(directory, trail_stack(6, 29, 40, 1, 19));
+    IntegrationOptions options =
+        large_scale_options(IntegrationRejection::winsorised_sigma_clipping);
+    options.memory_budget = 6 * 29 * sizeof(float) * 8;
+    const Integration cpu = on_cpu(paths, options);
+    on_each_device([&](GpuDevice& device) {
+        if (!device.info().float64) {
+            return;
+        }
+        const DeviceShare forced(1.0);
+        // The progress reported by a whole run, to cancel early, in the middle and late in it.
+        std::vector<double> reported;
+        ExecutionContext context;
+        context.gpu.device = &device;
+        context.gpu.max_tile_pixels = 29;
+        context.progress = [&](double fraction) { reported.push_back(fraction); };
+        check_same(starbench::integrate_frames(paths, options, context), cpu);
+        REQUIRE(reported.size() > 10);
+        for (const std::size_t eighth : {std::size_t{2}, std::size_t{3}, std::size_t{4},
+                                         std::size_t{5}, std::size_t{6}}) {
+            const double at = reported[reported.size() * eighth / 8];
+            CAPTURE(eighth, at);
+            std::atomic<bool> cancel{false};
+            context.cancel = &cancel;
+            context.progress = [&](double fraction) {
+                if (fraction >= at) {
+                    cancel = true;
+                }
+            };
+            CHECK_THROWS_AS(starbench::integrate_frames(paths, options, context),
+                            starbench::ProcessCancelled);
         }
     });
 }

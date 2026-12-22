@@ -12,7 +12,8 @@
 //
 // Buffers, all read and written as 32-bit words:
 //   0 samples       frame after frame, each the chunk's pixels row by row (the bits of floats);
-//                   with SUBTRACT the master's pixels after them
+//                   with SUBTRACT the master's pixels after them; with LARGE_SCALE then the
+//                   grown areas of the large-scale rejection (large_scale_word)
 //   1 constants     the settings as doubles (two words each, low word first): the range limits,
 //                   the limits of the methods, the sensor model and the constants of the methods
 //                   (the words below); from p.frame_words the parameters of the channel's frames,
@@ -35,7 +36,8 @@
 //                   samples (kept_deviation of frames/integration_pixel.h), their number and
 //                   their mean less the value (KeptSpread::offset);
 //                   before them, in the first passes of averaged sigma clipping, each pixel's
-//                   terms (see below)
+//                   terms (see below); in the first pass of a large-scale rejection instead the
+//                   samples rejected (large_scale_word)
 //   4 counters      per frame the samples rejected low and high, left out by the range
 //                   rejection below and above, and non-finite (five words each, the
 //                   frame_counters of the host); then the non-finite samples of all frames,
@@ -55,6 +57,12 @@
 // into the rows buffer, the row marked for the CPU where any of its pixels is; p.pass 0, the
 // rejection and combination of every pixel as for the other methods, with the factor of its row.
 // The CPU recomputes every pixel of a marked row, with the factor it measures itself.
+//
+// Large-scale rejection (LARGE_SCALE) combines every strip twice. The first time
+// (mark_rejected_flag) p.pass 3 clears the results, and p.pass 0 only rejects and sets a bit for
+// each sample rejected on a side whose flag is set; the host gathers the bits over the whole image
+// and grows their large areas (frames/large_scale_area.h). The second time the samples the
+// rejection kept inside those areas are rejected too before the pixel is combined.
 //
 // Exactness. Every value is computed with the CPU's operations on the same doubles in the same
 // order: the normalisations, the sums over the kept samples in the order of the frames, the
@@ -115,6 +123,10 @@ spirv_execution_mode(capabilities = [4467], 4462, 64);
 #ifndef SPREAD
 #define SPREAD 0
 #endif
+// 1 for a run with large-scale rejection.
+#ifndef LARGE_SCALE
+#define LARGE_SCALE 0
+#endif
 
 #define NONE 0
 #define MIN_MAX 1
@@ -158,7 +170,8 @@ layout(push_constant) uniform Parameters {
     uint redo_capacity;
     uint critical_words;
     // Averaged sigma clipping: 1 for the pixels' terms, 2 for the rows' factors, 0 for the
-    // rejection and combination (the only pass of the other methods).
+    // rejection and combination (the only pass of the other methods). 3 clears the results
+    // before the rejected samples are marked in them.
     uint pass;
 }
 p;
@@ -175,6 +188,11 @@ const uint map_range_flag = 64u;
 const uint keep_some_flag = 128u;
 const uint cfa_sites_flag = 256u;
 const uint odd_row_flag = 512u;
+// Large-scale rejection: the sides it covers, and whether this run marks the samples rejected
+// rather than combining with the grown areas.
+const uint large_scale_low_flag = 1024u;
+const uint large_scale_high_flag = 2048u;
+const uint mark_rejected_flag = 4096u;
 
 // The doubles at the start of the constants, by their first word.
 const uint range_low_limit = 0u;
@@ -1504,6 +1522,272 @@ double median_of_combined(uint first, uint end) {
     return median_of(0u, end - first);
 }
 
+// Lists the pixel among those the CPU computes.
+void leave_to_cpu(uint pixel) {
+    uint slot = atomicAdd(counters[p.frames * 5u + 2u], 1u);
+    if (slot < p.redo_capacity) {
+        counters[p.frames * 5u + 3u + slot] = pixel;
+    }
+}
+
+#if LARGE_SCALE
+// The masks of the chunk have a bit per sample, bit x % 32 of a word for column x, each row from a
+// new word on: the low masks of every frame, then the high ones. The words of a row, and the word
+// of a sample.
+uint large_scale_row_words() { return (p.width + 31u) / 32u; }
+uint large_scale_word(uint k, bool high, uint pixel) {
+    uint plane = (high ? p.frames : 0u) + k;
+    uint row = plane * (p.pixels / p.width) + pixel / p.width;
+    return row * large_scale_row_words() + pixel % p.width / 32u;
+}
+
+bool large_scale_side(bool high) {
+    return flag(high ? large_scale_high_flag : large_scale_low_flag);
+}
+
+void mark_rejected(uint k, bool high, uint pixel) {
+    if (large_scale_side(high)) {
+        atomicOr(results[large_scale_word(k, high, pixel)], 1u << (pixel % p.width % 32u));
+    }
+}
+
+bool in_large_scale_area(uint k, bool high, uint pixel) {
+    if (!large_scale_side(high)) {
+        return false;
+    }
+    uint word = samples[(p.frames + uint(SUBTRACT)) * p.pixels + large_scale_word(k, high, pixel)];
+    return ((word >> (pixel % p.width % 32u)) & 1u) != 0u;
+}
+
+// p.pass 3: clears the words of the masks in the results, each invocation its share.
+void clear_marks(uint pixel) {
+    uint words = 2u * p.frames * (p.pixels / p.width) * large_scale_row_words();
+    for (uint i = pixel; i < words; i += p.pixels) {
+        results[i] = 0u;
+    }
+}
+#endif
+
+// p.pass 0: rejects and combines the pixel, or marks its samples rejected.
+void combine_pixel(uint pixel) {
+    uint skipped = load(pixel);
+    if (!redo) {
+        reject();
+    }
+    // The fates in the order of the frames: below the last value rejected low (and the
+    // first ones equal to it), above the first value rejected high (and the last ones equal
+    // to it); min/max may part equal samples, the other methods never do.
+    uint lows = rejected_low;
+    uint highs = rejected_high;
+    double low_edge = 0.0lf;
+    double high_edge = 0.0lf;
+    uint low_equal = 0u;
+    uint high_equal = 0u;
+    uint high_equal_total = 0u;
+    if (lows > 0u) {
+        low_edge = order[lows - 1u];
+        for (uint i = lows; i > 0u && order[i - 1u] == low_edge; --i) {
+            ++low_equal;
+        }
+    }
+    if (highs > 0u) {
+        uint start = judged_count - highs;
+        high_edge = order[start];
+        for (uint i = start; i < judged_count && order[i] == high_edge; ++i) {
+            ++high_equal;
+        }
+        high_equal_total = high_equal;
+        for (uint i = start; i > 0u && order[i - 1u] == high_edge; --i) {
+            ++high_equal_total;
+        }
+    }
+    uint seen_low = 0u;
+    uint seen_high = 0u;
+    uint low_count = 0u;
+    uint high_count = 0u;
+    uint range_low_count = 0u;
+    uint range_high_count = 0u;
+    uint kept_values = 0u;
+    bool any = false;
+    double extreme = 0.0lf;
+    precise double sum = 0.0lf;
+    precise double total = 0.0lf;
+#if SPREAD
+    // The deviations of the kept samples from the first of them, and their squares, summed
+    // in the order of the frames as kept_deviation sums them.
+    double spread_first = 0.0lf;
+    precise double spread_sum = 0.0lf;
+    precise double spread_squares = 0.0lf;
+    uint spread_count = 0u;
+#endif
+    uint i = 0u;
+    for (uint k = 0u; k < p.frames; ++k) {
+        double value;
+        if (!sample_of(k, pixel, value)) {
+            if (!redo) {
+                atomicAdd(tally[k * 5u + 4u], 1u);
+            }
+            continue;
+        }
+        uint range = range_of(value);
+        if (range != 2u) {
+            if (!redo) {
+                atomicAdd(tally[k * 5u + 2u + range], 1u);
+            }
+            range_low_count += range == 0u ? 1u : 0u;
+            range_high_count += range == 1u ? 1u : 0u;
+            continue;
+        }
+        double x = judged[i];
+        bool equal_low = lows > 0u && x == low_edge;
+        bool equal_high = highs > 0u && x == high_edge;
+        seen_low += equal_low ? 1u : 0u;
+        seen_high += equal_high ? 1u : 0u;
+#if EXPLICIT_FATES
+        bool is_low = fate[i] == 1u;
+        bool is_high = fate[i] == 2u;
+#else
+        bool is_low = lows > 0u && (x < low_edge || (equal_low && seen_low <= low_equal));
+        bool is_high = highs > 0u && (x > high_edge || (equal_high &&
+                                                        seen_high > high_equal_total -
+                                                                        high_equal));
+#endif
+#if LARGE_SCALE
+        if (flag(mark_rejected_flag)) {
+            if (!redo && (is_low || is_high)) {
+                mark_rejected(k, is_high, pixel);
+            }
+            ++i;
+            continue;
+        }
+        if (!is_low && !is_high) {
+            is_low = in_large_scale_area(k, false, pixel);
+            is_high = !is_low && in_large_scale_area(k, true, pixel);
+        }
+#endif
+        if (is_low) {
+            ++low_count;
+            if (!redo) {
+                atomicAdd(tally[k * 5u], 1u);
+            }
+        } else if (is_high) {
+            ++high_count;
+            if (!redo) {
+                atomicAdd(tally[k * 5u + 1u], 1u);
+            }
+        } else {
+            double value_combined = combined[i];
+#if SPREAD
+            if (spread_count == 0u) {
+                spread_first = value_combined;
+            }
+            precise double spread_step = value_combined - spread_first;
+            spread_sum = spread_sum + spread_step;
+            spread_squares = spread_squares + spread_step * spread_step;
+            ++spread_count;
+#endif
+            if (p.combination == 0u) {
+                double weight = constant(p.frame_words + k * frame_stride + 12u);
+                precise double product = weight * value_combined;
+                sum = sum + product;
+                total = total + weight;
+            } else if (p.combination == 1u) {
+                uint j = kept_values;
+                while (j > 0u && order[j - 1u] > value_combined) {
+                    order[j] = order[j - 1u];
+                    --j;
+                }
+                order[j] = value_combined;
+                ++kept_values;
+            } else if (p.combination == 2u) {
+                if (!any || value_combined < extreme) {
+                    extreme = value_combined;
+                }
+                any = true;
+            } else {
+                if (!any || value_combined > extreme) {
+                    extreme = value_combined;
+                }
+                any = true;
+            }
+        }
+        ++i;
+    }
+#if LARGE_SCALE
+    if (flag(mark_rejected_flag)) {
+        if (redo) {
+            leave_to_cpu(pixel);
+        }
+        return;
+    }
+#endif
+    uint bits = 0x7FC00000u;
+    bool fallback = false;
+    if (low_count + high_count < judged_count) {
+        if (p.combination != 0u || total > 0.0lf) {
+            double result;
+            if (p.combination == 0u) {
+                result = divided(sum, total);
+            } else if (p.combination == 1u) {
+                result = median_of(0u, kept_values);
+            } else {
+                result = extreme;
+            }
+            bits = f64_to_float(unpackDouble2x32(result));
+        }
+    } else if (judged_count > 0u) {
+        fallback = true;
+        bits = f64_to_float(unpackDouble2x32(median_of_combined(0u, judged_count)));
+    } else if (ranged_count > 0u) {
+        fallback = true;
+        bits = f64_to_float(
+            unpackDouble2x32(median_of_combined(MOST_FRAMES - ranged_count, MOST_FRAMES)));
+    }
+    results[pixel] = bits;
+    if (flag(map_range_flag)) {
+        low_count += range_low_count;
+        high_count += range_high_count;
+    }
+    results[p.pixels + pixel] = constants[p.table_words + low_count];
+    results[2u * p.pixels + pixel] = constants[p.table_words + high_count];
+#if SPREAD
+    // (squares - sum sum / n) / (n - 1) and its square root, as kept_deviation computes them;
+    // 0 for fewer than two kept samples or no variance.
+    uint spread_bits = 0u;
+    if (spread_count >= 2u) {
+        double count = double(spread_count);
+        precise double spread_product = spread_sum * spread_sum;
+        precise double centred = spread_squares - divided_signed(spread_product, count);
+        double variance = divided_signed(centred, count - 1.0lf);
+        if (variance > 0.0lf) {
+            spread_bits = f64_to_float(unpackDouble2x32(square_root(variance)));
+        }
+    }
+    results[3u * p.pixels + pixel] = spread_bits;
+    results[4u * p.pixels + pixel] = spread_count;
+    // The mean of the kept samples, first + sum / n, less the value as its float holds it,
+    // as integrate_frames computes it; 0 where none is kept or the value is not finite.
+    uint offset_bits = 0u;
+    if (spread_count > 0u && (bits & 0x7F800000u) != 0x7F800000u) {
+        precise double spread_mean =
+            spread_first + divided_signed(spread_sum, double(spread_count));
+        precise double spread_offset = spread_mean - packDouble2x32(f64_from_float(bits));
+        offset_bits = f64_to_float(unpackDouble2x32(spread_offset));
+    }
+    results[5u * p.pixels + pixel] = offset_bits;
+#endif
+    if (redo) {
+        leave_to_cpu(pixel);
+    } else {
+        if (skipped > 0u) {
+            atomicAdd(tally[p.frames * 5u], skipped);
+        }
+        if (fallback) {
+            atomicAdd(tally[p.frames * 5u + 1u], 1u);
+        }
+    }
+}
+
 void main() {
     uint local_index = gl_LocalInvocationID.x;
     uint pixel = (gl_WorkGroupID.y * p.group_columns + gl_WorkGroupID.x) * 64u + local_index;
@@ -1523,6 +1807,14 @@ void main() {
     }
     pixel_now = pixel;
 #endif
+#if LARGE_SCALE
+    if (p.pass == 3u) {
+        if (pixel < p.pixels) {
+            clear_marks(pixel);
+        }
+        return;
+    }
+#endif
     uint tally_size = p.frames * 5u + 2u;
     for (uint i = local_index; i < tally_size; i += 64u) {
         tally[i] = 0u;
@@ -1531,204 +1823,7 @@ void main() {
     barrier();
 
     if (pixel < p.pixels) {
-        uint skipped = load(pixel);
-        if (!redo) {
-            reject();
-        }
-        // The fates in the order of the frames: below the last value rejected low (and the
-        // first ones equal to it), above the first value rejected high (and the last ones equal
-        // to it); min/max may part equal samples, the other methods never do.
-        uint lows = rejected_low;
-        uint highs = rejected_high;
-        double low_edge = 0.0lf;
-        double high_edge = 0.0lf;
-        uint low_equal = 0u;
-        uint high_equal = 0u;
-        uint high_equal_total = 0u;
-        if (lows > 0u) {
-            low_edge = order[lows - 1u];
-            for (uint i = lows; i > 0u && order[i - 1u] == low_edge; --i) {
-                ++low_equal;
-            }
-        }
-        if (highs > 0u) {
-            uint start = judged_count - highs;
-            high_edge = order[start];
-            for (uint i = start; i < judged_count && order[i] == high_edge; ++i) {
-                ++high_equal;
-            }
-            high_equal_total = high_equal;
-            for (uint i = start; i > 0u && order[i - 1u] == high_edge; --i) {
-                ++high_equal_total;
-            }
-        }
-        uint seen_low = 0u;
-        uint seen_high = 0u;
-        uint low_count = 0u;
-        uint high_count = 0u;
-        uint range_low_count = 0u;
-        uint range_high_count = 0u;
-        uint kept_values = 0u;
-        bool any = false;
-        double extreme = 0.0lf;
-        precise double sum = 0.0lf;
-        precise double total = 0.0lf;
-#if SPREAD
-        // The deviations of the kept samples from the first of them, and their squares, summed
-        // in the order of the frames as kept_deviation sums them.
-        double spread_first = 0.0lf;
-        precise double spread_sum = 0.0lf;
-        precise double spread_squares = 0.0lf;
-        uint spread_count = 0u;
-#endif
-        uint i = 0u;
-        for (uint k = 0u; k < p.frames; ++k) {
-            double value;
-            if (!sample_of(k, pixel, value)) {
-                if (!redo) {
-                    atomicAdd(tally[k * 5u + 4u], 1u);
-                }
-                continue;
-            }
-            uint range = range_of(value);
-            if (range != 2u) {
-                if (!redo) {
-                    atomicAdd(tally[k * 5u + 2u + range], 1u);
-                }
-                range_low_count += range == 0u ? 1u : 0u;
-                range_high_count += range == 1u ? 1u : 0u;
-                continue;
-            }
-            double x = judged[i];
-            bool equal_low = lows > 0u && x == low_edge;
-            bool equal_high = highs > 0u && x == high_edge;
-            seen_low += equal_low ? 1u : 0u;
-            seen_high += equal_high ? 1u : 0u;
-#if EXPLICIT_FATES
-            bool is_low = fate[i] == 1u;
-            bool is_high = fate[i] == 2u;
-#else
-            bool is_low = lows > 0u && (x < low_edge || (equal_low && seen_low <= low_equal));
-            bool is_high = highs > 0u && (x > high_edge || (equal_high &&
-                                                            seen_high > high_equal_total -
-                                                                            high_equal));
-#endif
-            if (is_low) {
-                ++low_count;
-                if (!redo) {
-                    atomicAdd(tally[k * 5u], 1u);
-                }
-            } else if (is_high) {
-                ++high_count;
-                if (!redo) {
-                    atomicAdd(tally[k * 5u + 1u], 1u);
-                }
-            } else {
-                double value_combined = combined[i];
-#if SPREAD
-                if (spread_count == 0u) {
-                    spread_first = value_combined;
-                }
-                precise double spread_step = value_combined - spread_first;
-                spread_sum = spread_sum + spread_step;
-                spread_squares = spread_squares + spread_step * spread_step;
-                ++spread_count;
-#endif
-                if (p.combination == 0u) {
-                    double weight = constant(p.frame_words + k * frame_stride + 12u);
-                    precise double product = weight * value_combined;
-                    sum = sum + product;
-                    total = total + weight;
-                } else if (p.combination == 1u) {
-                    uint j = kept_values;
-                    while (j > 0u && order[j - 1u] > value_combined) {
-                        order[j] = order[j - 1u];
-                        --j;
-                    }
-                    order[j] = value_combined;
-                    ++kept_values;
-                } else if (p.combination == 2u) {
-                    if (!any || value_combined < extreme) {
-                        extreme = value_combined;
-                    }
-                    any = true;
-                } else {
-                    if (!any || value_combined > extreme) {
-                        extreme = value_combined;
-                    }
-                    any = true;
-                }
-            }
-            ++i;
-        }
-        uint bits = 0x7FC00000u;
-        bool fallback = false;
-        if (low_count + high_count < judged_count) {
-            if (p.combination != 0u || total > 0.0lf) {
-                double result;
-                if (p.combination == 0u) {
-                    result = divided(sum, total);
-                } else if (p.combination == 1u) {
-                    result = median_of(0u, kept_values);
-                } else {
-                    result = extreme;
-                }
-                bits = f64_to_float(unpackDouble2x32(result));
-            }
-        } else if (judged_count > 0u) {
-            fallback = true;
-            bits = f64_to_float(unpackDouble2x32(median_of_combined(0u, judged_count)));
-        } else if (ranged_count > 0u) {
-            fallback = true;
-            bits = f64_to_float(
-                unpackDouble2x32(median_of_combined(MOST_FRAMES - ranged_count, MOST_FRAMES)));
-        }
-        results[pixel] = bits;
-        if (flag(map_range_flag)) {
-            low_count += range_low_count;
-            high_count += range_high_count;
-        }
-        results[p.pixels + pixel] = constants[p.table_words + low_count];
-        results[2u * p.pixels + pixel] = constants[p.table_words + high_count];
-#if SPREAD
-        // (squares - sum sum / n) / (n - 1) and its square root, as kept_deviation computes them;
-        // 0 for fewer than two kept samples or no variance.
-        uint spread_bits = 0u;
-        if (spread_count >= 2u) {
-            double count = double(spread_count);
-            precise double spread_product = spread_sum * spread_sum;
-            precise double centred = spread_squares - divided_signed(spread_product, count);
-            double variance = divided_signed(centred, count - 1.0lf);
-            if (variance > 0.0lf) {
-                spread_bits = f64_to_float(unpackDouble2x32(square_root(variance)));
-            }
-        }
-        results[3u * p.pixels + pixel] = spread_bits;
-        results[4u * p.pixels + pixel] = spread_count;
-        // The mean of the kept samples, first + sum / n, less the value as its float holds it,
-        // as integrate_frames computes it; 0 where none is kept or the value is not finite.
-        uint offset_bits = 0u;
-        if (spread_count > 0u && (bits & 0x7F800000u) != 0x7F800000u) {
-            precise double spread_mean =
-                spread_first + divided_signed(spread_sum, double(spread_count));
-            precise double spread_offset = spread_mean - packDouble2x32(f64_from_float(bits));
-            offset_bits = f64_to_float(unpackDouble2x32(spread_offset));
-        }
-        results[5u * p.pixels + pixel] = offset_bits;
-#endif
-        if (redo) {
-            uint slot = atomicAdd(counters[p.frames * 5u + 2u], 1u);
-            if (slot < p.redo_capacity) {
-                counters[p.frames * 5u + 3u + slot] = pixel;
-            }
-        } else {
-            if (skipped > 0u) {
-                atomicAdd(tally[p.frames * 5u], skipped);
-            }
-            if (fallback) {
-                atomicAdd(tally[p.frames * 5u + 1u], 1u);
-            }
-        }
+        combine_pixel(pixel);
     }
 
     memoryBarrierShared();

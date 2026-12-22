@@ -71,6 +71,9 @@ struct DeviceIntegrationRun {
     /// kept samples of every pixel, their number and their mean's offset from the result go to
     /// DeviceStripOutput::spread, kept and offset too.
     bool spread = false;
+    /// Large-scale rejection on the sides the options switch on: every strip is shared twice,
+    /// first with DeviceStripOutput::rejected, then with DeviceStripOutput::area.
+    bool large_scale = false;
 };
 
 /// The most frames the device combines; a run of more is combined on the CPU.
@@ -163,6 +166,14 @@ struct DeviceStripOutput {
     /// With DeviceIntegrationRun::subtract: the row of the master for channel c and row r of the
     /// strip, from the region's first column.
     std::function<const float*(std::size_t c, std::size_t r)> subtracted;
+    /// With DeviceIntegrationRun::large_scale, one of the two: the row of a mask of frame k, of
+    /// the samples rejected low or high, for channel c and row r of the strip, a bit per column of
+    /// the region (bit x % 8 of byte x / 8). Asked only for the sides the options switch on.
+    /// With rejected, the device only rejects and sets the bits of the samples it rejects (it
+    /// writes no result or map, and the counts mean nothing); with area, it rejects the samples
+    /// kept inside it as well.
+    std::function<std::uint8_t*(std::size_t k, bool high, std::size_t c, std::size_t r)> rejected;
+    std::function<const std::uint8_t*(std::size_t k, bool high, std::size_t c, std::size_t r)> area;
     /// Rejects and combines pixels on the CPU, each given as (row of the strip, column of the
     /// region), in channel c: writes their result and maps and adds their counts.
     std::function<void(std::size_t c, std::span<const std::pair<std::size_t, std::size_t>> pixels,
@@ -238,6 +249,8 @@ class DeviceIntegration {
         /// Whether its spline coefficients are all within the device's exact range.
         bool exact = true;
         bool odd_row = false;
+        /// Whether its samples rejected are marked rather than combined.
+        bool marks = false;
     };
     /// The buffers of a chunk's samples and spline coefficients.
     struct ChunkSet {
@@ -245,8 +258,8 @@ class DeviceIntegration {
         GpuBuffer coefficients;
     };
 
-    /// Copies the samples of the chunk (and its spline coefficients) into its set of buffers and
-    /// sets chunk.exact. Throws GpuError.
+    /// Copies the samples of the chunk (its spline coefficients and large-scale areas too) into
+    /// its set of buffers and sets chunk.exact, odd_row and marks. Throws GpuError.
     void upload(const FrameStrip& strip, Chunk& chunk, const DeviceStripOutput& output);
     /// Submits the kernel of an uploaded chunk, without waiting for it. Throws GpuError.
     void submit(const Chunk& chunk);
@@ -254,6 +267,8 @@ class DeviceIntegration {
     /// device leaves to the CPU (see frames/integration.comp) go to output.on_cpu meanwhile.
     /// Throws GpuError and what output.on_cpu throws.
     void finish(const Chunk& chunk, const DeviceStripOutput& output, StripCounts& counts);
+    /// The sides of the large-scale rejection, high or not.
+    [[nodiscard]] std::vector<bool> large_scale_sides() const;
 
     GpuDevice& device_;
     const DeviceIntegrationRun& run_;

@@ -100,15 +100,6 @@ void measure_integration_noise(const FrameSet& frames, const std::vector<std::si
 void write_integration_observation(ImageMetadata& metadata,
                                    std::span<const ImageMetadata* const> frames);
 
-/// The large-scale area of a rejection mask (1 rejected, 0 not; IntegrationOptions::
-/// large_scale_low): 1 where the mask smoothed by layers starlet layers reaches 1/2, grown by
-/// growth x 2^(layers - 1) pixels in a square; 0 elsewhere. The context gives the threads and
-/// the cancellation; the result does not depend on it.
-[[nodiscard]] std::vector<std::uint8_t> large_scale_area(std::span<const std::uint8_t> rejected,
-                                                         PlaneSize size, std::size_t layers,
-                                                         std::size_t growth,
-                                                         const ExecutionContext& context = {});
-
 /// Whether the weights need the noise of every frame, and the PSF signal.
 [[nodiscard]] bool integration_weights_need_noise(IntegrationWeighting weighting);
 [[nodiscard]] bool integration_weights_need_psf_signal(IntegrationWeighting weighting);

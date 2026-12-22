@@ -169,6 +169,8 @@ add_library(starbench_engine STATIC
     src/frames/integration_frames.h
     src/frames/integration_pixel.cpp
     src/frames/integration_pixel.h
+    src/frames/large_scale_area.cpp
+    src/frames/large_scale_area.h
     src/frames/line_pattern.cpp
     src/frames/local_normalisation.cpp
     src/frames/normalisation_model.cpp

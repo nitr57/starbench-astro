@@ -270,8 +270,7 @@ struct IntegrationOptions {
     /// rejected pixel reaches 0.03 with 2 layers), and that area grown by growth x 2^(layers - 1)
     /// pixels in every direction (a square) is rejected on that side too: the faint edges and halo
     /// of a trail that the pixel rejection keeps. The maps and the counts include the grown area.
-    /// The frames are then read twice, and the rejection and combination run on the CPU. layers
-    /// from 1 to 6, growth from 0 to 8.
+    /// The frames are then read twice. layers from 1 to 6, growth from 0 to 8.
     bool large_scale_low = false;
     bool large_scale_high = false;
     std::size_t large_scale_low_layers = 2;

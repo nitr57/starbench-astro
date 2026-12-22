@@ -35456,8 +35456,8 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Großflächige Verwerfung</translation>
     </message>
     <message>
-        <source>After the pixel rejection, where a frame lost a large area (a trail, a cloud), its samples around that area are left out too: the faint edges and halo the pixel rejection keeps. An isolated rejected pixel is not grown. The frames are read twice, and the run stays on the CPU.</source>
-        <translation>Nach der Pixelverwerfung werden dort, wo eine Aufnahme eine große Fläche verloren hat (eine Spur, eine Wolke), auch ihre Werte um diese Fläche herum ausgelassen: die schwachen Ränder und der Halo, die die Pixelverwerfung behält. Ein einzelnes verworfenes Pixel wird nicht ausgeweitet. Die Aufnahmen werden zweimal gelesen, und der Lauf bleibt auf der CPU.</translation>
+        <source>After the pixel rejection, where a frame lost a large area (a trail, a cloud), its samples around that area are left out too: the faint edges and halo the pixel rejection keeps. An isolated rejected pixel is not grown. The frames are read twice.</source>
+        <translation>Nach der Pixelverwerfung werden dort, wo eine Aufnahme eine große Fläche verloren hat (eine Spur, eine Wolke), auch ihre Werte um diese Fläche herum ausgelassen: die schwachen Ränder und der Halo, die die Pixelverwerfung behält. Ein einzelnes verworfenes Pixel wird nicht ausgeweitet. Die Aufnahmen werden zweimal gelesen.</translation>
     </message>
     <message>
         <source>the pixel rejection alone.</source>

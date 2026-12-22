@@ -5777,7 +5777,7 @@ QJsonArray make_definitions() {
                      QStringLiteral("After the pixel rejection, also reject a frame's samples "
                                     "around large areas it lost on that side (a trail, a "
                                     "cloud); an isolated rejected pixel is not grown. The run "
-                                    "then stays on the CPU and reads the frames twice."))},
+                                    "then reads the frames twice."))},
              {QStringLiteral("large_scale_low_layers"),
               whole(1, 6, static_cast<qint64>(defaults.large_scale_low_layers),
                     QStringLiteral("Starlet layers that smooth the low rejection map: areas "
