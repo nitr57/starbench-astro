@@ -143,7 +143,8 @@ Code: `engine/src/astrometry/world_coordinates.cpp`, type `WorldCoordinates`, fu
 `engine/src/catalogue/sky_survey.cpp`, function `standard_coordinates`.
 Source: [S2], sections 5.1.3 and 2.3.
 
-A direction 90 degrees or more from the reference point has $\cos\theta \le 0$ and no pixel. The
+A direction 90 degrees or more from the reference point has $\cos\theta \le 0$ and no pixel. These
+formulas give $\xi$ and $\eta$ in radians. They are converted to degrees, the unit of $C$, and the
 matrix is then inverted:
 
 $$
