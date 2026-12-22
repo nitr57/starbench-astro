@@ -415,6 +415,22 @@ any tools used to write code.
   https://pixinsight.com/forum/index.php?threads/are-narrowband-and-rgb-workflows-mutually-exclusive.8845/).
   The script's code was not read, and its name, options, wording and layout are not taken over. No
   code was taken from any of them.
+- LRGB Combination (`engine/src/processes/lrgb_combination.cpp`, `engine/src/channels/lrgb.h`).
+  Replacing the lightness in CIE L\*a\*b\* is as Siril's documentation of RGB composition describes
+  it (https://siril.readthedocs.io/en/latest/processing/rgbcomp.html). The luminance weight as a
+  share of the lightness, the controls of lightness and saturation as midtones balances with 0.5 as
+  the neutral value, the noise reduction of the chrominance and the option of uniform ranges of the
+  channels follow the public descriptions of PixInsight's LRGBCombination by Juan Conejero
+  (PixInsight Forum, Pleiades Astrophoto: "L-(L)RGB Combines", 5 May 2009,
+  https://pixinsight.com/forum/index.php?threads/l-l-rgb-combines.1092/; "LRGB combination", 26
+  October 2010, https://pixinsight.com/forum/index.php?threads/lrgb-combination.2409/; "Brain dead,
+  I think", 17 January 2011, https://pixinsight.com/forum/index.php?threads/brain-dead-i-think.2667/);
+  the defaults of lightness 0.5, weights of 1 and uniform ranges switched on are those the reply of
+  2011 gives. The scales of the curves, the division by the largest weight, the wavelet, the noise
+  estimate and the range rule are Starbench's own. The luminance ratio and the matching of the
+  luminance by the ratio of medians are as in Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+  https://github.com/setiastro/setiastrosuitepro), its documentation of luminance recombination. No
+  code of these programs is used.
 - The mosaic (`engine/src/mosaic/`: the sky grid, the reprojection onto it, the join) follows a
   study of mosaic tools made for Starbench. For it the mosaic code of Siril 1.4 (`GPL-3.0-or-later`,
   Team free-astro, https://gitlab.com/free-astro/siril; `src/registration/astrometric.c`,
@@ -433,10 +449,12 @@ any tools used to write code.
   and Montage's `mBgModel` (California Institute of Technology, BSD-3-Clause,
   http://montage.ipac.caltech.edu). Read for it: `mosaic_master.py` of Seti Astro Suite Pro
   (`solve_global_panel_match`; its rules of holding a gain not pinned to 2 % and a slope without
-  overlaps on both sides are taken as ideas and credited in the process) and
-  `src/stacking/normalization.c` of Siril 1.4. The author's description of PixInsight's
-  PhotometricMosaic script (J. Murphy, PixInsight Forum, thread "PhotometricMosaic 4.0") was read
-  for comparison. No ideas were taken from that description. The thread is at
+  overlaps on both sides, and its weak priors for what the overlaps leave open, are taken as ideas
+  and credited in the process; the limit of 2 % and the third of the half width from which an
+  overlap counts as lying on one side are the same as there, the widths of the priors are
+  Starbench's own) and `src/stacking/normalization.c` of Siril 1.4. The author's description of
+  PixInsight's PhotometricMosaic script (J. Murphy, PixInsight Forum, thread "PhotometricMosaic
+  4.0") was read for comparison. No ideas were taken from that description. The thread is at
   https://pixinsight.com/forum/index.php?threads/photometricmosiac-4-0.14838/. For Montage see
   https://irsa.ipac.caltech.edu/Montage/docs/m101tutorial.html. The robust weights are Huber's
   (1964) and Tukey's biweight (Beaton and Tukey, 1974). No code was taken from any of them.
@@ -501,6 +519,22 @@ any tools used to write code.
   (`src/setiastro/saspro/sfcc.py`), addresses above, were read for comparison; neither keeps a
   flux scale, and nothing was taken. No data of the catalogue is part of Starbench; the tests
   invent their stars and spectra.
+- The curves of cameras and filters (`engine/src/spectra/`). Read for the design, nothing taken
+  beyond the file format of Siril's curve database recorded below: Siril's photometric colour
+  calibration (`src/gui/photometric_cc.c` of version 1.4, GPL-3.0-or-later,
+  https://gitlab.com/free-astro/siril) and Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+  https://github.com/setiastro/setiastrosuitepro, `sfcc.py`). The average spiral galaxy as the
+  preset white reference is the same as in Siril; the spectrum is another one.
+- What an image's header suggests for the settings of the camera
+  (`engine/src/processes/camera_suggestions.cpp`) uses the meaning of keywords as capture programs
+  document or write them: `INSTRUME` as the camera's name, `FILTER` from the filter wheel and
+  `BAYERPAT` in N.I.N.A. by Stefan Berg and contributors (MPL-2.0, https://github.com/isbeorn/nina,
+  its documentation of the FITS keywords at
+  https://nighttime-imaging.eu/docs/master/site/advanced/file_formats/fits/), and `INSTRUME` as the
+  device's name and `BAYERPAT` where the sensor has a mosaic in the INDI library by Jasem Mutlaq and
+  contributors (https://github.com/indilib/indi, `libs/indibase/indiccd.cpp`, GNU Library General
+  Public License, version 2). `COLORTYP` with a pattern is a convention of other capture programs.
+  Matching the names of cameras and filters is Starbench's own. No code was taken from either.
 - The quick pass and the exact preview of the desktop application. Read as well, nothing taken:
   Pleiades Astrophoto, PixInsight Class Library reference, class `pcl::ProcessInterface`
   (descriptive text only),
@@ -517,6 +551,11 @@ any tools used to write code.
   defaults of the mosaic of crops (3 x 3 crops of 256 pixels, 4 pixels apart) are the same. The
   fits differ: there a weighted mean and separate lines, here one robust fit of all terms. No code
   of it is used.
+  That a tilt is judged by the difference of the FWHM between the best and the worst corner, and
+  counts from 10 % of the FWHM, follows Siril's documentation (Free-Astro Team, Siril 1.4.4, "Image
+  Inspectors", section "Tilt", https://siril.readthedocs.io/en/stable/Image-inspection.html).
+  Starbench takes the difference from a fitted surface; the limit of 20 % for a strong finding is
+  its own. No code of Siril is used.
 - Frame Review (`app/src/frame_review_*.{h,cpp}`) is Starbench's own design: reduced copies by
   area means, its cache, its stretch rule (the display stretch of the image windows) and the star
   measurement of Star Measurement. Read for comparison, at their versions of 2026-12: the
