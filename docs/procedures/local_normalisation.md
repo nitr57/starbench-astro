@@ -98,8 +98,9 @@ reference. These frames are there to look at: Integration takes the registered f
 
 **Existing files.** Without `overwrite` a frame fails if a file it is to write exists, and an existing reference
 file stops the run. A file is written under a temporary name and renamed when it is complete. If the normalised
-frame cannot be written, the data file of an earlier run stays. A normalised frame of an earlier run is not
-removed when a later run writes only data files, so it can be out of date.
+frame cannot be written, the data file of an earlier run stays; if the data file cannot be put in its place,
+the normalised frame of an earlier run stays too. A normalised frame of an earlier run is not removed when a
+later run writes only data files or marks the frame invalid, so it can be out of date.
 
 ## Parameters
 

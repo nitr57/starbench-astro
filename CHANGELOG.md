@@ -21,6 +21,8 @@ Help › What's New.
 
 - Drizzle Integration no longer replaces one of its own frames or the registration record, neither
   in the window nor over MCP.
+- Local Normalisation keeps the normalised frame of an earlier run when the new data file cannot be
+  written.
 
 ## [0.2.1] - 2026-12-22
 

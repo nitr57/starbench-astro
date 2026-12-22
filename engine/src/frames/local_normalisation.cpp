@@ -494,10 +494,8 @@ std::string file_problem(const LocalNormalisationData& data) {
     return {};
 }
 
-/// Writes the text under a temporary name in the folder of path and returns that name; throws
-/// ProcessError, leaving nothing behind, if it cannot.
-std::filesystem::path write_temporary_text(const std::filesystem::path& path,
-                                           const std::string& text) {
+/// A temporary name in the folder of path.
+std::filesystem::path temporary_name(const std::filesystem::path& path) {
     static std::mutex random_mutex;
     std::uint64_t token = 0;
     {
@@ -507,6 +505,14 @@ std::filesystem::path write_temporary_text(const std::filesystem::path& path,
     }
     std::filesystem::path temporary = path;
     temporary += ".tmp-" + std::to_string(token);
+    return temporary;
+}
+
+/// Writes the text under a temporary name in the folder of path and returns that name; throws
+/// ProcessError, leaving nothing behind, if it cannot.
+std::filesystem::path write_temporary_text(const std::filesystem::path& path,
+                                           const std::string& text) {
+    const std::filesystem::path temporary = temporary_name(path);
     std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
     file << text;
     file.close();
@@ -538,6 +544,22 @@ void put_in_place(const std::filesystem::path& temporary, const std::filesystem:
         std::filesystem::remove(temporary, ignored);
         throw ProcessError("cannot write " + detail::path_text(path) + ": " + error.message());
     }
+}
+
+/// Gives the file at path a temporary name, from which it can be brought back, and returns that
+/// name; empty if there is no file to keep. Throws ProcessError if it cannot.
+std::filesystem::path set_aside(const std::filesystem::path& path) {
+    std::error_code error;
+    const std::filesystem::file_status status = std::filesystem::symlink_status(path, error);
+    if (!std::filesystem::exists(status) || std::filesystem::is_directory(status)) {
+        return {};
+    }
+    std::filesystem::path aside = temporary_name(path);
+    std::filesystem::rename(path, aside, error);
+    if (error) {
+        throw ProcessError("cannot replace " + detail::path_text(path) + ": " + error.message());
+    }
+    return aside;
 }
 
 /// The smallest, median and largest of values.
@@ -1875,12 +1897,37 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                 const std::filesystem::path pending =
                     io.write_files ? write_temporary_text(out.data_file, data_text(*data))
                                    : std::filesystem::path();
+                // The normalised frame of an earlier run, under a temporary name from the moment
+                // this run's takes its place until the data file is in place too.
+                std::filesystem::path earlier;
+                const auto restore_earlier = [&] {
+                    if (earlier.empty()) {
+                        return;
+                    }
+                    std::error_code failed;
+                    std::filesystem::rename(earlier, out.normalised_file, failed);
+                    if (failed) {
+                        throw ProcessError("the normalised frame of an earlier run cannot be "
+                                           "brought back to " +
+                                           detail::path_text(out.normalised_file) + " and is now " +
+                                           detail::path_text(earlier) + ": " + failed.message());
+                    }
+                    image_written = false;
+                };
                 try {
                     if (io.write_files && data->valid && options.write_normalised_frames) {
                         SaveOptions save;
                         save.replace_existing = options.overwrite;
-                        detail::save_frame(options.before_publish, normalised,
-                                           out.normalised_file, save);
+                        const BeforePublish keep_earlier = [&](const auto& temporary,
+                                                               const auto& file) {
+                            if (options.before_publish) {
+                                options.before_publish(temporary, file);
+                            }
+                            if (options.overwrite) {
+                                earlier = set_aside(file);
+                            }
+                        };
+                        detail::save_frame(keep_earlier, normalised, out.normalised_file, save);
                         image_written = true;
                     } else {
                         out.normalised_file.clear();
@@ -1888,6 +1935,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                 } catch (...) {
                     std::error_code ignored;
                     std::filesystem::remove(pending, ignored);
+                    restore_earlier();
                     throw;
                 }
                 try {
@@ -1901,14 +1949,19 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                     std::error_code cleanup;
                     std::filesystem::remove(pending, cleanup);
                     // The normalised frame written in this run goes again, so that none is left
-                    // without the data it was normalised with; an earlier one it replaced is gone
-                    // either way. One that cannot be removed stays, and the report names it.
+                    // without the data it was normalised with, and an earlier one it replaced
+                    // comes back. One that cannot be removed stays, and the report names it.
+                    restore_earlier();
                     if (image_written) {
                         std::error_code ignored;
                         image_written = !std::filesystem::remove(out.normalised_file, ignored) &&
                                         std::filesystem::exists(out.normalised_file, ignored);
                     }
                     throw;
+                }
+                if (!earlier.empty()) {
+                    std::error_code ignored;
+                    std::filesystem::remove(earlier, ignored);
                 }
                 if (io.receive && data->valid) {
                     io.receive(i, normalised_path(paths[i], options), std::move(normalised));

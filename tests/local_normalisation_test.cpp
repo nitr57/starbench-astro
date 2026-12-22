@@ -1815,6 +1815,59 @@ TEST_CASE("A frame whose data file cannot be put in place leaves no normalised f
     }
 }
 
+TEST_CASE("A normalised frame of an earlier run stays when its data file cannot be replaced",
+          "[local_normalisation]") {
+    const auto directory = starbench::test::fresh_directory("local_normalisation_earlier");
+    const std::vector<FieldStar> stars = field(512, 512, 300);
+    Paths paths;
+    for (std::size_t i = 0; i < 3; ++i) {
+        FrameTruth truth;
+        truth.seed = static_cast<unsigned>(i + 81);
+        paths.push_back(starbench::test::save_frame(
+            render(stars, truth), directory / ("frame_" + std::to_string(i) + ".fits")));
+    }
+    LocalNormalisationOptions options;
+    options.scale = 128.0;
+    options.samples_per_scale = 4;
+    options.reference = NormalisationReference::best_frame;
+    options.output_directory = directory / "data";
+    options.write_normalised_frames = true;
+    options.overwrite = true;
+    const auto image = directory / "data" / "frame_1_n.fits";
+    const auto data = directory / "data" / "frame_1.sbnorm";
+    REQUIRE(starbench::compute_local_normalisation(paths, options).normalised == 3);
+    const std::string earlier_image = starbench::test::read_file(image);
+    const std::string earlier_data = starbench::test::read_file(data);
+
+    // The later run would write other files.
+    options.scale = 64.0;
+    SECTION("a folder stands in the place of the data file") {
+        std::filesystem::remove(data);
+        std::filesystem::create_directories(data);
+    }
+    SECTION("the publication of the data file is refused") {
+        options.before_publish = [&](const auto&, const auto& file) {
+            if (file == data) {
+                throw starbench::ProcessError("refused");
+            }
+        };
+    }
+    const LocalNormalisationReport report = starbench::compute_local_normalisation(paths, options);
+    CHECK(report.normalised == 2);
+    CHECK(report.failed == 1);
+    CHECK(report.frames[1].status == NormalisationStatus::failed);
+    CHECK(report.frames[1].normalised_file.empty());
+    // Compared without printing the files.
+    REQUIRE(std::filesystem::is_regular_file(image));
+    CHECK((starbench::test::read_file(image) == earlier_image));
+    if (std::filesystem::is_regular_file(data)) {
+        CHECK((starbench::test::read_file(data) == earlier_data));
+    }
+    // The others were replaced, and nothing is left beside them.
+    CHECK(starbench::load_local_normalisation(report.frames[0].data_file).scale == 64);
+    CHECK(starbench::test::directory_entries(directory / "data").size() == 6);
+}
+
 // --- Integration with local normalisation
 // ---------------------------------------------------------
 
