@@ -94,6 +94,9 @@ Help › What's New.
 - Match Fields no longer asks the star catalogue when Gains from stars is off.
 - Match Fields leaves out stars whose surroundings lack data in either of the two fields.
 - The fine placement of mosaics with very wide fields no longer bends the whole mosaic.
+- Star Alignment stops with a message when no star is found in the reference you chose.
+- Star Alignment takes `RADECSYS` and `PSi_j` from the reference, and keeps keywords of the frame
+  such as `B_GAIN`.
 
 ## [0.2.1] - 2026-12-22
 

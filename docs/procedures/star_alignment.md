@@ -126,7 +126,7 @@ Acceptance is left out in the same way.
 - a result would replace one of the frames or the reference, or two frames would give the same file,
 - the record exists and `overwrite` is off, or it would replace a frame, the reference or a result,
 - a record is asked for, and open images are among the frames,
-- the reference you chose cannot be read,
+- the reference you chose cannot be read, or no star is found in it,
 - an option is out of its range.
 
 A result is written under a temporary name and renamed when it is complete, so a run that is cancelled
@@ -311,7 +311,8 @@ them.
 - **No reference.** If no frame shows a star, there is nothing to choose from: every frame that could be read
   fails with a message that says so. In Preprocessing the step that chooses the reference fails instead, and
   no light of the target is registered.
-- **A reference you chose with too few stars.** The run goes on, but no other frame finds a match.
+- **A reference you chose with too few stars.** Without any star the run stops. With a few the run goes on,
+  but no other frame finds a match.
 - **Colour.** All channels of a frame take the same transformation unless `align_channels` is on. A channel
   with too few pairs keeps the transformation of the frame, and the run warns.
 - **`align_channels` on grey frames.** It has no effect on frames without a colour filter pattern. For frames

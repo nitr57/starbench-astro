@@ -8,6 +8,7 @@
 #include <starbench/common_area.h>
 #include <starbench/registration.h>
 #include <starbench/registration_record.h>
+#include <starbench/world_coordinates.h>
 
 #include "frames/acquisition.h"
 #include "frames/drizzle_geometry.h"
@@ -199,27 +200,6 @@ bool same_file(const std::filesystem::path& a, const std::filesystem::path& b) {
     const auto absolute_a = std::filesystem::absolute(a, error).lexically_normal();
     const auto absolute_b = std::filesystem::absolute(b, error).lexically_normal();
     return absolute_a == absolute_b;
-}
-
-/// Keywords of a world coordinate system (FITS Standard 4.0, chapter 8, and the distortion
-/// keywords of the SIP convention): they describe the frame's own grid and are replaced by the
-/// reference's in a registered frame.
-bool is_world_coordinate_keyword(std::string_view name) {
-    for (const std::string_view exact :
-         {"WCSAXES", "LONPOLE", "LATPOLE", "RADESYS", "WCSNAME", "A_ORDER", "B_ORDER", "AP_ORDER",
-          "BP_ORDER", "A_DMAX", "B_DMAX"}) {
-        if (name == exact) {
-            return true;
-        }
-    }
-    for (const std::string_view prefix :
-         {"CTYPE", "CRPIX", "CRVAL", "CDELT", "CUNIT", "CROTA", "CD1_", "CD2_", "PC1_", "PC2_",
-          "PV1_", "PV2_", "A_", "B_", "AP_", "BP_"}) {
-        if (name.starts_with(prefix)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 void check_detection(const StarDetectionOptions& options) {
@@ -869,6 +849,10 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
         report.reference_star_count = reference_stars.stars.size();
         if (reference_stars.stars.size() > kept_stars) {
             reference_stars.stars.resize(kept_stars);
+        }
+        if (reference_stars.stars.empty()) {
+            throw ProcessError(detail::path_text(report.reference) +
+                               ": no stars were found in it, so it cannot serve as the reference");
         }
         reference_width = image.width();
         reference_height = image.height();

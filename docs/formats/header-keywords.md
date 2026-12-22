@@ -170,8 +170,6 @@ is refused stands under
 | `AP_ORDER`, `BP_ORDER`, `AP_p_q`, `BP_p_q` | whole number; number | the way back [S5] | with a distortion, if known |
 | `WCSNAME`, `LATPOLE`, `CROTA1`, `A_DMAX`, `B_DMAX`, `PVi_j`, `PSi_j` | | | not read; removed with the solution |
 
-Star Alignment leaves `RADECSYS` and `PSi_j` of the frame in the header of its result.
-
 An edit of the header can move these keywords, change their comments or remove them all. It cannot
 change a part of a solution that Starbench reads.
 

@@ -855,6 +855,68 @@ TEST_CASE("register_frames takes a reference that is not one of the frames", "[r
     }
 }
 
+TEST_CASE("register_frames refuses a given reference without stars", "[registration]") {
+    const auto directory = starbench::test::fresh_directory("registration_blank_reference");
+    const FrameFiles files = write_frames(directory);
+    const std::filesystem::path blank = starbench::test::save_frame(
+        starbench::test::render_frame({}, FrameSettings{}), directory / "blank.fits");
+    starbench::RegistrationOptions options;
+    options.reference = blank;
+    starbench::RegistrationOutput output;
+    output.directory = directory / "out";
+    std::vector<std::filesystem::path> frames = files.paths;
+    CHECK_THROWS_WITH(starbench::register_frames(frames, options, output),
+                      ContainsSubstring("blank.fits: no stars were found"));
+    // One of the frames as the reference.
+    frames.push_back(blank);
+    CHECK_THROWS_AS(starbench::register_frames(frames, options, output), starbench::ProcessError);
+    CHECK_FALSE(std::filesystem::exists(directory / "out"));
+}
+
+TEST_CASE("A registered frame has the world coordinate keywords of the reference alone",
+          "[registration]") {
+    const auto directory = starbench::test::fresh_directory("registration_coordinates");
+    // RADECSYS and PSi_j are world coordinate keywords too; B_GAIN is none.
+    const auto with = [](Image image, const std::string& system, const std::string& name) {
+        image.metadata().keywords.push_back({"RADECSYS", system, ""});
+        image.metadata().keywords.push_back({"PS1_0", name, ""});
+        image.metadata().keywords.push_back({"B_GAIN", name, ""});
+        return image;
+    };
+    const Image reference =
+        with(frame_through(starbench::test::similarity_matrix(width, height, 0.0, 1.0, 0.0, 0.0)),
+             "ICRS", "reference");
+    const Image frame =
+        with(frame_through(starbench::test::similarity_matrix(width, height, 2.0, 1.0, 5.0, -3.0)),
+             "FK5", "frame");
+    const auto values = [](const Image& image, const std::string& name) {
+        std::vector<std::string> found;
+        for (const starbench::HeaderKeyword& keyword : image.metadata().keywords) {
+            if (keyword.name == name) {
+                found.push_back(std::get<std::string>(keyword.value));
+            }
+        }
+        return found;
+    };
+    const auto check = [&](const Image& result) {
+        CHECK(values(result, "RADECSYS") == std::vector<std::string>{"ICRS"});
+        CHECK(values(result, "PS1_0") == std::vector<std::string>{"reference"});
+        CHECK(values(result, "B_GAIN") == std::vector<std::string>{"frame"});
+    };
+    check(starbench::align_image(reference, frame, {}).image);
+    const std::vector<std::filesystem::path> frames{
+        starbench::test::save_frame(reference, directory / "reference.fits"),
+        starbench::test::save_frame(frame, directory / "frame.fits")};
+    starbench::RegistrationOptions options;
+    options.reference = frames[0];
+    starbench::RegistrationOutput output;
+    output.directory = directory / "out";
+    const starbench::RegistrationReport report =
+        starbench::register_frames(frames, options, output);
+    REQUIRE(report.registered == 2);
+    check(starbench::load_image(report.frames[1].output));
+}
+
 TEST_CASE("Registration protects a late destination and honours a record veto", "[registration]") {
     const auto root = starbench::test::fresh_directory("registration_late");
     const auto files = write_frames(root);
