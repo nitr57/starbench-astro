@@ -239,6 +239,8 @@ constexpr std::array commands{
             "  set HISTORY#2 'text'          add HISTORY [at start] 'text'\n"
             "  remove NAME[#n]               rename NAME to NEWNAME\n"
             "  move NAME before|after OTHER  move NAME at start|at end\n"
+            "Without #n, remove takes every record of the name and every other edit the first:\n"
+            "set HISTORY 'text' replaces the first HISTORY record, add HISTORY appends one.\n"
             "VALUE is 'text' (a quote inside doubled), T, F, a number, or nothing for an\n"
             "undefined value. 'starbench-cli describe image_header' explains them in full; an\n"
             "edit that cannot run stops with a message and nothing is written.",
