@@ -269,6 +269,27 @@ TEST_CASE("match_stars says why it fails", "[registration]") {
                     starbench::ParameterError);
 }
 
+TEST_CASE("match_stars keeps a match radius below half a pixel", "[registration]") {
+    // The stars where a shift of 12.3 and -7.8 pixels puts them, without an error, and one of them
+    // 0.4 pixels off: outside the radius, so that it makes no pair.
+    StarMeasurement moved = reference_stars();
+    for (starbench::MeasuredStar& star : moved.stars) {
+        star.x += 12.3;
+        star.y -= 7.8;
+    }
+    moved.stars[3].x += 0.4;
+    starbench::StarMatchingOptions options;
+    options.match_radius = 0.3;
+    options.distortion = true;
+    const StarMatch match = starbench::match_stars(reference_stars(), moved, options);
+    CHECK(match.pairs.size() == moved.stars.size() - 1);
+    CHECK(match.max_residual < 1e-6);
+    const starbench::ChannelAlignment channel =
+        starbench::fit_channel(reference_stars(), moved, match.transform, width, height, options);
+    CHECK(channel.pairs == moved.stars.size() - 1);
+    CHECK(channel.shift_x == Catch::Approx(0.0).margin(1e-6));
+}
+
 namespace {
 
 /// A wide field, dense enough that a strip of a frame holds many stars: about one star per

@@ -434,7 +434,8 @@ ChannelAlignment fit_channel(const StarMeasurement& reference_channel,
             distances.push_back(std::hypot(r[0], r[1]));
         }
         const double scatter = median_of(distances) / rayleigh_median;
-        radius = std::clamp(scatter_radius * scatter, least_radius, options.match_radius);
+        radius = std::clamp(scatter_radius * scatter, std::min(least_radius, options.match_radius),
+                            options.match_radius);
         const bool same = pairs.size() == previous.size() &&
                           std::equal(pairs.begin(), pairs.end(), previous.begin(),
                                      [](const ChannelPair& a, const ChannelPair& b) {

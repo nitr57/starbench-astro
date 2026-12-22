@@ -1101,8 +1101,9 @@ StarMatch match_stars(const StarMeasurement& reference, const StarMeasurement& f
         }
         std::sort(residuals.begin(), residuals.end());
         const double median = residuals[residuals.size() / 2];
-        const double next_radius = std::clamp(scatter_radius * median / rayleigh_median,
-                                              least_radius, options.match_radius);
+        const double next_radius =
+            std::clamp(scatter_radius * median / rayleigh_median,
+                       std::min(least_radius, options.match_radius), options.match_radius);
         if (current == previous && std::abs(next_radius - radius) <= 1e-9 * radius) {
             break;
         }
@@ -1171,7 +1172,7 @@ StarMatch match_stars(const StarMeasurement& reference, const StarMeasurement& f
             std::sort(residuals.begin(), residuals.end());
             const double next_radius =
                 std::clamp(scatter_radius * residuals[residuals.size() / 2] / rayleigh_median,
-                           least_radius, options.match_radius);
+                           std::min(least_radius, options.match_radius), options.match_radius);
             transform = corrected;
             pairs = std::move(candidates);
             rms_without_distortion = std::sqrt(base_squares / static_cast<double>(from.size()));

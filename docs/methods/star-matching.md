@@ -273,7 +273,7 @@ and `propose_similarities`; `engine/src/astrometry/plate_solver.cpp`, functions 
 - A mirrored frame needs `allow_mirrored`. It is off because a mirrored frame mostly means a
   mistake.
 - The window offers a `match_radius` from 0.5 pixels. The command line and Python accept every value
-  above 0. The rule for $r'$ is made for 0.5 pixels and more.
+  above 0. Below 0.5 pixels $r'$ stays at `match_radius`.
 - A signal to noise ratio of 0 or less counts as 1 for the weight.
 - Reference stars whose image under $T$ is not finite are left out.
 
