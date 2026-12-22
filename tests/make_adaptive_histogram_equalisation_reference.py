@@ -120,7 +120,9 @@ def table(h, slope):
     if total == 0:
         return np.arange(n + 1, dtype=float) / n
     counts = limited(h, total, slope)
-    assert counts.min() >= 0.0 and counts.max() <= slope * total / n
+    # Rounding in p + (cap - p) can put a clipped bin one ULP above the cap.
+    cap = slope * total / n
+    assert counts.min() >= 0.0 and counts.max() <= np.nextafter(cap, np.inf)
     assert abs(counts.sum() - total) <= 1e-12 * total
     m = np.empty(n + 1)
     m[0] = 0.0
@@ -348,6 +350,13 @@ def check_method():
             image = IMAGES[name][1]
             result = equalise(image, **dict(DEFAULTS, **neutral))
             assert np.array_equal(image.view(np.uint64), result.view(np.uint64))
+
+    # A constant 3 x 3 image at 0.25 with region size 64. The clipped bin rounds
+    # one double above the cap when the excess is added back.
+    h = np.zeros(256, dtype=int)
+    h[64] = 9
+    m = table(h, 1.7)
+    assert abs(m[64] - 0.25 * (1.0 - 0.7 / 255)) < 1e-13
 
     # One occupied bin: P/N = (S-1)/(n-1). The uniform part has mass 1-P/N,
     # and the remaining mass P/N enters the curve in proportion to the bin fraction.
