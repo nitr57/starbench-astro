@@ -97,6 +97,7 @@ Help › What's New.
 - Star Alignment stops with a message when no star is found in the reference you chose.
 - Star Alignment takes `RADECSYS` and `PSi_j` from the reference, and keeps keywords of the frame
   such as `B_GAIN`.
+- The warning about a colour channel that cannot be aligned by itself gives the number of pairs.
 
 ## [0.2.1] - 2026-12-22
 

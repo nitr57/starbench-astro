@@ -371,6 +371,7 @@ ChannelAlignment fit_channel(const StarMeasurement& reference_channel,
         }
     }
     if (offsets_x.size() < least_pairs) {
+        result.pairs = offsets_x.size();
         return result;
     }
     ShiftScale estimate{median_of(offsets_x), median_of(offsets_y), 0.0};
@@ -447,6 +448,7 @@ ChannelAlignment fit_channel(const StarMeasurement& reference_channel,
         previous = pairs;
     }
     if (!fitted) {
+        result.pairs = pairs.size();
         return result;
     }
     const bool with_scale = pairs.size() >= least_scale_pairs;

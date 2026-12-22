@@ -210,7 +210,8 @@ struct ChannelAlignment {
     double shift_error = 0.0;
     double scale_error = 0.0;
     /// The stars found in the channel, and the pairs with the stars of the reference the fit
-    /// rests on, with their RMS residual in pixels.
+    /// rests on, with their RMS residual in pixels; where nothing was fitted, the pairs that were
+    /// found.
     std::size_t stars = 0;
     std::size_t pairs = 0;
     double rms_residual = 0.0;

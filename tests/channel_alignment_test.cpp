@@ -567,6 +567,39 @@ TEST_CASE("a channel with too few stars keeps the frame's transformation",
     CHECK(mono_report.frames[1].channels.empty());
 }
 
+TEST_CASE("a channel that cannot be fitted says how many pairs were found",
+          "[registration][channel_alignment]") {
+    const auto stars_at = [](const std::vector<Point>& points) {
+        starbench::StarMeasurement measurement;
+        for (const Point& p : points) {
+            starbench::MeasuredStar star;
+            star.x = p[0];
+            star.y = p[1];
+            star.signal_to_noise = 50.0;
+            measurement.stars.push_back(star);
+        }
+        return measurement;
+    };
+    const std::vector<Point> target{{60.0, 50.0},   {580.0, 70.0},  {330.0, 230.0}, {90.0, 420.0},
+                                    {560.0, 400.0}, {250.0, 120.0}, {420.0, 330.0}, {180.0, 300.0}};
+    // Four stars of the channel at their places, the others 30 pixels off: no star near by.
+    std::vector<Point> far = target;
+    // Or 8 pixels off to either side: found by the first search, but no pairs.
+    std::vector<Point> near = target;
+    for (std::size_t i = 4; i < target.size(); ++i) {
+        far[i][0] += 30.0;
+        near[i][0] += i % 2 == 0 ? 8.0 : -8.0;
+    }
+    for (const std::vector<Point>& points : {far, near}) {
+        const ChannelAlignment fitted = starbench::fit_channel(
+            stars_at(target), stars_at(points), FrameTransform::identity(), width, height);
+        CHECK(fitted.fit == ChannelAlignment::Fit::none);
+        CHECK(fitted.pairs == 4);
+        CHECK(fitted.shift_x == 0.0);
+        CHECK(fitted.scale == 1.0);
+    }
+}
+
 TEST_CASE("each channel resampled with its own transformation is interpolated once",
           "[registration][channel_alignment]") {
     const Image frame = colour_frame(field(30), frame_poses()[1], frame_channels()[1], 91);
