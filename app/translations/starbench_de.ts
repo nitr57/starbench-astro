@@ -28772,6 +28772,10 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>nur der Dunkelstrom; das Master-Bias wird ebenfalls abgezogen.</translation>
     </message>
     <message>
+        <source>a dark that fits the lights by exposure, temperature and gain is subtracted as it is, one that does not fit is optimised. For a dark that fits, the factor is measured all the same if there is a master bias or the dark is free of the bias, and a warning names it where it lies more than three of its standard errors and more than 0.1 from 1: the dark then fits by its header only.</source>
+        <translation>ein Dark, das nach Belichtung, Temperatur und Gain zu den Lights passt, wird abgezogen, wie es ist, eines, das nicht passt, wird optimiert. Für ein passendes Dark wird der Faktor trotzdem gemessen, wenn es ein Master-Bias gibt oder das Dark frei vom Bias ist, und eine Warnung nennt ihn, wo er mehr als drei seiner Standardfehler und mehr als 0.1 von 1 entfernt liegt: Das Dark passt dann nur nach seinem Header.</translation>
+    </message>
+    <message>
         <source>for each light the factor that leaves the least noise of the dark current, measured on the pixels of strong dark current (warm and hot pixels), each less the median of its neighbours, so that stars, nebulae, gradients and vignetting do not move it; pixels in stars and outliers are left out. A factor whose uncertainty exceeds both 5 % of it and 0.025 is not used: the dark is then subtracted as it is, with a warning. It needs the dark current apart from the bias: a dark that contains the bias needs a master bias, without one it is subtracted as it is.</source>
         <translation>für jedes Light der Faktor, der am wenigsten Rauschen des Dunkelstroms hinterlässt, gemessen an den Pixeln mit starkem Dunkelstrom (warme und heiße Pixel), jeweils abzüglich des Medians ihrer Nachbarn, sodass Sterne, Nebel, Gradienten und Vignettierung ihn nicht verschieben; Pixel in Sternen und Ausreißer werden ausgelassen. Ein Faktor, dessen Unsicherheit sowohl 5 % von ihm als auch 0.025 übersteigt, wird nicht verwendet: Das Dark wird dann abgezogen, wie es ist, mit einer Warnung. Er braucht den Dunkelstrom getrennt vom Bias: Ein Dark, das den Bias enthält, braucht ein Master-Bias; ohne eines wird es abgezogen, wie es ist.</translation>
     </message>
@@ -28782,10 +28786,6 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
     <message>
         <source>Whether the dark current of the master dark is fitted to each light by a factor.</source>
         <translation>Ob der Dunkelstrom des Master-Darks mit einem Faktor an jedes Light angepasst wird.</translation>
-    </message>
-    <message>
-        <source>a dark that fits the lights by exposure, temperature and gain is subtracted as it is, one that does not fit is optimised. For a dark that fits, the factor is measured all the same, and a warning names it where it lies more than three of its standard errors and more than 0.1 from 1: the dark then fits by its header only.</source>
-        <translation>ein Dark, das nach Belichtung, Temperatur und Gain zu den Lights passt, wird abgezogen, wie es ist, eines, das nicht passt, wird optimiert. Für ein passendes Dark wird der Faktor trotzdem gemessen, und eine Warnung nennt ihn, wo er mehr als drei seiner Standardfehler und mehr als 0.1 von 1 entfernt liegt: Das Dark passt dann nur nach seinem Header.</translation>
     </message>
     <message>
         <source>Always</source>

@@ -746,8 +746,9 @@ constexpr std::array commands{
             "              default) subtracts a dark that fits the light as it is (exposures\n"
             "              within 1 %, temperatures within 1 degree, the same gain, where both\n"
             "              headers record them) and optimises one that does not; for a dark that\n"
-            "              fits it measures the factor all the same, prints it and warns where it\n"
-            "              lies more than three standard errors and more than 0.1 from 1.\n"
+            "              fits it measures the factor all the same, if there is --bias or the\n"
+            "              dark is free of the bias, prints it and warns where it lies more than\n"
+            "              three standard errors and more than 0.1 from 1.\n"
             "              optimise finds for each light the factor that leaves the least noise,\n"
             "              measured on the pixels whose dark current lies more than\n"
             "              --optimisation-threshold (3) standard deviations above its median,\n"
@@ -4870,10 +4871,10 @@ int run_calibrate(Arguments arguments) {
                 const char* marked =
                     options.series_defects && !options.defect_map ? "series" : "map";
                 std::cout << " (defects: " << defects.hot << " hot, " << defects.cold << " cold, "
-                          << defects.from_map << " from the map, " << defects.found << " found, "
-                          << defects.replaced << " replaced, " << defects.without_neighbours
-                          << " without neighbours, " << defects.kept_in_stars
-                          << " of the map kept in stars)";
+                          << defects.from_map << " from the " << marked << ", " << defects.found
+                          << " found, " << defects.replaced << " replaced, "
+                          << defects.without_neighbours << " without neighbours, "
+                          << defects.kept_in_stars << " of the " << marked << " kept in stars)";
                 if (defects.star_width.source != starbench::StarWidthSource::none) {
                     std::cout << " (sharpest stars kept: "
                               << starbench::star_width_text(defects.star_width) << ')';

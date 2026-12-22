@@ -68,9 +68,9 @@ void add_calibration_dark(std::vector<ParameterDeclaration>& parameters) {
         {option("automatic", "Automatic",
                 "a dark that fits the lights by exposure, temperature and gain is subtracted as it "
                 "is, one that does not fit is optimised. For a dark that fits, the factor is "
-                "measured all the same, and a warning names it where it lies more than three of "
-                "its standard errors and more than 0.1 from 1: the dark then fits by its header "
-                "only."),
+                "measured all the same if there is a master bias or the dark is free of the bias, "
+                "and a warning names it where it lies more than three of its standard errors and "
+                "more than 0.1 from 1: the dark then fits by its header only."),
          option("always", "Always",
                 "for each light the factor that leaves the least noise of the dark current, "
                 "measured on the pixels of strong dark current (warm and hot pixels), each less "

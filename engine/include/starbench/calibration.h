@@ -142,8 +142,9 @@ enum class DarkScaling {
     /// dark_fits where the caller knows it (the assignment of masters of preprocessing decides it
     /// for a group of lights, DarkMatch of starbench/preprocessing_masters.h), else
     /// dark_fits_light of the light's and the dark's headers, by the same rules. For a dark that
-    /// fits, the factor of optimise is measured all the same, but not applied
-    /// (FrameCalibration::measured_dark_scale); where it differs clearly from 1
+    /// fits, the factor of optimise is measured all the same, with a master bias or a dark that is
+    /// free of the bias, but not applied (FrameCalibration::measured_dark_scale); where it differs
+    /// clearly from 1
     /// (dark_scale_differs_clearly) a warning names it, since the dark then fits by its header
     /// only.
     automatic,
