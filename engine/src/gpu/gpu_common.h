@@ -124,6 +124,13 @@ struct GpuDispatch {
 void submit_kernel_sequence(const GpuKernel& kernel, std::span<GpuBuffer* const> buffers,
                             std::span<const GpuDispatch> dispatches);
 
+/// submit_kernel_sequence for one run.
+inline void submit_kernel(const GpuKernel& kernel, std::span<GpuBuffer* const> buffers,
+                          std::span<const std::byte> parameters, const GpuWorkGroups& groups) {
+    const GpuDispatch dispatch{.parameters = parameters, .groups = groups};
+    submit_kernel_sequence(kernel, buffers, std::span(&dispatch, 1));
+}
+
 /// Waits until the device has finished all work submitted to it. Throws GpuError if the device
 /// failed meanwhile.
 void finish_device_work(const GpuDevice& device);

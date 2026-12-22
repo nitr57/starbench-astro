@@ -1504,10 +1504,10 @@ class DeviceSmoothing {
                 run(Operation::term, values, distance_, smoothed_, sum_);
             }
             std::swap(distance_, smoothed_);
-            context.report_progress(static_cast<double>(j + 1) / static_cast<double>(layers_ + 1));
+            finished(static_cast<double>(j + 1) / static_cast<double>(layers_ + 1), context);
         }
         run(Operation::finish, values, sum_, result, result);
-        context.report_progress(1.0);
+        finished(1.0, context);
     }
 
     /// The sum c_first + ... + c_last of coarse_sums for the plane y in input(), left in sum():
@@ -1538,9 +1538,9 @@ class DeviceSmoothing {
                 run(Operation::accumulate, values, smoothed_, sum_, sum_);
             }
             std::swap(distance_, smoothed_);
-            context.report_progress(static_cast<double>(j + 1) / static_cast<double>(steps));
+            finished(static_cast<double>(j + 1) / static_cast<double>(steps), context);
         }
-        context.report_progress(1.0);
+        finished(1.0, context);
     }
 
     /// The doubles that coarse leaves.
@@ -1563,7 +1563,8 @@ class DeviceSmoothing {
     }
 
     /// One operation over the whole plane, in as many runs as the device's limits on the
-    /// number of work groups require.
+    /// number of work groups require. They are submitted without waiting for them, which would
+    /// take longer than the runs themselves on small images; finished waits.
     void run(Operation operation, KernelParameters parameters, GpuBuffer& first, GpuBuffer& second,
              GpuBuffer& third) const {
         parameters.operation = static_cast<std::uint32_t>(operation);
@@ -1574,12 +1575,20 @@ class DeviceSmoothing {
             for (std::uint32_t x = 0; x < columns; x += limit[0]) {
                 parameters.origin_x = x * group_width;
                 parameters.origin_y = y;
-                kernel_.run({&first, &second, &third}, gpu_parameter_bytes(parameters),
-                            GpuWorkGroups{.x = std::min(limit[0], columns - x),
-                                          .y = std::min(limit[1], rows - y),
-                                          .z = 1});
+                const std::array<GpuBuffer*, 3> buffers{&first, &second, &third};
+                detail::submit_kernel(kernel_, buffers, gpu_parameter_bytes(parameters),
+                                      GpuWorkGroups{.x = std::min(limit[0], columns - x),
+                                                    .y = std::min(limit[1], rows - y),
+                                                    .z = 1});
             }
         }
+    }
+
+    /// Waits for the runs submitted and reports the progress they make: so the progress is that
+    /// of the device, and a cancelled process waits for few runs.
+    void finished(double fraction, const ExecutionContext& context) const {
+        detail::finish_device_work(kernel_);
+        context.report_progress(fraction);
     }
 
     GpuDevice& device_;
@@ -2116,7 +2125,8 @@ Image whole_image_on_device(GpuDevice& device, const Image& input, const Paramet
     const double iterated = settings.corrects() ? 0.78 : 0.95;
     const double corrected = settings.corrects() ? 0.95 : iterated;
     constexpr double finished = 0.97;
-    const auto reached = [&context](double fraction) {
+    const auto reached = [&](double fraction) {
+        detail::finish_device_work(device);
         if (context.cancel_requested()) {
             throw ProcessCancelled();
         }
@@ -2155,14 +2165,14 @@ Image whole_image_on_device(GpuDevice& device, const Image& input, const Paramet
         std::min({gpu_group_count(count, group_width), device.info().max_work_groups[0], 65535U});
     const auto run = [&](ImageOperation operation, ImageParameters kernel_parameters,
                          std::array<GpuBuffer*, 8> buffers, std::uint32_t group_count) {
-        // A cancelled run gives its memory back after the kernel that runs, not at the next
-        // progress report.
+        // A cancelled run gives its memory back after the kernels submitted by then, which
+        // reached and the smoothing wait for, not at the next progress report.
         if (context.cancel_requested()) {
             throw ProcessCancelled();
         }
         kernel_parameters.operation = static_cast<std::uint32_t>(operation);
-        kernel.run(buffers, gpu_parameter_bytes(kernel_parameters),
-                   GpuWorkGroups{.x = group_count, .y = 1, .z = 1});
+        detail::submit_kernel(kernel, buffers, gpu_parameter_bytes(kernel_parameters),
+                              GpuWorkGroups{.x = group_count, .y = 1, .z = 1});
     };
     // The buffers of plane p: the plane of the image (in a colour mode: the three), x and the
     // floats of p.

@@ -587,6 +587,14 @@ constexpr std::string_view masked_kernel_name = "masked_stretch";
 /// progress and cancellation come often.
 constexpr std::size_t masked_tile_pixels = std::size_t{1} << 20U;
 
+/// The same for masked_stretch_fast.comp, whose passes take so much less time that a large device
+/// spends a noticeable part of it between the runs of smaller tiles: four times the pixels, up to
+/// a quarter of the most steps, so that no tile, which is submitted with all its passes at once,
+/// is more work than one of masked_tile_pixels with the most steps.
+constexpr std::size_t fast_masked_tile_pixels(std::size_t steps) {
+    return steps <= 250 ? 4 * masked_tile_pixels : masked_tile_pixels;
+}
+
 /// Samples times steps per kernel run of masked_stretch.comp in the emulation: the steps of a
 /// tile are split over passes of about this much work, so that one run stays short on a slow
 /// device.
@@ -1087,8 +1095,9 @@ FastMaskedSteps masked_steps_fast_on_device(const Image& input, const MaskedChai
     ExecutionContext tiled = context.part(0.0, device_share);
     tiled.gpu.max_tile_pixels =
         context.gpu.max_tile_pixels == 0
-            ? processes::masked_tile_pixels
-            : std::min(context.gpu.max_tile_pixels, processes::masked_tile_pixels);
+            ? processes::fast_masked_tile_pixels(chain.steps)
+            : std::min(context.gpu.max_tile_pixels,
+                       processes::fast_masked_tile_pixels(chain.steps));
     // The memory is reserved before the tiles are chosen; the tile loop draws from it.
     std::optional<TileMemory> memory;
     memory.emplace(reserve_tile_memory(tiled, input.width(), input.height(), channels,
