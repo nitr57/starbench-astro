@@ -775,9 +775,9 @@ TEST_CASE("Saving a project passes it to the disk in pieces and fails when the d
         // Once the file goes to the disk in pieces, every failure is an error of the disk, also
         // one whose number could mean that a call is not supported. So is a failed probe whose
         // answer does not say so.
-        enum Call { probe, start, wait };
-        const Call call = GENERATE(probe, start, wait);
-        const int error = call == wait ? GENERATE(EINVAL, EOPNOTSUPP, EIO) : EIO;
+        enum Call { probe, start, wait_for_write };
+        const Call call = GENERATE(probe, start, wait_for_write);
+        const int error = call == wait_for_write ? GENERATE(EINVAL, EOPNOTSUPP, EIO) : EIO;
         const bool existing = GENERATE(false, true);
         CAPTURE(call, error, existing);
         std::string before;
@@ -793,13 +793,13 @@ TEST_CASE("Saving a project passes it to the disk in pieces and fails when the d
         CHECK_THROWS_WITH(starbench::save_project(document, composite, path, options),
                           ContainsSubstring("cannot write the file to the disk"));
         CHECK(CountedDisk::probes_ == 1);
-        if (call == wait) {
+        if (call == wait_for_write) {
             // The first wait follows the second start.
             CHECK(CountedDisk::starts_ >= 2);
         } else {
             CHECK(CountedDisk::starts_ == (call == probe ? 0 : 1));
         }
-        CHECK(CountedDisk::waits_ == (call == wait ? 1 : 0));
+        CHECK(CountedDisk::waits_ == (call == wait_for_write ? 1 : 0));
         CHECK(CountedDisk::flushes_ == 0);
         if (existing) {
             CHECK(read_bytes(path) == before);
