@@ -372,6 +372,24 @@ TEST_CASE("The CPU finds the medians the GPU does not take", "[median_transform]
         median.limit_steps(1);
         CHECK_FALSE(median.scale(source, 64, target, context));
         CHECK(median.scales_given_up() == 1);
+        // The same through median_scale_with, for one scale: only a scale the device gives up
+        // counts as handed over, not one it does not take or a call without a device.
+        const auto one_scale = [&](DeviceMedian* on, std::size_t radius) {
+            starbench::GpuUse use;
+            ExecutionContext watched = context;
+            watched.gpu.use = &use;
+            starbench::detail::median_scale_with(on, source, size, radius, target,
+                                                 std::size_t{1} << 28U, watched);
+            std::vector<double> expected(source.size());
+            starbench::detail::median_scale(source, size, radius, expected, std::size_t{1} << 28U,
+                                            {});
+            CHECK(differences(target, expected) == 0);
+            return use.processor.load();
+        };
+        CHECK(one_scale(&median, 64));
+        CHECK(median.scales_given_up() == 2);
+        CHECK_FALSE(one_scale(&median, 4));
+        CHECK_FALSE(one_scale(nullptr, 64));
         bool handed_over = false;
         const auto layers = [&](DeviceMedian* on) {
             std::vector<std::vector<double>> planes;
@@ -399,7 +417,7 @@ TEST_CASE("The CPU finds the medians the GPU does not take", "[median_transform]
             }
         };
         same(layers(&median));
-        CHECK(median.scales_given_up() > 1);
+        CHECK(median.scales_given_up() > 2);
         CHECK(handed_over);
         median.limit_steps(96);
         const std::size_t before = median.scales_computed();

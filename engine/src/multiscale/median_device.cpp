@@ -274,8 +274,7 @@ std::size_t DeviceMedian::scales_computed() const noexcept { return state_->comp
 std::size_t DeviceMedian::scales_given_up() const noexcept { return state_->given_up; }
 void DeviceMedian::limit_steps(unsigned steps) noexcept { state_->steps = steps; }
 
-void DeviceMedian::prepare(std::size_t radius, MedianDiscs disc_choice,
-                           const ExecutionContext& /*context*/) {
+void DeviceMedian::prepare(std::size_t radius, MedianDiscs disc_choice) {
     if (state_->refusal.empty() && device_takes_median_radius(radius)) {
         state_->kernels.try_emplace({radius, disc_choice});
     }
@@ -298,7 +297,7 @@ bool DeviceMedian::scale(std::span<const double> source, std::size_t radius,
         }
     };
     throw_if_cancelled();
-    prepare(radius, disc_choice, context);
+    prepare(radius, disc_choice);
     std::optional<GpuKernel>& kernel = state.kernels.at({radius, disc_choice});
     if (!kernel) {
         state.compile(context);
@@ -361,6 +360,20 @@ bool DeviceMedian::scale(std::span<const double> source, std::size_t radius,
     ++state.computed;
     context.report_progress(1.0);
     return true;
+}
+
+void median_scale_with(DeviceMedian* device, std::span<const double> source, PlaneSize size,
+                       std::size_t radius, std::span<double> target, std::size_t scratch_bytes,
+                       const ExecutionContext& context, MedianDiscs disc_choice) {
+    const bool on_device = device != nullptr && device_takes_median_radius(radius);
+    if (on_device && device->scale(source, radius, target, context, disc_choice)) {
+        return;
+    }
+    if (on_device) {
+        context.report_processor();
+    }
+    median_scale(source, size, radius, target, scratch_bytes,
+                 on_device ? context.part(1.0, 1.0) : context, disc_choice);
 }
 
 } // namespace starbench::detail

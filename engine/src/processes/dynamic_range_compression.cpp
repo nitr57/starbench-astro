@@ -48,8 +48,8 @@
 // edge stays sharp in c_{j+1}. A median is defined at every radius, also one wider than the plane
 // (the reflection repeats it), so the rule above for kernels wider than the plane does not apply:
 // every term is a ratio of two medians. The smoothing works on c directly, the samples that are not
-// finite left out of every median as out of the weighted means. It runs on the CPU only, also when
-// a GPU device is chosen (see below), and costs far more than the wavelets (see Memory below).
+// finite left out of every median as out of the weighted means. A GPU device computes only the
+// medians of radius 8 to 64 (see below). It costs far more than the wavelets (see Memory below).
 //
 // t_j compares the distance from white at scale j with that of its surroundings at the next
 // scale: positive where a pixel is closer to white than its surroundings, by the ratio of the two
@@ -203,12 +203,11 @@
 // the CPU's bit for bit. A device without 64-bit floating point with rounding to nearest
 // (GpuDeviceInfo::float64), or one that cannot hold even one plane at a time (within its largest
 // buffer and what a process may take of its memory when it starts, gpu_memory_allowance in
-// gpu/gpu_common.h), leaves the process to the CPU, and the process says so in a message. The
-// median smoothing has no device path: with a device chosen the process runs on the CPU with the
-// CPU's result and says so in a message. A device path would need the ranks of each block's region
-// on the device (a sort per block, as on the CPU, or a radix selection per disc) and the running
-// counts per block as one invocation's state, which does not suit the many small independent
-// invocations of a compute shader; none is built.
+// gpu/gpu_common.h), leaves the process to the CPU, and the process says so in a message. With
+// the median smoothing the device computes the medians of radius 8 to 64 (the scales j = 3 to 6;
+// multiscale/median_device.h) and the CPU everything else, so the result is the CPU's bit for bit;
+// with fewer than four layers (three with the broad correction) there are none, and the process
+// runs on the CPU. A device that cannot compute them leaves the process to the CPU, which says so.
 //
 // Memory, besides the input and the result (which holds J during the passes): the planes treated in
 // double precision, and three more planes in double precision for the smoothing of one of them (two
@@ -247,6 +246,7 @@
 #include "gpu/tiled_kernel.h"
 #include "kernels/dynamic_range_compression.comp.h"
 #include "kernels/dynamic_range_compression_image.comp.h"
+#include "multiscale/median_device.h"
 #include "multiscale/median_transform.h"
 #include "multiscale/plane_filters.h"
 #include "process/parallel.h"
@@ -368,8 +368,9 @@ ProcessDeclaration dynamic_range_compression_declaration() {
                     "of a disc around each pixel, which a small bright star cannot pull up: on "
                     "the sky they leave shallower dark rings around stars, and they keep sharp "
                     "edges. Medians take longer, the more so the more layers: about 3 times as "
-                    "long as Wavelets with 6 layers, 6 times with 8 and 30 times with 10. They "
-                    "run on the processor, also when a GPU device is chosen.",
+                    "long as Wavelets with 6 layers, 6 times with 8 and 30 times with 10. A GPU "
+                    "device computes the medians of the 4th to the 7th layer, the processor the "
+                    "others.",
             .kind = ChoiceParameter{.options =
                                         {
                                             ChoiceOption{.identifier = options::wavelet,
@@ -940,14 +941,30 @@ void start_medians(std::span<const double> x, bool inverted, Scratch& scratch,
 }
 
 /// c_{j+1} from c_j by the median transform: scratch.distance at the scale j (radius 2^j) into
-/// scratch.smoothed.
-void median_step(Scratch& scratch, Size size, std::size_t j, const ExecutionContext& context) {
+/// scratch.smoothed. device computes the scales it takes; null leaves them all to the CPU.
+void median_step(Scratch& scratch, Size size, std::size_t j, detail::DeviceMedian* device,
+                 const ExecutionContext& context) {
     const detail::PlaneSize plane{size.width, size.height};
     const std::size_t radius = detail::median_scale_radius(j);
-    detail::median_scale(
-        scratch.distance, plane, radius, scratch.smoothed,
+    detail::median_scale_with(
+        device, scratch.distance, plane, radius, scratch.smoothed,
         detail::median_scratch_bytes(plane, radius, median_bytes_per_pixel, context.thread_count()),
         context);
+}
+
+/// The number of median scales of a run: L for the sums J, and L + 1 for the broad correction.
+std::size_t median_steps(const Settings& settings) {
+    return settings.broad_ringing > 0.0 ? settings.layers + 1 : settings.layers;
+}
+
+/// Whether a device computes one of the median scales of a run.
+bool device_takes_medians(const Settings& settings) {
+    for (std::size_t j = 0; j < median_steps(settings); ++j) {
+        if (detail::device_takes_median_radius(detail::median_scale_radius(j))) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// The share of the progress of the median scales before scale j of steps: they take time in
@@ -961,13 +978,13 @@ double median_share(std::size_t j, std::size_t steps) {
 /// the median scale j of c_j. Every scale is computed on its full discs with
 /// reflected borders, so none is too wide for the plane.
 void median_detail_sums(std::span<const double> x, bool inverted, Size size, std::size_t layers,
-                        Scratch& scratch, std::span<float> target,
+                        detail::DeviceMedian* device, Scratch& scratch, std::span<float> target,
                         const ExecutionContext& context) {
     const std::size_t count = size.count();
     const ExecutionContext silent = quiet(context);
     start_medians(x, inverted, scratch, silent);
     for (std::size_t j = 0; j < layers; ++j) {
-        median_step(scratch, size, j,
+        median_step(scratch, size, j, device,
                     context.part(median_share(j, layers), median_share(j + 1, layers)));
         const std::span<const double> c = scratch.distance;
         const std::span<const double> c1 = scratch.smoothed;
@@ -993,15 +1010,15 @@ void median_detail_sums(std::span<const double> x, bool inverted, Size size, std
 /// coarse_sums with the median smoothing: A = 3 x + c_{L-1} + c_L + c_{L+1}, every one of them
 /// taking part.
 void median_coarse_sums(std::span<const double> y, std::span<const double> x, Size size,
-                        std::size_t layers, Scratch& scratch, std::span<float> target,
-                        const ExecutionContext& context) {
+                        std::size_t layers, detail::DeviceMedian* device, Scratch& scratch,
+                        std::span<float> target, const ExecutionContext& context) {
     const std::size_t count = size.count();
     const ExecutionContext silent = quiet(context);
     start_medians(y, false, scratch, silent);
     const std::size_t first = layers - 1;
     const std::size_t steps = layers + 1;
     for (std::size_t j = 0; j < steps; ++j) {
-        median_step(scratch, size, j,
+        median_step(scratch, size, j, device,
                     context.part(median_share(j, steps), median_share(j + 1, steps)));
         if (j + 1 >= first) {
             const std::span<const double> c1 = scratch.smoothed;
@@ -1379,16 +1396,18 @@ class Sums {
                         std::span<float> target, const ExecutionContext& context) = 0;
 };
 
-/// The sums on the CPU: the reference, with the wavelet or the median smoothing.
+/// The sums on the CPU: the reference, with the wavelet or the median smoothing. With medians, a
+/// device's part in the medians that it takes, if it is not null (it must outlive the object).
 class ProcessorSums final : public Sums {
   public:
-    ProcessorSums(Size size, std::size_t layers, Smoothing smoothing)
-        : size_(size), layers_(layers), smoothing_(smoothing) {}
+    ProcessorSums(Size size, std::size_t layers, Smoothing smoothing,
+                  detail::DeviceMedian* medians = nullptr)
+        : size_(size), layers_(layers), smoothing_(smoothing), medians_(medians) {}
 
     void compute(std::span<const double> x, bool inverted, std::span<float> target,
                  const ExecutionContext& context) override {
         if (smoothing_ == Smoothing::median) {
-            median_detail_sums(x, inverted, size_, layers_, scratch_, target, context);
+            median_detail_sums(x, inverted, size_, layers_, medians_, scratch_, target, context);
         } else {
             detail_sums(x, inverted, size_, layers_, scratch_, target, context);
         }
@@ -1397,7 +1416,7 @@ class ProcessorSums final : public Sums {
     void coarse(std::span<const double> y, std::span<const double> x, std::span<float> target,
                 const ExecutionContext& context) override {
         if (smoothing_ == Smoothing::median) {
-            median_coarse_sums(y, x, size_, layers_, scratch_, target, context);
+            median_coarse_sums(y, x, size_, layers_, medians_, scratch_, target, context);
         } else {
             coarse_sums(y, x, size_, layers_, scratch_, target, context);
         }
@@ -1407,6 +1426,7 @@ class ProcessorSums final : public Sums {
     Size size_;
     std::size_t layers_;
     Smoothing smoothing_;
+    detail::DeviceMedian* medians_;
     Scratch scratch_;
 };
 
@@ -2381,16 +2401,43 @@ bool fits(const GpuDeviceInfo& info, const detail::GpuMemoryAllowance& allowance
     return needs.buffer_bytes <= info.max_buffer_size && needs.total_bytes <= allowance.bytes;
 }
 
-/// The message with which the median smoothing runs on the processor when a GPU device is chosen.
-constexpr const char* median_on_processor =
-    "Dynamic Range Compression ran on the processor: its median smoothing has no implementation "
-    "for GPU devices.";
+/// The process with the median smoothing: the medians that the device takes there
+/// (multiscale/median_device.h), everything else on the CPU, whose result it is bit for bit.
+Image with_medians_on_device(const Image& input, const ParameterSet& parameters,
+                             const ExecutionContext& context) {
+    const Settings settings = settings_from(parameters);
+    const Size size{.width = input.width(), .height = input.height()};
+    std::optional<detail::DeviceMedian> medians;
+    if (device_takes_medians(settings)) {
+        medians.emplace(context, detail::PlaneSize{size.width, size.height});
+        if (!medians->refusal().empty()) {
+            context.report_caution("Dynamic Range Compression ran on the processor: " +
+                                   medians->refusal());
+            medians.reset();
+        }
+    }
+    if (medians) {
+        for (std::size_t j = 0; j < median_steps(settings); ++j) {
+            medians->prepare(detail::median_scale_radius(j), detail::MedianDiscs::two_mean);
+        }
+    } else {
+        context.report_processor();
+    }
+    ProcessorSums sums(size, settings.layers, settings.smoothing, medians ? &*medians : nullptr);
+    return compressed(input, parameters, sums, context);
+}
 
 class DynamicRangeCompression final : public Process {
   public:
     DynamicRangeCompression() : Process(dynamic_range_compression_declaration()) {}
 
   protected:
+    // Of the median smoothing, a device computes the medians of radius 8 to 64.
+    [[nodiscard]] bool on_gpu_with(const ParameterSet& parameters) const override {
+        const Settings settings = settings_from(parameters);
+        return settings.smoothing != Smoothing::median || device_takes_medians(settings);
+    }
+
     [[nodiscard]] Image compute(const Image& input, const ParameterSet& parameters,
                                 const ExecutionContext& context) const override {
         const Size size{.width = input.width(), .height = input.height()};
@@ -2402,9 +2449,7 @@ class DynamicRangeCompression final : public Process {
     [[nodiscard]] Image compute_on_gpu(const Image& input, const ParameterSet& parameters,
                                        const ExecutionContext& context) const override {
         if (settings_from(parameters).smoothing == Smoothing::median) {
-            context.report_caution(median_on_processor);
-            context.report_processor();
-            return compute(input, parameters, context);
+            return with_medians_on_device(input, parameters, context);
         }
         const GpuDevice& device = *context.gpu.device;
         const bool masks = has_special_values(input, quiet(context));
@@ -2506,10 +2551,8 @@ Image dynamic_range_compression_on_device(const Image& input, const ParameterSet
     const processes::Settings settings = processes::settings_from(parameters);
     const processes::Size size{.width = input.width(), .height = input.height()};
     if (settings.smoothing == processes::Smoothing::median) {
-        // Neither path has the median smoothing: the CPU computes it.
-        context.report_caution(processes::median_on_processor);
-        processes::ProcessorSums sums(size, settings.layers, settings.smoothing);
-        return processes::compressed(input, parameters, sums, context);
+        // Neither path has the median smoothing, which takes a way of its own.
+        return processes::with_medians_on_device(input, parameters, context);
     }
     if (path == DynamicRangeCompressionPath::whole_image) {
         return processes::whole_image_on_device(device, input, parameters, context);

@@ -36,8 +36,9 @@ Help › What's New.
   preview of Masked Stretch takes a little less time. The results are the same.
 - Image Integration with large-scale rejection takes less time, and the graphics card now helps
   with it. The results are the same.
-- Dark Structure Enhancement and Multiscale Detail take less time on the graphics card, which now
-  computes most of their medians. The results are the same.
+- Dark Structure Enhancement, Multiscale Detail and Dynamic Range Compression with Medians take
+  less time on the graphics card, which now computes most of their medians. The results are the
+  same.
 - The slider of an integer parameter now moves on the steps of the parameter, so it no longer
   gives values between them, such as a Region Size that is not a multiple of 4, or a number of
   stars such as Most stars of Flux Calibration that is not a multiple of 10.

@@ -49,7 +49,7 @@ class DeviceMedian {
     /// Notes that the run will need the kernel of a scale. A kernel takes a few tenths of a second
     /// to compile the first time on a device, so the first scale that lacks its own compiles
     /// all those noted at once, on the threads its context allows (parallel_for).
-    void prepare(std::size_t radius, MedianDiscs disc_choice, const ExecutionContext& context);
+    void prepare(std::size_t radius, MedianDiscs disc_choice);
 
     /// median_scale on the device, for planes of the size given to the constructor. False, with
     /// target in no particular state, where the CPU has to compute the scale: a radius the
@@ -70,5 +70,13 @@ class DeviceMedian {
     struct State;
     std::unique_ptr<State> state_;
 };
+
+/// median_scale (median_transform.h) on the device where device is not null and takes the scale,
+/// else on the CPU, with the same result. A scale the device gives up is computed on the CPU,
+/// which context is told (report_processor); the progress the device reported stands then.
+void median_scale_with(DeviceMedian* device, std::span<const double> source, PlaneSize size,
+                       std::size_t radius, std::span<double> target, std::size_t scratch_bytes,
+                       const ExecutionContext& context,
+                       MedianDiscs disc_choice = MedianDiscs::two_mean);
 
 } // namespace starbench::detail
