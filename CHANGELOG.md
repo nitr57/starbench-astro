@@ -121,6 +121,7 @@ Help › What's New.
 - Gradient Removal by Reference no longer advises a given scale that its vignetting part refuses.
 - Stars taken out in the screened form are 1, not NaN, where the starless image is minus infinity.
 - Star Selection gives a star its halo also when the core of the star has no values.
+- GraXpert: a model version with two dots in a row is refused before the run.
 
 ## [0.2.1] - 2026-12-22
 

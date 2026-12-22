@@ -694,9 +694,13 @@ TEST_CASE("external tools: GraXpert background extraction and denoising", "[exte
         CAPTURE(version);
         ParameterSet bad = extraction.default_parameters();
         bad.set("ai_version", std::string(version));
-        if (std::string_view(version) != "1..2") {
-            CHECK(extraction.check(bad).has_value());
-        }
+        CHECK(extraction.check(bad).has_value());
+    }
+    for (const char* version : {"", "2", "1.0.1"}) {
+        CAPTURE(version);
+        ParameterSet good = extraction.default_parameters();
+        good.set("ai_version", std::string(version));
+        CHECK_FALSE(extraction.check(good).has_value());
     }
 
     const Process& denoising = process("graxpert_denoising");
