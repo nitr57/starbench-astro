@@ -2,91 +2,135 @@
 
 # Star Alignment
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`star_alignment` · Menu: Preprocessing · Command: `starbench-cli register` · GPU: CPU only
 
-`star_alignment` · Menu: Preprocessing · Command: not written yet · GPU: not written yet
+Between two exposures the sky moves a little on the sensor, and after a meridian flip it stands upside
+down. Star Alignment finds the same stars in all frames, chooses one frame as the reference and lays the
+others onto it, so that every star has the same pixel in every frame. Only then can the frames be stacked.
 
 ## When to use it
 
+- You have calibrated frames of one target and want to stack them with [Integration](integration.md).
+  Use Star Alignment after [Calibration](calibration.md) and
+  [Cosmetic Correction](cosmetic_correction.md), and after [Debayer](debayer.md) for frames of a colour
+  camera.
+- You want to combine them with [Drizzle Integration](drizzle_integration.md) instead. It needs only the
+  registration record; `record` writes that alone.
+- You want new frames on the grid of an earlier stack: take that stack as the reference.
+- The panels of a mosaic can be aligned if they share some stars. The result has the size of the
+  reference, so what lies outside it is lost. To make one image of the panels use
+  [Reproject to Sky Grid](../processes/sky_grid_reprojection.md) and
+  [Join Fields](../processes/field_join.md).
+- [Preprocessing](preprocess.md) aligns the lights on its own.
+
+No setting is needed for a shift, for a turn by any angle or for a meridian flip. These choices depend on
+your frames:
+
+- **Model** (`model`). Projective, the default, falls back to the affine model where the stars show no
+  perspective.
+  [Which model to take](../methods/star-matching.md#which-model-to-take) compares the three.
+- **Distortion** (`distortion`). Switch it on for wide fields whose stars do not meet at the edges of the
+  stack. Leave it off where the stars at the edges are lopsided;
+  [Distortion spline](../methods/distortion-spline.md#what-it-does-and-when-to-use-it) says why.
+- **Channels separately** (`align_channels`). Switch it on for frames of a colour camera whose stars
+  become red on one side and blue on the other. The run takes about two to three times as long. See
+  [Channel alignment](../methods/channel-alignment.md#when-to-switch-it-on).
+- **Interpolation** (`interpolation`). Lanczos-3 keeps stars sharpest. Bilinear leaves no dark rings and is
+  a little softer. [Interpolation](../methods/interpolation.md#which-interpolation-to-take) has more.
+- **Drizzle instead.** If the stars of the reference are narrower than 1.6 pixels (median FWHM), resampling
+  widens them noticeably, and Star Alignment warns. Drizzle Integration works from the frames without
+  resampling them.
+
 ## In the program
 
-<!-- MOVED FROM README.md 970-991 -->
+Process › Preprocessing › Star Alignment opens a window for a list of frames. Add Open Images...,
+Add Files..., Add Folder..., Browse... or dropping files on the window fill the list. The check box in
+front of a frame says whether it is used. An open image is taken with its current layers and header when
+the run starts.
 
-Star Alignment, in the Processes list and Process › Preprocessing after Debayer, aligns
-frames onto a reference frame by their stars, whatever their shift, rotation and scale (a meridian
-flip too), and writes the aligned frames into a folder: add the frames, tick the ones to use, let
-it choose the sharpest frame as the reference, mark one, or align them onto an open image (such
-as the stack of an earlier night, which is not written itself), and choose the model; a distortion
-model (off by default) follows what the optics distort beyond it, and the ringing limit keeps dark
-rings away from bright stars while the stars keep their light (0.3 by default, as in the
-Preprocessing plan, the sky mosaic and Sky Grid Reprojection; layer transforms, Crop, Rotate and
-Resample have no such limit and hold each value within the range of all the pixels it is made
-of); where the reference's stars are
-undersampled (median FWHM below 1.6 pixels) it warns and points to Drizzle Integration. Frames
-that overlap the reference only partly, such as the panels of a mosaic, are aligned too. For
-colour frames, Channels separately aligns red, green and blue
-each by itself onto the reference's green, so that the colours the air spreads apart at a low
-altitude, and the lateral colour of a lens, leave no coloured fringes on the stars of the stack;
-the console gives each channel's shift and scale per frame, and a channel without enough stars
-keeps the frame's alignment. Frames can be left out by their number of stars, the width or
-elongation of their stars, or the residual of their fit, and the window keeps the transformations
-in a registration record ([format](../formats/registration-record.md)) beside the aligned frames,
-or writes the record alone. The list then shows each frame's stars, shift, rotation and result,
-with the reason for a frame left out; the window keeps its options for the next time and can keep
-them as an icon.
+Review... opens [Frame Review](frame_review.md) on the frames of the list; those it rejects are unticked here.
+It is disabled while open images are in the list.
 
-<!-- MOVED FROM docs/architecture.md 14336-14383 -->
+**Reference.** With Automatic the run chooses the frame itself. With Marked frame it takes the first frame of
+the list, or the one you marked with Set as Reference; that frame must be in use. With Open image you choose
+the image under Reference image. If it is not one of the frames, no result is made for it.
 
-Process › Preprocessing › Star Alignment, and its row in the tool panel between Debayer and Local
-Normalisation, open one floating window (`star_alignment_window.{h,cpp}`) that aligns frame files
-onto a reference with `register_frames` (Registering frames) into an output folder. As Calibration
-and Integration it is a `CatalogueCommand` ("star_alignment") rather than an engine process: it
-works on files and changes no open image, has no target line, preview or history step, and
-`apply_process` and Python know no process of that name (the MCP tool `register_frames`, the
-command `register` and the function `register_frames` do the work). Its Keep as Icon keeps its
-options and the suffix, with the frames and the output folder, as an icon of the command.
-Preprocessing, in the File menu, registers its
-lights with the engine's defaults as before.
+**Destination** says where the results go. The window offers two choices more than the table below:
 
-At the left is the list of frames (Add Files, Add Folder, drag and drop, Set as Reference,
-Remove), each with a check box that says whether it is used, and after a run its stars, FWHM,
-pairs, RMS residual, shift, rotation and result (reference, registered, "registered, distortion",
-failed or left out, with the reason as the tooltip). At the right the options are a
-`ParameterForm` of `star_alignment_declaration()` (`star_alignment_run.{h,cpp}`, which also turns
-them into `RegistrationOptions` and `RegistrationOutput` and writes the texts of the results) in
-the sections Stars (the reference automatic, marked or an open image (Open images as inputs of
-the frame windows, above), the detection limit and the largest star),
-Matching (model, distortion, mirror images, and folded the pairs, radius and scale tolerance),
-Resampling (interpolation, and the ringing limit, enabled only for bicubic and Lanczos-3), Frame
-Acceptance (the four limits) and Output (registered frames, frames and record, or the record
-only; format and Replace results). The window's defaults are those of the command line: the
-distortion model off (see Distortion: across a meridian flip it follows lopsided stars as well),
-the ringing limit 0.3, and the registered frames written with their record, which a drizzle
-integration needs. Options a user kept stay as they were. The suffix is a field
-the window adds to the Output section; the output folder and Choose... stand in the command row
-before Align. With an automatic reference no frame is marked; with a marked one the frame set as
-the reference is given to the engine and must be used. A line of fixed height (a `SteadyText`)
-says what keeps Align from starting (no frames, none used, the reference not used, no output
-folder, a bad suffix, a ratio limit between 0 and 1), and after a run what it did.
+| Destination | Result |
+|---|---|
+| Registered frames | files |
+| Frames and record | files and the registration record |
+| Record only | the registration record |
+| New images | an open, unsaved image for each frame; no files |
+| Files and new images | files, and each result opened as well |
 
-Align runs `run_star_alignment` on a thread of the pool with progress and Cancel; closing the
-window cancels it, and results finished before stay while none is left half written. When it has
-finished the list shows the results, and the summary and a line per frame go to the console
-(`star_alignment_summary`, `star_alignment_report_lines`). The window keeps its place and folded
-sections as the others do, and its options and suffix in the settings (`star_alignment/options`,
-`star_alignment/suffix`) as Integration does; the frames and the output folder are not kept
-there (a process icon keeps them). The
-MCP tool `register_frames` runs the same with the window's options as its arguments.
+With New images all results are held in memory together. A record needs a file for every frame, so the
+two choices with a record are refused while open images from the list are in use. Suffix is switched off with
+Record only, the output folder with New images. Ringing limit is switched off with Bilinear and Nearest.
+If you add open images to an empty list and no output folder is set, Destination changes to New images.
 
-`app/tests/star_alignment_window_test.cpp` drives the window with synthetic star fields: the list,
-the reference marked and kept when frames before it are removed, the defaults as the engine gets
-them, the options the choices enable, the problems that disable Align; the window opened from the
-Process menu and listed between Debayer and Local Normalisation; a run with a frame left out
-that writes the same frames as the engine and a record that reads back, a second run refused without
-Replace results; Cancel before the work starts, which writes nothing; the options and the suffix
-kept for the next start and as an icon; and the MCP tool with its report and refusals.
+**Align** starts the run. If something is missing, a line in the window says what, and Align stays
+disabled. After the run the list shows for each frame (for the reference only stars, FWHM and result):
+
+- **Stars** and **FWHM**: how many stars were found and their median width in pixels.
+- **Pairs** and **RMS**: how many of them have a partner in the reference, and how far these miss it.
+- **Shift** and **Rotation**: how the frame lies against the reference.
+- **Result**: `reference`, `registered`, `registered, distortion` if the distortion model was kept,
+  `failed`, `left out` or `not started`. Its tooltip gives the reason, or the shifts of the channels.
+
+A summary, a line for each frame and the warnings go to the console. Cancel, or closing the window, stops
+the run: finished files stay, and no new images open.
+
+The window keeps its options and the suffix for the next time, except the image chosen under Reference
+image and the destinations New images and Files and new images. Keep as Icon stores all of them, with the
+frames and the output folder, on the workspace.
 
 ## Frames and files
+
+**Frames.** Grey and colour frames can be aligned. Their size may differ from that of the reference. A
+frame whose colours are still in a colour filter pattern is aligned as it is, but its colours are mixed.
+The result is a grey image without a colour pattern, and the run warns. Debayer such frames first, unless
+you want only the record for Drizzle Integration, which takes the colours from the frames themselves.
+
+**Results.** Each result has the size and the grid of the reference and holds 32-bit floating point
+samples. It is named after its frame with the suffix `_registered`: `input.xisf` gives
+`input_registered.xisf`. An open image gives its whole name with the suffix. With `format` set to `input` a
+frame that is neither FITS nor XISF gives a FITS file. The samples of the reference are not changed; only
+with `align_channels` are the red and blue of a colour reference moved onto its green.
+
+**Header.** The result keeps the header of the frame, with these changes. The first two do not apply to the
+reference, and its HISTORY says only that it is the reference and how its channels were aligned.
+
+- An astrometric solution is replaced by that of the reference, since the pixels are now those of the
+  reference. If the reference has none, the result has none.
+- The keywords of the area all frames cover are removed.
+- BAYERPAT, XBAYROFF and YBAYROFF are removed from frames with a colour filter pattern.
+- HISTORY names the reference and gives the model, the pairs and their residual, shift, rotation and
+  scale, the matrix, the distortion model, the interpolation and the alignment of the channels.
+
+**Record.** `registration.json` in the output folder keeps for each frame its state, its stars and its
+transformation, with the distortion model and the alignment of the channels. It is written at the end, also
+if frames failed or were left out. If it cannot be written, the run ends with an error, and the registered
+frames stay. The format is described in [Registration record files](../formats/registration-record.md).
+
+**Frames that fail.** A frame that cannot be read, has too few stars, finds no match or whose result exists
+already fails with a message, and the others go on. A frame below the limits of the section Frame
+Acceptance is left out in the same way.
+
+**What stops the whole run**, before a frame is aligned:
+
+- the list is empty, or neither images nor a record are asked for,
+- the suffix is empty or holds a folder separator,
+- files are to be written, and the output folder is missing or cannot be made,
+- a result would replace one of the frames or the reference, or two frames would give the same file,
+- the record exists and `overwrite` is off, or it would replace a frame, the reference or a result,
+- a record is asked for, and open images are among the frames,
+- the reference you chose cannot be read,
+- an option is out of its range.
+
+A result is written under a temporary name and renamed when it is complete, so a run that is cancelled
+leaves no partial file. A frame is never overwritten, also not with `overwrite`.
 
 ## Parameters
 
@@ -119,120 +163,214 @@ kept for the next start and as an icon; and the MCP tool with its report and ref
 
 <!-- END GENERATED PARAMETERS star_alignment -->
 
+The window starts with the values of the table and then keeps the options you last used, with the exceptions
+named under [In the program](#in-the-program). The commands differ from the table in these points:
+
+| | `starbench-cli register` | `starbench-cli preprocess` |
+|---|---|---|
+| `reference` | `--reference` names a file, one of the frames or another; without it the choice is automatic | no effect; the automatic choice, or the light you choose for the target in the Preprocessing window |
+| `model` | | `affine` in the preset Quick, `projective` in Balanced and Thorough |
+| `distortion` | | on in the preset Thorough |
+| `output` | images only; `--record <file>` adds the record, `--transforms-only` leaves out the images | the images are always written; the record unless the value is `images` |
+| `format` | `--format fits` or `xisf`; without it as the frame | no effect; the option `--format` of the run decides |
+| `overwrite` | | no effect; the option `--existing` of the run decides |
+| Suffix | `--suffix` | always `_registered` |
+| A frame that fails | `--stop-on-error` starts no further frame | the others go on |
+
+Several frames are worked on at once, as many as the memory (`--memory`) and the threads allow. A frame
+that is left out never stops the run, also not with `--stop-on-error`.
+
 ## Method
 
-## Registering frames
+1. The stars of every frame are found and measured, and the reference is chosen (`register_frames`,
+   `choose_reference`). [Star detection](../methods/star-detection.md) and
+   [Star profiles](../methods/star-profiles.md) describe the measurement.
+2. Frames below the limits for stars, width and elongation are left out (`register_frames`).
+3. The 2000 brightest stars of the frame are matched with those of the reference, and the transformation is
+   fitted to the pairs (`match_stars`). [Star matching](../methods/star-matching.md) describes this, and
+   [Distortion spline](../methods/distortion-spline.md) what `distortion` adds.
+4. Shift, rotation and scale are read off the transformation (`summarise_transform`). Frames above
+   `maximum_rms` are left out.
+5. With `align_channels` each colour gets a shift and a scale of its own (`fit_channel`), as
+   [Channel alignment](../methods/channel-alignment.md) describes.
+6. The frame is resampled once onto the grid of the reference (`resample_frame`). See
+   [Interpolation](../methods/interpolation.md) and, for the light the ringing limit would take from the
+   stars, [Compensated clamp](../methods/compensated-clamp.md).
+7. The header is brought up to date and the file is written; the record follows at the end
+   (`register_frames`).
 
-<!-- MOVED FROM docs/architecture.md 4433-4436 -->
+Code: `engine/src/frames/registration.cpp`, functions `register_frames`, `choose_reference` and
+`resample_frame`; `engine/src/frames/star_matching.cpp`, functions `match_stars` and
+`summarise_transform`; `engine/src/frames/channel_alignment.cpp`, function `fit_channel`.
 
-Registration brings calibrated light frames onto the pixel grid of one reference frame, so that
-they can be combined pixel by pixel. It has four parts: the stars of every frame are found and
-measured, the stars of a frame are matched with the reference's without knowing the
-transformation, the transformation is fitted to the pairs, and the frame is resampled.
-
-<!-- MOVED FROM docs/architecture.md 4559-4601 -->
-
-**Fit.** With the winner every reference star is paired with the nearest frame star within the
-radius (each frame star once, the nearest pair first), the model is fitted to all pairs, and the
-pairs are made again with the fit within 5 x the scatter of the residuals (median / 1.1774, the
-median of a two-dimensional normal error over its sigma), at least 0.5 pixels and at most
-`match_radius`, until the pairs no longer change (at most 20 rounds). The fit is a weighted least
-squares fit: a position is uncertain by sqrt(2 / pi) / (signal to noise ratio) pixels along each
-axis (the Cramer-Rao bound for a Gaussian profile on uniform noise, K. A. Winick, JOSA A 3, 1986;
-it does not depend on the width), plus 0.02 pixels for what the model and the pixels leave and 0.1
-pixels for a saturated star, and each pair is weighted by the inverse of the sum of both
-variances. So the faint stars, many but each uncertain by 0.1 to 0.2 pixels, do not outweigh the
-bright ones: in the test with a third of the stars missing and half the exposure the unweighted
-fit was up to 0.14 pixels off the true map, the weighted one stays below 0.1. The models
-(`model`) map reference coordinates to frame coordinates with a 3 x 3 matrix:
-
-| Model | Parameters | Fit | For |
-|---|---|---|---|
-| `similarity` | shift, rotation, one scale (and mirror) | linear | the same optics, no refraction |
-| `affine` | 6 | linear | also differential refraction and field rotation over a night |
-| `projective` (default) | 8 | Levenberg-Marquardt from the affine fit | a tilted sensor, flips |
-
-Differential atmospheric refraction compresses the field along the vertical by an amount that
-changes with the altitude, which a similarity cannot follow and an affine map does to well below a
-pixel over the frames of amateur instruments. A sensor tilted a little against the focal plane
-maps the sky onto the pixels through a perspective; frames taken on one side of the meridian share
-it, so an affine map between them suffices, but after a meridian flip the camera is turned by 180
-degrees against the sky and the perspective of the two frames differs. On real frames of a small
-refractor (3840 x 2160 pixels, about 1900 pairs each) the affine map left an RMS residual of 0.14 to
-0.15 pixels across the flip against 0.04 to 0.06 on the same side; the projective map brought the
-flipped frames to 0.06 to 0.08 and left the others as they were. So `projective` is the default,
-and it means: projective where the stars show perspective, affine otherwise. The projective fit is
-used only with at least 20 pairs and if it lowers the weighted sum of squares S of the affine fit
-by an F ratio ((S_affine - S_projective) / 2) / (S_projective / (2n - 8)) of at least 10 for n
-pairs (the extra-sum-of-squares test, N. R. Draper and H. Smith, Applied Regression Analysis, 3rd
-edition, 1998; 10 is far beyond the 0.1 % point of the F distribution and leaves room for
-residuals with heavier tails than normal ones). Perspective terms the stars do not measure would
-only add noise towards the corners: in the test with a third of the stars missing and half the
-exposure (about 27 pairs) an unconditional projective fit was 0.15 pixels off the true map at the
-corners, the affine one below 0.1. The model fitted is reported per frame. The fits work in
-coordinates centred on the stars and scaled to a root mean square distance of 1, and solve the
-normal equations by Gaussian elimination with partial pivoting (G. H. Golub and C. F. Van Loan,
-Matrix Computations). The report gives the pairs, the root mean square and the largest residual
-(unweighted, in pixels of the frame), and a summary at the centre of the reference: shift, rotation
-(degrees, clockwise as shown, -180 to 180), scale and whether the map mirrors.
-
-<!-- MOVED FROM docs/architecture.md 4750-4795 -->
-
-- *Undersampled stars.* Where the reference's median FWHM is below 1.6 pixels (`undersampled_fwhm`)
-  and at least one frame is resampled (not a single reference written as it is, nor a run whose
-  other frames all failed before), `register_frames` and `align_image` warn once
-  (`undersampled_warning`; Star Alignment's console, the Preprocessing report, the command line,
-  Python and MCP): resampling
-  widens such stars and lowers their peaks (Lanczos-3 with t = 0.3, over sub-pixel shifts: FWHM
-  +36 % and peak 0.81 of the pixel-integrated truth's at 1 pixel, +21 % and 0.86 at 1.2, +7 % and
-  0.94 at 1.6, +2 % and 0.97 at 2), while it keeps their light, and Drizzle Integration works from
-  the frames without resampling them. 1.6 pixels is where the widening falls to about 7 % and the
-  plain clamp's error in star light to 0.5 % on average.
-- *Distortion.* With a distortion model the correction is computed on a grid of 16 reference
-  pixels, each point alone, and interpolated bilinearly between them (the spline varies over
-  hundreds of pixels), so resampling costs little more than without it. The kernel is widened by
-  the matrix alone; the reach of the clamp's light takes the derivative of the correction into
-  account, the widest over the cells of the grid, so that a map gets the same reach whether the
-  matrix or the distortion expresses it (an enlargement by 2 along x expressed by the distortion
-  reached 3 pixels instead of 6 before).
-
-**Batches.** `register_frames` takes the frames, the options (reference, detection, matching,
-interpolation) and the output (folder, suffix `_registered`, format, `overwrite`, `stop_on_error`,
-memory budget) with the rules of `calibrate_frames`: results named after the input with the suffix,
-as 32-bit floating point with the input's keywords and ICC profile, written to a temporary file and
-renamed; a result that would replace an input, the reference or another result is refused before
-anything is read; an existing result fails that frame unless `overwrite`; a frame that fails is
-reported with its message and the others go on, unless `stop_on_error`.
-
-- *Frame acceptance* (`RegistrationOptions::acceptance`, every limit 0 for none): a frame is left
-  out (`Status::rejected`, with the reason in its error) when it has fewer stars than
-  `minimum_stars`, its median FWHM is more than `maximum_fwhm_ratio` times the reference's, the
-  median elongation of its stars is above `maximum_elongation` (trailing, wind), or the RMS
-  residual of its pairs is above `maximum_rms_residual` pixels. The star limits are checked
-  before the matching, the residual after it. The reference is never left out. A frame left out
-  never stops the run, also with `stop_on_error`; the report counts them (`rejected`). The ratio
-  limits must be 0 or at least 1.
-- *Output* (`RegistrationOutput`): `write_images` (on) writes the registered frames; `record`
-  names a registration record (a relative path is taken in the output folder) that keeps the
-  reference and every frame's status, stars, transformation and distortion model, written
-  through a temporary file at the end of the run, also after failures and rejections
-  (docs/formats/registration-record.md; `registration_record`, `write_registration_record`,
-  `read_registration_record`). Without images ("transforms only") a record is required. An
-  existing record is replaced only with `overwrite`, and refused before anything is read
-  otherwise.
-- *One image onto another.* `align_image(reference, image, options)` aligns an image in memory
-  onto another with the same measurement, matching, fit and resampling, and returns the result
-  on the reference's grid with its transformation and statistics; Python has it as
-  `align_image`.
+`faintest` is $t$ and `largest` $L$ under Star detection; `scale_tolerance` is $\tau$, `match_radius` $r$ and
+`minimum_pairs` $n_{\min}$ under Star matching; `ringing_limit` is $\rho$ under Interpolation.
 
 ## Mathematics
 
+What follows is particular to Star Alignment: the choice of the reference, the limits for frames and the
+numbers of the report.
+
+| Symbol | Meaning |
+|---|---|
+| $N_i$ | Number of stars found in frame $i$ |
+| $F_i$ | Median FWHM of these stars in pixels, see [the list and its medians](../methods/star-profiles.md#the-list-and-its-medians) |
+| $E_i$ | Median elongation of these stars |
+| $R$ | Number of the reference |
+| $N_{\min}$, $f_{\max}$, $E_{\max}$, $\delta_{\lim}$ | The limits `minimum_stars`, `maximum_fwhm_ratio`, `maximum_elongation` and `maximum_rms` |
+| $T$ | The transformation: it takes a point of the reference to the frame |
+| $p_j$, $q_j$ | Positions of the stars of pair $j$ in the reference and in the frame; $J$ is the number of pairs |
+| $\delta$, $\delta_{\max}$ | RMS and largest residual in pixels of the frame |
+| $c$ | The middle of the reference, half its width and half its height |
+| $a$, $b$ | Where $T$ takes a step of one pixel to the right and one downwards from $c$; $a_x$ and $a_y$ are the parts of $a$ along the rows and down the columns |
+| $\Delta$, $s$, $\varphi$ | Shift, scale and rotation of the frame |
+
+### Which frame becomes the reference
+
+Only frames with at least three quarters of the most stars are candidates, and of these the one with the
+sharpest stars wins:
+
+$$
+R = \underset{i}{\mathrm{arg \thinspace min}} \thinspace F_i \quad \text{over all } i \text{ with} \quad
+N_i \ge 0.75 \max_l N_l
+$$
+
+Code: `engine/src/frames/registration.cpp`, function `choose_reference`.
+Starbench's choice: the code gives no reason for the share of 0.75.
+
+If two medians are equal, the smaller $E_i$ decides, then the order of the list. A median that could not be
+measured counts as the worst. The limits below are not applied to the reference.
+
+### Which frames are left out
+
+Each limit is off at 0. Otherwise a frame is left out if one of these holds:
+
+$$
+N_i < N_{\min}, \qquad F_i > f_{\max} F_R, \qquad E_i > E_{\max}, \qquad \delta > \delta_{\lim}
+$$
+
+Code: `engine/src/frames/registration.cpp`, function `register_frames`.
+Starbench's choice: few stars point to cloud, wide ones to poor seeing or focus, long ones to trailing; for
+the last limit the code gives no reason.
+
+The second and the third are not applied where a median could not be measured.
+
+### The residual of the pairs
+
+$$
+\delta = \sqrt{\frac{1}{J} \sum_{j=1}^{J} \lvert T(p_j) - q_j \rvert^2}, \qquad
+\delta_{\max} = \max_j \thinspace \lvert T(p_j) - q_j \rvert
+$$
+
+Code: `engine/src/frames/star_matching.cpp`, function `match_stars`.
+Starbench's derivation: root mean square and maximum of the distances between each star and the place
+where the transformation expects it.
+
+All pairs count alike here, although the fit gives bright stars more weight. Many faint stars therefore
+raise $\delta$ more than they move the fit.
+
+### Shift, rotation and scale
+
+A projective transformation or one with a distortion model has no single shift or rotation. The list gives
+those at the middle of the reference:
+
+$$
+\Delta = T(c) - c, \qquad a = T(c + (1, 0)) - T(c), \qquad b = T(c + (0, 1)) - T(c)
+$$
+
+$a$ and $b$ are the images of the two axes. Their determinant is the factor by which areas grow, and its
+root the scale:
+
+$$
+s = \sqrt{\lvert a_x b_y - b_x a_y \rvert}
+$$
+
+The rotation is the mean of the angles by which the two axes have turned, taken on the circle, so that
+angles near 180° do not cancel:
+
+$$
+\varphi = \operatorname{atan2}(\sin \alpha + \sin \beta, \thinspace \cos \alpha + \cos \beta), \qquad
+\alpha = \operatorname{atan2}(a_y, a_x), \qquad \beta = \operatorname{atan2}(-b_x, b_y)
+$$
+
+Code: `engine/src/frames/star_matching.cpp`, function `summarise_transform`.
+Starbench's derivation: for a transformation $T$ made of a turn by $\varphi$, a scale $s$ and a shift, $a$
+is $s (\cos \varphi, \sin \varphi)$ and $b$ is $s (-\sin \varphi, \cos \varphi)$, so both angles are
+$\varphi$.
+
+If $a_x b_y - b_x a_y$ is negative, the frame is mirrored, and $\beta$ is
+$\operatorname{atan2}(b_x, b_y)$. $\varphi$ is given in degrees above -180 and up to 180. $y$ counts
+downwards, so a positive angle means that the frame is turned clockwise against the reference as you see
+them.
+
 ## Edge cases, NaN and colour
+
+- **Places without a source.** A pixel whose place lies outside the frame is NaN, and Integration leaves it
+  out. A NaN or infinite sample of the frame stays a hole of its own size, see
+  [samples without a value](../methods/interpolation.md#samples-without-a-value).
+- **No reference.** If no frame shows a star, there is nothing to choose from: every frame that could be read
+  fails with a message that says so. In Preprocessing the step that chooses the reference fails instead, and
+  no light of the target is registered.
+- **A reference you chose with too few stars.** The run goes on, but no other frame finds a match.
+- **Colour.** All channels of a frame take the same transformation unless `align_channels` is on. A channel
+  with too few pairs keeps the transformation of the frame, and the run warns.
+- **`align_channels` on grey frames.** It has no effect on frames without a colour filter pattern. For frames
+  with one it measures the stars of each colour, but resamples the frame as a whole. The shifts and scales of
+  the colours go into HISTORY and the record, for Drizzle Integration, which moves each colour by itself.
+- **Values.** The samples are not normalised or limited to 0 to 1.
+- **Selection and mask** have no effect; whole frames are aligned.
+
+A frame that is registered can carry a warning. Look at it before you stack it if
+
+- fewer than 10 pairs carry the transformation,
+- the residual $\delta$ is above 1 pixel, as with a distorted or trailed frame,
+- its scale differs from that of the reference by more than 1 %,
+- it is mirrored,
+- it has fewer than 20 stars,
+- its stars are more than 1.5 times as wide as those of the reference.
+
+**Undersampled stars.** The run warns once if the median FWHM of the reference is below 1.6 pixels and at
+least one frame was resampled. Stars of 1.6 pixels become about 7 % wider and their peaks about 6 % lower
+with the defaults; [Compensated clamp](../methods/compensated-clamp.md#what-it-means-for-the-image) has the
+numbers for other widths. They keep their light.
+
+Code: `engine/src/frames/registration.cpp`, functions `match_warnings`, `register_frames` and
+`undersampled_warning`.
+
+### How close the alignment comes
+
+`tests/star_alignment_test.cpp` aligns made-up star fields with a known distortion. The matrix alone misses
+by more than 0.4 pixels at the worst place. With `distortion` the error is below 0.08 pixels and below 0.03
+as root mean square, both at least 40 pixels inside the edges of a field of 640 × 480 pixels. On its fields
+without distortion the result is the same bit for bit as with the option off.
+[Star matching](../methods/star-matching.md#accuracy) has the limits for matching without a distortion.
 
 ## GPU
 
+Star Alignment has no GPU path. Everything runs on the CPU, also inside Preprocessing. The result is the same
+bit for bit for any number of threads and any memory limit (`tests/registration_test.cpp`,
+`tests/star_alignment_test.cpp`).
+
 ## From the command line and Python
+
+- `starbench-cli register registered input.xisf input_2.xisf --record registration.json` writes the aligned
+  frames and the record into the folder `registered`; see [Command line](../cli.md). The exit code is 3 if
+  some frames failed or were left out.
+- `starbench.register_frames(["input.xisf", "input_2.xisf"], "registered", record="registration.json")` does
+  the same and returns a report with the stars, the transformation and the warnings of each frame; see
+  [Python](../python.md).
+- `starbench.align_image(reference, image)` aligns one image in memory onto another with the same method, for
+  example a luminance that was stacked on its own.
 
 ## Sources
 
+The choice of the reference, the limits for frames and the numbers of the list are Starbench's own. The
+sources of finding, matching and resampling stand on the pages linked under [Method](#method).
+
 ## See also
+
+- [Debayer](debayer.md), the step before for frames of a colour camera
+- [Local Normalisation](local_normalisation.md) and [Integration](integration.md), the steps after
+- [Drizzle Integration](drizzle_integration.md), which reads the registration record
+- [Frame Review](frame_review.md), to look through the frames before or after
+- [Preprocessing](preprocess.md), which runs all steps
