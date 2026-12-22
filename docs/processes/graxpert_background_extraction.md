@@ -2,11 +2,30 @@
 
 # Background Extraction (GraXpert)
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`graxpert_background_extraction` · Menu: External Tools · Needs: GraXpert, installed by you
 
-`graxpert_background_extraction` · Menu: External Tools · Needs: not written yet
+GraXpert returns the image with its background model subtracted from it or divided out of it.
 
 ## In the program
+
+Start it from **Process › External Tools** or from the Processes panel. Its window holds the
+settings below and **Apply**. It has no preview.
+
+Use it on a linear image, before any stretch; the result is linear too.
+
+Where the program is set up is on [External tools](../user/external-tools.md), with the order in
+which Starbench looks for it. It looks for `GraXpert` (on Linux also `graxpert` and
+`GraXpert-linux`, on Windows also `GraXpert-win64`) on `PATH`, then in `/opt/GraXpert` on Linux, the
+application in `/Applications` on macOS and `GraXpert` under Program Files on Windows. Finding the
+program does not run it; it only checks for an executable file. **Test** in Edit › Settings ›
+External Tools and `starbench-cli tools` run it with `-v` to read what it reports.
+
+While GraXpert is not found, the window says so and **Apply** is off.
+
+Without the window:
+`starbench-cli apply graxpert_background_extraction input.xisf output.xisf --correction division`
+([Command line](../cli.md)) or
+`starbench.graxpert_background_extraction(image, correction="division")` ([Python](../python.md)).
 
 ## Parameters
 
@@ -23,42 +42,70 @@ This page holds text moved from the former documentation and is not rewritten ye
 
 ## What Starbench does around the run
 
-## External tools
+- **Handing over.** Starbench writes the image with its header keywords to `input.fits`, as 32-bit
+  floating point, in a new folder `starbench-graxpert-…` in the temporary directory of the system.
+  The folder and its contents are removed after the run, also after a failure or a cancellation; a
+  file that cannot be removed then is left behind.
 
-<!-- MOVED FROM docs/architecture.md 11159-11187 -->
+  Code: `engine/src/external/exchange.cpp`, functions `ExchangeFolder` and `write_exchange_input`.
 
-**The model fitted.** A process can say that it fits a model to the image and takes it off
-(`Process::fitted_model`): Gradient Removal names its "Background" while Result is the corrected
-image, with the parameters that give the model itself (Result: Background model) and the
-correction layer (Result: Correction layer: the background less the kept level for Subtract, the
-background over the level for Divide), and whether it divides. `Process::apply_keeping_model` gives
-the corrected image and the model in one run. `Document::apply_keeping_model` keeps the model as
-`ModelKept` says, in one step of kind process whose `ProcessStep::kept_model` records it, so that
-the history's "Open with These Settings" and "Keep as Icon", process icons (`kept_model` in the
-icon file), replay and Python's `HistoryStep.kept_model` carry the choice: `separate_image`
-corrects the target and returns the model; `layer` leaves the target as it is and adds a pixel
-layer named after the model directly above it, holding the correction layer with the blend mode
-Subtract or Divide, clipped to the target unless the target lies alone at the bottom of the stack
-(visible, normal, opaque, without mask or clipped layers), and masked by the selection where one
-is on. The arithmetic makes the two ways agree: the corrected sample is computed as the blend of
-the input with the correction rounded to a float, by the same function that blends layers, so the
-composite equals the corrected image bit for bit, NaN and infinities included, and merging the
-layer down gives it to the target exactly; with an inverted selection the mask holds 1 minus the
-selection rounded to a float, and the composite agrees within that rounding of the weight. Where
-the target is itself clipped and not normal, opaque and without mask, the layer acts on what the
-target made of its base and the composite differs. The choice is no parameter of the process: the
-command line writes one image per run and no layers, so it could not honour it; there Result gives
-the corrected image, the background model or the correction layer, one per run. The program's
-process window has a row named after the model, "Not kept", "As a separate image", "As a layer
-that corrects", off while Result is not the corrected image or the target is a mask; the separate
-image opens as the part taken out does ("M42_background"). The MCP tool `apply_process` takes
-`keep_model`, Python's `Document.apply` `keep_model=`. The layer is for judging and tuning the
-correction: a process applied afterwards acts on the active layer, which still holds the
-uncorrected pixels, and a stretch of it no longer fits a correction made from the linear data, so
-the layer is merged down before going on.
+  Samples are written as they are: none is limited to a range, and NaN and infinite values stay.
+
+- **Arguments.** `input.fits`, `-cli -cmd background-extraction -output` with the path `result` in
+  the folder, `-correction Subtraction` or `Division`, `-smoothing`, `-ai_version` when
+  **AI model version** is not empty, and `-gpu`. The version may hold digits and dots only and may
+  not start or end with a dot.
+
+  Code: `engine/src/external/graxpert.cpp`, type `GraxpertBackgroundExtraction`, function `prepare`;
+  functions `check_ai_version` and `add_common_arguments`.
+
+- **Running.** The program runs as a separate process with the temporary folder as its working
+  directory. **Cancel** stops it, and so does the time limit (one hour unless you set another).
+
+  Code: `engine/src/external/bridge.cpp`, function `compute`.
+
+  Starbench reads no progress from GraXpert.
+
+- **Result.** Starbench reads `result.fits` from the folder. It must be an image it can read, with
+  the width, height and number of channels of the input. The header keywords and the ICC profile of
+  your image are put back on it.
+
+  Code: `engine/src/external/exchange.cpp`, function `read_exchange_result`.
+
+- **Failure.** If GraXpert runs into the time limit, ends abnormally or with an exit code other than
+  0, or leaves no usable result, the step fails and the image stays as it was. The message names
+  GraXpert. When GraXpert ends with a failure or writes no result, the message also gives the error
+  it reported, or else its last lines of output. The error is the last line GraXpert logged with the
+  level `ERROR`. When GraXpert ended abnormally or with an exit code other than 0, named no error
+  and was to use the graphics card, the message suggests switching **Use the GPU** off. A run on the
+  graphics card that ran out of its memory says so and what to try.
+
+  Code: `engine/src/external/bridge.cpp`, function `compute`.
 
 ## GPU
 
+**Use the GPU** passes `-gpu true` or `-gpu false` to GraXpert. With it on, GraXpert chooses the
+device. Runs that may use the graphics card take turns in one Starbench program, first come, first
+served; a waiting run can be cancelled. The device chosen in Starbench does not reach the program. A
+run with **Use the GPU** off does not wait.
+
+Code: `engine/src/external/graxpert.cpp`, functions `add_common_arguments` and `tool_device`.
+
 ## Limits
 
+- Only the corrected image comes back; the background model is not kept.
+- A tool that downloads models on its first run does so on its own when the bridge runs it;
+  Starbench neither downloads nor installs a tool or a model.
+  ([External tools](../user/external-tools.md))
+- GraXpert gets the whole image. With a selection, Starbench mixes the result with the image by the
+  selection's weights afterwards.
+- Images must have 1 or 3 channels.
+- It cannot be an adjustment layer. The history keeps the result and does not run the program again
+  for undo and redo.
+
 ## See also
+
+- [Gradient Removal](gradient_removal.md), Starbench's own removal of a background
+- [Gradient Removal by Reference](reference_gradient_removal.md)
+- [Denoising (GraXpert)](graxpert_denoising.md)
+- [External tools](../user/external-tools.md)
