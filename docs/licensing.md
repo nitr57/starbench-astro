@@ -41,7 +41,8 @@ The following examples distinguish ported code from methods implemented independ
 ## Libraries linked into the engine
 
 No third-party code is vendored. The file format libraries below are linked into the engine when the
-corresponding format is built, and the GPU libraries when GPU support is built (see the README). An
+corresponding format is built, and the GPU libraries when GPU support is built (see
+[Building](developer/building.md)). An
 installed copy is used if there is one; otherwise the build downloads a pinned release from the
 upstream location and compiles it.
 
@@ -101,8 +102,8 @@ mark, the logo, and texts in the interface font), with no other artwork.
 
 ## Packages
 
-The packages that continuous integration and the release workflow make (see the README and
-"Releases" below) are binary distributions of Starbench and of the software of other authors they
+The packages that continuous integration and the release workflow make (see
+[Packaging](developer/packaging.md) and "Releases" below) are binary distributions of Starbench and of the software of other authors they
 contain. Besides the libraries compiled into the programs (the table above, without the tests' and
 the Python interface's), a package ships:
 
