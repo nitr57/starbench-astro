@@ -69,7 +69,7 @@ are never part of a package. `starbench --self-test` checks an unpacked package:
 graphical system, creates the main window and says whether that worked, without reading or
 changing your settings.
 
-The packages are not signed, so the system warns before the first start:
+The packages are not signed by an identified developer, so the system warns before the first start:
 
 - **Windows**: SmartScreen says "Windows protected your PC". Choose "More info", then "Run
   anyway".

@@ -31,7 +31,8 @@ There are no releases yet. Until the first one, continuous integration makes pac
 choose a successful CI run for a push to `develop` in this repository and download the files under
 Artifacts (sign-in required). Avoid builds from unreviewed pull requests.
 
-The packages are not signed, so Windows and macOS warn before the first start.
+The packages are not signed by an identified developer, so Windows and macOS warn before the first
+start.
 [Getting started](docs/getting-started.md#installing) says how to install each package,
 [what it needs from the system](docs/getting-started.md#package-contents-and-requirements) and how
 Starbench [checks for updates](docs/getting-started.md#downloads).
