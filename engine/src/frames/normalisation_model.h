@@ -189,7 +189,7 @@ struct GridPlane {
 };
 
 /// Rounds of the robust plane fit, and the clipping limit in standard deviations (1.4826 times
-/// the median absolute deviation of the residuals).
+/// the median of the absolute residuals, taken from the plane and not from their own median).
 inline constexpr int plane_fit_rounds = 5;
 inline constexpr double plane_fit_clip = 3.0;
 

@@ -52,7 +52,10 @@ is k0_c exactly). B_c is a cubic B-spline surface through the offsets at the nod
   first index clamped so that it stays within the extended coefficients.
 
 The surface passes through the offsets at the nodes and continues their slope beyond the outer
-nodes to the edges of the frame. Samples that are NaN, infinite or 0 (no data) are not changed. A
+nodes to the edges of the frame. Samples that are NaN or infinite are not changed. A sample of 0 stands
+for no data: the normalised frames of Local Normalisation and `apply_local_normalisation` in Python keep it
+as it is. Integration leaves samples at or below its `range_low` (0 unless you change it) out by the range
+rejection; with `range` at `none` or `high` a sample of 0 counts as data and is normalised like any other. A
 normalised value may lie outside 0 to 1; whoever applies the map decides whether to limit it.
 
 ## Format
