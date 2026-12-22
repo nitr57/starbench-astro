@@ -141,7 +141,7 @@ Layers and groups have these attributes:
 
 | Attribute | On | Meaning | If missing |
 |---|---|---|---|
-| `id` | both | the layer's identifier, a positive integer unique in the file, kept as it is, at most 2^63 - 1, so that the layers made after reading are numbered on above it without running out | refused |
+| `id` | both | the layer's identifier, a positive integer unique among the layers and groups of one state (the open one, a snapshot or a variant; several states can hold the same identifier), kept as it is, at most 2^63 - 1, so that the layers made after reading are numbered on above it without running out | refused |
 | `name` | both | the name | empty |
 | `visible` | both | `true` or `false` | `true` |
 | `opacity` | both | 0 to 1, the shortest decimal text that reads back as the same double | 1 |
