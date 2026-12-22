@@ -126,8 +126,11 @@ class ParameterSet {
     /// The parameter at the index was given: the choices that were never given take the options
     /// it implies.
     void mark_given(std::size_t index);
-    /// The choice at the index was set: the parameters its option also sets
-    /// (ChoiceOption::also_sets) take their values where they were not given.
+    /// Throws ParameterError if a value that the option in value of the choice at the index also
+    /// sets (ChoiceOption::also_sets) is not valid; run before anything of the set changes.
+    void validate_option_companions(std::size_t index, const ParameterValue& value) const;
+    /// The choice at the index was set: the parameters its option also sets take their values,
+    /// checked before, where they were not given.
     void set_option_companions(std::size_t index);
 
     const ProcessDeclaration* declaration_;
