@@ -2,17 +2,112 @@
 
 # Spectral curves
 
-This page holds text moved from the former documentation and is not rewritten yet.
+A spectral curve says how much light passes or counts at each wavelength: how much a filter lets
+through, how well a sensor sees, or how bright a light source is. With the curves of your camera and
+filters, Starbench can work out which colour a star should have in your image.
 
 ## When to use it
 
+- You use [Spectrophotometric Colour
+  Calibration](../processes/spectrophotometric_colour_calibration.md) or [Flux
+  Calibration](../processes/flux_calibration.md) and want to describe your camera.
+- You use [Broadband Star Colour](../processes/broadband_star_colour.md), [Dual-Band
+  Separation](../processes/dual_band_separation.md) or [Continuum
+  Subtraction](../processes/continuum_subtraction.md) with the curve of a filter.
+- Your sensor or filter is not in the lists and you have its curve as a table: import it.
+
+You do not need curves to start. Without a known camera the calibrations take ideal bands, which is
+rougher.
+
 ## In the program
+
+**Choosing a curve.** The windows of these processes have a list for each part of the camera. Choose
+the maker first and then the model. **Others** at the end holds curves of the same kind that do not
+belong to this part.
+
+| List | What it offers first | Then |
+|---|---|---|
+| Sensor of a colour camera | Not known: ideal bands | the colour sensors whose three channels are there |
+| Sensor of a mono camera | Not known: flat 300 to 1100 nm | the sensors of mono cameras |
+| Filter in front | None; UV/IR cut, ideal 400 to 700 nm | filters for a whole colour camera |
+| Glass of the sensor | Clear (anti-reflection only); UV/IR cut, ideal 400 to 700 nm | the filters built into cameras |
+| Red, green or blue filter | the ideal band of the colour | mono filters whose description names the colour |
+| Filter of a one-channel image in Flux Calibration, broadband filter of Continuum Subtraction | the ideal bands | all mono filters |
+| White reference | the built-in white references; before them, in Broadband Star Colour, As the image's calibration | the other white references |
+
+Curves that you imported stand in every list of their kind. Curves that only repeat another one are not
+offered.
+
+Code: `engine/src/processes/curve_choices.cpp`, functions `place` and `curve_choice`;
+`engine/src/processes/camera_description.cpp`, function `colour_sensor_models`.
+
+**Importing a curve.** **Import Curve...** has an entry for each kind: Filter or Channel Response...,
+Sensor Quantum Efficiency... and White Reference... (the last one not in Dual-Band Separation). Choose
+a text file with wavelengths and values; [Curve files](../formats/spectral-curves.md#curve-files)
+describes its form. The curve is among the choices at once. If the file cannot be read, a message
+names the line and the reason. For a colour sensor import three curves whose names end in `_red`,
+`_green` and `_blue`; the list then shows them as one sensor.
+
+**The camera from the header.** If the header of the image names the camera or its filters, the
+windows of Spectrophotometric Colour Calibration, Dual-Band Separation and Flux Calibration say so. In
+the first two, **Take Suggestions** puts them into the settings. In Flux Calibration the button stays
+greyed out: set the camera there yourself. See [Suggestions from the
+header](#suggestions-from-the-header).
 
 ## Method
 
-## Siril curve database
+A curve is a list of points, each a wavelength in nanometres and a value. Between two points it is a
+straight line, and outside the list it is 0. There are three kinds:
 
-<!-- MOVED FROM README.md 1826-1839 -->
+| Kind | Values |
+|---|---|
+| `filter` | the share of light that a filter lets through, or the response of one channel of a colour sensor, 0 to 1 |
+| `sensor` | the quantum efficiency of a sensor, 0 to 1 |
+| `white_reference` | the energy per wavelength of a light source, on any scale |
+
+These rules hold for every curve: at least two points; finite numbers; wavelengths from 100 to 3000 nm
+that never fall; values of at least 0, and not 0 everywhere; in a filter or a sensor no value above 1.
+Two points at the same wavelength make a step; more than two are refused.
+
+The curves come from three places: the built-in ones, the collections, and the ones you imported. An
+imported curve cannot take the identifier of one of the others.
+
+Code: `engine/src/spectra/curve.cpp`, type `Curve`; `engine/src/spectra/curve_files.cpp`, functions
+`import_curve_file` and `available_curves`.
+
+### How a file of a collection is read
+
+A file holds one curve or a list of them. Its type says what the curve is:
+
+| Type | Kind and part |
+|---|---|
+| `MONO_SENSOR` | the sensor of a mono camera |
+| `OSC_SENSOR` | one channel (`RED`, `GREEN`, `BLUE`) of a colour sensor; it includes the efficiency of the sensor, so the sensor curve is then `flat_qe` |
+| `MONO_FILTER` | a filter of a mono camera |
+| `OSC_FILTER`, `OSC_LPF` | a filter in front of a colour camera, or the one built into it; the light of every channel passes it |
+| `WB_REF` | a white reference |
+
+- Wavelengths in `nm`, `micrometer`, `angstrom` or `m`, or a common spelling of these, become
+  nanometres.
+- Values are divided by the `range` of the file, 1 or 100. If the values contradict it, they are read
+  as they show: as percent for a range of 1 with values up to 100, as shares for a range of 100 with
+  no value above 1. Values up to 1 % above the range become 1. White references are taken as they are.
+- Points out of order are sorted, and points at one wavelength are averaged.
+- The note on the source of the curve says where values were read against the `range`, cut to 1 or
+  averaged, and where points were sorted.
+- A file that breaks the format is left out, and the other files are read. `starbench-cli curves` names
+  the file and the reason.
+
+The identifier is `spcc.` or `starbench.` and the name of the file in lower case, with one `_` for each
+run of characters other than letters, digits, `-` and `.`. If a file holds several curves, the channel
+or the name of the curve follows after a point, so there can be more curves than files. If two curves
+of a file would get the same identifier, the later ones end in `-2`, `-3` and so on. A curve whose
+identifier a built-in curve or another file has already is left out.
+
+Code: `engine/src/spectra/curve_collection.cpp`, functions `read_collection_file` and
+`read_curve_collections`.
+
+## Siril curve database
 
 To get the full set of 414 collection curves, choose **Import Curve › Download Siril SPCC
 Database…** in the calibration or Dual-Band Separation window, or open **Edit › Settings ›
@@ -31,19 +126,6 @@ user data folder. Settings that refer to additional profiles need that database 
 
 ## Spectral colour calibration
 
-<!-- MOVED FROM docs/architecture.md 5763-5876 -->
-
-**Curves.** A `Curve` is a list of points (wavelength in nm, value) with an identifier, a name, a
-kind and a source note. Its kind is `filter` (the transmission of a filter, or the relative
-response of one channel of a colour sensor), `sensor` (quantum efficiency) or `white_reference`
-(F_lambda on any scale). It stands for the function that joins the points by straight lines and is
-0 outside them. The rules: at least two points, numbers finite, wavelengths from 100 to 3000 nm and
-never falling, at most two points at one wavelength (a step, whose value is the one after it),
-values at least 0, filters and sensors at most 1, not 0 everywhere. `integral` is the trapezoidal
-rule on the curve's points, which is the exact integral of that function; `resampled` gives the
-values at the wavelengths of a grid; `curve_product` samples the product of several curves at all
-their points and at most `step` nm apart, for showing a channel's response.
-
 **Built-in curves.** The built-in curves are computed from formulas, except five measured white
 references under CC BY 4.0 (below):
 
@@ -59,11 +141,6 @@ references under CC BY 4.0 (below):
 | `flat_energy`, `flat_photons`, `flat_frequency` | F_lambda constant; photons per unit wavelength constant (F_lambda proportional to 1 / lambda); F_nu constant (1 / lambda^2, colour 0 of the AB system, J. B. Oke and J. E. Gunn, ApJ 266, 1983) |
 | `sun_measured` | the Sun, measured: the CALSPEC solar reference spectrum `sun_reference_stis_002` (R. C. Bohlin, M. E. Dickinson and D. Calzetti, AJ 122, 2001; L. Colina, R. C. Bohlin and F. Castelli, AJ 112, 1996), measured to 960 nm and a solar model beyond; 300 to 1100 nm |
 | `galaxy_elliptical`, `galaxy_s0`, `galaxy_sa`, `galaxy_sb` | the Kinney-Calzetti templates of E, S0, Sa and Sb galaxies (A. L. Kinney et al., ApJ 467, 1996), the integrated light of galaxies of those types; 300 to 992 nm |
-
-`band_pass`, `narrowband_filter` and `black_body` make the same for other bands, lines, widths and
-temperatures. Line wavelengths are those in air; the 0.2 nm to vacuum is far below the resolution
-of the catalogue spectra. A black body of 5772 K matches the broad-band colours of the Sun only
-roughly: the Sun's spectrum has absorption lines and the Balmer jump.
 
 *Measured white references.* The solar spectrum and the galaxy templates come from the
 REFERENCE-ATLASES collection of the Mikulski Archive for Space Telescopes (Spectral Atlas Files for
@@ -85,9 +162,9 @@ nor are the starburst templates (D. Calzetti, A. L. Kinney and T. Storchi-Bergma
 ln(blue / green) of the 5772 K black body, and the galaxies are redder than the Sun, the
 elliptical and S0 templates the reddest.
 
-`default_white_reference` names `galaxy_sb`, the average spiral galaxy: a calibration should
-start with it, so that the integrated light of a typical galaxy comes out neutral, as is usual
-for deep-sky images; `sun_measured` or `black_body_5772` give the Sun's white instead.
+The white reference that a calibration starts with is `galaxy_sb`, the average spiral galaxy. The
+integrated light of a typical galaxy then comes out neutral. `sun_measured` and `black_body_5772` give
+the white of the Sun instead.
 
 Other tabulated curves are not bundled. The passbands of Gaia (ESA/Gaia/DPAC) are distributed
 under CC BY-NC 3.0 IGO, whose non-commercial clause does not fit the GPL; the tabulated UBVRI
@@ -103,43 +180,11 @@ extracts paths or runs upstream scripts. The verified archive is saved atomicall
 `spcc/<revision>.tar.gz` under the user's data directory and checked again on loading.
 Published collections remain valid across installation. New lookups use the complete set of
 407 Siril curves and seven Starbench curves. A failed transfer leaves existing data intact.
-`curve_collection.cpp` reads them with the JSON parser of
-the engine. A file holds one curve or a list of them; each has a type, which gives the kind:
-`MONO_SENSOR` a sensor; `OSC_SENSOR` a filter, the response of one channel (`RED`, `GREEN`,
-`BLUE`) of a colour sensor, which includes the sensor's efficiency, so that the sensor is then
-`flat_qe`; `MONO_FILTER` a filter of a mono camera; `OSC_FILTER` and `OSC_LPF` a filter in front
-of the whole camera and a camera's built-in filter, both filters that every channel's light
-passes; `WB_REF` a white reference. Wavelengths in `nm`, `micrometer` or `angstrom` (as the
-schema spells them, or with the plural or British spelling) and `m` become nm. Values are divided
-by the file's `range` (1 or 100); where the values contradict it (a range of 1 with values up to
-100, or a range of 100 with values below 1) they are read as they show, values up to 1 % above
-the range become 1, and either is said in the curve's source note; white references are taken as
-they are. Points out of order are sorted, points at one wavelength averaged, again with a note.
-Anything else that breaks the format or the rules of a curve (a missing member, an unknown type or
-unit, a colour sensor without its channel, a negative value, unequal numbers of wavelengths and
-values) makes the file a `CurveError` that starts with its path; reading a folder gives the
-problem and goes on with the next file, so one bad file hides nothing else.
 
 Each curve keeps a `CollectionEntry` in its `CurveInfo`: the collection and file, the type, the
 maker (`N/A` and empty become `Generic`), model, channel in words, quality marker (1 to 5, shown
 in words: unknown provenance, scanned from a plot, a coarse table or ideal standard, a table of at
-most 2 nm, own measurement) and data source; the source note says all of that. Identifiers are
-`spcc.<file>` and `starbench.<file>` from the file's name in lower case with `_` for other
-characters, with `.<channel>` or `.<name>` added when a file holds several curves, and `-2`,
-`-3` for a name that repeats; one that is taken (also by a built-in curve) is a problem and the
-curve left out. A colour sensor's three channels share a file and model.
-
-**Lists of curves.** `engine/src/processes/curve_choices.h` makes the choice of each role
-(`CurveList`: sensor, filter in front, glass, red, green, blue, white reference) from all
-curves of its kind, by one rule in `place()`: a curve whose collection type belongs to the role
-is listed (for a channel, a mono filter whose words name that colour; the glass, `OSC_LPF` and
-the built-in UV/IR cut; the filter in front, `OSC_FILTER`), imported and built-in curves too;
-every other curve of the kind stays valid and is offered under "Others"
-(`OptionOffer::on_request`); copies of other curves are hidden (`OptionOffer::hidden`, listed
-only while they are the value, with the reason in the table). Makers are shown in one spelling
-(a table of spellings, `N/A` taken from the model's first word or `Generic`); the files and
-identifiers stay as they are. Options carry the maker as their group, which the window shows as
-two lists, maker and model (`ParameterForm`), and the CLI, MCP and Python as "Maker: model".
+most 2 nm, own measurement) and data source; the source note says all of that.
 
 The folder is found once: first relative to the programs' own file (the engine library or
 executable, `../share/starbench/curves` on Linux, `curves` beside the programs on Windows,
@@ -150,102 +195,86 @@ curves.
 
 ## Suggestions from the header
 
-<!-- MOVED FROM docs/architecture.md 6247-6336 -->
+The header often says which camera took the image. Starbench turns that into suggestions for the
+settings of the camera: its kind, its sensor, the filter in front of a colour camera, and the filters
+of a mono camera. A suggestion changes nothing until you take it, with one exception under [Kind of
+camera](#kind-of-camera).
 
-`starbench/camera_suggestions.h` (`engine/src/processes/camera_suggestions.cpp`) reads what an
-image's header says about the camera and turns it into suggestions for the settings of the
-calibration's camera: `suggest_camera(metadata, channels, curves, table, cfa_element)` gives one
-`CameraSuggestion` per topic (the kind of camera, the sensor, the filter in front of a colour
-camera, the filters of a mono camera's channels), each with a status (suggested, ambiguous,
-unknown, unusable), whether it is certain, the keywords read, the header's text, the candidates
-where there are several, a sentence, and the parameters that take it. `take_camera_suggestions`
-sets them into parameters of the calibration or of Dual-Band Separation (whose colour camera
-takes the kind, the sensor, and the filter in front as its filter curve with Mixing "filter as a
-curve"); a finding's settings go in together or not at all. Nothing is ever set by the engine:
-the caller decides.
+These keywords are read:
 
-**Keywords.** INSTRUME names the camera (FITS Standard 4.0, section 4.4.2.2): N.I.N.A. writes the
-camera's name as its driver gives it, the INDI library the device's name ("ZWO CCD ASI2600MC
-Pro"), ASCOM drivers often a generic one ("ASI Camera (1)"), other programs the model with
-additions ("ZWO ASI6200MM Pro(ASCOM)", cut short as "ZWO ASI6200MM Pro(AS", "ARTEMIS CCD:
-ATIK-383L (533)") or nothing useful at all. BAYERPAT (with XBAYROFF, YBAYROFF) records the
-mosaic of a colour camera's frame; some programs write it for mono cameras too, which is why a
-camera the table knows as mono wins over it (below). COLORTYP holds a pattern in some programs and
-0 for mono in others: only a pattern counts. FILTER is the filter wheel's position as the user
-named it ("L", "Ha", "OIII", "Red", "Position 5", "NoFilter"); a colour camera without a wheel
-writes none. Starbench's debayer removes BAYERPAT and records itself in HISTORY ("Starbench
-debayer: ..."), which counts as the pattern; an XISF file's ColorFilterArray element counts too
-(`ImageFileInfo::cfa_pattern`, on the command line and in Python; the program's documents keep
-the keywords only).
+| Keyword | What it says |
+|---|---|
+| `INSTRUME` | the name of the camera |
+| `BAYERPAT` | a colour camera, by the pattern of its pixels; so does the colour filter array of an XISF file on the command line and in Python |
+| `COLORTYP` | a colour camera, but only if it holds a pattern |
+| `HISTORY` | a colour camera, if Starbench debayered the image |
+| `FILTER` | the filter, as you named it in the capture program |
+| `FILTER_R`, `FILTER_G`, `FILTER_B` | the filters of the three channels, written by [Combine Channels](channels.md) |
+
+Code: `engine/src/processes/camera_suggestions.cpp`, function `suggest_camera`.
+
+### Which sensor a camera has
 
 **The camera table.** `data/curves/starbench/cameras.tsv` names, per camera, its maker, its name,
 its sensor as the collections name it ("Sony IMX571", "Kodak KAF-8300"), colour or mono, and the
-maker's page that states the sensor (docs/provenance.md). The user's own `cameras.tsv` in the
-folder of imported curves has the same five columns and is read first; a broken line is reported
-(`camera_table(problems)`) and the rest still read. `read_camera_table` reads either.
+maker's page that states the sensor (docs/provenance.md).
 
-**Matching.** `normalised_camera_name` keeps letters and digits in lower case, leaving out
-bracketed parts, an unclosed bracket and what follows, and the words of drivers ("ccd", "cmos",
-"camera", "ascom", "indi", "alpaca", "driver", "native", "usb", "x64", ...). The header's name is
-also tried without the makers' names in front (those of the table, and "ZWO", "QHY", "ToupTek",
-"Atik", "Artemis", "SBIG", "Moravian", ...) and in its parts between ':'. A camera of the table
-matches when its name, alone or with its maker, equals one of these readings; only if none does,
-when a reading with a digit is the start of its name followed only by the words of variants
-("pro", "air", "duo", "cool", "plus"), or its name is the start of a reading followed only by
-such words, a number of one or two digits (a driver's second camera) or a hexadecimal serial of six
-characters or more ("QHY268C-1a2b3c4d"). A sensor is suggested when every camera that matches has
-the same sensor and kind and the collections hold exactly one curve of that name (a colour sensor
-with all three channels, or a mono sensor); cameras with different sensors are ambiguous and
-listed. Without a camera of the table, a colour sensor of the collections whose model the reading
+**Comparing the names.** Names are compared by their letters and digits alone, in lower case. Parts in
+brackets and words of drivers such as `ccd`, `camera` or `ascom` do not count. The name in the header
+is read in several ways: as a whole and, if it has colons, in each part between them, and each of these
+also without the name of the maker in front. A camera of the table is found
+
+1. if its name, with or without its maker, equals one of these readings, or else
+2. if a reading with a digit in it begins with the camera's name, and only the words `pro`, `air`,
+   `duo`, `cool` or `plus`, numbers of one or two digits, or serial numbers follow; or if the camera's
+   name begins with such a reading, and only those five words follow. A serial number has at least six
+   characters from 0 to 9 and a to f, one of them a digit.
+
+A sensor is suggested if all cameras that were found have the same sensor and kind, and exactly one
+curve bears its name, for a colour sensor with all three channels. Otherwise the window names the
+candidates or says that the name is not known.
+
+Without a camera of the table, a colour sensor of the
+collections whose model the reading
 names exactly is found (the DSLRs and smart telescopes of the Siril database: "Canon EOS 600D",
-"Seestar S50"). A filter is suggested when exactly one curve's name (with or without its maker's,
-or its model where that names one filter) equals the header's after normalisation; "None" and
-"NoFilter" suggest no filter. "R" alone fits the red filters of several makers and is ambiguous.
+"Seestar S50").
 
-**Kind of camera.** A mosaic pattern says colour camera, and that finding is certain: it follows
-from the data. When the table knows the camera as mono, the two disagree and neither the kind nor
-the sensor is suggested. Without a pattern, the table or the collections give the kind (not
-certain), and the channels' filters of a combined image give a mono camera.
+**A table of your own.** You can put a `cameras.tsv` with the same five columns into the folder of your
+imported curves. Both tables are used, and yours comes first. If they give one camera different
+sensors, none is suggested. A table with a broken line is left out as a whole; `starbench-cli curves
+--suggest` names the line.
 
-**Channels of a mono camera.** Combine Channels records, for an RGB combination in which one
-source alone makes a channel, that source's FILTER as FILTER_R, FILTER_G or FILTER_B
-(`channel_filter_keywords`, `starbench/channels.h`); a colour image made from channels drops
-those of its sources (`result_metadata`), since the producer writes them anew. Three narrowband
-filters (recognise_channel_filter: H-alpha, O III, S II) suggest narrowband lines at 656.28,
-500.68 and 672.4 nm (the widths are not recorded, so they stay); two channels of one line are
-unusable, since the calibration cannot tell them apart. Otherwise each name is matched against the
-collections' filters for that colour; one FILTER on a mono camera's colour image says nothing
-of its channels and is shown as such.
+Code: `engine/src/processes/camera_suggestions.cpp`, functions `header_readings`, `match_camera`,
+`camera_table` and `read_camera_table`.
 
-**What is left out.** The keywords of an earlier calibration (CALSENS, CALRED, ...) are what
-Dual-Band Separation's "Use Curves of Its Calibration" takes; they are not suggestions. The pixel
-size (XPIXSZ) could tell apart cameras of one name with different sensors; no table entry needs
-it.
+### Kind of camera
 
-**In the program.** `app/src/camera_suggestion_box.h` shows, above the calibration's Import Curve
-and at the top of Dual-Band Separation's panel, one line per finding ("From the header: sensor
-Sony IMX571 (camera ZWO ASI2600MC Pro).", "The header names the camera X, which the camera table
-and the collections do not know."), the suggested sensor first, in a place of one line, so that
-the window still fits a small screen (the other lines follow an ellipsis and stand in the
-tooltip), and a button, Take Suggestions, which sets the suggested settings and is off while the
-form has them; its tooltip names them. The lines follow the target
-and its history. When the window gets a target, a certain suggestion (the colour camera of a
-mosaic pattern) is taken by itself, and only into a form nobody has set: any change by the user,
-Reset, and settings loaded from a process icon or a step of the history
-(`ParameterForm::parameters_set`) end that for the window. The reason: the kind follows from the
-data alone and
-changes no result by itself (a colour camera with the sensor "Not known: ideal bands" and clear
-glass has the curves of "Not known"), while it shows the row of the sensor to choose; a form taken
-over that way goes back to its settings when the next target suggests nothing certain, so that
-neither a reset nor a change of target brings a surprise. A sensor or a filter is never taken
-without the button, since a wrong one changes the factors. Broadband Star Colour has no box.
-`starbench-cli curves --suggest <image>` prints the findings with the options of `apply` that take
-them, Python's `starbench.camera_suggestions(image or path, folder=None)` returns them as dicts,
-and the MCP tool `image_header` adds them as `camera_suggestions`.
+A pattern in the header means a colour camera. This follows from the data and is certain, so the windows
+of Spectrophotometric Colour Calibration and Dual-Band Separation take it by themselves while nobody
+has changed them; they go back if the next image does not say the same.
+If the table knows the camera as mono, header and table disagree and neither kind nor sensor is
+suggested. Without a pattern the kind comes from the table, from the collections or from the filters
+of the channels, and is not certain.
+
+### Filters
+
+- A filter is suggested if exactly one curve has the name in the header, with or without its maker.
+  `R` alone fits the red filters of several makers, so nothing is suggested. `None` and `NoFilter`
+  mean no filter.
+- For a mono camera the filters come from `FILTER_R`, `FILTER_G` and `FILTER_B`. One `FILTER` in a
+  colour image does not say which channel it belongs to.
+- Three narrowband filters suggest narrowband lines at 656.28 nm for H-alpha, 500.68 nm for O III and
+  672.4 nm for S II, all in air. Their widths are not in the header, so set those yourself. If two
+  channels show the same line, or only some of them a line, nothing is suggested.
+
+Code: `engine/src/processes/camera_suggestions.cpp`, function `suggest_camera`.
+
+[Dual-Band Separation](../processes/dual_band_separation.md) takes the kind of camera, the sensor and
+the filter in front, which becomes its filter curve with Mixing set to Curves, filter as a curve.
+Broadband Star Colour shows no suggestions. The curves of an earlier calibration of the image are not
+suggestions; Dual-Band Separation has the button Use Curves of Its Calibration for them.
 
 ## Tests
-
-<!-- MOVED FROM docs/architecture.md 6353-6359; 6360-6366 segment 1 -->
 
 **Tests.** `tests/camera_suggestions_test.cpp` checks the normalisation, the spellings of capture
 programs and drivers against a table of its own, names that fit cameras with different sensors
@@ -258,28 +287,96 @@ the shipped table finds itself with a sensor the collections hold.
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $\lambda$ | Wavelength in nanometres |
+| $\lambda_i$, $v_i$ | Wavelength and value of the point $i$ of a curve, $i = 1, \ldots, n$ |
+| $c(\lambda)$ | The value of the curve at the wavelength $\lambda$ |
+
+Between two neighbouring points the curve is the straight line through them:
+
+$$
+c(\lambda) = v_i + \frac{\lambda - \lambda_i}{\lambda_{i+1} - \lambda_i} \left( v_{i+1} - v_i \right)
+\quad \text{for } \lambda_i \le \lambda < \lambda_{i+1}
+$$
+
+Code: `engine/src/spectra/curve.cpp`, functions `value_at` and `line_value`.
+Starbench's derivation: the equation of a line through two points.
+
+At the last point $c(\lambda_n) = v_n$, and outside the points $c(\lambda) = 0$. At a step the value
+after it counts. The integral of this function is the sum of the trapezoids between its points,
+without any error from a grid:
+
+$$
+\int c(\lambda) \thinspace d\lambda = \sum_{i=2}^{n} \frac{v_{i-1} + v_i}{2} \left( \lambda_i - \lambda_{i-1} \right)
+$$
+
+Code: `engine/src/spectra/curve.cpp`, function `integral`.
+Starbench's derivation: the area under each straight piece is a trapezoid.
+
+How a curve and a spectrum give the signal of a channel, and the formulas of the black bodies and of
+the flat spectra, are on [Synthetic photometry](../methods/synthetic-photometry.md).
+
 ## Edge cases, NaN and colour
+
+- **NaN**, infinite and negative values make a curve invalid; the file is refused.
+- **Beyond the end of a curve** no light counts. If the curves of a colour sensor end before the near
+  infrared and the glass is clear, the window of the calibration says so.
+- **Values above 1** in the file of a filter or a sensor are read as percent, as the format of the file
+  describes.
+- **An imported file** whose identifier is taken by a built-in curve or one of a collection is
+  refused. So is one whose identifier an earlier import has, unless you give `--replace` or
+  `replace=True`; the windows have no way to replace an imported curve.
+- **A curve that is no longer there** stops a process that needs it, with a message.
 
 ## From the command line and Python
 
-## Sources
+- `starbench-cli curves` lists the curves, `--search <text>` looks for one, and `--show <identifier>`
+  prints its points and its source.
+- `starbench-cli curves --import filter.csv --kind filter --name "My filter"` imports a curve, and
+  `--remove <identifier>` deletes an imported one.
+- `starbench-cli curves --suggest input.xisf` prints what the header suggests, with the options of the
+  process that take it.
+- `starbench.spectral_curves()` lists the curves with their points as arrays, and
+  `starbench.import_spectral_curve("filter.csv", kind="filter")` imports one.
+- `starbench.camera_suggestions(image)` returns the suggestions.
 
-<!-- MOVED AND REWORDED FROM docs/architecture.md 6338-6351 segments 1, 2 reworded, 3, 4 reworded, 5, 6 reworded, 7 -->
+[Command line](../cli.md#spectral-curves) and
+[Python](../python.md#spectral-curves-and-colour-from-spectra) have the other options.
+
+## Sources
 
 **Sources.** The capture programs' keywords: the FITS Standard 4.0 (IAU FITS Working Group,
 2016); N.I.N.A. by Stefan Berg and contributors (MPL-2.0, https://github.com/isbeorn/nina, and
 https://nighttime-imaging.eu/docs/master/site/advanced/file_formats/fits/); the INDI library by
 Jasem Mutlaq and contributors (LGPL-2.1-or-later, https://github.com/indilib/indi,
-`libs/indibase/indiccd.cpp`); the keywords of other programs as headers show them. Read for this design: Siril's photometric colour calibration
+`libs/indibase/indiccd.cpp`); the keywords of other programs as headers show them.
+Read for this design: Siril's photometric colour calibration
 (`src/gui/photometric_cc.c`, GPL-3.0-or-later, https://gitlab.com/free-astro/siril, and
 https://siril.readthedocs.io, page "Spectrophotometric Color Calibration"); Seti Astro Suite Pro (Franklin
-Marek, GPL-3.0, https://github.com/setiastro, `sfcc.py`). Also read: V. Peris and J. Conejero, "Spectrophotometry-based
+Marek, GPL-3.0, https://github.com/setiastro, `sfcc.py`).
+Also read: V. Peris and J. Conejero, "Spectrophotometry-based
 Color Calibration in PixInsight", Pleiades Astrophoto, 2022,
-https://pixinsight.com/doc/docs/SPCC/SPCC.html. [Siril's SPCC guide][siril-spcc-guide] explains
+https://pixinsight.com/doc/docs/SPCC/SPCC.html.
+[Siril's SPCC guide][siril-spcc-guide] explains
 the roles of the sensor response and the filter curves.
 
-<!-- LINK DEFINITIONS FROM docs/architecture.md 15169 -->
+INSTRUME names the camera (FITS Standard 4.0, section 4.4.2.2): N.I.N.A. writes the
+camera's name as its driver gives it, the INDI library the device's name ("ZWO CCD ASI2600MC
+Pro"), ASCOM drivers often a generic one ("ASI Camera (1)"), other programs the model with
+additions ("ZWO ASI6200MM Pro(ASCOM)", cut short as "ZWO ASI6200MM Pro(AS", "ARTEMIS CCD:
+ATIK-383L (533)") or nothing useful at all.
 
 [siril-spcc-guide]: https://siril.readthedocs.io/en/stable/processing/color-calibration/spcc.html
 
+The formulas of this page follow from the straight lines between the points; those of the signals have
+their sources on [Synthetic photometry](../methods/synthetic-photometry.md#sources).
+
 ## See also
+
+- [Spectral curve files](../formats/spectral-curves.md), the form of a file to import
+- [Synthetic photometry](../methods/synthetic-photometry.md), what the curves are used for
+- [Star colour temperature](../methods/star-colour-temperature.md), with the table that can be
+  imported for it
+- [Spectrophotometric Colour Calibration](../processes/spectrophotometric_colour_calibration.md)
+- [Data licences](../data-licences.md) and [Licensing](../licensing.md#curves-of-cameras-and-filters)

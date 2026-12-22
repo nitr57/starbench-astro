@@ -2,25 +2,51 @@
 
 # Plate Solve
 
-This page holds text moved from the former documentation and is not rewritten yet.
+`plate_solve` · Menu: Astrometry · Command: `starbench-cli solve` · GPU: CPU only
 
-`plate_solve` · Menu: Astrometry · Command: not written yet · GPU: not written yet
+An image does not know where on the sky it was taken. Plate Solve recognises the pattern of its stars in
+a star catalogue and writes the answer, the astrometric solution, into the image: from then on every
+pixel has a right ascension and a declination.
 
 ## When to use it
 
+- Before every step that needs positions on the sky: the calibrations of colour and flux with stars of
+  the catalogue, [Annotate](../processes/annotate.md), the steps of a [mosaic](../user/mosaics.md),
+  and reading RA and Dec under the pointer.
+- On a linear or a stretched image, mono or colour. The stars are found on the brightness of the image.
+- You need the approximate centre of the image, from its header or from you. Without one, a blind
+  solver can find it; see [Blind solving](#blind-solving).
+- Not for an image without stars, such as the starless result of a star removal. Solve the image before
+  the stars are removed; the results keep the solution.
+
+Which distortion order to choose:
+
+- **2**, the default, suits most telescopes.
+- **3** is worth a try for the panels of a mosaic. Compare the RMS, and how the stars of neighbouring
+  panels fit in the overlaps.
+- **4 or 5** suit wide fields behind a strongly distorting lens. More stars do not make up for an order
+  that is too low.
+- **None** fits a plane without distortion.
+
 ## In the program
 
-<!-- MOVED FROM README.md 1504-1535 -->
-
 Process › Astrometry › Plate Solve finds where on the sky the active image looks, from its stars
-and those of the Gaia catalogue. Its window takes the approximate centre and pixel scale from the
-image's header, from an earlier solution, or else from the keywords capture programs write: the
-centre from RA/DEC (degrees), OBJCTRA/OBJCTDEC (sexagesimal) or CRVAL1/CRVAL2 of celestial
-axes; the scale from FOCALLEN with XPIXSZ, PIXSIZE1, YPIXSZ or PIXSIZE2 (with XBINNING tried as
-well), or from PIXSCALE or SCALE in arcseconds per pixel. XISF files give the same keywords. A
-line under the settings names the keywords the values came from, or says that the header gave
-none; change them if they are wrong or missing, and widen the search radius if the centre may be
-far off. Run searches around the centre with Cancel. Below the buttons the window says what it
+and those of the Gaia catalogue. The window is filled in from the image when it becomes the active one:
+
+| Setting | What it is |
+|---|---|
+| Right ascension, Declination | The approximate centre. Sexagesimal right ascension is in hours, a plain number in degrees |
+| Scale | Pixel scale, Focal length and pixel size, or Unknown; the fields below it follow the choice |
+| Search radius | How far from the centre given the image's centre may lie |
+| Distortion order | None, or 2 to 5 |
+| Blind solve | When needed, Always or Off |
+
+An earlier solution of the image fills in centre and scale first. Without one they come from the
+header, as [The approximate pointing](../methods/world-coordinates.md#the-approximate-pointing)
+describes. A line under the settings names the keywords the values came from, or says that the header
+gave none. Change values that are wrong, and widen the search radius if the centre may be far off.
+
+Run searches around the centre with Cancel. Below the buttons the window says what it
 does in words: finding the stars of the image, asking the catalogue (the magnitude limit, sky
 tiles k of n, the request under way, the stars received and the bytes of the answer, and which
 tiles came from the cache or the local catalogue), matching (trial field k of n) and fitting,
@@ -31,21 +57,35 @@ match is found, the solution is fitted once more to all the stars it brings toge
 image has stars, from the downloaded catalogue and the cache alone, never online, so that a
 catalogue downloaded down to G = 16 holds the distortion out to the corners with thousands of
 stars; without stored stars deeper than the search needed, the search's stars are used. The
-result says down to which G the stars of that fit went and where they came from. For wide fields
-with a strongly distorting lens, set the order of the distortion to 4 or 5: more stars do not
-make up for an order too low. The
-solution is written into the header keywords as a step you can undo, and saved with FITS and
-XISF files. A solved image shows "plate
-solved" in the bar of its window, with the solution as its tooltip, and RA and Dec next to the
-pixel coordinates under the pointer. Crop, Rotate and Resample, and moving, flipping, turning or
-scaling the image's only layer, take the solution along exactly. Transforming one of several
-layers removes it, since
-the stars of that layer no longer lie where it says; the console says so, and a new plate solve
-finds the new one. Images made from solved images keep the solution wherever their pixels lie
-where it says: Combine Channels, Split Channels, Extract Luminance, Duplicate, the stars a star
-removal gives as an image of their own, and stacks of registered frames.
+result says down to which G the stars of that fit went and where they came from.
+
+The result shows the centre, the scale and size of the field, the rotation, the order of the
+distortion, the number of matched stars with their residual, and how far the centre given was off. The
+solution is written into the header keywords as a step you can undo. If the image has the same
+solution already, there is no step. If the image changed while it was solved, the solution is not
+written. One solve runs at a time.
+
+A solved image shows "plate solved" in the bar of its window, with the solution as its tooltip, and RA
+and Dec next to the pixel coordinates under the pointer. What later steps do with a solution is on
+[World coordinates](../methods/world-coordinates.md#when-the-pixels-move).
+
+Keep as Icon stores the settings on the workspace. The icon keeps the centre and the scale only if you
+changed them; otherwise it takes them from each image it is applied to.
 
 ## Frames and files
+
+**The image** may have any number of channels. It needs at least 9 stars that also stand in the
+catalogue.
+
+**The solution** goes into the header: the projection `TAN`, with SIP polynomials for the distortion.
+It replaces every world coordinate keyword that was there. FITS and XISF files keep it. The keywords
+are listed under [Which keywords are
+written](../methods/world-coordinates.md#which-keywords-are-written).
+
+**In Preprocessing** the step solves the finished images of a run: each stack, the drizzle result and
+the colour image. It writes the solution into the file. Centre and, with `scale` set to `image`, the
+scale come from an earlier solution of the image or from its header; there is no setting for the
+centre. An image that is not solved stays as it is, and the run says why.
 
 ## Parameters
 
@@ -65,11 +105,67 @@ removal gives as an image of their own, and stacks of registered frames.
 
 <!-- END GENERATED PARAMETERS plate_solve -->
 
+The window has the centre in addition, and no choice "From the image": it fills in the values it
+found. The command and Python have options of their own, listed
+[below](#from-the-command-line-and-python).
+
 ## Method
 
-## Blind solving
+The setting Blind solve decides when a blind solver is asked for the place to start from:
 
-<!-- MOVED FROM README.md 1537-1549 -->
+- **When needed**: if no centre is known, if the search found no match, or if the catalogue had no
+  stars for the field.
+- **Always**: before the search. If it finds nothing, the search follows, provided a centre is given.
+- **Off**: never.
+
+Its answer is only a start. Its centre and scale go into an ordinary search with a radius of 0 and a
+tolerance of 5 % on the scale, and every check below applies. If the stars of the catalogue do not
+confirm the position, the run fails and names the position. If the scale is known, the blind solver
+looks only for fields between the width it gives divided by 1.5 and times 1.5.
+
+The search itself has six steps:
+
+1. **Stars.** The stars of the image are found and measured as [Star
+   detection](../methods/star-detection.md) and [Star profiles](../methods/star-profiles.md) describe.
+   Spots much longer than wide are left out. The 25 brightest form triangles; up to 600 check and fit
+   a solution.
+2. **Trial fields.** The search starts at the centre given (the hint). If the image does not match
+   there, trial centres on rings around it follow, out to the search radius. Every scale in question
+   is tried on one ring before the next ring.
+
+   The catalogue is asked once per scale and ring, for the
+   cone holding all trial fields so far; its magnitude limit gives each field about twice the 300
+   reference stars where the sky is sparse, and is deepened when the field at the hint has too few.
+
+   The positions of the catalogue are brought to the date of the image, as [Moving a star to the date of
+   the image](../methods/catalogue-geometry.md#moving-a-star-to-the-date-of-the-image) describes.
+3. **Matching.** The catalogue stars of a trial field are projected onto a plane, and triangles of
+   stars that look alike in both lists suggest how the image lies on the sky; see [The form used by
+   the plate solver](../methods/star-matching.md#the-form-used-by-the-plate-solver). If the brightest
+   stars give no match, a second search uses triangles of near neighbours among up to 1500 stars. It
+   is meant for images whose brightest stars are not the brightest of the catalogue: strongly
+   stretched ones, or ones with knots of a nebula among the stars.
+4. **Check.** A suggestion counts only if it pairs clearly more stars than chance would.
+5. **Fit.** The projection is fitted to the pairs, first without distortion, then with it. Pairing and
+   fitting repeat until the pairs no longer change. The result must pass the check again, and its scale
+   must lie in the range that was tried, or at most 5 % beyond it.
+6. **Last fit.** The brightest few hundred pairs leave the corners of the image loose. If the image
+   has more stars than step 1 used, the solution is fitted once more to all of them, up to the 20000
+   brightest round ones. The solver asks for catalogue stars about as faint as the image has.
+
+   That question goes to the stored sky tiles alone (`ConeQuery::stored_only`): the local
+   catalogue and the cache answer as deep as all their tiles of the field go, and nothing is sent
+   to the archive.
+
+   The deeper answer is used if it goes deeper than that of the search. The last fit is taken if it
+   holds more pairs than the fit of the search, passes the check among all stars and keeps the scale
+   within the same limits. Otherwise the solution of the search stands.
+
+Code: `engine/src/astrometry/plate_solver.cpp`, functions `make_trials`, `query`, `try_field`, `verify`,
+`refine`, `conclude`, `run` and `solve_plate`; `engine/src/astrometry/triangle_match.cpp`, function
+`propose_similarities`; `engine/src/astrometry/plate_fit.cpp`, function `fit_plate`.
+
+## Blind solving
 
 **Blind solving.** Starbench's solver needs a centre to search around. For an image whose header
 has none, or whose centre is wrong by more than the search radius, Plate Solve can ask
@@ -84,109 +180,6 @@ default: no centre, or nothing found around it; leave both centre fields empty),
 or Off. Starbench hands Skyshot the stars it measured, never the image, and nothing leaves the
 computer. The result says when Skyshot gave the position. Preprocessing's plate solve step has
 the same setting.
-
-## Plate solver
-
-<!-- MOVED FROM docs/architecture.md 8711-8871 -->
-
-`starbench/plate_solver.h` (`engine/src/astrometry/plate_solver.cpp`, `triangle_match.*`,
-`plate_fit.*`) finds the astrometric solution of an image from its stars and those of the star
-catalogue, around an approximate centre. It is not a blind solver itself: it needs a centre, and
-searches up to a given distance from it. Without one, a blind solver run as a separate program
-(Skyshot, see Blind solving below) can give it.
-
-**Inputs.** An image (any number of channels; linear or stretched, its stars are found on the
-brightness as `measure_stars` finds them), a hint (`PlateSolveHint`: the centre, the pixel scale
-with a tolerance of 15 % by default, further readings of the scale such as the binning), a
-catalogue (`StarCatalogue`), limits (search radius, default 2 degrees; time budget, default 120 s;
-a cancel flag; a progress callback, and one for figures, `PlateSolveProgress`: the stage
-(finding stars, catalogue with its `CatalogueProgress`, matching with trial field k of n, fitting)
-and its numbers; threads) and options (SIP order, default 2; the number of
-stars used). `hint_from_metadata` makes the hint from the acquisition keywords
-(`approximate_pointing`): the centre from RA/DEC (degrees, or sexagesimal hours and degrees),
-OBJCTRA/OBJCTDEC, else CRVAL1/CRVAL2 where CTYPE1 and CTYPE2 name right ascension and declination
-(FITS Standard 4.0, section 8); the scale from FOCALLEN with XPIXSZ, PIXSIZE1, YPIXSZ or PIXSIZE2,
-else PIXSCALE or SCALE in arcseconds per pixel. `ApproximatePointing` names the keywords each
-value came from, which the program shows. With XBINNING above 1 and a scale from the pixel size,
-it adds the scale times the binning as a further reading, since programs differ in whether XPIXSZ
-includes it. XISF files carry the same keywords as FITSKeyword elements; XISF properties are not
-read (the reader does not keep them). Without a scale, scales from 0.3 to
-30 arcsec/pixel are tried in steps of 1.4.
-
-**Method.**
-1. *Stars.* The 25 brightest image stars form the triangles; up to 600 verify and fit.
-2. *Trial fields.* The first trial centre is the hint's. When it gives no match, centres follow on
-   rings around the hint, 0.8 cone radii apart (and as far apart along a ring), so that every
-   point within the search radius lies within about half a field of a trial centre; every scale
-   is tried on a ring before the next ring. The catalogue is asked once per scale and ring, for the
-   cone holding all trial fields so far; its magnitude limit gives each field about twice the 300
-   reference stars where the sky is sparse, and is deepened when the field at the hint has too few.
-   The catalogue positions are brought to the epoch of the observation (DATE-OBS or MJD-OBS) along
-   their proper motions.
-3. *Matching.* The catalogue stars of a field are projected onto the tangent plane at the trial
-   centre. Triangles of the brightest stars of both lists are compared by the ratios of their
-   sides, which a shift, a rotation, a scale and a mirror image leave unchanged; each pair of
-   similar triangles votes for its three pairs of vertices, separately for the two orientations
-   (E. J. Groth, "A pattern-matching algorithm for two-dimensional coordinate lists", AJ 91, 1244,
-   1986; invariants and the exclusion of elongated triangles as in F. G. Valdes et al., "FOCAS
-   automatic catalog matching algorithms", PASP 107, 1119, 1995). The pairs with the most votes
-   propose similarities.
-4. *Verification.* A similarity is accepted when it pairs clearly more stars than chance would:
-   with E the expected number of chance pairs (catalogue stars in the image times image stars
-   times the area of the match circle over the image's area), at least 2 + E + max(6 √E, 4) and
-   at least 8 pairs. This is the idea of D. Lang et al., "Astrometry.net: blind astrometric
-   calibration of arbitrary astronomical images", AJ 139, 1782 (2010), to accept a hypothesis
-   only when chance cannot explain it, reduced to a count of pairs against a Poisson expectation.
-5. *Fit.* The gnomonic projection with the reference pixel at the image's centre is fitted to the
-   pairs by least squares, then the SIP polynomials of the order asked for (Shupe et al. 2005),
-   pairing again and fitting until the pairs no longer change. Pairs beyond 3.5 robust standard
-   deviations (from the median residual of a Rayleigh distribution) are left out. The inverse
-   polynomials AP and BP are fitted on a grid. The final pairs must pass the test against chance
-   again; a lower order is used when there are too few pairs for the terms.
-6. *Last fit.* The few hundred brightest pairs leave the corners loose, so the accepted solution
-   is fitted once more to every image star (up to the 20000 brightest round ones) and every
-   catalogue star of the field that it brings together, in up to four rounds of pairing and
-   fitting at five times the RMS (at least 2 pixels), stopping when the pairs no longer change.
-   The catalogue's answer of the search is only as deep as the search needed, so the solver first
-   asks for the field as deep as it has image stars: from the count of catalogue stars that the
-   search's answer puts into the image, the counts of the whole sky by magnitude
-   (`catalogue/sky_density.h`) give the magnitude down to which the field holds as many catalogue
-   stars as there are image stars (G 20 at most, the solver's magnitude limit if one is given).
-   That question goes to the stored sky tiles alone (`ConeQuery::stored_only`): the local
-   catalogue and the cache answer as deep as all their tiles of the field go, and nothing is sent
-   to the archive. The deeper answer is used when it goes deeper than the search's; otherwise the
-   search's answer is. The last fit is taken when it holds more pairs than the search's fit, passes
-   the test against chance among all stars at the radius of its last pairing, and keeps the scale
-   in the range tried. A cancellation ends the solve during the last fit as during the search;
-   when the time budget runs out there, the last fit stops before its next round, and the
-   search's solution stands unless a finished round gave a fit to take.
-
-   On synthetic fields with a distortion of order 3 or 4 and stars moved by 0.2 to 0.3 pixels at
-   random, the last fit with the deeper stars paired 5 to 40 times as many stars as with the
-   search's (2250 instead of 440 on a field of 1600 by 1200 pixels; 18000 instead of 2500, and
-   17000 instead of 450 in a sparser sky, on fields of 6000 by 4000 pixels) and cut the largest
-   error of the solution across the image, at the corners, to between a tenth and two thirds of
-   that of the fit to the search's stars, mostly to a quarter or a third. Beyond 20000 image
-   stars the corners gained little: the model
-   rather than the number of pairs limits them, and a SIP order below the distortion's leaves
-   errors of pixels however many stars there are. Weighting the pairs by the signal to noise of
-   their image stars (the Cramér–Rao bound of a profile's position in white noise) did not
-   improve the corners there: the rejection of pairs beyond 3.5 standard deviations already leaves
-   out the few faint stars with poor positions, and the common scatter of all stars dominates.
-
-The result does not depend on the number of threads: everything after the star detection runs in
-a fixed order. `apply_plate_solution` writes the solution with `write_world_coordinates`,
-replacing every world coordinate keyword there was.
-
-**Results and failures.** A `PlateSolution` has the coordinates, the pairs with their residuals,
-the RMS in pixels and arcseconds, the order fitted, scale, rotation, mirroring, centre, field
-size, how far the hint was off and the epoch, and with `fit_stars` how deep the catalogue stars of
-the last fit went, how deep the search's went, and the sky tiles they came from
-(`plate_fit_source_text` puts that into words: "the local catalogue", "the cache and the Gaia
-archive"). A failure has a status and a sentence: `no_hint`
-(no centre), `too_few_stars` (fewer than 8), `no_catalogue` (the catalogue's own message, such as
-online queries being off), `no_match` (naming the radius and the scales tried), `out_of_time`,
-`cancelled`.
 
 **Blind solving** (`starbench/blind_solver.h`, `engine/src/external/skyshot.cpp`;
 `PlateSolveLimits::blind`). Skyshot (A. Jesionkiewicz, https://github.com/ashtree74/skyshot-solver,
@@ -203,34 +196,33 @@ noise, from 0.05 to 2 pixels), so that the image itself is not written. Of its a
 `solution.status` and, when "solved", `ra` and `dec` (the sky position of the image's centre, which
 its code computes at pixel ((w-1)/2, (h-1)/2)), `scale_arcsec`, `fov_width_deg` and `n_matches`
 are read; a centre with a declination beyond 90 degrees or a scale that is not positive is
-refused. Its solution is a gnomonic projection without distortion terms against a catalogue of its
-own, so it is not written into the image: its centre and scale become the hint (5 % tolerance on
-the scale) of an ordinary run with a search radius of 0, and the solution is the plate solver's
-own, with every check above (the test against chance first of all). The modes: `off` (the
-default of the engine), `when_needed` (no centre in the hint, or the search around it ended with
-`no_match` or `no_catalogue`, for example outside the local catalogue's coverage). This is the
-default of the program, the command line, Python, the MCP tool and the plate solve step of
-preprocessing. In `always` mode it runs first. Without a position the hint is tried next.
-With a scale in the hint, the blind solver considers fields from the field width
-it gives divided by 1.5 to times 1.5 (with the binning's further readings). The time budget
-covers the whole run: the blind solver gets what is left, at most `blind_deadline` (30 s), with a
-minute more for its own start (mapping its index), and the field at its position what is left
-after it. A run without a position from it says why (`blind_problem`, and in the message); one
-whose position the catalogue does not confirm fails with `no_match`, naming the position.
-`PlateSolveResult::blind` holds the position, `hint_offset` is NaN without a centre in the hint.
-The tests (`tests/blind_solver_test.cpp`) use blind solvers of their own for the modes and the
-fake tool playing Skyshot for its command line and its answers; no test runs Skyshot.
+refused.
 
-**Limits.** Fields from about 10 arcminutes to several degrees are covered by the tests; smaller
-fields hold few catalogue stars at the depth the solver asks for, and much larger ones strain one
-tangent plane with low-order distortion. Without a blind solver, the centre must be known within
-the search radius; a whole-sky search of the solver's own is not offered. Distortion beyond SIP order 5, fewer than 8 stars, or a sky the
+## Results and limits
+
+A `PlateSolution` has the coordinates, the pairs with their residuals,
+the RMS in pixels and arcseconds, the order fitted, scale, rotation, mirroring, centre, field
+size, how far the hint was off and the epoch, and with `fit_stars` how deep the catalogue stars of
+the last fit went, how deep the search's went, and the sky tiles they came from
+(`plate_fit_source_text` puts that into words: "the local catalogue", "the cache and the Gaia
+archive"). A failure has a status and a sentence: `no_hint`
+(no centre), `too_few_stars` (fewer than 8), `no_catalogue` (the catalogue's own message, such as
+online queries being off), `no_match` (naming the radius and the scales tried), `out_of_time`,
+`cancelled`.
+
+Distortion beyond SIP order 5, fewer than 8 stars, or a sky the
 catalogue does not cover (no local tiles and no online queries) fail with a message. No real image
 is part of the tests: they use synthetic fields (`tests/plate_test_support.*`) made from a synthetic
 sky with a realistic density of stars by magnitude, with noise, hot pixels, gradients, missing and
 extra stars, mirroring, poles, RA 0, distortion up to order 4 and proper motion.
 
-**Program, command line, Python, MCP.** Process › Astrometry › Plate Solve opens a window in the
+**Time.** A run has a budget of 120 seconds unless the command line or Python sets another. It starts
+when the stars of the image have been found. It covers the blind solver too, which gets at most 30
+seconds of it, plus a minute for its own start. If it runs out during the search, the run fails. If it
+runs out during the last fit, the solution of the search stands. A request that is under way is not
+interrupted by it.
+
+Process › Astrometry › Plate Solve opens a window in the
 workspace with the hint (centre in sexagesimal form; pixel scale, or focal length and pixel size,
 prefilled from the header or an earlier solution, with a line naming the keywords they came
 from), search radius and order; Run solves on a thread of the pool with Cancel, using the
@@ -238,27 +230,223 @@ catalogue access of the program (which may ask before going online), and writes 
 one step of the history. The window reads the latest figures ten times a second and shows them
 as a sentence that wraps rather than being cut, a bar (determinate for the sky tiles, the spectra
 and the trial fields, moving only where nothing can be counted) and the time since Run; the
-console gets one line per stage. Below the buttons the window keeps from the start a place as
-tall as a solution's summary, which holds the progress while it runs and the result afterwards,
-so that the buttons do not move; a longer text, such as a failure of several lines, is cut and
-whole in its tooltip (`SteadyText`, see Process windows). The window's layout keeps it at
-least as large as its contents need
-(`QLayout::SetMinimumSize`), and the floating window that holds it follows
-`size_hint_changed`, so that no row is squeezed. The image window's title
-bar shows RA and Dec next to the pixel coordinates and a "plate solved" cell with the summary.
+console gets one line per stage.
+
 `starbench-cli solve`, `starbench.solve` and the MCP tool `plate_solve` do the same; the summary
 of each says down to which G the catalogue stars of the last fit went and where they came from.
-The window keeps its settings as a process icon, which solves an image it is applied to through
-the window (Process icons of commands).
 
 ## Mathematics
 
+| Symbol | Meaning |
+|---|---|
+| $w$, $h$ | Width and height of the image in pixels |
+| $H$ | Half the diagonal of the image, $\tfrac{1}{2} \sqrt{w^2 + h^2}$, in pixels |
+| $s$ | A pixel scale in question, in arcseconds per pixel |
+| $\tau$ | The tolerance of the scale: 0.15 for a known scale, 0.2 for an unknown one, 0.05 after a blind solve |
+| $\rho$ | The search radius in degrees (`search_radius`) |
+| $R$ | The radius of a trial field in degrees |
+| $d_k$, $m_k$, $K$ | Distance of the ring $k$ from the centre given in degrees, its number of trial centres, and the last ring |
+| $N_c$ | The number of catalogue stars that a solution puts into the image |
+| $N_i$ | The number of image stars that take part: at most the 600 brightest round ones in the search, up to 20000 in the last fit |
+| $r$ | The radius within which two stars make a pair, in pixels |
+| $E$, $N$ | The number of pairs expected by chance, and the number found |
+| $L$ | The length that the offsets are divided by, in pixels |
+| $u$, $v$ | The offsets of a star from the reference pixel, divided by $L$ |
+| $\xi$, $\eta$ | The place of a catalogue star on the plane that touches the sky, in degrees to the east and north |
+| $P$ | The order of the distortion (`distortion_order`); 1 without distortion |
+| $a_{pq}$, $b_{pq}$ | The coefficients of the two fitted polynomials |
+| $A_{pq}$, $B_{pq}$ | The coefficients of the distortion in the header |
+| $\sigma$ | The scatter of the residuals of the fit |
+| $G$, $n(G)$ | A magnitude in the band $G$ of the catalogue, and the number of stars on the whole sky down to it |
+
+### The scales tried
+
+A known scale $s$ stands for the range from $s / (1 + \tau)$ to $s (1 + \tau)$. It is the value given
+(`pixel_scale`) or follows from the focal length (`focal_length`) and the pixel size (`pixel_size`) by
+the formula under [The approximate
+pointing](../methods/world-coordinates.md#the-approximate-pointing). If the scale came from the
+header's focal length and pixel size and XBINNING is above 1, $s$ times XBINNING is tried too, because
+programs differ in whether the pixel size includes the binning. An unknown scale is looked for on a
+ladder:
+
+$$
+s_j = 0.3 \cdot 1.4^{j}, \qquad j = 0, 1, 2, \ldots, \qquad s_j \le 30
+$$
+
+Code: `engine/src/astrometry/plate_solver.cpp`, function `make_trials`.
+Starbench's choice: steps of 1.4 with a tolerance of 0.2 make neighbouring ranges overlap.
+
+### The trial fields
+
+A trial field is a circle that holds the whole image at the largest scale of the range. The rings
+$k = 1, \ldots, K$ lie around the centre given, with their centres at even steps of angle:
+
+$$
+R = \min \left( 90, \frac{H s (1 + \tau)}{3600} \right), \qquad d_k = 0.8 k R, \qquad
+m_k = \lceil 2 \pi k \rceil, \qquad K = \left\lfloor \frac{\rho}{0.8 R} + \frac{1}{2} \right\rfloor
+$$
+
+Code: `engine/src/astrometry/plate_solver.cpp`, functions `make_trials` and `run`.
+Starbench's choice: every point within the search radius then lies within about half a cone radius of a
+trial centre, where most of the image still overlaps the field.
+
+Odd rings are turned by half a step, so that the centres of neighbouring rings do not line up.
+
+How faint the catalogue stars must be follows from [The magnitude limit for a number of
+stars](../methods/catalogue-geometry.md#the-magnitude-limit-for-a-number-of-stars), for 600 stars in
+the field. If the field at the centre given holds fewer than 150, the limit is moved by 1.5
+magnitudes, up to twice and not beyond $G = 20$. If it holds more than 1200, the rings ask only for
+stars as bright as the 1200th. Which stars the catalogue then gives is on [Star
+catalogue](star_catalogue.md#method).
+
+### More pairs than chance
+
+Chance alone gives $E$ pairs on average. A solution needs more:
+
+$$
+E = \frac{N_c N_i \pi r^2}{w h}, \qquad
+N \ge \max \left( 8, 2 + E + \max \left( 6 \sqrt{E}, 4 \right) \right)
+$$
+
+Code: `engine/src/astrometry/plate_solver.cpp`, functions `needed_pairs` and `conclude`.
+Source: [S1] for the idea to accept a suggestion only if chance cannot explain it; the count of pairs
+against its mean by chance is Starbench's choice: $E$ is the mean of a Poisson count, whose standard
+deviation is $\sqrt{E}$. The code gives no reason for the numbers 2, 4 and 6.
+
+$r$ is $0.004 H$, but at least 3 and at most 8 pixels. After the first rounds
+of the fit it becomes five times the RMS of the residuals, but at least 2 pixels and at most the first
+$r$.
+
+### The fit
+
+The reference pixel $(x_0, y_0)$ is the centre of the image. A star at $(x, y)$ has the offsets
+
+$$
+u = \frac{x - x_0}{L}, \qquad v = \frac{y - y_0}{L}, \qquad L = \max(1, H)
+$$
+
+Its catalogue star has the coordinates $\xi$ and $\eta$ on the plane that touches the sky at the
+reference point; [From the sky to a pixel](../methods/world-coordinates.md#from-the-sky-to-a-pixel)
+has their formulas. Both are fitted as polynomials of the offsets, by [least
+squares](../methods/least-squares.md#normal-equations) with equal weights:
+
+$$
+\xi \approx \sum_{p + q \le P} a_{pq} u^p v^q, \qquad \eta \approx \sum_{p + q \le P} b_{pq} u^p v^q
+$$
+
+Code: `engine/src/astrometry/plate_fit.cpp`, functions `fit_once` and `fit_polynomials`.
+Source: [S2] for the projection, [S3] for the polynomials; dividing by $L$ is Starbench's choice: it
+keeps the equations well conditioned up to the highest order.
+
+The constant terms $a_{00}$ and $b_{00}$ say how far the reference point is off. It is moved there and
+the fit repeated until they vanish. The other terms give the matrix `CD` and the polynomials $A$ and
+$B$ of the distortion, whose meaning is on [From a pixel to the
+sky](../methods/world-coordinates.md#from-a-pixel-to-the-sky):
+
+$$
+\mathrm{CD} = \frac{1}{L} \begin{pmatrix} a_{10} & a_{01} \cr b_{10} & b_{01} \end{pmatrix}, \qquad
+\begin{pmatrix} A_{pq} \cr B_{pq} \end{pmatrix}
+= \mathrm{CD}^{-1} \thinspace \frac{1}{L^{p+q}} \begin{pmatrix} a_{pq} \cr b_{pq} \end{pmatrix}
+\quad \text{for } p + q \ge 2
+$$
+
+Code: `engine/src/astrometry/plate_fit.cpp`, function `fit_plate`.
+Starbench's derivation: the model of [S3] multiplied out and compared term by term with the two fitted
+polynomials.
+
+**Pairs that do not fit.** The scatter $\sigma$ follows from the median of the residuals, see
+[Distances in the plane](../methods/robust-statistics.md#distances-in-the-plane). Pairs further off
+than $3.5 \sigma$ are left out and the fit is repeated, up to eight times.
+
+**The order that the pairs carry.** Each term needs at least three pairs:
+
+$$
+N \ge 3 \cdot \frac{(P + 1)(P + 2)}{2}
+$$
+
+Code: `engine/src/astrometry/plate_fit.cpp`, function `carried_order`.
+Starbench's choice: the code gives no reason for the number three.
+
+The fit needs at least 9 pairs, which carry a plane without distortion. The orders 2 to 5 need 18, 30,
+45 and 63. With fewer pairs the next lower order that they carry is fitted.
+
+### How deep the last fit goes
+
+The last fit wants as many catalogue stars in the image as image stars take part, $N_i$. The search
+brought $N_c$ of them down to the magnitude $G_0$. With $n(G)$ from [How many stars to
+expect](../methods/catalogue-geometry.md#how-many-stars-to-expect), the new limit is the first one, in
+steps of 0.1 magnitudes beyond $G_0$, with
+
+$$
+N_c \cdot \frac{n(G)}{n(G_0)} \ge N_i
+$$
+
+Code: `engine/src/astrometry/plate_solver.cpp`, functions `deeper_limit` and `conclude`.
+Starbench's choice: the faint stars of the image then find their counterparts, and few catalogue stars
+are left over to make a pair by chance. The counts in the field are taken to grow as those of the
+whole sky do.
+
+The limit is at most $G = 20$.
+
+### How close the solutions come
+
+`tests/plate_solver_test.cpp` solves synthetic fields from 11 arcminutes to 3.6 degrees across, at 0.5
+to 8 arcseconds per pixel, also mirrored, near the poles, across RA 0 and with distortion of the
+orders 2 to 4. It holds every point of the image to 0.25 pixels, the centre to 0.1 pixels, the scale
+to one part in 10000 and the rotation to 0.02 degrees. On one field of 1600 × 1200 pixels the last fit
+with deeper stars brought the largest error from 0.54 to 0.12 pixels; on eight such fields it became
+0.2 to 0.6 times as large.
+
 ## Edge cases, NaN and colour
+
+- **Colour.** The solution holds for all channels. The stars are found on the brightness of the image.
+- **Stretched images** are solved too. The tests hold them to the same limits as linear ones.
+- **NaN** and saturated samples matter only for the stars they touch; see [Star
+  detection](../methods/star-detection.md).
+- **Few stars.** With fewer than 8 stars in the image the run ends before it asks the catalogue.
+- **Mirrored images** need no setting. The result says that the image is mirrored.
+- **Wrong centre.** A centre that is off by more than the search radius finds nothing. Widen the
+  radius, up to 90 degrees; the number of trial fields grows with its square.
+- **Wrong scale.** A scale that is off by clearly more than 15 % finds nothing. Choose Unknown.
+- **Very wide fields.** One plane that touches the sky fits them badly with a low order of distortion.
+- **The date** of the image moves the catalogue stars along their proper motion. Without a date, their
+  positions of 2016.0 are used.
+- **Selection and mask** have no effect.
 
 ## GPU
 
+Plate Solve has no GPU path. Everything runs on the CPU. The result does not depend on the number of
+threads (`tests/plate_solver_test.cpp`).
+
 ## From the command line and Python
+
+- `starbench-cli solve input.xisf solved.xisf --centre 83.82,-5.39 --scale 1.5` writes the image with
+  its solution to `solved.xisf`. Without a second name the solution is only printed.
+- `starbench.solve(image, centre=(83.82, -5.39), scale=1.5)` writes the solution into the image in
+  memory. It raises `PlateSolveError` if none is found. With `apply=False` the image stays as it is.
+
+The time budget is `--timeout` and `timeout`, in seconds; 0 means no limit. The order 0 fits no
+distortion. Without centre and scale both read them from the header keywords. Unlike the window, they
+prefer the header's RA and DEC to an earlier solution, and they do not take its scale. The options for
+the catalogue are those of [Star catalogue](star_catalogue.md); see also [Command
+line](../cli.md#plate-solving) and [Python](../python.md#astrometry-and-the-catalogue).
 
 ## Sources
 
+- [S1] D. Lang et al., "Astrometry.net: blind astrometric calibration of arbitrary astronomical images",
+  AJ 139, 1782 (2010). Used for: the check against chance.
+- [S2] M. R. Calabretta and E. W. Greisen, A&A 395, 1077 (2002), section 5.1.3. Used for: the
+  projection.
+- [S3] D. L. Shupe et al., ASP Conference Series 347, 491 (2005). Used for: the distortion polynomials.
+
+The sources of the matching of triangles are on [Star matching](../methods/star-matching.md#sources).
+
 ## See also
+
+- [Star catalogue](star_catalogue.md), where the catalogue stars come from
+- [World coordinates](../methods/world-coordinates.md), what a solution means and what happens to it
+- [Star matching](../methods/star-matching.md) and [Catalogue
+  geometry](../methods/catalogue-geometry.md)
+- [Spectrophotometric Colour Calibration](../processes/spectrophotometric_colour_calibration.md) and
+  [Flux Calibration](../processes/flux_calibration.md), which need a solution
+- [Preprocessing](preprocess.md), which can solve its results

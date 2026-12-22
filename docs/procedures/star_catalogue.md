@@ -2,15 +2,48 @@
 
 # Star catalogue
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Some processes compare your image with a catalogue: a list of stars with their positions,
+brightnesses, colours and spectra. This page says how Starbench finds the catalogue stars of an image,
+which of its stores it asks first, and how it plans what is missing there.
 
 ## When to use it
 
+You do not open the catalogue yourself. These ask it for the stars of your image:
+
+- [Plate Solve](plate_solve.md), for positions
+- [Spectrophotometric Colour Calibration](../processes/spectrophotometric_colour_calibration.md),
+  [Flux Calibration](../processes/flux_calibration.md) and [Broadband Star
+  Colour](../processes/broadband_star_colour.md), for brightnesses, colours and spectra
+
+You deal with it directly in three cases:
+
+- You want to work without a network: see [Star catalogue](../user/star-catalogue.md) in the user guide.
+- You want to change its settings: see [In the program](#in-the-program).
+- You want a list of the stars around a position: ask on the [command line or in
+  Python](#from-the-command-line-and-python).
+
+What a service receives, and the terms of the data, are on
+[Privacy](../privacy.md#built-in-online-services) and
+[Licensing](../licensing.md#star-catalogue-data).
+
 ## In the program
 
-## Method
+Edit › Settings › Star Catalogue has, among others, the settings:
 
-<!-- MOVED FROM docs/architecture.md 9243-9279 -->
+- **Online Services**: the fields Online queries (Ask the first time, Allowed, Never) and Ask before
+  downloading more than; [Star catalogue](../user/star-catalogue.md) in the user guide explains them.
+- **Local Catalogue**: the folder of the downloaded catalogue. Choose... names another one, Download...
+  opens the download window.
+- **Cache**: the largest size of the cache. Clear Cache empties it.
+
+The download window takes the whole sky or a region (a centre and a radius, From Image for the active
+image), the magnitude down to which stars are wanted, and With spectra for a region. It shows the plan
+before you press Start. Remove... deletes what was downloaded.
+
+While a process asks the catalogue, its messages say where the stars come from. If stars are missing,
+the message names the part of the sky and the magnitude that are lacking.
+
+## Method
 
 `starbench/star_catalogue.h` (`engine/src/catalogue/`) gives the stars of Gaia DR3 (Gaia
 Collaboration, Vallenari et al., A&A 674, A1, 2023; the mission: Gaia Collaboration, Prusti et
@@ -50,7 +83,9 @@ whose bounding circle meets the cone widened by a margin: 2 arcminutes plus 11 a
 between the epoch and 2016 (the fastest stars of interest), so that a star that moves into the
 cone by the epoch is not missed. Each stored tile knows down to which G it is complete.
 
-<!-- MOVED FROM docs/architecture.md 9463-9497 -->
+Code: `engine/src/catalogue/star_catalogue.cpp`, functions `assemble`, `completeness` and
+`query_as_deep_as_stored`. The mathematics of the tiles is on
+[Catalogue geometry](../methods/catalogue-geometry.md#tiles-of-equal-area).
 
 Requests are sequential: one at a time in the whole process (a lock), each for a group of tiles
 that is expected to bring at most four fifths of the row limit, 40000 rows. The tiles are taken
@@ -87,8 +122,6 @@ and says what the requests before it fetched and that it is kept in the cache, s
 query asks only for the rest. `ConeQuery::accept` leaves out sources before
 `max_sources` counts and before spectra are asked for, so that a caller that wants the stars of
 an image (rather than of the cone around it) gets spectra only for those.
-
-<!-- MOVED FROM docs/architecture.md 9579-9657 -->
 
 **The downloaded catalogue.** The user can fetch the stars beforehand, for use without a network:
 the whole sky down to a magnitude, or a region (a centre and a radius) with or without spectra.
@@ -172,10 +205,122 @@ local data location (Linux `$XDG_DATA_HOME/Starbench/Starbench/catalogue`, macOS
 
 ## Mathematics
 
+The position of a star at the date of an image, the tiles that a circle touches and the number of
+stars to expect are on [Catalogue geometry](../methods/catalogue-geometry.md). This page has the
+formulas of the planning.
+
+| Symbol | Meaning |
+|---|---|
+| $G$ | The magnitude down to which stars are wanted |
+| $t$ | A sky tile; there are 49152 |
+| $n(G)$ | The number of stars on the whole sky down to $G$, by the table under [The whole sky](../methods/catalogue-geometry.md#the-whole-sky) |
+| $D_t(G)$ | The density at the centre of the tile relative to the mean, see [In one direction](../methods/catalogue-geometry.md#in-one-direction) |
+| $e_t$ | The number of stars expected in the tile |
+| $c_t$ | The number of stars that an answer had for the tile |
+| $G_t$ | The magnitude down to which a stored tile is complete |
+| $G'$ | The magnitude down to which an answer that reached the limit of rows is complete |
+| $M$, $S$ | The number of missing tiles, and the number of stars expected in them |
+| $q$ | The number of requests of a plan, those for spectra included |
+| $B$ | The size of the stars in bytes, without their spectra |
+| $T$ | The least time of the pauses between the requests, in seconds |
+
+### Which stars an answer holds
+
+An answer is complete down to the least deep of its tiles, but never deeper than what was asked for:
+
+$$
+G_{\text{complete}} = \min \left( G, \min_t G_t \right)
+$$
+
+Code: `engine/src/catalogue/star_catalogue.cpp`, functions `completeness` and `assemble`.
+Starbench's derivation: beyond the least deep tile, a part of the circle would lack stars that the
+rest has.
+
+It holds the stars down to that magnitude whose distance from the centre, at the date asked for, is at
+most the radius. The brightest come first; stars of the same $G$ follow in the order of their number
+in the catalogue. If a largest number of stars is given, the list is cut there. If the stored tiles
+hold that number already, no further stars are asked for, since fainter stars would not enter the list.
+
+### Which tiles share a request
+
+The expected stars of a tile follow from the mean of the whole sky and the density in its direction:
+
+$$
+e_t = \frac{n(G)}{49152} \cdot D_t(G)
+$$
+
+Code: `engine/src/catalogue/star_catalogue.cpp`, function `estimated_tile_sources`.
+Starbench's derivation: all tiles have the same area, so each holds the same share of a sky of even
+density.
+
+The tiles are taken in their order and share a request as long as
+
+$$
+\sum_t e_t \le 0.8 \cdot 50000
+$$
+
+Code: `engine/src/catalogue/star_catalogue.cpp`, functions `plan_requests` and `group_requests`.
+Starbench's choice: the estimate may then be short by a quarter before an answer reaches the limit of
+its rows. The model agrees with real counts to about a tenth where it was compared; the rest of the
+margin is for the plane of the Milky Way, where it is coarser.
+
+A request also has at most 32 runs of tiles that follow each other.
+
+If an answer reaches the limit of rows, it is complete only down to $G'$. Its tiles are
+grouped again by the same rule, now with
+
+$$
+e_t = \max \left( c_t \cdot \max \left( 1, \frac{n(G)}{n(G')} \right),
+\frac{n(G)}{49152} \cdot D_t(G) \right)
+$$
+
+Code: `engine/src/catalogue/star_catalogue.cpp`, function `split_request`.
+Starbench's choice: the code gives no reason for taking the larger of the two numbers.
+
+### What a plan estimates
+
+The plan of a download adds up the stars expected in the missing tiles, $S = \sum_t e_t$, and shows
+
+$$
+B = 64 M + 52 S, \qquad T = q - 1
+$$
+
+Code: `engine/src/catalogue/star_catalogue.cpp`, function `plan_catalogue_download`.
+Starbench's derivation: from the lengths of the header and of a star in a [file of the
+catalogue](../formats/star-catalogue.md), and a pause of one second between two requests.
+
+`tests/catalogue_download_test.cpp` checks the numbers of requests and stars that the text above gives
+for the whole sky down to $G$ = 10, 12, 14 and 16.
+
 ## Edge cases, NaN and colour
+
+- **Limits.** The radius of a query is above 0 and at most 90 degrees, the magnitude limit from −2 to
+  22. A download of the whole sky goes down to $G = 16$ at most, spectra to $G = 15$.
+- **Poles and right ascension 0** need no care. The distances are taken on the sphere, and
+  `tests/star_catalogue_test.cpp` checks the tiles of circles there.
+- **A tile that is stored, but not deep enough**, counts as missing; see [Method](#method).
+- **A star without a proper motion** stays at its position of 2016.0.
+- **A star without a spectrum** is still in the list, without one.
+- **Colour.** The channels of the image play no part.
 
 ## From the command line and Python
 
+- `starbench-cli catalogue query --centre 83.82,-5.39 --radius 1 --limit 12` lists the stars of a
+  circle. The other commands are `download`, `build`, `coverage` and `clear-cache`; see [Command
+  line](../cli.md#star-catalogue).
+- `starbench.query_catalogue((83.82, -5.39), 1.0, limit=12)` returns them. `plan_catalogue_download`,
+  `download_catalogue`, `build_local_catalogue`, `catalogue_coverage` and `clear_catalogue` match the
+  other commands; see [Python](../python.md#astrometry-and-the-catalogue).
+
 ## Sources
 
+The papers on the catalogue, its spectra and the tiles stand in the text under [Method](#method).
+Those of the geometry and of the star counts are on [Catalogue
+geometry](../methods/catalogue-geometry.md#sources).
+
 ## See also
+
+- [Star catalogue](../user/star-catalogue.md) in the user guide
+- [Star catalogue files](../formats/star-catalogue.md), the format of the stored tiles
+- [Star catalogue services](../developer/star-catalogue-services.md), for developers
+- [Privacy](../privacy.md), [Licensing](../licensing.md) and [Data licences](../data-licences.md)
