@@ -193,7 +193,8 @@ $$
 
 Code: `engine/src/channels/lrgb.h`, functions `lrgb_pixel` and `lrgb_lightness_transfer`.
 Source: [S1] and [S2] for the colour space, [S3] for replacing the lightness in it, [S4] for the
-share $s$ of the lightness; the curve on $L^*$ is Starbench's choice: it is the midtone curve of the
+share $s$ of the lightness and for its control by a midtones balance with 0.5 as the neutral value;
+the scale of the curve on $L^*$ is Starbench's choice: the curve is the midtone curve of the
 stretches.
 
 $T_m$ is the [midtone curve continued beyond 0 and
@@ -210,8 +211,9 @@ k = \frac{T_{m_S}(C^* / 200)}{C^* / 200}, \qquad
 $$
 
 Code: `engine/src/channels/lrgb.h`, functions `lrgb_pixel` and `lrgb_chroma_factor`.
-Source: [S1] for the chroma; the curve on it is Starbench's choice: with 200 as the scale, 1 lies
-beyond every colour of sRGB.
+Source: [S1] for the chroma, [S4] for its control by a midtones balance with 0.5 as the neutral
+value; the scale of the curve on it is Starbench's choice: with 200 as the scale, 1 lies beyond
+every colour of sRGB.
 
 A grey pixel has $C^* = 0$ and takes $k = 1$. From $f_Y$ of the new lightness $L^*_2$ and the new
 $a^*$ and $b^*$ the way back leads to the samples.
@@ -336,9 +338,15 @@ solution](../methods/world-coordinates.md). A `HISTORY` entry names the images a
   white.
 - [S3] [Siril RGB Composition][siril-rgbcomp] describes replacing lightness in CIE L\*a\*b\*. Used
   for: replacing the lightness.
-- [S4] PixInsight Forum (Pleiades Astrophoto), reply by Juan Conejero of 5 May 2009 in the thread
-  *L-(L)RGB Combines*, <https://pixinsight.com/forum/index.php?threads/l-l-rgb-combines.1092/>. Used
-  for: the luminance weight as a share of the lightness.
+- [S4] PixInsight Forum (Pleiades Astrophoto), replies by Juan Conejero of 5 May 2009 in the thread
+  *L-(L)RGB Combines*, <https://pixinsight.com/forum/index.php?threads/l-l-rgb-combines.1092/>, of
+  26 October 2010 in *LRGB combination*,
+  <https://pixinsight.com/forum/index.php?threads/lrgb-combination.2409/>, and of 17 January 2011 in
+  *Brain dead, I think*, <https://pixinsight.com/forum/index.php?threads/brain-dead-i-think.2667/>.
+  Used for: the luminance weight as a share of the lightness, the controls of lightness and
+  saturation as midtones balances with 0.5 as the neutral value, the noise reduction of the
+  chrominance, the option of uniform ranges of the channels, and the defaults of lightness 0.5,
+  weights of 1 and uniform ranges switched on.
 - [S5] Recommendation ITU-R BT.709-6 (2015), item 3.2. Used for: the weights of the luminance.
 - [S6] U.-L. Pen (1999), <https://arxiv.org/abs/astro-ph/9904170>, p. 2. Used for: three noise
   widths as an example of a wavelet threshold.
@@ -347,17 +355,9 @@ solution](../methods/world-coordinates.md). A `HISTORY` entry names the images a
   Used for: the luminance ratio and the matching of the luminance by the ratio of medians, which
   are as in that program; no code of it is used.
 
-Other sources include:
-
-- PixInsight Forum (Pleiades Astrophoto), replies by Juan Conejero of 26 October 2010 in *LRGB
-  combination* (<https://pixinsight.com/forum/index.php?threads/lrgb-combination.2409/>) and of 17
-  January 2011 in *Brain dead, I think*
-  (<https://pixinsight.com/forum/index.php?threads/brain-dead-i-think.2667/>)
-- the thread *LRGB Blows Up Star Colors while Channel Combination Does Not?* of October 2023
-  (<https://pixinsight.com/forum/index.php?threads/21958/>)
-- the tutorial *Combining Monochrome R, G and B Images into a Colour RGB Image and applying
-  Luminance* of Light Vortex Astronomy (<https://www.lightvortexastronomy.com>, no longer served,
-  read in the copy of 2023-03-28 at <https://web.archive.org>)
+Read as well: the tutorial *Combining Monochrome R, G and B Images into a Colour RGB Image and
+applying Luminance* of Light Vortex Astronomy (<https://www.lightvortexastronomy.com>, no longer
+served, read in the copy of 2023-03-28 at <https://web.archive.org>).
 
 [siril-rgbcomp]: https://siril.readthedocs.io/en/latest/processing/rgbcomp.html
 

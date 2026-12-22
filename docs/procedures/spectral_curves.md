@@ -349,15 +349,9 @@ the flat spectra, are on [Synthetic photometry](../methods/synthetic-photometry.
 **Sources.** The capture programs' keywords: the FITS Standard 4.0 (IAU FITS Working Group,
 2016); N.I.N.A. by Stefan Berg and contributors (MPL-2.0, https://github.com/isbeorn/nina, and
 https://nighttime-imaging.eu/docs/master/site/advanced/file_formats/fits/); the INDI library by
-Jasem Mutlaq and contributors (LGPL-2.1-or-later, https://github.com/indilib/indi,
-`libs/indibase/indiccd.cpp`); the keywords of other programs as headers show them.
-Read for this design: Siril's photometric colour calibration
-(`src/gui/photometric_cc.c`, GPL-3.0-or-later, https://gitlab.com/free-astro/siril, and
-https://siril.readthedocs.io, page "Spectrophotometric Color Calibration"); Seti Astro Suite Pro (Franklin
-Marek, GPL-3.0, https://github.com/setiastro, `sfcc.py`).
-Also read: V. Peris and J. Conejero, "Spectrophotometry-based
-Color Calibration in PixInsight", Pleiades Astrophoto, 2022,
-https://pixinsight.com/doc/docs/SPCC/SPCC.html.
+Jasem Mutlaq and contributors (GNU Library General Public License, version 2,
+https://github.com/indilib/indi, `libs/indibase/indiccd.cpp`); the keywords of other programs as
+headers show them.
 
 INSTRUME names the camera (FITS Standard 4.0, section 4.4.2.2): N.I.N.A. writes the
 camera's name as its driver gives it, the INDI library the device's name ("ZWO CCD ASI2600MC

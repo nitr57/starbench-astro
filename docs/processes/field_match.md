@@ -258,8 +258,9 @@ decide:
 | $b_5$ ($w^2$) | $b_2$ free and 4 cells with $\lvert w \rvert \le 1/3$ |
 
 Code: `engine/src/mosaic/match.cpp`, function `free_terms`.
-Source: [S2] for a slope only along an axis with overlaps on both sides; the numbers are Starbench's
-choice: the code gives no reason.
+Source: [S2] for a slope only along an axis with overlaps on both sides; the third of the half width
+from which a cell counts as lying on one side is the same as there, and the numbers of cells are
+Starbench's choice: the code gives no reason.
 
 A field at the end of a row, with its cells on one side only, therefore has no slope along the row.
 The report names held gains and held slopes, but not held bends.

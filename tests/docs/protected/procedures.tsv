@@ -32,10 +32,7 @@ P-A91	A	docs/procedures/drizzle_integration.md	words	1	104	d12b983f9a4ab9f68e313
 P-A92	A	docs/procedures/common_area.md	words	1	80	b3c8d672be1466df3d19233a6b5aa96b4cbd306bb4937459cbac0da3ca1e8d30	-	-	Read, at their versions of 2026-12-12: Siril (team	code origin
 P-A93	A	docs/procedures/common_area.md	words	1	46	e9c486b81de60ac6e357b0858e99397ddc3556e392e8a1c2609ed8fd567d80ec	-	-	Seti Astro Suite Pro (Franklin Marek, GPL-3.0)	code origin
 P-A94	A	docs/procedures/common_area.md	words	1	68	17658b5d20d0b545c8272beb7a954d77ef76f09fbc26f1f278cd27d008d17acc	-	-	DeepSkyStacker (BSD-3-Clause, https://github.com/deepskystacker/DSS)	code origin
-P-A95	A	docs/procedures/spectral_curves.md	words	1	448	2e65772755169ae10d5be921b032b4970fefe309b2b871f059896fb71cce3a67	-	-	**Sources.** The capture programs' keywords: the FITS Standard	code origin
-P-A96	A	docs/procedures/spectral_curves.md	words	1	223	40584d5985003a556f93c380376348d4498b5547c7a9927f25986314755cb790	-	-	Read for this design: Siril's photometric colour calibration	code origin
-P-A97	A	docs/procedures/spectral_curves.md	words	1	87	784779d228316bf08e6493e858d6f18b6eb6d5a4c825e4642ea25e99848c3194	-	-	Seti Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro,	code origin
-P-A97b	A	docs/procedures/spectral_curves.md	words	1	170	b2348f8bc05b77eaf1872aa80661d66c402d1fa16e1458ce74336880ac9e5265	-	-	Also read: V. Peris and J. Conejero, "Spectrophotometry-based	code origin
+P-A95	A	docs/procedures/spectral_curves.md	words	1	476	2a508379b29479a8d3e17750410305e33b0657d123c6d827128ea2ca311570e7	-	-	**Sources.** The capture programs' keywords: the FITS Standard	code origin
 P-A118	A	docs/procedures/spectral_curves.md	words	1	733	6b65d65e6cac9950508e74a516105a621500db86e8908d4fe0cf58fcea5aa523	-	-	**Tests.** `tests/camera_suggestions_test.cpp` checks the normalisation, the spellings of	shipped
 P-A125	A	docs/procedures/spectral_curves.md	words	1	1520	eef14e763305440faf0044224b9c16ff053399a1db2d8615e015c78615b114a0	-	-	| Identifier | What it is | |---|---|	data origin
 P-A126	A	docs/procedures/spectral_curves.md	words	1	370	450948332fd879a4c7c3c27b97eaff48aecc5b5b00c6900f1944f7d82f6af745	-	-	Each curve keeps a `CollectionEntry` in its `CurveInfo`:	data origin
