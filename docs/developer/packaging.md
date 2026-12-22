@@ -2,11 +2,36 @@
 
 # Packaging
 
-This page holds text moved from the former documentation and is not rewritten yet.
+How the packages of Starbench are made on each system, what the packaging files put into them, and
+what is checked on the way. A normal build needs none of this, see [Building](building.md). What a
+user does with a package is in [Getting started](../getting-started.md). The licences, the sources
+that go with a package and the steps of a release are described in [Licensing](../licensing.md) and
+[Distribution review of bundled data](../data-licences.md).
+
+## Files
+
+| File | What it does |
+|---|---|
+| `cmake/StarbenchInstallDirs.cmake` | the folders of an installation and of a package on each system |
+| `cmake/StarbenchPackaging.cmake` | installs the licence texts and the curves; with `STARBENCH_PACKAGE` sets up CPack |
+| `cmake/StarbenchNotices.cmake` | the list of the software and data of other authors, and the files made from it |
+| `cmake/StarbenchDeployQt.cmake` | copies Qt into the package with Qt's deployment support |
+| `cmake/StarbenchDeployQtCross.cmake` | the same for a Windows package made on Linux, where `windeployqt` does not run |
+| `cmake/StarbenchPackageFinish.cmake` | the last install step: checks the files, adds ICU to the notices, signs the bundle on macOS |
+| `cmake/StarbenchPackageSource.cmake` | the sentences in the notices that say where the sources of the package are |
+| `cmake/StarbenchThirdPartySources.cmake` | the archive of the sources of the libraries that the build downloaded |
+| `cmake/StarbenchQtCredits.cmake` | makes the acknowledgements of two libraries in Qt, after a check that the notices of the code in Qt list both |
+| `cmake/StarbenchDebian.cmake` | the Debian package |
+| `cmake/StarbenchReleaseCheck.cmake` | compares a release tag with the version and `CHANGELOG.md` |
+| `packaging/smoke-test.sh` | the test of a finished package |
+| `packaging/make-appimage.sh` | the AppImage, made from the Linux package |
+| `packaging/build-qt-core.sh` | builds a Qt Core from its source, which the smoke test puts into a copy of the package |
+| `packaging/fetch-qt-sources.sh`, `packaging/qt-sources.sha256` | the source archives of the Qt release in the packages, with their check sums |
+| `packaging/compliance.py`, `packaging/verify_release.py`, `packaging/artifact_retention.py` | the checks before publication, see [Licensing](../licensing.md#offline-checks-before-publication) |
+| `packaging/licenses/` | the licence texts of the libraries; `packaging/licenses/qt/` those of the code in Qt |
+| `packaging/icons/` | the drawings of the icon and the images made from them |
 
 ## Packages
-
-<!-- MOVED FROM README.md 232-250 -->
 
 A package like the downloads is made with `STARBENCH_PACKAGE=ON`, which needs Qt 6.10 or newer
 (the program itself builds with Qt 6.4) and copies Qt's libraries and plugins into the package;
@@ -28,22 +53,16 @@ and its plugins come from the package. Continuous integration builds the librari
 for packages (the `STARBENCH_FETCH_*` options), so that a package does not depend on libraries of
 the machine that made it.
 
-<!-- MOVED FROM docs/architecture.md 15074-15148 -->
-
 With `STARBENCH_PACKAGE=ON` the install rules and CPack make a package of both
 programs; continuous integration makes one per system after the tests have passed, smoke-tests it
 (`packaging/smoke-test.sh`) and keeps it as an artifact of the run. The packages are not signed
 (macOS: an ad-hoc signature only) and are not installers.
 
-With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`) CPack makes a Debian
-package for Ubuntu 26.04 or newer from the ordinary installation under `/usr`, linked against the
-distribution's Qt and libraries (`cmake/StarbenchDebian.cmake`). `dpkg-shlibdeps` finds the
-dependencies on libraries; the Vulkan loader, which volk opens at run time, is named by hand, a
-Vulkan driver and Qt's Wayland plugin are recommended, Python with numpy suggested for scripts.
-The programs of such a build do not name its source folder (the curves are looked for under
-`/usr/share/starbench/curves` only). `/usr/share/doc/starbench` holds `copyright` (the list of
-the software of other authors with its licences), `THIRD-PARTY-NOTICES.txt` of the build with
-the licence texts, the upstream changelog and a Debian one, both compressed reproducibly.
+CPack names a package `starbench-<version>-<system>-<architecture>`. A generator with several
+configurations, such as Visual Studio, needs `--config Release` for the build and `-C Release` for
+`cpack`.
+
+What a package holds:
 
 - **Layout.** Linux: a `.tar.gz` with `bin/` (the programs and `qt.conf`), `lib/` (Qt and ICU)
   and `plugins/`; the programs find `lib/` through an `RPATH` of `$ORIGIN/../lib` (a DT_RPATH,
@@ -81,34 +100,75 @@ the licence texts, the upstream changelog and a Debian one, both compressed repr
   and Starbench's licence with `LICENSE`. At install time `cmake/StarbenchPackageFinish.cmake`
   adds the ICU version that was copied (which the programs' table therefore does not list), and
   signs the macOS bundle.
-- **Icon.** The application icon is the brightness profile of a star, a bell curve on a baseline
-  with the star as a point of light on its peak, in teal on a dark tile; its colours are its own and
-  not the accent of the interface. The drawings are in `packaging/icons`: `icon.svg` on a grid of
-  1024, `icon-macos.svg` in the grid of macOS, and drawings of their own for 16, 20, 24 and 32
-  pixels (`icon-<size>.svg`), in which the baseline lies on two whole rows of pixels and the star is
-  a sharp dot, with a narrower bell so that the baseline shows beside it. `generate.py` there
-  renders them with Inkscape and writes the committed images: `png/starbench-<size>.png` (16 to
-  512), `starbench.ico` and `Starbench.icns`; it writes the two containers itself, and the path data
-  of the mark and the logo for the program (`app/src/branding_drawing.cpp`, see Identity above). A
-  second run writes the same bytes. The program carries the PNGs as a resource and makes its window
-  icon from them (`program_icon()` in `style.h`), on macOS leaving the Dock to the bundle's icon;
-  `starbench.exe` carries the `.ico` as a resource (`app/windows/starbench.rc.in`, for the Microsoft
-  resource compiler and windres alike); `Starbench.app` has the `.icns` in `Contents/Resources`,
-  named by `CFBundleIconFile`; on Linux the install rules put
-  `app/linux/org.starbench_astro.starbench.desktop` into `share/applications` and the icon under
-  that name into `share/icons/hicolor` (the PNGs from 16 to 512 and `icon.svg` as the scalable one),
-  and the program gives the same name to Qt (`setDesktopFileName`), by which Wayland compositors
-  find the icon. `program_icon_test.cpp` compares the window icon, the `.ico` and the `.icns` with
-  the committed images, and `app.desktop_file` checks the desktop file where desktop-file-validate
-  is installed.
 - **Linux minimum.** The Linux package is built on Ubuntu 22.04 with GCC 12, so it needs glibc
   2.35 and the C++ library of GCC 12 or newer; Qt's binaries of 6.10 need glibc 2.34.
 - **Not in a package.** The Python interface, the tests, external tools and their models, the
   Vulkan loader and the graphics driver.
 
-## AppImage
+## Checks while a package is made
 
-<!-- MOVED FROM README.md 252-262 -->
+The configuration stops, among other cases, when
+
+- Qt is older than 6.10 or is a static build;
+- Qt is another release than the one in `packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt`, or
+  `packaging/qt-sources.sha256` names another one. With `STARBENCH_PACKAGE_ANY_QT=ON` the first
+  is a warning and the second is not checked;
+- a licence text that the notices name is missing;
+- a run-time library of MinGW that the package needs is not found.
+
+It warns, among other cases, when the sources have changes that are not committed, and when a library
+is used from the build machine instead of being built with the project.
+
+The last install step (`cmake/StarbenchPackageFinish.cmake`) runs after every file is in place. No
+package is made when
+
+- the folder with the notices of the code in Qt is missing or empty;
+- a Qt library or plugin belongs to a module the step does not know, or the modules found are not the
+  ones the notices name;
+- a package made with MSVC holds a DLL whose name does not begin with `q`, or an installer, or a
+  program other than the two of Starbench;
+- the licence text of the ICU version in the package cannot be had;
+- on macOS, `codesign` fails or the signature does not verify.
+
+The step writes the list of the Qt files it found to `package/qt-files.txt` in the build folder.
+
+`packaging/smoke-test.sh` takes the package, an empty folder and the expected version. It runs in Bash
+on all three systems. Its checks, beside those named under [Packages](#packages):
+
+- `starbench-cli processes` runs.
+- On Linux, `ldd` and the dynamic loader's own report show that no Qt or ICU library comes from
+  outside the package.
+- A copy of the package starts with its Qt Core replaced. On Linux the replacement is the file in
+  `STARBENCH_TEST_CORE`, if that is set; `packaging/build-qt-core.sh` builds one. Without it, and on
+  the other systems, the replacement is the same library with other metadata.
+- On macOS, the signature of the bundle verifies.
+- For an AppImage, both programs start through its launcher too.
+
+The tests `packaging.*` need no package. They check the files that packages and releases are made
+from, see [Testing](testing.md#packaging-and-documentation).
+
+## Sources and the Qt release
+
+`cmake --build <build folder> --target starbench_third_party_sources` packs the sources of the
+libraries that the build downloaded into one archive. The target exists in a package build that
+downloaded at least one library, and needs GNU tar and xz. The archive is the same byte for byte when
+it is made again from the same sources.
+
+Three options tell the notices where the sources are: `STARBENCH_PACKAGE_SOURCE`,
+`STARBENCH_PACKAGE_THIRD_PARTY_SOURCE` and `STARBENCH_PACKAGE_QT_SOURCE`. The package workflow sets
+them. `cmake/StarbenchPackageSource.cmake` makes the sentences for the first two, and the test
+`packaging.package_source` checks what they say with and without these two options.
+`cmake/StarbenchNotices.cmake` adds the third to the entry of Qt.
+
+The Qt release of the packages stands in three places: `QT_VERSION` in
+`.github/workflows/package.yml`, `packaging/qt-sources.sha256` and
+`packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt`, which `packaging/licenses/qt/generate.py` writes.
+The test `packaging.qt_licences` fails when they differ.
+
+The notices of glslang are compared with its pinned release by `packaging/glslang-notices.py`; with
+`--write` the script writes them anew.
+
+## AppImage
 
 On Linux x86_64, build the additional AppImage from the CPack tarball. Use fresh work
 directories without spaces. Install GCC, Make, Autoconf, Automake, Libtool, pkg-config,
@@ -122,9 +182,21 @@ bash packaging/make-appimage.sh build/release/out/starbench-*-linux-x86_64.tar.g
 bash packaging/smoke-test.sh build/release/out/starbench-*.AppImage build/smoke-image <version>
 ```
 
+The archives and their check sums are listed in `packaging/appimage/sources.sha256`, and
+`packaging/appimage/build-runtime.sh` builds the launcher from them. The command line program in the
+AppImage starts with `--cli` as the first argument.
+
 ## Debian package
 
-<!-- MOVED FROM README.md 264-280 -->
+With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`) CPack makes a Debian
+package for Ubuntu 26.04 or newer from the ordinary installation under `/usr`, linked against the
+distribution's Qt and libraries (`cmake/StarbenchDebian.cmake`). `dpkg-shlibdeps` finds the
+dependencies on libraries; the Vulkan loader, which volk opens at run time, is named by hand, a
+Vulkan driver and Qt's Wayland plugin are recommended, Python with numpy suggested for scripts.
+The programs of such a build do not name its source folder (the curves are looked for under
+`/usr/share/starbench/curves` only). `/usr/share/doc/starbench` holds `copyright` (the list of
+the software of other authors with its licences), `THIRD-PARTY-NOTICES.txt` of the build with
+the licence texts, the upstream changelog and a Debian one, both compressed reproducibly.
 
 A Debian package for Ubuntu 26.04 or newer is made with `STARBENCH_DEB=ON`. It installs under
 `/usr` and uses Qt and the libraries of the distribution; a library that is not installed, or too
@@ -144,15 +216,19 @@ The libraries it uses are listed at the head of `cmake/StarbenchDebian.cmake`. T
 interface is not part of the package; scripts in the program run in the system's Python
 (`python3` and `python3-numpy`, which the package suggests).
 
-## Windows build with MinGW
+The maintainer is given in the form `Name <e-mail address>`; the configuration stops without one, and
+with a prefix other than `/usr`. `STARBENCH_DEB_RELEASE` is the number after the version, 1 by
+default. The date in the changelog of the package is that of the last commit, or
+`SOURCE_DATE_EPOCH`.
 
-<!-- MOVED FROM README.md 282-296 -->
+## Windows build with MinGW
 
 The Windows programs can also be built on Linux, with MinGW-w64 (the posix thread model) and Qt
 for Windows built with MinGW next to the Linux Qt of the same version; the head of
-`cmake/toolchains/mingw-w64.cmake` says where each is looked for. The preset `windows-mingw`
-builds everything and runs the tests through Wine, if it is installed; the preset
-`windows-mingw-package` builds the libraries from source and makes the package:
+`cmake/toolchains/mingw-w64.cmake` says where each is looked for. The preset `windows-mingw` builds
+the engine, both programs and the tests, without the Python interface. The tests run through Wine
+(`cmake/toolchains/wine-run.sh`), if it is installed, with `ctest --test-dir build/windows-mingw`.
+The preset `windows-mingw-package` builds the libraries from source and makes the package:
 
 ```sh
 cmake --preset windows-mingw-package
@@ -164,11 +240,61 @@ A package carries the Qt release its notices were written for (`docs/licensing.m
 and the configuration stops with another one. To try the program with the Qt that is installed,
 add `-DSTARBENCH_PACKAGE_ANY_QT=ON` to the first command; such a package is not for publishing.
 
-## Platforms
+The Qt for Windows is given with `-DSTARBENCH_MINGW_QT=<path>`, otherwise it is looked for in
+`~/Qt/<version>/mingw_64`. The Qt of Linux is found through `qtpaths` or given with
+`-DQT_HOST_PATH=<path>`.
 
-<!-- MOVED FROM docs/architecture.md 15067-15070 -->
+## Icon
+
+The icon shows the brightness profile of a star: a bell curve on a baseline with the star as a
+point of light on its peak. The drawings are in `packaging/icons`: `icon.svg` on a grid of
+1024, `icon-macos.svg` in the grid of macOS, and drawings of their own for 16, 20, 24 and 32
+pixels (`icon-<size>.svg`), in which the baseline lies on two whole rows of pixels and the star is
+a sharp dot, with a narrower bell so that the baseline shows beside it. `generate.py` there
+renders them with Inkscape and writes the committed images: `png/starbench-<size>.png` (16 to
+512), `starbench.ico` and `Starbench.icns`; it writes the two containers itself, and the path data
+of the mark and the logo for the program (`app/src/branding_drawing.cpp`, see [GUI](gui.md)).
+The program carries the PNGs as a resource and makes its window
+icon from them (`program_icon()` in `style.h`), on macOS leaving the Dock to the bundle's icon;
+`starbench.exe` carries the `.ico` as a resource (`app/windows/starbench.rc.in`, for the Microsoft
+resource compiler and windres alike); `Starbench.app` has the `.icns` in `Contents/Resources`,
+named by `CFBundleIconFile`; on Linux the install rules put
+`app/linux/org.starbench_astro.starbench.desktop` into `share/applications` and the icon under
+that name into `share/icons/hicolor` (the PNGs from 16 to 512 and `icon.svg` as the scalable one),
+and the program gives the same name to Qt (`setDesktopFileName`), by which Wayland compositors
+find the icon. `program_icon_test.cpp` compares the window icon, the `.ico` and the `.icns` with
+the committed images, and `app.desktop_file` checks the desktop file where desktop-file-validate
+is installed.
+
+`python3 packaging/icons/generate.py` needs Inkscape 1.x and Pillow. With `--drawing` it writes only
+`app/src/branding_drawing.cpp`.
+
+## Continuous integration
+
+| Workflow | When it runs | What it does |
+|---|---|---|
+| `.github/workflows/ci.yml` | a push to `develop` or `main`, a pull request | builds and tests on Ubuntu 24.04, Windows and macOS, then calls the package workflow; builds everything as Release |
+| `.github/workflows/package.yml` | called by the other two | gathers the sources, then makes and smoke-tests one package for each system, and the AppImage |
+| `.github/workflows/release.yml` | a tag `v<major>.<minor>.<patch>` | checks the tag, waits for a passed run of `ci.yml` on the commit, makes the packages anew and drafts the release |
+
+A package is made for each system whose tests passed.
 
 Linux first. Windows and macOS are built and tested in continuous integration, and macOS is built
 CPU-only. The tests there build RelWithDebInfo (the `ci` preset) with warnings as errors; a
 further job builds everything on Ubuntu as Release, the default build type, with warnings as
 errors as well, since GCC gives some warnings (`-Wmaybe-uninitialized` above all) only at `-O3`.
+
+The job on Ubuntu tests the graphical program and the GPU code as well, on Mesa's software driver. The
+jobs on Windows and macOS build without the graphical program.
+
+A release tag is checked with
+`cmake -DTAG=v<version> -P cmake/StarbenchReleaseCheck.cmake`: the version in the top-level
+`CMakeLists.txt` and a section in `CHANGELOG.md` have to agree with it. How an entry is written there
+is described in [Writing the documentation](documentation.md#the-list-of-changes).
+
+## See also
+
+- [Building](building.md)
+- [Testing](testing.md)
+- [Licensing](../licensing.md)
+- [Getting started](../getting-started.md)

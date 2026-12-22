@@ -2,35 +2,63 @@
 
 # Annotation data
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Annotation draws objects of the sky into a plate-solved picture. This page describes the code that
+fetches, reads and joins the catalogues it uses, and the two scripts that make its letters and colours.
+How the picture is laid out is on [Annotation layout](../methods/annotation-layout.md) and
+[Poster labelling](../methods/poster-labelling.md); the step itself is on
+[Annotation](../processes/annotate.md). For licences see [Licensing](../licensing.md) and
+[Data licences](../data-licences.md).
 
-## Annotation
+## Files
 
-<!-- MOVED FROM docs/architecture.md 8881-8983 -->
+The public interface is `engine/include/starbench/annotation.h`. The code is in
+`engine/src/annotation/`:
 
-- **Objects** (`starbench/annotation.h`, `object_list.cpp`, `object_catalogue.cpp`). A
-  `SkyObject` has a kind (thirteen: galaxy, galaxy group, open and globular cluster, cluster
-  with nebula, planetary, emission and reflection nebula, nebula of unknown kind, dark nebula,
-  supernova remnant, star, other), a
-  designation, further designations, a common name, a position (ICRS degrees), the axes in
-  arcminutes, the position angle, a magnitude and the constellation. The parameter `objects`
-  holds them as text, one line of eleven fields separated by `|` (written and read in the C
-  locale; a mistake is reported with its line and offset, which the form marks). The catalogue is
-  read from four files that are downloaded, never shipped: OpenNGC's `NGC.csv` and
-  `addendum.csv` (by the names of their header columns; `Dup` and `NonEx` rows left out, single
-  and double stars only with a Messier number or a name; designations normalised to "NGC 224",
-  "IC 434", "M 31", "C 30"; common names without a leading "the" and with Greek letters for the
-  Bayer abbreviations; three entries corrected by a table that gives each reason),
-  `IAU-CSN.txt` (by its tokens read back from the date column, so that
-  names with spaces stay whole) and `ybsc5.gz` (fixed columns; Bayer letters in Greek with the
-  index raised, Flamsteed numbers; the IAU's name joins the star of its HR number). Each file is
-  pinned by length and SHA-256 (`object_catalogue_files`); `download_object_catalogue` fetches
-  the missing ones through an `HttpTransport` (`get_part`), refuses one that differs and stores
-  each atomically; `install_object_catalogue_files` recognises files given by hand by their
-  checksum. `open_object_catalogue` reads a complete folder once and keeps it while the files'
-  times and sizes stay; its error says how to download. `field_object_list` gives the objects
-  within the field's radius times 1.25 plus 0.05 degrees, which a layer keeps, so that a crop or a
-  rotation afterwards still finds them.
+| File | What it holds |
+|---|---|
+| `object_catalogue.cpp` | the four files of the catalogue, download, installation, opening, the lists for a field |
+| `catalogue_sets.cpp` | the optional sets: their files, their readers, `cross_identify` |
+| `sky_frames.cpp` | older and galactic positions brought to J2000 |
+| `constellations.cpp` | boundaries and figure lines |
+| `object_list.cpp` | the kinds of object and the list of objects as text |
+| `text_numbers.h` | numbers in these texts |
+| `glyph_table.cpp` | the letters, written by `make_glyph_table.py` |
+| `text.cpp`, `raster.cpp` | lines of text as outlines; filling, strokes, halos |
+| `scene.cpp` | the picture: markers, labels, grid, caption, Poster and Chart |
+| `check_colours.py` | computes and checks the colours of `scene.cpp` |
+
+`engine/src/processes/annotate.cpp` is the process. In the program,
+`app/src/object_catalogue_panel.cpp` asks the user, starts the download and fills in the lists.
+
+## Objects
+
+A `SkyObject` has a kind, a designation, further designations, a common name, a position in degrees
+(ICRS), two axes in arcminutes, a position angle, a magnitude and a constellation. There are 13 kinds
+(`SkyObjectKind`). As text, an object is one line of eleven fields separated by `|`
+(`write_sky_object_list`, `read_sky_object_list`). Numbers are written in the C locale. A mistake becomes a
+`SkyObjectListError` with its line and offset, and the form marks the place.
+
+The catalogue is read from four files that are downloaded, never shipped: OpenNGC's `NGC.csv` and
+`addendum.csv` (by the names of their header columns; `Dup` and `NonEx` rows left out, single and
+double stars only with a Messier number or a name; designations normalised to "NGC 224", "IC 434",
+"M 31", "C 30"; common names without a leading "the" and with Greek letters for the Bayer
+abbreviations; three entries corrected by a table that gives each reason), `IAU-CSN.txt` (by its
+tokens read back from the date column, so that names with spaces stay whole) and `ybsc5.gz` (fixed
+columns; Bayer letters in Greek with the index raised, Flamsteed numbers; the IAU's name joins the
+star of its HR number).
+
+Each file is pinned by length and SHA-256 (`object_catalogue_files`); `download_object_catalogue`
+fetches the missing ones through an `HttpTransport` (`get_part`), refuses one that differs and
+stores each atomically; `install_object_catalogue_files` recognises files given by hand by their
+checksum. `open_object_catalogue` reads a complete folder once and keeps it while the files' times
+and sizes stay; its error says how to download.
+
+The folder is `objects` beside the cache of the star catalogue. `STARBENCH_OBJECT_CATALOGUE` or
+`set_object_catalogue_folder` names another one. The checksum of a file is computed once and remembered
+while its size and time stay the same (`file_matches`).
+
+## Optional sets
+
 - **Optional sets** (`catalogue_sets.*`, `sky_frames.*`). Further catalogues, each a set of files
   of VizieR (CDS, Strasbourg) fetched from its mirror at `vizier.cfa.harvard.edu` with the same
   pins, atomic storing and checksums of hand-given files as the catalogue, each with its ReadMe
@@ -38,83 +66,204 @@ This page holds text moved from the former documentation and is not rewritten ye
   VII/9 (bright) and VII/7A (dark), the Strasbourg-ESO planetary nebulae V/84, Arp VII/192,
   Hickson VII/213, UGC VII/26D and Abell VII/110A; `constellations` (VI/49) holds the boundaries,
   no objects, and `constellation_lines` the figure lines (below), no objects either. Each table is
-  read by the byte columns its ReadMe gives. Positions of B1875
-  (Barnard) and B1950 (Sharpless, Hickson, UGC, Abell, Strasbourg-ESO) are precessed to J2000 with
-  the IAU 1976 angles (J. H. Lieske et al., A&A 58 (1977) 1-16, in the form of J. Meeus,
-  Astronomical Algorithms, 2nd ed., 1998, ch. 21), from the Besselian epoch's Julian date; the
-  E-terms of aberration of FK4, under an arcsecond, are left out, which the tables' own precision
-  (to the minute of arc or the tenth of a degree) does not show. Galactic positions (Lynds, van
-  den Bergh) are turned into ICRS by the matrix of the Hipparcos catalogue (ESA SP-1200, 1997,
-  vol. 1, section 1.5.3). Van den Bergh's nebulae take the J2000 position of the star that lights
-  them, from the Bright Star Catalogue, where its HD number is there. Sizes: Lynds's dark clouds
-  from their area as a circle; Abell's clusters as 1.7 Mpc (Abell's radius for h = 1, so 2 × 1.7
-  / z degrees in this approximation, at most 3 degrees), with the median redshift of the cluster's
-  distance class where it has none; the Strasbourg-ESO nebulae from the diameters table. Kinds:
-  Sharpless emission nebula, Lynds bright nebula of unknown kind, Lynds and Barnard dark nebula,
-  van den Bergh reflection nebula, Arp, UGC galaxy, Hickson and Abell group or cluster of galaxies,
-  Strasbourg-ESO planetary nebula. **Cross-identification** (`cross_identify`), applied set by set
-  to the objects read so far: an entry is the same object as one already there when they share a
-  designation (Arp's numbers excepted, which name a member as much as a pair) and their sizes are
-  within a factor of 3; else when it is of the same family (bright nebulae; dark nebulae;
-  galaxies; groups and clusters of galaxies; planetary nebulae) within the larger of the set's
-  positional precision (van den Bergh 4', Lynds, Barnard, UGC and Abell 1', the others 0.5') and
-  a quarter of the smaller size, the sizes within a factor of 2.5, nearest first. The object keeps
-  its designation and gains the other as a further designation, and takes the size, angle and
-  magnitude it lacks; an entry without a match is added before the stars. So the designation an
-  object is labelled with is the best known: Messier, then NGC and IC, then the order of the sets.
-  `field_object_list` writes the sets it used in a header line ("# catalogues: sharpless, ldn"),
-  which `object_list_sets` reads, so that a layer whose kept objects come from other sets than
-  its parameter `catalogues` names is settled again. The credit line names a set where an object
-  in the picture carries one of its designations (`set_designation_prefix`, such as "Sh 2-").
-- **Constellations** (`constellations.*`). The boundaries of VI/49 (`bound_18.dat`, after
-  Delporte 1930): corners at the equinox of B1875 by constellation, each edge a meridian or a
-  parallel of 1875. `field_constellation_list` keeps the outlines near the field as the text of
-  the parameter `constellations` (an abbreviation and the corners, in hours and degrees, per
-  line). Whether a position lies in an outline is found at B1875 by counting the parallel edges
-  north of it (with the pole's outline, Ursa Minor, the other way round). The borders are the
-  edges, split where another outline has a corner and each drawn once, followed in steps of about
-  twelve pixels at B1875 and precessed point by point, so that a parallel of 1875 is drawn as the
-  arc it is on the sky.
-- **Figure lines** (`constellations.*`, the set `constellation_lines` of `catalogue_sets.cpp`).
-  The stick figures of the constellations are those of the IAU's constellation charts, made with
-  Sky & Telescope (R. Sinnott and R. Fienberg; the figures by A. MacRobert after H. A. Rey) and
-  published by the IAU under CC BY 4.0, as d3-celestial (O. Frohn, BSD-3-Clause) gives them in
+  read by the byte columns its ReadMe gives.
+
+| Set | Reader | Kind | Position in the table | Size | Precision |
+|---|---|---|---|---|---|
+| `sharpless` | `read_sharpless` | emission nebula | B1950 | diameter | 0.5′ |
+| `vdb` | `read_vdb` | reflection nebula | of its star, else galactic | twice the larger radius | 4′ |
+| `barnard` | `read_barnard` | dark nebula | B1875 | diameter | 1′ |
+| `lbn` | `read_lbn` | nebula of unknown kind | galactic | two axes | 1′ |
+| `ldn` | `read_ldn` | dark nebula | galactic | circle of the area | 1′ |
+| `sepn` | `read_sepn` | planetary nebula | B1950 | from the table of diameters | 0.5′ |
+| `arp` | `read_arp` | galaxy | J2000 | two axes | 0.5′ |
+| `hickson` | `read_hickson` | galaxy group | B1950 | diameter | 0.5′ |
+| `ugc` | `read_ugc` | galaxy | B1950 | two axes, blue print before red | 1′ |
+| `abell` | `read_abell` | galaxy group | B1950 | 3.4′ / z, at most 180′ | 1′ |
+
+The order of the table is the order in which the sets join the catalogue. Two readers need more than their
+own line:
+
+- `read_vdb` takes the J2000 position of the star that lights the nebula from the Bright Star Catalogue, by
+  its HD number. Without that star it takes the galactic position.
+- `read_abell` takes the redshift z of the cluster. The size is the Abell radius, 1.7/z arcminutes [S7], as
+  a diameter of at most three degrees. A cluster without a redshift gets the median of its distance class.
+
+### Older positions
+
+`from_besselian` precesses a position of B1875 or B1950 to J2000 with the angles of the IAU 1976 model
+[S1], in the form of [S2]. The elliptic terms of aberration, at most 0.34″, and the correction of the
+equinox, about 0.5″, are left out: together they are under an arcsecond, and the precision taken for a
+set is 0.5′ or more (`set_precision`). `from_galactic` turns galactic positions into ICRS with the matrix
+of the Hipparcos catalogue [S3].
+
+### One object in several catalogues
+
+`cross_identify` joins the sets one after the other to the objects read so far. An entry is an object that is
+already there if one of these holds, tried in this order:
+
+1. They share a designation, and their sizes differ by less than a factor of 3. Arp's numbers do not count,
+   since one number names all galaxies of a group.
+2. They are of the same family, their sizes differ by less than a factor of 2.5, and their distance is within
+   the precision of the set or a quarter of the smaller size, whichever is larger. The nearest one is taken.
+
+The families are bright nebulae, dark nebulae, galaxies, groups of galaxies, and planetary nebulae. An
+unknown size agrees with every size.
+
+The object keeps its designation, gets the new one as a further designation, and takes the size and magnitude
+it lacks. The position angle comes with the size. An entry without a match becomes a new object, placed before
+the stars. A label therefore shows Messier's number first, then NGC and IC, then the sets in their order.
+
+## What a layer keeps
+
+An adjustment layer must draw the same picture without the catalogue. It therefore keeps what it needs as
+text in its parameters:
+
+| Parameter | Function | Content |
+|---|---|---|
+| `objects` | `field_object_list` | the objects of the field |
+| `constellations` | `field_constellation_list` | the outlines near the field |
+| `figures` | `field_figure_list` | the figure lines near the field |
+
+Each takes what lies within 1.25 times the radius of the field plus 0.05 degrees, so that a crop or a
+rotation still finds its objects. `outlines_near` also takes an outline that comes within one more
+degree, or that holds the centre of the field. A text has at most 32000 bytes. If the objects take more,
+those with a common name or a Messier or Caldwell number are kept first, then the larger ones, with stars
+by their brightness. The other two functions narrow the radius instead. A field that no line reaches
+keeps `figure_list_none`, so that the parameter is not empty and the file is not read again.
+
+`field_object_list` writes the sets it used in a header line ("# catalogues: sharpless, ldn"), which
+`object_list_sets` reads, so that a layer whose kept objects come from other sets than its parameter
+`catalogues` names is settled again. The credit line names a set where an object in the picture
+carries one of its designations (`set_designation_prefix`, such as "Sh 2-").
+
+- **Constellations** (`constellations.*`). The boundaries of VI/49 (`bound_18.dat`, after Delporte
+  1930): corners at the equinox of B1875 by constellation, each edge a meridian or a parallel of
+  1875.
+
+The text of `constellations` has one outline per line: the abbreviation and the corners, in hours and
+degrees at B1875. `outline_contains` tests a position at B1875 by counting the parallel edges north of it.
+For the outline that holds the pole, Ursa Minor, the count is the other way round. `border_edges` splits
+an edge where another outline has a corner and gives each edge once. It places points along the edge at B1875
+and precesses each, so that a parallel of 1875 is drawn as the arc it is on the sky.
+
+- **Figure lines** (`constellations.*`, the set `constellation_lines` of `catalogue_sets.cpp`). The
+  stick figures of the constellations are those of the IAU's constellation charts, made with Sky &
+  Telescope (R. Sinnott and R. Fienberg; the figures by A. MacRobert after H. A. Rey) and published
+  by the IAU under CC BY 4.0, as d3-celestial (O. Frohn, BSD-3-Clause) gives them in
   `data/constellations.lines.json`: GeoJSON, a feature per constellation with its IAU abbreviation
   as `id`, a `MultiLineString` of the stars each line joins (longitude for right ascension, from
-  -180 to 180 degrees, so that 12h to 24h stand below zero; latitude for declination; J2000, as
-  the file's readme states), and a `rank` that is not used. Serpens comes as two features, its
-  head and its tail, which are read as one figure of two lines; no other constellation is in
-  parts. The file is fetched from the release tag v0.7.32 at `raw.githubusercontent.com`, with
-  the data readme and the licence of the repository, pinned by length and SHA-256 like every set,
-  and never compiled in. `read_constellation_lines` brings longitudes below zero to 0..360 and
-  refuses, naming the feature, a file that is no JSON, has no list of features, names no
-  constellation, has a feature without lines (neither `MultiLineString` nor `LineString`), a line
-  of fewer than two stars or a star that is not a longitude and a latitude in degrees, or holds
-  no figure. `field_figure_list` keeps the lines that pass within the margin of
-  `field_object_list` as the text of the parameter `figures` (per row an abbreviation and the
-  stars in hours and degrees, to a millionth; the rows of one constellation follow each other),
-  narrowing the margin where the text would exceed `maximum_figure_list_length`; a field no line
-  reaches keeps `figure_list_none`, so that the parameter counts as kept. Which lines pass near
-  is decided on the sphere (`arc_distance`: the distance to the great-circle arc, or to its
-  nearer end), so that a line across right ascension 0 or over a pole is found as any other.
+  -180 to 180 degrees, so that 12h to 24h stand below zero; latitude for declination; J2000, as the
+  file's readme states), and a `rank` that is not used. Serpens comes as two features, its head and
+  its tail, which are read as one figure of two lines; no other constellation is in parts. The file
+  is fetched from the release tag v0.7.32 at `raw.githubusercontent.com`, with the data readme and
+  the licence of the repository, pinned by length and SHA-256 like every set, and never compiled in.
+
+`read_constellation_lines` brings longitudes below zero to 0 to 360 degrees. It refuses a file that is not
+JSON, has no features or no figure, names no constellation, or has a feature without lines, a line of fewer
+than two stars, or a star that is not a longitude and a latitude. The error names the feature. The text of
+`figures` has one line per row: the abbreviation and the stars, in hours and degrees.
+`figures_near` chooses the lines by their distance on the sphere (`arc_distance`), so that lines across
+right ascension 0 or over a pole are found like any other.
+
+## Letters
+
 - **Letters** (`glyph_table.cpp`, `text.*`). The outlines, advances and kerning of the characters
   Annotation uses, from Inter Regular and Medium and Noto Serif Italic (OFL-1.1), generated by
   `make_glyph_table.py` from the font files, whose checksums it checks; the table carries a
-  checksum that a test recomputes. A face without a character takes it from the next (Greek
-  letters from Noto Serif). `lay_out` turns a line into contours in pixels, quadratic segments
-  flattened to 0.05 pixels, with kerning and 0.06 em more space between two capitals. A table
-  rather than FreeType: no library to build on every platform, the same letters everywhere,
-  and a few hundred glyphs suffice.
-- **Drawing** (`raster.*`). Paths of polygon contours are filled with the non-zero rule by exact
-  coverage along x and 16 lines per pixel along y; a stroke is a path of quads and discs; a halo
-  is the coverage grown by a Euclidean distance transform (P. F. Felzenszwalb and D. P.
-  Huttenlocher, "Distance Transforms of Sampled Functions", Theory of Computing 8 (2012) 415-428)
-  and painted under all lines and letters at once, so that halos never cover a line. A mono
-  picture gets the luminance of the colours.
+  checksum that a test recomputes.
 
-## Tests of the figure lines
+To write the table again, run this at the top of the repository, with fontTools installed:
 
-<!-- MOVED FROM docs/architecture.md 9173-9194 -->
+```text
+python3 -I engine/src/annotation/make_glyph_table.py NotoSerif-Italic.ttf --output engine/src/annotation/glyph_table.cpp
+```
+
+The script needs the exact font files: it stops if a SHA-256 differs from the one in `FACES`. To draw a new
+character, add it to `CHARACTERS`. The build does not run the script.
+
+`lay_out` turns a line of text into contours in pixels. A face without a character takes it from Noto
+Serif Italic, then from Inter (`glyph_for`), so Greek letters come from Noto Serif. Curves are flattened
+to 0.05 pixels, and two capitals get 0.06 em more space between them. A table is used instead of a font
+library: there is no library to build, and the letters are the same on every platform.
+
+`fill` computes the coverage of a pixel exactly along x and on 16 lines along y, with the non-zero rule.
+`grown` makes a halo with a distance transform [S4]. All halos are painted at once under all lines and
+letters, so that a halo never covers a line.
+
+## Colours
+
+`check_colours.py` computes the colours that `kind_colour` and `chart_colour` in `scene.cpp` hold, and prints
+their contrasts. It writes no file; carry a changed colour over by hand. Run it with
+`python3 -I engine/src/annotation/check_colours.py`.
+
+The measure is the contrast of [S5] between a colour and a bright core under the halo:
+
+$$
+\frac{Y_1 + 0.05}{Y_2 + 0.05}
+$$
+
+Code: `engine/src/annotation/check_colours.py`, functions `contrast` and `readable`.
+Source: [S5]; the background is Starbench's choice: grey of 0.92 under the halo at an opacity of 0.7; the code gives no reason.
+
+$Y_1$ and $Y_2$ are the relative luminance of the lighter and the darker colour, from linear sRGB values. A
+colour below 4.5 gets a higher lightness at the same hue until it reaches 4.5. The script also prints the
+smallest differences between the kinds for four kinds of colour vision [S6]. Kinds that stay close have
+markers of different shapes.
+
+## Details of the drawing
+
+These values stand in `scene.cpp` and are not on the pages of the methods. $e$ is the size of a label.
+
+| Part | Value |
+|---|---|
+| Steps along borders and figure lines | about 12 pixels |
+| Borders | $0.055e$ wide, at least 0.8 pixel, opacity 0.5 |
+| Figure lines | $0.055e$ at opacity 0.5 in Quiet, $0.07e$ at 0.65 in Chart, at least 0.8 pixel |
+| Break of a figure line | behind the camera, far outside the picture, or where two points lie a quarter of the width apart |
+| Star at the end of a line | the brightest one of the list within 0.5′ |
+| Name of a constellation | capitals of $0.95e$; places on a grid of $1.5e$, all four corners of the box in the constellation |
+| Cost of such a place | distance to the middle in em, plus 6 times the brightness under it |
+| Label of a very large object | tried at 0.6, 0.75 and 0.9 of the way to its outline, then at $3.5e$ to $12e$ from its centre |
+| Side of the caption | the five most important objects count 5, 4, 3, 2 and 1; the bottom wins a tie |
+| Caption in a corner | when it would cover more than a tenth of the most important object at the bottom and at the top; 0.4 of the width |
+
+Two other ways were weighed for Poster's markers and not used. A cost for markers in the way only exchanges
+places that all lie near the height of their objects, and gives up that leaders do not cross. A start
+elsewhere on the edge of a marker gains at most half a marker and lets the leader point away from its object.
+A leader is also not broken at a marker, since the gap at a large box would part it from its object. Names of
+constellations are not drawn to the figure lines: the middle of the part in the picture is near the figure in
+most fields.
+
+## How to add a set or a correction
+
+1. Add an `ObjectCatalogueSet` to `sets` in `catalogue_sets.cpp`, with every file's address, length and
+   SHA-256. Fill in every field: the window, the command line and the credit line show them. The ReadMe comes
+   first.
+2. Write a reader and call it in `read_catalogue_set`.
+3. Give the set its precision in `set_precision` and the beginning of its designations in
+   `set_designation_prefix`. If other catalogues write the designation differently, extend
+   `normalised_designation`.
+4. Add a table with invented rows to the test of the layouts in `tests/annotation_sets_test.cpp`.
+5. Name the set in the help of `objects` in `cli/main.cpp`, and record the source as
+   [Contributing](../../CONTRIBUTING.md) says.
+
+To correct an entry of OpenNGC, add a row to `corrections` in `object_catalogue.cpp`, with the reason as a
+comment. A row can change the name, the size and the kind.
+
+A new release of a file needs a new address, length and SHA-256. Files of the old release then count as
+missing.
+
+## Tests
+
+| File | What it covers |
+|---|---|
+| `tests/annotation_test.cpp` | drawing, the checksum of the letters, the object list, reading, download and installation of the files, Quiet |
+| `tests/annotation_sets_test.cpp` | older positions, the layout of each set, joining, boundaries, the legend |
+| `tests/annotation_styles_test.cpp` | Poster and Chart |
+| `tests/annotation_figures_test.cpp` | figure lines |
+| `app/tests/object_catalogue_panel_test.cpp` | the question before a download, the lists kept in the window |
+| `python/tests/test_annotation.py` | the Python functions |
 
 - **Tests of the figure lines** (`tests/annotation_figures_test.cpp`, all with invented figures;
   no file of the set is in the repository). The reading at J2000 (a longitude below zero), the
@@ -129,19 +278,30 @@ This page holds text moved from the former documentation and is not rewritten ye
   file, and an older step without the parameters, which draws no lines; the messages without the
   file; the set's download through a replaced transport; and the credit. The command line, Python
   and the MCP tools are tested once each.
-  The grid is ticks of 0.45 em on the frame (outwards at the top and bottom, inwards at the
-  sides), with right ascension above the frame and declination inside its left edge where no
-  leader or marker is. The caption below: the title in the serif italic at 1.7 em, the
-  designation beside it, then columns with headers in small capitals (centre, field,
-  orientation, date, optics, exposure, image credit), the credit line, and at its right the
-  compass and the scale bar. Figure lines, chosen, are thinner (0.05 em) and fainter (0.45) than
-  in the other styles, stop short of the stars as there (a callout's brackets or ring count as
-  its marker), and take no part in the layout of callouts and leaders. Painting order: borders,
-  figure lines, margins, hairline, ticks, halo, lines, letters.
+
+Code: `engine/src/annotation/object_catalogue.cpp` (`download_object_catalogue`,
+`install_object_catalogue_files`, `open_object_catalogue`, `field_object_list`),
+`engine/src/annotation/catalogue_sets.cpp` (`read_catalogue_set`, `cross_identify`),
+`engine/src/annotation/sky_frames.cpp` (`from_besselian`, `from_galactic`),
+`engine/src/annotation/constellations.cpp` (`read_constellation_boundaries`, `read_constellation_lines`),
+`engine/src/annotation/raster.cpp` (`fill`, `grown`), `engine/src/processes/annotate.cpp` (`Annotate`).
 
 ## Sources
 
-<!-- MOVED AND REWORDED FROM docs/architecture.md 9219-9239 segments 1, 2 reworded, 3, 4 reworded, 5, 6 reworded, 7, 8, 9 -->
+- [S1] J. H. Lieske, T. Lederle, W. Fricke and B. Morando, "Expressions for the Precession Quantities Based
+  upon the IAU (1976) System of Astronomical Constants", Astronomy and Astrophysics 58 (1977), 1-16. Used
+  for: the angles of the precession.
+- [S2] J. Meeus, "Astronomical Algorithms", 2nd ed. (1998), chapter 21. Used for: the form of the precession.
+- [S3] ESA, "The Hipparcos and Tycho Catalogues", SP-1200 (1997), volume 1, section 1.5.3. Used for:
+  galactic positions.
+- [S4] P. F. Felzenszwalb and D. P. Huttenlocher, "Distance Transforms of Sampled Functions", Theory of
+  Computing 8 (2012), 415-428. Used for: the halo.
+- [S5] Web Content Accessibility Guidelines (WCAG) 2.x. Used for: the contrast.
+- [S6] G. M. Machado, M. M. Oliveira and L. A. F. Fernandes, "A Physiologically-based Model for Simulation of
+  Color Vision Deficiency", IEEE Transactions on Visualization and Computer Graphics 15 (2009), 1291-1298.
+  Used for: colour vision.
+- [S7] G. O. Abell, Astrophysical Journal Supplement Series 3 (1958), 211. Used for: the size of a cluster of
+  galaxies.
 
 Sources of the figure lines. The data: O. Frohn, d3-celestial, release tag v0.7.32 of 2020-09-13
 (BSD-3-Clause), `data/constellations.lines.json` (last changed 2020-03-20) and `data/readme.md`,
@@ -161,7 +321,5 @@ stated by their source; no code of either program was used. Read as well, nothin
 del Pozo and Pleiades Astrophoto S.L., "PixInsight Reference Documentation | AnnotateImage",
 generated 2026-09-16, https://pixinsight.com/doc/scripts/AnnotateImage/AnnotateImage.html.
 The [d3-celestial data inventory][sky-lines] lists the constellation lines separately.
-
-<!-- LINK DEFINITIONS FROM docs/architecture.md 15173 -->
 
 [sky-lines]: https://github.com/ofrohn/d3-celestial/blob/master/readme.md

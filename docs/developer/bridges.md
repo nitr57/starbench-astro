@@ -2,102 +2,64 @@
 
 # Bridges
 
-This page holds text moved from the former documentation and is not rewritten yet.
-
-<!-- MOVED FROM docs/architecture.md 10959-10963 -->
+A bridge is a process whose work an outside program does. For the interfaces it is a process as any
+other: its declaration gives it a window, options on the command line, a Python function and a
+schema. This page says how the code finds a program, runs it and takes its result back, and how to
+add a bridge. How a user installs and sets up a program is on the page
+[External tools](../user/external-tools.md).
 
 Other tools (GraXpert, StarNet, DeepSNR, Siril, RC-Astro) are run as separate programs that the
 user has installed. Starbench passes files to them and reads their results. It does not link to
-them and does not ship them. Two tools in the registry are run by no bridge: Python, in which the user's
-scripts run (Scripts below), and Skyshot, the blind solver of the plate solver (Plate solver,
-Blind solving); the usual place of the latter is `~/.cargo/bin/skyshot`, where cargo puts it.
+them and does not ship them.
 
-## External tools
+## Files
 
-<!-- MOVED FROM docs/architecture.md 10967-10981 -->
+All paths without a folder are in `engine/src/external/`.
 
-A bridge is a process of the process list whose work an external program does
-(`engine/src/external/`). Its declaration names the tool (`ProcessDeclaration::external_tool`) and
-is not repeatable (`ProcessDeclaration::repeatable` is false). The bridges:
+| File | What it holds |
+|---|---|
+| `bridge.h`, `bridge.cpp` | `Bridge`, the class every bridge derives from, with the whole run in `Bridge::compute` |
+| `graxpert.cpp`, `starnet.cpp`, `deepsnr.cpp`, `siril.cpp`, `rc_astro.cpp` | the bridges: declaration, arguments, reading of the output |
+| `exchange.h`, `exchange.cpp` | the temporary folder, the input written, the result read back |
+| `subprocess.h`, `subprocess.cpp`, `subprocess_posix.cpp`, `subprocess_windows.cpp` | `run_subprocess` |
+| `graphics_turn.h`, `graphics_turn.cpp` | `GraphicsTurn`, the queue of the runs on the graphics card |
+| `tool_registry.h`, `tool_registry.cpp` | the list of tools, finding a program, the version probe |
+| `licences.cpp`, `sha256.cpp` | the store of accepted agreements |
+| `json.h`, `json.cpp` | a reader for the JSON that programs print |
+| `skyshot.cpp` | no bridge: the blind solver of [Plate Solve](../procedures/plate_solve.md), over the same layers |
+
+The public headers are `engine/include/starbench/external_tools.h` and
+`engine/include/starbench/external_tool_licences.h`.
+
+## The bridges
+
+The declaration of a bridge names its tool in `ProcessDeclaration::external_tool`, and the
+constructor of `Bridge` makes it not repeatable.
 
 | Process | Tool | Command line |
-| --- | --- | --- |
-| `graxpert_background_extraction`, `graxpert_denoising` | GraXpert | `GraXpert <in> -cli -cmd <command> -output <name> ...` |
-| `starnet_star_removal` | StarNet | `starnet2 --input <in> --output <out> [--mask <stars>] ...` |
-| `deepsnr_noise_reduction` | DeepSNR | `deepsnr --input <in> --output <out> --model <1\|2> --stride <n> [--linear ...]` |
-| `siril_denoise`, `siril_green_noise_removal`, `siril_unclip_stars` | Siril | `siril-cli -d <folder> -s <folder>/starbench.ssf`, a script of a fixed form |
-| `rc_astro_star_removal`, `rc_astro_noise_reduction`, `rc_astro_deconvolution` | RC-Astro | `rc-astro <product> <in> -o <out> --json --device <device> ...` |
+|---|---|---|
+| [`graxpert_background_extraction`](../processes/graxpert_background_extraction.md) | `graxpert` | `<in> -cli -cmd background-extraction -output <folder>/result -correction … -smoothing … -gpu …` |
+| [`graxpert_denoising`](../processes/graxpert_denoising.md) | `graxpert` | `<in> -cli -cmd denoising -output <folder>/result -strength … -batch_size … -gpu …` |
+| [`starnet_star_removal`](../processes/starnet_star_removal.md) | `starnet` | `--input <in> --output <out> --stride … --machine-progress`, with `--mask` or `--unscreen` for the stars, `--upsample`, `--linear` |
+| [`deepsnr_noise_reduction`](../processes/deepsnr_noise_reduction.md) | `deepsnr` | `--input <in> --output <out> --model … --stride … --quiet --machine-progress`, with `--linear`, `--shadows-clipping` and `--target-background` |
+| [`siril_denoise`](../processes/siril_denoise.md), [`siril_green_noise_removal`](../processes/siril_green_noise_removal.md), [`siril_unclip_stars`](../processes/siril_unclip_stars.md) | `siril` | `-d <folder> -s <folder>/starbench.ssf` |
+| [`rc_astro_star_removal`](../processes/rc_astro_star_removal.md) | `rc_astro` | `sxt <in> -o <out> --json --device … --ml-version …`, where the option for the newest version gives `--ml-version 0` (`RcAstroBridge::prepare`) |
+| [`rc_astro_noise_reduction`](../processes/rc_astro_noise_reduction.md) | `rc_astro` | `nxt <in> -o <out> --json --device …`, with the strengths of the chosen combination of separations only |
+| [`rc_astro_deconvolution`](../processes/rc_astro_deconvolution.md) | `rc_astro` | `bxt <in> -o <out> --json --device …` |
 
 Only the documented command lines of the tools are used: their published documentation and the
 output of their help options. The comment at the top of each bridge's source file gives the
 command line it relies on.
 
-<!-- MOVED FROM docs/architecture.md 11065-11075 -->
+The script of the `siril` bridges is written into the folder of the run from a fixed form. Only
+numbers and switches of the parameters go into it, no text of the user.
 
-**A run.** The bridge makes a new folder in the system's temporary directory (readable by the user
-only, with a random name). It saves a FITS file there with 32-bit floating-point samples and
-a name chosen by Starbench. It launches the tool directly with an argument vector. Standard input is
-empty; standard output and standard error are read line by line. The program runs in a process group
-of its own (a job object on Windows). The bridge reads the result back and checks it: the file must
-exist and be an image with the width, height and channels of the input; it gets the input's header
-keywords and colour profile. The result replaces the image only when it is complete, and the folder
-is removed in every case, also after a failure or a cancellation. Each failure becomes an error that
-names the tool and says what happened: the program not found or not executable, its exit code or the
-signal that ended it, with its last lines of output or its own error message, a missing or
-unreadable result, a result of the wrong size.
+`rc_astro_star_removal` asks the program for its parameter document before the run when the stars are
+wanted or the caller takes messages. The document says whether the flag for the stars is
+`--difference` or `--stars`. The message of the step gives the version requested, with the one the
+document names. If an event names a version during the run, the message names that one instead.
 
-<!-- MOVED FROM docs/architecture.md 11090-11135 -->
-
-**Progress, cancellation, time limit.** Progress comes from the program's output where it reports
-any (the machine progress of StarNet and DeepSNR, a count of tiles done of a total; RC-Astro's
-JSON events); otherwise the step has no fraction and the process window shows a busy bar.
-Cancelling the step, or Ctrl-C in `starbench-cli` and Python, stops the program: its process group
-gets SIGTERM, and SIGKILL after a grace time; on Windows the job is terminated. Every process the
-program started in its group ends with it, and the image stays as it was. A time limit (one hour
-unless set otherwise; 0 for none) stops a program that runs longer in the same way, with an error
-that says so.
-
-**One run on the graphics card at a time.** Two programs that run their models on one graphics
-card share its memory, and the second one often fails for want of it. A bridge says where a run
-runs its model (`Bridge::tool_device`, public as `external_tool_device` in `external_tools.h`):
-the RC-Astro tools as their Device says (Automatic: the tool chooses), GraXpert with Use the GPU
-where its runtime finds a graphics card, StarNet2 and DeepSNR always so (their command lines have
-no choice of device), Siril on the processor. A run on any device but the processor first takes
-a turn (`GraphicsTurn`, `engine/src/external/graphics_turn.h`), one small queue for the whole
-program: first come, first served, whichever window, assistant, script or thread started it.
-While it waits, `ExecutionContext::waiting` names the run it waits for (its process and image),
-again for every new holder of the turn (runs are told apart by their place in the queue, not by
-their names; the program times the wait when its work hears of a change, not when its window
-does), its cancellation flag is looked at every 50 ms, and it reports progress 0 as a quiet program's
-run does, so that the wait can be cancelled like the run, also by Python's Ctrl-C, which is looked
-at at progress reports; a run cancelled while its turn comes does not start. After the wait the
-program and the acceptance of its licence are looked at again, the program found once for both
-(the program whose agreement was accepted is the one that runs), so that an acceptance withdrawn
-meanwhile holds. The turn is given on when the program has ended. A run that its thread starts
-while a run of that thread holds or waits for a turn (from a progress callback in Python) would
-wait for itself: it fails at once with a message that says so, rather than passing the queue and
-putting a second model on the card. In the program the step's text then says which run it waits
-for, as the image window and the process window show it, the console has a line for it,
-`list_images` names the run (`step.waiting_for`, with the seconds behind that run, in all, and the
-number of runs it waited for), and the step's message says how long it waited, and behind how
-many runs. Runs of other programs on the computer (another Starbench, a script in its own Python)
-are not held back; no setting turns it off. A run that still fails, with words of its runtime that
-say the memory ran out ("Failed to allocate memory", "out of memory", CUDA's and Vulkan's
-out-of-memory codes, TensorFlow's "OOM when allocating"; an exhausted resource that is no memory,
-such as a disk quota, does not count), also one that ends with exit code 0 and leaves no result,
-gets a message that says so in plain words and what to try (`Bridge::graphics_memory_advice`:
-close other programs that use the graphics card; the processor for RC-Astro and GraXpert, a
-smaller batch for GraXpert's denoising), followed by the tool's own words.
-
-**History.** An external program's result can differ from run to run (another version, another
-model, a GPU), and it may be slow, or missing on another day. So a document's history keeps the
-result of a bridge step and never computes it again: undo, redo and a jump in the history restore
-the kept state exactly. A step after it is recomputed from that kept state. Bridges have no preview,
-which would run the program at every change, and they cannot be adjustment layers.
-
-## RC-Astro
-
-<!-- MOVED FROM docs/architecture.md 10983-11002 segments 1, 2 -->
+### The model versions of `rc_astro`
 
 **RC-Astro.** The three bridges share the model version (`ml_version`, advanced): "Newest", the
 newest version the product's licence covers, gives no `--ml-version`; an option per covered
@@ -107,5 +69,209 @@ products document of the probe (`rc-astro --json`, `mlVersions` per product, the
 `ml_versions:<product>`). Before a probe only "Newest" is listed, and a version stored earlier is
 kept and passed on for the program to judge (`unlisted_option`); after a probe a version the
 licence does not cover is refused before the run, by the parameter set and by `Process::check`,
-with a message that names the covered ones. The run's events do not name the version that ran,
-so a step records the option it was given.
+with a message that names the covered ones.
+
+## Finding a program
+
+`external_tool_status` finds the program of a tool. The first of these decides:
+
+1. The path set with `set_external_tool_path`: from the settings of the program, from
+   `--external-tool <tool>=<program>`, or from Python.
+2. The environment variable of the tool: `STARBENCH_GRAXPERT`, `STARBENCH_STARNET`,
+   `STARBENCH_DEEPSNR`, `STARBENCH_SIRIL`, `STARBENCH_RC_ASTRO`, `STARBENCH_SKYSHOT`,
+   `STARBENCH_PYTHON`.
+3. The names of the program in the folders of `PATH`.
+4. The usual places of the program on this system.
+
+A path that is set, by the first or the second way, but is no executable file makes the tool not
+found, with a reason. No other program is taken in its place. Steps 3 and 4 are left out after
+`set_external_tool_discovery(false)` and with `STARBENCH_EXTERNAL_TOOL_DISCOVERY=0`.
+
+Finding a program does not run it. `probe_external_tool` runs it with its version option, for at most
+two minutes, and keeps what it learnt while the path, the size and the time of change of the program
+stay the same. A bridge reads such a fact with `probed_fact`.
+
+The registry has two tools that no bridge runs: `python`, which runs the scripts of the user, see
+[Script host](script-host.md), and `skyshot`.
+
+## A run
+
+`Process::apply` first asks `check_available`: the program must be found, and the agreement must be
+accepted where the tool needs that. It then asks `check_size`: 1 or 3 channels, and what the bridge
+adds, such as the least size for `starnet_star_removal` and `deepsnr_noise_reduction`.
+`Bridge::compute` is final and does the rest:
+
+1. Find the program and check the agreement again.
+2. For a run on the graphics card, wait for the turn, see
+   [One run on the graphics card at a time](#one-run-on-the-graphics-card-at-a-time).
+3. Make an `ExchangeFolder`, a new folder with a random name in the system's temporary directory.
+4. Write the input as `input.fits` with `write_exchange_input`: 32-bit floating-point samples.
+5. Let the bridge fill a `ToolRun` in `Bridge::prepare`: the arguments, and text files to write into
+   the folder. `Bridge::configure_request` can still change the request for the program at hand.
+6. Run the program with `run_subprocess`. Each line of its output goes to `Bridge::read_line`, which
+   puts progress, an error, files written and messages into a `ToolRunState`.
+7. Read the result with `read_exchange_result`. It must exist, be readable and have the width, the
+   height and the channels of the input. It gets the header keywords and the colour profile of the
+   input.
+
+The input image is never changed, and the result replaces it only when it is complete. The destructor
+of `ExchangeFolder` removes the folder with everything in it, also after a failure or a cancellation.
+A file that a program still holds open can stay behind.
+
+### Samples outside 0 to 1
+
+The bridges of `starnet`, `deepsnr` and `rc_astro` set `ExchangeInput::limit_to_unit_range`. In the
+copy they write, samples above 1 become 1, samples below 0 become 0, infinite samples become 1 or 0
+by their sign, and samples without a value become 0. The same pass counts them, with the highest and
+the lowest finite sample (`SampleRangeCount`). When the run has given its result, the bridge reports
+the counts as findings (`SampleRangeFindings`, kind `limited`) and as a caution; a run that limited
+nothing reports nothing. The process window words the findings itself
+(`ProcessWindow::sample_range_message`), the command line prints the caution, Python gives it as a
+`UserWarning`, and the answer of the MCP server holds the counts in `sample_range`. The bridges of
+`graxpert` and `siril` write every sample as it is.
+
+### The subprocess
+
+`run_subprocess` starts the program from its absolute path with a list of arguments, without a shell.
+Standard input is empty. Standard output and standard error are read line by line on the calling
+thread; a carriage return ends a line too. A line longer than 4096 bytes is split, and only the last
+64 KiB of each stream are kept.
+
+The program runs in a process group of its own, on Windows in a job object. A cancellation or the time
+limit ends the group: with SIGTERM, and with SIGKILL after 2 seconds; on Windows the job is terminated
+at once. What the program left running in the group when it ended is ended too. On Linux and macOS a
+process that leaves the group is not reached.
+
+The time limit is `external_time_limit`, one hour unless `set_external_time_limit` sets another; 0
+is none. The window reports the progress the program prints; until there is one, its bar has no
+fraction. While the program is quiet, the bridge repeats the last progress about every 100 ms, so
+that a caller which looks for a cancellation there, as Python does for Ctrl-C, gets to look.
+
+### Errors
+
+Each failure becomes a `ProcessError` that names the tool and says what happened. When a program
+ended with an error, the message has, in this order:
+
+- a sentence for a known exit code, from `Bridge::exit_code_message`;
+- the error the program reported in the form its bridge reads (`ToolRunState::error`), otherwise the
+  last lines it printed (`last_messages`: at most three lines and 600 bytes, of standard error if it
+  has any);
+- what the user can try, from `Bridge::failure_advice`.
+
+A program that prints an error but ends with exit code 0 is caught by the missing result, or by
+`Bridge::failure_in_output` in a bridge that overrides it; none does so now. `says_out_of_memory`
+looks for a fixed list of phrases in the output of a run on the graphics card, also when the exit
+code is 0 and there is no result. Such an error says that the memory ran out and adds
+`Bridge::graphics_memory_advice`: to close other programs that use the graphics card, and what the
+parameters of the bridge offer.
+
+## One run on the graphics card at a time
+
+Two programs that run their models on one graphics card share its memory, and the second one can fail
+for want of it. So a run whose `Bridge::tool_device` is not the processor takes a `GraphicsTurn` first:
+
+| Tool | `tool_device` |
+|---|---|
+| `starnet`, `deepsnr` | the tool chooses |
+| `graxpert` | the tool chooses with `use_gpu`, else the processor |
+| `rc_astro` | as the parameter `tool_device` says |
+| `siril` | the processor |
+
+There is one queue for the whole program, first come, first served, whichever window, assistant or
+thread started a run. While a run waits, `ExecutionContext::waiting` tells the caller which run it
+waits for, again for each run that takes the turn. The wait looks for a cancellation every 50 ms and
+reports progress 0. A run that is cancelled just as its turn comes does not start.
+
+After the wait the program and the acceptance of its licence are looked at again, the program found
+once for both (the program whose agreement was accepted is the one that runs), so that an acceptance
+withdrawn meanwhile holds. The turn is given on when the program has ended.
+
+A run that its thread starts while a run of the same thread holds or waits for the turn, from a
+progress callback in Python for example, would wait for itself. It fails at once with a message that
+says so.
+
+Runs of other programs on the computer are not held back, nor are those of another process of
+Starbench or of a script in its own Python. No setting turns the queue off.
+
+## Accepted agreements
+
+A tool with `needs_licence_acceptance` in its `ExternalToolDescription` runs only when
+`external_tool_licence` gives the state `accepted`. What that means for the user is on the page
+[External tools](../user/external-tools.md#the-licence-check). In the code:
+
+- `LicenceAcceptanceStore` is the interface of the store. `FileLicenceAcceptanceStore` keeps a JSON
+  file, which it reads at every question and replaces through a second file;
+  `MemoryLicenceAcceptanceStore` is for tests. `set_licence_acceptance` sets the store, together with
+  the sentence that tells a user where to accept. Without a store nothing is accepted.
+- `external_tool_agreement` finds the text and computes its fingerprint. An acceptance counts for one
+  fingerprint and one path of the file. When either differs, the state is `terms_changed`.
+- `Bridge::compute` asks with `LicenceCheck::verify`, which hashes the program anew where the
+  fingerprint holds the program. `check_available`, which a window asks often, uses
+  `LicenceCheck::preview` and may use a hash kept from before.
+
+The dialog is `app/src/licence_dialog.cpp`. The MCP server refuses a call while `licence_pending` is
+true.
+
+## In the interfaces
+
+- **History.** A bridge is not repeatable, since another version, another model or a graphics card
+  can give another result. So the document keeps the result of a bridge step and never computes it
+  again: undo, redo and a jump restore the kept state. A step after it is computed again from
+  that kept state. A bridge cannot be an adjustment layer, and
+  the process window offers no preview for it.
+- **Settings.** `app/src/external_tool_settings.cpp` stores the paths and hands them to the engine;
+  `app/src/external_tools_panel.cpp` is the page of the settings.
+- **Waiting.** `app/src/image_session.cpp` words the wait for the graphics card for the windows and
+  for the MCP server. The message of the step says how long it waited, and behind how many runs if there
+  was more than one.
+- **Command line and Python.** `--external-tool`, `--external-time-limit` and `--licence-file` belong
+  to the bridges; `starbench-cli tools` lists and probes the tools. The binding is
+  `python/src/external.cpp`.
+
+## How to add a bridge
+
+1. For a new tool, add an entry to `make_definitions` in `tool_registry.cpp`: identifier, name,
+   environment variable, names and usual places of the program, the arguments that give its version,
+   and a function that reads them.
+2. Write a class derived from `Bridge`. The identifier of the process begins with the identifier of
+   the tool. Implement `prepare` and `result_file`; add `read_line` for progress and errors,
+   `check_size`, `tool_device`, `input_form` and `failure_advice` as the program needs them. Write
+   numbers with `argument_text` and paths with `path_argument`. Say in the comment at the top of the
+   file on which command line the bridge relies.
+3. Add the factory to the list in `engine/src/processes/registry.cpp` and the file to
+   `engine/CMakeLists.txt`.
+4. Teach `tests/fake_external_tool.cpp` the command line, and test it in
+   `tests/external_bridge_test.cpp`, which also holds the list of all bridges and the list of tools.
+5. Write the page from the [template](templates/bridge.md), and do what
+   [Process declarations](process-declarations.md#adding-a-process) asks of every process: a symbol,
+   the texts for the translators, the decision for each parameter.
+
+The page on licences is [Licensing](../licensing.md).
+
+## Tests
+
+No test finds an installed program by itself: a listener in `tests/external_test_support.cpp` turns
+the search off for every run and keeps the agreements in memory.
+
+The tests run `tests/fake_external_tool.cpp` in place of the programs. It tells from the form of its
+arguments which tool it plays, writes 0.5 times the input plus 0.25 as the result and 0.5 times the
+input as the stars, and misbehaves as the variable `STARBENCH_FAKE_TOOL` asks: a delay, an exit code,
+a crash, a result of the wrong size, no result, a child that goes on, an error for want of memory. A
+test points a tool at it with the class `FakeTool`.
+
+| File | What it covers |
+|---|---|
+| `tests/external_bridge_test.cpp` | the declarations, finding and probing, the arguments of each bridge, errors, cancellation, the queue, history and layers |
+| `tests/external_licence_test.cpp` | the agreements and their store |
+| `tests/external_subprocess_test.cpp` | `run_subprocess`: arguments, output, time limit, cancellation, what is left running |
+| `app/tests/external_tools_test.cpp`, `app/tests/licence_test.cpp` | the settings, the windows and the dialog |
+| `python/tests/test_external.py` | the binding |
+
+One test case of `tests/external_bridge_test.cpp` can run the installed programs of `graxpert`, `siril`
+and `rc_astro`: those that `STARBENCH_REAL_TOOL_TESTS` names. Without the variable it is skipped.
+
+Code: `engine/src/external/bridge.cpp` (`Bridge::compute`), `engine/src/external/exchange.cpp`
+(`write_exchange_input`, `read_exchange_result`), `engine/src/external/subprocess_posix.cpp`
+(`run_subprocess`),
+`engine/src/external/graphics_turn.cpp` (`GraphicsTurn`), `engine/src/external/tool_registry.cpp`
+(`make_definitions`, `find_program`), `engine/src/external/licences.cpp` (`external_tool_licence`).

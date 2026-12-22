@@ -2,11 +2,88 @@
 
 # Star catalogue services
 
-This page holds text moved from the former documentation and is not rewritten yet.
+This page describes the code that asks the online services for the stars of Gaia DR3 and for cutouts of
+sky surveys. Other pages hold the rest:
 
-## Star catalogue
+- [Star catalogue](../procedures/star_catalogue.md): how a query and a download work, and how tiles share
+  a request.
+- [Star catalogue files](../formats/star-catalogue.md): the files on disk.
+- [Catalogue geometry](../methods/catalogue-geometry.md): tiles, moving stars, the density of the sky.
+- [Privacy and support](../privacy.md) and [Data licences](../data-licences.md).
 
-<!-- MOVED FROM docs/architecture.md 9281-9442 -->
+## Files
+
+The public interface is `engine/include/starbench/star_catalogue.h`. The code is in
+`engine/src/catalogue/`:
+
+| File | What it holds |
+|---|---|
+| `star_catalogue.cpp` | queries, downloads and their plan; the walk along the services; `LayeredCatalogue`, which combines the local catalogue, the cache and the services |
+| `service_chain.cpp` | the list of services, the limits of a request, the memory of failures |
+| `gaia_archive.cpp` | requests to the Gaia archive and its answers |
+| `gaia_bulk.cpp` | the files for bulk download: their list, reading in parts, MD5, gzip, ECSV |
+| `vizier.cpp` | requests to VizieR and its answers |
+| `fits_table.cpp`, `csv.cpp` | readers of a FITS binary table and of CSV |
+| `tile_store.cpp` | `TileStore`: a folder of tiles, for the local catalogue and the cache |
+| `healpix.cpp` | the numbers and geometry of the tiles |
+| `sky_density.h` | the estimate of the number of stars |
+| `curl_transport.cpp` | the transport of the command line |
+| `sky_survey.cpp` | cutouts of all-sky surveys |
+
+The program adds `app/src/catalogue_transport.cpp` (its transport), `app/src/catalogue_settings.cpp`
+(settings, `CatalogueAccess` and the questions to the user) and `app/src/catalogue_download.cpp`
+(`CatalogueDownloader` and its window). The Python transport is `PythonTransport` in
+`python/src/catalogue.cpp`, with `urllib_transport` in `python/starbench/_catalogue.py`.
+
+## The way of a request
+
+1. `LayeredCatalogue::query` takes the tiles it needs from the local catalogue and the cache.
+2. For missing tiles it calls `online`, which throws if there is no transport and otherwise asks
+   `permit_online`, once per query.
+3. `fetch_tiles` sends the groups of tiles one after the other, `fetch_spectra` the stars without a
+   spectrum in batches of 50.
+4. Each request goes through `ask_chain`. It tries the services in order until one gives a good answer. A
+   service that failed in this query is left out. One that failed lately in the running program comes
+   last.
+5. What a group of tiles or a batch of stars brought is stored before the next group or batch is asked
+   for.
+
+A download uses the same functions with a `Pacer`, which adds the pauses and repeats a request that no
+service could answer.
+
+These rules hold throughout:
+
+- Requests for stars, spectra and parts of files go one at a time in the whole process
+  (`network_mutex`).
+- A reader accepts an answer only in the form it knows. It checks columns, units, numbers and positions,
+  and throws otherwise. Nothing of a bad answer is stored.
+- Nothing of a file for bulk download counts before its end and its checksum are checked.
+- Tiles and spectra are stored with the service they came from (`DataOrigin`).
+
+### Errors
+
+| Class | Meaning | What follows |
+|---|---|---|
+| `CatalogueTimeout` | no complete answer within the limits | next service; a part of a file is asked for up to three times first |
+| `IncompleteAnswer` | a table that ends too early; a kind of `CatalogueTimeout` | next service |
+| `CatalogueServiceError` | a fault of the service | next service |
+| `CatalogueError` | any other failure, such as a refusal or an answer in another form | next service |
+| `BulkLeftOut` | the user or the limit did not allow the files | next service; not remembered as a failure |
+| `CatalogueCancelled` | the user cancelled | the query ends |
+
+When every service failed, `ask_chain` throws a `CatalogueServiceError` if one of the failures was a
+timeout or a fault of the service, otherwise a `CatalogueError`. A download repeats its request only after
+the first kind. A query passes both on as a `CatalogueError` and says what it has kept.
+
+Which HTTP status counts as a fault of the service depends on the reader:
+
+| Service | Function | Status |
+|---|---|---|
+| Gaia archive | `refuse` in `gaia_archive.cpp` | 500 and above |
+| Files for bulk download | `get_checked_part` | 408, 429, 500 and above |
+| VizieR | `parse_asu_tsv` | 404, 408, 429, 500 and above; also some errors reported inside an answer |
+
+## The services
 
 **The archive.** The Gaia archive of ESA at `gea.esac.esa.int`, its public interfaces as
 documented by ESA and the IVOA:
@@ -171,7 +248,7 @@ the files themselves:
   750 GB of files. The spectra of the whole sky are about 34 million (as many as stars to
   G = 15), about 110 GB of files, which a download refuses as before.
 
-<!-- MOVED FROM docs/architecture.md 9499-9524 -->
+## Progress
 
 **Progress.** `QueryControl::progress` receives a sentence per request (as before, for the command
 line and Python); `QueryControl::figures` receives a `CatalogueProgress` once the stored tiles are
@@ -181,6 +258,8 @@ spectra; request k of n; tiles and spectra fetched; stars received), while an an
 length, which an answer that the archive writes while it sends it does not), and with the answer.
 The transport made with Qt Network reports what Qt's download progress gives; the default of
 other transports reports the whole answer once it is there.
+
+## HTTPS
 
 **HTTPS.** The engine has no TLS of its own. A transport (`HttpTransport`) sends a request and
 returns status, content type and body. The program gives one made with Qt Network
@@ -200,41 +279,7 @@ the limits in seconds, and its `TimeoutError` counts as no answer in time. Every
 the user agent `Starbench/<version>` and nothing else about the user or the computer. Cancel
 stops a waiting request at once in every transport, at whichever service it waits.
 
-## Tests
-
-<!-- MOVED FROM docs/architecture.md 9444-9449 -->
-
-The tests read made-up files in the exact layout (`tests/data/catalogue/gaia_bulk_*.csv`, the
-invented stars and spectrum of the other answers, gzipped by the test) and compare them to the
-bit with the archive's and VizieR's answers for the same stars, and serve the made-up sky as
-files from the fake services; a test that runs only with `STARBENCH_LIVE_CATALOGUE_TESTS` reads
-the first 10 MB of a real file of stars and 1 MB of one of spectra and compares a few stars and a
-spectrum with the archive's answers.
-
-<!-- MOVED FROM docs/architecture.md 9659-9701 segments 1, 2 -->
-
-**Tests.** No test uses the network, except one that must be asked for (below). The archive is
-played by a stand-in (`tests/catalogue_test_support.h`) that answers the requests above from a
-made-up sky in exactly the archive's formats (FITS tables written by a writer of the tests' own,
-from the Standard, and CSV; it
-can refuse FITS or cut a table short), and by a fake curl program (`tests/fake_curl.cpp`) for the
-command line and Python. The format of the archive's answers was taken from real answers of the
-archive; the Gaia data are under CC BY-NC 3.0 IGO and the repository holds none of them, so the
-stand-in's sources are invented.
-
-<!-- MOVED FROM docs/architecture.md 9659-9701 segments 6, 7 -->
-
-VizieR's reader is checked against answers in the layout of real answers of
-VizieR and the archive, with made-up values (`tests/data/catalogue/`: 19 invented stars of a cone
-of 6 arcminutes in both formats, an invented sampled spectrum in VizieR's, an answer without
-rows, an unknown table and a mirror whose database could not be reached); the stars of both give
-the same engine form within the precision above. One test asks the real services, only when
-`STARBENCH_LIVE_CATALOGUE_TESTS` is set: it compares their answers for a sky tile and for the
-spectrum of one of its stars within the same precision and keeps nothing.
-
 ## The engine form of the answers
-
-<!-- MOVED FROM docs/architecture.md 9451-9461 -->
 
 The engine form is the same from either service: source_id, the position at epoch 2016.0 in
 ICRS, parallax, proper motions (pmra times cos dec), G, BP and RP as floats, nulls as NaN, the
@@ -248,4 +293,112 @@ tile records where its stars came from, and each file of spectra where its spect
 (the format below). Data from VizieR carry, beside Gaia's, the acknowledgement the CDS asks for,
 which the notices and the About window give.
 
-## Test data
+## The stored files
+
+`TileStore` reads and writes the tiles and spectra of a folder. The local catalogue and the cache use the
+same class and the same format, which is described in
+[Star catalogue files](../formats/star-catalogue.md#format). A damaged file counts as missing. Only the
+cache is trimmed (`TileStore::trim`), and not when it is the folder of the local catalogue.
+
+## Cutouts of sky surveys
+
+`StarCatalogue::survey_cutout` gives a cutout of an all-sky survey for
+[Gradient Removal by Reference](../processes/reference_gradient_removal.md), whose page describes the
+request and the grid. It uses the transport and `permit_online` of the catalogue, but not the chain:
+
+- `survey_cutout_request` makes the grid from the solution of the image. A side of the cutout has at most
+  2048 pixels.
+- `fetch_survey_cutout` first looks in the folder `surveys` of the cache, in a file named after the survey
+  and a hash of the request.
+- It then asks the first host of `survey_cutout_hosts` with a GET (`HttpTransport::get`), and the second
+  when the first gives no usable answer or a status of 500 or above. Any other status than 200 ends the
+  request. The limits are 10 seconds for the connection, 60 seconds of silence and 120 seconds in all.
+- `read_survey_cutout` refuses an answer with another grid than the one asked for.
+- The folder `surveys` keeps at most 256 MiB (`survey_cache_budget`). The files used longest ago go first.
+
+## How to extend it
+
+**A transport.** Derive from `HttpTransport` and write `post`. The comment of the class in
+`star_catalogue.h` is the contract:
+
+> Sends requests. Implementations must send the user agent catalogue_user_agent() and nothing that
+> identifies the user or the computer, must follow no redirection to another host, and must give up after
+> a time limit of their own, or after the limits of the request where it sets them
+> (HttpRequest::connect_limit, silence_limit and time_limit).
+
+The comment of `post` says which exception to throw. These functions are optional:
+
+| Function | Without it |
+|---|---|
+| `post_reporting` | the progress of an answer is told once, at its end |
+| `fetches_files` and `get_part` | the files for bulk download are left out of the chain |
+| `get` | no cutouts of sky surveys |
+
+`takes_limits` in `python/src/catalogue.cpp` gives a Python callable the limits if it takes both `timeout`
+and `time_limit`, or `**kwargs`. `PythonTransport::send` passes the longer of the limits for the connection
+and for silence as `timeout`.
+
+**A service.** Add it to `catalogue_services`, with a value of `CatalogueService::Protocol` if it speaks
+another protocol, and then:
+
+1. Write a reader that gives `CatalogueSource` and `SampledSpectrum` and throws the classes above.
+2. Call it in `ask_for_tiles` and `ask_for_spectra`, with limits from `set_request_limits`.
+3. Give its data a `DataOrigin`. The number is part of the
+   [file format](../formats/star-catalogue.md#format).
+4. Let `FakeArchive` answer as the service does, and compare the stars with those of the other services.
+
+`LayeredCatalogue::online` makes an `OnlineQueryNotice` when `permit_online` is set and the query has no
+permission yet. It goes through `catalogue_services` in order and adds the host of each service to `hosts`.
+A service with the protocol `gaia_bulk` is left out when `HttpTransport::fetches_files` gives false;
+otherwise its host is also written to `bulk_host`. `host` is the first of `hosts`. The program makes its
+question to the user from the notice (`app/src/catalogue_settings.cpp`). `fetch_survey_cutout` makes a notice
+of its own, with the hosts of `survey_cutout_hosts` and the name of the survey.
+
+**A survey.** Add an entry to `sky_surveys` in `engine/src/catalogue/sky_survey.cpp`.
+
+## Tests
+
+| File | What it covers |
+|---|---|
+| `tests/star_catalogue_test.cpp` | tiles, the archive's answers, queries, the chain, the cache, the transport with curl |
+| `tests/catalogue_services_test.cpp` | VizieR's answers, the limits, the same stars from both services |
+| `tests/gaia_bulk_test.cpp` | the files for bulk download |
+| `tests/catalogue_download_test.cpp` | plan, pauses, failures and resuming of a download |
+| `tests/sky_survey_test.cpp` | cutouts |
+| `app/tests/catalogue_settings_test.cpp`, `app/tests/catalogue_download_test.cpp` | settings, questions, the program's transport, the download window |
+| `python/tests/test_catalogue.py` | the Python functions and `urllib_transport` with a local server |
+
+### Test data
+
+Making a `FakeArchive` clears the memory of failed services, so each test starts afresh.
+`FakeArchive::set_mode` makes it fail in a chosen way.
+
+**Tests.** No test uses the network, except one that must be asked for (below). The archive is
+played by a stand-in (`tests/catalogue_test_support.h`) that answers the requests above from a
+made-up sky in exactly the archive's formats (FITS tables written by a writer of the tests' own,
+from the Standard, and CSV; it
+can refuse FITS or cut a table short), and by a fake curl program (`tests/fake_curl.cpp`) for the
+command line and Python. The format of the archive's answers was taken from real answers of the
+archive; the Gaia data are under CC BY-NC 3.0 IGO and the repository holds none of them, so the
+stand-in's sources are invented.
+
+VizieR's reader is checked against answers in the layout of real answers of
+VizieR and the archive, with made-up values (`tests/data/catalogue/`: 19 invented stars of a cone
+of 6 arcminutes in both formats, an invented sampled spectrum in VizieR's, an answer without
+rows, an unknown table and a mirror whose database could not be reached); the stars of both give
+the same engine form within the precision above. One test asks the real services, only when
+`STARBENCH_LIVE_CATALOGUE_TESTS` is set: it compares their answers for a sky tile and for the
+spectrum of one of its stars within the same precision and keeps nothing.
+
+The tests read made-up files in the exact layout (`tests/data/catalogue/gaia_bulk_*.csv`, the
+invented stars and spectrum of the other answers, gzipped by the test) and compare them to the
+bit with the archive's and VizieR's answers for the same stars, and serve the made-up sky as
+files from the fake services; a test that runs only with `STARBENCH_LIVE_CATALOGUE_TESTS` reads
+the first 10 MB of a real file of stars and 1 MB of one of spectra and compares a few stars and a
+spectrum with the archive's answers.
+
+Code: `engine/src/catalogue/star_catalogue.cpp` (`ask_chain`, `fetch_tiles`, `fetch_spectra`),
+`engine/src/catalogue/service_chain.cpp` (`catalogue_services`, `set_request_limits`),
+`engine/src/catalogue/gaia_bulk.cpp` (`get_checked_part`, `read_bulk_file`),
+`engine/src/catalogue/vizier.cpp` (`parse_asu_tsv`),
+`engine/src/catalogue/sky_survey.cpp` (`fetch_survey_cutout`).
