@@ -74,8 +74,9 @@ Source: [S1] for the share in place of all frames; the rounding, halves upwards,
 the code gives no reason.
 
 With the default of 0.9, 9 of 10 frames are enough, 7 of 8, and all of 5. From 6 frames on, one
-frame far off therefore does not shrink the area. The price is small: with equal weights the noise falls with the square root of the
-number of frames, so where only the share $s$ of them has data it is higher by
+frame far off therefore does not shrink the area. The price is small: with equal weights the noise
+falls with the square root of the number of frames, so where only the share $s$ of them has data it
+is higher by
 
 $$\frac{1}{\sqrt{s}} - 1$$
 

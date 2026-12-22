@@ -118,12 +118,12 @@ aligned = result["image"]
 print(result["pairs"], result["rms_residual"], result["warnings"])
 ```
 
-`align_image` leaves both images as they are. It returns a dict with the aligned image, the matrix that
-leads from the reference to the image, the shift, the rotation and the scale, the number of pairs, their
-RMS and largest residual, the number of stars in each image with their median width, and the warnings.
-It does not list single stars or pairs. The model, the interpolation, the ringing limit,
-the distortion model and the limits of detection and matching are options with the same defaults as
-those of Star Alignment.
+`align_image` leaves both images as they are. It returns a dict with the aligned image, the matrix
+that leads from the reference to the image, the shift, the rotation and the scale, the number of
+pairs, their RMS and largest residual, the number of stars in each image with their median width,
+and the warnings. It does not list single stars or pairs. The model, the interpolation, the ringing
+limit, the distortion model and the limits of detection and matching are options with the same
+defaults as those of Star Alignment.
 
 ## Sources
 
