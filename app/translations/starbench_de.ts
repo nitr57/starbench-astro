@@ -24643,10 +24643,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Skala</translation>
     </message>
     <message>
-        <source>Stars found</source>
-        <translation>Gefundene Sterne</translation>
-    </message>
-    <message>
         <source>Used</source>
         <translation>Verwendet</translation>
     </message>
@@ -24961,6 +24957,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>The unit of FWHM and the half flux diameter in the figures, the map and the tables. Arcseconds need the image&apos;s scale from its header; where it is unknown the widths stay in pixels and their labels say so.</source>
         <translation>Die Einheit von FWHM und Halbflussdurchmesser in den Werten, der Karte und den Tabellen. Bogensekunden brauchen den Maßstab des Bildes aus seinem Header; wo er unbekannt ist, bleiben die Breiten in Pixeln, und ihre Beschriftungen sagen es.</translation>
+    </message>
+    <message>
+        <source>Stars fitted</source>
+        <translation>Angepasste Sterne</translation>
     </message>
     <message>
         <source>HFD (px)</source>

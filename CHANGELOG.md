@@ -58,6 +58,7 @@ Help › What's New.
 - Plate Solve asks for more matching stars where chance could make them, so that it does not accept
   a wrong place in the sky.
 - `solve --order 1` is refused; 0 fits no distortion.
+- Star Measurement calls its count of measured stars **Stars fitted**.
 
 ### Fixed
 

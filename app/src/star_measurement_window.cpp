@@ -609,8 +609,8 @@ StarMeasurementWindow::StarMeasurementWindow(
     counts->setHorizontalSpacing(spacing::form_rows);
     counts->setVerticalSpacing(spacing::tight);
     const std::array<QString, star_count_count> count_names{
-        tr("Stars found"), tr("Used"),        tr("Saturated"), tr("Faint"),
-        tr("Crowded"),     tr("At the edge"), tr("Poor fits"), tr("Rejected")};
+        tr("Stars fitted"), tr("Used"),        tr("Saturated"), tr("Faint"),
+        tr("Crowded"),      tr("At the edge"), tr("Poor fits"), tr("Rejected")};
     const std::array<QString, star_count_count> count_tips{
         tr("The stars fitted: every spot found less those rejected."),
         tr("The stars the figures are taken over."),

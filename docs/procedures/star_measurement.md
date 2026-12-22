@@ -43,7 +43,7 @@ The counts say what became of the spots:
 
 | Count | Meaning |
 |---|---|
-| Stars found | the stars fitted: every spot found less those rejected |
+| Stars fitted | every spot found less those rejected |
 | Used | the stars the figures are taken over |
 | Saturated, Faint, Crowded, At the edge, Poor fits | stars left out, see [Which stars are used](#which-stars-are-used) |
 | Rejected | spots as sharp as a pixel (hot pixels, cosmic ray hits) and failed fits |
@@ -77,7 +77,7 @@ A count of stars holds either the stars fitted, or these and the rejected spots 
 
 | Place | Stars fitted | Stars fitted and spots rejected |
 |---|---|---|
-| Star Measurement | Stars found | the status line |
+| Star Measurement | Stars fitted | the status line |
 | its page Frames | | the column Stars, also in the saved table |
 | Aberration Inspector | | the status line |
 | `starbench-cli stars` | the column `stars` | |
