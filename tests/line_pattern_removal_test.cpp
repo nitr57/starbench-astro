@@ -30,6 +30,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <numbers>
 #include <random>
 #include <string>
@@ -404,6 +405,34 @@ TEST_CASE("Line pattern removal leaves a frame without a pattern as it is", "[li
         CHECK(starbench::test::identical(out, sky.clean));
         CHECK_THAT(starbench::line_pattern_summary(report),
                    ContainsSubstring("rows not found, columns not found, 0 partial lines"));
+    }
+}
+
+TEST_CASE("Line pattern removal judges lines with samples in one half only by those samples",
+          "[line_pattern]") {
+    // Without values in the left half of the rows from first on, in half the rows and in all.
+    const auto cut = [](Image image, std::size_t first) {
+        for (std::size_t y = first; y < Sky::height; ++y) {
+            const auto row = image.plane(0).subspan(y * Sky::width, Sky::width / 2);
+            std::fill(row.begin(), row.end(), std::numeric_limits<float>::quiet_NaN());
+        }
+        return image;
+    };
+    for (const std::size_t first : {Sky::height / 2, std::size_t{0}}) {
+        CAPTURE(first);
+        const Sky plain = make_sky(
+            {.row_rms = 0.0, .row_wave = 0.0, .column_rms = 0.0, .partial = false, .seed = 5});
+        const Image input = cut(plain.clean, first);
+        Image out = input;
+        const LinePatternReport none = starbench::remove_line_pattern(out, {});
+        CHECK_FALSE(none.changed());
+        CHECK(starbench::test::identical(out, input));
+
+        // A pattern in such rows is still found.
+        const Sky banded = make_sky({.column_rms = 0.0, .partial = false, .seed = 5});
+        out = cut(banded.frame, first);
+        CHECK_THAT(starbench::line_pattern_summary(starbench::remove_line_pattern(out, {})),
+                   !ContainsSubstring("rows not found") && ContainsSubstring("columns not found"));
     }
 }
 

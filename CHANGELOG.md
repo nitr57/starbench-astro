@@ -122,6 +122,8 @@ Help › What's New.
 - Stars taken out in the screened form are 1, not NaN, where the starless image is minus infinity.
 - Star Selection gives a star its halo also when the core of the star has no values.
 - GraXpert: a model version with two dots in a row is refused before the run.
+- Line Pattern Removal no longer finds a pattern in noise where many lines are half empty or
+  covered.
 
 ## [0.2.1] - 2026-12-22
 

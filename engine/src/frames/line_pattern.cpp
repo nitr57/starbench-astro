@@ -58,7 +58,8 @@
 // 4. Significance. A direction keeps its offsets only if they stand above what noise gives: each
 //    piece is also measured as its two halves, whose difference d carries the noise of the
 //    measurement but not the offset (for a piece of n samples Var r = sigma^2 / n, Var d =
-//    4 sigma^2 / n, also for noise that is correlated along the line). The direction carries a
+//    4 sigma^2 / n, also for noise that is correlated along the line). Where one half has no
+//    samples left, the samples of the other are halved instead. The direction carries a
 //    pattern when sum r^2 > (1 + 10 / sqrt(N)) sum (d - centre)^2 / 4 over its N measured pieces,
 //    with centre the upper middle of the sorted differences. Without a pattern the ratio is
 //    about 1 with a spread of 2 / sqrt(N). The test allows five times that spread.
@@ -945,7 +946,7 @@ class PlaneWork {
     }
 
     /// The clipped mean of the finite samples first to last of a line, and the difference of the
-    /// clipped means of its halves (step 4).
+    /// clipped means of its halves, or of those of its samples where one half has none (step 4).
     void measure_piece(const std::vector<float>& samples, std::size_t first, std::size_t last,
                        std::vector<float>& kept, double& offset, char& measured,
                        double& difference) const {
@@ -981,14 +982,26 @@ class PlaneWork {
             if (n < std::max(min_line_samples, length / min_line_share)) {
                 return;
             }
+            if (pass == 1 && (counts[0] == 0 || counts[1] == 0)) {
+                // Samples in one half only: the halves of those, or the line would count as free
+                // of noise.
+                sums[0] = sums[1] = 0.0;
+                counts[0] = counts[1] = 0;
+                for (std::size_t t = first; t < last; ++t) {
+                    const double value = samples[t];
+                    if (std::isfinite(value) && std::abs(value - centre) <= clip) {
+                        const std::size_t half = counts[0] < n / 2 ? 0 : 1;
+                        sums[half] += value;
+                        ++counts[half];
+                    }
+                }
+            }
             centre = sum / static_cast<double>(n);
             if (pass == 1) {
                 offset = centre;
                 measured = 1;
-                difference = counts[0] > 0 && counts[1] > 0
-                                 ? sums[0] / static_cast<double>(counts[0]) -
-                                       sums[1] / static_cast<double>(counts[1])
-                                 : 0.0;
+                difference = sums[0] / static_cast<double>(counts[0]) -
+                             sums[1] / static_cast<double>(counts[1]);
             }
         }
     }

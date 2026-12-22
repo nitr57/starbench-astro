@@ -230,8 +230,10 @@ Starbench's derivation: $o_i$ has the variance $\sigma^2 / n$ and $d_i$ has $4 \
 without a pattern the ratio of the two sums is about 1 and scatters by $2 / \sqrt{N}$; the limit
 allows five times that.
 
-$\tilde{d}$ is the middle one of the sorted $d_i$. With `pieces` above 1, each piece counts as a
-line. Partly defective lines are looked for in any case.
+$\tilde{d}$ is the middle one of the sorted $d_i$. Where one half of a line has no samples left,
+because a large object or an area without values covers it, the samples of the other half are halved
+instead. With `pieces` above 1, each piece counts as a line. Partly defective lines
+are looked for in any case.
 
 ### Partly defective lines
 
