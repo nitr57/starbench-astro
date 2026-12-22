@@ -106,6 +106,7 @@ Help › What's New.
   scale.
 - Images combined from channels with the same strongly distorted solution keep it without a warning.
 - Plate Solve says at once that 8 stars are too few; it needs 9.
+- Star Measurement draws the pixels of a star in a colour image to match its fitted profile.
 
 ## [0.2.1] - 2026-12-22
 

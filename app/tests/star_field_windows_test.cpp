@@ -34,6 +34,7 @@
 #include <QClipboard>
 #include <QComboBox>
 #include <QFile>
+#include <QImage>
 #include <QLabel>
 #include <QPointer>
 #include <QPushButton>
@@ -47,6 +48,7 @@
 #include <QTest>
 #include <QThread>
 #include <QThreadPool>
+#include <QWidget>
 
 #include <algorithm>
 #include <atomic>
@@ -364,6 +366,59 @@ TEST_CASE("star measurement window: stars, their profile, copy and CSV",
         REQUIRE(asked_file.open(QIODevice::ReadOnly));
         CHECK(QString::fromUtf8(asked_file.readAll()) == csv);
     }
+}
+
+TEST_CASE("star measurement window: the profile of a colour image shows its luminance",
+          "[app][star_field_windows]") {
+    // Two images of one luminance, a grey one and a coloured one whose mean over the channels is
+    // lower: the stars measured are the same, and so are the pixels drawn beside the profile.
+    const auto directory = starbench::test::fresh_directory("app_star_measurement_colour");
+    const Image stars = star_image();
+    Image grey(stars.width(), stars.height(), 3);
+    Image coloured(stars.width(), stars.height(), 3);
+    for (std::size_t y = 0; y < stars.height(); ++y) {
+        for (std::size_t x = 0; x < stars.width(); ++x) {
+            const float value = stars.at(x, y, 0);
+            for (std::size_t c = 0; c < 3; ++c) {
+                grey.at(x, y, c) = value;
+            }
+            coloured.at(x, y, 0) = value;
+            coloured.at(x, y, 1) =
+                value * static_cast<float>((1.0 - 0.2126 - 0.4 * 0.0722) / 0.7152);
+            coloured.at(x, y, 2) = value * 0.4F;
+        }
+    }
+    starbench::save_image(grey, directory / "grey.fits");
+    starbench::save_image(coloured, directory / "coloured.fits");
+
+    Shown shown("measurement_colour");
+    shown.open(directory / "grey.fits");
+    StarMeasurementWindow& window = shown.measurement();
+    // The choice of the profile above the pages has the same name.
+    auto* profile = window.pages()->findChild<QWidget*>(QStringLiteral("star_measurement_profile"));
+    REQUIRE(profile != nullptr);
+    window.pages()->setCurrentIndex(1);
+    const auto drawn = [&] {
+        settle(window);
+        window.pick_star(5);
+        REQUIRE(window.picked_star() == std::optional<std::size_t>(5));
+        QImage picture(400, 300, QImage::Format_Grayscale8);
+        profile->resize(picture.size());
+        profile->render(&picture);
+        return picture;
+    };
+    const QImage of_grey = drawn();
+    shown.open(directory / "coloured.fits");
+    const QImage of_coloured = drawn();
+    int different = 0;
+    for (int y = 0; y < of_grey.height(); ++y) {
+        for (int x = 0; x < of_grey.width(); ++x) {
+            if (std::abs(qGray(of_grey.pixel(x, y)) - qGray(of_coloured.pixel(x, y))) > 30) {
+                ++different;
+            }
+        }
+    }
+    CHECK(different <= 5);
 }
 
 TEST_CASE("star measurement window: widths in pixels or arcseconds", "[app][star_field_windows]") {
