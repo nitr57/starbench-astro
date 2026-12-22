@@ -3243,7 +3243,7 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
         }
         const auto answer = QMessageBox::question(
             this, title, text + QStringLiteral("\n\n") + tr("Save the flattened image?"),
-            QMessageBox::Save | QMessageBox::Cancel, QMessageBox::Save);
+            QMessageBox::Save | QMessageBox::Cancel, QMessageBox::Cancel);
         if (answer != QMessageBox::Save) {
             return;
         }

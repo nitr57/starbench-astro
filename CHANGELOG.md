@@ -24,6 +24,7 @@ Help › What's New.
 - `convert`, `apply`, `solve` and Python's `save_image` refuse to replace a file that holds several
   images, or tables beside its image.
 - FITS and TIFF files of several images are counted, and saving over them asks, as for XISF.
+- Cancel is the default answer to "Save the flattened image?".
 
 ### Fixed
 
