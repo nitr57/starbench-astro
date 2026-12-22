@@ -317,7 +317,7 @@ only the pieces near the point change.
 | S | `points_saturation` | $S_V$ | $L^*$ and $H$ |
 
 Code: `engine/src/processes/curves.cpp`, function `pixel_function`.
-Source: [S11] for the weights of the luminance, [S6] and [S12] for the quantities of CIE, [S7] for
+Source: [S10] for the weights of the luminance, [S6] and [S11] for the quantities of CIE, [S7] for
 $H$ and $S_V$; the scales of the axes are Starbench's choice: the sections below say what the code
 gives as the reason.
 
@@ -422,8 +422,7 @@ H_{\text{new}} = f(H) \bmod 1 \qquad \text{or} \qquad S_{V,\text{new}} = f(S_V)
 $$
 
 Code: `engine/src/processes/curves.cpp`, function `hsv_pixel`.
-Source: [S7] for HSV; [S8] and [S9] for curves of hue and saturation with the lightness kept, see
-also [S10].
+Source: [S7] for HSV; [S8] and [S9] for curves of hue and saturation with the lightness kept.
 
 A colour with another hue or saturation but the same $V$ has another lightness. So the pixel with
 the new hue or saturation, here $R_1$, $G_1$, $B_1$, gets its old lightness back. One factor $m$ for
@@ -554,16 +553,13 @@ leaves the rest to the reference path. `tests/exact_gpu_processes_test.cpp` and
   descriptive text only,
   <https://pixinsight.com/developer/pcl/doc/html/classpcl_1_1RGBColorSystem.html>. Used for: the
   same description.
-- [S10] Pleiades Astrophoto, CurvesTransformation, "Saturation Component", read 2026-12-17,
-  <https://pixinsight.com/doc/tools/CurvesTransformation/CurvesTransformation.html>. Named in the
-  code as further reading on the curve of the saturation.
-- [S11] Recommendation ITU-R BT.709-6 (2015), item 3.2. Used for: the weights of the luminance.
-- [S12] IEC 61966-2-1. Used for: the transfer function and the matrix of sRGB behind the CIE
+- [S10] Recommendation ITU-R BT.709-6 (2015), item 3.2. Used for: the weights of the luminance.
+- [S11] IEC 61966-2-1. Used for: the transfer function and the matrix of sRGB behind the CIE
   quantities.
 - Source of the idea: the VeraLux scripts for Siril (R. Paterniti, GPL-3.0-or-later, whose idea of
   curves on L* and chroma this follows, no code taken).
 
-From [S8], [S9] and [S10] no code was read or taken. How the lightness is put back and what happens
+From [S8] and [S9] no code was read or taken. How the lightness is put back and what happens
 to colours that do not fit are Starbench's own choices. The sources of the range of tones are on the
 page [Mixing and tone range](../methods/mixing-and-tone-range.md#sources).
 

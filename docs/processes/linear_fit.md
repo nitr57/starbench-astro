@@ -198,8 +198,7 @@ results bit by bit.
   method only, none of its code. Starbench narrows the slope down ten times further than the book.
 - [S3] J. Conejero (Pleiades Astrophoto), "New Tool: LinearFit", PixInsight Forum, 10 September
   2010, <https://pixinsight.com/forum/index.php?threads/new-tool-linearfit.2236/>. Used for: the
-  limits, open at both ends, and the upper limit of 0.92. It also describes the line of least mean
-  absolute deviation.
+  limits, open at both ends, and the upper limit of 0.92.
 - [S4] Team free-astro, Siril documentation, "Linear Match",
   <https://siril.readthedocs.io/en/stable/processing/lmatch.html>. Used for: the upper limit of 0.92
   as the default.

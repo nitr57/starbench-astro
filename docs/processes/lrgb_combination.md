@@ -355,10 +355,6 @@ solution](../methods/world-coordinates.md). A `HISTORY` entry names the images a
   Used for: the luminance ratio and the matching of the luminance by the ratio of medians, which
   are as in that program; no code of it is used.
 
-Read as well: the tutorial *Combining Monochrome R, G and B Images into a Colour RGB Image and
-applying Luminance* of Light Vortex Astronomy (<https://www.lightvortexastronomy.com>, no longer
-served, read in the copy of 2023-03-28 at <https://web.archive.org>).
-
 [siril-rgbcomp]: https://siril.readthedocs.io/en/latest/processing/rgbcomp.html
 
 ## See also

@@ -665,7 +665,7 @@ told by its size and ring, so the accent is kept there.
   "Aufnahmen für den Bereich") set it. "All" stays although the share may be below 1: the share is
   said
   beside it ("11 of the 12 frames"). The words weighed and left out were "autocrop" (says how,
-  not what, and is the name of other programs' tools), "common area" (unclear what is common;
+  not what), "common area" (unclear what is common;
   it stays a word of the code and of the command line, `--common-area`) and "overlap" (two
   frames overlap, a stack does not). A pixel there **has data** (German: "hat Daten") from a
   frame; a border is **without a value** (German: "ohne Wert") for NaN and **of exactly 0**

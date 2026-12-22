@@ -145,7 +145,8 @@ k(t) = \frac{1}{6}\begin{cases}
 $$
 
 Code: `engine/src/processes/geometry.cpp`, function `kernel_weight`.
-Starbench's choice: it is very smooth and free of rings, but softens stars and noise noticeably.
+Source: [S4], equation 8 with the constants 1 and 0. Starbench's choice to offer it: it is very
+smooth and free of rings, but softens stars and noise noticeably.
 
 Bilinear, bicubic and Lanczos are 1 at 0 and exactly 0 at every other whole number. Where the kernel
 is not widened, a source point on the centre of a pixel therefore takes that sample as it is. The
@@ -354,7 +355,7 @@ without a value. The accuracy of Crop, Rotate and Resample is on the page
   Academic Press 1990, 147-165. Used for: the Lanczos kernel of three lobes and normalised weights.
 - [S4] D. P. Mitchell and A. N. Netravali, "Reconstruction filters in computer graphics", Computer
   Graphics 22(4) (Proceedings of SIGGRAPH 88), 221-228. Used for: the Mitchell-Netravali
-  kernel and the description of ringing.
+  kernel, the form of the cubic B-spline and the description of ringing.
 - [S5] P. S. Heckbert, "Fundamentals of Texture Mapping and Image Warping", Master's thesis,
   University of California, Berkeley, 1989. Used for: computing each result pixel from its source
   point, and widening the kernel.

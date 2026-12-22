@@ -367,11 +367,10 @@ Jasem Mutlaq and contributors (GNU Library General Public License, version 2,
 https://github.com/indilib/indi, `libs/indibase/indiccd.cpp`); the keywords of other programs as
 headers show them.
 
-INSTRUME names the camera (FITS Standard 4.0, section 4.4.2.2): N.I.N.A. writes the
-camera's name as its driver gives it, the INDI library the device's name ("ZWO CCD ASI2600MC
-Pro"), ASCOM drivers often a generic one ("ASI Camera (1)"), other programs the model with
-additions ("ZWO ASI6200MM Pro(ASCOM)", cut short as "ZWO ASI6200MM Pro(AS", "ARTEMIS CCD:
-ATIK-383L (533)") or nothing useful at all.
+INSTRUME names the camera (FITS Standard 4.0, section 4.4.2.2): N.I.N.A. writes the camera's name as
+its driver gives it, the INDI library the device's name, ASCOM drivers often a generic one ("ASI
+Camera (1)"), other programs the model with additions ("ZWO ASI6200MM Pro(ASCOM)", cut short as "ZWO
+ASI6200MM Pro(AS", "ARTEMIS CCD: ATIK-383L (533)") or nothing useful at all.
 
 The formulas of this page follow from the straight lines between the points; those of the signals have
 their sources on [Synthetic photometry](../methods/synthetic-photometry.md#sources).

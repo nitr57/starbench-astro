@@ -6,7 +6,6 @@ P-R12	A	docs/processes/reference_gradient_removal.md	words	1	1801	f135b222ff0923
 P-R14	A	docs/processes/annotate.md	words	1	923	2c5df455d40ec65b960474b4b613835e6b585dc573df3166792018968903f9c7	docs/licensing.md#sharing-a-result	-	The objects come from catalogues that Starbench does	data terms
 P-R15	A	docs/processes/annotate.md	words	1	1809	4434ee3df42bd1c952467e72a4948f7e91a33f91541d3f56700413896f2f0f81	docs/licensing.md#sharing-a-result	-	Further catalogues are optional, each ticked in the	data terms
 P-R17	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	849	2dddd2a2f6c6a361866306b1a3ccbab28baaee2f7a57df9918a804cc1de8fb48	-	-	The window reads the image's header and says	service
-P-R19	A	docs/processes/broadband_star_colour.md	words	2	170	40c1450b5b01e947528281bf1523079d7cea601d4529c2b92170ceced0971bc3	-	-	The idea of mapping narrowband star colours through	code origin
 P-R45	A	docs/processes/annotate.md	words	1	1009	730290f658ee521b3e8ecb1b7664331b60bf90914357cf7cc1c8dffea2a8abd0	-	-	Process › Astrometry › Annotation draws into a	data terms
 P-R46	A	docs/processes/annotate.md	words	1	171	50055c3edc9bf386a88f5b5d7e36c4c372398595bca13b9db9f8126236b30db0	-	-	The caption never says where a picture was	privacy
 P-R47	B	docs/processes/field_match.md	words	1	929	f90299216f2ced0bd030e7807c392ef38986d4882d9562f6689d891ccdeb03e4	-	-	Reference names the field that keeps its values	catalogue mention
@@ -24,7 +23,7 @@ P-A04	A	docs/processes/star_stretch.md	words	1	471	8960ef225b002aa87f9a3a546b366
 P-A05	A	docs/processes/star_stretch.md	words	1	209	9c0c7e9da10655280392c3e7b3de8fa845d2a075dee3adcc81f6355331c70e8d	-	-	The mix and its weakening in the dark	code origin
 P-A07	A	docs/processes/curves.md	words	1	149	29eba3303951d2561c5227d1250bdf2cce339064eb0373f0dadfde1302cbdbd0	-	-	Source of the idea: the VeraLux scripts for	code origin
 P-A10	A	docs/processes/line_pattern_removal.md	words	1	328	a5905857c140bdf6169cb92279f42a1579995d9afc04383b0283d104f3c34c65	-	-	**Sources.** L. Shao et al., Research in Astronomy	code origin
-P-A26	A	docs/processes/broadband_star_colour.md	words	2	170	40c1450b5b01e947528281bf1523079d7cea601d4529c2b92170ceced0971bc3	-	-	The idea of mapping narrowband star colours through	code origin
+P-A26	A	docs/processes/broadband_star_colour.md	words	1	170	40c1450b5b01e947528281bf1523079d7cea601d4529c2b92170ceced0971bc3	-	-	The idea of mapping narrowband star colours through	code origin
 P-A28	A	docs/processes/reference_gradient_removal.md	words	1	105	f022175ad3e6f44c022b8bcaee31166fd518c6f2cd5187b5f0aaa2bbaa6b5cbc	docs/processes/reference_gradient_removal.md#sources	-	None stops with "does not overlap the image",	code origin
 P-A29	A	docs/processes/reference_gradient_removal.md	words	1	2907	ae8799d6cf37ee27b6b9df08149ed9491672c2e125c8b1859523b1c44c1e414d	-	-	Reference: H-alpha all-sky map takes, in place of	data terms
 P-A30	A	docs/processes/reference_gradient_removal.md	words	1	388	45e51e6cbafc61df5e7053f3b7010577457448e48115f3f541971ef34dc8db11	-	-	**What the step does with it.** The access	service

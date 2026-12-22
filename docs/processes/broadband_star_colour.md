@@ -316,9 +316,6 @@ Source: [S1] for the idea of taking the black body that gives the narrowband rat
 of squares is Starbench's choice: the code gives no reason. The two variances of $u_j$ are those of
 the [line fit](../methods/robust-line-fit.md#what-the-callers-put-in).
 
-The idea of mapping narrowband star colours through black bodies follows R. Raupach, Planck Star
-Color Mapping, https://github.com/DrRaupach/PSCM (GPL-3.0); no code used.
-
 $T'$ runs from 2500 to 40000 K. A star bluer or redder than that takes the end of the range. A
 colour that does not change with the temperature is left out. With O III in green and in blue this
 is blue against green, so the temperature rests on red against green alone. The channels in

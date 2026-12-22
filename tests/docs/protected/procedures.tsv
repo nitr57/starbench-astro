@@ -13,7 +13,7 @@ P-A12	A	docs/procedures/debayer.md	words	1	996	f5254b9e354361b32e5bec54f8c326a6f
 P-A13	A	docs/procedures/debayer.md	words	1	75	986487a879246d86759773b090615428308020882c8a03f646df90cc9ba01f48	-	-	The ports of RCD and VNG were checked	code origin
 P-A16	A	docs/procedures/drizzle_integration.md	words	1	376	924430d663c811e3dad0a89173777e01ec334bea05f2eb826df13efc4d770f85	-	-	No code of either is used here. As	code origin
 P-A17	A	docs/procedures/common_area.md	words	1	186	055f0587568b197d69684b3bedf0684f66d58b89e8257ffe98f2a6d661fb124a	-	-	Used for: a share of the frames in place	code origin
-P-A19	A	docs/procedures/field_illumination.md	words	1	1091	0bed5b489f914b0a99d544cfbbb2a1ddceb1b047ee8bca29d715913dea5eac72	-	-	**Sources.** D. B. Goldman and J.-H. Chen, "Vignette	code origin
+P-A19	A	docs/procedures/field_illumination.md	words	1	1065	30b58940dc27bef7373d1bc0614236720f1ee237ce77c3f2b3cee284cb504b54	-	-	**Sources.** D. B. Goldman and J.-H. Chen, "Vignette	code origin
 P-A20	A	docs/procedures/spectral_curves.md	words	1	131	c648f606f3e2959c7bf0f9992f75816e5710d0f519e71eea9453775741e964d6	-	-	**Built-in curves.** The built-in curves are computed from	data terms
 P-A21	A	docs/procedures/spectral_curves.md	words	1	1683	ca5728e9962eaaf211a1fdd26b2d9c0206eca689b998526fdadd581783e75c74	-	-	*Measured white references.* The solar spectrum and the	data terms
 P-A22	A	docs/procedures/spectral_curves.md	words	1	349	58438224d11cb2cf6500b8af231689007110a31d034b2f9c959c99652d77aa99	-	-	Other tabulated curves are not bundled. The passbands	shipped

@@ -339,7 +339,7 @@ Starbench's choice: the code gives no reason.
   are 1 at the corners.
 - [S2] Madsen, Nielsen and Tingleff, 2004, section 3.2. Used for: the damped steps of the fit.
 
-In full, with what was read for stacks and for the search:
+In full, with the sources of the keywords of stacks and of the folders searched:
 
 **Sources.** D. B. Goldman and J.-H. Chen, "Vignette and exposure calibration and compensation",
 ICCV 2005, 899-906, section 3 (the even polynomial of the falloff, corners at r = 1);
@@ -348,12 +348,11 @@ ed., IMM, Technical University of Denmark, 2004, section 3.2 (the damped Gauss-N
 For stacks and the search (no code taken): IRAF, imcombine (iraf.readthedocs.io; NCOMBINE);
 Siril (the Free-Astro team, GPL-3.0-or-later, https://gitlab.com/free-astro/siril),
 `src/io/fits_keywords.c` (STACKCNT), `src/stacking/stacking.c` (the HISTORY of a stack),
-`src/core/preprocess.c` (the HISTORY of calibration), and its documentation, "Path parsing"
-(siril.readthedocs.io); Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+`src/core/preprocess.c` (the HISTORY of calibration), and its preprocessing scripts
+(`scripts/*.ssf`, the folders masters and process); Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
 https://github.com/setiastro/setiastrosuitepro), `stacking_suite.py` (IMAGETYP, STACKED, NSTACK,
-the choice of a master flat, the folder Master_Calibration_Files) and `stacking_intake.py`
-(recognising masters) and the published FITS keyword list of another implementation
-(SNAPSHOT, CALSTAT).
+the choice of a master flat, the folder Master_Calibration_Files); and the published FITS keyword
+list of another implementation (SNAPSHOT, CALSTAT).
 
 Where the marks in the header come from:
 

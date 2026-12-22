@@ -340,8 +340,7 @@ shows target, iteration count, mask type and limits.
 
 [cedic-masked]: https://www.cedic.at/arc/c17/dwn/pub/CEDIC17_L04_Christian_vd_Berge.pdf#page=30
 
-The announcement says that the tool computes the curves of its steps otherwise than the earlier
-script, not how. The announcement credits the technique to Carlos Sonnenstein.
+The announcement credits the technique to Carlos Sonnenstein.
 
 The descriptions leave open how a step mixes, whether the limits act before or after the black
 point, and how the midtone is found. These parts are Starbench's own, as marked above.
