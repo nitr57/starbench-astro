@@ -4,6 +4,7 @@
 #include "file_io.h"
 #include "observation_tools.h"
 #include "stack_analysis.h"
+#include "test_support.h"
 
 #include <starbench/stack_analysis.h>
 #include <starbench/world_coordinates.h>
@@ -99,6 +100,23 @@ TEST_CASE("stack analysis: subpixel motion uses the mid-track grid", "[app][stac
     CHECK(stack.second.at(3, 1) == 0.5F);
     CHECK(stack.second.at(4, 1) == 0.5F);
     CHECK(stack.second.at(2, 1) == 0.0F);
+}
+
+TEST_CASE("stack analysis: positions half a pixel further on both ends give the same images",
+          "[app][stack_analysis]") {
+    Lights frames;
+    for (std::size_t k = 0; k < 4; ++k) {
+        Image image(12, 9, 1);
+        image.at(6, 4) = 0.5F;
+        image.at(2 + 2 * k, 6 - k) += 0.25F;
+        frames.add(std::move(image));
+    }
+    const auto from_centre = analyse_stack(frames.paths, CometTrack{2, 6, 8, 3}, {}, frames.io);
+    const auto from_edge =
+        analyse_stack(frames.paths, CometTrack{2.5, 6.5, 8.5, 3.5}, {}, frames.io);
+    CHECK(starbench::test::identical(from_centre.first, from_edge.first));
+    CHECK(starbench::test::identical(from_centre.second, from_edge.second));
+    CHECK(starbench::test::identical(from_centre.result, from_edge.result));
 }
 
 TEST_CASE("stack analysis: integral comet shifts ignore missing neighbours",
