@@ -2,160 +2,227 @@
 
 # Channel alignment
 
-This page holds text moved from the former documentation and is not rewritten yet.
+Used by: [Star Alignment](../procedures/star_alignment.md),
+[Drizzle Integration](../procedures/drizzle_integration.md),
+[Registration record files](../formats/registration-record.md)
 
-Used by: not written yet
+The red, green and blue of a colour frame do not lie exactly on each other: the air and the optics
+shift them a little, by another amount in every frame. In a stack this shows as coloured fringes on
+the stars. The option **Channels separately** (`align_channels`) of Star Alignment measures the
+shift of each colour in each frame and takes it out while the frame is aligned.
 
 ## Symbols
 
-## Registering frames
+| Symbol | Meaning |
+|---|---|
+| $p$ | position in the reference, in pixels |
+| $q_c$ | the same place of the sky in channel $c$ of the frame |
+| $T$ | transformation of the whole frame ([Star matching](star-matching.md)) |
+| $m$ | centre of the frame, in pixels |
+| $s_c$ | shift of channel $c$, in pixels (`shift_x`, `shift_y`) |
+| $k_c$ | scale of channel $c$ about the centre (`scale`) |
+| $p_i$ | position of star $i$ in the target, the green channel of the reference |
+| $q_i$ | position of its partner in the channel |
+| $u_i$ | place of star $i$ in the frame, measured from the centre |
+| $o_i$ | offset of its partner from that place |
+| $w_i$ | weight of the pair, as in [Star matching](star-matching.md#fitting-the-transformation) |
+| $r$ | parameter `match_radius`, in pixels |
+| $R$ | radius of the first search, in pixels |
+| $n_{\min}$ | least number of pairs |
 
-<!-- MOVED FROM docs/architecture.md 4857-4955 -->
+## Why the colours lie apart
 
-**Colour channels each by itself** (`RegistrationOptions::align_channels`, off by default; Star
-Alignment's Channels separately, `register --align-channels`, `align_channels=True`;
-`engine/src/frames/channel_alignment.cpp` with `fit_channel`, `channel_transform`,
-`resample_channels`). One transformation per frame moves the three colours of a colour frame
-together, but they do not lie on each other in the sky's image, and by an amount that changes
-from frame to frame, so the stack shows coloured fringes on the stars.
+**The air** bends blue light more than red [S1], like a weak prism, and the more so the lower the
+object stands. In a colour camera the centres of the three filters lie near 460, 530 and 610 nm.
+Computed with the formulas given in [S2] for dry air at 15 °C and sea level pressure, the colours
+are then this far apart:
 
-- *The effect.* The air refracts blue more than red. The differential refraction between two
-  wavelengths at zenith distance Z is ΔR ≈ 206265 [n(λ1) − n(λ2)] tan Z arcseconds, with the
-  refractive index of dry air at 15 °C and 760 mm Hg (n − 1) 10^6 = 64.328 + 29498.1 / (146 −
-  σ²) + 255.4 / (41 − σ²), σ = 1 / λ in µm, and corrections for temperature, pressure and water
-  vapour (Filippenko 1982, in the form of Wehbe et al. 2021, section 2). For the centres of the
-  blue, green and red filters of a colour camera (460, 530 and 610 nm):
+| Altitude | blue to red | blue to green | green to red |
+|---|---|---|---|
+| 20° | 1.90″ | 1.09″ | 0.80″ |
+| 30° | 1.19″ | 0.69″ | 0.51″ |
+| 45° | 0.69″ | 0.40″ | 0.29″ |
+| 60° | 0.40″ | 0.23″ | 0.17″ |
 
-  | Altitude | blue–red | blue–green | green–red |
-  |---|---|---|---|
-  | 20° | 1.90″ | 1.09″ | 0.80″ |
-  | 30° | 1.19″ | 0.69″ | 0.51″ |
-  | 45° | 0.69″ | 0.40″ | 0.29″ |
-  | 60° | 0.40″ | 0.23″ | 0.17″ |
+At 1″ per pixel, blue and red are 1.2 pixels apart at an altitude of 30°. The shift points along the
+line from the horizon to the zenith, which turns against the stars during the night. So each frame
+has a shift of its own. The program does not compute these values; it measures the shift from the
+stars.
 
-  At 1000 m the air is about 9 % thinner and the shifts that much smaller, at 2000 m about 17 %.
-  At 1″ per pixel blue and red lie 1.2 pixels apart at 30° altitude, at 2″ per pixel 0.6. The
-  shift lies along the vertical circle, blue towards the zenith, so its direction turns with the
-  parallactic angle during the night and its size with the altitude: frames of one night do not
-  share it, and the stack smears each colour along a different arc. Within a channel the filter's
-  width spreads a star as well, which no alignment undoes. The *lateral colour* of a refractor or
-  a lens with a flattener or reducer makes the image scale depend on the colour: red and blue are
-  larger or smaller than green about the optical axis. Measured camera lenses (Lensfun's tutorial
-  on transversal chromatic aberration) differ by 4 to 8e-4 between blue and green and up to 1e-4
-  between red and green; 1e-4 moves a star 3000 pixels from the centre by 0.3 pixels. It is the
-  same in every frame of an optical train, but a frame turned or dithered against the reference
-  carries it to other places of the reference's grid.
-- *The model.* Each channel c gets, on top of the frame's transformation T (fitted on the
-  luminance as without the option, with its distortion model), a shift s_c and a scale k_c about
-  the frame's centre m: a point p of the reference lies in channel c at m + k_c (T(p) − m) + s_c.
-  The shift takes the dispersion (a frame is small against the sky, so it is the same over the
-  frame), the scale the lateral colour (its centre is not the optical axis, but a scale about
-  another point differs from it only by a shift, which s_c takes). A full transformation per
-  channel was measured against it on synthetic frames whose channels have their own shifts and
-  scales (`tests/channel_alignment_test.cpp`): with 600 stars the largest error of the map over
-  the frame is 0.0105 pixels for the shift and scale against 0.0122 for a full transformation
-  per channel, and the colours lie 0.0064 against 0.0139 pixels apart; with 30 stars 0.062
-  against 0.077 and 0.039 against 0.054. The fewer parameters are steadier, the channels share
-  the frame's perspective and distortion, and a channel with few stars can still be fitted.
-  `channel_transform` composes the result exactly: the matrix multiplied by the scale and shift,
-  the distortion model's weights and affine part scaled by k_c.
-- *Onto what.* Every channel of every frame, the reference's red and blue too, is aligned onto
-  the stars of the reference's green channel (for a colour mosaic, its greens). Green holds the
-  most signal of a colour camera, and its positions do not depend on a star's colour, as those of
-  the luminance do through the dispersion; and when all channels are mapped onto one channel of
-  one frame the fringes of the stack cancel whatever the reference's own dispersion was. The
-  reference's green is the target itself and keeps shift 0 and scale 1 exactly.
-- *Measurement and fit.* Each channel is measured with the detection options of the run (the
-  brightest 2000 stars kept). Its stars are paired with the target's through T: a first shift
-  from the median offset of the nearest stars within max(3 r, 10) pixels (r the match radius),
-  then pairs within r of the prediction, the radius narrowed to 5 times their scatter (between
-  0.5 pixels and r) for up to 20 rounds, each star used once, nearest first. The shift and scale
-  are fitted by weighted least squares, each pair weighted by 1 / (σ_ref² + σ_frame²) with the
-  position error of a star from its signal to noise ratio, as for the frame's fit
-  (`star_matching.cpp`); their standard errors come from the covariance scaled by χ² per degree
-  of freedom.
-- *Fallback.* A channel with fewer pairs than the minimum pairs of the matching (at least 3)
-  keeps the frame's transformation (fit `none`), with a warning that names the channel and its
-  stars: blue through a narrowband filter, a channel without signal. From 3 pairs up to 7 only
-  the shift is fitted (`shift`), from 8 pairs the shift and scale (`shift_and_scale`). The limit
-  of 8 was measured on 8 random fields of 3 frames with three channels each (map error over the
-  frame, mean and worst):
+**The optics** can make the image a little larger in one colour than in another. For camera lenses,
+differences of 0.0004 to 0.0008 between blue and green have been measured [S3]. A difference of
+0.0001 already moves a star 3000 pixels from the centre by 0.3 pixels. This is the same in every
+frame, but a frame that is turned or shifted against the reference carries it to other places.
 
-  | Stars (pairs) | shift and scale | shift only |
-  |---|---|---|
-  | 16 (10) | 0.105 / 0.176 px | 0.197 / 0.334 px |
-  | 20 (13) | 0.084 / 0.156 px | 0.176 / 0.293 px |
-  | 30 (21) | 0.039 / 0.073 px | 0.147 / 0.258 px |
+## When to switch it on
 
-  With fewer stars the luminance match itself fails, so the scale pays from the first fields
-  that register at all.
-- *Resampling.* Each channel is resampled once with its own composed transformation
-  (`resample_channels`, the plane through `resample_frame`), so a channel is interpolated once as
-  without the option. A frame that is a colour mosaic (one channel with a Bayer pattern) is
-  measured per colour on its cells at half the resolution (the mean of a cell's two greens), the
-  positions taken back to the mosaic's pixels; its registered image is resampled as a whole, and
-  the channels' shifts and scales go into the record for drizzle.
-- *Report, record and drizzle.* `RegisteredFrame::channels` holds per red, green and blue the fit,
-  shift, scale, their errors, the stars and the pairs; HISTORY entries, the console of the
-  window, the table of the command line and the reports of Python and the tool give them. The
-  registration record keeps them as `channels` and is then written as version 2; without them it
-  stays version 1, the same text as before (docs/formats/registration-record.md).
-  `channel_transforms(RecordedFrame)` gives the three transformations back. Drizzle Integration
-  maps each colour with its channel's transformation: a debayered frame's channels, and the pixels
-  of a colour mosaic by their colour, in the first result, in the rejection against it and in
-  the drops; the sky offsets are still measured through the frame's transformation.
-- *Cost.* Three more star measurements per frame and a resampled reference: 4 frames of 640 x 480
-  pixels take 0.62 to 0.69 s instead of 0.28 to 0.36 s, 4 frames of 4000 x 3000 pixels on 64
-  threads 11.0 s instead of 3.7 s. A frame holds 2 x width x height floats more at once (the
-  plane of a channel and its result).
-- *Off.* With the option off nothing changes: no channel is measured and the results and records
-  are the same bit for bit as before the option existed, tested against hashes taken with the
-  program before it, for registration and for drizzle.
+Switch it on for frames of a colour camera if the stars of the stack have one red and one blue side,
+above all for objects low in the sky, small pixels against the sky, and lenses. It costs time: three
+more star measurements per frame. For mono frames it does nothing, because each filter is a frame of
+its own and is aligned by itself anyway.
 
-## Not done
+The alignment is done in each frame, before the stack. In the finished stack the shifts of all
+frames are already mixed, and one shift per colour cannot take them apart again.
 
-<!-- MOVED FROM docs/architecture.md 4956-4959 -->
+## The model
 
-- *Not done.* The dispersion's own direction and size could be computed from the time, the place
-  and the object instead of measured, but would then miss the lateral colour and need the
-  observing site; the per-channel shifts are measured where the stars are. Mono frames are not
-  concerned; the Preprocessing window does not offer the option.
+Each channel gets a shift and a scale of its own on top of the transformation of the whole frame:
 
-## Choices
+$$
+q_c = m + k_c \left(T(p) - m\right) + s_c
+$$
 
-<!-- MOVED AND REWORDED FROM docs/architecture.md 4961-4978 segments 7 reworded, 8 -->
+Code: `engine/src/frames/channel_alignment.cpp`, function `channel_transform`.
+Starbench's choice: the shift takes the effect of the air, which is nearly the same everywhere in a
+frame, the scale that of the optics. The three numbers can be measured from few stars, and all
+channels share the turn, the perspective and the distortion of the frame.
 
-Starbench's choices: the channels aligned in every frame before the stack, since the
-dispersion changes from frame to frame and a stack's channels are already smeared, rather than
-once on the stack; a shift and scale on top of the frame's transformation rather than a model of
-its own per channel; and no split into channel files, which would triple the files, register each
-channel on its own stars and lose the colour mosaic for drizzle.
+The scale is taken about the centre of the frame, although the axis of the optics may lie elsewhere.
+This makes no difference: a scale about another point is the same scale about the centre plus a
+shift.
+
+With $s_c = (0, 0)$ and $k_c = 1$ the transformation of the channel is that of the frame. If $T$
+includes a [distortion spline](distortion-spline.md), its correction is multiplied by $k_c$ as well,
+so the formula holds exactly.
+
+## The target
+
+All channels of all frames are aligned to one target: the stars in the green channel of the
+reference. The red and blue of the reference are aligned to it too. So all colours of the stack
+meet, whatever the shifts in the reference itself were. The reference's green stays as it is.
+
+Green has the best signal in a colour camera. The [luminance](colour-spaces.md#luminance) would be a
+worse target, because in it the place of a star shifts with the colour of the star. The origin of
+this choice is named under [Sources](#sources).
+
+If the reference is a mono image without a colour mosaic, the target is all its stars.
+
+## Measuring the stars of a channel
+
+Each channel is measured as a mono image with the same settings as the frame, and the 2000 brightest
+stars are kept (see [Star profiles](star-profiles.md)).
+
+A raw frame with a colour mosaic has no full channels yet. Each colour is then measured on a plane
+of half the size, with one sample for each cell of 2 × 2 pixels; for green it is the mean of the two
+green pixels. The position is taken back to the pixels of the mosaic:
+
+$$
+x = 2 x' + \bar{\delta} - \frac{1}{2}
+$$
+
+Code: `engine/src/frames/registration.cpp`, function `measure_channel`.
+Starbench's derivation: from the centres of the pixels at $(0.5, 0.5)$, by taking the sample of a
+cell to stand at the mean of its pixels.
+
+$x'$ is the position in the plane of cells, $\bar{\delta}$ the mean column (0 or 1) of the colour in
+a cell; the rows go by the same formula.
+
+## Pairs and fit
+
+The stars of the target are carried into the frame with $T$. What is left is a small offset to the
+stars of the channel:
+
+$$
+u_i = T(p_i) - m, \qquad o_i = q_i - T(p_i)
+$$
+
+Code: `engine/src/frames/channel_alignment.cpp`, function `fit_channel`.
+Starbench's derivation: from the model, which becomes $o_i = s_c + (k_c - 1) u_i$ in these
+quantities.
+
+The first shift is the median of the offsets to the nearest star, taken for each axis by itself
+within the radius
+
+$$
+R = \max(3 r, 10)
+$$
+
+Code: `engine/src/frames/channel_alignment.cpp`, function `fit_channel`.
+Starbench's choice: at a low altitude and a fine pixel scale the air can move a colour by several
+pixels.
+
+Then each star is paired with the nearest star of the channel within $r$ of the place the model
+predicts, the closest pairs first and each star once. The shift and the scale are those with the
+smallest sum
+
+$$
+\min_{s_c, k_c} \sum_i w_i \left\lvert o_i - s_c - (k_c - 1) u_i \right\rvert^2
+$$
+
+Code: `engine/src/frames/channel_alignment.cpp`, functions `fit_pairs` and `fit_channel`.
+Starbench's choice: [weighted least squares](least-squares.md#normal-equations) with the weights
+used in the matching of whole frames.
+
+Pairs and fit are repeated with the radius narrowed to the scatter by the same rule as in
+[Star matching](star-matching.md#fitting-the-transformation), until the pairs no longer change, 20
+times at most. The [errors of the shift and the scale](least-squares.md#errors-of-the-result) follow
+from the scatter of the pairs (`shift_error`, `scale_error`).
+
+## Channels with few stars
+
+| Pairs | Result (`fit`) |
+|---|---|
+| fewer than $n_{\min}$ | `none`: the channel keeps the transformation of the frame, with a warning |
+| $n_{\min}$ to 7 | `shift`: only the shift, $k_c = 1$ |
+| 8 or more | `shift_and_scale` |
+
+Code: `engine/src/frames/channel_alignment.cpp`, function `fit_channel`.
+Starbench's choice: in a simulation with a lateral colour of 0.0004 and 0.0006, the fit with the
+scale was off the truth by half as much as the shift alone, already from 10 pairs on.
+
+$n_{\min}$ is the parameter `minimum_pairs` of the matching, at least 3; the default is 6. If it is
+set above 7, there is no fit of the shift alone. A channel without signal, such as blue behind a
+filter that passes only red, ends with `none`.
+
+## Resampling and drizzle
+
+Each channel is [resampled](interpolation.md) once, directly with its combined transformation, so a
+frame is interpolated no more often than without the option. Only the red and blue of a colour
+reference, which otherwise stays as it is, are interpolated once.
+
+A frame that is still a colour mosaic is resampled as a whole. The shifts and scales of its colours
+are written into the [registration record](../formats/registration-record.md) and used by Drizzle
+Integration, which moves each pixel by the transformation of its colour.
+
+Code: `engine/src/frames/channel_alignment.cpp`, function `resample_channels`;
+`engine/src/frames/registration_record.cpp`, function `channel_transforms`.
 
 ## Edge cases
 
+- With the option off, no channel is measured, and all channels of a frame share its transformation.
+- Only images of three channels and colour mosaics are treated; other frames are aligned as a whole.
+- The whole frame must match first. If it does not, its channels are not measured either.
+- Stars of the target whose place in the frame is not finite are left out.
+- The filter of a channel passes a range of wavelengths, and the air spreads a star within it too.
+  No alignment takes that out.
+
 ## Accuracy
+
+The option runs on the CPU. `tests/channel_alignment_test.cpp` checks on synthetic colour frames of
+640 × 480 pixels whose channels have known shifts and scales:
+
+- With 600 stars, the transformation of each channel is within 0.04 pixels of the true one anywhere
+  in the frame; with 30 stars within 0.15 pixels.
+- In both cases the colours lie on each other at least as well as with a full transformation for
+  each channel.
+- A stack of four such frames, one of them after a meridian flip: red and blue lie within 0.03
+  pixels of green. With the option the FWHM of the three channels also agree within 0.05 pixels.
+  Without it red is more than 0.2 and blue more than 0.5 pixels off.
 
 ## Sources
 
-<!-- MOVED AND REWORDED FROM docs/architecture.md 4961-4978 segments 1 reworded, 2, 3 reworded, 4, 5 reworded, 6 -->
-
-Read for the colours of a colour frame, from their documentation and
-source: Siril (team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril) and Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
-https://github.com/setiastro/setiastrosuitepro). No code of either is used here. Taken from them: green as the target, as Seti Astro Suite
-Pro does.
-
-<!-- MOVED FROM docs/architecture.md 4980-5002 -->
-
-**Sources.**
-- A. V. Filippenko, "The importance of atmospheric differential refraction in
+- [S1] A. V. Filippenko, "The importance of atmospheric differential refraction in
   spectrophotometry", PASP 94 (1982), 715, doi:10.1086/131052 (the abstract read; the formulas
   as given by the next).
-- B. Wehbe, A. Cabral, L. Sbordone and G. Ávila, "On-sky measurements of atmospheric dispersion:
+  Used for: the effect of the air.
+- [S2] B. Wehbe, A. Cabral, L. Sbordone and G. Ávila, "On-sky measurements of atmospheric dispersion:
   II. Atmospheric models characterization", MNRAS, 2021, arXiv:2103.02273, section 2: the
   differential refraction and the refractive index of air with its corrections.
-- Lensfun, "Calculating lens transversal chromatic aberration",
+  Used for: the table of the distances between the colours.
+- [S3] Lensfun, "Calculating lens transversal chromatic aberration",
   https://lensfun.github.io/calibration-tutorial/lens-tca.html: measured scale differences of the
   colours of camera lenses.
+  Used for: the size of the lateral colour.
 - Read as well, nothing taken: Pleiades Astrophoto (J. Conejero), "Arbitrary Distortion
   Correction with StarAlignment", undated,
   https://pixinsight.com/tutorials/sa-distortion/index.html;
@@ -169,3 +236,8 @@ Pro does.
   on the RGB composition, the registration and the commands (https://siril.readthedocs.io);
   Seti Astro Suite Pro source (commit f7ae9f47, 2026-12-09), `src/setiastro/saspro/rgbalign.py`,
   `planetary_stacker.py`, `ser_stacker.py`.
+
+Read for the colours of a colour frame, from their documentation and
+source: Siril (team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril) and Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+https://github.com/setiastro/setiastrosuitepro). No code of either is used here. Taken from them: green as the target, as Seti Astro Suite
+Pro does.
