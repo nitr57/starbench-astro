@@ -403,8 +403,8 @@ Image resample(const Image& frame, const FrameTransform& transform, std::size_t 
     // From the derivative of the source point by the pixel. Without a perspective it is constant,
     // and the device gets the widening from here; with one both compute it for every pixel.
     const bool widened = interpolation != Interpolation::nearest;
-    const double affine_widen_x = widened ? detail::library_widening(m[0], m[1]) : 1.0;
-    const double affine_widen_y = widened ? detail::library_widening(m[3], m[4]) : 1.0;
+    const double affine_widen_x = widened ? detail::resampling_widening(m[0], m[1]) : 1.0;
+    const double affine_widen_y = widened ? detail::resampling_widening(m[3], m[4]) : 1.0;
     const auto width_d = static_cast<double>(frame_width);
     const auto height_d = static_cast<double>(frame_height);
     const double limit = options.ringing_limit;
@@ -553,7 +553,7 @@ Image resample(const Image& frame, const FrameTransform& transform, std::size_t 
                             std::array<double, 2> range{};
                             const double raw = detail::interpolate_known<false, true>(
                                 source, frame_width, columns, rows, nearest_column, nearest_row,
-                                range.data());
+                                range.data(), detail::least_known_weight);
                             double lower = 0.0;
                             value = detail::ringing_limited(raw, range.data(), limit, source,
                                                             frame_width, box, lower);
@@ -562,7 +562,8 @@ Image resample(const Image& frame, const FrameTransform& transform, std::size_t 
                             }
                         } else {
                             value = detail::interpolate_known<false>(
-                                source, frame_width, columns, rows, nearest_column, nearest_row);
+                                source, frame_width, columns, rows, nearest_column, nearest_row,
+                                nullptr, detail::least_known_weight);
                         }
                         result.plane(c)[pixel] = static_cast<float>(value);
                     }

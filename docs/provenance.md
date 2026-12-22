@@ -535,11 +535,19 @@ rules apply to maintainers, contributors and to any tools used to write code.
   - Read as well, nothing taken: Pleiades Astrophoto, PixInsight forum, thread "Artifacts at
     bright stars", 2023-11-13 and 2023-11-14,
     https://pixinsight.com/forum/index.php?threads/artifacts-at-bright-stars.22082/.
-- The sine and the root of the resampling kernels (`engine/src/frames/resampling_kernel.h`,
-  `resampling.comp`) are Starbench's own: the Taylor series of the sine (M. Abramowitz and
-  I. A. Stegun, "Handbook of Mathematical Functions", 4.3.65) and Newton's method for the inverse
-  square root, whose root one more Newton step corrects by the residual of its square, all common
-  knowledge. No implementation was read for them, and no code was taken.
+- The sine of the resampling kernels (`engine/src/frames/resampling_kernel.h`, `resampling.comp`)
+  is Starbench's own code for its Taylor series (M. Abramowitz and I. A. Stegun, "Handbook of
+  Mathematical Functions", 4.3.65).
+- The widening of the resampling kernels (`resampling_widening` in the same files) is the corrected
+  hypotenuse without a fused multiplication and addition of C. F. Borges, "An Improved Algorithm
+  for hypot(a,b)", arXiv:1904.09481 (2019), in the form the GNU C Library (`LGPL-2.1-or-later`,
+  https://www.gnu.org/software/libc/) uses for `hypot`: the same expressions in the same order, on
+  purpose, so that the results are the library's. They were written from knowledge of that form
+  and compared with the library's results; its source was not opened for it.
+  The square root on a device is Starbench's own code for Newton's method for the inverse square
+  root, common knowledge,
+  with a residual from exact products after T. J. Dekker, "A Floating-Point Technique for
+  Extending the Available Precision", Numerische Mathematik 18 (1971), 224-242.
 - The seam lines of Join Fields (`engine/src/mosaic/seam.cpp`) are written from F. Meyer and S.
   Beucher, Journal of Visual Communication and Image Representation 1 (1990), 21-46 (the
   watershed by flooding from markers) and P. Soille, IEEE Transactions on Pattern Analysis and

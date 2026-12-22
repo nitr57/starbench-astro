@@ -9,6 +9,7 @@
 
 #include "frames/drizzle_geometry.h"
 
+#include "frames/resampling_kernel.h"
 #include "process/parallel.h"
 #include "sampling/interpolation.h"
 
@@ -232,6 +233,11 @@ bool lanczos3_taps(double q, double widen, std::size_t size, TapAngles& angles, 
             const double third =
                 sin_first_third * angles.cos_third[k] + cos_first_third * angles.sin_third[k];
             weight = scale * sine * third / (t * t);
+            if (weight == 0.0) {
+                // A rounding beside a whole distance the carried sines can cancel. The kernel's
+                // is a tiny number there, and the sample counts for the range as resample_frame's.
+                weight = resampling_lanczos3(t);
+            }
         }
         if (weight == 0.0) {
             continue;
@@ -404,7 +410,7 @@ double interpolate_taps(const float* plane, std::size_t width, const AxisTaps& c
         weights += rows.weight[r] * row_weights;
     }
     if (missing) {
-        if (!(weights >= 0.25)) {
+        if (!(weights >= least_known_weight)) {
             if constexpr (track) {
                 range[0] = -std::numeric_limits<double>::infinity();
                 range[1] = std::numeric_limits<double>::infinity();
@@ -444,9 +450,9 @@ void resample_planes(const Image& frame, std::size_t first, std::size_t count,
     }
     const auto& m = transform.matrix;
     const bool perspective = m[6] != 0.0 || m[7] != 0.0;
-    const auto widen = [](double a, double b) { return std::max(1.0, std::hypot(a, b)); };
-    const double affine_widen_x = widen(m[0], m[1]);
-    const double affine_widen_y = widen(m[3], m[4]);
+    // As resample_frame's, to the last bit: with it the same samples enter the kernel.
+    const double affine_widen_x = resampling_widening(m[0], m[1]);
+    const double affine_widen_y = resampling_widening(m[3], m[4]);
     const auto width_d = static_cast<double>(frame_width);
     const auto height_d = static_cast<double>(frame_height);
     const bool limited = limit < 1.0;
@@ -520,8 +526,10 @@ void resample_planes(const Image& frame, std::size_t first, std::size_t count,
                     double widen_y = affine_widen_y;
                     if (perspective) {
                         // Only the matrix widens the kernel, before the distortion shifts it.
-                        widen_x = widen((m[0] - matrix_x * m[6]) / w, (m[1] - matrix_x * m[7]) / w);
-                        widen_y = widen((m[3] - matrix_y * m[6]) / w, (m[4] - matrix_y * m[7]) / w);
+                        widen_x = resampling_widening((m[0] - matrix_x * m[6]) / w,
+                                                      (m[1] - matrix_x * m[7]) / w);
+                        widen_y = resampling_widening((m[3] - matrix_y * m[6]) / w,
+                                                      (m[4] - matrix_y * m[7]) / w);
                     }
                     // The ordinary kernel along both axes (lanczos3_six), or lanczos3_taps'; a
                     // kernel wider than most_taps takes axis_taps'.
@@ -560,7 +568,8 @@ void resample_planes(const Image& frame, std::size_t first, std::size_t count,
                                                                      nearest_row, range.data())
                                             : interpolate_known<true, true>(
                                                   source, frame_width, wide_columns, wide_rows,
-                                                  nearest_column, nearest_row, range.data());
+                                                  nearest_column, nearest_row, range.data(),
+                                                  least_known_weight);
                             }
                             // The kernel's value is clamped already; the limit as
                             // resample_frame's (sampling/interpolation.h).
@@ -577,7 +586,8 @@ void resample_planes(const Image& frame, std::size_t first, std::size_t count,
                                                                       nearest_row, nullptr)
                                             : interpolate_known<true>(source, frame_width,
                                                                       wide_columns, wide_rows,
-                                                                      nearest_column, nearest_row);
+                                                                      nearest_column, nearest_row,
+                                                                      nullptr, least_known_weight);
                             }
                         }
                         out[c][pixel] = static_cast<float>(value);

@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The kernels with which registration resamples a frame (resample_frame, starbench/
-// registration.h): those of sampling/interpolation.h, with the sine of the Lanczos-3 kernel and,
-// under a perspective, the root of the widening computed by additions, multiplications and
-// divisions alone, in a fixed order. The sine of the C++ library differs between libraries and has
-// no counterpart on a GPU device; these operations are rounded alike everywhere, so that
-// frames/resampling.comp gives the CPU's results bit for bit. docs/architecture.md ("Resampling")
-// says how much they differ from the library's.
+// registration.h): those of sampling/interpolation.h, with the sine of the Lanczos-3 kernel and
+// the widening of the kernel computed by additions, multiplications, divisions and one square
+// root alone, in a fixed order. The sine and the hypotenuse of the C++ library differ between
+// libraries and have no counterpart on a GPU device; these operations are rounded alike
+// everywhere, so that frames/resampling.comp gives the CPU's results bit for bit.
+// docs/architecture.md ("Resampling") says how much they differ from the library's.
 //
-// The last place of the widening matters at 2: from there on the ringing limit takes more samples,
-// so a reduction by two whose widening comes out one unit below 2 has visibly different pixels.
-// There, and wherever the CPU computes it for the device, the widening is the library's.
+// The last place of the widening matters wherever the kernel's end meets a sample, at widenings
+// such as 1, 4/3, 1.5 and 2 and source points on the middle or the edge of a sample: one unit
+// more gives that sample a weight of some 1e-17 instead of none, and its value then counts for
+// the range the pixel is clamped to; one unit below 2 the ringing limit takes fewer samples.
+// Pixels change visibly by either. So everything that must choose the same samples takes
+// resampling_widening: registration on both sides and drizzle's first result
+// (frames/drizzle_geometry.cpp).
 
 #pragma once
 
@@ -34,18 +38,12 @@ inline constexpr std::array<double, 11> half_turn_sine_coefficients{
 inline constexpr double resampling_pi = 3.141592653589793;
 inline constexpr double resampling_third = 1.0 / 3.0;
 
-/// The inverse root of t in [1, 4) begins at first - slope t, within 9 % of it, and takes this
-/// many steps of Newton's method, which square the error each time.
-inline constexpr double inverse_root_first = 1.066;
-inline constexpr double inverse_root_slope = 0.152;
-inline constexpr int inverse_root_steps = 5;
-
-/// The squares of the widening between which the fixed sequence computes it. Up to the first it is
-/// 1, and from the second on, a little below 2^2, the library's: the device leaves frames that
-/// reach a widening of 2 to the CPU, and at 2 itself the ringing limit's samples change, where
-/// drizzle's first result, which takes the library's root, must have the same.
-inline constexpr double least_widening_square = 1.0 - 0x1p-40;
-inline constexpr double most_widening_square = 4.0 - 0x1p-40;
+/// Where samples are missing, the finite ones make up a pixel if their weights sum to at least
+/// this, else the nearest one does: a quarter, less more than the rounding of the sums, some
+/// 1e-16. A source point on the corner of a sample with samples on one side only along both axes
+/// leaves a quarter exactly, and without the allowance the last place of the sines would decide
+/// there, differently for registration and drizzle's first result.
+inline constexpr double least_known_weight = 0.25 - 0x1p-49;
 
 /// sin(pi r) for |r| <= 1/2, within 4 units in the last place.
 inline double half_turn_sine(double r) {
@@ -82,33 +80,42 @@ inline double resampling_lanczos3(double t) {
     return 3.0 * sine * third / (x * x);
 }
 
-/// The widening of the kernel along an axis of the source whose coordinate changes by a and b per
-/// pixel of the result: max(1, sqrt(a^2 + b^2)), by the library.
-inline double library_widening(double a, double b) { return std::max(1.0, std::hypot(a, b)); }
+/// From this square of the widening on, far beyond any use, the library computes it.
+inline constexpr double most_widening_square = 0x1p1000;
 
-/// library_widening by the fixed sequence, for a map with a perspective, whose widening the device
-/// computes for every pixel itself. The root from Newton's method, within 4 units in the last
-/// place, is corrected by the difference of its square to a^2 + b^2, computed as the product
-/// (root - longer) (root + longer) less the other square, whose first factor is exact. That leaves
-/// less than one unit, and none where a or b is 0 (tests/resampling_gpu_test.cpp).
+/// The widening of the kernel along an axis of the source whose coordinate changes by a and b per
+/// pixel of the result: max(1, sqrt(a^2 + b^2)), the root within one unit in the last place, by the
+/// corrected hypotenuse of C. F. Borges, "An Improved Algorithm for hypot(a,b)" (arXiv:1904.09481,
+/// 2019), without a fused multiplication and addition: the rounded root h of the rounded sum less
+/// (h^2 - a^2 - b^2) / 2h, that excess formed from the exact difference of h and one side. The
+/// GNU C library computes std::hypot by the same operations where it is built without that
+/// instruction, as for x86-64, so there both are the same number, bit for bit
+/// (tests/resampling_gpu_test.cpp). Where the sum rounds to less than 1 the root cannot reach the
+/// next number above 1.
 inline double resampling_widening(double a, double b) {
-    const double t = a * a + b * b;
-    if (t <= least_widening_square) {
-        return 1.0;
-    }
-    if (!(t < most_widening_square)) {
-        return library_widening(a, b);
-    }
-    double y = inverse_root_first - inverse_root_slope * t;
-    for (int k = 0; k < inverse_root_steps; ++k) {
-        y = y * (1.5 - 0.5 * t * y * y);
-    }
-    const double root = t * y;
     const double longer = std::max(std::abs(a), std::abs(b));
     const double shorter = std::min(std::abs(a), std::abs(b));
-    const double excess = (root - longer) * (root + longer) - shorter * shorter;
-    const double corrected = root - excess * (0.5 * y);
-    return corrected < 1.0 ? 1.0 : corrected;
+    const double square = longer * longer + shorter * shorter;
+    if (square < 1.0) {
+        return 1.0;
+    }
+    if (!(square < most_widening_square)) {
+        return std::max(1.0, std::hypot(a, b));
+    }
+    // IEEE 754 rounds the square root correctly, as the operations above.
+    const double root = std::sqrt(square);
+    double first = 0.0;
+    double second = 0.0;
+    if (root <= 2.0 * shorter) {
+        const double rest = root - shorter;
+        first = longer * (2.0 * rest - longer);
+        second = (rest - 2.0 * (longer - shorter)) * rest;
+    } else {
+        const double rest = root - longer;
+        first = 2.0 * rest * (longer - 2.0 * shorter);
+        second = (4.0 * rest - shorter) * shorter + rest * rest;
+    }
+    return std::max(1.0, root - (first + second) / (2.0 * root));
 }
 
 /// axis_taps (sampling/interpolation.h) with resampling_lanczos3 as the Lanczos-3 kernel.

@@ -37,11 +37,7 @@ layout(local_size_x = 64) in;
 #define SINE_COEFFICIENT_LIST uvec2(0u, 0u)
 #define PI uvec2(0u, 0u)
 #define THIRD uvec2(0u, 0u)
-#define INVERSE_ROOT_FIRST uvec2(0u, 0u)
-#define INVERSE_ROOT_SLOPE uvec2(0u, 0u)
-#define INVERSE_ROOT_STEPS 5
-#define LEAST_WIDENING_SQUARE uvec2(0u, 0u)
-#define MOST_WIDENING_SQUARE uvec2(0u, 0u)
+#define LEAST_KNOWN_WEIGHT uvec2(0u, 0u)
 #endif
 
 layout(std430, set = 0, binding = 0) readonly buffer Samples { uint samples[]; };
@@ -74,7 +70,6 @@ const uint group = 64u;
 const uint infinity = 0x7F800000u;
 const uint quiet_nan = 0x7FC00000u;
 const uvec2 zero = uvec2(0u, 0u);
-const uvec2 quarter = uvec2(0u, 0x3FD00000u);
 const uvec2 half_one = uvec2(0u, 0x3FE00000u);
 const uvec2 one = uvec2(0u, 0x3FF00000u);
 const uvec2 one_and_half = uvec2(0u, 0x3FF80000u);
@@ -83,6 +78,13 @@ const uvec2 two_and_half = uvec2(0u, 0x40040000u);
 const uvec2 three = uvec2(0u, 0x40080000u);
 const uvec2 four = uvec2(0u, 0x40100000u);
 const uvec2 sixteenth = uvec2(0u, 0x3FB00000u);
+// 2^-52, the unit in the last place of the numbers from 1 to 2.
+const uvec2 unit = uvec2(0u, 0x3CB00000u);
+// The inverse root of t in [1, 4) begins at first - slope t (1.078125 and 0.15625), within 10 % of
+// it; four steps of Newton's method, which about square the error each time, leave some 1e-14.
+const uvec2 inverse_root_first = uvec2(0u, 0x3FF14000u);
+const uvec2 inverse_root_slope = uvec2(0u, 0x3FC40000u);
+const int inverse_root_steps = 4;
 
 #if LANCZOS
 const uvec2 radius = three;
@@ -134,28 +136,67 @@ bool finite(uint bits) { return (bits & infinity) != infinity; }
 int order(uint bits) { return int(bits) < 0 ? int(0x80000000u - bits) : int(bits); }
 bool less(uint a, uint b) { return order(a) < order(b); }
 
-/// resampling_widening of frames/resampling_kernel.h below MOST_WIDENING_SQUARE; 2 or more from
-/// there on, which leaves the frame to the CPU.
-uvec2 widening(uvec2 a, uvec2 b) {
-    uvec2 t = f64_add(f64_mul(a, a), f64_mul(b, b));
-    if (f64_less_equal(t, LEAST_WIDENING_SQUARE)) {
-        return one;
-    }
-    if (!f64_less(t, MOST_WIDENING_SQUARE)) {
-        return four;
-    }
-    uvec2 y = f64_sub(INVERSE_ROOT_FIRST, f64_mul(INVERSE_ROOT_SLOPE, t));
+/// t - r^2 without rounding for r in [1, 2] within a few units in the last place of the root of t,
+/// and rounded only far below that unit for r a little further off: r is split into a high part of
+/// 26 bits and a rest whose products are exact (T. J. Dekker, Numerische Mathematik 18 (1971),
+/// 224-242), and every difference cancels.
+uvec2 root_residual(uvec2 t, uvec2 r) {
+    uvec2 high = u64_add(r, uvec2(0x04000000u, 0u));
+    high.x &= 0xF8000000u;
+    uvec2 low = f64_sub(r, high);
+    uvec2 rest = f64_sub(t, f64_mul(high, high));
+    rest = f64_sub(rest, f64_mul(f64_add(high, high), low));
+    return f64_sub(rest, f64_mul(low, low));
+}
+
+/// The square root of t in [1, 4), correctly rounded as the CPU's, which Vulkan does not ask of the
+/// device's own: from the inverse root and one correction by the residual, which leaves it at most
+/// a unit in the last place off where the root lies next to the middle between two numbers. There
+/// the residual decides: the root lies above r + unit / 2 where t - r^2 > r unit + unit^2 / 4, and
+/// as t - r^2 and r unit are multiples of unit^2, that is where t - r^2 > r unit; and likewise
+/// below r - unit / 2 where t - r^2 <= -r unit.
+uvec2 square_root(uvec2 t) {
+    uvec2 y = f64_sub(inverse_root_first, f64_mul(inverse_root_slope, t));
     uvec2 half_t = f64_mul(half_one, t);
-    for (int k = 0; k < INVERSE_ROOT_STEPS; ++k) {
+    for (int k = 0; k < inverse_root_steps; ++k) {
         y = f64_mul(y, f64_sub(one_and_half, f64_mul(f64_mul(half_t, y), y)));
     }
-    uvec2 root = f64_mul(t, y);
+    uvec2 r = f64_mul(t, y);
+    r = f64_add(r, f64_mul(root_residual(t, r), f64_mul(half_one, y)));
+    uvec2 residual = root_residual(t, r);
+    uvec2 step = f64_mul(r, unit);
+    if (f64_less(step, residual)) {
+        return u64_add(r, uvec2(1u, 0u));
+    }
+    return f64_less_equal(residual, f64_negate(step)) ? u64_subtract(r, uvec2(1u, 0u)) : r;
+}
+
+/// resampling_widening of frames/resampling_kernel.h; 2 where the sum of the squares is 4 or more,
+/// which leaves the frame to the CPU.
+uvec2 widening(uvec2 a, uvec2 b) {
     uvec2 longer = f64_max(f64_abs(a), f64_abs(b));
     uvec2 shorter = f64_min(f64_abs(a), f64_abs(b));
-    uvec2 excess = f64_sub(f64_mul(f64_sub(root, longer), f64_add(root, longer)),
-                           f64_mul(shorter, shorter));
-    uvec2 corrected = f64_sub(root, f64_mul(excess, f64_mul(half_one, y)));
-    return f64_less(corrected, one) ? one : corrected;
+    uvec2 square = f64_add(f64_mul(longer, longer), f64_mul(shorter, shorter));
+    if (f64_less(square, one)) {
+        return one;
+    }
+    if (!f64_less(square, four)) {
+        return two;
+    }
+    uvec2 root = square_root(square);
+    uvec2 first;
+    uvec2 second;
+    if (f64_less_equal(root, f64_mul(two, shorter))) {
+        uvec2 rest = f64_sub(root, shorter);
+        first = f64_mul(longer, f64_sub(f64_mul(two, rest), longer));
+        second = f64_mul(f64_sub(rest, f64_mul(two, f64_sub(longer, shorter))), rest);
+    } else {
+        uvec2 rest = f64_sub(root, longer);
+        first = f64_mul(f64_mul(two, rest), f64_sub(longer, f64_mul(two, shorter)));
+        second = f64_add(f64_mul(f64_sub(f64_mul(four, rest), shorter), shorter),
+                         f64_mul(rest, rest));
+    }
+    return f64_max(one, f64_sub(root, f64_div(f64_add(first, second), f64_mul(two, root))));
 }
 
 #if LANCZOS
@@ -297,11 +338,21 @@ void resample(uint i, uint j, uint at, uint local) {
     uvec2 widen_x = constant(10u);
     uvec2 widen_y = constant(11u);
     if (p.perspective != 0u) {
-        // Only the matrix widens the kernel, before the distortion shifts it.
-        widen_x = widening(f64_div(f64_sub(constant(0u), f64_mul(matrix_x, constant(6u))), w),
-                           f64_div(f64_sub(constant(1u), f64_mul(matrix_x, constant(7u))), w));
-        widen_y = widening(f64_div(f64_sub(constant(3u), f64_mul(matrix_y, constant(6u))), w),
-                           f64_div(f64_sub(constant(4u), f64_mul(matrix_y, constant(7u))), w));
+        // Only the matrix widens the kernel, before the distortion shifts it. A loop over the axes,
+        // since every call is a copy of the function, which the emulation of the 64-bit operations
+        // makes slow to compile.
+        for (uint axis = 0u; axis < 2u; ++axis) {
+            uvec2 q = axis == 0u ? matrix_x : matrix_y;
+            uint row = 3u * axis;
+            uvec2 widen =
+                widening(f64_div(f64_sub(constant(row), f64_mul(q, constant(6u))), w),
+                         f64_div(f64_sub(constant(row + 1u), f64_mul(q, constant(7u))), w));
+            if (axis == 0u) {
+                widen_x = widen;
+            } else {
+                widen_y = widen;
+            }
+        }
     }
     if (!(f64_less(widen_x, two) && f64_less(widen_y, two))) {
         give_up();
@@ -376,7 +427,7 @@ void resample(uint i, uint j, uint at, uint local) {
                 }
                 weights = f64_add(weights, f64_mul(row_weights[r], row_weight));
             }
-            if (!f64_less_equal(quarter, weights)) {
+            if (!f64_less_equal(LEAST_KNOWN_WEIGHT, weights)) {
                 results[c * plane + at] = nearest_sample;
                 continue;
             }

@@ -22,9 +22,12 @@ Help › What's New.
   left idle now help. The registered frames are the same.
 - Star Alignment and Preprocessing resample the frames on the graphics card chosen in the Device
   menu, with Lanczos-3 and bicubic and the same result as on the processor. The command line has
-  `register --device`, Python `register_frames(device=...)`. The sine of the Lanczos kernel and,
-  under a perspective, the kernel's width are now computed the same way everywhere, so a registered
-  frame can differ from one of an earlier version in the last digit of single samples.
+  `register --device`, Python `register_frames(device=...)`. The sine of the Lanczos kernel and
+  the kernel's width are now computed the same way everywhere, so a registered frame can differ
+  from one of an earlier version in the last digit of single samples. Where a frame is shifted by
+  exactly half a pixel along both axes, a pixel at an outer corner of the area with values, where
+  three quarters of the samples it would use are missing, now always gets the mean of those it has,
+  not at times the nearest one.
 - Applying a process and computing adjustment layers take less time and memory on large images,
   because the image is no longer copied first. The results are the same.
 - Gaussian Blur up to radius 100, Unsharp Mask and other smoothings take less time on images with

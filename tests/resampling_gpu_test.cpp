@@ -3,14 +3,16 @@
 // The resampling of registration on a GPU device (frames/resampling_device.h) against the CPU's,
 // bit for bit: turns, scales, perspective and distortion, holes, ringing limits, frames narrower
 // than a work group, strips and pieces, what the device leaves to the CPU, failures, memory and
-// cancellation; register_frames as a whole; and the sine and root of frames/resampling_kernel.h
-// against the C++ library's.
+// cancellation; register_frames as a whole; the sine and the widening of
+// frames/resampling_kernel.h against the C++ library's; and the widening on its own against the
+// device's, whose last place decides which samples a pixel uses.
 
 #include "frame_test_support.h"
 #include "frames/resampling_device.h"
 #include "frames/resampling_kernel.h"
 #include "gpu/float64_way.h"
 #include "gpu/gpu_common.h"
+#include "gpu/tiled_kernel.h"
 #include "star_field_support.h"
 #include "test_support.h"
 
@@ -18,12 +20,15 @@
 #include <starbench/image_io.h>
 #include <starbench/registration.h>
 
+#include "kernels/resampling.comp.h"
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -32,6 +37,7 @@
 #include <optional>
 #include <random>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -174,6 +180,33 @@ Resampled on_device(GpuDevice& device, const Image& frame, const FrameTransform&
 
 constexpr std::array<Interpolation, 2> kernels{Interpolation::bicubic, Interpolation::lanczos3};
 
+/// Derivatives of a source coordinate along both axes of the result whose widening lies at or next
+/// to a number at which samples enter the resampling kernels, at any number up to 2.2, or with one
+/// derivative far smaller than the other.
+std::vector<std::array<double, 2>> widening_pairs(std::size_t count) {
+    std::mt19937_64 generator(71);
+    const auto unit = [&generator] {
+        return std::ldexp(static_cast<double>(generator() >> 11U), -53);
+    };
+    constexpr std::array<double, 10> widenings{1.0, 1.0,       1.0,  7.0 / 6.0, 1.25,
+                                               1.5, 4.0 / 3.0, 1.75, 5.0 / 3.0, 2.0};
+    std::vector<std::array<double, 2>> pairs;
+    pairs.reserve(count);
+    for (std::size_t i = 0; i < count; ++i) {
+        const double angle = 6.3 * unit();
+        const double widening = i % 4 == 0 ? 0.9 + 1.3 * unit() : widenings[i / 4 % 10];
+        if (i % 4 == 3) {
+            // A few units beside the widening, and next to it the smaller derivative.
+            const double beside = widening + std::ldexp(static_cast<double>(generator() % 9), -52) -
+                                  std::ldexp(1.0, -50);
+            pairs.push_back({beside, beside * std::exp2(-60.0 * unit())});
+        } else {
+            pairs.push_back({widening * std::cos(angle), widening * std::sin(angle)});
+        }
+    }
+    return pairs;
+}
+
 /// Whether a run on the device resamples there without the emulation forced.
 bool divides_natively(GpuDevice& device) {
     return device.info().float64 &&
@@ -191,7 +224,7 @@ void take_emulation(GpuDevice& device) {
 
 } // namespace
 
-TEST_CASE("The sine and the root of the resampling kernels agree with the library's",
+TEST_CASE("The sine and the widening of the resampling kernels agree with the library's",
           "[registration]") {
     using starbench::detail::resampling_lanczos3;
     using starbench::detail::resampling_widening;
@@ -206,55 +239,104 @@ TEST_CASE("The sine and the root of the resampling kernels agree with the librar
     for (int k = -4; k <= 4; ++k) {
         CHECK(resampling_lanczos3(k) == (k == 0 ? 1.0 : 0.0));
     }
-    double worst_root = 0.0;
-    for (int k = 0; k <= 400'000; ++k) {
-        const double a = static_cast<double>(k) * 1e-5;
-        const double expected = std::max(1.0, std::hypot(a, 0.3));
-        worst_root = std::max(worst_root, std::abs(resampling_widening(a, 0.3) / expected - 1.0));
-    }
-    CHECK(worst_root < 1e-15);
 
-    // The root in units in the last place, also at whole and simple fractional widenings. How far
-    // it is off comes from its square less those of a and b, which a fused multiplication and
-    // addition give exactly.
+    // The widening in units in the last place. How far it is off comes from its square less those
+    // of a and b, which a fused multiplication and addition give exactly.
     double worst_units = 0.0;
-    for (const double scale : {1.0, 1.0001, 1.25, 4.0 / 3.0, 1.5, 1.75, 1.99, 2.0}) {
-        for (int k = 0; k < 20'000; ++k) {
-            const double angle = 3.2e-4 * k;
-            const double a = scale * std::cos(angle);
-            const double b = scale * std::sin(angle);
-            const double root = resampling_widening(a, b);
-            if (root == 1.0 || a * a + b * b >= starbench::detail::most_widening_square) {
-                continue;
-            }
-            const double larger = std::max(std::abs(a), std::abs(b));
-            const double smaller = std::min(std::abs(a), std::abs(b));
-            const double excess =
-                ((root * root - larger * larger) - smaller * smaller) +
-                ((std::fma(root, root, -root * root) - std::fma(larger, larger, -larger * larger)) -
-                 std::fma(smaller, smaller, -smaller * smaller));
-            const double unit = std::numeric_limits<double>::epsilon();
-            worst_units = std::max(worst_units, std::abs(excess) / (2.0 * root) / unit);
+    [[maybe_unused]] std::size_t other_than_library = 0;
+    for (const auto& [a, b] : widening_pairs(200'000)) {
+        const double root = resampling_widening(a, b);
+        const double library = std::max(1.0, std::hypot(a, b));
+        other_than_library += root == library ? 0U : 1U;
+        if (root == 1.0) {
+            // Each is within a unit of the root.
+            CHECK(library <= 1.0 + 2.0 * std::numeric_limits<double>::epsilon());
+            continue;
         }
+        const double larger = std::max(std::abs(a), std::abs(b));
+        const double smaller = std::min(std::abs(a), std::abs(b));
+        const double excess =
+            ((root * root - larger * larger) - smaller * smaller) +
+            ((std::fma(root, root, -root * root) - std::fma(larger, larger, -larger * larger)) -
+             std::fma(smaller, smaller, -smaller * smaller));
+        const double unit = std::nextafter(root, 1e9) - root;
+        worst_units = std::max(worst_units, std::abs(excess) / (2.0 * root) / unit);
     }
     CHECK(worst_units > 0.4);
     CHECK(worst_units < 1.0);
-    for (const double scale : {1.0001, 1.25, 4.0 / 3.0, 1.5, 1.75, 1.99}) {
+#if defined(__GLIBC__) && defined(__x86_64__)
+    // Builds of the GNU library for processors with a fused multiplication and addition may differ.
+    INFO("std::hypot differs from the widening in " << other_than_library << " pairs");
+    CHECK_NOFAIL(other_than_library == 0);
+#endif
+    for (const double scale : {1.0, 1.0001, 1.25, 4.0 / 3.0, 1.5, 1.75, 1.99, 2.0, 3.0}) {
         CHECK(resampling_widening(scale, 0.0) == scale);
         CHECK(resampling_widening(0.0, -scale) == scale);
+        CHECK(resampling_widening(-scale, 1e-300) == scale);
     }
-    // From just below 2 on it is the library's, which drizzle takes.
-    for (const double angle : {0.0052, 0.3, 0.7, 1.1, 1.493}) {
-        for (const double scale : {2.0, 2.5, 3.0}) {
-            const double a = scale * std::cos(angle);
-            const double b = scale * std::sin(angle);
-            CHECK(resampling_widening(a, b) == std::hypot(a, b));
+    CHECK(resampling_widening(0.0, 0.0) == 1.0);
+    CHECK(resampling_widening(0.6, 0.7) == 1.0);
+    CHECK(resampling_widening(3e200, 4e200) == std::hypot(3e200, 4e200));
+}
+
+TEST_CASE("The GPU computes the widening of the resampling kernels as the CPU does",
+          "[registration][gpu]") {
+    // The kernel with an entry point of its own that takes pairs of doubles from the buffer of
+    // the samples and writes their widenings to that of the results.
+    const std::string_view shipped = starbench::kernels::resampling;
+    const std::size_t entry = shipped.rfind("\nvoid main() {");
+    REQUIRE(entry != std::string_view::npos);
+    const std::string source = std::string(shipped.substr(0, entry)) + R"(
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i < p.width) {
+        uvec2 r = widening(uvec2(samples[4u * i], samples[4u * i + 1u]),
+                           uvec2(samples[4u * i + 2u], samples[4u * i + 3u]));
+        results[2u * i] = r.x;
+        results[2u * i + 1u] = r.y;
+    }
+}
+)";
+    const std::vector<std::array<double, 2>> pairs = widening_pairs(200'000);
+    std::vector<float> words;
+    for (const auto& pair : pairs) {
+        for (const double value : pair) {
+            const auto bits = std::bit_cast<std::uint64_t>(value);
+            words.push_back(std::bit_cast<float>(static_cast<std::uint32_t>(bits)));
+            words.push_back(std::bit_cast<float>(static_cast<std::uint32_t>(bits >> 32U)));
         }
     }
-    CHECK(resampling_widening(1.0, 0.0) == 1.0);
-    CHECK(resampling_widening(0.0, -1.0) == 1.0);
-    CHECK(resampling_widening(0.6, 0.7) == 1.0);
-    CHECK(resampling_widening(0.0, 2.0) == 2.0);
+    on_each_float64_way([&](GpuDevice& device) {
+        const starbench::GpuKernel kernel =
+            starbench::detail::create_tile_kernel(device, "resampling", source, "");
+        starbench::GpuBuffer operands = device.create_buffer(words.size());
+        operands.write(0, words);
+        starbench::GpuBuffer results = device.create_buffer(2 * pairs.size());
+        starbench::GpuBuffer unused = device.create_buffer(2);
+        std::array<std::uint32_t, 14> parameters{};
+        parameters[4] = static_cast<std::uint32_t>(pairs.size());
+        kernel.run({&operands, &unused, &unused, &results, &unused, &unused, &unused},
+                   starbench::gpu_parameter_bytes(parameters),
+                   {.x = starbench::gpu_group_count(pairs.size(), 64), .y = 1, .z = 1});
+        std::vector<float> read(2 * pairs.size());
+        results.read(0, read);
+        std::size_t different = 0;
+        for (std::size_t i = 0; i < pairs.size(); ++i) {
+            const std::uint64_t low = std::bit_cast<std::uint32_t>(read[2 * i]);
+            const std::uint64_t high = std::bit_cast<std::uint32_t>(read[2 * i + 1]);
+            const auto widening = std::bit_cast<double>(low | (high << 32U));
+            const double expected =
+                starbench::detail::resampling_widening(pairs[i][0], pairs[i][1]);
+            // Where the sum of the squares is 4 or more the device only says 2.
+            const double square = pairs[i][0] * pairs[i][0] + pairs[i][1] * pairs[i][1];
+            const bool same = widening == (square < 4.0 ? expected : 2.0);
+            if (!same && different++ == 0) {
+                CAPTURE(pairs[i][0], pairs[i][1], widening, expected);
+                CHECK(same);
+            }
+        }
+        CHECK(different == 0);
+    });
 }
 
 TEST_CASE("The GPU resamples frames as the CPU does, bit for bit", "[registration][gpu]") {
@@ -290,10 +372,9 @@ TEST_CASE("The GPU resamples frames as the CPU does, bit for bit", "[registratio
         transforms.push_back(transform_of(turn(degrees, scale, 0.0, 0.0, w, h)));
         transforms.back().matrix[6] = 1e-30;
     }
-    // Twice the cosine and the sine of 8.15 degrees: a widening of 2 but for the rounding, which
-    // is the library's without a perspective; with one the device leaves the frame in any case.
+    // Twice the cosine and the sine of 8.15 degrees: a widening of 2, for which the device leaves
+    // the frame.
     const std::size_t reduced = transforms.size();
-    const bool rounds_to_two = std::hypot(1.9798006424765029, 0.28353027360341293) >= 2.0;
     for (const double tilt : {0.0, 1e-30}) {
         transforms.push_back(transform_of({1.9798006424765029, -0.28353027360341293, 20.0,
                                            0.28353027360341293, 1.9798006424765029, -30.0, tilt,
@@ -334,13 +415,67 @@ TEST_CASE("The GPU resamples frames as the CPU does, bit for bit", "[registratio
                                                                   height, options)));
                         // The identity needs no pass; the perspective with a horizon widens the
                         // kernel by more than 2 near it.
-                        const bool wide = t == 11 || t > reduced || (t == reduced && rounds_to_two);
+                        const bool wide = t == 11 || t >= reduced;
                         CHECK(gpu.on.passes == (t == 0 ? 0U : 1U));
                         CHECK(gpu.on.left == (wide ? 1U : 0U));
                         CHECK(gpu.note.empty() == !wide);
                     }
                 }
             }
+        }
+    });
+}
+
+TEST_CASE("The GPU takes the CPU's samples where they lie at the thresholds of the kernel",
+          "[registration][gpu]") {
+    constexpr std::size_t side = starbench::test::threshold_side;
+    // The device's own arithmetic alone: the emulation takes minutes to compile on some devices,
+    // and the test above covers its widening.
+    on_each_device([&](GpuDevice& device) {
+        if (!divides_natively(device)) {
+            WARN("not checked on " << device.info().name
+                                   << ", which has no 64-bit division of its own to rely on");
+            return;
+        }
+        for (const Interpolation interpolation : kernels) {
+            ResamplingOptions options;
+            options.interpolation = interpolation;
+            DeviceResampling run(context_on(device), interpolation, 32, 32, 1, 1);
+            std::mt19937 generator(47);
+            std::size_t different = 0;
+            std::size_t taken = 0;
+            for (int k = 0; k < 200; ++k) {
+                const auto [frame, transform] = starbench::test::threshold_frame(
+                    generator, starbench::detail::kernel_radius(interpolation));
+                FrameOnDevice on{.device = &run};
+                const Image image = starbench::detail::resample_frame_shared(
+                    frame, transform, side, side, options, ExecutionContext{}, on);
+                taken += on.left == 0 ? 1U : 0U;
+                different += identical(image, starbench::resample_frame(frame, transform, side,
+                                                                        side, options))
+                                 ? 0U
+                                 : 1U;
+            }
+            CAPTURE(static_cast<int>(interpolation));
+            CHECK(different == 0);
+            // The others are widened by 2 or more at some pixel.
+            CHECK(taken > 100);
+
+            // Source points on the corners of the samples, some with three quarters of the
+            // kernel's samples missing.
+            Image cut = sky(64, 64, 1, 48);
+            for (std::size_t y = 0; y < 64; ++y) {
+                for (std::size_t x = 0; x < 64; ++x) {
+                    if (x < 20 || y < 20) {
+                        cut.at(x, y, 0) = std::numeric_limits<float>::quiet_NaN();
+                    }
+                }
+            }
+            const FrameTransform halves =
+                transform_of({1.0, 0.0, 0.5, 0.0, 1.0, 0.5, 0.0, 0.0, 1.0});
+            const Resampled gpu = on_device(device, cut, halves, 64, 64, options);
+            CHECK(gpu.on.left == 0);
+            CHECK(identical(gpu.image, starbench::resample_frame(cut, halves, 64, 64, options)));
         }
     });
 }

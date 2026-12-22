@@ -15,6 +15,7 @@
 #include <array>
 #include <cstddef>
 #include <functional>
+#include <random>
 #include <vector>
 
 namespace starbench::test {
@@ -78,6 +79,26 @@ matrix_transform(const std::array<double, 9>& matrix);
 [[nodiscard]] std::array<double, 9> similarity_matrix(std::size_t width, std::size_t height,
                                                       double degrees, double scale, double dx,
                                                       double dy);
+
+/// A frame and its transformation.
+struct TransformedFrame {
+    Image frame;
+    FrameTransform transform;
+};
+
+/// The pixels along each side of the result of threshold_frame.
+inline constexpr std::size_t threshold_side = 9;
+
+/// A frame of 32 x 32 pixels with a random perspective in which the last place of the numbers
+/// decides which samples a kernel of the given radius uses for the middle one of the result's
+/// pixels: its source point lies on the middle or the edge of a sample, and the kernel is widened
+/// along each axis by 1, 1.5, 2 or another simple fraction, so that samples lie at the end of
+/// the kernel or at a whole distance from the point, where its weight is 0, each but for the
+/// rounding of the matrix. Many of those samples are brighter than all others, so that the pixel
+/// changes with the range of the samples used, and the samples next to the point outshine those
+/// further out, so that the kernel overshoots. Every fourth map has a last row that differs
+/// from 0, 0, 1 without changing a number, so that every pixel has the same widening.
+[[nodiscard]] TransformedFrame threshold_frame(std::mt19937& generator, double radius);
 
 /// The largest distance between the images of the points of a grid over the reference (every 16
 /// pixels) under two transformations.
