@@ -53,7 +53,7 @@ P-A172	A	docs/developer/gui.md	words	1	209	ff554db4b0fc924dd99d5fea3e8bb9e147a29
 P-A173	A	docs/developer/translations.md	words	1	767	e5322830b4d093288f3e8235494053931139c6bbec8dcec9322bca58c5425d89	-	-	A translation is a Qt message file, `app/translations/starbench_<code>.ts`;	shipped
 P-A174	A	docs/developer/gui.md	words	1	259	269e7aff772e6365e97f01deade9dc1ba990790a9a50fb840f6883e1ec4ad8e1	-	-	Cancel is the window's. The command line and	code origin
 P-A176	A	docs/developer/documentation.md	words	1	330	ba2a85917b4bf22b51fd50eee5d373062a40c587b0b3138d28350173a23a99bd	-	-	The file is a resource of the program;	shipped
-P-A178	A	docs/developer/mcp-server.md	words	1	132	afe679b0b47580f3b67d82dbc080849b01e0d8ec9c137ea55f861d88f02a0f8b	-	-	Every answer is one JSON object; the server	service
+P-A178	A	docs/developer/mcp-server.md	words	1	225	8112659da49e00e7d20b36b4d2b91d49e608219362b11145925ce2944bcf8341	-	-	Every answer to a request is one JSON object;	service
 P-A179	A	docs/developer/mcp-server.md	words	1	1471	edfd2366ffa46176adbed9befd295027def4af5ad6df4c51adc116c530ec57b1	-	-	| Layer | Files | What it does	privacy
 P-A180	A	docs/developer/mcp-server.md	words	1	437	69a2d6050ec2b0e211e46e4667832d3d8bd702c3ae8c714490cd0e47579ea0ed	-	-	| `plate_solve` | Finds the astrometric solution of	service
 P-A181	A	docs/developer/packaging.md	words	1	741	aac65e9ce9860dfd84471479c45a7eb6a9c1118e6f54b17824d1ecacd4f2de83	-	-	- **Layout.** Linux: a `.tar.gz` with `bin/` (the	shipped

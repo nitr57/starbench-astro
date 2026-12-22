@@ -61,8 +61,9 @@ the headers and the JSON of the answer. It speaks two kinds of revisions of the 
 A client that asks for another revision in `initialize` is offered 2025-11-25. A batch of messages is
 refused.
 
-Every answer is one JSON object; the server opens no event stream, sends no progress notifications
-and makes no requests of its own.
+Every answer to a request is one JSON object; an accepted notification and the end of a session get
+an answer without a body; the server opens no event stream, sends no progress notifications and
+makes no requests of its own.
 
 Errors of the protocol are JSON-RPC errors with the codes of the namespace `mcp_error`. A tool that
 fails or refuses is no protocol error: its result has `isError` and a text that says what to change.
