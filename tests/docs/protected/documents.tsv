@@ -7,7 +7,7 @@ P-R03	A	docs/getting-started.md	words	1	795	84b11fd25b1e3ccfeb2623b35e738bda71a8
 P-R04	A	docs/getting-started.md	words	1	840	547555c66fe364b015e5d631dfa7010e55c514269835d4f15a9856971f4df47a	docs/privacy.md#update-checks	-	Use **Help › Check for Updates** for a	service
 P-R05	A	docs/getting-started.md	words	1	681	aad81c8eee5088b48c46ad984854d974fdd2d55e1e40941fd5df4e3d0af8c36d	-	-	A package holds the programs, the Qt libraries	shipped
 P-R20	A	README.md	words	1	2014	b0d6262d4e53af252478b422708652baeccdceaf20b2c75a17733332e97b6ea5	docs/user/star-catalogue.md#downloading-the-catalogue	-	Plate solving and colour calibration use stars of	data terms
-P-R21	A	README.md	words	1	930	dcbd1018b446cd3bcb4c62bee118a46d4a103bec0778fc163b13e2d55cf368cc	-	-	What is sent, and when: a request goes	service
+P-R21	A	README.md	words	1	986	549009ba98bad40530ec2efc634e4b1367d827ee535bd8370b4748cfc2c23842	-	-	What is sent, and when: a request goes	service
 P-R22	A	README.md	words	1	331	8b36e4d8184f0a4d99b5617beef3eff8e6bd5a1653949b9dbb43ac24fcdbaae8	-	-	The same access fetches the H-alpha all-sky map	service
 P-R25	A	README.md	words	1	239	e7ff8040d26d44b421cb6c71edc96ebb37f8ff873463893e25e1b01902e68735	-	-	The Gaia data you download stay on your	data terms
 P-R26	A	docs/cli.md	words	1	352	2ee556dad56232e91175283613632f2a12f1d96db50a9dab965e22a0273dc56d	-	-	`starbench-cli --version` prints the version. `starbench-cli licences` lists	licence

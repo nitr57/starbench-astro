@@ -145,7 +145,8 @@ sampled spectra from 336 to 1020 nm. Starbench takes them from, in this order:
    that names each service and its reason, rather than waiting.
 
 What is sent, and when: a request goes online only when a process needs stars that
-neither the local catalogue nor the cache has. It contains the part of the sky (as ranges of
+neither the local catalogue nor the cache has, or when you start a download of the catalogue
+yourself. It contains the part of the sky (as ranges of
 Gaia source numbers, which stand for a sky position and radius, and for VizieR the centre and
 radius of each sky tile), the faintest magnitude and, for spectra, the numbers of the stars, with
 the user agent `Starbench/<version>`; from the files of Gaia DR3, only the names of the files of
