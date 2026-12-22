@@ -143,9 +143,10 @@ Debian package exist only when the respective one is made.
 
 - Warnings are set in `cmake/StarbenchWarnings.cmake`, for the targets of Starbench only. Code of
   libraries is compiled without them.
-- `cmake/StarbenchFloatingPoint.cmake` keeps the compiler from fusing a multiplication and an addition
-  (`-ffp-contract=off`, `/fp:precise`). The GPU kernels repeat the double-precision operations of the
-  CPU, and tests compare the two bit for bit.
+- `cmake/StarbenchFloatingPoint.cmake` keeps the compiler from fusing a multiplication and an
+  addition (`-ffp-contract=off`, `/fp:precise`). Many GPU kernels repeat the double-precision
+  operations of the CPU, and tests compare the two bit for bit. The other kernels are compared
+  within the tolerance that their process declares.
 - Some files of the engine are compiled for AVX2, AVX-512 or the SHA instructions as well. The engine
   chooses among them when it runs, by what the processor has.
 
