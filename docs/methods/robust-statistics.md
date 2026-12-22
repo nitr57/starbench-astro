@@ -93,8 +93,9 @@ which form is used where.
   from one set of noise to the next. The average deviation resists outliers least of the three. The
   biweight midvariance gives values more than 9 MAD away no weight.
 
-The [noise estimate](noise-estimation.md) is another measure: it takes only the differences between
-neighbouring pixels, so nebulae and gradients do not widen it. The widths on this page measure
+The [noise estimate](noise-estimation.md) is another measure: it looks only at the finest structure
+of the image, so nebulae and gradients hardly widen it. Statistics also leaves out the pixels of
+stars and nebulae for it. The widths on this page measure
 everything that makes the values differ.
 
 ## Median: the mean of the two middle values
