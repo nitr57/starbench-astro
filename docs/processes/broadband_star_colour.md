@@ -48,7 +48,8 @@ astrometric solution for the catalogue (or "Solve first if the image has no solu
 or with Sources "Measured", the stars' own light alone is used.
 
 The window shows how many stars took their colour from which source. The history keeps the result,
-so undo, redo and a replay need neither the catalogue nor the network.
+so undo and redo need neither the catalogue nor the network. A replay runs the process again and
+asks the catalogue as Apply does.
 
 - **Broadband Colours** describes the camera the stars are to look as if taken with, and the white.
   It works as in [Spectrophotometric Colour
@@ -158,25 +159,26 @@ sinks into the noise or falls to a thousandth of the height of the star.
 In the code, the process is `broadband_star_colour`. It finds the stars with `measure_stars` and
 takes each star's colour from the first source that has one: (1) its Gaia spectrum through the
 target curves; (2) its BP - RP through the field's relation (`fit_colour_relation`, as in SPCC, over
-the stars with a spectrum); (3) its BP - RP as a black body (`temperature_from_bp_rp`); (4) its
-light measured in the image's channels (aperture photometry less a quadratic surface fitted to the
-annulus, which follows a nebula), turned into the temperature of the black body whose colour through
-the image's channel curves it has (`ChannelTemperature`, 2500 to 40000 K) and then into its colour
-through the target curves; (5) otherwise it stays as it is, or takes the median colour, or white.
-Stars whose BP and RP disagree with G (`bp_rp_excess`) skip sources 2 and 3. The channel curves come
-from the keywords that SPCC leaves when it fits (CALWHITE, CALSENS, CALFRONT, CALRED, CALGREEN,
-CALBLUE and CALGLASS, none where missing; `remember_calibration`; a colour camera is written as its
-three channel curves and `flat_qe`), else from a colour camera or filter curves, else from
-narrowband lines the parameters give.
+the stars with a spectrum); (3) its BP - RP as a black body (`TemperatureScale::temperature`); (4)
+its light measured in the image's channels (aperture photometry less a quadratic surface fitted to
+the annulus, which follows a nebula), turned into the temperature of the black body whose colour
+through the image's channel curves it has (`ChannelTemperature`, 2500 to 40000 K) and then into its
+colour through the target curves; (5) otherwise it stays as it is, or takes the median colour, or
+white. Stars whose BP and RP disagree with G (`bp_rp_excess`) skip sources 2 and 3. The channel
+curves come from the keywords that SPCC leaves when it fits (CALWHITE, CALSENS, CALFRONT, CALRED,
+CALGREEN, CALBLUE and CALGLASS, none where missing; `remember_calibration`; a colour camera is
+written as its three channel curves and `flat_qe`), else from a colour camera or filter curves, else
+from narrowband lines the parameters give.
 
 The declaration sets `settles_catalogue` false: `Document::apply` runs the step with the catalogue
-and keeps the result (in memory or on disk) instead of settling per-star parameters, so undo, redo
-and replay need neither catalogue nor network. A step that asks no catalogue (the colours measured
-in the image alone) is computed again by the history like any other, so the step keeps the imported
-curves it read, from its parameters and from the header's calibration keywords ("Settled curves"
-above); a replay with the catalogue uses them too. The check refuses an imported curve that is
-neither available nor kept. The process cannot be an adjustment layer, since it may ask the
-catalogue.
+and keeps the result (in memory or on disk) instead of settling per-star parameters, so undo and
+redo need neither catalogue nor network; a replay runs the step again and asks the catalogue anew. A
+step that asks no catalogue (the colours measured in the image alone) is computed again by the
+history like any other, so the step keeps the imported curves it read, from its parameters and from
+the header's calibration keywords ([Curves kept with a
+step](../developer/process-declarations.md#curves-kept-with-a-step)); a replay with the catalogue
+uses them too. The check refuses an imported curve that is neither available nor kept. The process
+cannot be an adjustment layer, since it may ask the catalogue.
 
 ## Mathematics
 
@@ -465,10 +467,10 @@ only these stars show.
 
 On the CPU, the result does not depend on the number of threads.
 
-The luminance holds within 1e-7, nothing outside the footprints changes, the nebula's colour under
-stars within 0.1 %; the image of the stars alone (`removed_part`), the history without the
-catalogue, the catalogue asked inside the image and only with consent, a mono image, threads and
-cancelling are checked too.
+The luminance holds within 1e-6, nothing outside the footprints changes, the nebula's colour under
+stars within 1 %; the image of the stars alone (`removed_part`), the history without the catalogue,
+the catalogue asked inside the image and only with consent, a mono image, threads and cancelling are
+checked too.
 
 ## Edge cases, NaN and colour
 

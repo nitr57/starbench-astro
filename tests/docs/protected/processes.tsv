@@ -15,7 +15,7 @@ P-R49	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	89	0ba03
 P-R50	B	docs/processes/spectrophotometric_colour_calibration.md	words	1	518	30b72df3dec7e4f84e9226f2cd3d8fd9737abb4feb5fafa62c755046d24620b5	-	-	Stars without a spectrum take part too ("Use	catalogue mention
 P-R51	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	1744	56f785e6c43125cf70b253688b099320bba4c57ae96011f2cc93ddb7be87e6af	-	-	It asks the catalogue for no more than	service
 P-R52	A	docs/processes/broadband_star_colour.md	words	1	459	aff4dfa8907f56ecdf358b736b3b5f2dabf536b9da60ec022a2a5187e6a87277	-	-	Each star takes its colour from its Gaia	catalogue mention
-P-R53	A	docs/processes/broadband_star_colour.md	words	1	169	ce306b474da24831d733b6330de30d942affc96ab036894cb4400c5efee36794	-	-	The window shows how many stars took their	service
+P-R53	A	docs/processes/broadband_star_colour.md	words	1	229	36152c16890dfd79f3a5c3358c418253166465a91e369f83e32015df36679811	-	-	The window shows how many stars took their	service
 P-R54	A	docs/processes/flux_calibration.md	words	1	757	3320034676aed6ff6e073a29fe97cf5f7dbe44e2460db4f4f4c03f53307d1d3d	-	-	It takes the same stars as Spectrophotometric Colour	catalogue mention
 P-A01	A	docs/processes/arcsinh_stretch.md	words	1	270	4fe48759448ff0a46c80dee84564e6b5f9c72f6bed5d5d666e30a491858c4934	-	-	The solver, the histogram black point that was	code origin
 P-A02	A	docs/processes/balanced_stretch.md	words	1	65	cf21cc878e001df3b72c770d82e4ff3128b5287c370571fbd1b572c69b66d2c9	docs/provenance.md	-	See [Provenance]() for the idea from S. Dimant's	code origin
@@ -38,9 +38,9 @@ P-A102	A	docs/processes/dual_band_separation.md	words	1	535	87f301123659c50ff2de
 P-A128	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	771	ab2eb0fbd6af56dc41d03e587af33672701ecf668826d1aec837dc935b830821	-	-	It has two forms, chosen by its parameter	service
 P-A129	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	3620	46078a7dc6ade0d925f6dc8d6441e42899501eb00de53576bf8db139728b07ab	-	-	The result holds the counts of the cone,	service
 P-A130	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	902	e68b801d3d0c6694e2baf5eb2fac90ef373a41f885a3d29a67912e16bfb1000c	-	-	The graphical program gives a step the catalogue	stored
-P-A131	A	docs/processes/broadband_star_colour.md	words	1	1158	cb79823331c48d289479ac646f5867dac37d690b7fa3685bad75771a93cf8743	-	-	It finds the stars with `measure_stars` and takes	data origin
-P-A132	A	docs/processes/broadband_star_colour.md	words	1	691	95973f7f53cad9ea10645697d3ce2151fff1944af61259983c6be242dac7e03b	-	-	The declaration sets `settles_catalogue` false: `Document::apply` runs the	service
-P-A133	A	docs/processes/broadband_star_colour.md	words	1	314	14e0b0b866c36decf5901cf5d8d6b6717deaa742f48760d34e32000a74a92b4e	-	-	The luminance holds within 1e-7, nothing outside the	service
+P-A131	A	docs/processes/broadband_star_colour.md	words	1	1165	6ea5a0e57ee96576e1dc891701141f013e6af9a5b2147ad6c4eeb6eaae1ab9c6	-	-	It finds the stars with `measure_stars` and takes	data origin
+P-A132	A	docs/processes/broadband_star_colour.md	words	1	746	4dc53017f1e4bfef8e54b8d4f57b1d17502022a464f64fb2d5e03fafe7115f54	docs/developer/process-declarations.md#curves-kept-with-a-step	-	The declaration sets `settles_catalogue` false: `Document::apply` runs the	service
+P-A133	A	docs/processes/broadband_star_colour.md	words	1	312	7596a7b833b25beb4d2488de3ef6d80d97d8426777289e178bcbcc106e94f08f	-	-	The luminance holds within 1e-6, nothing outside the	service
 P-A134	A	docs/processes/flux_calibration.md	words	1	355	bfab1cfac0daf39a1e1585970ae3fda77c2deef3be47d31a13b78e678dbafaea	-	-	On the grid of the Gaia spectra (336	data terms
 P-A135	A	docs/processes/flux_calibration.md	words	1	182	77f1fb27b3d2576c0a742f6e7a2dfa467e2240cc39aa9803ad896365ee3859be	-	-	Stars whose BP and RP disagree with G	data terms
 P-A136	A	docs/processes/flux_calibration.md	words	1	156	dd40f5dc1cf3ab6369d037e68e5fd08b35cbafdb16c371b37f63bcfcf6180650	-	-	The Gaia DR3 catalogue as Starbench stores it	data terms

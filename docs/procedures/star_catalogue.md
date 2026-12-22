@@ -55,23 +55,24 @@ W m⁻² nm⁻¹ (De Angeli et al., A&A 674, A2, 2023; Montegriffo et al., A&A 6
 epoch, positions are brought there along the proper motions (on the sphere, so also across RA 0
 and over a pole); a source without proper motion stays where it is.
 
-**Layers.** `open_star_catalogue` combines a local catalogue (by default the downloaded
-catalogue, see below; or a folder the user filled with `starbench-cli catalogue build`), the
-cache and the online services. For every sky tile the cone touches, the first of these that holds
-the tile down to the magnitude limit gives it: local, cache, online. Only tiles nobody has are
-asked for. When a tile cannot be had (online queries off, no transport, the user said no), the
-error names the cone and the limit, says which source lacks it (and down to which G the local
-catalogue has it) and what to do: download that part of the sky where there is a network, with
-the region and limit to give the download window (Edit › Settings › Star Catalogue › Download),
-`starbench-cli catalogue download` or `starbench.download_catalogue`, or allow online queries.
-A query of the stored tiles alone (`ConeQuery::stored_only`, which the plate solver's last fit
-uses) never goes online and never fails for a missing depth: it answers as deep as the local
-catalogue and the cache hold every tile of the cone, and its `complete_through` says how deep that
-is (minus infinity, without stars, where a tile is not stored at all). `query_as_deep_as_stored`
-asks it after a query fails for the limits the processes choose themselves (the automatic limits
-of Spectrophotometric Colour Calibration and Broadband Star Colour, and the plate solver's search
-without a magnitude limit given), and passes the failure's message on with the stored answer; a
-limit the user gives fails as before.
+**Layers.** `open_star_catalogue` combines a local catalogue (by default the downloaded catalogue,
+see below; or a folder the user filled with `starbench-cli catalogue build`), the cache and the
+online services. For every sky tile the cone touches, the first of these that holds the tile down to
+the magnitude limit gives it: local, cache, online. Only tiles nobody has are asked for. When a tile
+cannot be had (online queries off, no transport, the user said no), the error names the cone and the
+limit, says which source lacks it (and down to which G the local catalogue has it) and what to do:
+download that part of the sky where there is a network, with the region and limit to give the
+download window (Edit › Settings › Star Catalogue › Download), `starbench-cli catalogue download` or
+`starbench.download_catalogue`, or allow online queries. A query of the stored tiles alone
+(`ConeQuery::stored_only`, which the plate solver's last fit uses) never goes online and never fails
+for a missing depth: it answers as deep as the local catalogue and the cache hold every tile of the
+cone, and its `complete_through` says how deep that is (minus infinity, without stars, where a tile
+is not stored at all). `query_as_deep_as_stored` asks it after a query fails for the limits the
+processes choose themselves (the automatic limits of Spectrophotometric Colour Calibration, whose
+fit Match Fields uses too, of Flux Calibration and of Broadband Star Colour, and the plate solver's
+search without a magnitude limit given), and passes the failure's message on with the stored answer;
+where no star of the cone is stored, the first failure stands. A limit the user gives fails as
+before.
 
 **Sky tiles.** The tiles are the pixels of HEALPix (Górski et al., ApJ 622, 759, 2005), nested
 scheme, order 6: 49152 tiles of about 0.84 square degrees each, equal in area, without trouble at

@@ -200,15 +200,14 @@ refused.
 
 ## Results and limits
 
-A `PlateSolution` has the coordinates, the pairs with their residuals,
-the RMS in pixels and arcseconds, the order fitted, scale, rotation, mirroring, centre, field
-size, how far the hint was off and the epoch, and with `fit_stars` how deep the catalogue stars of
-the last fit went, how deep the search's went, and the sky tiles they came from
-(`plate_fit_source_text` puts that into words: "the local catalogue", "the cache and the Gaia
-archive"). A failure has a status and a sentence: `no_hint`
-(no centre), `too_few_stars` (fewer than 8), `no_catalogue` (the catalogue's own message, such as
-online queries being off), `no_match` (naming the radius and the scales tried), `out_of_time`,
-`cancelled`.
+A `PlateSolution` has the coordinates, the pairs with their residuals, the RMS in pixels and
+arcseconds, the order fitted, scale, rotation, mirroring, centre, field size, how far the hint was
+off and the epoch, and with `fit_stars` how deep the catalogue stars of the last fit went, how deep
+the search's went, and the sky tiles they came from (`plate_fit_source_text` puts that into words:
+"the local catalogue", "the cache and the online services"). A failure has a status and a sentence:
+`no_hint` (no centre), `too_few_stars` (fewer than 8), `no_catalogue` (the catalogue's own message,
+such as online queries being off), `no_match` (naming the radius and the scales tried),
+`out_of_time`, `cancelled`.
 
 Distortion beyond SIP order 5, fewer than 8 stars, or a sky the
 catalogue does not cover (no local tiles and no online queries) fail with a message. No real image
@@ -222,15 +221,15 @@ seconds of it, plus a minute for its own start. If it runs out during the search
 runs out during the last fit, the solution of the search stands. A request that is under way is not
 interrupted by it.
 
-Process › Astrometry › Plate Solve opens a window in the
-workspace with the hint (centre in sexagesimal form; pixel scale, or focal length and pixel size,
-prefilled from the header or an earlier solution, with a line naming the keywords they came
-from), search radius and order; Run solves on a thread of the pool with Cancel, using the
-catalogue access of the program (which may ask before going online), and writes the solution as
-one step of the history. The window reads the latest figures ten times a second and shows them
-as a sentence that wraps rather than being cut, a bar (determinate for the sky tiles, the spectra
-and the trial fields, moving only where nothing can be counted) and the time since Run; the
-console gets one line per stage.
+Process › Astrometry › Plate Solve opens a window in the workspace with the hint (centre in
+sexagesimal form; pixel scale, or focal length and pixel size, prefilled from the header or an
+earlier solution, with a line naming the keywords they came from), search radius, order and the
+choice of a blind solve; Run solves on a thread of the pool with Cancel, using the catalogue access
+of the program (which may ask before going online), and writes the solution as one step of the
+history, unless the image has the same solution already. The window reads the latest figures ten
+times a second and shows them as a sentence that wraps rather than being cut, a bar (determinate for
+the sky tiles, the spectra and the trial fields, moving only where nothing can be counted) and the
+time since Run; the console gets one line per stage.
 
 `starbench-cli solve`, `starbench.solve` and the MCP tool `plate_solve` do the same; the summary
 of each says down to which G the catalogue stars of the last fit went and where they came from.
