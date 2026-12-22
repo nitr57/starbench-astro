@@ -212,7 +212,7 @@ TEST_CASE("process icons: every process round-trips with changed parameters",
     const QJsonObject root = root_of(text);
     CHECK(root.value(QStringLiteral("format")).toString() ==
           QStringLiteral("starbench-process-icons"));
-    CHECK(root.value(QStringLiteral("format_version")).toString() == QStringLiteral("1.5"));
+    CHECK(root.value(QStringLiteral("format_version")).toString() == QStringLiteral("1.6"));
     const QJsonObject probe_icon = root.value(QStringLiteral("icons")).toArray().last().toObject();
     CHECK(probe_icon.value(QStringLiteral("process")).toString() == QStringLiteral("probe"));
     const QJsonObject values = probe_icon.value(QStringLiteral("parameters")).toObject();
@@ -501,6 +501,64 @@ TEST_CASE("process icons: a newer minor version is read, its additions ignored",
     CHECK(reading.problems.isEmpty());
     CHECK(reading.icons.size() == 2);
     CHECK(reading.program_version == QStringLiteral("9.9.9"));
+    CHECK(reading.newer_version == QStringLiteral("1.7"));
+    CHECK(starbench::app::newer_icon_file_text(reading.newer_version)
+              .contains(QStringLiteral("format version 1.7")));
+    // The version written here and those before it are not newer; a newer major version is.
+    for (const auto& [version, newer] :
+         {std::pair("1.0", false), std::pair("1.5", false), std::pair("1.6", false),
+          std::pair("1.10", true), std::pair("2.0", true)}) {
+        INFO(version);
+        root.insert(QStringLiteral("format_version"), QString::fromLatin1(version));
+        CHECK(read_process_icons(text_of(root), resolve).newer_version ==
+              (newer ? QString::fromLatin1(version) : QString()));
+    }
+}
+
+TEST_CASE("process icons: a file as version 1.5 wrote it reads whole", "[app][process_icons]") {
+    // With the fields that files of version 1.5 already had before 1.6 named them.
+    const QByteArray text = R"({
+    "format": "starbench-process-icons",
+    "format_version": "1.5",
+    "icons": [
+        {
+            "name": "Gentle",
+            "parameters": {"black_point": "0", "midtone": "0.15", "white_point": "1"},
+            "position": {"x": 1128, "y": 874},
+            "process": "midtone_stretch"
+        },
+        {
+            "command": "calibration",
+            "destination": "both",
+            "fields": {
+                "input_pedestal_keyword": "PEDESTAL",
+                "master_dark": "",
+                "master_dark_image": "Dark 300 s",
+                "suffix": "_calibrated"
+            },
+            "lists": {"lights": [{"path": "/data/light_1.fits"}, {"image": "Light 2"}]},
+            "name": "Night",
+            "parameters": {"dark_optimisation": "always"},
+            "paths": {"output_folder": "/data/out"}
+        }
+    ],
+    "program_version": "0.2.0"
+})";
+    const ProcessIconReading reading = starbench::app::read_process_icons(text);
+    CHECK(reading.error.isEmpty());
+    INFO(reading.problems.join(QLatin1Char('\n')).toStdString());
+    CHECK(reading.problems.isEmpty());
+    CHECK(reading.newer_version.isEmpty());
+    REQUIRE(reading.icons.size() == 2);
+    CHECK(reading.icons[0].parameters.real("midtone") == 0.15);
+    CHECK(reading.icons[0].position == QPoint(1128, 874));
+    const starbench::app::ProcessIcon& night = reading.icons[1];
+    CHECK(night.destination == QStringLiteral("both"));
+    CHECK(night.fields.at(QStringLiteral("master_dark_image")) == QStringLiteral("Dark 300 s"));
+    CHECK(night.paths.at(QStringLiteral("output_folder")) == QStringLiteral("/data/out"));
+    const std::vector<starbench::app::IconListFile> lights{
+        {QStringLiteral("/data/light_1.fits")}, {QStringLiteral("Light 2"), true, false, true}};
+    CHECK(night.lists.at(QStringLiteral("lights")) == lights);
 }
 
 TEST_CASE("process icons: icons that are left out, and the others kept", "[app][process_icons]") {

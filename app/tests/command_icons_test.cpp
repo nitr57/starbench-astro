@@ -342,7 +342,7 @@ TEST_CASE("command icons: Calibration, Cosmetic Correction, Debayer, Star Alignm
     // In the file: the command, the options in the text form the window keeps them in the
     // program's settings, every field, and the new minor version of the format.
     const QJsonObject root = root_of(text);
-    CHECK(root.value(QStringLiteral("format_version")).toString() == QStringLiteral("1.5"));
+    CHECK(root.value(QStringLiteral("format_version")).toString() == QStringLiteral("1.6"));
     const QJsonArray array = root.value(QStringLiteral("icons")).toArray();
     for (std::size_t i = 0; i < 7; ++i) {
         const QJsonObject object = array.at(static_cast<qsizetype>(i)).toObject();

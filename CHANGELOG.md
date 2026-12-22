@@ -12,11 +12,13 @@ Help › What's New.
 - A note names distortion terms of a header that are not read: `PVi_j`, and SIP terms where `CTYPE`
   does not end in `-SIP`.
 - Python's `read_project` warns when it leaves something of a project out.
+- Loading process icons of a newer Starbench says so, and saving over such a file asks first.
 
 ### Changed
 
 - Integration says before the run, not after it, that a file it would write exists already.
 - Image Header refuses an `EQUINOX` that would make the astrometric solution unreadable.
+- Files of process icons have format version 1.6.
 
 ### Fixed
 

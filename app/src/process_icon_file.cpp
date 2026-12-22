@@ -21,6 +21,7 @@
 #include <array>
 #include <cmath>
 #include <string>
+#include <utility>
 #include <variant>
 
 namespace starbench::app {
@@ -828,6 +829,10 @@ ProcessIconReading read_process_icons(const QByteArray& text, const ProcessResol
         return reading;
     }
     const int major = version.captured(1).toInt();
+    if (std::pair(major, version.captured(2).toInt()) >
+        std::pair(process_icon_format_major, process_icon_format_minor)) {
+        reading.newer_version = version.captured(0);
+    }
     if (major != process_icon_format_major) {
         reading.error = Texts::tr("The file has format version %1, which this version of Starbench "
                                   "cannot read; it reads format version %2.x.")
@@ -858,6 +863,13 @@ ProcessIconReading read_process_icons(const QByteArray& text, const ProcessResol
         }
     }
     return reading;
+}
+
+QString newer_icon_file_text(const QString& version) {
+    return Texts::tr("The file was written by a newer version of Starbench (format version %1). "
+                     "What this version does not know of it was passed over, and is lost if the "
+                     "icons are saved over the file.")
+        .arg(version);
 }
 
 QStringList parameter_differences(const ParameterSet& parameters) {

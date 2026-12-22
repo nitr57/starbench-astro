@@ -136,7 +136,8 @@ class ProcessIconWorkspace : public QObject {
     [[nodiscard]] QMenu* context_menu(const std::vector<ProcessIcons::Id>& ids);
 
     /// Asks for a file and saves the icons to it: the selected ones, or all if none is selected
-    /// or all is set.
+    /// or all is set. Before a file of a newer format version is replaced it asks once more,
+    /// with another name as a way out.
     void save_with_dialog(bool all);
     /// Asks for files of icons and loads them.
     void load_with_dialog();

@@ -21495,6 +21495,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Die Datei hat %1 Symbole; höchstens %2 können gelesen werden.</translation>
     </message>
     <message>
+        <source>The file was written by a newer version of Starbench (format version %1). What this version does not know of it was passed over, and is lost if the icons are saved over the file.</source>
+        <translation>Die Datei wurde von einer neueren Version von Starbench geschrieben (Formatversion %1). Was diese Version davon nicht kennt, wurde übergangen und geht verloren, wenn die Symbole über die Datei gespeichert werden.</translation>
+    </message>
+    <message>
         <source>%1: %2 instead of %3</source>
         <translation>%1: %2 statt %3</translation>
     </message>
@@ -21838,6 +21842,14 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Save Process Icons</source>
         <translation>Prozess-Symbole speichern</translation>
+    </message>
+    <message>
+        <source>“%1” was written by a newer version of Starbench (format version %2). Saving here loses what this version does not know of it. Save As lets you keep both files.</source>
+        <translation>„%1“ wurde von einer neueren Version von Starbench geschrieben (Formatversion %2). Beim Speichern geht verloren, was diese Version davon nicht kennt. Mit „Speichern unter“ können Sie beide Dateien behalten.</translation>
+    </message>
+    <message>
+        <source>Save &amp;As...</source>
+        <translation>Speichern u&amp;nter...</translation>
     </message>
     <message>
         <source>The process icons were not saved: %1</source>
