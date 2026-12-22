@@ -249,15 +249,16 @@ any tools used to write code.
   them; the rules for samples outside 0 to 1 are Starbench's.
 - Continuum Subtraction (`engine/src/spectra/continuum_fit.cpp`,
   `engine/src/processes/continuum_subtraction.cpp`) takes the scale from the ratios of star
-  fluxes as N. A. James et al., A&A 414 (2004) 23, and E. Schinnerer et al., ApJ 887 (2019) 49,
+  fluxes as P. A. James et al., A&A 414 (2004) 23, and E. Schinnerer et al., ApJ 887 (2019) 49,
   describe it, and the weights of several continuum images from non-negative least squares
   (C. L. Lawson and R. J. Hanson, "Solving Least Squares Problems", 1974) with Tukey's biweight.
-  For comparison the documentation and the continuum calibration of Seti Astro Suite Pro
-  (address above, `src/setiastro/saspro/docs/continuum_subtract.html` and
-  `src/setiastro/saspro/imageops/continuum_calibration.py`) and the script
+  That several continuum images are blended with weights that are not negative and are fitted
+  to the stars is the same as in Seti Astro Suite Pro (address above; described in
+  `src/setiastro/saspro/docs/continuum_subtract.html`, computed in
+  `src/setiastro/saspro/imageops/continuum_calibration.py`). The script
   `processing/ContinuumSubtraction.py` of the Siril scripts (GPL-3.0, Adrian Knagg-Baugh and
-  Dave Lindner, https://gitlab.com/free-astro/siril-scripts) were read. No code was taken from
-  either.
+  Dave Lindner, https://gitlab.com/free-astro/siril-scripts) was read for comparison. No code
+  was taken from either.
 - The colours of sources in Combine Channels and the process Add Narrowband
   (`engine/src/channels/channels.cpp`, `engine/src/processes/add_narrowband.cpp`) are written from
   the HSV hexcone of A. R. Smith, "Color gamut transform pairs", SIGGRAPH 1978, and the clipped

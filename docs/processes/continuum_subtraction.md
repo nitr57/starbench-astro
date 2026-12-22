@@ -350,12 +350,6 @@ removal program decides for itself what it runs on.
 - [S7] E. Bertin and S. Arnouts, "SExtractor: Software for source extraction", A&AS 117 (1996), 393.
   Used for: the sky levels.
 
-**Sources.** Besides the papers above, the documentation and continuum calibration of Seti Astro
-Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro,
-`src/setiastro/saspro/docs/continuum_subtract.html`) and the Siril script
-`processing/ContinuumSubtraction.py` (GPL-3.0, Adrian Knagg-Baugh and Dave Lindner,
-https://gitlab.com/free-astro/siril-scripts) were read for comparison. No code was taken from them.
-
 The full titles of [S4] and [S5] are on the page [Robust line
 fit](../methods/robust-line-fit.md#sources).
 
