@@ -229,11 +229,11 @@ by hand on the CPU.
   `max`, in logic and as the condition of `if`. Exceptions:
   - `finite` gives 0 for it.
   - `if` takes only the branch the condition chooses; a missing value in the other one does not matter.
-  - `^` and `pow` give 1 for the exponent 0 and for the base 1, whatever the other number is.
 - No result: `0 / 0`, and `sqrt` and `log` of a negative number, give NaN. So does a negative number to
   a power that is not whole.
 - Infinite values: a number other than 0 divided by 0 is infinite, and `log(0)` is minus infinity. A
-  result too large for a 32-bit float becomes infinite with its sign.
+  result too large for a 32-bit float becomes infinite with its sign. A power with the exponent 0 or
+  the base 1 is 1, also with an infinite value on the other side.
 - Values outside 0 to 1: nothing is clipped. Write `clamp(..., 0, 1)` around the formula to limit it, or
   multiply by a factor to keep the differences between bright samples.
 - Colour, alpha and further channels: the formula runs for every channel, an alpha channel included.

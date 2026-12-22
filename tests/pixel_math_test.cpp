@@ -346,6 +346,24 @@ TEST_CASE("pixel_math gives the statistics of the image before the change", "[pi
     CHECK(at_pixel("v - mean(v)") == std::array<float, 3>{0.0F, 0.0F, 0.0F});
 }
 
+TEST_CASE("pixel_math gives no value to a power with a missing number", "[pixel_math]") {
+    using language::Operation;
+    CHECK(std::isnan(language::apply_operation(Operation::power, not_a_number, 0.0, 0.0)));
+    CHECK(std::isnan(language::apply_operation(Operation::power, 1.0, not_a_number, 0.0)));
+    CHECK(language::apply_operation(Operation::power, 0.0, 0.0, 0.0) == 1.0);
+    for (const char* text : {"v ^ 0", "1 ^ v", "pow(v, 0)", "pow(1, v)", "v ^ (v - v)"}) {
+        CAPTURE(text);
+        Image image(2, 1, 1);
+        image.at(0, 0, 0) = std::numeric_limits<float>::quiet_NaN();
+        image.at(1, 0, 0) = 0.25F;
+        ParameterSet parameters = pixel_math().default_parameters();
+        parameters.set("expression", std::string(text));
+        pixel_math().apply(image, parameters);
+        CHECK(std::isnan(image.at(0, 0, 0)));
+        CHECK(image.at(1, 0, 0) == 1.0F);
+    }
+}
+
 TEST_CASE("pixel_math reports mistakes with their position", "[pixel_math]") {
     struct Mistake {
         std::string text;

@@ -537,7 +537,8 @@ double apply_operation(Operation operation, double a, double b, double c) {
     case Operation::divide:
         return a / b;
     case Operation::power:
-        return std::pow(a, b);
+        // std::pow gives 1 for NaN^0 and 1^NaN.
+        return std::isnan(a) || std::isnan(b) ? not_a_number : std::pow(a, b);
     case Operation::minimum:
         return minimum_of(a, b);
     case Operation::maximum:
