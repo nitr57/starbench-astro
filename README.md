@@ -125,8 +125,8 @@ sampled spectra from 336 to 1020 nm. Starbench takes them from, in this order:
    [Downloading the catalogue](docs/user/star-catalogue.md#downloading-the-catalogue)) and use
    without a network. Edit › Settings › Star Catalogue can name another folder
    instead, such as one made with `starbench-cli catalogue build`;
-2. the **cache**, where stars fetched before are kept (2 GiB at most unless set otherwise in the
-   same tab, which also has a Clear Cache button);
+2. the **cache**, where stars fetched before are kept (cut back after a query that went online to
+   2 GiB, or to the size set in the same tab, which also has a Clear Cache button);
 3. online, over HTTPS: the **Gaia archive** of the European Space Agency (`gea.esac.esa.int`);
    where it does not answer in time, the **files of Gaia DR3 for bulk download** that ESA
    publishes (`cdn.gea.esac.esa.int`); then **VizieR** at the CDS in Strasbourg

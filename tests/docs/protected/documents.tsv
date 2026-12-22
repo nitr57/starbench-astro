@@ -6,7 +6,7 @@ P-R01	A	README.md	bytes	1	192	dae562efd13b4d21cd4f119f3edc20e3c97b6714ad4af488ac
 P-R03	A	docs/getting-started.md	words	1	795	84b11fd25b1e3ccfeb2623b35e738bda71a8fcb5418d1f965ef25c80946a7d0c	docs/licensing.md#sources	-	## Downloads There are no releases yet. A	shipped
 P-R04	A	docs/getting-started.md	words	1	840	547555c66fe364b015e5d631dfa7010e55c514269835d4f15a9856971f4df47a	docs/privacy.md#update-checks	-	Use **Help › Check for Updates** for a	service
 P-R05	A	docs/getting-started.md	words	1	681	aad81c8eee5088b48c46ad984854d974fdd2d55e1e40941fd5df4e3d0af8c36d	-	-	A package holds the programs, the Qt libraries	shipped
-P-R20	A	README.md	words	1	1920	05814b2c84a0d7a0800d7c25d838c0f875f4beae17c774bb1b7204798fe5bdda	docs/user/star-catalogue.md#downloading-the-catalogue	-	Plate solving and colour calibration use stars of	data terms
+P-R20	A	README.md	words	1	1954	006e0359ed9db4c36b8cb8f81d085024ad63626f75f40a7bd1e1ef775170ed25	docs/user/star-catalogue.md#downloading-the-catalogue	-	Plate solving and colour calibration use stars of	data terms
 P-R21	A	README.md	words	1	930	dcbd1018b446cd3bcb4c62bee118a46d4a103bec0778fc163b13e2d55cf368cc	-	-	What is sent, and when: a request goes	service
 P-R22	A	README.md	words	1	331	8b36e4d8184f0a4d99b5617beef3eff8e6bd5a1653949b9dbb43ac24fcdbaae8	-	-	The same access fetches the H-alpha all-sky map	service
 P-R25	A	README.md	words	1	239	e7ff8040d26d44b421cb6c71edc96ebb37f8ff873463893e25e1b01902e68735	-	-	The Gaia data you download stay on your	data terms
