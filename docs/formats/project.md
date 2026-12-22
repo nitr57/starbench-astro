@@ -175,13 +175,21 @@ form a valid compressed frame of the same size would otherwise be read as someth
 sample comes back bit for bit, values outside 0 to 1, infinities and NaN with its payload
 included.
 
-A block may carry a `checksum` (section 10.5), which the writer does not write and which another
-program may add: `sha-1`, `sha-256`, `sha-512`, `sha3-256` or `sha3-512` (and the names without the
-hyphen), with the digest in hexadecimal over the block as stored. The reader verifies it before
-it decodes the block ([S3]) and refuses a project whose block does not match with a message naming the
-block, such as "sb:Pixels of sb:Layer '1'"; a block with a checksum of another algorithm is
-refused too, since it cannot be verified. Other XISF images are verified the same way, and an
-image with a checksum of an unknown algorithm is unavailable, as the specification asks.
+A block may carry a `checksum` (section 10.5). With **Add checksums** in Save As, or `checksums=True` of
+Python's `save_project`, the writer gives one to every data block: the composite, its ICC profile, and
+each layer, mask, selection and snapshot. It is `sha-256:` and the digest of the bytes as stored,
+compressed if they are. Without the option, which is off by default, the file has none. The attribute is
+the specification's own, so the format version stays the same. The program keeps the setting of an opened
+project when it saves it. What stands in the header itself, such as keywords, steps, settings and the ICC
+profile of a snapshot, is not covered.
+
+The reader takes checksums with any of these algorithms, whoever wrote the file: `sha-1`, `sha-256`,
+`sha-512`, `sha3-256` or `sha3-512` (and the names without the hyphen), with the digest in hexadecimal
+over the block as stored. The reader verifies it before it decodes the block ([S3]) and refuses a project
+whose block does not match with a message naming the block, such as "sb:Pixels of sb:Layer '1'"; a block
+with a checksum of another algorithm is refused too, since it cannot be verified. Other XISF images are
+verified the same way, and an image with a checksum of an unknown algorithm is unavailable, as the
+specification asks.
 
 ### History, workflows and snapshots
 
@@ -252,21 +260,21 @@ hexadecimal). A snapshot can have any number of channels, as the document can. P
 and selections use the same block format as the main document. The application opens this
 picture and stack as an independent unsaved image. Further edits can render adjustment layers
 with the installed process implementations. Layers and snapshots sharing immutable pixels
-can reference the same attachment. The reader shares these pixels when geometry and decoding
-instructions agree. The application opens the current stack and the history of each snapshot.
+can reference the same attachment. The reader shares these pixels when geometry, decoding
+instructions and checksum agree. The application opens the current stack and the history of each snapshot.
 Snapshot pixels are read on demand from the original open file, even if its path has since
 been replaced. Opening or restoring a snapshot decodes its stack on a worker. When saving an
 opened project, the writer sizes the header from the recorded dimensions and layer structure
 without decoding snapshot pixels. It processes deferred blocks one at a time. References to
-the same attachment with matching geometry and decoding instructions share one read and
-one write. Checksummed blocks are verified separately. Masks and selections are checked for
+the same attachment with matching geometry, decoding instructions and checksum share one read and
+one write. A reference with another checksum is verified separately. Masks and selections are checked for
 values outside the unit interval even when a pixel layer uses the same attachment.
 
-After decoding and validating a block, the writer can reuse its original compressed bytes
-when the codec, shuffle and subblock sizes match the project format. Otherwise it compresses
-the decoded samples. The progress estimate counts shared attachments once and removes the
-cost of any further duplicate as soon as the writer identifies it. A damaged snapshot block
-can be reported on use or save. A failed save leaves the destination unchanged.
+After decoding and validating a block, the writer can reuse its original compressed bytes when the codec,
+shuffle and subblock sizes match the project format. Otherwise it compresses the decoded samples. The
+progress estimate counts shared attachments once and removes the cost of any further duplicate as soon as
+the writer identifies it. The checksum of a reused block is computed anew from the bytes written. A
+damaged snapshot block can be reported on use or save. A failed save leaves the destination unchanged.
 
 ### Variants
 
@@ -329,12 +337,13 @@ leaves an existing file as it was. The program saves on a worker thread from a c
   layer that is not there). File › Open does not fall back to the picture. If the header and the
   composite are whole, the command-line tool and Python's `load_image` still read it.
 - **Damaged snapshots and variants.** The blocks they do not share with the current layers lie behind
-  those, and are checked only when the snapshot or variant is used or the project is saved. A file cut
-  off there opens without a message. The error comes when the snapshot or variant is used, and saving the
-  project fails; the file that was there stays.
-- **Damage that is not found.** Starbench writes no checksums. If changed bytes in a layer still decode, the
-  wrong values are read without a message; in a mask or a selection only values outside 0 to 1 are noticed.
-  In the composite such damage changes the hash and is reported as a change by another program.
+  those, and are checked, their checksums included, only when the snapshot or variant is used or the
+  project is saved. A file cut off or damaged there opens without a message. The error comes when the
+  snapshot or variant is used, and saving the project fails; the file that was there stays.
+- **Damage that is not found.** This concerns projects saved without checksums. If changed bytes in a
+  layer still decode, the wrong values are read without a message; in a mask or a selection only values
+  outside 0 to 1 are noticed. In the composite such damage changes the hash and is reported as a change
+  by another program.
 - Saved steps appear before the saved state. Live undo and redo start at that state.
   A 1.0 project has an empty archive.
 

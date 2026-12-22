@@ -209,6 +209,34 @@ std::pair<std::size_t, std::size_t> attachment_of(const std::string& xml, const 
     return {std::stoull(match[1].str()), std::stoull(match[2].str())};
 }
 
+// The number of attached blocks if each has the SHA-256 checksum of its bytes as stored, 0 if
+// none has a checksum.
+std::size_t checked_blocks(const std::string& file) {
+    const std::string xml = header_xml(file);
+    static const std::regex element(R"rx(<[^>]*location="attachment:(\d+):(\d+)"[^>]*>)rx");
+    static const std::regex checksum(R"rx( checksum="sha-256:([0-9a-f]{64})")rx");
+    std::size_t blocks = 0;
+    std::size_t with = 0;
+    for (auto match = std::sregex_iterator(xml.begin(), xml.end(), element);
+         match != std::sregex_iterator(); ++match) {
+        ++blocks;
+        const std::string tag = match->str();
+        std::smatch digest;
+        if (std::regex_search(tag, digest, checksum)) {
+            ++with;
+            const std::string stored =
+                file.substr(std::stoull((*match)[1].str()), std::stoull((*match)[2].str()));
+            CAPTURE(tag);
+            CHECK(digest[1].str() ==
+                  starbench::detail::sha_hex(starbench::detail::ShaAlgorithm::sha256,
+                                             std::as_bytes(std::span<const char>(stored))));
+        }
+    }
+    REQUIRE(blocks > 0);
+    CHECK((with == 0 || with == blocks));
+    return with;
+}
+
 // What a header editor of another program does to add a keyword: the header grows, and every
 // attachment moves by as much.
 void add_keyword_moving_attachments(const std::filesystem::path& path) {
@@ -409,6 +437,7 @@ TEST_CASE("Projects keep large layers in several subblocks, and noise stored as 
     context.progress = [&](double fraction) { values.push_back(fraction); };
     starbench::ProjectSaveOptions options;
     options.compress_composite = GENERATE(false, true);
+    options.checksums = options.compress_composite;
     const auto saved = starbench::save_project(document, composite, path, options, context);
     CHECK(starbench::inspect_image_header(path).xisf_compressed == options.compress_composite);
     // The composite and both layers each span two subblocks. Each layer also reports
@@ -436,6 +465,7 @@ TEST_CASE("Projects keep large layers in several subblocks, and noise stored as 
     }
     // The noise: two subblocks, each as large as before.
     CHECK_THAT(xml, ContainsSubstring(R"(subblocks="16777216,16777216:502784,502784")"));
+    CHECK(checked_blocks(read_bytes(path)) == (options.checksums ? 3U : 0U));
     // Reading reports its progress through the composite and the layers, rising to 1.
     values.clear();
     const ProjectReading reading =
@@ -1220,6 +1250,147 @@ TEST_CASE("Projects verify the checksums of their blocks", "[project]") {
                       ContainsSubstring("sb:Pixels of sb:Layer '1' does not match its checksum"));
 }
 
+TEST_CASE("Projects carry checksums of every block when asked for", "[project]") {
+    const auto directory = starbench::test::fresh_directory("project_checksums_written");
+    const auto path = directory / "work.xisf";
+    const auto plain = directory / "plain.xisf";
+    Document document = rich_document();
+    document.add_snapshot("Before", document.render());
+    document.clear_selection();
+    const Image composite = composite_of(document);
+    starbench::ProjectSaveOptions options;
+    options.compress_composite = GENERATE(false, true);
+    starbench::save_project(document, composite, plain, options);
+    options.checksums = true;
+    starbench::save_project(document, composite, path, options);
+    CHECK(checked_blocks(read_bytes(plain)) == 0);
+    CHECK(checked_blocks(read_bytes(path)) > 10);
+    CHECK_FALSE(starbench::inspect_image_header(plain).xisf_checksums);
+    CHECK(starbench::inspect_image_header(path).xisf_checksums);
+
+    // Nothing else differs but where the blocks lie and the times.
+    const auto stripped = [](const std::filesystem::path& file) {
+        static const std::regex changing(
+            R"rx( checksum="[^"]*"|attachment:\d+| ms="\d+"|value="[-0-9]+T[:0-9]+Z")rx");
+        return std::regex_replace(header_xml(read_bytes(file)), changing, "");
+    };
+    CHECK(stripped(path) == stripped(plain));
+
+    const auto state = [](const ProjectReading& reading) {
+        REQUIRE(reading.document.has_value());
+        CHECK_FALSE(reading.composite_changed);
+        return starbench::test::snapshot(*reading.document);
+    };
+    CHECK(starbench::test::same_state(state(starbench::read_project(path)),
+                                      state(starbench::read_project(plain))));
+
+    // Saved again from the open file, whose snapshot blocks are copied as they are stored: each
+    // save has the checksums it was asked for, whatever the opened file had.
+    for (const auto& source : {path, plain}) {
+        const auto opened = starbench::read_project(source, starbench::HistoryStorage::shared(), {},
+                                                    starbench::SnapshotLoading::on_demand);
+        REQUIRE(opened.document);
+        const auto again = directory / "again.xisf";
+        for (const bool checksums : {false, true}) {
+            options.checksums = checksums;
+            starbench::save_project(*opened.document, composite, again, options);
+            CHECK((checked_blocks(read_bytes(again)) > 0) == checksums);
+            const auto read = starbench::read_project(again);
+            REQUIRE(read.document);
+            REQUIRE(read.document->archive().snapshots.size() == 1);
+            CHECK(starbench::test::same_state(
+                starbench::test::snapshot(*read.document->archive().snapshots[0].document),
+                starbench::test::snapshot(*document.archive().snapshots[0].document)));
+        }
+    }
+}
+
+TEST_CASE("Projects with checksums report damage to each kind of block", "[project]") {
+    const auto path = starbench::test::fresh_directory("project_checksums_damage") / "work.xisf";
+    // Noise in every bit is stored as it is, so that damaged bytes still decode.
+    Document document(test_image(9, 7, 3, 1));
+    starbench::ImageMetadata metadata;
+    metadata.icc_profile.assign(200, std::byte{7});
+    document.set_metadata(metadata);
+    const auto layer = document.add_pixel_layer(test_image(9, 7, 3, 2), "Second", 1);
+    document.set_layer_mask(layer, test_image(9, 7, 1, 3));
+    document.set_selection(test_image(9, 7, 1, 4));
+    const Image composite = document.flattened_image();
+    // A snapshot that shares no block with the current layers.
+    Document other(test_image(9, 7, 3, 5));
+    other.set_layer_mask(other.active_layer(), test_image(9, 7, 1, 6));
+    other.set_selection(test_image(9, 7, 1, 7));
+    auto archive = document.archive();
+    archive.snapshots.push_back({"Other", std::make_shared<const Document>(other),
+                                 std::make_shared<const Image>(test_image(9, 7, 3, 8))});
+    document.set_archive(archive);
+    starbench::ProjectSaveOptions options;
+    options.checksums = true;
+    starbench::save_project(document, composite, path, options);
+    const std::string file = read_bytes(path);
+    const std::string xml = header_xml(file);
+    const auto snapshot = xml.find("<sb:Snapshot ");
+    const auto damage = [&](const std::string& tag, std::size_t from) {
+        const auto [position, size] = attachment_of(xml.substr(from), tag);
+        std::string damaged = file;
+        damaged[position + size / 2] = static_cast<char>(damaged[position + size / 2] ^ 1);
+        starbench::test::write_file(path, damaged);
+        return damaged;
+    };
+    const auto on_demand = [&] {
+        return starbench::read_project(path, starbench::HistoryStorage::shared(), {},
+                                       starbench::SnapshotLoading::on_demand);
+    };
+
+    const auto refused = [](const std::string& block) {
+        return Catch::Matchers::Matches(".*" + block + ".* does not match its checksum.*");
+    };
+
+    SECTION("current state") {
+        const auto [tag, name] = GENERATE(table<std::string, std::string>({
+            {"<Image ", "Image 'composite'"},
+            {"<ICCProfile ", "ICCProfile"},
+            {"<sb:Pixels ", "sb:Pixels"},
+            {"<sb:Mask ", "sb:Mask"},
+            {"<sb:Selection ", "sb:Selection"},
+        }));
+        CAPTURE(tag);
+        damage(tag, 0);
+        const std::string message = "the data block of " + name;
+        CHECK_THROWS_WITH(starbench::read_project(path), refused(message));
+        CHECK_THROWS_WITH(on_demand(), refused(message));
+    }
+    SECTION("snapshot") {
+        const auto tag = GENERATE(as<std::string>{}, "<sb:Composite ", "<sb:Pixels ", "<sb:Mask ",
+                                  "<sb:Selection ");
+        CAPTURE(tag);
+        const std::string damaged = damage(tag, snapshot);
+        const std::string message = "the data block of " + tag.substr(1, tag.size() - 2);
+        CHECK_THROWS_WITH(starbench::read_project(path), refused(message));
+        // Read on demand, the damage is noticed when the snapshot is used or saved, and the save
+        // leaves the file.
+        const auto opened = on_demand();
+        REQUIRE(opened.document);
+        const auto& deferred = opened.document->archive().snapshots.at(0);
+        CHECK_THROWS_WITH(deferred.loaded(), refused(message));
+        if (tag == "<sb:Composite ") {
+            CHECK_THROWS_WITH(deferred.load_composite(), refused(message));
+        }
+        options.checksums = GENERATE(false, true);
+        CHECK_THROWS_WITH(starbench::save_project(*opened.document, composite, path, options),
+                          refused(message));
+        CHECK(read_bytes(path) == damaged);
+    }
+    SECTION("without checksums the same damage to a layer is not noticed") {
+        starbench::save_project(document, composite, path);
+        std::string plain = read_bytes(path);
+        const auto [position, size] = attachment_of(header_xml(plain), "<sb:Pixels ");
+        plain[position + size / 2] = static_cast<char>(plain[position + size / 2] ^ 1);
+        starbench::test::write_file(path, plain);
+        CHECK_NOTHROW(starbench::read_project(path));
+    }
+}
+
 TEST_CASE("Projects keep the groups within the nesting the reader takes", "[project]") {
     const auto directory = starbench::test::fresh_directory("project_nesting");
     const auto path = directory / "work.xisf";
@@ -1352,7 +1523,9 @@ TEST_CASE("Shared snapshot pixels are written and loaded once", "[project]") {
     const auto picture = document.render();
     document.add_snapshot("First", picture);
     document.add_snapshot("Second", picture);
-    starbench::save_project(document, document.flattened_image(), path);
+    starbench::ProjectSaveOptions options;
+    options.checksums = GENERATE(false, true);
+    starbench::save_project(document, document.flattened_image(), path, options);
     const auto opened = starbench::read_project(path);
     REQUIRE(opened.document);
     const auto& snapshots = opened.document->archive().snapshots;
@@ -1363,6 +1536,31 @@ TEST_CASE("Shared snapshot pixels are written and loaded once", "[project]") {
     CHECK(snapshots[0].document->layer_at(0).pixels() == pixels);
     CHECK(snapshots[1].document->layer_at(0).pixels() == pixels);
     CHECK(std::ranges::equal(picture->samples(), snapshots[0].composite->samples()));
+
+    // Saved again from the open file, the shared blocks are still written once.
+    const auto size = std::filesystem::file_size(path);
+    const auto deferred = starbench::read_project(path, starbench::HistoryStorage::shared(), {},
+                                                  starbench::SnapshotLoading::on_demand);
+    REQUIRE(deferred.document);
+    starbench::save_project(*deferred.document, document.flattened_image(), path, options);
+    CHECK(std::filesystem::file_size(path) == size);
+}
+
+TEST_CASE("Shared snapshot pixels with another checksum are verified themselves", "[project]") {
+    const auto path = starbench::test::fresh_directory("snapshot_sharing_checksum") / "shared.xisf";
+    Document document(test_image(13, 9, 3, 5));
+    document.add_snapshot("First", document.render());
+    starbench::ProjectSaveOptions options;
+    options.checksums = true;
+    starbench::save_project(document, document.flattened_image(), path, options);
+    // The snapshot's layer names the attachment of the current one with a wrong digest.
+    std::string file = read_bytes(path);
+    const auto pixels = file.find("<sb:Pixels ", file.find("<sb:Snapshot "));
+    const auto digest = file.find("sha-256:", pixels) + 8;
+    file[digest] = file[digest] == '0' ? '1' : '0';
+    starbench::test::write_file(path, file);
+    CHECK_THROWS_WITH(starbench::read_project(path),
+                      ContainsSubstring("does not match its checksum"));
 }
 
 TEST_CASE("Project variants keep their tree and share pixels across deferred saves", "[project]") {

@@ -233,7 +233,7 @@ descriptions in the definitions say more, and they are what an assistant reads.
 |---|---|
 | `list_images` | Lists the open images: id, name, file, size, channels, unsaved changes, the step that runs, the place in the history, the selection, the astrometric solution. No arguments. |
 | `open_image` | Opens a file. `path`; optional `image`, the index or id of the image in a file of several. |
-| `save_image` | Saves an image, or exports it for `.png`, `.jpg` and `.jpeg`. `image`, `path`; optional `project`, `sample_format`, `overwrite`, `background`, and for exports `quality`, `longest_side`, `as_shown`. |
+| `save_image` | Saves an image, or exports it for `.png`, `.jpg` and `.jpeg`. `image`, `path`; optional `project`, `sample_format`, `overwrite`, `checksums` (XISF only), `background`, and for exports `quality`, `longest_side`, `as_shown`. |
 | `close_image` | Closes an image. `image`; optional `discard_changes`, without which an image with unsaved changes stays open, and `cancel_step`, without which a busy one does. It waits 10 seconds for a step to end. |
 | `cancel_step` | Stops the step on an image, whoever started it. `image`; optional `wait_seconds`, 10 unless given and at most 60. The state is `cancelled`, `finished`, `stopping` or `idle`. |
 | `step_result` | Gives the kept answer of the last step on an image, or what runs. `image`; optional `wait_seconds`, 10 unless given and at most 60. `step_state` is `running`, `ended` or `none`. |

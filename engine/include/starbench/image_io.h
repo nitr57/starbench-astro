@@ -106,6 +106,9 @@ struct SaveOptions {
     BeforePublish before_publish = {};
     /// Lossless compression with byte shuffling for XISF, after sample conversion.
     bool compress_xisf = false;
+    /// Whether the data blocks of an XISF file (the samples, the ICC profile, the weights) carry a
+    /// SHA-256 checksum of the bytes as stored (XISF 1.0, 10.5), which reading verifies.
+    bool checksum_xisf = false;
 };
 
 /// A property of an XISF image (XISF 1.0, sections 8.4 and 11.1), as the file's header gives it.
@@ -203,6 +206,8 @@ struct ImageFileInfo {
     std::uint64_t raw_bytes = 0;
     /// Whether the XISF image data block (the composite for a project) is compressed.
     bool xisf_compressed = false;
+    /// Whether that data block carries a checksum.
+    bool xisf_checksums = false;
     /// What the file holds beside this image and its metadata, in the order of LeftOutKind, each
     /// kind once; empty for the files Starbench writes, projects apart, and for raw files, which
     /// are never replaced.

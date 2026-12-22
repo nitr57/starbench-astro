@@ -105,6 +105,7 @@ struct LoadedImage {
     /// ProjectReading::composite_changed); the layers are as saved.
     bool composite_changed = false;
     bool xisf_compressed = false;
+    bool xisf_checksums = false;
     /// The reader divided the stored samples by the data number full scale.
     bool data_numbers_scaled = false;
     /// The view settings the project keeps (ProjectViewSettings).
@@ -181,6 +182,7 @@ struct SaveFormat {
     /// rather than an image file that holds the composite.
     bool project = false;
     bool compress_xisf = false;
+    bool checksum_xisf = false;
 };
 
 /// The formats this build can write.

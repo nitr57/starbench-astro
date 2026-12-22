@@ -190,8 +190,9 @@ constexpr std::array commands{
             "The median and the MAD are exact: no sample is skipped.",
             &run_stats},
     Command{"convert",
-            "convert <input> <output> [--samples u8|u16|u32|f32] [--quality <1-100>] "
-            "[--longest-side <pixels>] [--as-stored] [--image <index or id>]",
+            "convert <input> <output> [--samples u8|u16|u32|f32] [--checksums] "
+            "[--quality <1-100>] [--longest-side <pixels>] [--as-stored] "
+            "[--image <index or id>]",
             "Convert an image file. The output format follows the output file name extension;\n"
             "the samples are stored as 32-bit floating point unless --samples says otherwise.\n"
             "Integer samples (u8, u16, u32) hold 0 to 1 only: samples above 1 or below 0, and\n"
@@ -199,6 +200,8 @@ constexpr std::array commands{
             "error stream says how many there were, with the highest and lowest; the file is\n"
             "written all the same.\n"
             "The display function of an XISF file is kept when the output is XISF.\n"
+            "--checksums adds SHA-256 checksums to the data blocks of an XISF output, so that\n"
+            "damage to the file is noticed when it is read.\n"
             "Warning lines name what the output format does not hold, such as the header\n"
             "keywords in a TIFF file, and which format does. An existing output is replaced,\n"
             "but not one that holds several images, or tables beside its image.\n"
@@ -259,7 +262,7 @@ constexpr std::array commands{
             &run_describe},
     Command{"apply",
             "apply <process> <input> <output> [--<parameter> <value>]... "
-            "[--samples u8|u16|u32|f32] [--device cpu|gpu|gpu:<index>] "
+            "[--samples u8|u16|u32|f32] [--checksums] [--device cpu|gpu|gpu:<index>] "
             "[--gpu-accuracy reference|fast] "
             "[--external-tool <tool>=<program>]... [--external-time-limit <seconds>] "
             "[--licence-file <file>] [--local <folder>] [--cache <folder>] [--offline] "
@@ -271,6 +274,7 @@ constexpr std::array commands{
             "stretches the image drops the display function, which would show the result\n"
             "stretched twice. The output format follows the output file name extension; the\n"
             "samples are stored as 32-bit floating point unless --samples says otherwise.\n"
+            "--checksums adds SHA-256 checksums to the data blocks of an XISF output.\n"
             "Integer samples limit those outside 0 to 1, with a warning line that says how\n"
             "many; the output is written all the same. An existing output is replaced, but not\n"
             "one that holds several images, or tables beside its image.\n"
@@ -2121,6 +2125,17 @@ void save_output(const starbench::Image& image, const std::filesystem::path& pat
     }
 }
 
+/// Whether --checksums is given; a usage error for an output that is not XISF.
+bool checksums_option(const ParsedArguments& parsed, const std::filesystem::path& output) {
+    if (!parsed.flag("--checksums")) {
+        return false;
+    }
+    if (starbench::format_from_extension(output) != starbench::FileFormat::xisf) {
+        throw UsageError("--checksums is for XISF files only");
+    }
+    return true;
+}
+
 /// The options of convert for an export to PNG or JPEG (starbench/image_export.h).
 starbench::ExportOptions export_options(const ParsedArguments& parsed,
                                         starbench::ExportFormat format) {
@@ -2161,7 +2176,7 @@ int run_convert(Arguments arguments) {
     const Command& command = *find_command("convert");
     constexpr std::array<std::string_view, 4> value_options{"--samples", "--quality",
                                                             "--longest-side", "--image"};
-    constexpr std::array<std::string_view, 1> flag_options{"--as-stored"};
+    constexpr std::array<std::string_view, 2> flag_options{"--as-stored", "--checksums"};
     const ParsedArguments parsed = parse_arguments(arguments, value_options, flag_options);
     if (parsed.help) {
         print_command_usage(std::cout, command);
@@ -2170,6 +2185,7 @@ int run_convert(Arguments arguments) {
     expect_positional(parsed, 2, command);
 
     const std::filesystem::path output = path_from_argument(parsed.positional[1]);
+    const bool checksums = checksums_option(parsed, output);
     starbench::check_replaces_one_image(output);
     if (const auto format = starbench::export_format_from_extension(output)) {
         const starbench::ExportOptions options = export_options(parsed, *format);
@@ -2190,6 +2206,7 @@ int run_convert(Arguments arguments) {
         throw UsageError("--quality and --longest-side are for PNG and JPEG files only");
     }
     starbench::SaveOptions options;
+    options.checksum_xisf = checksums;
     if (const auto samples = parsed.option("--samples")) {
         options.sample_format = parse_sample_format(*samples);
     }
@@ -2498,7 +2515,7 @@ std::string apply_synopsis(const starbench::ProcessDeclaration& declaration) {
         synopsis += " [" + option_name(parameter) + " <" +
                     std::string(starbench::parameter_type_name(parameter.type())) + ">]";
     }
-    synopsis += " [--samples u8|u16|u32|f32] [--device cpu|gpu|gpu:<index>]";
+    synopsis += " [--samples u8|u16|u32|f32] [--checksums] [--device cpu|gpu|gpu:<index>]";
     if (declaration.fast_gpu) {
         synopsis += " [--gpu-accuracy reference|fast]";
     }
@@ -2517,8 +2534,8 @@ std::string apply_synopsis(const starbench::ProcessDeclaration& declaration) {
     return synopsis;
 }
 
-/// Arguments of the apply command: every option except --help and --offline takes a value,
-/// because the options depend on the process.
+/// Arguments of the apply command: every option except --help and the flags named here takes a
+/// value, because the options depend on the process.
 ParsedArguments parse_apply_arguments(Arguments arguments) {
     ParsedArguments parsed;
     for (std::size_t i = 0; i < arguments.size(); ++i) {
@@ -2526,7 +2543,7 @@ ParsedArguments parse_apply_arguments(Arguments arguments) {
         if (argument == "--help") {
             parsed.help = true;
         } else if (argument == "--offline" || argument == "--as-stored" ||
-                   argument == "--common-area") {
+                   argument == "--common-area" || argument == "--checksums") {
             parsed.flags.push_back(argument);
         } else if (argument.size() > 2 && argument.starts_with("--")) {
             if (i + 1 == arguments.size()) {
@@ -2549,8 +2566,9 @@ std::string allowed_options(const starbench::ProcessDeclaration& declaration) {
         list += option_name(parameter) + ", ";
     }
     // --gpu-accuracy is accepted for every process but matters for those with a fast variant.
-    list += declaration.fast_gpu ? "--samples, --device, --gpu-accuracy, --as-stored, --image"
-                                 : "--samples, --device, --as-stored, --image";
+    list += declaration.fast_gpu
+                ? "--samples, --checksums, --device, --gpu-accuracy, --as-stored, --image"
+                : "--samples, --checksums, --device, --as-stored, --image";
     // The options of external tools are accepted for every process but matter for bridges only.
     if (!declaration.external_tool.empty()) {
         list += ", --external-tool, --external-time-limit, --licence-file";
@@ -2792,6 +2810,7 @@ int run_apply(Arguments arguments) {
     if (common_area && declaration.identifier != "crop") {
         throw UsageError("--common-area is an option of crop only");
     }
+    save_options.checksum_xisf = checksums_option(parsed, path_from_argument(parsed.positional[2]));
     if (const auto problem = process.check(parameters)) {
         throw UsageError(*problem);
     }

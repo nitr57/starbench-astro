@@ -938,6 +938,10 @@ void unshuffle(std::span<const std::byte> data, std::size_t item_size, std::span
 
 } // namespace
 
+std::string checksum_attribute(std::string_view digest) {
+    return " checksum=\"sha-256:" + std::string(digest) + '"';
+}
+
 void verify_attached_block(InputFile& file, const DataBlock& block,
                            const ExecutionContext& progress) {
     if (!block.checksum || block.place != BlockPlace::attachment) {

@@ -8564,6 +8564,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Komprimiert das XISF-Bild, ohne die gespeicherten Pixelwerte zu ändern. Ebenen und Masken eines Projekts werden immer komprimiert.</translation>
     </message>
     <message>
+        <source>Add checksums</source>
+        <translation>Prüfsummen hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add SHA-256 checksums to the data blocks of the XISF file, so that damage to the file is noticed when it is read.</source>
+        <translation>Fügt den Datenblöcken der XISF-Datei SHA-256-Prüfsummen hinzu, damit Schäden an der Datei beim Lesen bemerkt werden.</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>Stopp</translation>
     </message>

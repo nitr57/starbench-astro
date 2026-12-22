@@ -66,6 +66,8 @@ struct Request {
     bool several = false;
     /// Save Image As offers lossless compression for XISF.
     std::optional<bool> compress_xisf = {};
+    /// Save Image As offers checksums for XISF.
+    std::optional<bool> checksum_xisf = {};
 };
 
 /// The answer: nothing when the user cancelled.
@@ -74,6 +76,7 @@ struct Answer {
     /// The kind chosen, as filter names it.
     QString selected_filter;
     bool compress_xisf = false;
+    bool checksum_xisf = false;
 };
 
 /// Answers every request in place of a dialog; an empty function lets the dialogs answer again.
@@ -110,10 +113,12 @@ void set_store(QSettings* store);
 [[nodiscard]] QStringList choose_folders(QWidget* parent, const QString& title,
                                          const QString& folder);
 /// A file to save to; empty when cancelled. Its extension is the one of the kind chosen where
-/// the name had none of it.
+/// the name had none of it. The system's dialog offers the compression as further kinds and
+/// leaves checksum_xisf as it is.
 [[nodiscard]] QString save_file(QWidget* parent, const QString& title, const QString& file,
                                 const QString& filter, QString* selected_filter = nullptr,
-                                bool confirm_replace = true, bool* compress_xisf = nullptr);
+                                bool confirm_replace = true, bool* compress_xisf = nullptr,
+                                bool* checksum_xisf = nullptr);
 /// After adding any extension to a path chosen with confirm_replace=false, ask about
 /// the actual destination. No value means cancel, false means create exclusively.
 [[nodiscard]] std::optional<bool> confirm_save(QWidget* parent, const QString& title,

@@ -42,7 +42,13 @@ Without debayering they give a grey stack. See [Debayer](../procedures/debayer.m
 | XISF with layers (Starbench project) | keeps the layers |
 | TIFF | 16-bit integer or 32-bit floating point |
 
-**Compress losslessly** applies to XISF files. An integer format limits values outside 0 to 1, and
+**Compress losslessly** and **Add checksums** apply to XISF files, pictures and projects, and the image keeps
+both for its next saves. With checksums, damage to the file is noticed when it is read; without them, a
+damaged file can open with wrong samples. The [system's file dialog](#which-file-window-opens) offers the
+compression as formats of their own. It cannot switch the checksums: an image keeps them if its file has
+them.
+
+An integer format limits values outside 0 to 1, and
 the status line and the console say how many; see [Value ranges](../methods/value-ranges.md).
 
 For a file chosen in Save As, Starbench asks before it replaces an existing one. A later Save writes

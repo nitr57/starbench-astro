@@ -5196,6 +5196,7 @@ bool ImageSession::save_as(QObject* owner, const QString& file_path, const SaveO
                 project_options.before_publish = check;
                 project_options.digest = true;
                 project_options.compress_composite = options.compress_xisf;
+                project_options.checksums = options.checksum_xisf;
                 project_options.view = view;
                 project_options.replace_existing = options.replace_existing;
                 auto written = save_project(*document, flattened, path, project_options, writing);

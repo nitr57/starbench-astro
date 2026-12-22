@@ -2187,6 +2187,24 @@ def test_a_project_with_a_changed_picture_warns(tmp_path):
     assert read.layer_count == 1
 
 
+def test_a_project_with_checksums_reports_damage(tmp_path):
+    if "xisf" not in starbench.available_formats():
+        pytest.skip("XISF is not part of this build")
+    path = tmp_path / "work.xisf"
+    starbench.save_project(document_of(), path)
+    assert b"checksum=" not in path.read_bytes()
+    starbench.save_project(document_of(), path, checksums=True)
+    data = bytearray(path.read_bytes())
+    # The composite and the pixels of the layer.
+    assert data.count(b' checksum="sha-256:') == 2
+    assert starbench.read_project(path).layer_count == 1
+    at = int(re.search(rb'<sb:Pixels [^>]*location="attachment:(\d+):', data).group(1))
+    data[at] ^= 1
+    path.write_bytes(bytes(data))
+    with pytest.raises(starbench.ImageIoError, match="does not match its checksum"):
+        starbench.read_project(path)
+
+
 def test_a_project_of_a_newer_starbench_warns_or_is_refused(tmp_path):
     if "xisf" not in starbench.available_formats():
         pytest.skip("XISF is not part of this build")

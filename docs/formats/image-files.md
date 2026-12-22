@@ -208,6 +208,12 @@ the command line and Python name such keywords after the save.
 **Compress losslessly** in Save As compresses the samples with zstd and byte shuffling, or with zlib if
 the build has no zstd. The command line and Python write without compression.
 
+**Add checksums**, beside it and off by default, gives each data block (the samples, the colour profile and
+the weights) a SHA-256 checksum [S5] of its bytes as stored, compressed if they are. A file damaged later is
+then refused when it is read, as said above, instead of giving wrong samples. Header keywords are not covered.
+`--checksums` of `starbench-cli convert` and `apply`, and `checksums=True` of `save_image` in Python, do the
+same. Writing and reading take a little longer.
+
 ### The display function
 
 The display function says how the image is meant to be shown [S3]; no sample is changed by it. It has five

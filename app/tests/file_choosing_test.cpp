@@ -421,20 +421,29 @@ TEST_CASE("file browser: lossless compression follows the XISF format",
     const auto filter = QStringLiteral("FITS (*.fits);;XISF (*.xisf);;Project (*.xisf)");
     auto asked = request(file_dialogs::Mode::save_file, text_of(folder / "result.fits"), filter);
     asked.compress_xisf = false;
+    asked.checksum_xisf = true;
     FileChooserDialog dialog(asked, &settings.store, &asking);
     auto& browser = dialog.browser();
     REQUIRE(wait_until([&] { return !browser.reading(); }));
     auto* box = browser.findChild<QCheckBox*>(QStringLiteral("compress_xisf"));
     REQUIRE(box);
     CHECK(box->isHidden());
+    auto* checksums = browser.findChild<QCheckBox*>(QStringLiteral("checksum_xisf"));
+    REQUIRE(checksums);
+    CHECK(checksums->isHidden());
+    CHECK_FALSE(browser.checksum_xisf());
     browser.file_name_field()->clear();
     QTest::keyClicks(browser.file_name_field(), QStringLiteral("result.xisf"));
     CHECK_FALSE(box->isHidden());
     CHECK_FALSE(box->isChecked());
+    CHECK_FALSE(checksums->isHidden());
+    CHECK(checksums->isChecked());
     box->click();
     browser.set_kind(0);
     CHECK(box->isHidden());
     CHECK_FALSE(browser.compress_xisf());
+    CHECK(checksums->isHidden());
+    CHECK_FALSE(browser.checksum_xisf());
     browser.set_kind(2);
     CHECK(browser.compress_xisf());
     browser.choose();
@@ -442,6 +451,7 @@ TEST_CASE("file browser: lossless compression follows the XISF format",
     CHECK(dialog.result() == QDialog::Accepted);
     CHECK(dialog.answer().selected_filter == QStringLiteral("Project (*.xisf)"));
     CHECK(dialog.answer().compress_xisf);
+    CHECK(dialog.answer().checksum_xisf);
 }
 
 TEST_CASE("file browser: saving is refused where it cannot be written",
@@ -1092,8 +1102,10 @@ TEST_CASE("file dialogs: native XISF compression choices retain the sample forma
     const auto filter = QStringLiteral("FITS (*.fits);;XISF 16 (*.xisf);;Project (*.xisf)");
     QString selected = QStringLiteral("XISF 16 (*.xisf)");
     bool compress = true;
+    bool checksums = true;
     const auto choose = [&] {
-        return file_dialogs::save_file(nullptr, {}, {}, filter, &selected, false, &compress);
+        return file_dialogs::save_file(nullptr, {}, {}, filter, &selected, false, &compress,
+                                       &checksums);
     };
     CHECK(choose().isEmpty());
     REQUIRE(files.requests.size() == 1);
@@ -1108,6 +1120,9 @@ TEST_CASE("file dialogs: native XISF compression choices retain the sample forma
     CHECK_FALSE(choose().isEmpty());
     CHECK(selected == QStringLiteral("XISF 16 (*.xisf)"));
     CHECK_FALSE(compress);
+    // The system's dialog does not ask for checksums: the image keeps its setting.
+    CHECK_FALSE(files.requests.back().checksum_xisf);
+    CHECK(checksums);
 }
 
 TEST_CASE("file dialogs: a request from a modal dialog stands over it and gives the focus back",

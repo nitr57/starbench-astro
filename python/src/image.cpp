@@ -520,10 +520,14 @@ void export_to(PyImage& image, const std::filesystem::path& path, ExportFormat f
 
 void save(const ImageObject& image_object, const std::filesystem::path& path,
           const std::optional<std::string>& samples, const std::optional<std::string>& format,
-          const std::optional<int>& quality, const std::optional<std::int64_t>& longest_side) {
+          const std::optional<int>& quality, const std::optional<std::int64_t>& longest_side,
+          bool checksums) {
     PyImage& image = image_argument(image_object, "save_image");
     check_replaces_one_image(path);
     if (const auto exported = export_format_argument(path, format)) {
+        if (checksums) {
+            throw py::value_error("checksums is for XISF files only");
+        }
         export_to(image, path, *exported, samples, quality, longest_side);
         return;
     }
@@ -535,6 +539,11 @@ void save(const ImageObject& image_object, const std::filesystem::path& path,
     if (format) {
         options.format = file_format_argument(*format);
     }
+    const auto chosen = options.format ? options.format : format_from_extension(path);
+    if (checksums && chosen && *chosen != FileFormat::xisf) {
+        throw py::value_error("checksums is for XISF files only");
+    }
+    options.checksum_xisf = checksums;
     const EngineCall call;
     // What integer samples limited and what the file does not hold (saving_notes), as
     // UserWarnings once the GIL is held again.
@@ -981,6 +990,7 @@ void register_image(py::module_& m) {
     m.def("save_image", &save, py::arg("image"), py::arg("path"), py::kw_only(),
           py::arg("samples") = py::none(), py::arg("format") = py::none(),
           py::arg("quality") = py::none(), py::arg("longest_side") = py::none(),
+          py::arg("checksums") = false,
           "Saves an image. format is 'fits', 'xisf', 'tiff', 'png' or 'jpeg', or None to take "
           "it from the file name extension (.png, .jpg and .jpeg included). samples is the "
           "stored sample format: 'u8', 'u16', 'u32' or 'f32' (the default for FITS, XISF and "
@@ -988,6 +998,8 @@ void register_image(py::module_& m) {
           "nearest value and clamping values outside 0..1; NaN is stored as 0. Where that "
           "clamped samples, a UserWarning says how many lay above 1, below 0, were infinite "
           "or had no value, with the highest and lowest; the file is written all the same. "
+          "checksums=True, for XISF files only, adds SHA-256 checksums to the data blocks, so "
+          "that damage to the file is noticed when it is read. "
           "The file is written under a temporary name and renamed at the end, so a failed "
           "save leaves an existing file untouched. A UserWarning names what the format does not "
           "hold of the image, such as the header keywords in a TIFF file, with the formats that "

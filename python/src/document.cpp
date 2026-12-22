@@ -548,13 +548,15 @@ std::unique_ptr<PyDocument> read_project_file(const std::filesystem::path& path)
     return std::make_unique<PyDocument>(std::move(*reading.document));
 }
 
-void save_project_file(PyDocument& document, const std::filesystem::path& path) {
+void save_project_file(PyDocument& document, const std::filesystem::path& path, bool checksums) {
     const EngineCall call;
     const DocumentLock lock(document);
     const py::gil_scoped_release release;
     Document& d = document.document;
     const Image composite = d.flattened_image();
-    save_project(d, composite, path);
+    ProjectSaveOptions options;
+    options.checksums = checksums;
+    save_project(d, composite, path, options);
 }
 
 std::unique_ptr<PyDocument> copy_document(PyDocument& document, bool history) {
@@ -1222,12 +1224,15 @@ void register_document(py::module_& m) {
         "project was saved (the layers are as saved). Raises ImageIoError for a file that is no "
         "project, or one this Starbench cannot read the layers of (written by a newer "
         "Starbench, or with a process it does not have): load_image reads its picture then.");
-    m.def("save_project", &save_project_file, py::arg("document"), py::arg("path"),
+    m.def("save_project", &save_project_file, py::arg("document"), py::arg("path"), py::kw_only(),
+          py::arg("checksums") = false,
           "Saves the document as a Starbench project. Compatible XISF readers can open the "
           "uncompressed Float32 composite (Document.flattened_image) with the document's "
           "metadata. Use read_project to restore the layers, masks, groups, adjustment layers "
           "and selection. The steps are archived separately from the live undo history. "
-          "Saving the file in another program may discard the layers. The file is written "
+          "Saving the file in another program may discard the layers. checksums=True adds "
+          "SHA-256 checksums to the data blocks, the layers, masks and snapshots included, so "
+          "that damage to the file is noticed when it is read. The file is written "
           "under a temporary name and renamed at the end. Raises ImageIoError.");
     m.def(
         "blend_mode_name",

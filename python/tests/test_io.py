@@ -261,6 +261,40 @@ def test_save_options_are_checked(tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
+def test_xisf_checksums_are_written_when_asked_for(tmp_path):
+    image = starbench.Image(make_image())
+    if "xisf" in FORMATS:
+        path = tmp_path / "image.xisf"
+        starbench.save_image(image, path)
+        assert b"checksum=" not in path.read_bytes()
+        starbench.save_image(image, path, checksums=True)
+        data = bytearray(path.read_bytes())
+        assert data.count(b' checksum="sha-256:') == 1
+        np.testing.assert_array_equal(starbench.load_image(path).samples, image.samples)
+        data[-1] ^= 1
+        path.write_bytes(bytes(data))
+        with pytest.raises(starbench.ImageIoError, match="does not match its checksum"):
+            starbench.load_image(path)
+        path.unlink()
+    for name in ("image.fits", "image.png"):
+        with pytest.raises(ValueError, match="checksums is for XISF files only"):
+            starbench.save_image(image, tmp_path / name, checksums=True)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_command_line_writes_checksums(tmp_path):
+    if "xisf" not in FORMATS:
+        pytest.skip("XISF is not part of this build")
+    source, target = tmp_path / "image.fits", tmp_path / "image.xisf"
+    starbench.save_image(starbench.Image(make_image()), source)
+    for command in (("convert",), ("apply", "midtone_stretch")):
+        run_cli(*command, source, target)
+        assert b"checksum=" not in target.read_bytes()
+        run_cli(*command, source, target, "--checksums")
+        assert target.read_bytes().count(b' checksum="sha-256:') == 1
+        starbench.load_image(target)
+
+
 def test_saving_replaces_an_existing_file(tmp_path):
     path = tmp_path / "image.fits"
     starbench.save_image(starbench.Image(np.full((2, 2), 0.25)), path)

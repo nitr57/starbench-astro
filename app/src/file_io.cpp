@@ -154,6 +154,7 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
         RenderedDocument opened;
         FileFormat format;
         bool xisf_compressed = false;
+        bool xisf_checksums = false;
         DataNumberScaling scaling;
         std::optional<ImplausibleSamples> implausible;
         FileContents contents = FileContents::picture;
@@ -201,6 +202,7 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
                 const auto header = inspect_image_header(path);
                 loaded.written = header.written;
                 loaded.xisf_compressed = header.xisf_compressed;
+                loaded.xisf_checksums = header.xisf_checksums;
             } else {
                 if (request.image == 0 && !request.alone) {
                     // A file of several images opens each; the first may be one that cannot
@@ -218,6 +220,7 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
                 const ImageFileInfo file = inspect_image(path, request.image);
                 loaded.format = file.format;
                 loaded.xisf_compressed = file.xisf_compressed;
+                loaded.xisf_checksums = file.xisf_checksums;
                 loaded.image_id = file.image_id;
                 loaded.image_count = file.image_count;
                 loaded.written = file.written;
@@ -262,6 +265,7 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
                 image.opened = std::move(loaded->opened);
                 image.format = loaded->format;
                 image.xisf_compressed = loaded->xisf_compressed;
+                image.xisf_checksums = loaded->xisf_checksums;
                 image.data_numbers_scaled = loaded->scaling.scaled();
                 image.written = to_qstring(loaded->written);
                 image.notice = std::move(notice);

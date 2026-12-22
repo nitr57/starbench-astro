@@ -284,7 +284,8 @@ std::optional<bool> confirm_save(QWidget* parent, const QString& title, const QS
 }
 
 QString save_file(QWidget* parent, const QString& title, const QString& file, const QString& filter,
-                  QString* selected_filter, bool confirm_replace, bool* compress_xisf) {
+                  QString* selected_filter, bool confirm_replace, bool* compress_xisf,
+                  bool* checksum_xisf) {
     Request request{Mode::save_file, parent,
                     title,           file,
                     filter,          selected_filter != nullptr ? *selected_filter : QString(),
@@ -311,9 +312,17 @@ QString save_file(QWidget* parent, const QString& title, const QString& file, co
     } else if (compress_xisf) {
         request.compress_xisf = *compress_xisf;
     }
+    // Kinds with checksums as well would double the list: there the image keeps its setting.
+    const bool ask_checksums = checksum_xisf && chooser(store()) != Chooser::system_dialog;
+    if (ask_checksums) {
+        request.checksum_xisf = *checksum_xisf;
+    }
     const Answer answer = answer_of(request);
     if (answer.paths.isEmpty()) {
         return {};
+    }
+    if (ask_checksums) {
+        *checksum_xisf = answer.checksum_xisf;
     }
     if (selected_filter != nullptr) {
         *selected_filter = compressed.value(answer.selected_filter, answer.selected_filter);
@@ -347,6 +356,7 @@ FileChooserDialog::FileChooserDialog(const Request& request, QSettings* store, Q
     shown.confirm_replace = request.confirm_replace;
     shown.several = request.several;
     shown.compress_xisf = request.compress_xisf;
+    shown.checksum_xisf = request.checksum_xisf;
     // Enter and Esc act in the browser: no button of the dialog takes them besides.
     for (QPushButton* button : browser_->findChildren<QPushButton*>()) {
         button->setAutoDefault(false);
@@ -358,6 +368,7 @@ FileChooserDialog::FileChooserDialog(const Request& request, QSettings* store, Q
     connect(browser_, &FileBrowserWindow::chosen, this, [this](const QStringList& paths, int kind) {
         answer_.paths = paths;
         answer_.compress_xisf = browser_->compress_xisf();
+        answer_.checksum_xisf = browser_->checksum_xisf();
         answer_.selected_filter = kind >= 0 && kind < kinds_.size() ? kinds_.at(kind) : QString();
         accept();
     });

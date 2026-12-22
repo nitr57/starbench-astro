@@ -648,6 +648,15 @@ starbench_cli_test(convert_unknown_option EXIT_CODE 2
     ARGS convert "${_cli_dir}/input.fits" "${_cli_dir}/never.fits" --fast
     OPTIONS "-DSTDERR_MATCHES=unknown argument '--fast'")
 
+# --checksums is for XISF outputs only, checked before anything is read. That it writes them is in
+# python/tests/test_io.py.
+starbench_cli_test(convert_checksums_not_xisf EXIT_CODE 2
+    ARGS convert "${_cli_dir}/missing.fits" "${_cli_dir}/never.fits" --checksums
+    OPTIONS "-DSTDERR_MATCHES=--checksums is for XISF files only" -DSTDOUT_EMPTY=ON)
+starbench_cli_test(apply_checksums_not_xisf EXIT_CODE 2
+    ARGS apply midtone_stretch "${_cli_dir}/missing.fits" "${_cli_dir}/never.tif" --checksums
+    OPTIONS "-DSTDERR_MATCHES=--checksums is for XISF files only" -DSTDOUT_EMPTY=ON)
+
 starbench_cli_test(convert_unknown_extension EXIT_CODE 1
     ARGS convert "${_cli_dir}/input.fits" "${_cli_dir}/never.bmp"
     OPTIONS "-DSTDERR_MATCHES=never\\.bmp: cannot tell the file format" -DSTDERR_ONE_LINE=ON)
@@ -904,7 +913,7 @@ starbench_cli_test(apply_value_not_a_number EXIT_CODE 2
 starbench_cli_test(apply_unknown_parameter EXIT_CODE 2
     ARGS apply midtone_stretch "${_cli_dir}/input.fits" "${_cli_dir}/never.fits" --gamma 2
     OPTIONS
-        "-DSTDERR_MATCHES=unknown option '--gamma' for midtone_stretch \\(allowed: --black-point, --midtone, --white-point, --channels-apart, --green-black-point, .*, --blue-white-point, --black-point-red, .*, --white-point-blue, --samples, --device, --as-stored, --image\\)"
+        "-DSTDERR_MATCHES=unknown option '--gamma' for midtone_stretch \\(allowed: --black-point, --midtone, --white-point, --channels-apart, --green-black-point, .*, --blue-white-point, --black-point-red, .*, --white-point-blue, --samples, --checksums, --device, --as-stored, --image\\)"
         -DSTDOUT_EMPTY=ON)
 
 starbench_cli_test(apply_identifier_with_underscore EXIT_CODE 2

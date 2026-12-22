@@ -699,6 +699,11 @@ class ImageSession : public QObject {
     [[nodiscard]] bool compress_xisf() const {
         return last_save_ ? last_save_->compress_xisf : opened_compressed_;
     }
+    /// The same for the checksums of the file.
+    void set_opened_checksums(bool checksums) { opened_checksums_ = checksums; }
+    [[nodiscard]] bool checksum_xisf() const {
+        return last_save_ ? last_save_->checksum_xisf : opened_checksums_;
+    }
     /// The format of the last successful save. Opening a picture alone never authorises
     /// overwriting it with Save.
     [[nodiscard]] const std::optional<SaveOptions>& last_save() const noexcept {
@@ -1781,6 +1786,7 @@ class ImageSession : public QObject {
     QString file_path_;
     std::optional<SaveOptions> last_save_;
     bool opened_compressed_ = false;
+    bool opened_checksums_ = false;
     std::optional<std::string> saved_identity_;
     std::optional<std::string> saved_digest_;
     FileContents file_contents_ = FileContents::picture;

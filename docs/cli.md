@@ -169,13 +169,15 @@ starbench-cli header input.fits output.fits --edit "set FILTER = 'Ha'"
 ### convert
 
 ```text
-starbench-cli convert <input> <output> [--samples u8|u16|u32|f32] [--quality <1-100>]
-                      [--longest-side <pixels>] [--as-stored] [--image <index or id>]
+starbench-cli convert <input> <output> [--samples u8|u16|u32|f32] [--checksums]
+                      [--quality <1-100>] [--longest-side <pixels>] [--as-stored]
+                      [--image <index or id>]
 ```
 
 | Option | Values | Default |
 |---|---|---|
 | `--samples` | `u8`, `u16`, `u32`, `f32`; a PNG takes `u8` or `u16`, a JPEG `u8` | `f32`; `u8` for PNG and JPEG |
+| `--checksums` | XISF only: adds [checksums](formats/image-files.md#xisf) to the data blocks | off |
 | `--quality` | 1 to 100, JPEG only | 92 |
 | `--longest-side` | 1 to 65535 pixels, for JPEG to 65500; PNG and JPEG only | the image's size |
 
@@ -206,7 +208,8 @@ allowed is named `script_...`; `processes` does not list it.
 
 ```text
 starbench-cli apply <process> <input> <output> [--<parameter> <value>]...
-    [--samples u8|u16|u32|f32] [--device cpu|gpu|gpu:<index>] [--gpu-accuracy reference|fast]
+    [--samples u8|u16|u32|f32] [--checksums] [--device cpu|gpu|gpu:<index>]
+    [--gpu-accuracy reference|fast]
     [--external-tool <tool>=<program>]... [--external-time-limit <seconds>] [--licence-file <file>]
     [--local <folder>] [--cache <folder>] [--offline] [--bulk-limit <MB>]
     [--as-stored] [--common-area] [--image <index or id>]
@@ -224,6 +227,7 @@ such as a stretch, drops the display function. Without `--samples` the output ho
 | Option | Values and meaning | Default |
 |---|---|---|
 | `--samples` | `u8`, `u16`, `u32`, `f32` | `f32` |
+| `--checksums` | Adds [checksums](formats/image-files.md#xisf) to the data blocks of an XISF output; a usage error for other formats | off |
 | `--device` | A GPU device for processes that have a GPU implementation; others run on the CPU with a note. A failure of the device is an error, with no output | `cpu` |
 | `--gpu-accuracy` | `reference` or `fast` (the fast variant in 32-bit floats; needs a GPU device) | `reference` |
 | `--external-tool` | `<tool>=<program>`; repeatable, one per tool | found by `tools` |

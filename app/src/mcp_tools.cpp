@@ -3445,6 +3445,13 @@ QJsonArray make_definitions() {
                           {QStringLiteral("default"), false},
                           {QStringLiteral("description"),
                            QStringLiteral("Replace a file that exists at the path.")}}},
+             {QStringLiteral("checksums"),
+              QJsonObject{{QStringLiteral("type"), QStringLiteral("boolean")},
+                          {QStringLiteral("default"), false},
+                          {QStringLiteral("description"),
+                           QStringLiteral("XISF only: add SHA-256 checksums to the data blocks, "
+                                          "so that damage to the file is noticed when it is "
+                                          "read.")}}},
              {QStringLiteral("quality"),
               QJsonObject{{QStringLiteral("type"), QStringLiteral("integer")},
                           {QStringLiteral("minimum"), 1},
@@ -6862,7 +6869,7 @@ QJsonObject sample_range_json(const std::any& findings);
 void McpTools::save_image(Call& call) {
     Arguments arguments(call.arguments);
     arguments.only({"image", "path", "sample_format", "overwrite", "quality", "longest_side",
-                    "as_shown", "background", "project"});
+                    "as_shown", "background", "project", "checksums"});
     const bool requested_project = arguments.boolean("project", false);
     call.background = arguments.boolean("background", false);
     const QString path = arguments.string("path", std::nullopt);
@@ -6877,6 +6884,7 @@ void McpTools::save_image(Call& call) {
     const qint64 longest_side =
         arguments.integer("longest_side", 0, 1, static_cast<qint64>(largest_export_side));
     const bool as_shown = arguments.boolean("as_shown", false);
+    const bool checksums = arguments.boolean("checksums", false);
     if (!arguments.ok()) {
         refuse(call, arguments.error);
         return;
@@ -6935,6 +6943,10 @@ void McpTools::save_image(Call& call) {
                              .arg(to_qstring(format_name(*format))));
             return;
         }
+    }
+    if (checksums && format != FileFormat::xisf) {
+        refuse(call, QStringLiteral("checksums is for .xisf files only."));
+        return;
     }
     const QFileInfo info(clean);
     if (!info.absoluteDir().exists()) {
@@ -7027,6 +7039,7 @@ void McpTools::save_image(Call& call) {
     SaveOptions options;
     options.format = *format;
     options.sample_format = sample->format;
+    options.checksum_xisf = checksums;
     // Also against a file that appears while the save runs.
     options.replace_existing = overwrite;
     follow_steps(call, session,

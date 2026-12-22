@@ -659,6 +659,11 @@ FileBrowserWindow::FileBrowserWindow(QSettings* store, QWidget* parent)
     compress_xisf_->setToolTip(tr("Compress the XISF image without changing the stored samples. "
                                   "Project layers and masks are always compressed."));
     save_layout->addWidget(compress_xisf_);
+    checksum_xisf_ = new QCheckBox(tr("Add checksums"), save_row_);
+    checksum_xisf_->setObjectName(QStringLiteral("checksum_xisf"));
+    checksum_xisf_->setToolTip(tr("Add SHA-256 checksums to the data blocks of the XISF file, so "
+                                  "that damage to the file is noticed when it is read."));
+    save_layout->addWidget(checksum_xisf_);
     save_row_->hide();
 
     footer_ = new QStackedWidget(this);
@@ -1101,6 +1106,8 @@ void FileBrowserWindow::set_request(const Request& request) {
     new_folder_button_->setVisible(mode_ == Mode::choose_folder || save);
     offer_compression_ = save && request.compress_xisf.has_value();
     compress_xisf_->setChecked(request.compress_xisf.value_or(false));
+    offer_checksums_ = save && request.checksum_xisf.has_value();
+    checksum_xisf_->setChecked(request.checksum_xisf.value_or(false));
     update_compression();
     save_row_->setVisible(save);
     kind_box_->setVisible(!save);
@@ -2264,12 +2271,17 @@ void FileBrowserWindow::save_checked(const QString& path, const QString& problem
 
 void FileBrowserWindow::update_compression() {
     const auto* kind = current_kind();
-    compress_xisf_->setVisible(offer_compression_ && kind &&
-                               kind->extension() == QStringLiteral("xisf"));
+    const bool xisf = kind && kind->extension() == QStringLiteral("xisf");
+    compress_xisf_->setVisible(offer_compression_ && xisf);
+    checksum_xisf_->setVisible(offer_checksums_ && xisf);
 }
 
 bool FileBrowserWindow::compress_xisf() const {
     return !compress_xisf_->isHidden() && compress_xisf_->isChecked();
+}
+
+bool FileBrowserWindow::checksum_xisf() const {
+    return !checksum_xisf_->isHidden() && checksum_xisf_->isChecked();
 }
 
 void FileBrowserWindow::format_chosen() {

@@ -221,6 +221,14 @@ void read_data_block_into(InputFile& file, const XisfHeader& header, const DataB
                           EqualSubblocks equal, const ExecutionContext& progress,
                           std::span<std::byte> destination, std::vector<std::byte>* encoded);
 
+/// The checksum attribute (10.5) of a data block this program writes, with a space before it: the
+/// SHA-256 digest, in hexadecimal, of the block's bytes as stored, compressed if they are.
+[[nodiscard]] std::string checksum_attribute(std::string_view digest);
+
+/// Stands in for a digest that is not known yet; as long as one.
+inline constexpr std::string_view unknown_digest =
+    "0000000000000000000000000000000000000000000000000000000000000000";
+
 /// Verifies the checksum of a checked data block attached to the file, reading it in pieces;
 /// nothing for a block without one. Throws FormatError naming the block if it does not match.
 /// Reports the share of the block read through the context's progress.

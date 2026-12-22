@@ -575,7 +575,10 @@ SaveResult detail::save_frame(const BeforePublish& before_publish, const Image& 
                                                      ? 2
                                                      : 4;
                 const double bytes = static_cast<double>(image.sample_count() * sample_bytes);
-                const double writing = bytes * detail::save_cost::picture;
+                // A checksum hashes the stored bytes on their way.
+                const bool checksums = options.checksum_xisf && handler.format == FileFormat::xisf;
+                const double writing = bytes * (detail::save_cost::picture +
+                                                (checksums ? detail::save_cost::digest() : 0.0));
                 const double digest = bytes * detail::save_cost::digest();
                 ExecutionContext part = context;
                 part.progress = [&](double share) {

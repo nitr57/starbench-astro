@@ -127,6 +127,10 @@ struct ProjectSaveOptions {
     BeforePublish before_publish = {};
     /// Compress the visible image too. Layers and masks are always compressed.
     bool compress_composite = false;
+    /// Whether every data block (the composite, the ICC profile, the layers, masks and selections,
+    /// those of the snapshots too) carries a SHA-256 checksum of the bytes as stored (XISF 1.0,
+    /// 10.5), which reading verifies.
+    bool checksums = false;
 };
 
 /// What save_project wrote.
@@ -227,8 +231,8 @@ struct ProjectReading {
 /// its history is kept in storage. Throws ImageIoError for a file that is no project, damaged or
 /// truncated, or whose layers break the rules of the document model. Reports the share of the
 /// composite and layer samples read through the context's progress, and stops at its
-/// cancellation flag. In on-demand mode the archive keeps the original file open and
-/// decoding errors in snapshot pixels are reported on use or save.
+/// cancellation flag. In on-demand mode the archive keeps the original file open, and
+/// decoding errors and wrong checksums of snapshot pixels are reported on use or save.
 [[nodiscard]] ProjectReading read_project(const std::filesystem::path& path,
                                           const HistoryStorage& storage = HistoryStorage::shared(),
                                           const ExecutionContext& context = {},

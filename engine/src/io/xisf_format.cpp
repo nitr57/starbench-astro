@@ -61,10 +61,13 @@
 // channels, RGB for three or more; channels beyond the nominal ones (1 for Gray, 3 for RGB) are
 // alpha channels by the specification's definition. The display function and channel weights,
 // when present, are added to the header as libXISF writes. Attached blocks move behind the
-// longer header.
+// longer header. The checksums of the data blocks (10.5), when asked for, are added there too;
+// the digest of the samples is taken from the bytes on their way to the file and put into the
+// header last.
 
 #include "io/xisf_format.h"
 
+#include "external/sha256.h"
 #include "frames/acquisition.h"
 #include "io/binary_file.h"
 #include "io/format.h"
@@ -913,6 +916,7 @@ ImageFileInfo info_of(const CheckedUnit& unit, const CheckedImage& checked,
     info.channels = checked.layout.channels;
     info.sample_format = checked.layout.sample_format;
     info.xisf_compressed = checked.pixels.compression.has_value();
+    info.xisf_checksums = checked.pixels.checksum.has_value();
     info.metadata = std::move(metadata);
     info.row_order = RowOrder::top_down;
     info.cfa_pattern = checked.cfa_pattern;
@@ -1339,7 +1343,7 @@ void encode_integers(std::span<const float> source, std::byte* target, SampleRan
 }
 
 // A short inline vector, in little endian byte order even on a big endian host.
-std::string weight_element(const Image& image) {
+std::string weight_element(const Image& image, bool checksum) {
     const auto weights = image_weights(image.metadata(), image.channels(), false);
     if (weights.empty()) {
         return {};
@@ -1347,12 +1351,14 @@ std::string weight_element(const Image& image) {
     constexpr std::string_view alphabet =
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     std::string encoded;
+    std::string stored;
     unsigned bits = 0;
     unsigned count = 0;
     for (double weight : weights) {
         auto word = std::bit_cast<std::uint64_t>(weight);
         for (unsigned i = 0; i < 8; ++i) {
             bits = (bits << 8) | static_cast<unsigned>(word & 255U);
+            stored += static_cast<char>(word & 255U);
             word >>= 8;
             count += 8;
             while (count >= 6) {
@@ -1368,8 +1374,8 @@ std::string weight_element(const Image& image) {
         encoded += '=';
     }
     return R"(<Property id="PCL:ImageWeight" type="F64Vector" length=")" +
-           std::to_string(weights.size()) + R"(" location="inline:base64">)" + encoded +
-           "</Property>";
+           std::to_string(weights.size()) + R"(" location="inline:base64")" +
+           (checksum ? checksum_attribute(sha256_hex(stored)) : "") + '>' + encoded + "</Property>";
 }
 
 // The DisplayFunction element of a display function (11.9), with each value in its shortest
@@ -1465,24 +1471,46 @@ std::string with_attachments_moved(std::string_view xml, std::uint64_t shift) {
     }
 }
 
-// The XML header (as libXISF wrote it; it may end in padding after the XML) with the element
-// added as the first child of the image, and every attached block moved by as many bytes as the
-// header grows. The positions are part of the header, so the growth is found by repeating until
-// it is stable: it only grows with the shift, and only by whole digits.
-std::string header_with_element(std::string_view header, std::string_view element) {
-    const std::string_view xml = header.substr(0, header.find('\0'));
+/// What is added to the header libXISF writes; empty for nothing.
+struct HeaderAdditions {
+    /// Elements that become the first children of the image.
+    std::string elements;
+    /// The checksum attributes of the image and of its ICC profile (checksum_attribute).
+    std::string image_checksum;
+    std::string profile_checksum;
+
+    [[nodiscard]] bool empty() const noexcept {
+        return elements.empty() && image_checksum.empty() && profile_checksum.empty();
+    }
+};
+
+// The XML header (as libXISF wrote it; it may end in padding after the XML) with the additions,
+// and every attached block moved by as many bytes as the header grows. The positions are part of
+// the header, so the growth is found by repeating until it is stable: it only grows with the
+// shift, and only by whole digits.
+std::string header_with_additions(std::string_view header, const HeaderAdditions& additions) {
+    std::string xml(header.substr(0, header.find('\0')));
     const std::string_view padding = header.substr(xml.size());
     const auto [tag_end, empty] = image_start_tag_end(xml);
-    std::uint64_t shift = element.size();
+    if (!additions.profile_checksum.empty()) {
+        // libXISF escapes "<" in texts and values, so this is the element.
+        constexpr std::string_view profile = "<ICCProfile";
+        const auto found = xml.find(profile, tag_end);
+        if (found == std::string::npos) {
+            throw FormatError("libXISF wrote a header without the ICC profile");
+        }
+        xml.insert(found + profile.size(), additions.profile_checksum);
+    }
+    const std::string start = xml.substr(0, tag_end - (empty ? 2 : 1)) + additions.image_checksum;
+    const std::string rest = xml.substr(tag_end);
+    std::uint64_t shift = additions.elements.size();
     while (true) {
         std::string text;
         if (empty) {
-            // "<Image .../>" becomes "<Image ...>element</Image>".
-            text = std::string(xml.substr(0, tag_end - 2)) + '>' + std::string(element) +
-                   "</Image>" + std::string(xml.substr(tag_end));
+            // "<Image .../>" becomes "<Image ...>elements</Image>".
+            text = start + '>' + additions.elements + "</Image>" + rest;
         } else {
-            text = std::string(xml.substr(0, tag_end)) + std::string(element) +
-                   std::string(xml.substr(tag_end));
+            text = start + '>' + additions.elements + rest;
         }
         text = with_attachments_moved(text, shift);
         text += padding;
@@ -1494,20 +1522,34 @@ std::string header_with_element(std::string_view header, std::string_view elemen
     }
 }
 
-// Passes libXISF's output on to a file in chunks, optionally adding an element to its header
-// (header_with_element): the preamble and the header are held until they are complete, then
-// written changed, and everything after them goes straight to the file. libXISF writes a file
+// Passes libXISF's output on to a file in chunks, optionally adding to its header
+// (header_with_additions): the preamble and the header are held until they are complete, then
+// written changed, and everything after them goes straight to the file. With a checksum of the
+// image, the bytes of its block are hashed as they pass; finish puts the digest in place of the
+// one the header was given (unknown_digest). libXISF writes a file
 // front to back; asking for the position is answered, any other seek fails, and so does the
 // save then.
 class XisfOutput final : public std::streambuf {
   public:
-    XisfOutput(std::ostream& target, std::string element, std::size_t pixel_bytes,
+    XisfOutput(std::ostream& target, HeaderAdditions additions, std::size_t pixel_bytes,
                const ExecutionContext& context)
-        : target_(target), element_(std::move(element)), pixel_bytes_(pixel_bytes),
-          context_(context), passing_(element_.empty()) {}
+        : target_(target), additions_(std::move(additions)), pixel_bytes_(pixel_bytes),
+          context_(context), passing_(additions_.empty()) {}
 
     // Whether the whole header came and was written.
     [[nodiscard]] bool complete() const noexcept { return passing_; }
+
+    // Writes the checksum of the image, if one was asked for, once everything else is written.
+    void finish() {
+        if (additions_.image_checksum.empty()) {
+            return;
+        }
+        if (block_left_ != 0) {
+            throw FormatError("libXISF wrote fewer samples than its header says");
+        }
+        target_.seekp(static_cast<std::streamoff>(checksum_position_), std::ios::beg);
+        target_ << checksum_attribute(digest_.hex_digest());
+    }
 
   protected:
     int_type overflow(int_type c) override {
@@ -1548,6 +1590,7 @@ class XisfOutput final : public std::streambuf {
                 if (!target_.write(text, static_cast<std::streamsize>(size))) {
                     return false;
                 }
+                hash({text, size});
                 count -= size;
                 text += size;
                 written_ += size;
@@ -1570,8 +1613,11 @@ class XisfOutput final : public std::streambuf {
         }
         std::string header;
         try {
-            header = header_with_element(
-                std::string_view(head_).substr(xisf_preamble_size, header_size), element_);
+            header = header_with_additions(
+                std::string_view(head_).substr(xisf_preamble_size, header_size), additions_);
+            if (!additions_.image_checksum.empty()) {
+                find_image_block(header);
+            }
         } catch (const FormatError&) {
             return false;
         }
@@ -1587,18 +1633,58 @@ class XisfOutput final : public std::streambuf {
         target_.write(
             head_.data() + xisf_preamble_size + header_size,
             static_cast<std::streamsize>(head_.size() - xisf_preamble_size - header_size));
+        hash(std::string_view(head_).substr(xisf_preamble_size + header_size));
         head_.clear();
         return static_cast<bool>(target_);
     }
 
+    // Where the changed header has the checksum of the image, and how far its block lies behind
+    // the header.
+    void find_image_block(std::string_view header) {
+        const auto tag_end = image_start_tag_end(header).first;
+        constexpr std::string_view location = " location=\"attachment:";
+        const auto found = header.substr(0, tag_end).rfind(location);
+        const auto checksum = header.substr(0, tag_end).rfind(additions_.image_checksum);
+        if (found == std::string_view::npos || checksum == std::string_view::npos) {
+            throw FormatError("libXISF wrote an image without an attached block");
+        }
+        const std::string_view value = header.substr(found + location.size());
+        const auto parts = split(value.substr(0, value.find('"')), ':');
+        const auto position = parts.size() == 2 ? parse_unsigned(parts[0]) : std::nullopt;
+        const auto size = parts.size() == 2 ? parse_unsigned(parts[1]) : std::nullopt;
+        const std::uint64_t header_end = xisf_preamble_size + header.size();
+        if (!position || !size || *position < header_end) {
+            throw FormatError("libXISF wrote an attachment location that cannot be read");
+        }
+        checksum_position_ = xisf_preamble_size + checksum;
+        gap_left_ = *position - header_end;
+        block_left_ = *size;
+    }
+
+    // Takes the bytes of the image's block among those written behind the header.
+    void hash(std::string_view bytes) {
+        const auto skipped = std::min<std::uint64_t>(gap_left_, bytes.size());
+        gap_left_ -= skipped;
+        bytes.remove_prefix(static_cast<std::size_t>(skipped));
+        bytes = bytes.substr(
+            0, static_cast<std::size_t>(std::min<std::uint64_t>(block_left_, bytes.size())));
+        block_left_ -= bytes.size();
+        digest_.add(bytes);
+    }
+
     std::ostream& target_;
-    std::string element_;
+    HeaderAdditions additions_;
     std::string head_;
     std::uint64_t received_ = 0;
     std::size_t written_ = 0;
     std::size_t pixel_bytes_;
     const ExecutionContext& context_;
     bool passing_;
+    Sha256 digest_;
+    std::uint64_t checksum_position_ = 0;
+    /// The bytes still to come before the image's block and of it.
+    std::uint64_t gap_left_ = 0;
+    std::uint64_t block_left_ = 0;
 };
 } // namespace
 
@@ -1839,22 +1925,34 @@ SampleRangeCount write_xisf(const Image& image, const std::filesystem::path& pat
     if (!file) {
         throw FormatError("cannot create the file");
     }
-    const auto weights = weight_element(image);
-    if (display_function || !weights.empty() || context.progress) {
-        // libXISF writes no display function. Add it on the way to the file when requested.
+    const auto weights = weight_element(image, options.checksum_xisf);
+    const auto& profile = image.metadata().icc_profile;
+    if (display_function || !weights.empty() || context.progress || options.checksum_xisf) {
+        // libXISF writes no display function and no checksums. Add them on the way to the file
+        // when requested.
         const auto writing = context.part(0.25, 1.0);
-        const auto element =
+        HeaderAdditions additions;
+        additions.elements =
             weights + (display_function ? display_function_element(*display_function) : "");
-        XisfOutput output(file, element,
+        if (options.checksum_xisf) {
+            additions.image_checksum = checksum_attribute(unknown_digest);
+            if (!profile.empty()) {
+                additions.profile_checksum = checksum_attribute(
+                    sha256_hex({reinterpret_cast<const char*>(profile.data()), profile.size()}));
+            }
+        }
+        XisfOutput output(file, std::move(additions),
                           image.sample_count() * LibXISF::Image::sampleFormatSize(format), writing);
         std::ostream through(&output);
         call_library("cannot write the XISF file", [&] { writer.save(through); });
         through.flush();
         if (!through || !output.complete()) {
-            throw FormatError(file && display_function
-                                  ? "the display function could not be added to the header"
-                                  : "error while writing the file (is the disk full?)");
+            throw FormatError(
+                file && options.checksum_xisf ? "the checksums could not be added to the header"
+                : file && display_function ? "the display function could not be added to the header"
+                                           : "error while writing the file (is the disk full?)");
         }
+        output.finish();
     } else {
         call_library("cannot write the XISF file", [&] { writer.save(file); });
     }
@@ -1868,11 +1966,17 @@ SampleRangeCount write_xisf(const Image& image, const std::filesystem::path& pat
     }
     // The header was changed on its way: the reader's checks vouch for the result. (Control
     // characters of the name other than tab and line ends cannot be written; see xml_escaped.)
-    if (display_function) {
+    if (display_function || options.checksum_xisf) {
         InputFile written_file(path);
-        const auto written = check_image_at(check_unit(written_file), 0).display_function;
-        if (!written || written->channels != display_function->channels) {
+        const auto checked = check_image_at(check_unit(written_file), 0);
+        const auto& written = checked.display_function;
+        if (display_function && (!written || written->channels != display_function->channels)) {
             throw FormatError("the display function was not written as given");
+        }
+        const auto& icc = checked.icc_profile;
+        if (options.checksum_xisf &&
+            (!checked.pixels.checksum || (!profile.empty() && (!icc || !icc->checksum)))) {
+            throw FormatError("the checksums were not written as given");
         }
     }
     return limited;

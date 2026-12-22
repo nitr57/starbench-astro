@@ -61,7 +61,7 @@ keeps the samples from before.
 | Call | Returns and raises |
 |---|---|
 | `load_image(path, *, as_stored=False, image=None)` | The `Image` of a FITS, XISF, TIFF or camera raw file. Integer samples are divided by the largest number of the unsigned type of their size; signed ones can give negative samples. Floating-point samples stored as data numbers (more than half of the finite samples above 1) are divided by 65535 with a `UserWarning`; `as_stored=True` keeps them. `image` is an index from 0 or an id (`IndexError` if absent). A project loads as its composite. `BAYERPAT` of a raw colour frame names the colours [as loaded](formats/image-files.md#the-colour-pattern-of-a-raw-frame). `ImageIoError` |
-| `save_image(image, path, *, samples=None, format=None, quality=None, longest_side=None)` | Writes FITS, XISF, TIFF, PNG or JPEG, the format from `format` or the extension. A `UserWarning` names what the format does not hold and what a replaced file held beside its image; see [Image files](formats/image-files.md#what-a-file-keeps). `ImageIoError`, also for an existing file with several images or tables; a failed save leaves an existing file untouched |
+| `save_image(image, path, *, samples=None, format=None, quality=None, longest_side=None, checksums=False)` | Writes FITS, XISF, TIFF, PNG or JPEG, the format from `format` or the extension. A `UserWarning` names what the format does not hold and what a replaced file held beside its image; see [Image files](formats/image-files.md#what-a-file-keeps). `ImageIoError`, also for an existing file with several images or tables; a failed save leaves an existing file untouched |
 | `list_images(path)` | Per image of the file a dict with `index`, `id`, `width`, `height`, `channels`, `samples`, `problem` |
 | `read_header(path, *, image=None)` | The keywords without the pixels |
 | `file_written(path, *, image=None)` | FITS `DATE` or XISF `XISF:CreationTime` as text without time zone conversion, or `None`; `DATE-OBS` stays in the header |
@@ -73,7 +73,8 @@ keeps the samples from before.
 TIFF). Integer formats map 0 to 1 to the full range of the type and limit values outside, with a
 `UserWarning` that counts them. PNG and JPEG are exports for sharing, written as File › Export
 writes them: `"u8"` (PNG also `"u16"`), `quality` 1 to 100 for JPEG (default 92), `longest_side`
-in pixels, no header keyword; stretch a linear image first. See
+in pixels, no header keyword; stretch a linear image first. `checksums=True`, for XISF only
+(`ValueError` otherwise), adds checksums to the data blocks. See
 [Image files](formats/image-files.md). To edit a header, apply the process
 [Image Header](processes/image_header.md):
 `starbench.image_header(image, edits="set FILTER = 'Ha'\nremove AIRMASS")`.
@@ -232,8 +233,9 @@ values when the document changes; images given to a document are copied. `Layer`
 `render`, `flattened_image` and the merging functions take `gpu_accuracy` too; `"fast"` computes
 the adjustment layers whose fast variant may be kept
 ([Masked Stretch](processes/masked_stretch.md)) with it. `blend_modes()` lists the blend modes and
-`blend_mode_name(identifier)` names one. `save_project(document, path)` and `read_project(path)`
-write and read a document with its layers as a Starbench [project](formats/project.md).
+`blend_mode_name(identifier)` names one. `save_project(document, path, *, checksums=False)` and
+`read_project(path)` write and read a document with its layers as a Starbench
+[project](formats/project.md); `checksums=True` adds checksums to its data blocks.
 
 ```python
 document.add_pixel_layer(stars, name="Stars", blend_mode="add", source="stars")

@@ -2493,6 +2493,15 @@ TEST_CASE("mcp tools: saving never replaces a file unless asked to", "[app][mcp]
     REQUIRE_FALSE(replaced.error);
     CHECK(identical(starbench::load_image(target), image));
     CHECK(fixture.logged(QStringLiteral("replacing the existing file")));
+    CHECK_FALSE(starbench::inspect_image_header(target).xisf_checksums);
+
+    // Checksums, for XISF only.
+    const auto checked = fixture.directory / "checked.xisf";
+    REQUIRE_FALSE(save(checked, {{QStringLiteral("checksums"), true}}).error);
+    CHECK(starbench::inspect_image_header(checked).xisf_checksums);
+    CHECK(Fixture::text(
+              save(fixture.directory / "checked.fits", {{QStringLiteral("checksums"), true}}))
+              .contains(QStringLiteral("checksums is for .xisf files only")));
 
     // Integer samples.
     const auto sixteen = fixture.directory / "sixteen.tif";

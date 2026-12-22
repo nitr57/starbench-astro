@@ -15,6 +15,9 @@ Help › What's New.
 - Loading process icons of a newer Starbench says so, and saving over such a file asks first.
 - The command line and Python name what a file format does not hold of the image, and which one
   does.
+- XISF images and projects can be saved with checksums, so that damage to the file is noticed when
+  it is read: **Add checksums** in Save As, `--checksums` on the command line, `checksums` in Python
+  and for assistants. Off by default.
 
 ### Changed
 

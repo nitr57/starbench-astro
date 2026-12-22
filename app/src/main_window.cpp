@@ -1422,6 +1422,7 @@ void MainWindow::open_loaded(LoadedImage loaded, std::function<void(ImageWindow&
     session->set_file_contents(loaded.contents, std::move(loaded.identity),
                                std::move(loaded.digest));
     session->set_opened_compression(loaded.xisf_compressed);
+    session->set_opened_checksums(loaded.xisf_checksums);
     session->set_file_image_count(loaded.image_count);
     session->setProperty("file_image_index", static_cast<qulonglong>(loaded.image_index));
     session->setProperty("file_data_numbers_scaled", loaded.data_numbers_scaled);
@@ -3161,6 +3162,7 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
         });
     }
     bool compress = session.compress_xisf();
+    bool checksums = session.checksum_xisf();
     const bool ask_for_file = chosen == formats.end();
     if (ask_for_file) {
         QStringList filters;
@@ -3173,7 +3175,7 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
         QString selected = filters.at(static_cast<qsizetype>(proposal.format));
         path = file_dialogs::save_file(
             this, tr("Save Image As"), in_remembered_folder(settings_.store(), proposal.file_path),
-            filters.join(QStringLiteral(";;")), &selected, false, &compress);
+            filters.join(QStringLiteral(";;")), &selected, false, &compress, &checksums);
         if (path.isEmpty() || !window) {
             return;
         }
@@ -3279,6 +3281,7 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
     }
     SaveFormat format = *chosen;
     format.compress_xisf = format.format == FileFormat::xisf && compress;
+    format.checksum_xisf = format.format == FileFormat::xisf && checksums;
     save_checked_image(window, path, format, expected);
 }
 
@@ -3296,6 +3299,7 @@ void MainWindow::save_checked_image(ImageWindow* window, const QString& file_pat
     options.format = format.format;
     options.sample_format = format.samples;
     options.compress_xisf = format.compress_xisf;
+    options.checksum_xisf = format.checksum_xisf;
     options.replace_existing = expected.has_value();
     if (expected) {
         options.before_publish = [expected, message = tr("The destination changed during saving. "

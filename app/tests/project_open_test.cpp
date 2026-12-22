@@ -791,7 +791,8 @@ TEST_CASE("main window: Save As confirms replacement at the final path", "[app][
     CHECK(loaded.document->archive().snapshots.size() == 1);
 }
 
-TEST_CASE("main window: Save keeps XISF compression for pictures and reopened projects",
+TEST_CASE("main window: Save keeps XISF compression and checksums for pictures and reopened "
+          "projects",
           "[app][project]") {
     if (!starbench::format_available(starbench::FileFormat::xisf))
         SKIP("XISF is not part of this build");
@@ -814,11 +815,13 @@ TEST_CASE("main window: Save keeps XISF compression for pictures and reopened pr
     SECTION("project") { project = true; }
     const auto samples =
         project ? starbench::SampleFormat::float32 : starbench::SampleFormat::uint16;
-    files.answer = {{file_name(path)}, format_where(project, samples).filter, true};
+    files.answer = {{file_name(path)}, format_where(project, samples).filter, true, true};
     save->trigger();
     REQUIRE(wait_until([&] { return !session.busy(); }));
     REQUIRE(files.requests.size() == 1);
+    CHECK(files.requests.back().checksum_xisf == std::optional(false));
     REQUIRE(starbench::inspect_image_header(path).xisf_compressed);
+    REQUIRE(starbench::inspect_image_header(path).xisf_checksums);
     CHECK(starbench::is_project_file(path) == project);
     files.answer = {};
     if (project) {
@@ -827,6 +830,7 @@ TEST_CASE("main window: Save keeps XISF compression for pictures and reopened pr
         auto& next = window.active_image_window()->session();
         REQUIRE(&next != &session);
         CHECK(next.compress_xisf());
+        CHECK(next.checksum_xisf());
         next.save_snapshot(QStringLiteral("New snapshot"));
     }
     save->trigger();
@@ -835,7 +839,9 @@ TEST_CASE("main window: Save keeps XISF compression for pictures and reopened pr
     CHECK(files.requests.size() == 1);
     REQUIRE(current.last_save());
     CHECK(current.last_save()->compress_xisf);
+    CHECK(current.last_save()->checksum_xisf);
     CHECK(starbench::inspect_image_header(path).xisf_compressed);
+    CHECK(starbench::inspect_image_header(path).xisf_checksums);
     CHECK(starbench::inspect_image_header(path).sample_format == samples);
     if (project) {
         const auto read = starbench::read_project(path);
