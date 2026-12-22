@@ -72,6 +72,8 @@ Help › What's New.
 - Quitting waits for files being saved, and stays open if one could not be written.
 - Crop, Rotate and Resample remove a record of the common area that belongs to another image size.
 - Crop to the common area leaves out holes without values also inside a border of zeros.
+- Drizzle Integration: the low and high limit can be set with every rejection method.
+- Drizzle Integration resamples as Star Alignment does with a perspective and a distortion.
 
 ## [0.2.1] - 2026-12-22
 

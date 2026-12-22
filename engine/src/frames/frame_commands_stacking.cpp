@@ -628,6 +628,13 @@ void add_drizzle_rejection(std::vector<ParameterDeclaration>& p,
         RealParameter{defaults.rejection_tolerance, 0.0, 5.0, 0.1, ControlScale::linear, "", 2},
         "Rejection", true);
     tolerance.used_when = ParameterCondition{"rejection", rejecting};
+    // They limit the test of each sample against the first result, whatever the method that
+    // made it.
+    for (ParameterDeclaration& declared : p) {
+        if (declared.identifier == "sigma_low" || declared.identifier == "sigma_high") {
+            declared.used_when = ParameterCondition{"rejection", rejecting};
+        }
+    }
     p.push_back(tolerance);
     ParameterDeclaration grow = t.parameter(
         "grow_rejection", "Grow",

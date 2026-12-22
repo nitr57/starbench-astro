@@ -23,6 +23,7 @@
 
 #include <starbench/colour_filter_array.h>
 #include <starbench/drizzle.h>
+#include <starbench/frame_commands.h>
 #include <starbench/gpu.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
@@ -435,7 +436,7 @@ TEST_CASE("the first result is resampled as resample_frame's plain clamp resampl
     // the rejection and by resample_frame without giving back the light of the clamp
     // (resample_frame_plain_clamp) with Lanczos-3 and a ringing limit: through the
     // identity, a turn, a turn that shrinks the frame (a wider kernel), a perspective, a
-    // distortion, and a transformation of each channel's own.
+    // distortion, both of them, and a transformation of each channel's own.
     constexpr std::size_t side_x = 120;
     constexpr std::size_t side_y = 90;
     Image frame(side_x, side_y, 3);
@@ -470,6 +471,13 @@ TEST_CASE("the first result is resampled as resample_frame's plain clamp resampl
     perspective.model = starbench::TransformModel::projective;
     FrameTransform distorted = turned;
     distorted.distortion = starbench::test::smooth_distortion(side_x, side_y, 1.5);
+    // A perspective that shrinks the frame, with a distortion: the matrix alone widens the
+    // kernel.
+    FrameTransform distorted_perspective = perspective;
+    for (const std::size_t k : {0U, 1U, 3U, 4U}) {
+        distorted_perspective.matrix[k] *= 1.3;
+    }
+    distorted_perspective.distortion = starbench::test::smooth_distortion(side_x, side_y, 1.5);
     // Shifts that leave the source points a rounding, or little more, beside the samples: the
     // weight of the sample next to the point must not come from a quotient of tiny numbers.
     const auto shifted = [](double by) {
@@ -483,6 +491,7 @@ TEST_CASE("the first result is resampled as resample_frame's plain clamp resampl
                                                          {shrinking},
                                                          {perspective},
                                                          {distorted},
+                                                         {distorted_perspective},
                                                          {turned, perspective, shrinking},
                                                          {shifted(0x1p-53)},
                                                          {shifted(1e-13)},
@@ -1826,6 +1835,49 @@ TEST_CASE("drizzle judges the samples in the rejection normalisation", "[drizzle
         CHECK(levelled.report.frames[k].rejected_high == result.report.frames[k].rejected_high);
     }
     CHECK(levelled.image.plane(0)[10 * width + 10] == Catch::Approx(0.1).margin(0.003));
+}
+
+TEST_CASE("the sigma limits of the drizzle count with every rejection method", "[drizzle]") {
+    // Three frames of one value, their noise given, and a sample 9 times the noise above it in
+    // the second: percentile clipping leaves it in the first result, and the sigma limits decide.
+    const auto folder = starbench::test::fresh_directory("drizzle_sigma_every_method");
+    std::vector<Image> frames;
+    std::vector<FrameTransform> transforms;
+    for (unsigned k = 0; k < 3; ++k) {
+        Image frame(width, height, 1);
+        std::fill(frame.plane(0).begin(), frame.plane(0).end(), 0.1F);
+        starbench::test::set_keyword(frame, "NOISE00", 0.0005);
+        frames.push_back(std::move(frame));
+        transforms.push_back(FrameTransform::identity());
+    }
+    frames[1].plane(0)[40 * width + 50] += 0.0045F;
+    const auto record = starbench::test::write_scene_record(folder, frames, transforms, 0);
+    const starbench::ProcessDeclaration& declaration = starbench::drizzle_integration_declaration();
+    for (const char* method : {"percentile_clipping", "min_max", "linear_fit_clipping",
+                               "generalised_esd", "sigma_clipping"}) {
+        CAPTURE(method);
+        starbench::ParameterSet parameters(declaration);
+        parameters.set("rejection", std::string(method));
+        parameters.set("rejection_normalisation", std::string("none"));
+        parameters.set("normalisation", std::string("none"));
+        parameters.set("weights", std::string("none"));
+        parameters.set("rejection_tolerance", 0.0);
+        const auto rejected = [&](double sigma_high) {
+            parameters.set("sigma_high", sigma_high);
+            const starbench::Drizzle result = starbench::drizzle_frames(
+                record, starbench::drizzle_integration_options(parameters));
+            return result.report.frames[1].rejected_high[0];
+        };
+        CHECK(rejected(3.0) == 1);
+        CHECK(rejected(10.0) == 0);
+        // The fields are not switched off.
+        for (const char* identifier : {"sigma_low", "sigma_high"}) {
+            CHECK(starbench::parameter_used(*declaration.find_parameter(identifier), parameters));
+        }
+    }
+    starbench::ParameterSet none(declaration);
+    none.set("rejection", std::string("none"));
+    CHECK_FALSE(starbench::parameter_used(*declaration.find_parameter("sigma_low"), none));
 }
 
 TEST_CASE("drizzle rejects in frames without a spread", "[drizzle]") {
