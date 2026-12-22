@@ -134,6 +134,9 @@ any tools used to write code.
   automatic rejection of a published preprocessing script, which takes it below 6 frames (robyx,
   "WBPP 2.4.0 released", PixInsight Forum, Pleiades Astrophoto, 2022-03-15,
   https://pixinsight.com/forum/index.php?threads/wbpp-2-4-0-released.18182/, read 2026-12-13).
+  Sigma clipping, winsorised sigma clipping, percentile clipping and range rejection are as the
+  reference documentation of ImageIntegration documents them in pseudo-code (section "Pixel
+  Rejection"), and linear fit clipping as the same documentation describes it.
   Linear fit clipping fits a least-absolute-deviation line (G. Bassett and R. Koenker,
   Journal of the American Statistical
   Association 73 (1978)) by the pivot descent of G. O. Wesolowsky, Communications in Statistics -
@@ -214,6 +217,18 @@ any tools used to write code.
   from any of them.
   The fraction trimmed at each end is rounded down to a whole sample, as in SciPy's trimmed mean,
   https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.trim_mean.html.
+- Cosmetic Correction (`engine/src/frames/cosmetic_correction.cpp`,
+  `engine/src/frames/defects.cpp`). The sources a user may combine, a master dark judged by limits
+  in noise units, by an absolute level and by the worst share of its pixels, lists of pixels,
+  columns and rows, and detection in each frame, follow the publicly documented features of
+  astronomical processing programs, among them Siril (https://siril.org, GPL-3.0-or-later; its
+  documentation of cosmetic correction). The list format is Starbench's own. The idea of keeping a
+  candidate hot pixel in raw colour frames when the adjacent pixels of the other colours carry
+  light in proportion to it, judged on each axis apart so that a column does not protect itself, is
+  that of the cosmetic correction of Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+  https://github.com/setiastro/setiastrosuitepro, `src/setiastro/saspro/torch_rejection.py`,
+  compared on 2026-12-22). The rule for each axis, the limits, the margins and the share computed
+  from a star's profile are Starbench's own; no code of it is used.
 - The lightness and chroma modes of Curves (`engine/src/processes/curves.cpp`) follow the idea of
   curves on CIE L* and on the chroma in the VeraLux scripts for Siril (`GPL-3.0-or-later`,
   Riccardo Paterniti, https://gitlab.com/free-astro/siril-scripts, folder VeraLux); their
@@ -295,6 +310,14 @@ any tools used to write code.
   point by a share of the samples; limits for the background and a region to measure it in; the
   default values. The descriptions leave open how a step mixes, whether the limits act before or
   after the black point, and how the midtone is found. These parts are Starbench's own.
+- Generalised Hyperbolic Stretch (`engine/src/processes/generalised_hyperbolic_stretch.cpp`,
+  `hyperbolic_curve.h`, `hyperbolic_mapping.h`). The curves are those of D. Payne and M. Cranfield,
+  taken from the documentation of their process module, version 3.0.4 (2023), sections 5.1 and 5.2,
+  https://www.ghsastro.co.uk/doc/tools/GeneralizedHyperbolicStretch/GeneralizedHyperbolicStretch.html,
+  and computed in other but equal forms. The names and defaults of the parameters and the ranges of
+  the stretch factor and the local intensity follow the GHS program
+  (https://github.com/mikec1485/GHS-Module, script https://github.com/mikec1485/GHS, GNU GPL
+  version 3).
 - Statistical Stretch and Star Stretch (`engine/src/processes/statistical_stretch.cpp`,
   `star_stretch.cpp`) follow the tools of the same names in Seti Astro Suite Pro (GPL-3.0,
   Franklin Marek, address above; `stat_stretch.py`, `star_stretch.py`, `imageops/stretch.py` and
@@ -349,6 +372,23 @@ any tools used to write code.
   read for their formulas, and the blend modes of Seti Astro Suite Pro (GPL-3.0,
   src/setiastro/saspro/layers.py, address above) for comparison. No code was taken from any of
   them; the rules for samples outside 0 to 1 are Starbench's.
+- Switching a mask of a layer (`engine/src/document/document.cpp`). Read on 2026-12-12, nothing
+  taken: Seti Astro Suite Pro (GPL-3.0, Franklin Marek,
+  https://github.com/setiastro/setiastrosuitepro, `src/setiastro/saspro/layers_dock.py` and
+  `src/setiastro/saspro/gui/mixins/mask_mixin.py`), whose layers have no such switch.
+- Dual-Band Separation (`engine/src/channels/dual_band.cpp`,
+  `engine/src/processes/dual_band_separation.cpp`). The idea of removing the crosstalk of the
+  colour filters by solving for the two lines is that of VeraLux Alchemy (Riccardo Paterniti,
+  GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts, folder VeraLux, version 1.0.4
+  compared on 2026-12-22), which names DBXtract (Raúl Hussein) as the origin of its separation.
+  Alchemy solves red with green and red with blue, each pair with tabulated responses per camera,
+  and takes a weighted average of the two O III values. The matrix from the user's curves, the
+  weighted least squares of all three channels and the measured weights are Starbench's choice; no
+  code and no table of it is used. Read as well: Siril's `extract_HaOIII`
+  (`src/algos/extraction.c`, GPL-3.0-or-later, https://gitlab.com/free-astro/siril), which removes
+  no crosstalk, and Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+  `src/setiastro/saspro/nbextract.py`), which fits a matrix of the same form from stars. No code
+  of either is used.
 - Continuum Subtraction (`engine/src/spectra/continuum_fit.cpp`,
   `engine/src/processes/continuum_subtraction.cpp`) takes the scale from the ratios of star
   fluxes as P. A. James et al., A&A 414 (2004) 23, and E. Schinnerer et al., ApJ 887 (2019) 49,

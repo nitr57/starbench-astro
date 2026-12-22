@@ -27,7 +27,7 @@ The following examples distinguish ported code from methods implemented independ
   to the code.
 - **Cosmetic correction** (`engine/src/frames/defects.cpp`): keeping a candidate hot pixel when
   the pixels of the other colours around it carry a star's light, judged on each axis apart,
-  follows the cosmetic correction of Seti Astro Suite Pro
+  follows the idea of the cosmetic correction of Seti Astro Suite Pro
   (<https://github.com/setiastro/setiastrosuitepro>, GPL-3.0); the measures and limits are
   Starbench's.
 - **Statistical Stretch and Star Stretch** (`engine/src/processes/statistical_stretch.cpp`,
