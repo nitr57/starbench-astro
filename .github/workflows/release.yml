@@ -14,8 +14,8 @@
 #
 # The tests: the packages are built without them (package.yml), so the tagged commit must have
 # passed the workflow CI (ci.yml) on a push to develop or main: its builds and tests on all three
-# systems, the build as Release and its packages. The release waits for a run of that commit
-# that is still going, and stops if none passed. Requiring that result, rather than running the
+# systems, the Release build and, on version changes, the packages. The release waits for CI
+# to finish on that commit and stops if no run passed. Requiring that result, rather than running the
 # tests here once more, keeps one definition of the tests and makes the commit that is released
 # one that the branch history holds and that was tested as it is; a tag on a commit that was
 # never pushed to those branches gets no release.

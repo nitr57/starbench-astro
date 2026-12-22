@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <QMap>
 #include <QObject>
 #include <QUrl>
 
@@ -32,7 +33,8 @@ class UpdateChecker final : public QObject {
     void check(bool manual);
     void request(const QString& path);
     void read_release(const QJsonObject& release);
-    void read_run(const QJsonObject& response);
+    void check_next_run();
+    void read_run(const QJsonObject& run);
     void read_artifacts(const QJsonObject& response);
     void finish(const QString& message, const QUrl& page = {});
 
@@ -43,8 +45,7 @@ class UpdateChecker final : public QObject {
     QNetworkReply* reply_ = nullptr;
     bool manual_ = false;
     bool nightly_ = false;
-    qint64 run_id_ = 0;
-    qint64 run_number_ = 0;
+    QMap<qint64, QString> packages_; // CI run ID to version, newest ID last
 };
 
 } // namespace starbench::app

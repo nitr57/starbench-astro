@@ -93,8 +93,9 @@ at any time. Starbench stores these choices and the last update pages shown loca
 Changing channels does not install software.
 
 Checks contact `api.github.com` over HTTPS. Stable requests the latest release. Nightly
-requests the latest successful CI push to `develop` and, for a newer run, its list of
-artifacts. GitHub receives the IP address, time, requested path and the name Starbench.
+requests the 100 most recent repository artifacts and checks up to five matching runs
+for a successful CI push to `develop`. GitHub receives the IP address, time, requested path
+and the name Starbench.
 The app compares versions locally and sends no images, installed version, device identifier,
 cookies or account credentials. Opening the download page starts a separate browser session
 with GitHub, where downloading CI artifacts requires signing in. See the

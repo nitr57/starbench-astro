@@ -98,9 +98,26 @@ struct Fixture {
 
 const QByteArray release = R"({"tag_name":"v42.10.1","draft":false,"prerelease":false,
                               "html_url":"https://example.org"})";
-const QByteArray run = R"({"workflow_runs":[{"id":12345678901,"run_number":314,
+const QByteArray run = R"({"id":12345678901,"run_number":314,"path":".github/workflows/ci.yml",
     "head_branch":"develop","conclusion":"success","event":"push",
-    "created_at":"2099-01-01T12:00:00Z"}]})";
+    "created_at":"2099-01-01T12:00:00Z"})";
+
+QByteArray packages(int runs = 1) {
+    QByteArray files = R"(
+        {"name":"starbench-VERSION-linux-x86_64.tar.gz","expired":false,"workflow_run":RUN},
+        {"name":"starbench-VERSION-macos-arm64.dmg","expired":false,"workflow_run":RUN},
+        {"name":"starbench-VERSION-windows-x86_64.zip","expired":false,"workflow_run":RUN})";
+    files.replace("VERSION", QByteArray(starbench::version().data()));
+    QByteArray artifacts = R"({"artifacts":[)";
+    for (int i = 0; i < runs; ++i) {
+        if (i > 0)
+            artifacts += ',';
+        QByteArray metadata = R"({"id":ID,"head_branch":"develop"})";
+        metadata.replace("ID", QByteArray::number(12345678901LL + i));
+        artifacts += QByteArray(files).replace("RUN", metadata);
+    }
+    return artifacts + "]}";
+}
 
 } // namespace
 
@@ -161,7 +178,7 @@ TEST_CASE_METHOD(Fixture, "updates: ask once before the first automatic check", 
     CHECK(settings.store.value(QStringLiteral("updates/nightly")).toBool() == nightly);
     REQUIRE(github.requests == (automatic ? 1 : 0));
     if (automatic) {
-        const auto path = nightly ? QStringLiteral("/actions/workflows/ci.yml/runs")
+        const auto path = nightly ? QStringLiteral("/actions/artifacts")
                                   : QStringLiteral("/releases/latest");
         CHECK(github.latest->url().path().endsWith(path));
         github.latest->answer({}, 404);
@@ -260,38 +277,65 @@ TEST_CASE_METHOD(Fixture, "updates: only successful develop pushes with live Nig
     CHECK(github.requests == 0);
     checker.on_startup();
     REQUIRE(github.requests == 1);
-    CHECK(github.latest->url().query().contains(QStringLiteral("branch=develop&event=push")));
-    SECTION("pull request") {
-        github.latest->answer(QByteArray(run).replace("push", "pull_request"));
-    }
-    SECTION("older build") {
-        github.latest->answer(QByteArray(run).replace("2099", "2000"));
-    }
-    SECTION("same version, later build") {
-        github.latest->answer(run);
+    CHECK(github.latest->url().path().endsWith(QStringLiteral("/actions/artifacts")));
+    SECTION("expired") { github.latest->answer(packages().replace("false", "true")); }
+    SECTION("another branch") { github.latest->answer(packages().replace("develop", "main")); }
+    SECTION("a live package still needs a successful CI push") {
+        github.latest->answer(packages());
         REQUIRE(github.requests == 2);
-        CHECK(github.latest->url().path().endsWith(QStringLiteral("/runs/12345678901/artifacts")));
-        const QByteArray version(starbench::version().data());
-        QByteArray artifacts = R"({"artifacts":[
-            {"name":"starbench-VERSION-linux-x86_64.tar.gz","expired":false},
-            {"name":"starbench-VERSION-macos-arm64.dmg","expired":false},
-            {"name":"starbench-VERSION-windows-x86_64.zip","expired":false}]})";
-        artifacts.replace("VERSION", version);
-        SECTION("expired") {
-            github.latest->answer(artifacts.replace("false", "true"));
-            CHECK_FALSE(window.findChild<QMessageBox*>());
+        CHECK(github.latest->url().path().endsWith(QStringLiteral("/actions/runs/12345678901")));
+        SECTION("pull request") {
+            github.latest->answer(QByteArray(run).replace("push", "pull_request"));
         }
-        SECTION("available") {
-            github.latest->answer(artifacts);
+        SECTION("another workflow") {
+            github.latest->answer(QByteArray(run).replace("ci.yml", "release.yml"));
+        }
+        SECTION("older build") { github.latest->answer(QByteArray(run).replace("2099", "2000")); }
+        SECTION("different run") {
+            github.latest->answer(QByteArray(run).replace("12345678901", "12345678902"));
+        }
+        SECTION("same version, later build") {
+            github.latest->answer(run);
             auto* popup = window.findChild<QMessageBox*>();
             REQUIRE(popup);
             CHECK(popup->text().contains(QStringLiteral("#314")));
             CHECK(settings.store.value(QStringLiteral("updates/shownNightly")).toString() ==
                   QStringLiteral("https://github.com/nitr57/starbench-astro/actions/runs/12345678901"));
+            return;
         }
-        return;
     }
-    CHECK(github.requests == 1);
+    CHECK_FALSE(window.findChild<QMessageBox*>());
+    CHECK(menu.actions().first()->isEnabled());
+}
+
+TEST_CASE_METHOD(Fixture, "updates: skip a failed run and find the previous packaged Nightly",
+                 "[app][updates]") {
+    enable(true);
+    UpdateChecker checker(window, menu, settings.store, &github);
+    checker.on_startup();
+    github.latest->answer(packages(2));
+    REQUIRE(github.latest->url().path().endsWith(QStringLiteral("/actions/runs/12345678902")));
+    github.latest->answer(QByteArray(run).replace("12345678901", "12345678902")
+                              .replace("success", "failure"));
+    CHECK_FALSE(window.findChild<QMessageBox*>());
+    REQUIRE(github.latest->url().path().endsWith(QStringLiteral("/actions/runs/12345678901")));
+    github.latest->answer(run);
+    REQUIRE(window.findChild<QMessageBox*>());
+}
+
+TEST_CASE_METHOD(Fixture, "updates: limit the Nightly search to five runs", "[app][updates]") {
+    enable(true);
+    UpdateChecker checker(window, menu, settings.store, &github);
+    checker.on_startup();
+    github.latest->answer(packages(6));
+    for (int i = 6; i > 1; --i) {
+        const auto id = QByteArray::number(12345678900LL + i);
+        REQUIRE(github.latest->url().path().endsWith(QString::fromLatin1(id)));
+        github.latest->answer(QByteArray(run).replace("12345678901", id)
+                                  .replace("success", "failure"));
+    }
+    CHECK(github.requests == 6);
+    CHECK(menu.actions().first()->isEnabled());
     CHECK_FALSE(window.findChild<QMessageBox*>());
 }
 
@@ -316,7 +360,7 @@ TEST_CASE_METHOD(Fixture, "updates: enable for the next startup and stop a runni
     UpdateChecker restart(window, second, settings.store, &github);
     restart.on_startup();
     REQUIRE(github.requests == 1);
-    CHECK(github.latest->url().path().contains(QStringLiteral("ci.yml")));
+    CHECK(github.latest->url().path().endsWith(QStringLiteral("/actions/artifacts")));
     SettingsDialog next(settings.settings, &window);
     restart.extend(next);
     CHECK(next.findChild<QComboBox*>(QStringLiteral("update_channel"))->currentIndex() == 1);

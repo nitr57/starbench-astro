@@ -192,12 +192,11 @@ void UpdateChecker::check(bool manual) {
         return;
     manual_ = manual;
     nightly_ = store_.value(nightly_key, false).toBool();
-    run_id_ = 0;
+    packages_.clear();
     action_->setEnabled(false);
     if (!network_)
         network_ = new QNetworkAccessManager(this);
-    request(nightly_ ? QStringLiteral("actions/workflows/ci.yml/runs?branch=develop&event=push"
-                                      "&status=success&per_page=1")
+    request(nightly_ ? QStringLiteral("actions/artifacts?per_page=100")
                      : QStringLiteral("releases/latest"));
 }
 
@@ -233,10 +232,10 @@ void UpdateChecker::request(const QString& path) {
             const auto response = QJsonDocument::fromJson(reply->readAll()).object();
             if (!nightly_)
                 read_release(response);
-            else if (!run_id_)
-                read_run(response);
-            else
+            else if (packages_.isEmpty())
                 read_artifacts(response);
+            else
+                read_run(response);
         }
     });
 }
@@ -262,36 +261,6 @@ void UpdateChecker::read_release(const QJsonObject& release) {
     }
 }
 
-void UpdateChecker::read_run(const QJsonObject& response) {
-    const auto runs = response.value(QStringLiteral("workflow_runs"));
-    if (!runs.isArray()) {
-        finish(tr("Unexpected response from GitHub."));
-        return;
-    }
-    if (runs.toArray().isEmpty()) {
-        finish(tr("No successful Nightly build was found."));
-        return;
-    }
-    const auto run = runs.toArray().first().toObject();
-    run_id_ = run.value(QStringLiteral("id")).toInteger();
-    run_number_ = run.value(QStringLiteral("run_number")).toInteger();
-    const auto created =
-        QDateTime::fromString(run.value(QStringLiteral("created_at")).toString(), Qt::ISODate);
-    if (run_id_ <= 0 || run_number_ <= 0 || !created.isValid() ||
-        run.value(QStringLiteral("head_branch")).toString() != QStringLiteral("develop") ||
-        run.value(QStringLiteral("event")).toString() != QStringLiteral("push") ||
-        run.value(QStringLiteral("conclusion")).toString() != QStringLiteral("success")) {
-        finish(tr("Unexpected response from GitHub."));
-        return;
-    }
-    if (STARBENCH_NIGHTLY ? run_number_ <= STARBENCH_NIGHTLY
-                          : created.toSecsSinceEpoch() <= STARBENCH_BUILT) {
-        finish(tr("No newer Nightly build is available."));
-        return;
-    }
-    request(QStringLiteral("actions/runs/%1/artifacts?per_page=100").arg(run_id_));
-}
-
 void UpdateChecker::read_artifacts(const QJsonObject& response) {
     const auto artifacts = response.value(QStringLiteral("artifacts"));
     if (!artifacts.isArray()) {
@@ -307,17 +276,56 @@ void UpdateChecker::read_artifacts(const QJsonObject& response) {
         const auto match = package.match(artifact.value(QStringLiteral("name")).toString());
         if (!match.hasMatch())
             continue;
-        const QString version = match.captured(1);
-        if (QVersionNumber::fromString(version) < QVersionNumber::fromString(version_text())) {
-            finish(tr("No newer Nightly build is available."));
-            return;
-        }
-        finish(tr("Starbench %1 Nightly #%2 is available. Sign in to GitHub to download "
-                  "the package under Artifacts.").arg(version).arg(run_number_),
-               QUrl(repository + QStringLiteral("/actions/runs/%1").arg(run_id_)));
+        const auto run = artifact.value(QStringLiteral("workflow_run")).toObject();
+        const auto id = run.value(QStringLiteral("id")).toInteger();
+        if (id > 0 && run.value(QStringLiteral("head_branch")).toString() == QStringLiteral("develop"))
+            packages_.insert(id, match.captured(1));
+    }
+    if (packages_.isEmpty()) {
+        finish(tr("The latest Nightly has no available package for this system."));
         return;
     }
-    finish(tr("The latest Nightly has no available package for this system."));
+    // Most successful pushes have no packages. Start with live packages and verify their
+    // runs, limiting the requests even if several recent builds failed on other platforms.
+    while (packages_.size() > 5)
+        packages_.erase(packages_.begin());
+    check_next_run();
+}
+
+void UpdateChecker::check_next_run() {
+    if (packages_.isEmpty()) {
+        finish(tr("No successful Nightly build was found."));
+        return;
+    }
+    request(QStringLiteral("actions/runs/%1").arg(packages_.lastKey()));
+}
+
+void UpdateChecker::read_run(const QJsonObject& run) {
+    const auto id = run.value(QStringLiteral("id")).toInteger();
+    const auto number = run.value(QStringLiteral("run_number")).toInteger();
+    const auto created =
+        QDateTime::fromString(run.value(QStringLiteral("created_at")).toString(), Qt::ISODate);
+    if (id != packages_.lastKey() || number <= 0 || !created.isValid()) {
+        finish(tr("Unexpected response from GitHub."));
+        return;
+    }
+    const QString version = packages_.take(id);
+    if (run.value(QStringLiteral("path")).toString() != QStringLiteral(".github/workflows/ci.yml") ||
+        run.value(QStringLiteral("head_branch")).toString() != QStringLiteral("develop") ||
+        run.value(QStringLiteral("event")).toString() != QStringLiteral("push") ||
+        run.value(QStringLiteral("conclusion")).toString() != QStringLiteral("success")) {
+        check_next_run();
+        return;
+    }
+    if ((STARBENCH_NIGHTLY ? number <= STARBENCH_NIGHTLY
+                           : created.toSecsSinceEpoch() <= STARBENCH_BUILT) ||
+        QVersionNumber::fromString(version) < QVersionNumber::fromString(version_text())) {
+        finish(tr("No newer Nightly build is available."));
+        return;
+    }
+    finish(tr("Starbench %1 Nightly #%2 is available. Sign in to GitHub to download "
+              "the package under Artifacts.").arg(version).arg(number),
+           QUrl(repository + QStringLiteral("/actions/runs/%1").arg(id)));
 }
 
 void UpdateChecker::finish(const QString& message, const QUrl& page) {
