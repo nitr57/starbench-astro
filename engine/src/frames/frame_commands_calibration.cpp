@@ -362,8 +362,8 @@ void add_calibration_cosmetic(std::vector<ParameterDeclaration>& parameters) {
         "most 2 px; 1 px with fewer than 10 stars; for raw colour lights 2 px where defects are "
         "found with Look at the other colours, else 1 px. A value set by hand from 0.5 px on "
         "gets a warning where it lies above the stars' width.",
-        RealParameter{automatic_star_fwhm, 0.0, 5.0, 0.1, ControlScale::linear, "px", 1}, group,
-        true);
+        RealParameter{automatic_star_fwhm, 0.0, 5.0, 0.1, ControlScale::linear, "px", 1, 0.5},
+        group, true);
     sharpest.used_when = cosmetic_on;
     parameters.push_back(std::move(sharpest));
     detection(boolean("cosmetic_cfa_star_test", "Look at the other colours",
@@ -419,8 +419,8 @@ void add_calibration_defects(std::vector<ParameterDeclaration>& parameters) {
         "defect, and hot pixels of the defect map that lie in such a star keep their values. "
         "Automatic (0) chooses it for each light as in the cosmetic correction; otherwise from "
         "0.5 px.",
-        RealParameter{automatic_star_fwhm, 0.0, 5.0, 0.1, ControlScale::linear, "px", 1}, group,
-        true));
+        RealParameter{automatic_star_fwhm, 0.0, 5.0, 0.1, ControlScale::linear, "px", 1, 0.5},
+        group, true));
     parameters.back().used_when = cosmetic_off;
 }
 
@@ -478,7 +478,8 @@ void add_cosmetic_detection(std::vector<ParameterDeclaration>& parameters) {
         "defects are found with Look at the other colours, else 1 px. A value set by hand from "
         "0.5 px on gets a warning where it lies above the stars' width, since their cores are "
         "then taken for defects.",
-        RealParameter{automatic_star_fwhm, 0.0, 5.0, 0.1, ControlScale::linear, "px", 1}, group));
+        RealParameter{automatic_star_fwhm, 0.0, 5.0, 0.1, ControlScale::linear, "px", 1, 0.5},
+        group));
     parameters.push_back(boolean("cfa_star_test", "Look at the other colours",
                                  "In raw colour frames a pixel is kept as part of a star when "
                                  "the pixels of the other colours next to it carry the star's "

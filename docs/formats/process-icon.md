@@ -294,7 +294,9 @@ version does not have, its parameters are not an object, it names a parameter th
 does not have, or a value is not a string, is longer than 32000 characters, or is refused by
 the process (out of range, not a number, not one of the choices). The report
 gives every refused parameter with its reason. An icon is never loaded with some of its
-values: either all of them are read, or it is left out. An icon is left out too when it names both
+values: either all of them are read, or it is left out. One kind of value is changed instead: a number
+between 0 and the least positive number its setting takes, as an older version could keep it, is raised to
+that number, and the report says so. An icon is left out too when it names both
 a process and a command, names a command that this version cannot keep as an icon (such as
 `"split_channels"`, or one it does not know), its `fields`, `lists` or `paths` are not an object, or an entry
 in them is one its command does not have, is of the wrong kind or is beyond its limit. Options and fields

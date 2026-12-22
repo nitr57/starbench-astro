@@ -90,6 +90,10 @@ namespace starbench::processes {
 
 namespace {
 
+/// Smallest protection that is not 0, in noise widths: a lower value would protect the noise
+/// itself.
+constexpr double smallest_protection = 10.0;
+
 ProcessDeclaration wavelet_noise_reduction_declaration() {
     ProcessDeclaration declaration;
     declaration.identifier = "wavelet_noise_reduction";
@@ -274,7 +278,8 @@ ProcessDeclaration wavelet_noise_reduction_declaration() {
                                   .step = 10.0,
                                   .scale = ControlScale::linear,
                                   .unit = "sigma",
-                                  .decimals = 0},
+                                  .decimals = 0,
+                                  .minimum_positive = smallest_protection},
             .advanced = true,
         },
     };
@@ -290,9 +295,6 @@ constexpr double layer_work_share = 0.5;
 
 /// Share of the whole progress range taken by the final pass.
 constexpr double final_share = 0.05;
-
-/// Smallest protection that is not 0, in noise widths.
-constexpr double smallest_protection = 10.0;
 
 /// Coefficients above this many noise widths of their layer (or above the layer's threshold, if
 /// that is higher) are significant (step 4 at the top of this file).
@@ -439,18 +441,6 @@ class WaveletNoiseReduction final : public Process {
     WaveletNoiseReduction() : Process(wavelet_noise_reduction_declaration()) {}
 
   protected:
-    [[nodiscard]] std::optional<std::string>
-    check_combination(const ParameterSet& parameters) const override {
-        const double protection = parameters.real("protection");
-        if (protection > 0.0 && protection < smallest_protection) {
-            return "Protect bright areas must be 0 (off) or at least " +
-                   detail::shortest_real_text(smallest_protection) + " noise widths (it is " +
-                   detail::shortest_real_text(protection) +
-                   "); a lower value would protect the noise itself.";
-        }
-        return std::nullopt;
-    }
-
     [[nodiscard]] Image compute(const Image& input, const ParameterSet& parameters,
                                 const ExecutionContext& context) const override {
         const Settings settings{

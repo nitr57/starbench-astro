@@ -650,6 +650,37 @@ TEST_CASE("process icons: what is kept with a remark or quietly", "[app][process
     CHECK(cleaned.icons.front().name == QStringLiteral("two lines"));
 }
 
+TEST_CASE("process icons: a value below the least positive one is raised to it",
+          "[app][process_icons]") {
+    // Icons kept before the setting declared its least positive value can hold a smaller one.
+    const Process* selection = starbench::find_process("brightness_selection");
+    REQUIRE(selection != nullptr);
+    const auto read = [&](const char* blur) {
+        const std::vector<ProcessIcon> icons{ProcessIcon::with_defaults(*selection)};
+        QJsonObject root = root_of(write_process_icons(icons));
+        QJsonArray array = root.value(QStringLiteral("icons")).toArray();
+        QJsonObject icon = array.at(0).toObject();
+        QJsonObject values = icon.value(QStringLiteral("parameters")).toObject();
+        values.insert(QStringLiteral("blur"), QString::fromLatin1(blur));
+        icon.insert(QStringLiteral("parameters"), values);
+        array.replace(0, icon);
+        root.insert(QStringLiteral("icons"), array);
+        return read_process_icons(text_of(root), resolve);
+    };
+    const ProcessIconReading raised = read("0.1");
+    REQUIRE(raised.icons.size() == 1);
+    CHECK(raised.icons.front().parameters.real("blur") == 0.3);
+    REQUIRE(raised.problems.size() == 1);
+    CHECK(raised.problems.front().contains(QStringLiteral("Blur")));
+    CHECK(raised.problems.front().contains(QStringLiteral("0.3")));
+    const ProcessIconReading kept = read("0.3");
+    REQUIRE(kept.icons.size() == 1);
+    CHECK(kept.problems.isEmpty());
+    // Beyond the range on the other sides the icon is left out as before.
+    CHECK(read("-0.1").icons.empty());
+    CHECK(read("60").icons.empty());
+}
+
 TEST_CASE("process icons: mutated files never crash, hang or run a process",
           "[app][process_icons][fuzz]") {
     std::vector<ProcessIcon> icons;

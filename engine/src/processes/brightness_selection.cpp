@@ -75,6 +75,9 @@ namespace starbench::processes {
 
 namespace {
 
+/// Smallest blur that is not 0, in pixels: the smallest radius of a Gaussian blur.
+constexpr double smallest_blur = 0.3;
+
 ProcessDeclaration brightness_selection_declaration() {
     ProcessDeclaration declaration;
     declaration.identifier = "brightness_selection";
@@ -174,14 +177,16 @@ ProcessDeclaration brightness_selection_declaration() {
             .identifier = "blur",
             .label = "Blur",
             .help = "Blurs the selection with a Gaussian of this radius in pixels, which "
-                    "softens its edges in the image. 0 (the default) does not blur.",
+                    "softens its edges in the image. 0 (the default) does not blur; otherwise "
+                    "it must be at least 0.3.",
             .kind = RealParameter{.default_value = 0.0,
                                   .minimum = 0.0,
                                   .maximum = 50.0,
                                   .step = 0.5,
                                   .scale = ControlScale::linear,
                                   .unit = "px",
-                                  .decimals = 1},
+                                  .decimals = 1,
+                                  .minimum_positive = smallest_blur},
             .advanced = false,
         },
         ParameterDeclaration{
@@ -214,9 +219,6 @@ ProcessDeclaration brightness_selection_declaration() {
     };
     return declaration;
 }
-
-/// Smallest blur that is not 0, in pixels: the smallest radius of a Gaussian blur.
-constexpr double smallest_blur = 0.3;
 
 /// Samples per block of the loops over the plane.
 constexpr std::size_t samples_per_block = std::size_t{1} << 16U;
@@ -288,11 +290,6 @@ class BrightnessSelection final : public Process {
         if (lower > upper) {
             return "Lower limit (" + detail::shortest_real_text(lower) +
                    ") must not be above Upper limit (" + detail::shortest_real_text(upper) + ").";
-        }
-        const double blur = parameters.real("blur");
-        if (blur > 0.0 && blur < smallest_blur) {
-            return "Blur must be 0 (off) or at least " + detail::shortest_real_text(smallest_blur) +
-                   " pixels (it is " + detail::shortest_real_text(blur) + ").";
         }
         return mask_strokes_problem(parameters.text(mask_strokes_key));
     }

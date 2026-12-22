@@ -240,7 +240,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::brightness_selection", "Scale by value"),
     QT_TRANSLATE_NOOP("starbench::app::processes::brightness_selection", "Multiplies the selection by the value of each pixel, so that within the range brighter pixels are selected more and the selection follows the image's own shading."),
     QT_TRANSLATE_NOOP("starbench::app::processes::brightness_selection", "Blur"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::brightness_selection", "Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::brightness_selection", "Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur; otherwise it must be at least 0.3."),
     QT_TRANSLATE_NOOP("starbench::app::processes::brightness_selection", "px"),
     QT_TRANSLATE_NOOP("starbench::app::processes::brightness_selection", "Invert"),
     QT_TRANSLATE_NOOP("starbench::app::processes::brightness_selection", "Selects everything except the pixels between the limits."),

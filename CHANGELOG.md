@@ -60,6 +60,9 @@ Help › What's New.
 - `solve --order 1` is refused; 0 fits no distortion.
 - Star Measurement calls its count of measured stars **Stars fitted**.
 - The help on the strength found by Arcsinh Stretch says when a colour image misses the target.
+- Range Selection, Curves, Wavelet Noise Reduction, Calibration and Cosmetic Correction refuse a
+  setting between 0 and its least value when it is set, not only when they run.
+- Process icons with such a value are read with the least value, and a message says so.
 
 ### Fixed
 

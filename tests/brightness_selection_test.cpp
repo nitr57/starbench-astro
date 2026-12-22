@@ -235,11 +235,9 @@ TEST_CASE("brightness_selection refuses limits in the wrong order and too small 
                     starbench::ParameterError);
     CHECK(starbench::test::identical(image, before));
 
-    const auto blur_message = process.check(parameters_of(Settings{.blur = 0.1}));
-    REQUIRE(blur_message.has_value());
-    CHECK_THAT(*blur_message, ContainsSubstring("at least 0.3 pixels"));
-    CHECK_THROWS_AS(process.apply(image, parameters_of(Settings{.blur = 0.1})),
-                    starbench::ParameterError);
+    // The declaration names the least blur, so that no set of parameters holds a smaller one.
+    CHECK_THROWS_WITH(parameters_of(Settings{.blur = 0.1}),
+                      ContainsSubstring("use 0 or a real number from 0.3 to 50"));
     CHECK_FALSE(process.check(parameters_of(Settings{.blur = 0.3})).has_value());
     CHECK_FALSE(process.check(parameters_of(Settings{.lower = 0.4, .upper = 0.4})).has_value());
 }

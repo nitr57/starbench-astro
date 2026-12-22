@@ -401,16 +401,17 @@ TEST_CASE("frame batch windows: Cosmetic Correction chooses the sharpest stars, 
         // Automatic by default, shown as such.
         CHECK(window.form().parameters().real("star_fwhm") == starbench::automatic_star_fwhm);
         CHECK(sharpest->text() == QStringLiteral("Automatic"));
-        // Below 0.5 px but not 0: refused.
+        // Below 0.5 px but not 0: the settings do not take it, and a step up from Automatic is 0.5.
         static_cast<void>(write_frames(settings.directory / "frames"));
         window.add_files({text_of(settings.directory / "frames")});
         window.set_output_folder(text_of(settings.directory / "out"));
         CHECK(window.run_button()->isEnabled());
         starbench::ParameterSet parameters = window.form().parameters();
-        parameters.set("star_fwhm", starbench::ParameterValue(0.3));
-        window.form().set_parameters(parameters);
-        CHECK_FALSE(window.run_button()->isEnabled());
-        CHECK(window.message_label()->text().startsWith(QStringLiteral("Sharpest stars:")));
+        CHECK_THROWS_AS(parameters.set("star_fwhm", starbench::ParameterValue(0.3)),
+                        starbench::ParameterError);
+        sharpest->stepUp();
+        CHECK(window.form().parameters().real("star_fwhm") == 0.5);
+        CHECK(window.run_button()->isEnabled());
     }
     // The settings of an older version hold the number they had, which stays.
     settings.store.setValue(QStringLiteral("cosmetic_correction/options"),

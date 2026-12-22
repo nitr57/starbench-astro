@@ -203,10 +203,8 @@ TEST_CASE("wavelet_noise_reduction declares its parameters", "[wavelet_noise_red
     CHECK_THROWS_AS(set.set("strength", 0.4), starbench::ParameterError);
     CHECK_THROWS_AS(set.set("scales", std::int64_t{7}), starbench::ParameterError);
     CHECK_THROWS_AS(set.set("amount", 0.0), starbench::ParameterError);
-    set.set("protection", 5.0);
-    const auto problem = reduction().check(set);
-    REQUIRE(problem.has_value());
-    CHECK_THAT(*problem, ContainsSubstring("at least 10"));
+    CHECK_THROWS_WITH(set.set("protection", 5.0),
+                      ContainsSubstring("use 0 or a real number from 10 to 10000"));
     set.set("protection", 10.0);
     CHECK_FALSE(reduction().check(set).has_value());
 }

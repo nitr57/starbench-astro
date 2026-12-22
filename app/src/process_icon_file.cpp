@@ -15,6 +15,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QLocale>
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -353,7 +354,20 @@ std::optional<ProcessIcon> read_icon(const QJsonValue& value, qsizetype number,
                          .arg(process_icon_max_value_length);
             continue;
         }
-        const QByteArray text_bytes = text.toString().toUtf8();
+        QByteArray text_bytes = text.toString().toUtf8();
+        // A value between 0 and the least positive one, which a version that did not declare it
+        // kept, becomes the least positive one, so that the icon is not lost.
+        if (const auto* real = std::get_if<RealParameter>(&parameter->kind)) {
+            const double stored = text_bytes.toDouble();
+            if (stored > 0.0 && stored < real->minimum_positive) {
+                const QByteArray raised =
+                    QByteArray::number(real->minimum_positive, 'g', QLocale::FloatingPointShortest);
+                problems << Texts::tr("%1: %2 was raised from %3 to %4, its least value above 0.")
+                                .arg(who, to_qstring(parameter->label), text.toString(),
+                                     QString::fromLatin1(raised));
+                text_bytes = raised;
+            }
+        }
         try {
             parameters.set_from_text(key_view,
                                      std::string_view(text_bytes.constData(),

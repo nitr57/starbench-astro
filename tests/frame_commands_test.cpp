@@ -88,6 +88,20 @@ template <typename Options, typename Output> struct Written {
 
 } // namespace
 
+TEST_CASE("the frame commands declare the least width of the sharpest stars", "[frame_commands]") {
+    for (const auto& [declaration, identifier] :
+         {std::pair{&starbench::calibration_declaration(), "star_fwhm"},
+          std::pair{&starbench::calibration_declaration(), "cosmetic_star_fwhm"},
+          std::pair{&starbench::cosmetic_correction_declaration(), "star_fwhm"}}) {
+        CAPTURE(declaration->identifier, identifier);
+        ParameterSet set(*declaration);
+        // 0 is Automatic; a run refuses any other width below half a pixel.
+        CHECK_THROWS_AS(set.set(identifier, 0.4), starbench::ParameterError);
+        set.set(identifier, 0.5);
+        set.set(identifier, 0.0);
+    }
+}
+
 TEST_CASE("frame commands: the declarations in their order", "[frame_commands]") {
     std::vector<std::string> identifiers;
     for (const ProcessDeclaration* declaration : frame_command_declarations()) {

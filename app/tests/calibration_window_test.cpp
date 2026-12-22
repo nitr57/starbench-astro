@@ -791,24 +791,19 @@ TEST_CASE("calibration window: the cosmetic correction within the run, its credi
     CHECK(has(calibration::problems(idle, setup),
               QStringLiteral("The cosmetic correction has nothing to correct")));
     // The sharpest stars of the correction in effect: automatic or from 0.5 px, as Cosmetic
-    // Correction asks, refused before a light is read.
-    const QString sharpest = QStringLiteral("Sharpest stars: Automatic (0) or a FWHM of 0.5 px or "
-                                            "more.");
+    // Correction asks: the settings hold no other width.
+    const QString sharpest = QStringLiteral("Sharpest stars:");
     starbench::ParameterSet narrow = cosmetic;
-    narrow.set("cosmetic_star_fwhm", 0.3);
-    CHECK(has(calibration::problems(narrow, setup), sharpest));
-    narrow.set("cosmetic_star_fwhm", 0.5);
-    CHECK_FALSE(has(calibration::problems(narrow, setup), sharpest));
     starbench::ParameterSet found = older;
     found.set("detect_defects", true);
-    found.set("star_fwhm", 0.2);
-    CHECK(has(calibration::problems(found, setup), sharpest));
-    found.set("star_fwhm", starbench::automatic_star_fwhm);
-    CHECK_FALSE(has(calibration::problems(found, setup), sharpest));
-    // Without a correction the width is not used.
-    found.set("detect_defects", false);
-    found.set("star_fwhm", 0.2);
-    CHECK_FALSE(has(calibration::problems(found, setup), sharpest));
+    CHECK_THROWS_AS(narrow.set("cosmetic_star_fwhm", 0.3), starbench::ParameterError);
+    CHECK_THROWS_AS(found.set("star_fwhm", 0.2), starbench::ParameterError);
+    for (const double fwhm : {starbench::automatic_star_fwhm, 0.5}) {
+        narrow.set("cosmetic_star_fwhm", fwhm);
+        CHECK_FALSE(has(calibration::problems(narrow, setup), sharpest));
+        found.set("star_fwhm", fwhm);
+        CHECK_FALSE(has(calibration::problems(found, setup), sharpest));
+    }
 
     // A run with the correction says what it repaired, per light.
     window.add_lights({text_of(frames.root / "lights")});

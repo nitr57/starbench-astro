@@ -69,7 +69,7 @@ several layers at once.
 | Upper limit | `upper` | | real number from 0 to 1 | `1` | Pixels with at most this value are selected. Lower it to leave out the brightest parts, such as star cores. |
 | Softness | `softness` | | real number from 0 to 0.5 | `0.1` | Width of the soft transition beyond each limit, in the same units as the limits: pixels this much below the lower limit (or above the upper) are no longer selected. 0 gives a hard edge. |
 | Scale by value | `screening` | | `true` or `false` | `false` | Multiplies the selection by the value of each pixel, so that within the range brighter pixels are selected more and the selection follows the image's own shading. |
-| Blur | `blur` | | real number from 0 to 50 px | `0` px | Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur. |
+| Blur | `blur` | | 0, or a real number from 0.3 to 50 px | `0` px | Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur; otherwise it must be at least 0.3. |
 | Invert | `invert` | | `true` or `false` | `false` | Selects everything except the pixels between the limits. |
 | Measured on | `brightness` | Fine tuning | one of `stretched`, `samples` | `stretched` | Whether the value is measured on the image as it looks with the display stretch or on its samples as they are.<br>`stretched` (As shown stretched): As the image looks with the display stretch: the same for linear and stretched images.<br>`samples` (Sample values): The samples as they are. |
 | Mask brush | `mask_strokes` | | text of at most 4194304 bytes that the program fills in; the window has no field for it | empty | Local corrections painted on the automatic mask in image coordinates. |
@@ -85,7 +85,6 @@ several layers at once.
   image. The stretch is the one Starbench suggests for the image, also when the display stretch of the
   window is off or set by hand. With **Sample values** the limits apply to the samples themselves,
   which in a linear image lie mostly close to 0.
-- **Blur** must be 0 or at least 0.3 pixels.
 - **Mask brush** has no field here. [Curves](curves.md) fills it when its **Show Range** displays a range
   on which strokes were painted.
 

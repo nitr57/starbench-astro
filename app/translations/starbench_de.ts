@@ -21525,6 +21525,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>die Liste %1 markiert mehr als eine Datei</translation>
     </message>
     <message>
+        <source>%1: %2 was raised from %3 to %4, its least value above 0.</source>
+        <translation>%1: %2 wurde von %3 auf %4 angehoben, den kleinsten Wert über 0.</translation>
+    </message>
+    <message>
         <source>%1 was left out: the files of its window are not lists of files and paths.</source>
         <translation>%1 wurde ausgelassen: Die Dateien seines Fensters sind keine Listen von Dateien und Pfaden.</translation>
     </message>
@@ -28222,8 +28226,8 @@ Nach Wert skalieren multipliziert die Auswahl mit dem Wert, sodass innerhalb des
         <translation>Weichzeichnen</translation>
     </message>
     <message>
-        <source>Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur.</source>
-        <translation>Zeichnet die Auswahl mit einer Gaußkurve dieses Radius in Pixeln weich, was ihre Kanten im Bild weicher macht. 0 (Standard) zeichnet nicht weich.</translation>
+        <source>Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur; otherwise it must be at least 0.3.</source>
+        <translation>Zeichnet die Auswahl mit einer Gaußkurve dieses Radius in Pixeln weich, was ihre Kanten im Bild weicher macht. 0 (Standard) zeichnet nicht weich; sonst muss der Wert mindestens 0.3 sein.</translation>
     </message>
     <message>
         <source>px</source>

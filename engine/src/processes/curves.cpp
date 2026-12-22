@@ -835,7 +835,8 @@ ProcessDeclaration curves_declaration() {
                                   .step = 0.5,
                                   .scale = ControlScale::linear,
                                   .unit = "px",
-                                  .decimals = 1},
+                                  .decimals = 1,
+                                  .minimum_positive = 0.3},
             .advanced = false,
             .group = "Range",
         },
@@ -1819,10 +1820,6 @@ class Curves final : public Process {
             return "Lower limit of the range (" + detail::shortest_real_text(lower) +
                    ") must not be above its Upper limit (" + detail::shortest_real_text(upper) +
                    ").";
-        }
-        const double blur = parameters.real("range_blur");
-        if (blur > 0.0 && blur < 0.3) {
-            return "Blur must be 0 (off) or at least 0.3 pixels.";
         }
         return mask_strokes_problem(parameters.text(mask_strokes_key));
     }
