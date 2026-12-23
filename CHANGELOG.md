@@ -324,6 +324,9 @@ Help › What's New.
 - Calibration measures the noise and the PSF signal before the limit to 0 to 1 with a fixed pedestal
   too. For a background near 0 the noise came out too small, by up to half. The `NOISE` and PSF
   signal keywords change, and results weighted by them.
+- Gradient Removal by Reference took a scale for certain that the noise of the reference alone had
+  given. A large nebula could then be taken for a gradient. It now takes the scale from the
+  headers there, or stops and says what helps. An even reference needs no scale, as before.
 
 ## [0.2.0] - 2026-12-21
 
