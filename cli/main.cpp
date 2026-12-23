@@ -20,6 +20,7 @@
 #include <starbench/field_matching.h>
 #include <starbench/flux_scale.h>
 #include <starbench/frame_combination.h>
+#include <starbench/frame_commands.h>
 #include <starbench/gpu.h>
 #include <starbench/header_keywords.h>
 #include <starbench/illumination.h>
@@ -259,7 +260,10 @@ constexpr std::array commands{
             &run_processes},
     Command{"describe", "describe <process>",
             "Show the description of a process and its parameters: command-line option, type,\n"
-            "allowed values, default and help, and whether it can run on a GPU device.",
+            "allowed values, default and help, and whether it can run on a GPU device. The\n"
+            "settings of the commands for frame files are shown by the names that the windows'\n"
+            "process icons use: calibration, cosmetic_correction, debayer, star_alignment,\n"
+            "local_normalisation, integration, drizzle_integration, plate_solve and masters.",
             &run_describe},
     Command{"apply",
             "apply <process> <input> <output> [--<parameter> <value>]... "
@@ -2449,6 +2453,26 @@ void write_parameter_list(std::ostream& out, const starbench::ProcessDeclaration
     }
 }
 
+/// The command line's name of a command of frame_command_declarations.
+std::string frame_command_name(std::string_view identifier) {
+    constexpr std::pair<std::string_view, std::string_view> names[] = {
+        {"calibration", "calibrate"},
+        {"cosmetic_correction", "cosmetic-correction"},
+        {"debayer", "debayer"},
+        {"star_alignment", "register"},
+        {"local_normalisation", "normalise"},
+        {"integration", "integrate"},
+        {"drizzle_integration", "drizzle"},
+        {"plate_solve", "solve"},
+        {"masters", "combine"}};
+    for (const auto& [declared, name] : names) {
+        if (declared == identifier) {
+            return std::string(name);
+        }
+    }
+    return {};
+}
+
 int run_describe(Arguments arguments) {
     const Command& command = *find_command("describe");
     const ParsedArguments parsed = parse_arguments(arguments, {});
@@ -2457,6 +2481,21 @@ int run_describe(Arguments arguments) {
         return EXIT_SUCCESS;
     }
     expect_positional(parsed, 1, command);
+    for (const starbench::ProcessDeclaration* frames : starbench::frame_command_declarations()) {
+        if (frames->identifier == parsed.positional[0]) {
+            // No process: its declaration has settings only.
+            std::cout << frames->label << " (" << frames->identifier << ")\n\n";
+            const std::string name = "starbench-cli " + frame_command_name(frames->identifier);
+            write_wrapped(std::cout,
+                          "The settings of the command '" + name +
+                              "', which works on files, as its window has them. The options of "
+                              "the command can have other names and units: '" +
+                              name + " --help' lists them.",
+                          "", "");
+            write_parameter_list(std::cout, *frames, false);
+            return EXIT_SUCCESS;
+        }
+    }
     const auto& declaration = process_argument(parsed.positional[0]).declaration();
 
     std::cout << declaration.label << " (" << declaration.identifier << ")\n\n";

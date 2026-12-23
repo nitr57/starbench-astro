@@ -50,6 +50,7 @@ Help › What's New.
 - Restore Defaults in the settings says in its tooltip what it puts back.
 - After a script that succeeds, the console shows the last lines of its error output.
 - Gradient Removal shows and edits its sampling grid for an adjustment layer too.
+- The command line's `describe` also shows the settings of the commands for frame files.
 
 ### Changed
 

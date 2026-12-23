@@ -782,6 +782,28 @@ if(UNIX AND NOT APPLE)
     unset(_script_data)
 endif()
 
+# The commands for frame files: their settings by the names of the declarations, and the command
+# that takes them.
+foreach(_command
+    "calibration|calibrate|Calibration|dark_optimisation"
+    "cosmetic_correction|cosmetic-correction|Cosmetic Correction|hot_sigma"
+    "debayer|debayer|Debayer|method"
+    "star_alignment|register|Star Alignment|interpolation"
+    "local_normalisation|normalise|Local Normalisation|scale"
+    "integration|integrate|Integration|rejection"
+    "drizzle_integration|drizzle|Drizzle Integration|kernel"
+    "plate_solve|solve|Plate Solve|distortion_order"
+    "masters|combine|Masters|percentile_high")
+    string(REPLACE "|" ";" _command "${_command}")
+    list(GET _command 0 _identifier)
+    list(GET _command 1 _name)
+    list(GET _command 2 _label)
+    list(GET _command 3 _parameter)
+    starbench_cli_test(describe_${_identifier} EXIT_CODE 0
+        ARGS describe ${_identifier}
+        OPTIONS "-DSTDOUT_MATCHES=^${_label} \\(${_identifier}\\).*starbench-cli[ \n]+${_name}[ \n]+--help.*\nParameters:.*\n  ${_parameter} <")
+endforeach()
+
 starbench_cli_test(describe_unknown_process EXIT_CODE 2
     ARGS describe no_such_process
     OPTIONS "-DSTDERR_MATCHES=unknown process 'no_such_process'" -DSTDOUT_EMPTY=ON)
@@ -2665,7 +2687,9 @@ starbench_cli_test(separate_dual_band_overlapping_bands EXIT_CODE 2
 starbench_cli_test(apply_dual_band_separation EXIT_CODE 0
     ARGS apply dual_band_separation "${_cli_dir}/input.fits" "${_dual_band_dir}/hoo.fits"
     OPTIONS "-DSTDERR_MATCHES=Noise of the results: H-alpha")
-set_tests_properties(cli.apply_dual_band_separation PROPERTIES FIXTURES_REQUIRED cli_input)
+# It writes into the folder that separate_dual_band makes.
+set_tests_properties(cli.apply_dual_band_separation PROPERTIES
+    FIXTURES_REQUIRED "cli_input;cli_dual_band")
 
 # An imported filter curve: the command reads the folder of imported curves at the call (that of
 # the data folder given by XDG_DATA_HOME, here a folder of the test's own, so the tests are for

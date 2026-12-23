@@ -196,6 +196,8 @@ starbench-cli convert input.xisf output.jpg --longest-side 2048
 ```text
 starbench-cli processes
 starbench-cli describe <process>
+starbench-cli describe calibration|cosmetic_correction|debayer|star_alignment|local_normalisation|
+    integration|drizzle_integration|plate_solve|masters
 ```
 
 `processes` lists identifier and summary of every process of Starbench, marking with `*` those that
@@ -205,6 +207,10 @@ selection, the GPU tolerance and fast variant, whether its external tool is foun
 parameter with its option, type, allowed values, default and help. An unknown name ends with
 "unknown process 'X'; 'starbench-cli processes' lists them" (exit 2). A [script](scripts.md) you
 allowed is named `script_...`; `processes` does not list it.
+
+For the nine commands that work on frame files `describe` prints the settings only, by the names
+that their windows, process icons and the [MCP server](developer/mcp-server.md) use, and names the
+command. The options of the command can have other names and units; its `--help` lists them.
 
 ### apply
 
