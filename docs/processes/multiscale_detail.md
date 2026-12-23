@@ -61,7 +61,7 @@ the process takes, above all with **Median-wavelet**.
 | Layers | `layers` | | one of `median_wavelet`, `wavelet` | `median_wavelet` | | How the image is split into scales. Median-wavelet keeps stars and bright cores out of the larger scales, so that a boost draws far weaker dark rings around them than Wavelet; Wavelet is faster, but strengthening its small scales draws dark rings around bright stars.<br>`median_wavelet` (Median-wavelet): Medians keep bright stars and cores out of smooth wavelet layers.<br>`wavelet` (Wavelet): Smooth wavelet layers alone: faster, and linear. |
 | Colour | `colour` | | one of `each_channel`, `brightness`, `colour` | `each_channel` | | How a colour image is treated. Each channel (the default) treats red, green and blue on their own. Brightness keeps their ratios in bright pixels and their differences near black. Colour changes only the colour, for colour noise, and leaves an image of one channel as it is. Images of two or more than three channels are treated channel by channel.<br>`each_channel` (Each channel): Treats red, green and blue each on its own.<br>`brightness` (Brightness): Changes red, green and blue by the same factor in bright pixels and by the same amount near black or when the result falls to black or below.<br>`colour` (Colour): Treats the colour and keeps the brightness of every pixel. |
 | Protect stars | `protect_stars` | | `true` or `false` | `false` | | Strengthens everything but the stars, which keep their light: without it, strengthening the scales of 1 and 2 pixels makes bright stars brighter. Off by default. |
-| Blend | `blend` | | one of `add`, `hard_light` | `add` | `colour` is `each_channel` or `brightness` | How the strengthening is laid over the image. Add (the default) suits every image. Hard light is for a stretched image: it strengthens less towards white and black, so that nothing burns out, and in a colour image it changes the brightness alone, also with Each channel. It needs larger amounts. It does nothing with Colour set to Colour.<br>`add` (Add): Adds the strengthened details to the image.<br>`hard_light` (Hard light): Strengthens less towards white and black, for a stretched image. |
+| Blend | `blend` | | one of `add`, `hard_light` | `add` | `colour` is `each_channel` or `brightness` | How the strengthening is laid over the image. Add (the default) suits every image. Hard light is for a stretched image: it strengthens less towards white and black and keeps values within 0 to 1. In a colour image it changes the brightness alone, also with Each channel. It needs larger amounts. It does nothing with Colour set to Colour.<br>`add` (Add): Adds the strengthened details to the image.<br>`hard_light` (Hard light): Strengthens less towards white and black, for a stretched image. |
 | 1 px | `scale_1_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
 | 2 px | `scale_2_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
 | 4 px | `scale_4_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
@@ -98,10 +98,10 @@ the process takes, above all with **Median-wavelet**.
 - **Colour**: **Each channel** is the general choice. **Brightness** strengthens structure without raising
   the colour noise of the dark sky. **Colour** leaves the brightness of every pixel and is meant for colour
   noise.
-- **Blend**: keep **Add** on linear images. On a stretched image **Hard light** keeps bright cores from
-  burning out and dark lanes from turning black when you strengthen a lot. It strengthens less, so it needs
-  about three times the amount or more. In a colour image it changes the brightness alone and keeps the colours,
-  also with **Each channel**.
+- Keep **Blend** at **Add** on linear images. On a stretched image **Hard light** strengthens less near
+  white and black, so it needs about three times the amount or more. Values within 0 to 1 stay in that
+  range. A strong boost can still reach black or white. In a colour image it changes the brightness alone
+  and keeps the colours, also with **Each channel**.
 - **Threshold**: 3 keeps almost all noise out of a strengthening. A threshold alone changes nothing; it
   acts together with an amount above 0 or with a noise reduction.
 - **Noise reduction**: a place to start is the setting the tests use for the scales of 1, 2, 4 and 8
@@ -284,10 +284,20 @@ with $q$ as in [Putting a new brightness back](../methods/opponent-colour.md#put
 Code: `engine/src/processes/multiscale_detail.cpp`, functions `each_channel_with_hard_light` and
 `hard_light_brightness`; `engine/src/multiscale/opponent_colour.h`, function `ratio_share`.
 Starbench's choice: the largest channel gets exactly what Hard light gives it, and the others follow in the
-same ratio. So the hue stays and no channel burns out. Near black $q$ is 0, and a brightening adds the same
+same ratio. This keeps the hue. Near black $q$ is 0, and a brightening adds the same
 amount to every channel, so that colour noise does not grow. In a grey pixel both rows are Hard light itself.
 A channel below 0 counts as 0 in both rows. If $M$ is above 1, the first row takes $d / M$ in place of $d$, and
 nothing is brightened.
+
+With **Protect stars**, the boost comes from the layers of the background $R$. Hard light also acts
+on the background when the layers are put back together. In one channel, apply the rule to $y - S$
+and add the model $S$ back. Limit a brightening to the room left up to white in the full sample $y$.
+Otherwise a dark lane could take the light of a star in it, or a bright band could push it above 1.
+
+In RGB the model estimates the brightness of the star. For positive $I_1$, set aside the fraction
+$\min(S / I_1, 1)$ of each channel, otherwise zero. Darken the remaining part of each channel by the
+same factor. For a brightening, compute the change of the largest channel on its remaining part, limit
+it to the room up to white and distribute it by the same shares as above.
 
 With Colour (`colour`) set to Colour the brightness does not change, and Blend has no effect.
 

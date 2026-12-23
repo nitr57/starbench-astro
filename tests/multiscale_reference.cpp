@@ -1134,27 +1134,36 @@ double reference_hard_light(double b, double d) {
     return b + (laid - end);
 }
 
+// Blend the background, restore the star and keep the result within the available range.
+static double protected_light(double value, double d, double star) {
+    return std::min(std::max(value, 1.0), star + reference_hard_light(value - star, d));
+}
+
 std::array<double, 3> reference_hard_light_brightness(const std::array<double, 3>& channels,
-                                                      double d, double sigma) {
+                                                      double d, double sigma, double star) {
     const double top = std::max(channels[0], std::max(channels[1], channels[2]));
+    const double mean = (channels[0] + channels[1] + channels[2]) / 3.0;
+    const double protected_top = mean > 0.0 ? top * std::min(star, mean) / mean : 0.0;
+    const double laid = protected_light(top, d, protected_top);
     std::array<double, 3> result = channels;
     if (d < 0.0) {
         for (double& c : result) {
-            c = c <= 0.0 ? c : c * (1.0 + d / (top > 1.0 ? top : 1.0));
+            if (c > 0.0) {
+                c *= laid / top;
+            }
         }
         return result;
     }
     // What a change of the brightness by 1 changes a channel by: 1 up to the lower limit of the
     // guard, the channel over the brightness from the upper one on. The largest channel gets
-    // its own hard light.
-    const double mean = (channels[0] + channels[1] + channels[2]) / 3.0;
+    // its own hard light after setting aside the star.
     const double t = sigma > 0.0 ? std::clamp((mean - 2.0 * sigma) / (4.0 * sigma), 0.0, 1.0)
                                  : (mean > 0.0 ? 1.0 : 0.0);
     const double q = t * t * (3.0 - 2.0 * t);
     const auto slope = [&](double c) {
         return q > 0.0 ? 1.0 - q + q * std::max(c, 0.0) / mean : 1.0;
     };
-    const double by = (reference_hard_light(top, d) - top) / slope(top);
+    const double by = (laid - top) / slope(top);
     for (double& c : result) {
         c += by * slope(c);
     }
@@ -1163,12 +1172,16 @@ std::array<double, 3> reference_hard_light_brightness(const std::array<double, 3
 
 std::vector<double> reference_detail_change(const std::vector<double>& plane, Size size,
                                             const DetailSettings& settings, bool signed_sources,
-                                            std::vector<double>* boosts) {
+                                            std::vector<double>* boosts,
+                                            std::vector<double>* stars) {
     const std::vector<std::uint8_t> usable = finite_marks(plane);
     const std::size_t count = plane.size();
     std::vector<double> change(count, 0.0);
     if (boosts != nullptr) {
         boosts->assign(count, 0.0);
+    }
+    if (stars) {
+        stars->assign(count, 0.0);
     }
     std::size_t layers = 0;
     bool model = false;
@@ -1210,6 +1223,9 @@ std::vector<double> reference_detail_change(const std::vector<double>& plane, Si
         }
         rest = transform_planes(without, size, layers, settings.median_wavelet);
         core = sources.core;
+        if (stars && settings.protect_stars) {
+            *stars = sources.model;
+        }
     }
     for (std::size_t j = 0; j < layers; ++j) {
         const DetailScale& scale = settings.scales[j];
@@ -1272,14 +1288,15 @@ reference_multiscale_detail(const std::vector<std::vector<float>>& channels, Siz
     // Hard light: the boosts of a plane apart from its other changes. Colour does without it.
     const bool hard = settings.hard_light && settings.colour != DetailColour::colour;
     std::vector<double> boosts;
+    std::vector<double> stars;
     if (channels.size() != 3 || settings.colour == DetailColour::each_channel) {
         for (std::size_t c = 0; c < channels.size(); ++c) {
-            const std::vector<double> change =
-                reference_detail_change(input[c], size, settings, false, hard ? &boosts : nullptr);
+            const std::vector<double> change = reference_detail_change(
+                input[c], size, settings, false, hard ? &boosts : nullptr, &stars);
             for (std::size_t i = 0; i < count; ++i) {
                 result[c][i] += change[i];
                 if (hard && channels.size() != 3 && std::isfinite(input[c][i])) {
-                    result[c][i] = reference_hard_light(result[c][i], boosts[i]);
+                    result[c][i] = protected_light(result[c][i], boosts[i], stars[i]);
                 }
             }
         }
@@ -1292,12 +1309,13 @@ reference_multiscale_detail(const std::vector<std::vector<float>>& channels, Siz
                 mean[i] = std::isfinite(mean[i]) ? mean[i] : no_value;
                 rounded[i] = static_cast<double>(static_cast<float>(mean[i]));
             }
-            static_cast<void>(reference_detail_change(rounded, size, settings, false, &boosts));
+            static_cast<void>(
+                reference_detail_change(rounded, size, settings, false, &boosts, &stars));
             const double sigma = reference_brightness_noise(mean, size);
             for (std::size_t i = 0; i < count; ++i) {
                 if (std::isfinite(mean[i])) {
                     const auto rgb = reference_hard_light_brightness(
-                        {result[0][i], result[1][i], result[2][i]}, boosts[i], sigma);
+                        {result[0][i], result[1][i], result[2][i]}, boosts[i], sigma, stars[i]);
                     for (std::size_t c = 0; c < 3; ++c) {
                         result[c][i] = rgb[c];
                     }
@@ -1337,8 +1355,8 @@ reference_multiscale_detail(const std::vector<std::vector<float>>& channels, Siz
                 rounded[i] = static_cast<double>(static_cast<float>(opponent[0][i]));
             }
         }
-        const std::vector<double> change =
-            reference_detail_change(rounded, size, settings, false, hard ? &boosts : nullptr);
+        const std::vector<double> change = reference_detail_change(
+            rounded, size, settings, false, hard ? &boosts : nullptr, &stars);
         const double sigma = reference_brightness_noise(opponent[0], size);
         for (std::size_t i = 0; i < count; ++i) {
             if (usable[i] == 0) {
@@ -1350,7 +1368,7 @@ reference_multiscale_detail(const std::vector<std::vector<float>>& channels, Siz
             auto rgb = reference_guarded_brightness({input[0][i], input[1][i], input[2][i]}, before,
                                                     after, sigma, positive_plane);
             if (hard) {
-                rgb = reference_hard_light_brightness(rgb, boosts[i], sigma);
+                rgb = reference_hard_light_brightness(rgb, boosts[i], sigma, stars[i]);
             }
             for (std::size_t c = 0; c < 3; ++c) {
                 result[c][i] = rgb[c];

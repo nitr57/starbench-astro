@@ -773,6 +773,76 @@ TEST_CASE("multiscale detail: Brightness beside a border of black matches the re
     }
 }
 
+TEST_CASE("multiscale detail: Hard light protects a star on a dark lane and a bright band",
+          "[multiscale_detail]") {
+    // The Coarse preset. Compare with the same sky without the star, so that a change
+    // of the sky underneath the star does not count towards its flux.
+    const Size size{.width = 257, .height = 129};
+    DetailSettings settings;
+    settings.hard_light = true;
+    settings.protect_stars = true;
+    settings.scales.resize(7);
+    settings.scales[5] = settings.scales[6] = DetailScale{.amount = 3.0, .threshold = 3.0};
+    const auto noise = normal_field(size.count(), 42);
+    const std::array<double, 3> colour{1.0, 0.8, 0.6};
+    for (const auto& [sky, band] :
+         {std::pair{0.4, 0.05}, std::pair{0.8, 0.05}, std::pair{0.2, 0.45}, std::pair{0.2, 0.65}}) {
+        const auto radius_squared = [&](std::size_t i) {
+            const double x = static_cast<double>(i % size.width) - 128.0;
+            const double y = static_cast<double>(i / size.width) - 64.0;
+            return x * x + y * y;
+        };
+        for (const std::size_t channels : {std::size_t{1}, std::size_t{3}}) {
+            Image background(size.width, size.height, channels);
+            Image input(size.width, size.height, channels);
+            for (std::size_t i = 0; i < size.count(); ++i) {
+                const double x = static_cast<double>(i % size.width) - 128.0;
+                const double level = (std::abs(x) < 20.0 ? band : sky) + 0.0005 * noise[i];
+                const double star = 0.3 * std::exp(-radius_squared(i) / (2.0 * 1.6 * 1.6));
+                for (std::size_t c = 0; c < channels; ++c) {
+                    background.plane(c)[i] = static_cast<float>(colour[c] * level);
+                    input.plane(c)[i] = static_cast<float>(colour[c] * (level + star));
+                }
+            }
+            for (const auto mode : {DetailColour::each_channel, DetailColour::brightness}) {
+                if (channels == 1 && mode == DetailColour::brightness) {
+                    continue;
+                }
+                settings.colour = mode;
+                const Image result = applied(input, settings);
+                const Image without = applied(background, settings);
+                const double centre = without.plane(0)[size.count() / 2];
+                CAPTURE(sky, band, channels, static_cast<int>(mode), centre);
+                CHECK(std::abs(centre - band) > 0.01);
+                const auto [low, high] = std::ranges::minmax(result.samples());
+                CHECK(low >= 0.0F);
+                CHECK(high <= 1.0F);
+                if (band == 0.65) {
+                    // There is no room for all the light. The largest channel reaches
+                    // white and the others keep their proportions.
+                    REQUIRE(centre + 0.3 > 1.0);
+                    for (std::size_t c = 0; c < channels; ++c) {
+                        CHECK(std::abs(result.plane(c)[size.count() / 2] - colour[c]) < 1e-6);
+                    }
+                    continue;
+                }
+                for (std::size_t c = 0; c < channels; ++c) {
+                    double before = 0.0;
+                    double after = 0.0;
+                    for (std::size_t i = 0; i < size.count(); ++i) {
+                        if (radius_squared(i) < 64.0) {
+                            before += input.plane(c)[i] - background.plane(c)[i];
+                            after += result.plane(c)[i] - without.plane(c)[i];
+                        }
+                    }
+                    CAPTURE(c, before, after);
+                    CHECK(std::abs(after / before - 1.0) < 0.02);
+                }
+            }
+        }
+    }
+}
+
 TEST_CASE("multiscale detail: Hard light matches the reference", "[multiscale_detail]") {
     const Size size{.width = 64, .height = 50};
     // A brighter and a darker nebula, and the guard's range near black; with samples below 0.

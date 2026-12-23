@@ -236,11 +236,12 @@ struct DetailSettings {
 /// The change sum_s change_s of one plane (0 where a sample is not finite). With signed_sources
 /// (the colour planes) the model of the compact sources is that of the plane minus that of its
 /// negative, and the core weight the larger of their two. With boosts the terms of the amounts
-/// above 0 go there instead, their sum limited to -1 to 1.
+/// above 0 go there instead, their sum limited to -1 to 1. Stars receives the protected model.
 std::vector<double> reference_detail_change(const std::vector<double>& plane, Size size,
                                             const DetailSettings& settings,
                                             bool signed_sources = false,
-                                            std::vector<double>* boosts = nullptr);
+                                            std::vector<double>* boosts = nullptr,
+                                            std::vector<double>* stars = nullptr);
 
 /// Hard light of the layer 1/2 + d/2 over the sample b, by the formula of the specification for
 /// samples of 0 to 1: b times twice the layer up to a layer of 1/2, the screen of b and twice the
@@ -248,10 +249,9 @@ std::vector<double> reference_detail_change(const std::vector<double>& plane, Si
 double reference_hard_light(double b, double d);
 
 /// Hard light of the detail d of the brightness over the channels of a colour pixel, sigma the sky
-/// noise of the brightness: a darkening multiplies all channels by 1 + d; a brightening gives the
-/// largest channel its own hard light and the others the change of the brightness that comes to.
+/// noise of the brightness. Set the protected star aside in proportion to each channel.
 std::array<double, 3> reference_hard_light_brightness(const std::array<double, 3>& channels,
-                                                      double d, double sigma);
+                                                      double d, double sigma, double star);
 
 /// The channels of a pixel after its brightness I1 = (R + G + B) / 3 changes from i1 to changed
 /// in the brightness modes of sharpening, written out from the rule as

@@ -16,8 +16,8 @@ Help › What's New.
   result with the image, and in a colour image Brightness keeps the colours. It also runs on a GPU
   device and gives the processor's result bit for bit.
 - Multiscale Detail has the setting Blend. Hard light is for stretched images: it strengthens
-  detail less towards white and black, so that bright cores do not burn out and dark lanes do not
-  turn black. In a colour image it changes only the brightness and keeps the colours.
+  detail less towards white and black and keeps values within 0 to 1. In a colour image it
+  changes only the brightness and keeps the colours.
 - Multiscale Detail has the presets Fine, Medium and Coarse. They strengthen structures of 1 to 4,
   8 and 16, or 32 and 64 pixels, keep the noise out and protect the stars.
 - Python's `add_adjustment_layer` takes `mask_from_selection`.

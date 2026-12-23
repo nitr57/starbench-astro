@@ -37352,7 +37352,7 @@ Amount strengthens or weakens the structure of a scale. Above 0 the part of each
 
 Layers chooses how the image is split. Median-wavelet, the default, keeps stars out of the larger scales, so that a boost draws far weaker dark rings around them than Wavelet. Wavelet is faster, but strengthening its small scales draws dark rings around bright stars. Colour images are treated channel by channel by default. Brightness keeps the ratios of red, green and blue in bright pixels. Near black it adds the same amount to all three to avoid amplifying colour noise. The change is gradual, between two and six widths of the sky noise above black. Colour treats only the colour, for colour noise.
 
-Blend chooses how the strengthening is laid over the image. Add, the default, suits every image. Hard light is for a stretched image: a detail is strengthened less the closer the pixel is to white or black, so that bright cores do not burn out and dark lanes do not turn black. It therefore needs larger amounts than Add. In a colour image it acts on the brightness alone and keeps the colours. Weakening and noise reduction are not affected.
+Blend chooses how the strengthening is laid over the image. Add, the default, suits every image. Hard light is for a stretched image: a detail is strengthened less the closer the pixel is to white or black. It needs larger amounts than Add. A strong boost can still reach black or white. In a colour image it acts on the brightness alone and keeps the colours. Weakening and noise reduction are not affected.
 
 Strengthening the scales of 1 and 2 pixels with Median-wavelet also makes bright stars brighter, since their cores lie in those scales; Protect stars strengthens everything but the stars and keeps their light. Removing the scales of 1 and 2 pixels takes most of the light of bright stars with it.
 
@@ -37363,7 +37363,7 @@ Stärke verstärkt oder schwächt die Struktur einer Skala. Über 0 wird der Tei
 
 Zerlegung wählt, wie das Bild zerlegt wird. Median-Wavelet, der Standard, hält Sterne aus den größeren Skalen heraus, sodass eine Verstärkung weit schwächere dunkle Ringe um sie zieht als Wavelet. Wavelet ist schneller, zieht aber beim Verstärken seiner kleinen Skalen dunkle Ringe um helle Sterne. Farbbilder werden standardmäßig Kanal für Kanal behandelt. Helligkeit erhält bei hellen Pixeln die Verhältnisse von Rot, Grün und Blau. Nahe Schwarz wird zu allen dreien derselbe Betrag addiert, damit das Farbrauschen nicht verstärkt wird. Der Übergang ist fließend und liegt zwei bis sechs Rauschbreiten des Himmels über Schwarz. Farbe behandelt nur die Farbe, für Farbrauschen.
 
-Mischmodus wählt, wie die Verstärkung auf das Bild gelegt wird. Addieren, der Standard, passt für jedes Bild. Hartes Licht ist für ein gestrecktes Bild: Ein Detail wird umso weniger verstärkt, je näher das Pixel an Weiß oder Schwarz liegt, sodass helle Kerne nicht ausbrennen und dunkle Staubbänder nicht schwarz werden. Es braucht deshalb größere Stärken als Addieren. In einem Farbbild wirkt es nur auf die Helligkeit und erhält die Farben. Abschwächen und Rauschminderung sind davon nicht betroffen.
+Mischmodus wählt, wie die Verstärkung auf das Bild gelegt wird. Addieren, der Standard, passt für jedes Bild. Hartes Licht ist für ein gestrecktes Bild: Ein Detail wird umso weniger verstärkt, je näher das Pixel an Weiß oder Schwarz liegt. Es braucht größere Stärken als Addieren. Bei starker Verstärkung können Pixel dennoch ganz schwarz oder weiß werden. In einem Farbbild wirkt es nur auf die Helligkeit und erhält die Farben. Abschwächen und Rauschminderung sind davon nicht betroffen.
 
 Das Verstärken der Skalen von 1 und 2 Pixeln mit Median-Wavelet macht auch helle Sterne heller, da ihre Kerne in diesen Skalen liegen; Sterne schützen verstärkt alles außer den Sternen und behält ihr Licht. Das Entfernen der Skalen von 1 und 2 Pixeln nimmt den größten Teil des Lichts heller Sterne mit.
 
@@ -37458,8 +37458,8 @@ Ergebnis Details zeigt, was die Einstellungen ändern, die Summe der Änderungen
         <translation>Mischmodus</translation>
     </message>
     <message>
-        <source>How the strengthening is laid over the image. Add (the default) suits every image. Hard light is for a stretched image: it strengthens less towards white and black, so that nothing burns out, and in a colour image it changes the brightness alone, also with Each channel. It needs larger amounts. It does nothing with Colour set to Colour.</source>
-        <translation>Wie die Verstärkung auf das Bild gelegt wird. Addieren (der Standard) passt für jedes Bild. Hartes Licht ist für ein gestrecktes Bild: Es verstärkt zu Weiß und Schwarz hin weniger, sodass nichts ausbrennt, und ändert in einem Farbbild nur die Helligkeit, auch mit Jeder Kanal. Es braucht größere Stärken. Steht Farbe auf Farbe, bewirkt es nichts.</translation>
+        <source>How the strengthening is laid over the image. Add (the default) suits every image. Hard light is for a stretched image: it strengthens less towards white and black and keeps values within 0 to 1. In a colour image it changes the brightness alone, also with Each channel. It needs larger amounts. It does nothing with Colour set to Colour.</source>
+        <translation>Wie die Verstärkung auf das Bild gelegt wird. Addieren (der Standard) passt für jedes Bild. Hartes Licht ist für ein gestrecktes Bild: Es verstärkt zu Weiß und Schwarz hin weniger und hält die Werte im Bereich von 0 bis 1. In einem Farbbild ändert es nur die Helligkeit, auch mit Jeder Kanal. Es braucht größere Stärken. Steht Farbe auf Farbe, bewirkt es nichts.</translation>
     </message>
     <message>
         <source>Add</source>
