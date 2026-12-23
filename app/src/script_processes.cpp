@@ -28,8 +28,10 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <array>
 #include <exception>
 #include <system_error>
+#include <utility>
 
 namespace starbench::app {
 
@@ -50,9 +52,29 @@ QString shown_path(const std::filesystem::path& path) {
 QLabel* text_label(const QString& text, QWidget* parent, const QString& name) {
     auto* label = new QLabel(text, parent);
     label->setObjectName(name);
+    // The texts name what a script says of itself: no HTML.
+    label->setTextFormat(Qt::PlainText);
     label->setWordWrap(true);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     return label;
+}
+
+/// Whether a letter, mark or unassigned character has no picture (Default_Ignorable_Code_Point of
+/// the Unicode Character Database, without the format characters): Python takes some of them in
+/// names, so that two names can look the same.
+bool without_picture(char32_t c) {
+    constexpr std::array<std::pair<char32_t, char32_t>, 10> ranges{{{0x034F, 0x034F},
+                                                                    {0x115F, 0x1160},
+                                                                    {0x17B4, 0x17B5},
+                                                                    {0x180B, 0x180F},
+                                                                    {0x2065, 0x2065},
+                                                                    {0x3164, 0x3164},
+                                                                    {0xFE00, 0xFE0F},
+                                                                    {0xFFA0, 0xFFA0},
+                                                                    {0xFFF0, 0xFFF8},
+                                                                    {0xE0000, 0xE0FFF}}};
+    return std::any_of(ranges.begin(), ranges.end(),
+                       [c](const auto& range) { return c >= range.first && c <= range.second; });
 }
 
 /// The text with every character that is not seen, or that changes how the text around it reads
@@ -73,8 +95,8 @@ QString readable(const QString& text) {
         }
         const QChar::Category category = QChar::category(c);
         const bool hidden =
-            category == QChar::Other_Format || category == QChar::Separator_Line ||
-            category == QChar::Separator_Paragraph ||
+            without_picture(c) || category == QChar::Other_Format ||
+            category == QChar::Separator_Line || category == QChar::Separator_Paragraph ||
             (category == QChar::Other_Control && c != U'\n' && c != U'\r' && c != U'\t');
         shown += hidden ? QStringLiteral("[U+%1]")
                               .arg(static_cast<uint>(c), 4, 16, QLatin1Char('0'))
@@ -314,7 +336,7 @@ ScriptApprovalDialog::ScriptApprovalDialog(const Process& process, QWidget* pare
     : QDialog(parent) {
     setObjectName(QStringLiteral("script_approval_dialog"));
     const ScriptSource& source = *script_source(process);
-    const QString label = to_qstring(process.declaration().label);
+    const QString label = readable(to_qstring(process.declaration().label));
     const QString file = readable(shown_path(source.file.filename()));
     setWindowTitle(tr("Allow the Script %1?").arg(file));
     auto* layout = new QVBoxLayout(this);
@@ -322,7 +344,8 @@ ScriptApprovalDialog::ScriptApprovalDialog(const Process& process, QWidget* pare
         tr("%1 is the script %2 (version %3) from %4. A script is a program: it runs in your "
            "Python with your rights and can do anything you can do, also with your files and the "
            "network. Allow it only if you trust its author, or have read it below.")
-            .arg(label, file, to_qstring(source.version()), shown_path(source.file.parent_path())),
+            .arg(label, file, to_qstring(source.version()),
+                 readable(shown_path(source.file.parent_path()))),
         this, QStringLiteral("script_approval_intro")));
     if (has_hidden(source.text) ||
         std::any_of(source.modules.begin(), source.modules.end(),

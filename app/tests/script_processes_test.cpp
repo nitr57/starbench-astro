@@ -286,7 +286,7 @@ TEST_CASE("scripts: the dialog writes characters that are not seen as their numb
                                 std::string(script_text) +
                                     "\nimport helper\n# caf\u00e9\t\u661f\n");
     starbench::test::write_file(scripts.folder / "helper.py",
-                                "\ufeff# a\u202eb\u2028c\u200bd\u2066e\x01"
+                                "\ufeff# a\u202eb\u2028c\u200bd\u2066e\u034fg\u3164h\ufe0fi\x01"
                                 "f\n");
     starbench::app::Log log;
     ScriptLibrary library(log, scripts.folder);
@@ -298,8 +298,16 @@ TEST_CASE("scripts: the dialog writes characters that are not seen as their numb
         return qobject_cast<const QPlainTextEdit*>(files->widget(tab))->toPlainText();
     };
     CHECK(shown(0).endsWith(QStringLiteral("# caf\u00e9\t\u661f\n")));
-    CHECK(shown(1) == QStringLiteral("# a[U+202E]b[U+2028]c[U+200B]d[U+2066]e[U+0001]f\n"));
+    CHECK(shown(1) ==
+          QStringLiteral(
+              "# a[U+202E]b[U+2028]c[U+200B]d[U+2066]e[U+034F]g[U+3164]h[U+FE0F]i[U+0001]f\n"));
     CHECK(dialog.findChild<QLabel*>(QStringLiteral("script_approval_hidden")) != nullptr);
+    // What the script says of itself is no HTML that could take the warning out of the text.
+    for (const auto* label : dialog.findChildren<QLabel*>()) {
+        if (label->objectName().startsWith(QStringLiteral("script_approval"))) {
+            CHECK(label->textFormat() == Qt::PlainText);
+        }
+    }
 }
 
 TEST_CASE("scripts: without Python the window says what to install", "[app][scripts]") {
