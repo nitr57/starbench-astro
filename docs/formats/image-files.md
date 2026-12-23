@@ -87,6 +87,9 @@ where you save:
   held 57 properties and the resolution, now lost. Save under another name to keep such a file." The window
   says it in similar words, for the layers of a project it replaced too.
 
+The same checks protect a file whose format Starbench recognises but whose header it cannot
+inspect, for example a FITS file whose first image has four axes.
+
 In a FITS file, an extension with an image of two axes or more counts as an image, compressed or not. The
 channels of a colour image are one image. In a TIFF file every page counts, except those marked as a reduced
 copy. An extension that cannot be read ends the count.

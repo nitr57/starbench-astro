@@ -4,6 +4,7 @@
 // replaced file that were never read (starbench/image_io.h).
 
 #include "io/fits_format.h"
+#include "io/format.h"
 #include "io/header_text.h"
 
 #include <starbench/frame_weight.h>
@@ -361,7 +362,7 @@ std::vector<std::string> saving_notes(const Image& image, const std::filesystem:
 void check_replaces_one_image(const std::filesystem::path& path, bool projects) {
     std::size_t images = 1;
     std::size_t tables = 0;
-    for (const LeftOut& part : held_beside_image(path)) {
+    for (const LeftOut& part : detail::replacement_contents(path)) {
         if (projects && part.kind == LeftOutKind::layers) {
             throw ImageIoError(path,
                                "the file is a Starbench project, and saving would replace its "

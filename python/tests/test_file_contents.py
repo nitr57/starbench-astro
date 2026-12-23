@@ -363,6 +363,25 @@ def test_a_file_of_several_images_is_not_replaced(tmp_path, kind):
     assert len(starbench.list_images(path)) == (2 if kind == "xisf" else 1)
 
 
+@pytest.mark.parametrize("way", ["python", "convert", "apply"])
+def test_unreadable_first_image_protects_the_whole_fits_file(tmp_path, way):
+    path = tmp_path / "several.fits"
+    cube = np.zeros((2, 2, 3, 4), dtype=np.float32)
+    before = fits_primary(cube, record("EXTEND", True)) + fits_image_extension(SMALL)
+    path.write_bytes(before)
+    with pytest.raises(starbench.ImageIoError, match="data with 4 axes"):
+        starbench.load_image(path)
+    if way == "python":
+        with pytest.raises(starbench.ImageIoError, match="choose another file name"):
+            starbench.save_image(starbench.Image(SMALL), path)
+    else:
+        source = tmp_path / "in.fits"
+        source.write_bytes(fits_primary(SMALL))
+        args = ["convert"] if way == "convert" else ["apply", "invert"]
+        assert "choose another file name" in command(*args, source, path, exit_code=1)
+    assert path.read_bytes() == before
+
+
 @pytest.mark.parametrize("damage", ["special records", "cut header", "bad header"])
 def test_what_follows_the_image_does_not_stop_the_reading(tmp_path, damage):
     path = tmp_path / "in.fits"

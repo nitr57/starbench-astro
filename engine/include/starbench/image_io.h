@@ -371,8 +371,8 @@ struct FormatLoss {
 /// For programs that replace a file without asking: throws ImageIoError if the file at the path
 /// holds several images, or tables beside its image, which one image would replace, or if it is a
 /// Starbench project, unless projects is false (held_beside_image names its layers). The message
-/// says so and asks for another name. A path without a file, or with one that cannot be read as
-/// an image, passes.
+/// says so and asks for another name. A recognised file whose contents cannot be checked is
+/// refused too. A missing file or one with no recognised image format passes.
 void check_replaces_one_image(const std::filesystem::path& path, bool projects = true);
 
 /// Saves an image. The file is written under a temporary name in the target directory and renamed
