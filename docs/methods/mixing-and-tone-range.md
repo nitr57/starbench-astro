@@ -212,8 +212,8 @@ result does not depend on the number of threads.
 
 Layers, masks and selections are mixed on the CPU. Curves with a range on a GPU device mixes in its
 kernel, whose weights are those of the CPU bit for bit (`engine/src/process/tone_range.glsl`). The
-curves run on the device and the mix on the CPU if the range goes by lightness, has a blur or brush
-strokes, or if the step has several curves. A step with a curve of lightness, chroma, relative chroma,
+curves run on the device and the mix on the CPU if the range goes by lightness or has a blur or brush
+strokes. A step with a curve of lightness, chroma, relative chroma,
 a\*, b\*, hue or saturation runs on the CPU as a whole. The fast variant of Curves is within 1e-4 of the
 CPU. Range Selection runs on the CPU only.
 

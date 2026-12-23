@@ -166,7 +166,8 @@ of stars over a nebula `tests/multiscale_building_blocks_test.cpp` checks that s
 noise widths keep 85 to 105 per cent of their light in the model, and that the model is below a
 tenth of the noise on average away from the stars.
 
-The method runs on the CPU only.
+In Multiscale Detail a GPU device can compute the largest median of the method, with the bits of the CPU
+([Multiscale median](multiscale-median.md#accuracy)). Everything else runs on the CPU.
 
 ## Sources
 

@@ -121,6 +121,19 @@ Code: `engine/src/sampling/interpolation.h`, function `kernel`;
 `engine/src/processes/geometry.cpp`, function `lanczos`.
 Source: [S2] for the window; [S3] for the form with three lobes and normalised weights.
 
+Where frames are resampled onto a reference, the two sines of Lanczos-3 come from a polynomial of 11 terms,
+the beginning of the Taylor series of $\sin(\pi r)$ for $\lvert r \rvert \le 1/2$. Processors and GPU
+devices compute it with the same bits, which the sine functions of their libraries do not promise. It is
+within 4 units in the last place of a 64-bit number:
+
+$$
+\sin(\pi r) \approx \sum_{k=0}^{10} \frac{(-1)^k \pi^{2k+1}}{(2k+1)!} \thinspace r^{2k+1}
+$$
+
+Code: `engine/src/frames/resampling_kernel.h`, functions `half_turn_sine` and `resampling_lanczos3`.
+Source: [S7] for the series. Starbench's choice: 11 terms, because the next one is below $2^{-60}$ of the
+sum.
+
 **Mitchell-Netravali** is the cubic filter of its authors with both of their constants at $1/3$:
 
 $$
@@ -184,9 +197,15 @@ $$
 f_x = \max(1, \lvert D_x \rvert), \qquad \lvert D_x \rvert = \sqrt{D_{xx}^2 + D_{xy}^2}
 $$
 
-Code: `engine/src/frames/registration.cpp`, function `resample`;
+Code: `engine/src/frames/resampling_kernel.h`, function `resampling_widening`;
 `engine/src/processes/geometry.cpp`, functions `finish_plan` and `interpolate_samples`.
-Source: [S5].
+Source: [S5]; [S8] for the form of the root in `resampling_widening`.
+
+Where frames are resampled onto a reference, the last place of $f$ matters. If the end of the kernel falls
+exactly on a sample, one unit more gives that sample a weight of about $10^{-17}$ instead of none. The weight
+changes nothing, but the sample then counts for the [clamp](#the-ringing-limit), and the pixel can change
+visibly. Star Alignment on the CPU and on a GPU device and the first result of Drizzle Integration therefore
+compute $f$ by the same operations in the same order.
 
 $f_y$ follows in the same way from the other row. $D$ comes from the map:
 
@@ -251,6 +270,11 @@ $$
 Code: `engine/src/sampling/interpolation.h`, function `interpolate_known`.
 Source: [S6] for the quotient; the nearest sample below a quarter is Starbench's choice: weights of
 both signs can nearly cancel, and the quotient would then have no meaning.
+
+Where frames are resampled onto a reference, and in the first result of Drizzle Integration, the bound is
+$\frac{1}{4} - 2^{-49}$ (`least_known_weight` in `engine/src/frames/resampling_kernel.h`). A source point on
+the corner of a pixel with three quarters of the kernel missing leaves exactly a quarter, and there the
+rounding must not decide.
 
 A hole therefore covers the same part of the picture as before, to within a pixel, and no rings
 start from it. In an image enlarged to twice its size, a hole of one pixel becomes one of four.
@@ -333,7 +357,12 @@ Limiting a value changes the light of the image. The page
 
 The value is computed in double precision and rounded once to a 32-bit float. A pixel that takes
 part in giving light back is rounded a second time. The result does not depend on the number of
-threads. Interpolation runs on the CPU only.
+threads.
+
+Star Alignment, also in Preprocessing, can resample frames with Lanczos-3 and bicubic on a GPU device, with
+the bits of the CPU (`tests/resampling_gpu_test.cpp`);
+[Star Alignment](../procedures/star_alignment.md#gpu) says when. Everywhere else interpolation runs on the
+CPU.
 
 `tests/star_alignment_test.cpp` checks Star Alignment on synthetic stars:
 
@@ -363,3 +392,7 @@ without a value. The accuracy of Crop, Rotate and Resample is on the page
 - [S6] H. Knutsson and C.-F. Westin, "Normalized and differential convolution", Proceedings of the
   IEEE Conference on Computer Vision and Pattern Recognition (1993), 515-523. Used for: the weighted
   mean over the known samples.
+- [S7] M. Abramowitz and I. A. Stegun, "Handbook of Mathematical Functions", National Bureau of
+  Standards (1964), 4.3.65. Used for: the series of the sine.
+- [S8] C. F. Borges, "An Improved Algorithm for hypot(a,b)", arXiv:1904.09481 (2019). Used for: the
+  corrected root of the sum of two squares, without a fused multiply-add.

@@ -198,8 +198,12 @@ Each disc median is exact at every size: it is taken from all samples of the dis
 selection or a reduced copy. The disc medians are computed in double precision; the form for a
 superbias keeps its planes as 32-bit floats.
 
-There is no GPU kernel for the medians. A process set to them runs on the CPU also when a GPU device
-is chosen.
+For Dark Structure Enhancement, Multiscale Detail and Dynamic Range Compression a GPU device computes the
+disc medians of radius 8, 16, 32 and 64, with the bits of the CPU (`tests/median_gpu_test.cpp`). It counts
+the rank of every median from the samples of the disc themselves, so these medians are exact too. Below
+radius 8 copying the image to the device and back takes as long as the medians on the CPU. Above 64 the
+kernel would need more memory for each work group than devices offer. These medians, and those of the other
+processes and of Masters, stay on the CPU. [GPU](../developer/gpu.md#medians-of-discs) describes the kernel.
 
 ## Sources
 

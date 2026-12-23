@@ -167,6 +167,10 @@ Code: `engine/src/multiscale/plane_filters.cpp`, function `smooth_plane`;
 `engine/src/multiscale/convolution_2d.cpp`, function `convolve_direct`.
 Source: [S6], with a certainty of 1 for samples with a value and 0 for the others.
 
+Where every sample within reach has a value, $U$ is the same number everywhere (`full_weights` in
+`engine/src/multiscale/plane_filters.cpp`). `smooth_plane` and the bit-equal kernel of the Gaussian add it
+up only near samples without a value, and the result keeps its bits.
+
 In Convolution without Keep brightness the mean is multiplied by $T$, so that the brightness is the
 same as elsewhere in the image. Where $U$ is 0 the result is 0.
 

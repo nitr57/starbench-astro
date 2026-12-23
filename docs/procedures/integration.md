@@ -164,7 +164,7 @@ it. The idea of the share is from [S3].
 | Range rejection | `range` | Rejection | one of `low`, `both`, `high`, `none` | `low` | | Leaves out samples at or beyond fixed values before anything else, such as the black of a frame's edge after registration or saturated stars.<br>`low` (Low): samples at or below the low value.<br>`both` (Low and high): samples at or below the low value and at or above the high value.<br>`high` (High): samples at or above the high value.<br>`none` (None): no samples. |
 | Low value | `range_low` | Rejection | real number from 0 to 1 | `0` | `range` is `low` or `both` | Samples at or below this value are left out. |
 | High value | `range_high` | Rejection | real number from 0 to 1 | `0.98` | `range` is `high` or `both` | Samples at or above this value are left out. |
-| Large-scale rejection | `large_scale` | Rejection | one of `none`, `high`, `low`, `both` | `none` | | After the pixel rejection, where a frame lost a large area (a trail, a cloud), its samples around that area are left out too: the faint edges and halo the pixel rejection keeps. An isolated rejected pixel is not grown. The frames are read twice, and the run stays on the CPU.<br>`none` (None): the pixel rejection alone.<br>`high` (High): areas rejected above the centre.<br>`low` (Low): areas rejected below the centre.<br>`both` (Low and high): both sides, each on its own. |
+| Large-scale rejection | `large_scale` | Rejection | one of `none`, `high`, `low`, `both` | `none` | | After the pixel rejection, where a frame lost a large area (a trail, a cloud), its samples around that area are left out too: the faint edges and halo the pixel rejection keeps. An isolated rejected pixel is not grown. The frames are read twice.<br>`none` (None): the pixel rejection alone.<br>`high` (High): areas rejected above the centre.<br>`low` (Low): areas rejected below the centre.<br>`both` (Low and high): both sides, each on its own. |
 | Low layers | `large_scale_low_layers` | Rejection | whole number from 1 to 6 | `2` | `large_scale` is `low` or `both` | Areas narrower than about 2 to the power of this many pixels are not grown. |
 | Low growth | `large_scale_low_growth` | Rejection | whole number from 0 to 8 | `2` | `large_scale` is `low` or `both` | How far a large area grows, in steps of half the size it starts from (2 to the power of the layers less one pixels). |
 | High layers | `large_scale_high_layers` | Rejection | whole number from 1 to 6 | `2` | `large_scale` is `high` or `both` | Areas narrower than about 2 to the power of this many pixels are not grown. |
@@ -442,11 +442,13 @@ unless you name a device, and Preprocessing hands its device on.
 
 The CPU does all the work, and the report says why, in these cases:
 
-- large-scale rejection
 - averaged sigma clipping with a region narrower than the frames
 - a device without 64-bit floating point or without the memory for one row of all frames
 - more than 512 frames, or settings too large or small for exact results
 - a device that would not make the run faster
+
+With large-scale rejection the device takes part in both passes over the frames. The areas are grown on
+the CPU between them.
 
 If the device fails, the CPU takes over the remaining rows.
 

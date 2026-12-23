@@ -2,7 +2,7 @@
 
 # Dark Structure Enhancement
 
-`dark_structure_enhancement` · Menu: Noise and Detail · Linear data: no · GPU: CPU only
+`dark_structure_enhancement` · Menu: Noise and Detail · Linear data: no · GPU: bit-equal
 
 Dark Structure Enhancement makes dark structures of a chosen size darker: the dust lanes of a
 galaxy, dark nebulae, the dark bays at the edge of an emission nebula. It brightens nothing, and the
@@ -221,12 +221,21 @@ The result does not depend on the number of threads.
 
 <!-- BEGIN GENERATED GPU dark_structure_enhancement -->
 
-The process runs on the CPU only.
+The process has a reference path for a GPU device. Its result equals the CPU result bit for bit; every NaN counts as equal to every other NaN.
 
 <!-- END GENERATED GPU dark_structure_enhancement -->
 
-There is one computation, on the CPU, whichever device is chosen; see [GPU
-exactness](../methods/gpu-exactness.md).
+A device computes the medians of radius 8, 16, 32 and 64, which take most of the time. The other
+medians, the noise of the layers, the smoothing and the darkening stay on the CPU. The
+[Multiscale median](../methods/multiscale-median.md#accuracy) page says why it is these four, and
+[GPU exactness](../methods/gpu-exactness.md) when the program takes which device.
+
+The whole process runs on the CPU if **Amount** is 0 or if **Largest scale** is so small that no
+median reaches radius 8. It also does so on a device that cannot compute the medians, and then says
+why. The device needs fast 64-bit floating point and 16 bytes of its memory for each pixel and up to
+64 MiB more; with less memory it takes the image in strips.
+
+`tests/median_gpu_test.cpp` compares the bits of the result with those of the CPU.
 
 ## From the command line and Python
 

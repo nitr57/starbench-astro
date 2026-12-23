@@ -24,7 +24,9 @@ of its page; the [index of the processes](../processes/README.md) lists them.
 | `engine/src/process/tone_range.glsl` | the weight of a tone range, in the prelude of every tile kernel |
 | `engine/src/gpu/median.h`, `engine/src/gpu/median.comp` | the median of samples that lie on the device |
 | `engine/src/processes/*.comp` | the kernels of the processes |
+| `engine/src/multiscale/disc_median.comp`, `engine/src/multiscale/median_device.h` | the kernel for the medians of discs, and its host side |
 | `engine/src/frames/integration.comp`, `engine/src/frames/integration_device.h` | the kernel that combines frames, and its host side |
+| `engine/src/frames/resampling.comp`, `engine/src/frames/resampling_device.h`, `engine/src/frames/resampling_kernel.h` | the kernel that resamples registered frames, its host side, and the arithmetic both share |
 | `cmake/StarbenchEmbedKernels.cmake` | turns the kernel files into headers |
 
 ## The interface
@@ -51,6 +53,9 @@ what a device has:
 | `float64` | 64-bit floating point with rounding to nearest | kernels with doubles of their own; the native way |
 | `float64_float_controls` | the other float controls for 32 and 64 bits: subnormal numbers, signed zeros, infinities and NaN are kept, and 32-bit operations round to nearest | the native way |
 | `float64_fma` | the fused multiply-add of doubles | the native way of a kernel that divides |
+
+`max_shared_memory` and `max_group_invocations` say how much memory the invocations of a work group may
+share and how many of them there may be. The medians of discs ask for both.
 
 `GpuDeviceOptions::float64` set to false opens a device as if it had no doubles. The tests use it.
 
@@ -120,11 +125,12 @@ passes them to `validation_message_handler`.
 
 ## Memory of the device
 
-**Allowance.** Everything that sizes buffers by the device's memory asks `gpu_memory_allowance` when
-the run starts: the tile loop, Masked Stretch, Dynamic Range Compression, Adaptive Histogram
-Equalisation and the combination of frames. Where the driver reports what is free on the device's own
-heaps, the allowance is what is free less a reserve. The reserve is 10 % of the device's memory, at
-least 512 MiB. Elsewhere the allowance is half of the device's memory.
+**Allowance.** Everything that sizes buffers by the device's memory asks `gpu_memory_allowance` when the
+run starts: the tile loop, Masked Stretch, Dynamic Range Compression, Adaptive Histogram
+Equalisation, the medians of discs, the combination of frames and their resampling. Where the driver
+reports what is free on the device's own heaps, the allowance is what is free less a reserve. The
+reserve is 10 % of the device's memory, at least 512 MiB. Elsewhere the allowance is half of the device's
+memory.
 
 **Reservations.** Runs of the program on one device share the allowance through a ledger
 (`reserve_gpu_memory`). A run states the least it needs and what it would like, and reserves before it
@@ -144,7 +150,7 @@ makes a buffer. So two runs that start together do not count the same free memor
 
 **Refusal.** Another program can take the memory between the question and the allocation. The
 allocation then throws `GpuMemoryError`. `Process::apply` catches it, computes the process on the CPU
-and says so in a caution. The combination of frames goes on with the CPU.
+and says so in a caution. The combination of frames and their resampling go on with the CPU.
 
 For tests, `fix_gpu_memory_allowance` sets the allowance of a device, `fail_gpu_buffer_allocations`
 makes allocations fail, and `watch_gpu_buffer_memory` calls a function each time the memory of
@@ -406,7 +412,9 @@ interpolation gave them.
 **Gaussian Blur, Unsharp Mask without rules** (`gaussian_smoothing.comp`). Two passes with a margin of
 the kernel's reach. Mirroring at the border uses the coordinates of the image, so the edge of a tile is
 never mirrored. A channel with NaN or infinite samples takes the normalised convolution with a second
-scratch plane; the host looks for such samples first. A radius above 100 stays on the CPU, which uses
+scratch plane; the host looks for such samples first. The sum of the weights is added up only in blocks of
+32 x 32 pixels near them, which the host marks; elsewhere it is always the same number (`full_weights`). The
+fast variant adds it up everywhere. A radius above 100 stays on the CPU, which uses
 a Fourier transform there.
 
 **Unsharp Mask with rules, fast wavelets** (`unsharp_mask.comp`, `unsharp_mask_fast.comp`,
@@ -438,9 +446,9 @@ channels stay on the CPU. The mean of three channels is corrected from a product
 whose bound passes `fast_masked_marked_bound` is marked, and the CPU computes it again. One channel of
 few values takes a table on the CPU before any device (`engine/src/processes/masked_steps_table.h`).
 
-**Curves** (`curves.comp`). One pass for each curve; each works on the float result of the one before,
-as on the CPU. A step with a curve in L\*a\*b\* or HSV runs on the CPU as a whole. A tone range is
-mixed in the kernel for a step of one curve, unless the range is read from the lightness, blurred or
+**Curves** (`curves.comp`). One run for all curves of a step; each works on the float result of the one
+before, as on the CPU. A step with a curve in L\*a\*b\* or HSV runs on the CPU as a whole. A tone range is
+mixed in the kernel, unless the range is read from the lightness, blurred or
 painted; otherwise the CPU mixes. `curves_fast.comp` takes one curve that acts on every channel alike
 and stays within the limits of its error analysis.
 
@@ -460,7 +468,9 @@ The path depends on the memory:
 The medians come from `device_median` and `device_upper_median` (`engine/src/gpu/median.h`), a radix
 selection in four passes of 8 bits that gives the CPU's median. The power, the cube root and the hue
 come from a logarithm and an exponential in double-double arithmetic; with them the result is within
-the declared tolerance, without them it has the CPU's bits. Smoothing by medians has no device path.
+the declared tolerance, without them it has the CPU's bits. The passes are submitted without waiting for
+each one; the host waits at each scale, where it reports progress and asks for cancellation. With the
+smoothing by medians only these run on the device, as the next section says.
 
 **Adaptive Histogram Equalisation** (`adaptive_histogram_equalisation.comp` and five kernels for the
 tables). The tables of all nodes must be complete before the first sample is computed. The path
@@ -490,9 +500,36 @@ Blocks and nodes belong to the image and never to a tile. Every submission has b
 (`adaptive_histogram_equalisation_tile_limit`). The noise for Brightness is measured on the CPU.
 
 **Where a comment says why there is no kernel.** The top of `engine/src/processes/pixel_math.cpp`
-gives the reason for expressions. The comment in
-`engine/src/processes/dynamic_range_compression.cpp` gives it for the median smoothing: the ranks and
-running counts of a block do not suit many small independent invocations.
+gives the reason for expressions.
+
+### Medians of discs
+
+`DeviceMedian` (`engine/src/multiscale/median_device.h`) computes the scales of radius 8, 16, 32 and 64 of the
+[multiscale median](../methods/multiscale-median.md), with two discs or one, for Dark Structure Enhancement,
+Multiscale Detail and Dynamic Range Compression. A process keeps one object, and so one set of buffers, for
+all its layers and channels. `median_scale_with` asks it for each scale and computes on the CPU what it does
+not take.
+
+A work group of `disc_median.comp` computes a tile of 32 x 32 samples from the tile and the radius around it:
+
+1. It sorts 1024 samples spread over this region and takes the middle one as a threshold.
+2. A bit mask with running counts for each row says how many samples of each disc lie below the threshold.
+   So it is known how many ranks each median is away from it.
+3. It gathers the samples next to the threshold in order, at most 1024 at a time, and counts them away from
+   it until every median is passed. A disc covers an interval of each row of the tile, so 32 counts advance
+   at once in bit planes. A value that alone would fill the list is counted with a mask of its own.
+
+The 1024 samples decide only how long this takes. Every rank is counted from the samples themselves, so the
+medians are those of the CPU bit for bit.
+
+- The searches of a tile are limited (`most_scans`), so that no image keeps the device busy. A scale with a
+  tile beyond the limit is computed on the CPU.
+- One submission holds 2048 tiles. The run can be cancelled between two of them.
+- The kernels of a run, one for each radius, are compiled together when the first is needed, on the threads
+  the run may use.
+- A plane that does not fit goes in strips of rows.
+- A device without the native 64-bit arithmetic, with less than 30 KiB of shared memory or 256 invocations
+  for a work group, or with too little free memory leaves the process to the CPU, which says so.
 
 ## Combining frames
 
@@ -515,6 +552,12 @@ settings, and the offset, scale and weight of each frame, as doubles.
 - The critical values of generalised ESD are computed on the CPU.
 - `combine_frames` uses the methods it has in common with the kernel and a weight of 1. A master to
   subtract goes along as one more plane.
+- Large-scale rejection of `integrate_frames` shares both passes over the frames. In the first the kernel
+  only rejects and returns a bit for each sample and side. The CPU grows the areas. In the second pass the
+  kernel gets them in the same form and rejects the samples inside them before it combines. The marks take
+  the place of the results in the buffers, and the areas follow the samples. The speed of the device is
+  measured apart for the two passes, and `device_rows` and `device_cpu_pixels` count the second. The flats
+  of `combine_frames` stay on the CPU with it.
 
 The CPU's code is compiled without fused operations, and the kernel's sums and products are `precise`
 and round to nearest. A quotient or square root of the device is checked against the midpoints next to
@@ -553,6 +596,32 @@ memory for the next run of the same kind. The comment at the top of
 `engine/src/frames/integration_device.cpp` gives the rule in full. Which rows the device takes changes
 nothing in the result.
 
+## Resampling frames
+
+`register_frames` gives the first pass of the resampling, every pixel of the result from the samples of the
+frame, to `engine/src/frames/resampling.comp` through `DeviceResampling`
+(`engine/src/frames/resampling_device.h`), with Lanczos-3 and bicubic. The CPU keeps reading, measuring,
+matching, fitting and writing.
+
+**The same bits.** The kernel repeats the operations of the CPU with the functions of the prelude. The sine
+of the Lanczos kernel and the widening are fixed sequences of basic operations in
+`engine/src/frames/resampling_kernel.h`, which the CPU uses too; [Interpolation](../methods/interpolation.md)
+says why the last place of the widening matters. Vulkan does not ask a device to round a square root
+correctly. So the kernel finds it from an inverse root by four Newton steps, corrects it by its residual, and
+decides the last place by the exact residual.
+
+**The light of the clamp.** The kernel notes the light its clamp changes, with the pixel, and the CPU
+[gives it back](../methods/compensated-clamp.md). A piece with more notes than their buffer holds is computed
+again in smaller pieces.
+
+**Buffers.** The frames in work share two sets of buffers: one is copied while the kernel computes the other.
+A frame that does not fit goes in strips of rows of the result, each with the rows of the frame it needs.
+
+**What the CPU takes.** Nearest neighbour and bilinear, frames whose scale reduces them by 2 or more, frames
+of more than four channels, everything on a device without the native 64-bit arithmetic or with too little
+memory, and the rest of a run in which the device fails. `RegistrationReport` says what happened in
+`device`, `device_frames` and `device_note`.
+
 ## Adding a GPU path
 
 1. Write `engine/src/processes/<name>.comp`. Begin with the licence line and a comment that explains
@@ -590,6 +659,8 @@ continuous integration sets them on Linux.
 | `tests/process_test.cpp` | for each process with a GPU path: tolerance on difficult images, tiles, progress, cancellation, failures |
 | `tests/document_gpu_test.cpp` | layers, renders, cache and history with a device |
 | `tests/integration_gpu_test.cpp`, `tests/frame_combination_gpu_test.cpp` | the combination of frames: each method, small devices, any sharing, failures at each step |
+| `tests/median_gpu_test.cpp` | the medians of discs: difficult planes, strips, little memory, cancellation, and the processes that use them |
+| `tests/resampling_gpu_test.cpp` | the resampling of frames: maps of every kind, strips, failures, several frames at once, whole runs |
 | `cli.integrate_gpu_result`, `cli.combine_gpu_result` | the files that the command line writes with and without a device |
 
 `tests/engine_benchmark.cpp` measures and is no test. `process <image> <process> gpu` times the parts

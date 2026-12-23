@@ -6,7 +6,7 @@
 // root alone, in a fixed order. The sine and the hypotenuse of the C++ library differ between
 // libraries and have no counterpart on a GPU device; these operations are rounded alike
 // everywhere, so that frames/resampling.comp gives the CPU's results bit for bit.
-// docs/architecture.md ("Resampling") says how much they differ from the library's.
+// docs/methods/interpolation.md says how close they are to the exact values.
 //
 // The last place of the widening matters wherever the kernel's end meets a sample, at widenings
 // such as 1, 4/3, 1.5 and 2 and source points on the middle or the edge of a sample: one unit

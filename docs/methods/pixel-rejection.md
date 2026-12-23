@@ -557,7 +557,7 @@ $J$ is `large_scale_low_layers` or `large_scale_high_layers`, $g$ is `large_scal
    M_j(X + 2^j \delta, Y + 2^j \varepsilon), \qquad j = 0 \dots J - 1
    $$
 
-   Code: `engine/src/frames/integration.cpp`, function `large_scale_area`;
+   Code: `engine/src/frames/large_scale_area.cpp`, function `large_scale_area_rows`;
    `engine/src/multiscale/starlet.cpp`, function `starlet_kernel`.
    Source: [S15] and [S16] for the smoothing, that of the [starlet transform](starlet-transform.md);
    its use on a map of rejected samples is Starbench's choice: small structures fade in it first.
@@ -571,10 +571,13 @@ $J$ is `large_scale_low_layers` or `large_scale_high_layers`, $g$ is `large_scal
    g \cdot 2^{J - 1}
    $$
 
-   Code: `engine/src/frames/integration.cpp`, function `large_scale_area`.
+   Code: `engine/src/frames/large_scale_area.cpp`, function `large_scale_area_rows`.
    Starbench's choice: the growth is measured in half the size of the structures that count.
 
 4. Every sample of the frame in the grown area that was still kept goes on this side.
+
+Up to $J = 3$ every value of the smoothed map is a multiple of $2^{-8J}$, which a 32-bit float holds
+exactly. The area is then computed in whole numbers, which is faster and gives the same area.
 
 The kernel gives the narrowest rejected area that counts as large. A single rejected pixel reaches
 $(11/64)^2 = 0.03$ with two layers and is not grown:
@@ -655,8 +658,12 @@ Samples are judged and combined in double precision; the result is stored in 32-
   the whole run if the device has no 64-bit floating point or too little memory, with more than 512
   frames, or if settings or normalisations are too large or small for exact results. The report then
   says why.
-- **CPU only.** Large-scale rejection, for lights and for flats, and averaged sigma clipping of a
-  region narrower than the frames.
+- **Large-scale rejection** of Integration has the bits of the CPU on a device too
+  (`tests/integration_gpu_test.cpp`): it takes part in both passes, and the CPU grows the areas between
+  them. `tests/integration_large_scale_test.cpp` compares the areas in whole numbers with those of the
+  smoothing in floats.
+- **CPU only.** Large-scale rejection for flats, and averaged sigma clipping of a region narrower than
+  the frames.
 
 What the methods cost and find, as the tests hold it:
 

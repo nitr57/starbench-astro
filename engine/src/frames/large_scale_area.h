@@ -2,8 +2,8 @@
 
 // The large-scale area of a rejection mask, for the large-scale rejection of
 // starbench/integration.h (IntegrationOptions::large_scale_low) and of the flats of
-// starbench/frame_combination.h. docs/architecture.md, section "Integrating frames", gives the
-// method.
+// starbench/frame_combination.h. docs/methods/pixel-rejection.md, section "Large-scale rejection",
+// gives the method.
 
 #pragma once
 

@@ -518,7 +518,9 @@ the GPU device. Curves uses its fast variant for exact previews while a GPU devi
 on the command line and in Python when it is asked for. Apply, adjustment layers and the MCP server
 use the reference path.
 
-The curves of RGB, of the channels and of the luminance run on the device. A step with any curve of
+The curves of RGB, of the channels and of the luminance run on the device, all curves of a step in one
+run. A range of tones is mixed there too, unless it goes by lightness, is blurred or has brush strokes;
+the CPU mixes then. A step with any curve of
 L\*, a\*, b\*, chroma, relative chroma, hue or saturation runs on the CPU as a whole. The fast
 variant takes only a step with one curve that acts on every channel alike and is not too steep, and
 leaves the rest to the reference path. `tests/exact_gpu_processes_test.cpp` and

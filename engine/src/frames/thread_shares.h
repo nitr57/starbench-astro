@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The threads of frames that are worked on at once (docs/architecture.md, "Registering frames",
-// memory and threads).
+// The threads of frames that are worked on at once (docs/developer/preprocessing.md, "Star
+// Alignment").
 
 #pragma once
 
