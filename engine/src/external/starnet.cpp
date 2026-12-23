@@ -7,9 +7,10 @@
 //     starnet2 --input <image> --output <starless> [--mask <stars>] [--unscreen <stars>]
 //         [--stride <even, 2..512>] [--upsample] [--linear] [--machine-progress]
 //
-// Float FITS input must lie in 0..1 without --linear and must not hold NaN or infinities; images
-// must be at least 512 x 512 pixels (256 x 256 with --upsample). FITS output from FITS input keeps
-// the sample type, here 32-bit floating point. --mask writes the stars as the positive difference
+// Float FITS input must lie in 0..1 without --linear and must not hold NaN or infinities; the
+// bridge limits the samples to 0..1 with --linear too (input_form). Images must be at least
+// 512 x 512 pixels (256 x 256 with --upsample). FITS output from FITS input keeps the sample
+// type, here 32-bit floating point. --mask writes the stars as the positive difference
 // input - starless, limited to 0..1; --unscreen writes a star layer for screen blending, with
 // which 1 - (1 - starless) (1 - stars) gives the input back. --machine-progress prints progress
 // events as JSON lines on standard error; their fields are not documented, so the bridge takes
