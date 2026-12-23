@@ -123,9 +123,11 @@ the same checks. So that no file of the folder runs before the guard stands,
 runner sets `PYTHONSAFEPATH`: a Python that the script starts does not look for modules in the
 current folder, nor beside the program it runs. A process of `multiprocessing` gets the module path
 of the script; `order_paths_of_children` puts the script folder last on it, behind the modules of
-Python that the process loads before it reads the runner. Python before 3.11 does not know this
-variable; there a script that changes into its folder and then uses `multiprocessing` can run a file
-of the folder that was not shown. The hook and the finder guard against a file the user has not
+Python that the process loads before it reads the runner, and has a fork server read the runner before
+the modules the script names for it (`set_forkserver_preload`). Python before 3.11 does not know
+`PYTHONSAFEPATH`; there a script that changes into its folder and then uses `multiprocessing` can run a
+file of the folder that was not shown. So can, with any Python, a script that puts its folder into
+`PYTHONPATH` or hands it to `site.addsitedir`. The hook and the finder guard against a file the user has not
 seen; they do not confine the script, which runs with the user's rights.
 
 `ScriptProcess::check_available` refuses to run without a Python and while `script_approved` is false

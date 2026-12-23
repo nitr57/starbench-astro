@@ -271,11 +271,16 @@ def guard_script_folder(folder, request):
 def order_paths_of_children(guard):
     """Puts the script folder last on the module path that multiprocessing hands to a process it
     starts: that process loads modules of Python before it reads this file, and with a script
-    that puts its folder first it would take them from there."""
+    that puts its folder first it would take them from there. A server that forks its processes
+    reads this file before the modules that the script names for it."""
     import multiprocessing.spawn as spawn
     given = spawn.get_preparation_data
 
     def prepared(name):
+        server = getattr(sys.modules.get("multiprocessing.forkserver"), "_forkserver", None)
+        preload = getattr(server, "_preload_modules", None)
+        if preload and "__main__" not in preload:
+            server._preload_modules = ["__main__"] + list(preload)
         data = given(name)
         places = data.get("sys_path")
         if places:

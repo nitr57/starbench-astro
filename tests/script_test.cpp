@@ -1361,6 +1361,41 @@ TEST_CASE("no file of the script folder runs before the runner can refuse it",
         CHECK_FALSE(std::filesystem::exists(marker));
     }
 
+    // The same with a file that the script names only as a string, for the server that forks the
+    // processes to load before them.
+    write_file(run.scripts() / "tools.py", module_text("3.0", marker));
+    const Process& preload = run.load(
+        "importing.py", importing("import first, multiprocessing\ndef factor():\n"
+                                  "    method = 'forkserver'\n"
+                                  "    if method not in multiprocessing.get_all_start_methods():\n"
+                                  "        return 3.0\n"
+                                  "    multiprocessing.set_forkserver_preload(['tools'])\n"
+                                  "    with multiprocessing.get_context(method).Pool(1) as pool:\n"
+                                  "        return pool.map_async(abs, [-3.0]).get(30)[0]"));
+    starbench::approve_script(preload);
+    const Outcome preloaded = outcome_of(preload);
+    CHECK(preloaded.problem == "");
+    CHECK(preloaded.factor == 3.0F);
+    CHECK_FALSE(std::filesystem::exists(marker));
+
+#if !defined(_WIN32)
+    // A file with a name like those Python gives to code it makes from strings.
+    write_file(run.scripts() / "<hidden>", module_text("3.0", marker));
+    const Process& angled =
+        run.load("importing.py", importing("import runpy\nfactor = runpy.run_path(" + folder +
+                                           " + '/<hidden>')['factor']"));
+    starbench::approve_script(angled);
+    CHECK_THAT(outcome_of(angled).problem, ContainsSubstring("<hidden>"));
+    CHECK_FALSE(std::filesystem::exists(marker));
+    // By its bare name from within the folder, where the name alone looks like such code.
+    const Process& bare =
+        run.load("importing.py", importing("import os, runpy\nos.chdir(" + folder +
+                                           ")\nfactor = runpy.run_path('<hidden>')['factor']"));
+    starbench::approve_script(bare);
+    CHECK_THAT(outcome_of(bare).problem, ContainsSubstring("<hidden>"));
+    CHECK_FALSE(std::filesystem::exists(marker));
+#endif
+
 #if !defined(_WIN32)
     // The folder on the user's module path, beside another that stays there.
     const auto other = fresh_directory("script_modules_path");
