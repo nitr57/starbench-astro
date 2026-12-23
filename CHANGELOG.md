@@ -105,6 +105,9 @@ Help › What's New.
 - Auto Stretch, Range Selection and the display stretch measure only the channels shown. Results
   change for images with an alpha channel or more than three channels.
 - Auto Stretch with **Link channels** off leaves channels after the third as they are.
+- Histogram Stretch takes a grey image also when the points of a single colour channel, which it
+  does not use, contradict each other.
+- An adjustment layer whose settings do not suit the image is refused when it is added.
 
 ### Fixed
 

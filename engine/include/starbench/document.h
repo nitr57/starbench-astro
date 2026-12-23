@@ -687,9 +687,9 @@ class Document {
     ///
     /// Throws ProcessError if the process does not keep the image size or is not repeatable (only
     /// such processes can be adjustment layers, see ProcessDeclaration::repeatable),
-    /// ParameterError if the parameters belong to another process or fail its check, and
-    /// DocumentError for a position outside 0 to layer_count() and for a layer to be clipped
-    /// where it cannot be (as add_pixel_layer).
+    /// ParameterError if the parameters belong to another process or fail its check for the
+    /// document's size (Process::check_for), and DocumentError for a position outside 0 to
+    /// layer_count() and for a layer to be clipped where it cannot be (as add_pixel_layer).
     LayerId add_adjustment_layer(const Process& process, ParameterSet parameters, std::string name,
                                  std::size_t position, bool clipped = false);
 
@@ -876,7 +876,7 @@ class Document {
     /// of the parameters.
     ///
     /// Throws DocumentError if the layer is a pixel layer, and ParameterError if the parameters
-    /// belong to another process or fail the process's check.
+    /// belong to another process or fail the process's check for the document's size.
     void set_adjustment_parameters(LayerId id, ParameterSet parameters,
                                    ParameterEdit edit = ParameterEdit::new_step);
 

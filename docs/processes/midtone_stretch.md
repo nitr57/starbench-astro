@@ -77,10 +77,10 @@ switches it on again.
 
 <!-- END GENERATED PARAMETERS midtone_stretch -->
 
-The black point must lie below the white point in the stretch of all channels and in the own stretch
-of each colour channel, also when the image has no colour channels. With `channels_apart` on, the
-points of red, green and blue in the second row of the table below are checked instead. Otherwise
-the process refuses to run and names the two values.
+The black point must lie below the white point in every stretch the image uses: in that of all
+channels, and on an image of three or more channels in the own stretch of each colour channel. With
+`channels_apart` on, the points in the second row of the table below are checked instead, as far as
+the image has the channels. Otherwise the process refuses to run and names the two values.
 
 `channels_apart` changes what the first three parameters mean:
 
