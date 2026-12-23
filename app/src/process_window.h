@@ -154,8 +154,8 @@
 // window once that has succeeded. While the image does not have the layer (it was removed, or
 // undone), nothing is stored or flattened and the problem line says so. What the window measures
 // for its settings (the histogram and finding from the sky of the stretch editors and curves, the
-// row of Statistical Stretch) is what the layer's process receives, not the image, which holds
-// the layer's own effect (layer_input.h).
+// row of Statistical Stretch, the sampling grid of Gradient Removal) is what the layer's process
+// receives, not the image, which holds the layer's own effect (layer_input.h).
 
 #pragma once
 
@@ -296,6 +296,8 @@ class ProcessWindow : public QWidget {
     void bind_to_adjustment_layer(ImageSession& session, LayerId layer);
     /// The adjustment layer the window is bound to, if any.
     [[nodiscard]] std::optional<LayerId> adjustment_layer() const noexcept { return bound_layer_; }
+    /// For a bound window, what the process of its layer receives; null before it is followed.
+    [[nodiscard]] const LayerInput* layer_input() const noexcept { return layer_input_; }
 
     /// The pointer moved over the pixel of the image window of session, or left it (nothing):
     /// for the target, the form gets the samples of its image there.

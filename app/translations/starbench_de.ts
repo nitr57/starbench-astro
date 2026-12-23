@@ -10733,8 +10733,8 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Messraster</translation>
     </message>
     <message>
-        <source>Show the full preview&apos;s grid. Green circles mark sky, red crosses automatic rejection or reduced weight, orange dashes exclusions and grey cells insufficient data.</source>
-        <translation>Messraster der vollständigen Vorschau anzeigen. Grüne Kreise kennzeichnen Himmel, rote Kreuze automatisch verworfene oder schwächer gewichtete Zellen, orange Striche ausgeschlossene Zellen und Grau zu wenige Daten.</translation>
+        <source>Show the grid of the full preview or of the adjustment layer. Green circles mark sky, red crosses automatic rejection or reduced weight, orange dashes exclusions and grey cells insufficient data.</source>
+        <translation>Messraster der vollständigen Vorschau oder der Einstellungsebene anzeigen. Grüne Kreise kennzeichnen Himmel, rote Kreuze automatisch verworfene oder schwächer gewichtete Zellen, orange Striche ausgeschlossene Zellen und Grau zu wenige Daten.</translation>
     </message>
     <message>
         <source>Red</source>
@@ -10775,6 +10775,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source> · median absolute residual %1</source>
         <translation> · Median der absoluten Abweichungen %1</translation>
+    </message>
+    <message>
+        <source>The sampling grid waits while another window shows its preview.</source>
+        <translation>Das Messraster wartet, solange ein anderes Fenster seine Vorschau zeigt.</translation>
+    </message>
+    <message>
+        <source>Computing the sampling grid...</source>
+        <translation>Messraster wird berechnet ...</translation>
     </message>
     <message>
         <source>The sampling grid needs a full preview.</source>

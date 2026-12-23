@@ -53,8 +53,10 @@ The preview always computes the whole image at full size.
 With the last two, the whole layer is corrected, and the selection is still there after the step.
 They need a selection that is switched on. An adjustment layer takes **Automatic** only.
 
-**Sampling grid** below the settings draws the cells on the image. It switches the preview on, waits
-for the full preview and is not available for an adjustment layer:
+**Sampling grid** below the settings draws the cells on the image. It switches the preview on and waits
+for the full preview. In the window of an adjustment layer it needs no preview: it shows what the layer
+finds in the image below it, and is computed again after each change of the settings or of what lies
+below. While another window shows its preview on the image, that grid is hidden.
 
 | Mark | Meaning |
 |---|---|
@@ -66,7 +68,8 @@ for the full preview and is not available for an adjustment layer:
 For a colour image a box beside it chooses the channel shown. With **Edit cells** on, click a cell
 or drag over several to exclude them in every channel. If you start on a cell you excluded before,
 the cells return to the automatic choice. **Clear exclusions** takes all your exclusions back and
-leaves the selection as it is.
+leaves the selection as it is. In the window of an adjustment layer both change the layer at once, as
+its other settings do.
 
 The line below counts the cells used and gives the median absolute residual, the typical distance
 between the cells and the surface, in units of the samples. It also warns of large gaps in the grid

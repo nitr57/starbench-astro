@@ -49,6 +49,7 @@ Help › What's New.
 - The question before closing offers to save, where it is about one image and nothing runs.
 - Restore Defaults in the settings says in its tooltip what it puts back.
 - After a script that succeeds, the console shows the last lines of its error output.
+- Gradient Removal shows and edits its sampling grid for an adjustment layer too.
 
 ### Changed
 

@@ -2562,6 +2562,9 @@ void ProcessWindow::update_target_image() {
 }
 
 void ProcessWindow::show_layer_input() {
+    if (gradient_grid_ != nullptr) {
+        gradient_grid_->update_state();
+    }
     if (layer_input_->fetching()) {
         // The input of before stays until the new one is there.
         if (black_point_line_ != nullptr) {
