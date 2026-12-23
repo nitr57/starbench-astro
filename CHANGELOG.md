@@ -229,6 +229,8 @@ Help › What's New.
 - The help of `starbench-cli apply` and `aberration` names every option they take.
 - LRGB Combination names the luminance, not the lightness, when the luminance ratio is matched.
 - Detail-Preserving Stretch reports correctly from where bright surroundings adapt the curve.
+- The history entry of Debayer's Superpixel says which pixels become NaN for samples without a
+  value.
 
 ## [0.2.1] - 2026-12-22
 

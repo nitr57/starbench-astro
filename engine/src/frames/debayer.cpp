@@ -1078,8 +1078,13 @@ Image debayer_image(const Image& mosaic, const CfaPattern& pattern, DebayerMetho
         }
     }
     if (missing > 0) {
+        // A superpixel has a colour as long as one sample of it in the cell has a value.
         history.push_back(std::to_string(missing) +
-                          " samples without a value: their pixels are NaN in every channel");
+                          (method == DebayerMethod::superpixel
+                               ? " samples without a value: NaN where a cell has none of "
+                                 "a colour"
+                               : " samples without a value: their pixels are NaN in every "
+                                 "channel"));
     }
     for (std::size_t c = 0; c < report.noise.size(); ++c) {
         metadata.keywords.push_back({"NOISE" + two_digits(c), report.noise[c],

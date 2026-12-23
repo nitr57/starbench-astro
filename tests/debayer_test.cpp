@@ -405,6 +405,20 @@ TEST_CASE("Debayering takes NaN samples out and marks their pixels", "[debayer]"
         Debayering report;
         const Image result = starbench::debayer_image(mosaic, pattern, method, report);
         CHECK(report.non_finite == 3);
+        // The HISTORY says what the method makes of them.
+        std::size_t entries = 0;
+        for (const starbench::HeaderKeyword& keyword : result.metadata().keywords) {
+            entries += keyword.name == "HISTORY" &&
+                               keyword.comment ==
+                                   (method == DebayerMethod::superpixel
+                                        ? "3 samples without a value: NaN where a cell has none of "
+                                          "a colour"
+                                        : "3 samples without a value: their pixels are NaN in "
+                                          "every channel")
+                           ? 1U
+                           : 0U;
+        }
+        CHECK(entries == 1);
         if (method == DebayerMethod::superpixel) {
             // Cell (20, 15) lost one green and its blue (GBRG: top right is blue).
             CHECK(std::isfinite(result.at(20, 15, 0)));
