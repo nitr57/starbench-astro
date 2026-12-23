@@ -5,17 +5,6 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
-## [Unreleased]
-
-### Changed
-
-- The documentation is reorganised. `README.md` is a short entry page, and `docs/` holds pages for
-  users, the command line, Python, file formats and developers beside the legal documents. Every
-  process and every method has a page of its own, and every command on frames is described on the
-  page of its procedure. A page says what its subject does to an image and then gives its formulas
-  with their sources, the meaning of each parameter, edge cases and what the tests check. The
-  former `docs/architecture.md` is a short overview now.
-
 ## [0.2.1] - 2026-12-22
 
 ### Changed
@@ -35,6 +24,12 @@ Help › What's New.
 - Gradient Removal by Reference counts only positions that can be sampled when it checks that
   the reference covers enough of the image.
 - Unclip Stars (Siril) removes a flux calibration from the header, because it scales the image.
+- The documentation is reorganised. `README.md` is a short entry page, and `docs/` holds pages for
+  users, the command line, Python, file formats and developers beside the legal documents. Every
+  process and every method has a page of its own, and every command on frames is described on the
+  page of its procedure. A page says what its subject does to an image and then gives its formulas
+  with their sources, the meaning of each parameter, edge cases and what the tests check. The
+  former `docs/architecture.md` is a short overview now.
 
 ### Fixed
 
