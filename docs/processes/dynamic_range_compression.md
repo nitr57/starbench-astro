@@ -54,7 +54,7 @@ depends on the whole image.
 | Broad ringing correction | `broad_ringing` | Fine tuning | real number from 0 to 1 | `0` | | Brightens pixels that the treatment left darker than the large-scale brightness of the image around them, such as a dark halo around a bright core: by this value where the result lies furthest below that brightness, not at all where it lies furthest above. Applied after the fine ringing correction; if it takes the image above white, the whole image is scaled back into the range from black to white. 0 (the default) leaves it out. |
 | Amount | `amount` | Fine tuning | real number from 0 to 1 | `1` | | How much of the result replaces the image: 1 (the default) the whole result, 0.5 the mean of the image and the result, 0 nothing. |
 | Colour | `colour` | | one of `rgb`, `lightness`, `intensity` | `rgb` | | How a colour image is treated. Red, green and blue (the default) treats the three channels together, with one scale for all, which also brings back the colours of a core that the stretch made white; Lightness treats the CIE lightness and keeps a\* and b\*; Intensity treats the mean of the brightest and the darkest channel and keeps hue and saturation. Mono images and images with other than three channels are treated as Red, green and blue is: all channels together, with one scale for all.<br>`rgb` (Red, green and blue): The three channels together, with one scale for all.<br>`lightness` (Lightness): The CIE L\* of each pixel (sRGB, D50 white); a\* and b\* stay.<br>`intensity` (Intensity): The mean of each pixel's brightest and darkest channel; hue and saturation stay. |
-| Preserve hue | `preserve_hue` | | `true` or `false` | `false` | `colour` is `rgb` | Used with Red, green and blue: every pixel gets back the hue it had (the hue angle of CIE LCh) with its new lightness and chroma, so that colours do not shift. A grey or white pixel has no hue and stays without colour. Off by default. |
+| Preserve hue | `preserve_hue` | | `true` or `false` | `false` | `colour` is `rgb` | Used with Red, green and blue: every pixel gets back the hue it had (the hue angle of CIE LCh) with its new lightness and chroma, so that colours do not shift. A grey or white pixel has no hue and stays without colour; a nearly grey one gets little. Off by default. |
 
 <!-- END GENERATED PARAMETERS dynamic_range_compression -->
 
@@ -73,9 +73,10 @@ median along the slope.
 
 **Colour.** Red, green and blue also brings back the colours of a core the stretch has made nearly
 white; add **Preserve hue** if hues shift. A core that is grey or pure white in all channels then
-stays without colour (see [Edge cases](#edge-cases-nan-and-colour)). Lightness and Intensity change
-one brightness per pixel. With Lightness, a\* and b\* stay, with Intensity, hue and saturation of HSL,
-as far as no sample is clipped.
+stays without colour, and one that is nearly grey gets little (see
+[Edge cases](#edge-cases-nan-and-colour)). Lightness and Intensity change one brightness per pixel.
+With Lightness, a\* and b\* stay, with Intensity, hue and saturation of HSL, as far as no sample is
+clipped.
 
 ## Method
 
@@ -144,6 +145,7 @@ as far as no sample is clipped.
 | $L^*$, $a^*$, $b^*$, $C^*$, $h$ | lightness, colour axes, chroma and hue angle of CIE |
 | $M$, $K$ | largest and smallest of the three samples of a pixel |
 | $\ell$, $S$ | lightness and saturation of HSL |
+| $g$, $u$ | the share of the chroma that **Preserve hue** leaves, and what it is made of |
 
 All minima and maxima are taken over the whole image and over all planes treated together, unless a
 line says otherwise.
@@ -381,24 +383,42 @@ Source: [S10], whose double cone has this height; (max + min) / 2 follows from i
 Each channel keeps its place between the smallest and the largest, which keeps the hue. A grey has
 $S = 0$.
 
-With **Preserve hue** the pixel of the result keeps its $L^*$ and $C^*$ and gets the hue angle $h$
-of the image before:
+With **Preserve hue** the pixel of the result keeps its $L^*$ and gets the hue angle $h$ of the
+image before. It keeps its $C^*$ as well, times a weight $g$, which is 1 for every pixel that is not
+nearly grey:
 
 $$
-a^*_{\text{new}} = C^* \cos h, \qquad b^*_{\text{new}} = C^* \sin h
+a^*_{\text{new}} = g C^* \cos h, \qquad b^*_{\text{new}} = g C^* \sin h
 $$
 
 Code: `engine/src/processes/dynamic_range_compression.cpp`, function `with_hue_of`.
-Source: [S5].
+Source: [S5] for chroma and hue angle.
 
-A grey pixel has no hue angle. It gets $a^*_{\text{new}} = b^*_{\text{new}} = 0$ and keeps the
-$L^*$ of the result. A pixel counts as grey if its largest and its smallest sample before are at most
-$2^{-20}$ apart, about a sixteenth of a step of a 16-bit image.
+A grey pixel has no hue angle, and close to grey the angle is that of the rounding or the noise. So
+the colour is faded in with $M - K$, the distance of the pixel's largest from its smallest sample
+before:
 
-Code: `engine/src/processes/dynamic_range_compression.cpp`, constant `hueless_range`.
-Starbench's choice: the limit lies above the rounding of 32-bit samples and below the least colour a
-16-bit image can hold. CPU and GPU device compare the same two samples, so they take the same pixels
-as grey.
+$$
+g = u^2 (3 - 2 u), \qquad u = \frac{(M - K) - 2^{-20}}{2^{-8} - 2^{-20}} \text{ limited to 0 to 1}
+$$
+
+Code: `engine/src/processes/dynamic_range_compression.cpp`, function `hue_weight`.
+Starbench's choice: up to $2^{-20}$, about a sixteenth of a step of a 16-bit image, a pixel counts as
+grey and stays without colour. This lies above the rounding of 32-bit samples. From $2^{-8}$ on it
+keeps the whole chroma. This is 256 steps of a 16-bit image and just less than one step of an 8-bit
+image. The table shows how far the hue angle turns, in degrees, measured on made-up pixels with random
+hues.
+
+| $M - K$ in steps of a 16-bit image | One sample wrong by one step: largest | Noise of 16 steps in each sample: median | $g$ |
+|---|---|---|---|
+| 1 | 142 | 86 | 0.00004 |
+| 4 | 27 | 75 | 0.0007 |
+| 16 | 7 | 43 | 0.011 |
+| 64 | 1.7 | 12 | 0.16 |
+| 128 | 0.9 | 6 | 0.50 |
+| 256 | 0.4 | 3 | 1 |
+
+CPU and GPU device compare the same two samples, so they take the same pixels as grey.
 
 After these three the samples are clipped to 0 to 1.
 
@@ -420,9 +440,12 @@ After these three the samples are clipped to 0 to 1.
   stretch.
 - **Grey and white pixels with Preserve hue**: they have no hue angle and stay without colour, also
   where the treatment would give them one because their channels have different surroundings. Leave
-  the switch off if a core that the stretch made white should get its colour back. A core that is
-  only nearly grey has a hue, and where its small colour is noise, so is the hue: single pixels of
-  the core can then come out in different colours.
+  the switch off if a core that the stretch made white should get its colour back.
+- **Nearly grey pixels with Preserve hue**: they get only a part of the chroma, so that the noise of a
+  bright core does not colour it. This also takes colour from pixels whose faint colour is real: half
+  of it where the brightest and the darkest sample are 0.002 apart. From 0.0039 on, nothing is taken
+  away. Noise that is stronger than this still chooses the hue of a grey area. An 8-bit image has no
+  colour fainter than that, so in it one step of noise is enough.
 - **A flat image** has the same $J$ everywhere, so $N$ is 0 and one pass makes it black, unless
   **Lightness mask** or **Amount** keeps a part of it. The median of $z$ is then 0, so the automatic
   balance is left out.

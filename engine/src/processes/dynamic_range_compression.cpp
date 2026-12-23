@@ -131,8 +131,10 @@
 // - Red, green and blue: the three channels are treated together, with one N and one median
 //   for all of them, and the lightness mask weights by the pixel's L* / 100. With preserve_hue
 //   each pixel then gets back the hue angle h = atan2(b*, a*) of CIE LCh of its input, with the
-//   L* and the chroma C* of the result, and is clipped to 0..1. A pixel without a hue, whose
-//   samples lie within hueless_range of each other (grey and white), gets the chroma 0.
+//   L* and the chroma C* of the result, and is clipped to 0..1. Close to grey the hue is that of
+//   the rounding or the noise, so the chroma is multiplied by a weight that rises smoothly with
+//   the distance of the input's brightest from its darkest sample (hue_weight): 0 up to
+//   hueless_range (grey and white), 1 from full_hue_range on.
 // - Lightness: the plane is L* / 100 of CIE L*a*b* (CIE 15:2004, 8.2.1) with the sRGB transfer
 //   function and primaries of IEC 61966-2-1 and the D50 white, the white of the ICC profile
 //   connection space (ICC.1:2010): the sRGB matrix adapted to D50 with the Bradford transform
@@ -568,8 +570,8 @@ ProcessDeclaration dynamic_range_compression_declaration() {
             .label = "Preserve hue",
             .help = "Used with Red, green and blue: every pixel gets back the hue it had (the "
                     "hue angle of CIE LCh) with its new lightness and chroma, so that colours "
-                    "do not shift. A grey or white pixel has no hue and stays without colour. Off "
-                    "by default.",
+                    "do not shift. A grey or white pixel has no hue and stays without colour; a "
+                    "nearly grey one gets little. Off by default.",
             .kind = BooleanParameter{.default_value = false},
             .advanced = false,
             .used_when = when_rgb,
@@ -1222,8 +1224,21 @@ Pixel with_hsl_lightness(const Pixel& rgb, double lightness) {
 /// on a GPU device (dynamic_range_compression_image.comp has the same number).
 constexpr double hueless_range = 0x1p-20;
 
-/// The pixel result with the hue angle of CIE LCh of before, or without colour if before has no
-/// hue, clipped to 0..1.
+/// From this distance on a pixel keeps the whole chroma: 2^-8, 256 steps of a 16-bit image and a
+/// little less than one step of an 8-bit image. There an error of one 16-bit step in a sample turns
+/// the hue by less than half a degree, and noise of 16 such steps by 3 degrees in the median.
+constexpr double full_hue_range = 0x1p-8;
+
+/// The share of the chroma that a pixel keeps whose brightest and darkest samples are range apart:
+/// t^2 (3 - 2 t), t the place of range between hueless_range and full_hue_range.
+double hue_weight(double range) {
+    const double t =
+        std::clamp((range - hueless_range) / (full_hue_range - hueless_range), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+/// The pixel result with the hue angle of CIE LCh of before, its chroma multiplied by the
+/// hue_weight of before, clipped to 0..1.
 Pixel with_hue_of(const Pixel& before, const Pixel& result) {
     const Pixel to = to_lab(result);
     const auto [low, high] = std::minmax({before[0], before[1], before[2]});
@@ -1231,7 +1246,7 @@ Pixel with_hue_of(const Pixel& before, const Pixel& result) {
         return from_lab({to[0], 0.0, 0.0});
     }
     const Pixel from = to_lab(before);
-    const double chroma = std::hypot(to[1], to[2]);
+    const double chroma = hue_weight(high - low) * std::hypot(to[1], to[2]);
     const double hue = std::atan2(from[2], from[1]);
     return from_lab({to[0], chroma * std::cos(hue), chroma * std::sin(hue)});
 }

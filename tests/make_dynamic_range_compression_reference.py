@@ -38,8 +38,9 @@ itself. Then the two ringing corrections (fine_correction and broad_correction
 below), and the amount mixes the result with the input. Colour: the three channels
 together, the CIE L* of CIE L*a*b* (sRGB decoded, the sRGB matrix adapted to D50, D50 white), or
 the HSL lightness (max + min) / 2; with preserve_hue the channels together and then the hue
-angle of CIE LCh taken from the input, and no colour where the input is grey (its samples within
-2^-20 of each other).
+angle of CIE LCh taken from the input, and the chroma multiplied by t^2 (3 - 2 t), t = (d - 2^-20)
+/ (2^-8 - 2^-20) limited to 0..1 and d the largest less the smallest sample of the input's pixel:
+no colour where the input is grey, all of it from d = 2^-8 on.
 """
 
 import argparse
@@ -285,8 +286,9 @@ def compress_image(image, colour="rgb", preserve_hue=False, **settings):
         out = compress(image, **settings)
         if image.shape[0] == 3 and preserve_hue:
             before, after = to_lab(image), to_lab(out)
-            chroma = np.where(image.max(0) - image.min(0) <= 2.0 ** -20, 0.0,
-                              np.hypot(after[1], after[2]))
+            t = np.clip((image.max(0) - image.min(0) - 2.0 ** -20) / (2.0 ** -8 - 2.0 ** -20),
+                        0.0, 1.0)
+            chroma = t ** 2 * (3.0 - 2.0 * t) * np.hypot(after[1], after[2])
             hue = np.arctan2(before[2], before[1])
             out = np.clip(from_lab(np.stack([after[0], chroma * np.cos(hue),
                                              chroma * np.sin(hue)])), 0.0, 1.0)
@@ -352,7 +354,22 @@ def colour():
     return quantised(planes)
 
 
-IMAGES = {"scene": scene(), "white": white(), "tiny": tiny(), "colour": colour()}
+def nearly_grey():
+    """The blobs of colour() with every second pixel of every second row grey or close to it: the
+    distance of its brightest from its darkest sample goes up to 1.25 times 2^-8."""
+    planes = colour()[1].copy()
+    random = np.random.default_rng(15)
+    pixels = planes[:, ::2, ::2]
+    count = pixels[0].size
+    distance = np.linspace(0.0, 320.0, count).reshape(pixels[0].shape) / QUANTUM
+    place = random.uniform(0.0, 1.0, pixels.shape)
+    place = (place - place.min(0)) / (place.max(0) - place.min(0))
+    pixels[:] = random.uniform(0.1, 0.99, pixels[0].shape) + distance * place
+    return quantised(planes)
+
+
+IMAGES = {"scene": scene(), "white": white(), "tiny": tiny(), "colour": colour(),
+          "nearly grey": nearly_grey()}
 
 NONE = {"midtones": "none"}
 CASES = [
@@ -378,6 +395,9 @@ CASES = [
     ("colour, lightness", "colour", {"colour": "lightness"}),
     ("colour, intensity", "colour", {"colour": "intensity"}),
     ("colour, preserve hue", "colour", {"preserve_hue": True}),
+    ("nearly grey pixels, preserve hue", "nearly grey", {"preserve_hue": True}),
+    ("nearly grey pixels, preserve hue, three layers, two iterations", "nearly grey",
+     {"preserve_hue": True, "layers": 3, "iterations": 2}),
     ("fine ringing correction", "scene", dict(NONE, fine_ringing=0.02)),
     ("fine ringing correction out of range", "scene", dict(NONE, fine_ringing=0.4)),
     ("broad ringing correction", "scene", dict(NONE, layers=2, broad_ringing=0.25)),
@@ -548,7 +568,7 @@ def generate():
         "// clang-format off",
     ]
     for name, (codes, _) in IMAGES.items():
-        out.append(f"inline constexpr std::uint32_t {name}_codes[] = {{")
+        out.append(f"inline constexpr std::uint32_t {identifier(name)}_codes[] = {{")
         out.extend(array_lines(codes.ravel(), str))
         out.append("};")
     case_rows = []
@@ -567,7 +587,8 @@ def generate():
     out.append(f"inline constexpr std::array<Input, {len(IMAGES)}> inputs{{{{")
     for name, (codes, _) in IMAGES.items():
         channels, height, width = codes.shape
-        out.append(f'    {{"{name}", {width}, {height}, {channels}, {name}_codes}},')
+        out.append(f'    {{"{name}", {width}, {height}, {channels}, '
+                   f'{identifier(name)}_codes}},')
     out.append("}};")
     out.append("")
     out.append(f"inline constexpr std::array<Case, {len(case_rows)}> cases{{{{")

@@ -21,6 +21,7 @@
 // test_support.h).
 
 #include "dynamic_range_compression_reference.h"
+#include "near_grey_images.h"
 #include "test_support.h"
 
 #include "gpu/gpu_common.h"
@@ -449,16 +450,21 @@ TEST_CASE("dynamic_range_compression on the GPU matches the CPU on hard images",
 
 TEST_CASE("dynamic_range_compression on the GPU keeps greys grey as the CPU does",
           "[dynamic_range_compression][gpu]") {
-    // Grey, white and next to grey pixels, whose hue is nothing but rounding or little more.
-    const Image image = greys_in_colour();
+    // Grey, white and next to grey pixels, whose hue is nothing but rounding or little more, and
+    // pixels whose colour fades with their distance from grey.
+    const std::array<Image, 3> images{greys_in_colour(), starbench::test::off_grey_pixels(),
+                                      starbench::test::near_grey_core()};
     on_each_float64_way([&](GpuDevice& device) {
         for (const auto& values : std::vector<std::vector<std::pair<std::string, std::string>>>{
                  {{"preserve_hue", "true"}},
                  {{"preserve_hue", "true"}, {"layers", "4"}, {"iterations", "2"}},
                  {{"preserve_hue", "true"}, {"overdrive", "0.3"}, {"amount", "0.7"}}}) {
             const ParameterSet set = parameters_with(values);
-            CAPTURE(set.to_text("layers"), set.to_text("overdrive"));
-            check(image, set, device);
+            for (const Image& image : images) {
+                CAPTURE(image.width(), image.height(), set.to_text("layers"),
+                        set.to_text("overdrive"));
+                check(image, set, device);
+            }
         }
     });
 }

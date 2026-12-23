@@ -972,7 +972,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::dynamic_range_compression", "Intensity"),
     QT_TRANSLATE_NOOP("starbench::app::processes::dynamic_range_compression", "The mean of each pixel's brightest and darkest channel; hue and saturation stay."),
     QT_TRANSLATE_NOOP("starbench::app::processes::dynamic_range_compression", "Preserve hue"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::dynamic_range_compression", "Used with Red, green and blue: every pixel gets back the hue it had (the hue angle of CIE LCh) with its new lightness and chroma, so that colours do not shift. A grey or white pixel has no hue and stays without colour. Off by default."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::dynamic_range_compression", "Used with Red, green and blue: every pixel gets back the hue it had (the hue angle of CIE LCh) with its new lightness and chroma, so that colours do not shift. A grey or white pixel has no hue and stays without colour; a nearly grey one gets little. Off by default."),
     // faint_stars
     QT_TRANSLATE_NOOP("starbench::app::processes::faint_stars", "Faint Stars"),
     QT_TRANSLATE_NOOP("starbench::app::processes::faint_stars", "Lifts faint stars while leaving bright stars and the sky alone."),

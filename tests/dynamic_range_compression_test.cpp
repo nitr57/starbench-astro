@@ -15,6 +15,7 @@
 // does not depend on the number of threads.
 
 #include "dynamic_range_compression_reference.h"
+#include "near_grey_images.h"
 #include "test_support.h"
 
 #include <starbench/image.h>
@@ -447,7 +448,7 @@ TEST_CASE("dynamic_range_compression keeps greys grey with preserve_hue",
         return 0.2225045 * linear(rgb[0]) + 0.7168786 * linear(rgb[1]) + 0.0606169 * linear(rgb[2]);
     };
     std::size_t coloured = 0;
-    std::size_t reddish = 0;
+    std::size_t nearly_grey = 0;
     for (std::size_t y = 0; y < input.height(); y += 2) {
         for (std::size_t x = y % 4; x < input.width(); x += 4) {
             CAPTURE(x, y, input.at(x, y, 0));
@@ -460,16 +461,94 @@ TEST_CASE("dynamic_range_compression keeps greys grey with preserve_hue",
                 CHECK(std::abs(luminance(result) - luminance(treated)) <= 1e-6);
                 coloured += spread(treated) > 0.02F ? 1U : 0U;
             } else if (spread(treated) > 0.02F) {
-                // A pixel with the least colour of a 16-bit image has a hue: red is brightest.
-                CHECK(result[0] > result[1] + 0.005F);
-                CHECK(result[0] > result[2] + 0.005F);
-                ++reddish;
+                // One step of a 16-bit image off grey: next to no colour.
+                CHECK(spread(result) <= 1e-4F);
+                ++nearly_grey;
             }
         }
     }
     // The treatment does give such pixels colour.
     CHECK(coloured > 100);
-    CHECK(reddish > 100);
+    CHECK(nearly_grey > 100);
+}
+
+TEST_CASE("dynamic_range_compression fades the colour of nearly grey pixels with preserve_hue",
+          "[dynamic_range_compression]") {
+    const auto spread = [](const Image& image, std::size_t x, std::size_t y) {
+        const auto [low, high] =
+            std::minmax({image.at(x, y, 0), image.at(x, y, 1), image.at(x, y, 2)});
+        return high - low;
+    };
+    // a* and b* with the D50 white.
+    const auto a_and_b = [](const Image& image, std::size_t x, std::size_t y) {
+        constexpr std::array<std::array<double, 3>, 3> matrix{{{0.4360747, 0.3850649, 0.1430804},
+                                                               {0.2225045, 0.7168786, 0.0606169},
+                                                               {0.0139322, 0.0971045, 0.7141733}}};
+        std::array<double, 3> f{};
+        for (std::size_t row = 0; row < 3; ++row) {
+            double sum = 0.0;
+            for (std::size_t c = 0; c < 3; ++c) {
+                const auto v = static_cast<double>(image.at(x, y, c));
+                sum += matrix[row][c] *
+                       (v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4));
+            }
+            const double t = sum / (matrix[row][0] + matrix[row][1] + matrix[row][2]);
+            f[row] = t > 216.0 / 24389.0 ? std::cbrt(t) : (24389.0 / 27.0 * t + 16.0) / 116.0;
+        }
+        return std::array<double, 2>{500.0 * (f[0] - f[1]), 200.0 * (f[1] - f[2])};
+    };
+
+    // The colour rises smoothly from none at 2^-20 to that of the treatment at 2^-8.
+    const Image input = starbench::test::off_grey_pixels();
+    const Image plain = applied(input, compression().default_parameters());
+    const Image kept = applied(input, parameters_with({{"preserve_hue", "true"}}));
+    std::array<std::size_t, starbench::test::off_grey_ranges.size()> checked{};
+    std::size_t number = 0;
+    for (std::size_t y = 0; y < input.height(); y += 4) {
+        for (std::size_t x = 0; x < input.width(); x += 4) {
+            const std::size_t kind = number++ % checked.size();
+            const auto treated = a_and_b(plain, x, y);
+            const double chroma = std::hypot(treated[0], treated[1]);
+            const auto clipped = [&](std::size_t c) {
+                return kept.at(x, y, c) <= 0.0F || kept.at(x, y, c) >= 1.0F;
+            };
+            if (chroma < 1.0 || clipped(0) || clipped(1) || clipped(2)) {
+                continue;
+            }
+            const double range = static_cast<double>(spread(input, x, y));
+            CAPTURE(x, y, range, chroma);
+            const double t = std::clamp((range - 0x1p-20) / (0x1p-8 - 0x1p-20), 0.0, 1.0);
+            const double weight = t * t * (3.0 - 2.0 * t);
+            const auto result = a_and_b(kept, x, y);
+            const auto before = a_and_b(input, x, y);
+            const double scale = weight * chroma / std::hypot(before[0], before[1]);
+            CHECK(std::abs(result[0] - scale * before[0]) <= 2e-3);
+            CHECK(std::abs(result[1] - scale * before[1]) <= 2e-3);
+            // From one step of an 8-bit image on nothing is taken away.
+            CHECK((weight == 1.0) == (kind >= 6));
+            ++checked[kind];
+        }
+    }
+    for (const std::size_t count : checked) {
+        CHECK(count > 10);
+    }
+
+    // The noise of a bright core does not choose its colours.
+    const Image core = starbench::test::near_grey_core();
+    const Image core_plain = applied(core, compression().default_parameters());
+    const Image core_kept = applied(core, parameters_with({{"preserve_hue", "true"}}));
+    float largest = 0.0F;
+    float largest_plain = 0.0F;
+    for (std::size_t y = 0; y < core.height(); ++y) {
+        for (std::size_t x = 0; x < core.width(); ++x) {
+            if (starbench::test::in_near_grey_core(x, y)) {
+                largest = std::max(largest, spread(core_kept, x, y));
+                largest_plain = std::max(largest_plain, spread(core_plain, x, y));
+            }
+        }
+    }
+    CHECK(largest_plain > 0.05F);
+    CHECK(largest <= 1e-3F);
 }
 
 TEST_CASE("dynamic_range_compression clips to 0..1 and keeps special values",

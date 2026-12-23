@@ -110,8 +110,8 @@ Help › What's New.
   pixels.
 - Drizzle Integration of raw colour frames rejects star cores in red and blue less readily, as it
   already did in green. Drizzled results of such frames change slightly.
-- Dynamic Range Compression: with **Preserve hue** a grey or white pixel stays without colour. It
-  got a random hue before, often red.
+- Dynamic Range Compression: with **Preserve hue** a grey or white pixel stays without colour, and
+  a nearly grey one gets little. They got random hues before, often red.
 - Auto Stretch, Range Selection and the display stretch measure only the channels shown. Results
   change for images with an alpha channel or more than three channels.
 - Auto Stretch with **Link channels** off leaves channels after the third as they are.
