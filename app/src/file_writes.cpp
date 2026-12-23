@@ -11,7 +11,7 @@ namespace starbench::app {
 FileWrites::FileWrites(Log& log) : QObject(&log), log_(log) {}
 
 FileWrites& FileWrites::of(Log& log) {
-    if (auto* writes = log.findChild<FileWrites*>(Qt::FindDirectChildrenOnly)) {
+    if (auto* writes = log.findChild<FileWrites*>(QString{}, Qt::FindDirectChildrenOnly)) {
         return *writes;
     }
     return *new FileWrites(log);
