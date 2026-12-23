@@ -137,11 +137,12 @@ A text that only the server gives is an English literal without `tr()`.
 - `translated_declaration` changes every text a user reads and no identifier.
 - `app/src/engine_texts.cpp` holds what the declarations say now.
 - The German file is in the resources and translates samples of the program and of the engine.
-- Every translation has the placeholders of its source text, `%1` to `%99` and `%n`. A plural form may
-  leave out `%n`.
+- Every translation has the placeholders of its source text, `%1` to `%99` and `%n`, but may repeat one
+  more or less often. A plural form may leave out `%n`.
 - No text stands in an empty context or in one that lupdate could not resolve.
 
-An entry without a translation is no failure: the program then shows the English text.
+An entry without a translation is no failure: the program then shows the English text. The test gives
+the number of such entries and names the first 20 in a warning, which `ctest -V` shows.
 `app/tests/mcp_tools_test.cpp` checks that the server answers in English while the program is in
 German.
 

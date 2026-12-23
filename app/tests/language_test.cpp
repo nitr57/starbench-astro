@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <string>
+#include <vector>
 
 using namespace starbench::app;
 using starbench::app::test::TestSettings;
@@ -198,7 +199,9 @@ TEST_CASE("language: the German translation names the processes of the engine", 
 
 namespace {
 
-/// The placeholders of a text: %1 to %99 and %n, each as often as it occurs, sorted.
+/// The placeholders of a text: %1 to %99 and %n, each once however often it occurs, sorted.
+/// QString::arg puts its text at every place of a placeholder, so a translation may name one more
+/// or less often than the source, but must not lose or add one.
 QStringList placeholders(const QString& text) {
     static const QRegularExpression pattern(QStringLiteral("%(\\d{1,2}|n)"));
     QStringList found;
@@ -221,6 +224,7 @@ TEST_CASE("language: the contexts of the texts and the placeholders of the trans
     QString source;
     bool numerus_message = false;
     std::size_t translated = 0;
+    std::vector<std::string> untranslated;
     while (!xml.atEnd()) {
         xml.readNext();
         if (!xml.isStartElement()) {
@@ -249,6 +253,7 @@ TEST_CASE("language: the contexts of the texts and the placeholders of the trans
             const bool numerus = xml.name() == QStringLiteral("numerusform");
             const QString text = xml.readElementText();
             if (text.isEmpty()) {
+                untranslated.push_back(context.toStdString() + ": " + source.toStdString());
                 continue;
             }
             ++translated;
@@ -266,6 +271,15 @@ TEST_CASE("language: the contexts of the texts and the placeholders of the trans
     }
     REQUIRE(!xml.hasError());
     CHECK(translated > 0);
+    // A gap is no failure, since the program shows the English text there, but it is named.
+    if (!untranslated.empty()) {
+        std::string list;
+        for (std::size_t i = 0; i < std::min<std::size_t>(untranslated.size(), 20); ++i) {
+            list += "\n  " + untranslated[i];
+        }
+        WARN(untranslated.size() << " texts without a German translation, the first of them:"
+                                 << list);
+    }
 }
 
 #endif
