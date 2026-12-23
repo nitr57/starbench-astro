@@ -49,8 +49,9 @@ If faint edges of satellite trails or clouds stay in the result, add
 
 ## Which command offers what
 
-The names below are the values of the parameter `rejection`. One name has two meanings:
-`winsorised_sigma_clipping` of Masters is `robust_winsorised_sigma_clipping` of Integration.
+The names below are the values of the parameter `rejection`. One value has two meanings:
+`winsorised_sigma_clipping` of Masters is `robust_winsorised_sigma_clipping` of Integration. The window
+shows both as Robust winsorised sigma clipping.
 
 | Method | Integration and Drizzle Integration | Masters |
 |---|---|---|
@@ -587,7 +588,7 @@ The number of frames decides which method can work. `automatic` chooses:
 |---|---|---|---|
 | 1 or 2 | `none` | `none` | `none` |
 | 3 to 5 | `percentile_clipping`; `min_max` for frames that are not normalised | `percentile_clipping` | `min_max` |
-| 6 to 9 | `robust_sigma_clipping` | `robust_sigma_clipping` | `sigma_clipping` |
+| 6 to 9 | `robust_sigma_clipping` | `robust_sigma_clipping` | `winsorised_sigma_clipping` |
 | 10 or more | `winsorised_sigma_clipping` | `winsorised_sigma_clipping` | `winsorised_sigma_clipping` |
 
 The names are those of each command: from 10 frames on Masters uses the robust winsorised method and
@@ -609,9 +610,9 @@ The reasons for Masters and Preprocessing:
 - From 10 frames on winsorising keeps an outlier from widening the spread, and the spread need not
   rest on the MAD of a few samples.
 
-The reference of Local Normalisation does not follow the third reason: with 6 to 9 frames a single
-outlier usually stays in it. With `reference_frames` at 10 or more, and as many frames, this does not
-arise.
+The reference of Local Normalisation takes winsorising from 6 frames on. It too removes a single
+outlier among 6 to 9 samples. On eight made-up frames the result was a little less noisy than with the
+robust method, and a faint trail stayed a little more visible.
 
 ## Edge cases
 

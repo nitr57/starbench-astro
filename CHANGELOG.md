@@ -69,6 +69,7 @@ Help › What's New.
 - Stars and spectra from VizieR and Gaia's files are kept one by one, also after a failure.
 - Python: `starbench.apply` warns when a step removes the flux calibration.
 - Broadband Star Colour warns when the white reference that the header names is missing.
+- Local Normalisation rejects a trail in a reference of 6 to 9 frames; such references change.
 
 ### Fixed
 

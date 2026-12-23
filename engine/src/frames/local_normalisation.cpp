@@ -838,17 +838,15 @@ std::filesystem::path output_folder(const std::filesystem::path& frame,
     return options.output_directory.empty() ? frame.parent_path() : options.output_directory;
 }
 
-/// The rejection that suits an integration of n frames: none up to 2, min/max up to 5, sigma
-/// clipping up to 9, winsorised sigma clipping from 10.
+/// The rejection that suits an integration of n frames: none up to 2, min/max up to 5,
+/// winsorised sigma clipping from 6. Plain sigma clipping would leave a single outlier among 6 to
+/// 9 samples, which widens their standard deviation too far.
 IntegrationRejection rejection_for(std::size_t n) {
     if (n <= 2) {
         return IntegrationRejection::none;
     }
     if (n <= 5) {
         return IntegrationRejection::min_max;
-    }
-    if (n <= 9) {
-        return IntegrationRejection::sigma_clipping;
     }
     return IntegrationRejection::winsorised_sigma_clipping;
 }

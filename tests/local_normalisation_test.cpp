@@ -2203,6 +2203,46 @@ TEST_CASE("Integration with local normalisation rejects a trail and flattens gra
     }
 }
 
+TEST_CASE("A trail in one frame does not stay in a reference of 6 to 9 frames",
+          "[local_normalisation][integration]") {
+    const std::size_t in_reference = GENERATE(std::size_t{6}, std::size_t{9});
+    CAPTURE(in_reference);
+    const auto directory = starbench::test::fresh_directory("local_normalisation_reference_trail");
+    const std::vector<FieldStar> stars = field(512, 512, 60);
+    const auto on_trail = [](double x, double y) { return std::abs(y - 0.6 * x - 80.0) < 1.6; };
+    const double level = 0.1;
+    // The first frames are the quiet ones the reference takes; the third is crossed by the trail.
+    Paths paths;
+    for (std::size_t i = 0; i < 3 * in_reference - 2; ++i) {
+        FrameTruth truth;
+        truth.seed = static_cast<unsigned>(i + 40);
+        truth.noise = i < in_reference ? 0.002 : 0.01;
+        if (i == 2) {
+            truth.extra = [&](double x, double y) { return on_trail(x, y) ? level : 0.0; };
+        }
+        paths.push_back(starbench::test::save_frame(
+            render(stars, truth), directory / ("frame_" + std::to_string(i) + ".fits")));
+    }
+    LocalNormalisationOptions options;
+    options.scale = 128.0;
+    options.samples_per_scale = 4;
+    options.match_brightness = false;
+    options.output_directory = directory / "data";
+    options.reference_output = directory / "reference.fits";
+    const LocalNormalisationReport report = starbench::compute_local_normalisation(paths, options);
+    REQUIRE(report.reference_frames.size() == in_reference);
+    REQUIRE(std::count(report.reference_frames.begin(), report.reference_frames.end(), 2U) == 1);
+    std::vector<std::size_t> trail;
+    for (std::size_t i = 0; i < std::size_t{512} * 512; ++i) {
+        if (on_trail(static_cast<double>(i % 512) + 0.5, static_cast<double>(i / 512) + 0.5)) {
+            trail.push_back(i);
+        }
+    }
+    // A plain mean would keep level / in_reference of it.
+    CHECK(std::abs(trail_excess(starbench::load_image(options.reference_output), trail)) <
+          0.02 * level / static_cast<double>(in_reference));
+}
+
 TEST_CASE("Integration with identity local normalisation equals no normalisation",
           "[local_normalisation][integration]") {
     const auto directory = starbench::test::fresh_directory("local_normalisation_identity");

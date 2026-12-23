@@ -243,13 +243,13 @@ their reference. Outliers are left out by a [rejection](../methods/pixel-rejecti
 |---|---|
 | 1 or 2 | none |
 | 3 to 5 | min/max |
-| 6 to 9 | sigma clipping |
-| 10 or more | winsorised sigma clipping |
+| 6 or more | winsorised sigma clipping |
 
 Code: `engine/src/frames/local_normalisation.cpp`, functions `compute_local_normalisation` and `rejection_for`.
 Starbench's choice: with offsets alone the stars of the reference stay as bright as in the frames. A scale from
-the spread of the samples would follow the noise of a frame as much as its brightness. For the numbers of the
-table the code gives no reason.
+the spread of the samples would follow the noise of a frame as much as its brightness. Plain sigma clipping would
+leave a single trail in a reference of 6 to 9 frames
+([Automatic choice](../methods/pixel-rejection.md#automatic-choice)).
 
 If only one frame could be ranked, it is the reference as it is.
 
