@@ -602,6 +602,24 @@ TEST_CASE("Keyword uses: the table says who reads a keyword", "[image_header]") 
     CHECK_FALSE(keyword_uses("A_1_1").empty());
     CHECK(keyword_uses("NOISE3").empty());
     CHECK(keyword_uses("WINDSPD").empty());
+    // Read by a list of names, a pattern or a script, which the check of the sources below cannot
+    // see.
+    for (const char* name : {"MNOISE00", "PIERSIDE", "ROTATOR", "DATAMIN", "DATAMAX", "DATE-BEG",
+                             "MJD-BEG", "TIME-OBS", "ISOSPEED"}) {
+        INFO(name);
+        CHECK_FALSE(keyword_uses(name).empty());
+    }
+    CHECK(keyword_uses("MNOISE0").empty());
+    const auto read_by = [](std::string_view name, std::string_view reader) {
+        const auto uses = keyword_uses(name);
+        return std::any_of(uses.begin(), uses.end(), [&](const KeywordUse& use) {
+            return use.reader.find(reader) != std::string::npos;
+        });
+    };
+    CHECK(read_by("SKYGRIDA", "Match Fields"));
+    CHECK(read_by("SKYGRIDR", "Match Fields"));
+    CHECK(read_by("HISTORY", "Dual-Band Separation"));
+    CHECK(read_by("CRVAL1", "Star Alignment"));
     const auto names = keyword_use_names();
     CHECK(std::find(names.begin(), names.end(), "EXPTIME") != names.end());
     for (const auto& name : names) {

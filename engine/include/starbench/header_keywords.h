@@ -169,7 +169,7 @@ struct HeaderEditsReading {
 [[nodiscard]] std::string header_edits_text(std::span<const HeaderEdit> edits);
 
 /// A few words for a list of edits, for the description of a history step: "set FILTER",
-/// "set FILTER, remove HISTORY", "3 changes".
+/// "set FILTER, remove HISTORY", "set FILTER, remove HISTORY and 2 more changes".
 [[nodiscard]] std::string header_edits_summary(std::span<const HeaderEdit> edits);
 
 /// Where a record of the result of apply_header_edits came from.

@@ -130,6 +130,7 @@ Help › What's New.
 - The question about a script writes characters that are not seen as their numbers.
 - Join Fields with seam lines names for each overlap how many of its stars lie in a band.
 - Help texts say what Rejection counts in, what a saturation level of 0 does and what Few labels.
+- The table of header keywords names more of the keywords that Starbench reads.
 
 ### Fixed
 

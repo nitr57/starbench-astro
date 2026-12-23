@@ -8,6 +8,7 @@
 #include "text/number_text.h"
 
 #include <starbench/common_area.h>
+#include <starbench/field_matching.h>
 #include <starbench/frame_weight.h>
 #include <starbench/header_keywords.h>
 #include <starbench/psf_signal.h>
@@ -1166,6 +1167,7 @@ constexpr std::string_view suggestions =
     "Spectrophotometric Colour Calibration, Dual-Band Separation";
 constexpr std::string_view reprojection = sky_grid_label;
 constexpr std::string_view joining = join_fields_label;
+constexpr std::string_view matching = match_fields_label;
 constexpr std::string_view annotation = "Annotation";
 constexpr std::string_view illumination = "Field Illumination";
 constexpr std::string_view flux = "Flux Calibration, Statistics";
@@ -1220,6 +1222,12 @@ constexpr std::array use_table{
              "EXPTIME as a total; read before EXPTIME as the exposure a stack stands for"},
     UseEntry{"DATE-END", combination,
              "written by Integration: the end of the exposure of the last frame combined"},
+    UseEntry{"DATE-BEG", combination,
+             "the start of the exposure; Integration takes that of the earliest frame"},
+    UseEntry{"MJD-BEG", combination,
+             "the start of the exposure; Integration takes that of the earliest frame"},
+    UseEntry{"TIME-OBS", combination,
+             "the start of the exposure; Integration takes that of the earliest frame"},
     UseEntry{"DATE-AVG", combination,
              "removed by Integration: the middle of the reference frame's exposure only"},
     UseEntry{"MJD-AVG", combination,
@@ -1329,7 +1337,18 @@ constexpr std::array use_table{
     UseEntry{"FILTER_B", suggestions,
              "the filter of the blue channel, to suggest the channels' filters; written by "
              "Combine Channels"},
+    UseEntry{"HISTORY", suggestions,
+             "a debayer recorded by Starbench: a colour camera, to suggest the kind of camera"},
     UseEntry{"READOUTM", sorting, "the readout mode, to group frames"},
+    UseEntry{"PIERSIDE", "Preprocessing", "the side of the pier, when frames are kept apart by it"},
+    UseEntry{"ROTATOR", "Preprocessing",
+             "the angle of the rotator, when frames are kept apart by it"},
+    UseEntry{"ISOSPEED", "scripts that import sirilpy",
+             "the ISO speed; written when a camera raw file is opened"},
+    UseEntry{"DATAMIN", "Open",
+             "the least sample, divided by 65535 with the samples of an image in data numbers"},
+    UseEntry{"DATAMAX", "Open",
+             "the largest sample, divided by 65535 with the samples of an image in data numbers"},
     UseEntry{"OBJECT", sorting, "the object, to group light frames"},
     UseEntry{"HISTORY", calibration,
              "the history of a master: whether it was calibrated already (its Starbench lines)"},
@@ -1402,6 +1421,10 @@ constexpr std::array use_table{
     UseEntry{"SKYGRIDD", joining, "the sky grid the fields lie on, which they must share"},
     UseEntry{"SKYGRIDS", joining, "the sky grid the fields lie on, which they must share"},
     UseEntry{"SKYGRIDR", joining, "the sky grid the fields lie on, which they must share"},
+    UseEntry{"SKYGRIDA", matching, "the sky grid the fields lie on, which they must share"},
+    UseEntry{"SKYGRIDD", matching, "the sky grid the fields lie on, which they must share"},
+    UseEntry{"SKYGRIDS", matching, "the sky grid the fields lie on, which they must share"},
+    UseEntry{"SKYGRIDR", matching, "the sky grid the fields lie on, which they must share"},
     UseEntry{"XPIXSZ", reprojection, "the pixel size, scaled to the pixels of the sky grid"},
     UseEntry{"YPIXSZ", reprojection, "the pixel size, scaled to the pixels of the sky grid"},
     UseEntry{"PIXSIZE1", reprojection, "the pixel size, scaled to the pixels of the sky grid"},
@@ -1435,12 +1458,17 @@ std::vector<KeywordUse> keyword_uses(std::string_view given) {
         uses.push_back({"Plate Solve, Spectrophotometric Colour Calibration",
                         "the astrometric solution (FITS world coordinates); without a solution "
                         "Starbench reads, CRVAL1 and CRVAL2 are the approximate centre"});
-        uses.push_back({"Crop, the Move tool's turns and flips, Registration, Debayer",
+        uses.push_back({"Crop, the Move tool's turns and flips, Star Alignment, Debayer",
                         "the astrometric solution, which they move with the image or remove"});
     }
     if (is_noise_name(name)) {
         uses.push_back({"Integration", "the noise of a channel, for noise weights; written by "
                                        "Calibration and Debayer"});
+    }
+    if (name.size() == 8 && name.front() == 'M' && is_noise_name(name.substr(1))) {
+        uses.push_back({std::string(match_fields_label),
+                        "the noise of a channel measured on the stack itself, multiplied with the "
+                        "channel's gain; written by Integration"});
     }
     if (name.size() == 6 && name.starts_with("SBOV") && detail::is_digit(name[4]) &&
         detail::is_digit(name[5])) {
@@ -1463,7 +1491,7 @@ std::vector<KeywordUse> keyword_uses(std::string_view given) {
     if (is_common_area_keyword(name)) {
         uses.push_back({"Crop", "the area all frames cover, which Crop can take; written by "
                                 "Integration and Drizzle Integration, moved by Crop, Rotate and "
-                                "Resample, removed by Registration"});
+                                "Resample, removed by Star Alignment"});
     }
     for (const UseEntry& entry : use_table) {
         if (entry.name == name) {
@@ -1481,6 +1509,7 @@ std::vector<std::string> keyword_use_names() {
         }
     }
     names.emplace_back("NOISEnn");
+    names.emplace_back("MNOISEnn");
     names.emplace_back("SBOVnn");
     names.emplace_back("SBWGTnn");
     names.emplace_back("PSFFLXnn, PSFMFLnn, PSFMSTnn, PSFNSTnn, PSFSGNnn, PSFSGTYP");
