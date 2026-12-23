@@ -365,7 +365,8 @@ def calibrate_colour(image, *, local=None, cache=None, online=True, transport=No
     as starbench.spectrophotometric_colour_calibration(image, **result["parameters"]) does
     without a catalogue; apply=False only fits. Applied, the calibration
     is also recorded in the image's header keywords: the white reference and the curves
-    (CALWHITE, CALSENS, CALFRONT, CALGLASS, CALRED, CALGREEN and CALBLUE).
+    (CALWHITE, CALSENS, CALFRONT, CALGLASS, CALRED, CALGREEN and CALBLUE). A flux calibration in
+    the header no longer holds: it is removed, with a UserWarning.
 
     Returns a dict: factors (red, green, blue; green is 1 unless normalisation="largest"),
     factor_errors (relative, to green), parameters (the process's parameters with

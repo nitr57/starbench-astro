@@ -838,6 +838,8 @@ py::dict calibrate_colour(const py::object& image, const py::dict& values,
     context.messages = control.progress;
     context.thread_limit = static_cast<unsigned>(std::min<long long>(threads, 4096));
     std::optional<CatalogueColourCalibration> fit;
+    const bool flux_calibrated = holds_flux_scale(copy.metadata());
+    bool flux_scale_removed = false;
     try {
         run_query(failure, [&] {
             const auto catalogue = open_star_catalogue(std::move(catalogue_settings));
@@ -851,6 +853,7 @@ py::dict calibrate_colour(const py::object& image, const py::dict& values,
                 ExecutionContext without = context;
                 without.messages = {};
                 process.apply(copy, *fit->parameters, without);
+                flux_scale_removed = flux_calibrated && !holds_flux_scale(copy.metadata());
                 remember_calibration_settings(copy.metadata(), settings);
             }
             return 0;
@@ -878,6 +881,10 @@ py::dict calibrate_colour(const py::object& image, const py::dict& values,
         } else {
             py_image.storage = std::make_shared<Image>(std::move(copy));
         }
+    }
+    // As a UserWarning once the image holds the result, as starbench.apply gives it.
+    if (flux_scale_removed) {
+        raise_warnings({flux_scale_removed_message(process.declaration().label)});
     }
 
     const ColourFitResult& result = fit->report.fit;

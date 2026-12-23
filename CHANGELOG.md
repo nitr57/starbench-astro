@@ -253,6 +253,7 @@ Help › What's New.
   itself is not combined, and not those of the frame whose header it takes.
 - Importing a curve whose identifier now comes with Starbench is refused at once. A window asked
   first whether to replace the imported one.
+- Python's `calibrate_colour` warns when it removes a flux calibration from the header.
 
 ## [0.2.1] - 2026-12-22
 
