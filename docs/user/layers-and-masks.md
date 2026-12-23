@@ -70,7 +70,9 @@ at any time, and the pixels below stay as they are. Choose it under **New Adjust
 drag a process icon or a process from the tool panel onto a row of the list: the layer goes directly
 above that row. Processes that change the image size, make a selection, need other images, use the
 star catalogue or run an outside program are not offered, and neither is Halo Removal, which needs
-the star's position first. Layer › **Edit Adjustment Layer…** opens the window of the active layer
+the star's position first. If a selection is active, it becomes the mask of the new layer and is
+cleared, so the layer acts only there; one undo brings both back. A selection that is switched off
+stays as it is. Layer › **Edit Adjustment Layer…** opens the window of the active layer
 too.
 
 The window of an adjustment layer is bound to it. It has no Apply button: changes show at once and

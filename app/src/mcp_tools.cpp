@@ -4677,7 +4677,10 @@ QJsonArray make_definitions() {
             "parameters is computed live on the composite of the layers below it, so the pixels "
             "below stay as they are and the parameters can be changed later (change_layer "
             "set_parameters). With clipped true it is clipped to the layer below it and acts "
-            "only on that layer's content (see list_layers). The new layer becomes the active "
+            "only on that layer's content (see list_layers). A selection that is enabled becomes "
+            "the "
+            "mask of the layer, so that it acts only there, and is cleared; clear it first to "
+            "get a layer without a mask. The new layer becomes the active "
             "layer. Returns its id and the layers; a layer of pixel_math whose result leaves 0 "
             "to 1 adds sample_range, as apply_process returns it (so does change_layer "
             "set_parameters)."),

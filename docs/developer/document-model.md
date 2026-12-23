@@ -254,7 +254,8 @@ can be replayed. Weights from a shape or from similar pixels are kept with the s
 
 `selection_mask_image` and `selection_image` give a selection as a grey image without making a step.
 `set_layer_mask_from_selection` makes the selection the mask of a layer and clears it in the same
-step.
+step. `add_adjustment_layer` does so for the new layer if `mask_from_selection` is set and the
+selection is switched on; the graphical program and its MCP server always set it.
 
 ## Painting and transforms
 

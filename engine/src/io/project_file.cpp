@@ -686,7 +686,11 @@ class HeaderText {
             } else {
                 const ParameterSet& parameters = *layer.parameters();
                 for (const ParameterDeclaration& parameter : parameters.declaration().parameters) {
-                    // Earlier readers can still edit an automatic Faint Stars layer.
+                    // Omit defaults that older readers would reject as unknown settings.
+                    if (parameter.identifier == "blend" &&
+                        parameters.declaration().identifier == "multiscale_detail" &&
+                        parameters.choice("blend") == "add")
+                        continue;
                     if (parameter.identifier == "star_edits" &&
                         parameters.declaration().identifier == "faint_stars" &&
                         parameters.text(parameter.identifier).empty())

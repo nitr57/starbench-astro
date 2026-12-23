@@ -4132,7 +4132,9 @@ bool ImageSession::add_adjustment_layer(QObject* owner, const Process& process,
         [process = &process, parameters, layer_name = std::move(layer_name), position,
          clipped](Document& document, const ExecutionContext& context) {
             const bool calibrated = holds_flux_scale(document.metadata());
-            document.add_adjustment_layer(*process, parameters, layer_name, position, clipped);
+            // A selection says where the layer acts: it becomes the mask of the layer.
+            document.add_adjustment_layer(*process, parameters, layer_name, position, clipped,
+                                          true);
             report_flux_scale_removed(calibrated, document.metadata(), process->declaration().label,
                                       context);
         });

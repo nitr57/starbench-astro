@@ -363,7 +363,8 @@ told by its size and ring, so the accent is kept there.
   above. Tint marks changed settings and a bar marks a scale that contributes to the result.
   The threshold alone does nothing. Noise reduction is a percentage and needs a positive
   threshold. Removing a scale disables both noise settings. Protect stars needs a positive
-  amount on at least one enabled scale.
+  amount on at least one enabled scale. The buttons of the presets lie below the plot and
+  replace the settings of all scales.
 - Unticking a scale keeps its settings in the window. Apply and process icons take zeroes for
   it. The arrow resets one row. The eye shows the original scale in isolation with zero at
   middle grey. Editing a setting, clicking the eye again or turning off Preview leaves that

@@ -601,7 +601,7 @@ py::int_ add_pixel_layer(PyDocument& document, const SamplesObject& pixels, std:
 py::int_ add_adjustment_layer(PyDocument& document, const ProcessObject& process_object,
                               const std::optional<std::string>& name,
                               std::optional<long long> position, bool clipped,
-                              const py::kwargs& parameters) {
+                              bool mask_from_selection, const py::kwargs& parameters) {
     const Process& process = process_argument(process_object);
     ParameterSet set = parameter_set(process, parameters);
     std::string layer_name = name ? *name : process.declaration().label;
@@ -612,7 +612,7 @@ py::int_ add_adjustment_layer(PyDocument& document, const ProcessObject& process
     return id_object(change(document, [&](Document& d) {
         const std::size_t where = at ? *at : d.position_of(d.active_layer()) + 1;
         return d.add_adjustment_layer(process, std::move(set), std::move(layer_name), where,
-                                      clipped);
+                                      clipped, mask_from_selection);
     }));
 }
 
@@ -1727,14 +1727,17 @@ void register_document(py::module_& m) {
              "numpy.repeat(stars.samples, 3, axis=0).")
         .def("add_adjustment_layer", &add_adjustment_layer, py::arg("process"), py::pos_only(),
              py::kw_only(), py::arg("name") = py::none(), py::arg("position") = py::none(),
-             py::arg("clipped") = false,
+             py::arg("clipped") = false, py::arg("mask_from_selection") = false,
              "Adds an adjustment layer: a process computed live on the composite of the layers "
              "below it, and returns its identifier. process is the identifier of a process or "
              "its ProcessDeclaration; its parameters are keyword arguments as for the process's "
              "function, those not given keep their defaults. name defaults to the process's "
              "label; position as for add_pixel_layer. With clipped=True the layer is clipped to "
              "the layer below it and acts only on that layer's content (see "
-             "set_layer_clipped). The layer becomes active. A step of kind 'add_layer'.\n\n"
+             "set_layer_clipped). With mask_from_selection=True the selection, if there is one "
+             "and it is switched on, becomes the mask of the layer and is cleared. The layer "
+             "becomes active. A step of "
+             "kind 'add_layer'.\n\n"
              "Only processes that keep the image size, are repeatable and make no selection can "
              "be adjustment layers; others raise ProcessError. Raises KeyError for an unknown "
              "process, ParameterError for parameters that are not allowed and DocumentError for "

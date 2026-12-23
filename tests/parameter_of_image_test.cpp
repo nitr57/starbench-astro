@@ -148,7 +148,7 @@ const std::map<std::string, std::string, std::less<>> decided = {
      "black_point_blue midtone_blue white_point_blue"},
     {"morphological_filter", "operation radius"},
     {"multiscale_detail",
-     "result layers colour protect_stars scale_1_amount scale_2_amount scale_4_amount "
+     "result layers colour protect_stars blend scale_1_amount scale_2_amount scale_4_amount "
      "scale_8_amount scale_16_amount scale_32_amount scale_64_amount scale_128_amount "
      "scale_1_threshold scale_2_threshold scale_4_threshold scale_8_threshold scale_16_threshold "
      "scale_32_threshold scale_64_threshold scale_128_threshold scale_1_reduction "

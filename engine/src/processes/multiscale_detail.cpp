@@ -71,11 +71,23 @@
 //    alone, s_s = w^R_s - clamp(w^R_s, -t_s, t_s), and S keeps its height: a star's flux stays
 //    while the nebula around it is boosted. Weakening (amount below 0) always acts on the image.
 //
-// 6. The result is x + sum_s change_s; Result Details gives sum_s change_s itself, around 0. No
-//    ring limit acts on the boosts. Median-wavelet layers draw far weaker dark rings than wavelet
-//    layers: on the made-up star fields of the tests within about one sigma of the sky noise at a
-//    contrast gain of 1.5, deeper for stronger boosts and beside saturated areas, where the
-//    medians keep the flat top in the smoothing.
+// 6. The result is x + sum_s change_s; Result Details gives the result minus x, around 0. With
+//    Blend Hard light the boosts, the terms amount_s s_s of the amounts above 0, are summed on
+//    their own as d and laid over y, x with all other changes, as Hard light lays a layer of
+//    1/2 + d/2 over it (hard_light in document/blending.cpp), d limited to -1 to 1:
+//        d < 0:  y + d y,        d >= 0:  y + d (1 - y).
+//    A boost then fades out towards white where it brightens and towards black where it darkens,
+//    and a sample within 0 to 1 stays there. y counts as 0 below 0 and as 1 above 1 in the
+//    factors, so that a sample outside keeps its value or moves towards the range. Weakening and
+//    noise reduction are added as with Blend Add: through Hard light the removed noise of a dark
+//    sky would come back brighter than it went, since its two signs would weigh differently.
+//    With Protect stars, apply this change to y - S and add S back, limiting a brightening
+//    to the room left in y. Otherwise a dark lane would darken the star in it by 1 + d too.
+//    In an image of three channels Hard light acts on the brightness alone (see below).
+//    No ring limit acts on the boosts. Median-wavelet layers draw far weaker dark rings than
+//    wavelet layers: on the made-up star fields of the tests within about one sigma of the sky
+//    noise at a contrast gain of 1.5, deeper for stronger boosts and beside saturated areas, where
+//    the medians keep the flat top in the smoothing.
 //
 // Side effects of the method. Boosting the layers of 1 and 2 pixels with median-wavelet layers
 // raises the flux of bright stars (on made-up star fields by 1.4 to 3 times within 8 pixels for a
@@ -96,9 +108,25 @@
 // two or more than three channels are treated channel by channel. Result Details gives the result
 // minus the input in every channel.
 //
+// Hard light on an image of three channels. Laid over each channel with that channel's own details,
+// Hard light gives the channels different factors, which turned the colour of stars (on a finished
+// image of a nebula one red star became green). d therefore comes from I1 also with Each channel,
+// where weakening and noise reduction stay those of each channel and give y; with Brightness all
+// of it comes from I1. The channels c of y, I1 their mean and m the largest of them, change so:
+//     d < 0:  by d c, Hard light with one d for all;
+//     d >= 0: by Delta s(c), s(c) = (1 - q) + q c / I1, Delta = d (1 - m) / s(m),
+// q the share of the ratio of with_brightness (ratio_share). Both keep the hue where q = 1; the
+// largest channel gets exactly what Hard light gives it, d (1 - m). With Protect stars the model
+// is of I1, so set aside the same fraction of each channel, S / I1, limited to 1, when computing
+// the change of m. Near black a brightening adds the same to every channel. A darkening
+// needs no such guard, since its factor 1 + d is at most 1. On grey both are Hard light itself. A
+// channel below 0 counts as 0 in both; where m is above 1 the darkening is d c / m, and nothing is
+// brightened. Colour changes no brightness, and Blend does nothing there.
+//
 // Neutral settings (every amount and reduction 0) return the image bit for bit and compute
 // nothing. Samples that are NaN or infinite (with Brightness and Colour, a pixel with such a
-// sample in any channel) take no part in the layers, the noise, the fit or the model and keep
+// sample in any channel, which with Hard light and Each channel is not strengthened) take no part
+// in the layers, the noise, the fit or the model and keep
 // their values, also in the details. Nothing is clipped. The changes are summed as floats: where
 // a layer, a change of a scale or the sum of the changes leaves the range of a float (samples
 // within a few times of the largest float, about 3.4e38), the sample becomes infinite, also where
@@ -112,15 +140,16 @@
 // the transform of one plane at a time, the starlet 8 bytes per pixel (12 with unusable samples),
 // the median-wavelet 25 and the working memory of its medians, 16 bytes per pixel or where that
 // is less enough for each thread (multiscale/median_wavelet.h); with Brightness or Colour the
-// plane treated (4). The layers are not held: the work of each layer is done as the transform
-// hands it over, the layers of the rest first, then those of the image. Measured peak on an image
-// of 6000 x 4000 x 3 with six threads, above the input and the result, per pixel of one plane:
-// 8 bytes with Wavelet and only boosts, 33 with a reduction; 25 to 31 bytes with median-wavelet
-// layers and only boosts up to 16 to 128 pixels, 37 to 44 with a reduction; with Colour and a
-// reduction or Protect stars, 45 up to 16 pixels. On a GPU device the medians of radius 8 to 64,
-// those of the layers and the last of the model, run there, bit for bit (multiscale/
-// median_device.h), with 16 bytes of its memory per pixel and up to 64 MiB, or less where they go
-// there in strips.
+// plane treated (4), and with Hard light the sum of the boosts (4) and, with Protect stars, the
+// model S until the final blend (4). Each layer is processed as the transform hands it over,
+// the layers of the rest first, then those of the image.
+// Measured peak on an image of 6000 x 4000 x 3 with six threads, above the
+// input and the result, per pixel of one plane: 8 bytes with Wavelet and only boosts, 33 with a
+// reduction; 25 to 31 bytes with median-wavelet layers and only boosts up to 16 to 128 pixels, 37
+// to 44 with a reduction; with Colour and a reduction or Protect stars, 45 up to 16 pixels. On a
+// GPU device the medians of radius 8 to 64, those of the layers and the last of the model, run
+// there, bit for bit (multiscale/ median_device.h), with 16 bytes of its memory per pixel and up to
+// 64 MiB, or less where they go there in strips.
 //
 // Sources: J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data Analysis: The
 // Multiscale Approach", Cambridge University Press (1998), chapter 1 (the a trous algorithm,
@@ -132,7 +161,9 @@
 // sources of the building blocks named above. The rule of steps 4 to 6 (the noise part from the
 // rest without the compact sources, the core weight, the signal part beyond the threshold,
 // weakening and reduction together, the boost of the rest), and the choice of its constants, are
-// Starbench's own construction, and no code was taken from anywhere.
+// Starbench's own construction, and no code was taken from anywhere. The formula of Hard light is
+// that of the W3C, Compositing and Blending Level 1; that the largest channel sets
+// the change of a colour pixel is Starbench's own choice too.
 
 #include "multiscale/compact_sources.h"
 #include "multiscale/median_device.h"
@@ -187,6 +218,8 @@ constexpr const char* wavelet = "wavelet";
 constexpr const char* each_channel = "each_channel";
 constexpr const char* brightness = "brightness";
 constexpr const char* colour = "colour";
+constexpr const char* add = "add";
+constexpr const char* hard_light = "hard_light";
 } // namespace options
 
 constexpr std::size_t scale_count = multiscale_detail_scale_count;
@@ -256,6 +289,21 @@ ParameterDeclaration reduction_parameter(std::size_t index) {
     };
 }
 
+/// Whether the parameters lay a boost over the image with Hard light. Blend says nothing for
+/// Colour, which leaves the brightness, and without a boost.
+bool lays_hard_light(const ParameterSet& parameters) {
+    if (parameters.choice("blend") != options::hard_light ||
+        parameters.choice("colour") == options::colour) {
+        return false;
+    }
+    for (std::size_t i = 0; i < scale_count; ++i) {
+        if (parameters.real(multiscale_detail_parameter(i, multiscale_detail_amount)) > 0.0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 ProcessDeclaration multiscale_detail_declaration() {
     ProcessDeclaration declaration;
     declaration.identifier = std::string(multiscale_detail_identifier);
@@ -288,6 +336,12 @@ ProcessDeclaration multiscale_detail_declaration() {
         "amplifying colour noise. The change is gradual, between two and six widths of the "
         "sky noise above black. Colour treats only the colour, for colour noise.\n"
         "\n"
+        "Blend chooses how the strengthening is laid over the image. Add, the default, suits "
+        "every image. Hard light is for a stretched image: a detail is strengthened less the "
+        "closer the pixel is to white or black. It needs larger amounts than Add. A strong "
+        "boost can still reach black or white. In a colour image it acts on the brightness "
+        "alone and keeps the colours. Weakening and noise reduction are not affected.\n"
+        "\n"
         "Strengthening the scales of 1 and 2 pixels with Median-wavelet also makes bright stars "
         "brighter, since their cores lie in those scales; Protect stars strengthens everything "
         "but the stars and keeps their light. Removing the scales of 1 and 2 pixels takes most "
@@ -296,12 +350,18 @@ ProcessDeclaration multiscale_detail_declaration() {
         "Result Details shows what the settings change, the sum of the changes of all scales, "
         "around 0: brighter where the image gains, darker where it loses. Larger scales take "
         "longer; only the scales up to the largest that is set are computed. Values are not "
-        "clipped. Pixels without a value (NaN) or with an infinite value keep their value and "
+        "clipped, and with Hard light a strengthening does not leave 0 to 1. Pixels without a "
+        "value (NaN) or with an infinite value keep their value and "
         "do not affect their neighbours.";
     declaration.keeps_size = true;
     declaration.keeps_linearity = true;
     // It leaves what a sample unit stands for, so a flux calibration in the header holds on.
     declaration.keeps_flux_scale = true;
+    // Hard light weighs a boost by the brightness of the sample: a tone curve of its own.
+    declaration.changes_linearity_with = [](const ParameterSet& parameters) {
+        return lays_hard_light(parameters);
+    };
+    declaration.changes_flux_scale_with = declaration.changes_linearity_with;
     // The medians of radius 8 to 64 run on the device, bit for bit (multiscale/median_device.h).
     declaration.gpu = GpuImplementation{.tolerance = 0.0};
     // The noise is measured from the whole image, and the small scales judge single pixels.
@@ -378,6 +438,28 @@ ProcessDeclaration multiscale_detail_declaration() {
                     "by default.",
             .kind = BooleanParameter{.default_value = false},
         },
+        ParameterDeclaration{
+            .identifier = "blend",
+            .label = "Blend",
+            .help = "How the strengthening is laid over the image. Add (the default) suits every "
+                    "image. Hard light is for a stretched image: it strengthens less towards white "
+                    "and black and keeps values within 0 to 1. In a colour image it changes the "
+                    "brightness alone, also with Each channel. It needs larger amounts. It does "
+                    "nothing with Colour set to Colour.",
+            .kind = ChoiceParameter{.options = {ChoiceOption{.identifier = options::add,
+                                                             .label = "Add",
+                                                             .help = "Adds the strengthened "
+                                                                     "details to the image."},
+                                                ChoiceOption{.identifier = options::hard_light,
+                                                             .label = "Hard light",
+                                                             .help = "Strengthens less towards "
+                                                                     "white and black, for a "
+                                                                     "stretched image."}},
+                                    .default_value = options::add},
+            .used_when =
+                ParameterCondition{.parameter = "colour",
+                                   .options = {options::each_channel, options::brightness}},
+        },
     };
     for (std::size_t index = 0; index < scale_count; ++index) {
         declaration.parameters.push_back(amount_parameter(index));
@@ -405,6 +487,8 @@ struct Settings {
     std::array<Scale, scale_count> scales{};
     bool wavelet = false;
     bool protect_stars = false;
+    /// Whether the boosts are laid over the image with Hard light (lays_hard_light).
+    bool hard_light = false;
 };
 
 Settings settings_of(const ParameterSet& parameters) {
@@ -420,6 +504,7 @@ Settings settings_of(const ParameterSet& parameters) {
     }
     settings.wavelet = parameters.choice("layers") == options::wavelet;
     settings.protect_stars = parameters.boolean("protect_stars");
+    settings.hard_light = lays_hard_light(parameters);
     return settings;
 }
 
@@ -550,16 +635,58 @@ detail::CompactSourceModel signed_source_model(std::span<const float> plane, det
     return above;
 }
 
+/// Hard light of a sample x and a detail d, given as what it adds to x (step 6 at the top of this
+/// file). The background sets the change, the full sample limits the room towards white.
+double hard_light_change(double x, double d, double star) {
+    const double rest = std::clamp(x - star, 0.0, 1.0);
+    return d < 0.0 ? d * rest : std::min(d * (1.0 - rest), std::max(0.0, 1.0 - x));
+}
+
+/// Hard light of a detail d of the brightness of a colour pixel (the top of this file).
+detail::Rgb hard_light_brightness(const detail::Rgb& rgb, double d, detail::BrightnessGuard guard,
+                                  double star) {
+    const double largest = std::max({rgb.r, rgb.g, rgb.b});
+    const double i1 = detail::to_opponent(rgb.r, rgb.g, rgb.b).i1;
+    // The model gives a brightness. Keep the channel ratios when
+    // separating the star, even if its model exceeds the brightness after weakening.
+    const double protected_share = star > 0.0 && i1 > 0.0 ? std::min(star / i1, 1.0) : 0.0;
+    if (d < 0.0) {
+        const double rest = 1.0 - protected_share;
+        const double factor = d * rest / std::max(largest * rest, 1.0);
+        const auto darkened = [&](double c) { return c + factor * std::max(c, 0.0); };
+        return detail::Rgb{.r = darkened(rgb.r), .g = darkened(rgb.g), .b = darkened(rgb.b)};
+    }
+    const double q = detail::ratio_share(i1, guard);
+    const auto share = [&](double c) {
+        return q > 0.0 ? (1.0 - q) + q * std::max(c, 0.0) / i1 : 1.0;
+    };
+    // The largest channel is not below the mean, so its share is at least 1.
+    const double change = hard_light_change(largest, d, largest * protected_share) / share(largest);
+    return detail::Rgb{.r = rgb.r + change * share(rgb.r),
+                       .g = rgb.g + change * share(rgb.g),
+                       .b = rgb.b + change * share(rgb.b)};
+}
+
 /// The change of one plane (step 5 at the top of this file, summed over the scales) into change;
+/// with a plane for them the boosts go into boosts instead, limited to -1 to 1 (d of step 6);
 /// plane holds x with its unusable samples as they are. With signed_sources the model of the
-/// compact sources takes those below their surroundings too.
+/// compact sources takes those below their surroundings too. For a protected Hard light blend
+/// keep the model in stars until the caller has put the details back.
 void change_of_plane(std::span<const float> plane, detail::PlaneSize size,
                      std::span<const std::uint8_t> usable, const Settings& settings,
                      const Needs& needs, bool signed_sources, std::span<float> change,
-                     detail::DeviceMedian* device, const ExecutionContext& context) {
+                     std::span<float> boosts, detail::DeviceMedian* device,
+                     const ExecutionContext& context, detail::PlaneBuffer* stars = nullptr) {
     const std::size_t count = size.count();
     const auto taken = [&](std::size_t s) { return usable.empty() || usable[s] != 0; };
     detail::fill_plane(change, 0.0F, context.part(0.0, 0.0));
+    if (!boosts.empty()) {
+        detail::fill_plane(boosts, 0.0F, context.part(0.0, 0.0));
+    }
+    const std::span<float> boosted = boosts.empty() ? change : boosts;
+    const auto add_to = [](float& sum, double delta) {
+        sum = detail::float_result(static_cast<double>(sum) + delta);
+    };
 
     // The shares of the progress.
     const double noise_part = (needs.noise ? noise_cost : 0.0) + (needs.model ? level_cost : 0.0);
@@ -617,6 +744,9 @@ void change_of_plane(std::span<const float> plane, detail::PlaneSize size,
                 }
             });
         core = std::move(model.core);
+        if (stars && settings.hard_light && settings.protect_stars) {
+            *stars = std::move(model.model);
+        }
     }
 
     // The threshold of a boost, against the noise of the sky, and that of the noise reduction,
@@ -658,10 +788,15 @@ void change_of_plane(std::span<const float> plane, detail::PlaneSize size,
                                          (1.0 - static_cast<double>(core[s]));
                             }
                             if (boost) {
-                                delta += scale.amount * (w - std::clamp(w, -t_signal, t_signal));
+                                const double raised =
+                                    scale.amount * (w - std::clamp(w, -t_signal, t_signal));
+                                if (boosts.empty()) {
+                                    delta += raised;
+                                } else {
+                                    add_to(boosts[s], raised);
+                                }
                             }
-                            change[s] =
-                                detail::float_result(static_cast<double>(change[s]) + delta);
+                            add_to(change[s], delta);
                         }
                     });
             });
@@ -691,17 +826,22 @@ void change_of_plane(std::span<const float> plane, detail::PlaneSize size,
                             }
                             const double w =
                                 static_cast<double>(finer[s]) - static_cast<double>(coarser[s]);
-                            double delta = 0.0;
                             if (scale.amount < 0.0) {
-                                delta = scale.amount * w;
+                                add_to(change[s], scale.amount * w);
                             } else {
-                                delta = scale.amount * (w - std::clamp(w, -t, t));
+                                add_to(boosted[s], scale.amount * (w - std::clamp(w, -t, t)));
                             }
-                            change[s] =
-                                detail::float_result(static_cast<double>(change[s]) + delta);
                         }
                     });
             });
+    }
+    if (!boosts.empty()) {
+        detail::parallel_for(count, samples_per_block, context.part(1.0, 1.0),
+                             [&](std::size_t begin, std::size_t end) {
+                                 for (std::size_t s = begin; s < end; ++s) {
+                                     boosts[s] = std::clamp(boosts[s], -1.0F, 1.0F);
+                                 }
+                             });
     }
     context.report_progress(1.0);
 }
@@ -746,6 +886,98 @@ class MultiscaleDetail : public Process {
     }
 
   private:
+    /// The result with Each channel on three channels and a boost laid over them with Hard light:
+    /// weakening and noise reduction of every channel on its own, then the boosts of I1.
+    [[nodiscard]] static Image each_channel_with_hard_light(const Image& input,
+                                                            const Settings& settings, bool details,
+                                                            detail::DeviceMedian* device,
+                                                            Image output,
+                                                            const ExecutionContext& context) {
+        Settings others = settings;
+        Settings boosting = settings;
+        for (std::size_t s = 0; s < scale_count; ++s) {
+            others.scales.at(s).amount = std::min(others.scales.at(s).amount, 0.0);
+            boosting.scales.at(s).amount = std::max(boosting.scales.at(s).amount, 0.0);
+            boosting.scales.at(s).reduction = 0.0;
+        }
+        const Needs needs = needs_of(others);
+        const detail::PlaneSize size{.width = input.width(), .height = input.height()};
+        const std::size_t count = size.count();
+        const double others_share = needs.layers() > 0 ? 0.75 : 0.0;
+        for (std::size_t c = 0; c < 3; ++c) {
+            const auto plane = input.plane(c);
+            const auto target = output.plane(c);
+            const ExecutionContext part =
+                context.part(others_share * static_cast<double>(c) / 3.0,
+                             others_share * static_cast<double>(c + 1) / 3.0);
+            if (needs.layers() == 0) {
+                detail::parallel_for(count, samples_per_block, part,
+                                     [&](std::size_t begin, std::size_t end) {
+                                         for (std::size_t i = begin; i < end; ++i) {
+                                             target[i] = plane[i];
+                                         }
+                                     });
+                continue;
+            }
+            const std::vector<std::uint8_t> usable = detail::finite_mask(
+                std::span<const std::span<const float>>(&plane, 1), part.part(0.0, 0.0));
+            change_of_plane(plane, size, usable, others, needs, false, target, {}, device,
+                            part.part(0.0, 0.98));
+            detail::parallel_for(count, samples_per_block, part.part(0.98, 1.0),
+                                 [&](std::size_t begin, std::size_t end) {
+                                     for (std::size_t i = begin; i < end; ++i) {
+                                         target[i] = !usable.empty() && usable[i] == 0
+                                                         ? plane[i]
+                                                         : detail::float_result(
+                                                               static_cast<double>(plane[i]) +
+                                                               static_cast<double>(target[i]));
+                                     }
+                                 });
+        }
+
+        const ExecutionContext part = context.part(others_share, 1.0);
+        const std::array<std::span<const float>, 3> from{input.plane(0), input.plane(1),
+                                                         input.plane(2)};
+        const std::array<std::span<float>, 3> to{output.plane(0), output.plane(1), output.plane(2)};
+        const std::vector<std::uint8_t> usable = detail::finite_mask(from, part.part(0.0, 0.0));
+        detail::PlaneBuffer brightness(count);
+        detail::parallel_for(
+            count, samples_per_block, part.part(0.0, 0.0), [&](std::size_t begin, std::size_t end) {
+                for (std::size_t i = begin; i < end; ++i) {
+                    brightness[i] = detail::float_result(
+                        detail::to_opponent(from[0][i], from[1][i], from[2][i]).i1);
+                }
+            });
+        const detail::BrightnessGuard guard(detail::brightness_noise(input, part.part(0.0, 0.02)));
+        // The boosts are all that changes here.
+        detail::PlaneBuffer boosts(count);
+        detail::PlaneBuffer stars;
+        change_of_plane(brightness, size, usable, boosting, needs_of(boosting), false, boosts, {},
+                        device, part.part(0.02, 0.98), &stars);
+        detail::parallel_for(
+            count, samples_per_block, part.part(0.98, 1.0),
+            [&](std::size_t begin, std::size_t end) {
+                for (std::size_t i = begin; i < end; ++i) {
+                    if (usable.empty() || usable[i] != 0) {
+                        const detail::Rgb laid = hard_light_brightness(
+                            detail::Rgb{.r = to[0][i], .g = to[1][i], .b = to[2][i]},
+                            std::clamp(static_cast<double>(boosts[i]), -1.0, 1.0), guard,
+                            stars.empty() ? 0.0 : stars[i]);
+                        to[0][i] = detail::float_result(laid.r);
+                        to[1][i] = detail::float_result(laid.g);
+                        to[2][i] = detail::float_result(laid.b);
+                    }
+                    for (std::size_t c = 0; details && c < 3; ++c) {
+                        if (std::isfinite(from.at(c)[i])) {
+                            to.at(c)[i] = detail::float_result(static_cast<double>(to.at(c)[i]) -
+                                                               static_cast<double>(from.at(c)[i]));
+                        }
+                    }
+                }
+            });
+        return output;
+    }
+
     /// The result, the medians on the device where there is one.
     [[nodiscard]] static Image changed(const Image& input, const ParameterSet& parameters,
                                        detail::DeviceMedian* device,
@@ -786,6 +1018,17 @@ class MultiscaleDetail : public Process {
             return output;
         }
 
+        if (channels == 3 && !joint && settings.hard_light) {
+            return each_channel_with_hard_light(input, settings, details, device, std::move(output),
+                                                context);
+        }
+
+        // The sum of the boosts, on its own for Hard light only.
+        detail::PlaneBuffer boosts;
+        if (settings.hard_light) {
+            boosts.resize(count);
+        }
+
         if (!joint) {
             const double share = 1.0 / static_cast<double>(channels);
             for (std::size_t c = 0; c < channels; ++c) {
@@ -795,20 +1038,30 @@ class MultiscaleDetail : public Process {
                                                            share * static_cast<double>(c + 1));
                 const std::vector<std::uint8_t> usable = detail::finite_mask(
                     std::span<const std::span<const float>>(&plane, 1), part.part(0.0, 0.0));
-                change_of_plane(plane, size, usable, settings, needs, false, target, device,
-                                part.part(0.0, 0.98));
-                detail::parallel_for(count, samples_per_block, part.part(0.98, 1.0),
-                                     [&](std::size_t begin, std::size_t end) {
-                                         for (std::size_t i = begin; i < end; ++i) {
-                                             if (!usable.empty() && usable[i] == 0) {
-                                                 target[i] = plane[i];
-                                             } else if (!details) {
-                                                 target[i] = detail::float_result(
-                                                     static_cast<double>(plane[i]) +
-                                                     static_cast<double>(target[i]));
-                                             }
-                                         }
-                                     });
+                detail::PlaneBuffer stars;
+                change_of_plane(plane, size, usable, settings, needs, false, target, boosts, device,
+                                part.part(0.0, 0.98), &stars);
+                detail::parallel_for(
+                    count, samples_per_block, part.part(0.98, 1.0),
+                    [&](std::size_t begin, std::size_t end) {
+                        for (std::size_t i = begin; i < end; ++i) {
+                            if (!usable.empty() && usable[i] == 0) {
+                                target[i] = plane[i];
+                                continue;
+                            }
+                            if (settings.hard_light) {
+                                const auto x = static_cast<double>(plane[i]);
+                                const auto change = static_cast<double>(target[i]);
+                                const double star = stars.empty() ? 0.0 : stars[i];
+                                target[i] = detail::float_result(
+                                    change + hard_light_change(x + change, boosts[i], star));
+                            }
+                            if (!details) {
+                                target[i] = detail::float_result(static_cast<double>(plane[i]) +
+                                                                 static_cast<double>(target[i]));
+                            }
+                        }
+                    });
             }
             return output;
         }
@@ -855,24 +1108,29 @@ class MultiscaleDetail : public Process {
                                  });
             const detail::BrightnessGuard guard(
                 detail::brightness_noise(input, context.part(0.0, 0.02)));
-            change_of_plane(treated, size, usable, settings, needs, false, o0, device,
-                            context.part(0.02, 0.98));
-            detail::parallel_for(count, samples_per_block, context.part(0.98, 1.0),
-                                 [&](std::size_t begin, std::size_t end) {
-                                     for (std::size_t i = begin; i < end; ++i) {
-                                         if (!usable.empty() && usable[i] == 0) {
-                                             keep(i);
-                                             continue;
-                                         }
-                                         const double change = o0[i];
-                                         const auto decomposed = static_cast<double>(treated[i]);
-                                         const double i1 = opponent(i).i1;
-                                         write(i,
-                                               detail::with_brightness(
-                                                   r[i], g[i], b[i], i1, i1 + change, guard,
-                                                   decomposed > 0.0 && decomposed + change > 0.0));
-                                     }
-                                 });
+            detail::PlaneBuffer stars;
+            change_of_plane(treated, size, usable, settings, needs, false, o0, boosts, device,
+                            context.part(0.02, 0.98), &stars);
+            detail::parallel_for(
+                count, samples_per_block, context.part(0.98, 1.0),
+                [&](std::size_t begin, std::size_t end) {
+                    for (std::size_t i = begin; i < end; ++i) {
+                        if (!usable.empty() && usable[i] == 0) {
+                            keep(i);
+                            continue;
+                        }
+                        const double change = o0[i];
+                        const auto decomposed = static_cast<double>(treated[i]);
+                        const double i1 = opponent(i).i1;
+                        const detail::Rgb changed =
+                            detail::with_brightness(r[i], g[i], b[i], i1, i1 + change, guard,
+                                                    decomposed > 0.0 && decomposed + change > 0.0);
+                        const double star = stars.empty() ? 0.0 : stars[i];
+                        write(i, settings.hard_light
+                                     ? hard_light_brightness(changed, boosts[i], guard, star)
+                                     : changed);
+                    }
+                });
             return output;
         }
 
@@ -887,8 +1145,8 @@ class MultiscaleDetail : public Process {
                                          treated[i] = detail::float_result(k == 0 ? o.i2 : o.i3);
                                      }
                                  });
-            change_of_plane(treated, size, usable, settings, needs, true, k == 0 ? o1 : o2, device,
-                            part);
+            change_of_plane(treated, size, usable, settings, needs, true, k == 0 ? o1 : o2, {},
+                            device, part);
         }
         detail::parallel_for(count, samples_per_block, context.part(0.98, 1.0),
                              [&](std::size_t begin, std::size_t end) {

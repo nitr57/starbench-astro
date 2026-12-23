@@ -84,6 +84,7 @@ ParameterSet parameters_of(const DetailSettings& settings) {
                                   : settings.colour == DetailColour::brightness ? "brightness"
                                                                                 : "colour"));
     set.set("protect_stars", settings.protect_stars);
+    set.set("blend", std::string(settings.hard_light ? "hard_light" : "add"));
     set.set("result", std::string(settings.details ? "details" : "image"));
     return set;
 }
@@ -225,13 +226,13 @@ TEST_CASE("multiscale detail: declaration", "[multiscale_detail]") {
     CHECK(declaration.reduced_preview == starbench::ReducedPreview::full);
     REQUIRE(declaration.gpu);
     CHECK(declaration.gpu->tolerance == 0.0);
-    CHECK_FALSE(declaration.changes_linearity_with);
-    CHECK(declaration.parameters.size() == 4 + 3 * starbench::multiscale_detail_scale_count);
+    CHECK(declaration.parameters.size() == 5 + 3 * starbench::multiscale_detail_scale_count);
     const ParameterSet defaults = detail_process().default_parameters();
     CHECK(defaults.choice("layers") == "median_wavelet");
     CHECK(defaults.choice("colour") == "each_channel");
     CHECK(defaults.choice("result") == "image");
     CHECK_FALSE(defaults.boolean("protect_stars"));
+    CHECK(defaults.choice("blend") == "add");
     CHECK(starbench::multiscale_detail_scales_used(defaults) == 0);
     for (std::size_t i = 0; i < starbench::multiscale_detail_scale_count; ++i) {
         CAPTURE(i);
@@ -770,6 +771,254 @@ TEST_CASE("multiscale detail: Brightness beside a border of black matches the re
             }
         }
     }
+}
+
+TEST_CASE("multiscale detail: Hard light protects a star on a dark lane and a bright band",
+          "[multiscale_detail]") {
+    // The Coarse preset. Compare with the same sky without the star, so that a change
+    // of the sky underneath the star does not count towards its flux.
+    const Size size{.width = 257, .height = 129};
+    DetailSettings settings;
+    settings.hard_light = true;
+    settings.protect_stars = true;
+    settings.scales.resize(7);
+    settings.scales[5] = settings.scales[6] = DetailScale{.amount = 3.0, .threshold = 3.0};
+    const auto noise = normal_field(size.count(), 42);
+    const std::array<double, 3> colour{1.0, 0.8, 0.6};
+    for (const auto& [sky, band] :
+         {std::pair{0.4, 0.05}, std::pair{0.8, 0.05}, std::pair{0.2, 0.45}, std::pair{0.2, 0.65}}) {
+        const auto radius_squared = [&](std::size_t i) {
+            const double x = static_cast<double>(i % size.width) - 128.0;
+            const double y = static_cast<double>(i / size.width) - 64.0;
+            return x * x + y * y;
+        };
+        for (const std::size_t channels : {std::size_t{1}, std::size_t{3}}) {
+            Image background(size.width, size.height, channels);
+            Image input(size.width, size.height, channels);
+            for (std::size_t i = 0; i < size.count(); ++i) {
+                const double x = static_cast<double>(i % size.width) - 128.0;
+                const double level = (std::abs(x) < 20.0 ? band : sky) + 0.0005 * noise[i];
+                const double star = 0.3 * std::exp(-radius_squared(i) / (2.0 * 1.6 * 1.6));
+                for (std::size_t c = 0; c < channels; ++c) {
+                    background.plane(c)[i] = static_cast<float>(colour[c] * level);
+                    input.plane(c)[i] = static_cast<float>(colour[c] * (level + star));
+                }
+            }
+            for (const auto mode : {DetailColour::each_channel, DetailColour::brightness}) {
+                if (channels == 1 && mode == DetailColour::brightness) {
+                    continue;
+                }
+                settings.colour = mode;
+                const Image result = applied(input, settings);
+                const Image without = applied(background, settings);
+                const double centre = without.plane(0)[size.count() / 2];
+                CAPTURE(sky, band, channels, static_cast<int>(mode), centre);
+                CHECK(std::abs(centre - band) > 0.01);
+                const auto [low, high] = std::ranges::minmax(result.samples());
+                CHECK(low >= 0.0F);
+                CHECK(high <= 1.0F);
+                if (band == 0.65) {
+                    // There is no room for all the light. The largest channel reaches
+                    // white and the others keep their proportions.
+                    REQUIRE(centre + 0.3 > 1.0);
+                    for (std::size_t c = 0; c < channels; ++c) {
+                        CHECK(std::abs(result.plane(c)[size.count() / 2] - colour[c]) < 1e-6);
+                    }
+                    continue;
+                }
+                for (std::size_t c = 0; c < channels; ++c) {
+                    double before = 0.0;
+                    double after = 0.0;
+                    for (std::size_t i = 0; i < size.count(); ++i) {
+                        if (radius_squared(i) < 64.0) {
+                            before += input.plane(c)[i] - background.plane(c)[i];
+                            after += result.plane(c)[i] - without.plane(c)[i];
+                        }
+                    }
+                    CAPTURE(c, before, after);
+                    CHECK(std::abs(after / before - 1.0) < 0.02);
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("multiscale detail: Hard light matches the reference", "[multiscale_detail]") {
+    const Size size{.width = 64, .height = 50};
+    // A brighter and a darker nebula, and the guard's range near black; with samples below 0.
+    for (const double level : {0.45, 0.02}) {
+        // Not seed 82: there a median-wavelet layer of the noise reduction sits on one of the
+        // method's hard decisions, and a rounding of the input by 3e-8 moves the reference itself
+        // by 2.6e-4 at that sample, with Blend Add as well.
+        const std::vector<std::vector<float>> planes{test_plane(size, 21, level, true),
+                                                     test_plane(size, 22, 0.7 * level, false),
+                                                     test_plane(size, 23, 0.4 * level, false)};
+        for (const std::size_t channels : {std::size_t{1}, std::size_t{3}}) {
+            const std::vector<std::vector<float>> taken(
+                planes.begin(), planes.begin() + static_cast<std::ptrdiff_t>(channels));
+            const Image input = image_of(taken, size);
+            for (const DetailColour colour :
+                 {DetailColour::each_channel, DetailColour::brightness, DetailColour::colour}) {
+                for (const bool protect : {false, true}) {
+                    for (const bool details : {false, true}) {
+                        CAPTURE(level, channels, static_cast<int>(colour), protect, details);
+                        DetailSettings settings = mixed_settings(!protect, colour, protect);
+                        settings.scales[0].amount = 4.0;
+                        settings.hard_light = true;
+                        settings.details = details;
+                        const auto expected =
+                            starbench::test::reference_multiscale_detail(taken, size, settings);
+                        CHECK(largest_difference(applied(input, settings), expected, input) <=
+                              2e-5);
+                    }
+                }
+            }
+            // Colour does without Hard light.
+            DetailSettings settings = mixed_settings(true, DetailColour::colour, false);
+            const Image plain = applied(input, settings);
+            settings.hard_light = true;
+            CHECK(starbench::test::identical(applied(input, settings), plain));
+        }
+    }
+}
+
+TEST_CASE("multiscale detail: with Each channel Hard light leaves the noise reduction to each",
+          "[multiscale_detail]") {
+    // Independent noise in every channel: a reduction with a tiny boost beside it takes the
+    // colour noise as it does without the boost, which a change of the brightness could not.
+    const Size size{.width = 64, .height = 50};
+    const Image input =
+        image_of({test_plane(size, 84, 0.3, false), test_plane(size, 85, 0.3, false),
+                  test_plane(size, 86, 0.3, false)},
+                 size);
+    DetailSettings settings;
+    settings.hard_light = true;
+    settings.scales = {{.amount = 0.0, .threshold = 3.0, .reduction = 1.0}, {}, {}, {}};
+    const Image reduced = applied(input, settings);
+    settings.scales[3].amount = 1e-6;
+    const Image both = applied(input, settings);
+    double difference = 0.0;
+    double removed = 0.0;
+    for (std::size_t c = 0; c < 3; ++c) {
+        for (std::size_t i = 0; i < size.count(); ++i) {
+            const double value = both.plane(c)[i];
+            difference =
+                std::max(difference, std::abs(value - static_cast<double>(reduced.plane(c)[i])));
+            removed = std::max(removed, std::abs(value - static_cast<double>(input.plane(c)[i])));
+        }
+    }
+    CHECK(difference <= 1e-5);
+    CHECK(removed >= 1e-2);
+}
+
+TEST_CASE("multiscale detail: Hard light keeps a noisy dark sky within 0 to 1",
+          "[multiscale_detail]") {
+    // Coloured noise at the lower limits of the brightness guard, cut to 0 to 1.
+    const Size size{.width = 64, .height = 50};
+    std::vector<std::vector<float>> planes{test_plane(size, 87, 0.06, false),
+                                           test_plane(size, 88, 0.02, false),
+                                           test_plane(size, 89, 0.01, false)};
+    for (auto& plane : planes) {
+        for (float& v : plane) {
+            v = std::clamp(v, 0.0F, 1.0F);
+        }
+    }
+    const Image input = image_of(planes, size);
+    DetailSettings settings;
+    settings.median_wavelet = false;
+    settings.hard_light = true;
+    settings.scales.assign(3, DetailScale{.amount = 5.0});
+    for (const DetailColour colour : {DetailColour::each_channel, DetailColour::brightness}) {
+        settings.colour = colour;
+        const Image result = applied(input, settings);
+        const auto [lowest, highest] =
+            std::minmax_element(result.samples().begin(), result.samples().end());
+        CHECK(*lowest >= 0.0F);
+        CHECK(*highest <= 1.0F);
+        CHECK_FALSE(starbench::test::identical(result, input));
+    }
+}
+
+TEST_CASE("multiscale detail: Hard light stays within 0 to 1 and keeps the hue",
+          "[multiscale_detail]") {
+    // A coloured star on a smooth coloured nebula, without noise, so that the ratio acts
+    // everywhere. The wavelet layers dig a ring beside the star.
+    const Size size{.width = 60, .height = 48};
+    std::vector<std::vector<float>> planes(3, std::vector<float>(size.count()));
+    const std::array<double, 3> nebula{0.5, 0.2, 0.3};
+    const std::array<double, 3> star{0.45, 0.3, 0.05};
+    for (std::size_t i = 0; i < size.count(); ++i) {
+        const double x = static_cast<double>(i % size.width);
+        const double y = static_cast<double>(i / size.width);
+        const double wave = 0.7 + 0.3 * std::sin(x * 0.12) * std::cos(y * 0.1);
+        const double r2 = (x - 30.0) * (x - 30.0) + (y - 24.0) * (y - 24.0);
+        for (std::size_t c = 0; c < 3; ++c) {
+            planes[c][i] = static_cast<float>(nebula[c] * wave + star[c] * std::exp(-r2 / 4.0));
+        }
+    }
+    const Image input = image_of(planes, size);
+    DetailSettings settings;
+    settings.median_wavelet = false;
+    settings.scales.assign(4, DetailScale{.amount = 5.0});
+    double add_highest = 0.0;
+    double add_lowest = 0.0;
+    for (const bool hard_light : {false, true}) {
+        settings.hard_light = hard_light;
+        settings.colour = DetailColour::brightness;
+        const Image result = applied(input, settings);
+        double highest = 0.0;
+        double lowest = 1.0;
+        double hue = 0.0;
+        double changed = 0.0;
+        for (std::size_t i = 0; i < size.count(); ++i) {
+            for (std::size_t c = 0; c < 3; ++c) {
+                const double v = result.plane(c)[i];
+                highest = std::max(highest, v);
+                lowest = std::min(lowest, v);
+                changed = std::max(changed, std::abs(v - static_cast<double>(planes[c][i])));
+                // The channels keep their ratios.
+                hue = std::max(hue, std::abs(v * static_cast<double>(planes[0][i]) -
+                                             static_cast<double>(result.plane(0)[i]) *
+                                                 static_cast<double>(planes[c][i])));
+            }
+        }
+        CAPTURE(hard_light, highest, lowest, hue, changed);
+        CHECK(changed > 0.05);
+        if (hard_light) {
+            CHECK(highest <= 1.0 + 1e-6);
+            CHECK(lowest >= -1e-6);
+            CHECK(hue <= 1e-6);
+        } else {
+            add_highest = highest;
+            add_lowest = lowest;
+        }
+    }
+    // The same amounts added leave the range at both ends.
+    CHECK(add_highest > 1.0);
+    CHECK(add_lowest < 0.0);
+}
+
+TEST_CASE("multiscale detail: Hard light changes strengthening alone and ends linear data",
+          "[multiscale_detail]") {
+    const Size size{.width = 48, .height = 40};
+    const Image input = image_of({test_plane(size, 91, 0.3, true)}, size);
+    // Weakening and noise reduction are what they are with Add, bit for bit.
+    DetailSettings settings;
+    settings.scales = {{.amount = 0.0, .threshold = 3.0, .reduction = 1.0},
+                       {.amount = -0.5, .threshold = 2.0, .reduction = 0.5}};
+    const Image added = applied(input, settings);
+    settings.hard_light = true;
+    CHECK(starbench::test::identical(applied(input, settings), added));
+    CHECK(starbench::keeps_linearity_with(parameters_of(settings)));
+    settings.scales[1].amount = 0.5;
+    CHECK_FALSE(starbench::keeps_linearity_with(parameters_of(settings)));
+    REQUIRE(detail_process().declaration().changes_flux_scale_with);
+    CHECK(detail_process().declaration().changes_flux_scale_with(parameters_of(settings)));
+    settings.colour = DetailColour::colour;
+    CHECK(starbench::keeps_linearity_with(parameters_of(settings)));
+    settings.colour = DetailColour::each_channel;
+    settings.hard_light = false;
+    CHECK(starbench::keeps_linearity_with(parameters_of(settings)));
 }
 
 TEST_CASE("multiscale detail: threads, progress and cancellation", "[multiscale_detail]") {

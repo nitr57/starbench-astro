@@ -717,6 +717,11 @@ ParameterForm::ParameterForm(const ProcessDeclaration& declaration, QWidget* par
             }
             apply_edits(edits);
         });
+        connect(multiscale_, &MultiscaleEditor::preset_requested, this, [this](std::size_t index) {
+            // Switches skipped scales on again too.
+            set_parameters(
+                MultiscaleEditor::with_preset(parameters(), MultiscaleEditor::presets.at(index)));
+        });
     }
     if (!fine_tuning.empty()) {
         const QString group = QString::fromLatin1(fine_tuning_group);

@@ -1410,7 +1410,7 @@ LayersPanel::LayersPanel(QWidget* parent) : QWidget(parent) {
     QToolButton* adjustment_button =
         panel_button(content_, Icon::adjustment, tr("New Adjustment Layer"),
                      tr("Adds an adjustment layer above the active one: a process that acts on "
-                        "the layers below it and stays editable."),
+                        "the layers below it and stays editable. A selection becomes its mask."),
                      QStringLiteral("layers_adjustment"));
     adjustment_button->setPopupMode(QToolButton::InstantPopup);
     adjustment_button->setMenu(actions_->adjustment_menu());
@@ -1951,18 +1951,24 @@ std::optional<LayerList::DataDrop> LayersPanel::process_drop(const QMimeData& dr
             .possible = false,
             .text = tr("A step is running on %1; drop again when it has finished.").arg(image)};
     }
+    const auto& selection = session->document().selection();
+    const QString mask = selection && selection->enabled()
+                             ? QLatin1Char(' ') + tr("The selection becomes its mask.")
+                             : QString();
     if (row < 0 || row >= model_->rowCount()) {
         return LayerList::DataDrop{.possible = true,
                                    .text =
                                        tr("Drop to add %1 as an adjustment layer at the top of %2.")
-                                           .arg(dropped->label, image),
+                                           .arg(dropped->label, image) +
+                                       mask,
                                    .line = LayerDrop{.gap = 0, .depth = 0, .into = -1}};
     }
     const Layer& layer = session->document().layer(model_->layer_at(row));
     return LayerList::DataDrop{
         .possible = true,
         .text = tr("Drop to add %1 as an adjustment layer directly above the layer '%2'.")
-                    .arg(dropped->label, to_qstring(layer.name())),
+                    .arg(dropped->label, to_qstring(layer.name())) +
+                mask,
         .line = LayerDrop{.gap = row, .depth = model_->depth_at(row), .into = -1}};
 }
 

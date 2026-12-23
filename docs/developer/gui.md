@@ -678,7 +678,8 @@ would without one. Only a form in a process window may scroll (`allow_scrolling`
   proportion to the distance.
 - **Multiscale editor.** The eye of a layer shows that layer alone. It previews
   `multiscale_detail_preview`, a process outside the process list with an identifier of its own, so
-  its result can never be taken for a prepared step.
+  its result can never be taken for a prepared step. The presets are `MultiscaleEditor::presets`; the form
+  sets them like loaded settings.
 
 ### Panels of single processes
 

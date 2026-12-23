@@ -1791,6 +1791,26 @@ TEST_CASE("Project progress accounts for shared deferred layers before the final
         CHECK(progress[i] - progress[i - 1] < 0.2);
 }
 
+TEST_CASE("Project saves omit the default Multiscale Detail blend for earlier readers",
+          "[project]") {
+    const auto path = starbench::test::fresh_directory("multiscale_blend") / "detail.xisf";
+    Document document(test_image(64, 48, 1, 3));
+    const auto& detail = listed("multiscale_detail");
+    auto parameters = detail.default_parameters();
+    const std::string blend = GENERATE(std::string("add"), std::string("hard_light"));
+    parameters.set("blend", blend);
+    parameters.set("scale_1_amount", 1.0);
+    const auto layer = document.add_adjustment_layer(detail, parameters, "Detail", 1);
+    const auto picture = document.render();
+    starbench::save_project(document, *picture, path);
+    const auto xml = header_xml(read_bytes(path));
+    CHECK((xml.find(R"(<sb:Parameter id="blend")") == std::string::npos) == (blend == "add"));
+    auto saved = starbench::read_project(path);
+    REQUIRE(saved.document);
+    CHECK(saved.document->layer(layer).parameters()->choice("blend") == blend);
+    CHECK(std::ranges::equal(saved.document->render()->samples(), picture->samples()));
+}
+
 TEST_CASE("Project saves retain automatic and edited Faint Stars layers in deferred snapshots",
           "[project]") {
     const auto path = starbench::test::fresh_directory("snapshot_stars") / "stars.xisf";

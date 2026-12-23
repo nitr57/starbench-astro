@@ -155,8 +155,9 @@ Layers and groups have these attributes:
 A blend mode or kind that the reader does not know makes it refuse the file.
 
 An adjustment layer has one `sb:Parameter` child per parameter with `id` and `value` in the text form that
-[process icon files](process-icon.md) use too; `star_edits` of Faint Stars is left out while it is empty. A
-parameter the file does not list takes the default of the running version. The exceptions are choices and
+[process icon files](process-icon.md) use too. To keep layers editable in earlier versions, the writer
+omits `star_edits` of Faint Stars when empty and `blend` of Multiscale Detail when set to `add`.
+A parameter the file does not list takes the default of the running version. The exceptions are choices and
 switches for which the program knows an earlier default: they take that one. A choice given as a former
 option is read as its present one.
 

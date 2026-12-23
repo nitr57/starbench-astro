@@ -847,8 +847,20 @@ LayerId Document::add_image_layer(const Image& image, std::string name, std::siz
                                 settings, details);
 }
 
+namespace {
+
+/// The weights of a selection as a layer mask. A selection already holds validated, immutable
+/// weights: they are shared with the previous history state unless inversion needs new samples.
+std::shared_ptr<const Image> mask_of(const Selection& selection) {
+    return selection.inverted() ? std::make_shared<const Image>(selection.weights())
+                                : selection.image();
+}
+
+} // namespace
+
 LayerId Document::add_adjustment_layer(const Process& process, ParameterSet parameters,
-                                       std::string name, std::size_t position, bool clipped) {
+                                       std::string name, std::size_t position, bool clipped,
+                                       bool mask_from_selection) {
     Implementation& self = implementation();
     check_keeps_size(process);
     check_repeatable(process, parameters);
@@ -883,6 +895,11 @@ LayerId Document::add_adjustment_layer(const Process& process, ParameterSet para
     state.layers.insert(state.layers.begin() + static_cast<std::ptrdiff_t>(position), layer);
     if (clipped) {
         description += ", clipped to " + clipped_to(state.layers, position);
+    }
+    if (mask_from_selection && state.selection && state.selection->enabled()) {
+        DocumentAccess::set_mask_on(*layer, mask_of(*state.selection));
+        state.selection.reset();
+        description += ", with the selection as its mask";
     }
     state.active = id;
     state.mask_selected = false;
@@ -1163,11 +1180,7 @@ void Document::set_layer_mask_from_selection(LayerId id) {
     }
     const Layer& layer = *self.current().layers[position];
     const auto copy = self.changed_copy(layer);
-    // The selection already holds validated, immutable weights. Share them with the
-    // previous history state unless inversion needs new samples.
-    DocumentAccess::set_mask_on(*copy, selection->inverted()
-                                           ? std::make_shared<const Image>(selection->weights())
-                                           : selection->image());
+    DocumentAccess::set_mask_on(*copy, mask_of(*selection));
     DocumentState state = self.with_layer(position, copy);
     state.selection.reset();
     self.record(std::move(state),
