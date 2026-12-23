@@ -99,13 +99,22 @@ samples. It is named after its frame with the suffix `_registered`: `input.xisf`
 frame that is neither FITS nor XISF gives a FITS file. The samples of the reference are not changed; only
 with `align_channels` are the red and blue of a colour reference moved onto its green.
 
-**Header.** The result keeps the header of the frame, with these changes. The first two do not apply to the
-reference, and its HISTORY says only that it is the reference and how its channels were aligned.
+**Header.** The result keeps the header of the frame, with these changes. Only those of the colour filter
+pattern and of HISTORY apply to the reference, and its HISTORY says only that it is the reference and how its
+channels were aligned.
 
 - An astrometric solution is replaced by that of the reference, since the pixels are now those of the
   reference. If the reference has none, the result has none.
 - The keywords of the area all frames cover are removed.
 - BAYERPAT, XBAYROFF and YBAYROFF are removed from frames with a colour filter pattern.
+- The pixel size and pixel scale (`XPIXSZ`, `YPIXSZ`, `PIXSIZE1`, `PIXSIZE2`, `PIXSCALE`, `SCALE`) are
+  multiplied by the measured [scale $s$](#shift-rotation-and-scale) if $s$ differs from 1 by at least 0.5 %.
+  They then hold for the pixels of the reference, as its astrometric solution does. Smaller differences can
+  come from the error of the match, from refraction or from the focus. They change nothing, so that frames
+  of one telescope keep the same values. The keywords also stay if the frame is stretched by more than 2 %
+  along one direction, because one number does not describe it.
+- A [flux calibration](../methods/flux-scale.md#when-the-image-is-resampled) follows the scale $s$ whatever
+  its size.
 - HISTORY names the reference and gives the model, the pairs and their residual, shift, rotation and
   scale, the matrix, the distortion model, the interpolation and the alignment of the channels.
 

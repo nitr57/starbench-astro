@@ -16,6 +16,7 @@
 #include <starbench/process.h>
 #include <starbench/registration.h>
 #include <starbench/star_measurement.h>
+#include <starbench/world_coordinates.h>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -954,6 +955,91 @@ TEST_CASE("A flux calibration follows a frame onto pixels of another size", "[re
         starbench::register_frames(frames, options, output);
     REQUIRE(report.registered == 2);
     check(starbench::load_image(report.frames[1].output));
+}
+
+TEST_CASE("The pixel size and scale in the header follow a frame onto pixels of another size",
+          "[registration]") {
+    const auto directory = starbench::test::fresh_directory("registration_pixel_size");
+    // The reference is solved at 1.575 arcseconds per pixel.
+    Image reference =
+        frame_through(starbench::test::similarity_matrix(width, height, 0.0, 1.0, 0.0, 0.0));
+    starbench::WorldCoordinates solution;
+    solution.reference = {120.0, 40.0};
+    solution.reference_pixel = {160.0, 120.0};
+    solution.matrix = {-1.575 / 3600.0, 0.0, 0.0, 1.575 / 3600.0};
+    starbench::write_world_coordinates(reference.metadata(), solution);
+    const auto with_sizes = [](Image image) {
+        image.metadata().keywords.push_back({"XPIXSZ", 3.76, "[um]"});
+        image.metadata().keywords.push_back({"YPIXSZ", 3.76, "[um]"});
+        image.metadata().keywords.push_back({"PIXSIZE1", std::int64_t{4}, ""});
+        image.metadata().keywords.push_back({"PIXSCALE", 1.5, ""});
+        image.metadata().keywords.push_back({"SCALE", std::string("1.5 as"), ""});
+        image.metadata().keywords.push_back({"FOCALLEN", 517.0, ""});
+        return image;
+    };
+    const auto number = [](const Image& image, const std::string& name) {
+        for (const starbench::HeaderKeyword& keyword : image.metadata().keywords) {
+            if (keyword.name == name) {
+                const auto* whole = std::get_if<std::int64_t>(&keyword.value);
+                return whole != nullptr ? static_cast<double>(*whole)
+                                        : std::get<double>(keyword.value);
+            }
+        }
+        return std::numeric_limits<double>::quiet_NaN();
+    };
+    // Both ways a frame is registered: an open image, and files.
+    const auto registered = [&](const Image& frame, const std::string& name) {
+        const std::vector<std::filesystem::path> frames{
+            starbench::test::save_frame(reference, directory / "reference.fits"),
+            starbench::test::save_frame(frame, directory / (name + ".fits"))};
+        starbench::RegistrationOptions options;
+        options.reference = frames[0];
+        starbench::RegistrationOutput output;
+        output.directory = directory / "out";
+        output.overwrite = true;
+        const starbench::RegistrationReport report =
+            starbench::register_frames(frames, options, output);
+        REQUIRE(report.registered == 2);
+        return std::vector<Image>{starbench::align_image(reference, frame, {}).image,
+                                  starbench::load_image(report.frames[1].output)};
+    };
+
+    SECTION("a pixel of the reference is 1.05 pixels of the frame wide") {
+        constexpr double scale = 1.05;
+        const Image frame = with_sizes(frame_through(
+            starbench::test::similarity_matrix(width, height, 3.0, scale, 4.0, -2.0)));
+        for (const Image& result : registered(frame, "finer")) {
+            using Catch::Matchers::WithinRel;
+            CHECK_THAT(number(result, "XPIXSZ"), WithinRel(3.76 * scale, 0.001));
+            CHECK_THAT(number(result, "YPIXSZ"), WithinRel(3.76 * scale, 0.001));
+            CHECK_THAT(number(result, "PIXSIZE1"), WithinRel(4.0 * scale, 0.001));
+            CHECK_THAT(number(result, "PIXSCALE"), WithinRel(1.5 * scale, 0.001));
+            CHECK(number(result, "FOCALLEN") == 517.0);
+            // The keyword and the solution taken over from the reference say the same.
+            const auto carried = starbench::read_world_coordinates(result.metadata()).solution;
+            REQUIRE(carried);
+            CHECK_THAT(number(result, "PIXSCALE"), WithinRel(carried->pixel_scale(), 0.001));
+        }
+    }
+    SECTION("a shift, a rotation and the error of the fit change nothing") {
+        for (const double scale : {1.0, 1.001}) {
+            const Image frame = with_sizes(frame_through(
+                starbench::test::similarity_matrix(width, height, 25.0, scale, 12.0, -7.0)));
+            for (const Image& result : registered(frame, "turned")) {
+                CHECK(number(result, "XPIXSZ") == 3.76);
+                CHECK(number(result, "YPIXSZ") == 3.76);
+                CHECK(number(result, "PIXSIZE1") == 4.0);
+                CHECK(number(result, "PIXSCALE") == 1.5);
+            }
+        }
+    }
+    SECTION("pixels that are not square on the reference's keep what the header says") {
+        const Image frame = with_sizes(frame_through({1.07, 0.0, -5.0, 0.0, 1.03, 3.0, 0, 0, 1}));
+        for (const Image& result : registered(frame, "stretched")) {
+            CHECK(number(result, "XPIXSZ") == 3.76);
+            CHECK(number(result, "PIXSCALE") == 1.5);
+        }
+    }
 }
 
 TEST_CASE("Registration protects a late destination and honours a record veto", "[registration]") {

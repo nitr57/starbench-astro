@@ -142,7 +142,7 @@ What is taken first is explained in
 | `RA`, `DEC` | number or text; number: degrees; text `5 35 17.3`: hours for `RA`, degrees for `DEC` | approximate centre | | Plate Solve, catalogue download |
 | `OBJCTRA`, `OBJCTDEC` | text, hours and degrees | approximate centre | | the same, where `RA` and `DEC` are missing |
 | `FOCALLEN` | number, mm | focal length | camera raw files, if the lens gives its aperture | the same; Annotate, File Browser, Preprocessing if frames are kept apart by it |
-| `XPIXSZ`, `YPIXSZ`, `PIXSIZE1`, `PIXSIZE2` | number, µm | size of a pixel, binning included | adapted when an image is resampled, binned, drizzled or debayered as superpixels | Plate Solve and other uses of the pixel scale; `XPIXSZ` in the File Browser |
+| `XPIXSZ`, `YPIXSZ`, `PIXSIZE1`, `PIXSIZE2` | number, µm | size of a pixel, binning included | adapted when an image is resampled, binned, drizzled or debayered as superpixels, and by Star Alignment where [the scale differs](../procedures/star_alignment.md#frames-and-files) | Plate Solve and other uses of the pixel scale; `XPIXSZ` in the File Browser |
 | `PIXSCALE`, `SCALE` | number, arcseconds per pixel | scale, used where focal length or pixel size is missing | adapted likewise; removed if the pixels are no longer square, small differences by rounding to whole pixels aside | the same |
 
 ### Astrometric solution

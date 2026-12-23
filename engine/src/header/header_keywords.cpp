@@ -1182,6 +1182,7 @@ constexpr std::string_view calibrated_colour = "Broadband Star Colour, Dual-Band
 constexpr std::string_view suggestions =
     "Spectrophotometric Colour Calibration, Dual-Band Separation";
 constexpr std::string_view reprojection = sky_grid_label;
+constexpr std::string_view alignment = "Star Alignment, Preprocessing";
 constexpr std::string_view joining = join_fields_label;
 constexpr std::string_view matching = match_fields_label;
 constexpr std::string_view annotation = "Annotation";
@@ -1464,6 +1465,12 @@ constexpr std::array use_table{
     UseEntry{"PIXSIZE2", reprojection, "the pixel size, scaled to the pixels of the sky grid"},
     UseEntry{"PIXSCALE", reprojection, "the pixel scale, made that of the sky grid"},
     UseEntry{"SCALE", reprojection, "the pixel scale, made that of the sky grid"},
+    UseEntry{"XPIXSZ", alignment, "the pixel size, scaled to a reference of another scale"},
+    UseEntry{"YPIXSZ", alignment, "the pixel size, scaled to a reference of another scale"},
+    UseEntry{"PIXSIZE1", alignment, "the pixel size, scaled to a reference of another scale"},
+    UseEntry{"PIXSIZE2", alignment, "the pixel size, scaled to a reference of another scale"},
+    UseEntry{"PIXSCALE", alignment, "the pixel scale, scaled to a reference of another scale"},
+    UseEntry{"SCALE", alignment, "the pixel scale, scaled to a reference of another scale"},
     UseEntry{"BAYERPAT", reprojection,
              "a raw colour frame, refused: debayer it first, since resampling mixes the colours "
              "of its pattern"},

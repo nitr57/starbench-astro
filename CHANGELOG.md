@@ -137,6 +137,7 @@ Help › What's New.
 - The credits of eleven processes name more exactly whose ideas and methods they take up.
 - The import of a curve says if it would replace one of another kind, such as a filter by a sensor.
 - If the stored file of an imported curve is damaged, the import asks whether to replace it.
+- Star Alignment adapts pixel size and scale in the header where the scale differs by 0.5 % or more.
 
 ### Fixed
 
