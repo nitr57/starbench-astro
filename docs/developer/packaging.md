@@ -60,8 +60,8 @@ that a copy whose Qt Core was replaced starts. Continuous integration builds the
 source for packages (the `STARBENCH_FETCH_*` options), so that a package does not depend on
 libraries of the machine that made it.
 
-With `STARBENCH_PACKAGE=ON` the install rules and CPack make a package of both programs; when the
-project version has changed, continuous integration makes one per system after the tests have
+With `STARBENCH_PACKAGE=ON` the install rules and CPack make a package of both programs; on a
+push to `develop` or `main`, continuous integration makes one per system after the tests have
 passed, and on Linux an AppImage from it as well. It smoke-tests each
 (`packaging/smoke-test.sh`) and keeps it as an artifact of the run. A
 release makes the packages anew. The packages are not signed (macOS: an ad-hoc signature only) and
@@ -311,17 +311,16 @@ is installed.
 
 | Workflow | When it runs | What it does |
 |---|---|---|
-| `.github/workflows/ci.yml` | a push to `develop` or `main`, a pull request | builds and tests on Ubuntu 24.04, Windows and macOS, then calls the package workflow if the project version has changed; builds everything as Release |
+| `.github/workflows/ci.yml` | a push to `develop` or `main`, a pull request | builds and tests on Ubuntu 24.04, Windows and macOS, then calls the package workflow for a push; builds everything as Release |
 | `.github/workflows/ci-platform.yml` | called by CI for each system | builds the test binaries and runs them in a separate job on the same platform |
 | `.github/workflows/retry-macos.yml` | after CI finishes | retries a macOS job if GitHub could not assign a runner |
 | `.github/workflows/package.yml` | called by CI and Release | gathers the sources, then makes and smoke-tests one package for each system, and the AppImage |
 | `.github/workflows/release.yml` | a tag `v<major>.<minor>.<patch>` | checks the tag, waits for a passed run of `ci.yml` on the commit, makes the packages anew and drafts the release |
 
-CI creates artifacts only when the project version in `CMakeLists.txt` changes. A job of its own
-compares the version before and after the push; for a new pull request it compares the commit where
-the branch left its base with the last commit of the branch. A reopened pull request and a new
-branch count as unchanged. If the version has changed, a package is made for each system whose tests
-passed, and the log of failed tests is kept for 7 days. Otherwise a run only builds and tests.
+On a push to `develop` or `main`, CI makes a package for each system whose tests passed. A pull
+request is only built and tested: the update check on the Nightly channel reads the newest 100
+artifacts of the repository, and packages of pull requests would push those of `develop` out of that
+list. The log of failed tests is kept for 7 days in both cases.
 
 Each Test job starts after its own Build job. The Actions cache transfers the binaries and
 generated test files for that run, platform and build attempt. A retry of Test reuses the

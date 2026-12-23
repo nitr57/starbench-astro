@@ -5,7 +5,7 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
-## [Unreleased]
+## [0.2.3] - 2026-12-23
 
 ### Fixed
 
