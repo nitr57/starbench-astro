@@ -128,6 +128,7 @@ Help › What's New.
 - Compiled Python modules in the script folder no longer run, since they cannot be shown.
 - The console shows every call of an assistant, also checks, questions for a run and unknown tools.
 - The question about a script writes characters that are not seen as their numbers.
+- Join Fields with seam lines names for each overlap how many of its stars lie in a band.
 
 ### Fixed
 

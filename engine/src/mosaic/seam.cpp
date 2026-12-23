@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The seam lines of Join Fields (mosaic/seam.h). docs/architecture.md, section "Mosaics",
-// describes the method.
+// The seam lines of Join Fields (mosaic/seam.h). docs/methods/seams.md describes the method.
 //
 // Every pixel of the canvas gets the field it comes from, by flooding from markers. A pixel that
 // one field covers alone is that field's. In an overlap, each field's depth is its distance from
 // the edge of its data (a distance transform of its data on cells of 8 x 8 pixels, interpolated
 // bilinearly); where the deepest field is deeper than the next by more than seam_reach, the pixel
-// is the deepest field's. The rest, a corridor of up to twice seam_reach across the middle of
+// is the deepest field's. The rest, a corridor of about seam_reach across the middle of
 // every overlap, is flooded from those markers in the order of a level: the fronts of the fields
 // take the pixels of the lowest level first, a pixel taken by the front that reaches it first
 // and only where its field has data. The lines lie where the fronts meet, which the flooding puts
 // on the highest levels: the level is high where the two deepest fields agree (the mean of their
 // difference over 3 x 3 pixels is small against its noise) and towards the middle of the
 // overlap. Stars (discs of 2 FWHM + 2 pixels, twice that for a saturated star, widened by half
-// the band, found in both fields of every overlap) are basins: the level rises from 0 at a star
+// the band, found in either field of an overlap) are basins: the level rises from 0 at a star
 // to star_levels at the rim of its disc, below every level near the middle of the overlap, so as
 // a rule the first front to reach a disc, or a group of discs that touch, takes all of it before
 // any other front moves on. Far from the middle, where the fields disagree, the level can be as

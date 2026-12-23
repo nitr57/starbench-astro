@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The join of fields on one sky grid (starbench/sky_mosaic.h, join_fields). docs/architecture.md,
-// section "Mosaics", describes the method.
+// The join of fields on one sky grid (starbench/sky_mosaic.h, join_fields).
+// docs/processes/field_join.md describes the method.
 //
 // Each pixel of the result is, per channel, the weighted mean of the fields that have data there:
 // sum(w_f v_f) / sum(w_f). The weight of a field is the product of
@@ -809,11 +809,12 @@ std::vector<std::string> join_report_lines(const JoinReport& report) {
                            " times the noise; the noise of the result there " +
                            list_text(overlap.result_noise, -1);
         if (report.seam == JoinSeam::seam_line) {
-            line += ", " + rounded(100.0 * overlap.single_share, 1) + " % from one field alone";
+            line += ", " + rounded(100.0 * overlap.single_share, 1) + " % from one field alone, " +
+                    std::to_string(overlap.stars_in_band) + " of its stars in a band";
         }
         if (largest > 0.5) {
             line += "; they do not match: the step shows as a seam. Bring them to one "
-                    "brightness before joining (Linear Fit, or a matching of the fields).";
+                    "brightness with Match Fields before joining.";
         } else if (largest > 0.1) {
             line += "; a strong stretch may show the step.";
         } else {
