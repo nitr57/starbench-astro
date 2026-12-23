@@ -324,7 +324,7 @@ Each returns new images and leaves the sources as they are.
 | `colour_weights(hue, strength=1.0)`, `colour_of_weights(red, green, blue)` | Weights; (hue, strength, saturation) or `None` |
 | `channel_presets()`, `channel_filters()`, `colour_spaces()`, `image_filter(image)` | The choices; the filter an image's header records |
 | `sky_grid(fields, orientation="north_up")` | The sky grid of plate-solved fields |
-| `refine_placement(fields, grid=None, model="affine", gauge="mean")` | Placement corrections for [Reproject to Sky Grid](processes/sky_grid_reprojection.md) |
+| `refine_placement(fields, grid=None, model="affine", gauge="mean", scatter="both_axes")` | Placement corrections for [Reproject to Sky Grid](processes/sky_grid_reprojection.md) |
 | `match_fields(fields, gains=True, background="plane", reference=None, local=None, cache=None, online=True, transport=None)` | A dict with the corrected `fields` ([Match Fields](processes/field_match.md)) |
 | `join_fields(fields, feather=200.0, noise_weights=True, seam="mean", maps=False)` | A dict with `mosaic` ([Join Fields](processes/field_join.md)) |
 

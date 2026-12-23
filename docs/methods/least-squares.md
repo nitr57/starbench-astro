@@ -237,7 +237,8 @@ for the backgrounds of Match Fields by three. $z_i$ is the residual over its exp
 - For the gains and backgrounds of Match Fields it is $r_i/\sigma_i$, divided by 1.4826 times the
   median of all $\lvert r_i/\sigma_i \rvert$ where that is above 1.
 - For the placement of the fields it is the length of the residual of a star pair over 1.4826 times
-  the median of the absolute residuals along both axes, with a least value.
+  the median of the absolute residuals along both axes, with a least value; by default over
+  $\sqrt{2}$ times that ([Mosaic placement](mosaic-placement.md#star-pairs)).
 
 Fits with the second rule alone, from another start, are described in
 [Robust line fit](robust-line-fit.md#the-same-weights-in-other-fits).

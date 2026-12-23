@@ -57,6 +57,8 @@ constexpr const char* affine = "affine";
 constexpr const char* second_degree = "second_degree";
 constexpr const char* mean = "mean";
 constexpr const char* most_connected = "most_connected";
+constexpr const char* both_axes = "both_axes";
+constexpr const char* one_axis = "one_axis";
 constexpr const char* automatic = "auto";
 constexpr const char* given = "given";
 constexpr const char* north_up = "north_up";
@@ -262,6 +264,28 @@ ProcessDeclaration sky_grid_reprojection_declaration() {
             .used_when =
                 ParameterCondition{.parameter = "placement", .options = {options::refined}},
         },
+        ParameterDeclaration{
+            .identifier = "placement_scatter",
+            .label = "Weigh star pairs by",
+            .help = "The further a star pair lies from the fit, the less it counts. Its distance "
+                    "is measured in units of the scatter of all pairs: in both directions "
+                    "together, or along one direction, which is a stricter limit.",
+            .kind =
+                ChoiceParameter{
+                    .options = {{.identifier = options::both_axes,
+                                 .label = "Scatter in both directions",
+                                 .help = "The square root of 2 times the scatter along one "
+                                         "direction: pairs that scatter as the others do keep "
+                                         "nearly their full weight."},
+                                {.identifier = options::one_axis,
+                                 .label = "Scatter along one direction",
+                                 .help = "Pairs far off lose their weight sooner: safer where many "
+                                         "pairs join two different stars."}},
+                    .default_value = options::both_axes},
+            .advanced = true,
+            .used_when =
+                ParameterCondition{.parameter = "placement", .options = {options::refined}},
+        },
         of_one_image(
             angle("centre_ra", "Centre RA",
                   "The right ascension of the grid's centre, its tangent point, in degrees (0 to "
@@ -388,6 +412,9 @@ PlacementOptions placement_options(const ParameterSet& parameters) {
     options.gauge = parameters.choice("placement_gauge") == options::most_connected
                         ? PlacementGauge::most_connected
                         : PlacementGauge::mean;
+    options.scatter = parameters.choice("placement_scatter") == options::one_axis
+                          ? PlacementScatter::one_axis
+                          : PlacementScatter::both_axes;
     options.interpolation =
         find_interpolation(parameters.choice("interpolation")).value_or(default_interpolation);
     return options;
@@ -607,6 +634,7 @@ class SkyGridReprojection final : public Process {
                           detail::shortest_real_text(grid.rotation) + " " +
                           std::to_string(static_cast<int>(options.model)) +
                           std::to_string(static_cast<int>(options.gauge)) +
+                          std::to_string(static_cast<int>(options.scatter)) +
                           std::to_string(static_cast<int>(options.interpolation)) + "\n";
         for (const FieldImage& field : fields) {
             key += field.name + "\n";

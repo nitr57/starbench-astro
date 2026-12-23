@@ -24,6 +24,7 @@ and finds the corrections of all fields at once.
 | $r_i$ | residual of star pair $i$, a distance along $x$ and one along $y$ |
 | $w_i$ | weight of star pair $i$ |
 | $s$ | scatter of the star pairs along one axis |
+| $g$ | $\sqrt{2}$ or 1, by the choice of Weigh star pairs by |
 | $z_i$ | residual in units of the scatter |
 | $c_{f,k}$ | factor that turns term $k$ of field $f$ into pixels per pixel |
 | $N$ | matrix of the [normal equations](least-squares.md) |
@@ -53,6 +54,14 @@ their stars stay together.
 |---|---|---|
 | Mean of the fields (`mean`), the default | the mean of the corrections is 0 | the mosaic as a whole is to stay where the solutions put it |
 | Most connected field (`most_connected`) | the field with the most star pairs | one field is to stay exactly where its solution puts it; the program chooses which |
+
+Weigh star pairs by (`placement_scatter`) decides in which unit the distance of a pair from the fit is
+measured when its [weight](#star-pairs) is found.
+
+| Weigh star pairs by | Unit | When |
+|---|---|---|
+| Scatter in both directions (`both_axes`), the default | $g s$ with $g = \sqrt{2}$ | every pair that scatters as the others do is to keep nearly its full weight |
+| Scatter along one direction (`one_axis`) | $g s$ with $g = 1$ | many pairs join two different stars |
 
 ## The correction of a field
 
@@ -110,18 +119,22 @@ coordinates $u$, $w$ of the overlap's box is fitted to the differences $P_{b,i} 
 dropped. With fewer than 6 pairs only a shift is fitted. The residuals are measured in units of
 
 $$
-z_i = \frac{\lvert r_i \rvert}{\max(s, 0.1)}, \qquad
+z_i = \frac{\lvert r_i \rvert}{g \max(s, 0.1)}, \qquad
 s = 1.4826 \thinspace \mathrm{med} \lvert r \rvert
 $$
 
-Code: `engine/src/mosaic/placement.cpp`, function `reject_outliers`;
+Code: `engine/src/mosaic/placement.cpp`, functions `reject_outliers` and `distance_unit`;
 `engine/src/mosaic/least_squares.h`, functions `robust_scale` and `robust_weight`.
 Source: [S2] and [S3] for the weights; the limit of 0.1 pixel is Starbench's choice: it is the
-scatter below which the rejection of outliers does not go.
+scatter below which the rejection of outliers does not go. $g = \sqrt{2}$ is Starbench's derivation:
+if the residuals scatter by $s$ along $x$ and along $y$, the mean of $\lvert r_i \rvert^2$ is $2 s^2$.
 
 $\lvert r_i \rvert$ is the length of the residual, the median goes over the residuals along $x$ and
-$y$ together. At $z_i \ge 4.685$ a pair is dropped, so a pair within 0.46 pixel of the fit is kept,
-however small the scatter is.
+$y$ together. At $z_i \ge 4.685$ a pair is dropped, so a pair within 0.66 pixel of the fit is kept,
+however small the scatter is; with $g = 1$ one within 0.46 pixel.
+
+If the residuals are distributed normally, 2 % of the lengths lie above $z = 2$ with $g = \sqrt{2}$
+and 14 % with $g = 1$, where their weight begins to fall.
 
 ## All fields together
 
@@ -154,7 +167,7 @@ all fields and both axes, is a weak prior of 1000 pixels that keeps the equation
 Because no field is placed after another, the errors do not add up along a row of fields.
 
 The weights $w_i$ start at 1 and are renewed six times by the two rules of
-[least squares](least-squares.md), with $z_i = \lvert r_i \rvert / \max(s, 0.05)$, where $s$ now
+[least squares](least-squares.md), with $z_i = \lvert r_i \rvert / (g \max(s, 0.05))$, where $s$ now
 goes over the pairs of all overlaps that still have a weight. Both axes of a pair share its weight.
 
 ## What is held

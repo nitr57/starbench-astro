@@ -33,6 +33,8 @@ Help › What's New.
 - Integration and Drizzle Integration name a frame that dominates with a weight formula too.
 - Calibration warns of a master flat that still holds its bias by its HISTORY.
 - A superbias warns of columns and rows without any value, which stay NaN in calibrated frames.
+- Reproject to Sky Grid: **Weigh star pairs by** chooses how strictly star pairs that lie off are
+  weighed.
 
 ### Changed
 
@@ -85,6 +87,8 @@ Help › What's New.
 - Plate Solve keeps the last good round of its final fit when a later round fails.
 - `solve` on the command line and in Python starts from an earlier solution of the image, as the
   window does; a centre or scale you give goes first.
+- Placement refined from overlap stars weighs pairs less strictly; a mosaic refined anew can move
+  slightly.
 
 ### Fixed
 

@@ -54,10 +54,21 @@ enum class PlacementGauge {
     most_connected,
 };
 
+/// The unit in which the distance of a star pair from the fit is measured where its weight is
+/// found. The scatter s of the pairs is taken along one axis; the distance goes over both.
+enum class PlacementScatter {
+    /// sqrt(2) s, the scatter in both directions together: pairs that scatter as the others do
+    /// keep nearly their full weight.
+    both_axes,
+    /// s: every pair counts as further off, so that pairs far off lose their weight sooner.
+    one_axis,
+};
+
 /// How refine_placement solves.
 struct PlacementOptions {
     PlacementModel model = PlacementModel::affine;
     PlacementGauge gauge = PlacementGauge::mean;
+    PlacementScatter scatter = PlacementScatter::both_axes;
     /// How the overlaps are put onto the grid to find the stars: as the fields will be.
     Interpolation interpolation = default_interpolation;
 };

@@ -18,12 +18,14 @@
 // The solution. Every pair gives along each axis D_a(P_a) - D_b(P_b) = P_b - P_a, with D the
 // field's correction in the coordinates of its box (as field_background's); one weighted least
 // squares over all pairs, reweighted as above with the weight of a pair shared by both axes,
-// solves the free terms of all fields. A weak prior (1000 pixels) keeps the system definite; the
-// gauge of each group is the reference field's terms held at 0, or, for the mean, a constraint
-// row of a large weight per correction that all fields of the group have free (a shift, a
-// slope, a curvature): the sum over the fields of that term, in pixels of the grid per pixel of
-// the grid, is 0. The errors come from the diagonal of the inverse times the scatter of the
-// pairs.
+// solves the free terms of all fields. The weight comes from the pair's distance from the fit over
+// the scatter of the pairs: that in both directions, sqrt(2) times the scatter along one axis, or
+// that along one axis alone (PlacementScatter). A weak prior (1000 pixels) keeps the system
+// definite; the gauge of each group is the reference field's terms held at 0, or, for the mean, a
+// constraint row of a large weight per correction that all fields of the group have free (a
+// shift, a slope, a curvature): the sum over the fields of that term, in pixels of the grid per
+// pixel of the grid, is 0. The errors come from the diagonal of the inverse times the scatter of
+// the pairs.
 //
 // Sources:
 // - M. Brown and D. G. Lowe, "Automatic panoramic image stitching using invariant features",
@@ -51,6 +53,7 @@
 #include <cstdint>
 #include <limits>
 #include <memory>
+#include <numbers>
 #include <numeric>
 #include <string>
 #include <utility>
@@ -195,8 +198,13 @@ bool disc_lacks_data(const std::vector<std::uint8_t>& lacking, const GridBox& bo
     return false;
 }
 
+/// The distance that counts as one in the weight of a pair, from the scatter along one axis.
+double distance_unit(double scatter, PlacementScatter unit) {
+    return unit == PlacementScatter::both_axes ? std::numbers::sqrt2 * scatter : scatter;
+}
+
 /// Drops the pairs that an affine map of the differences over the overlap rejects.
-void reject_outliers(Overlap& overlap) {
+void reject_outliers(Overlap& overlap, PlacementScatter unit) {
     std::vector<Pair>& pairs = overlap.pairs;
     if (pairs.empty()) {
         return;
@@ -242,7 +250,8 @@ void reject_outliers(Overlap& overlap) {
             }
             residual[p] = std::hypot(r[0], r[1]);
         }
-        const double scale = std::max(robust_scale(components), 2.0 * least_scatter);
+        const double scale =
+            distance_unit(std::max(robust_scale(components), 2.0 * least_scatter), unit);
         if (round == reweighting_rounds) {
             break;
         }
@@ -262,7 +271,8 @@ void reject_outliers(Overlap& overlap) {
 
 /// The star pairs of an overlap.
 void measure_overlap(Overlap& overlap, const std::vector<Field>& fields, const SkyGrid& grid,
-                     Interpolation interpolation, const ExecutionContext& context) {
+                     const PlacementOptions& options, const ExecutionContext& context) {
+    const Interpolation interpolation = options.interpolation;
     const Field& a = fields[overlap.a];
     const Field& b = fields[overlap.b];
     const GridBox& common = overlap.common;
@@ -312,7 +322,7 @@ void measure_overlap(Overlap& overlap, const std::vector<Field>& fields, const S
         overlap.pairs.push_back(
             Pair{first.x + left, first.y + top, second.x + left, second.y + top, 1.0});
     }
-    reject_outliers(overlap);
+    reject_outliers(overlap, options.scatter);
 }
 
 /// The groups of fields that the overlaps tie together.
@@ -415,7 +425,7 @@ FieldPlacement refine_placement(std::span<const FieldImage> given, const SkyGrid
     for (std::size_t o = 0; o < overlaps.size(); ++o) {
         const double share = 0.9 / static_cast<double>(overlaps.size());
         measure_overlap(
-            overlaps[o], fields, grid, options.interpolation,
+            overlaps[o], fields, grid, options,
             context.part(share * static_cast<double>(o), share * static_cast<double>(o + 1)));
     }
     context.report_progress(0.9);
@@ -669,7 +679,7 @@ FieldPlacement refine_placement(std::span<const FieldImage> given, const SkyGrid
             if (round == reweighting_rounds) {
                 break;
             }
-            const double scale = std::max(scatter, least_scatter);
+            const double scale = distance_unit(std::max(scatter, least_scatter), options.scatter);
             for (std::size_t k = 0; k < rows.size(); ++k) {
                 weight[k] = robust_weight(std::hypot(r[k][0], r[k][1]) / scale, round);
             }

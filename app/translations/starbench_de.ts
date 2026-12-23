@@ -39365,6 +39365,30 @@ Zuschneiden lässt ein Feld auf seinem Raster; Drehen und Neu abtasten nehmen es
         <translation>Das Feld mit den meisten Sternpaaren wird nicht bewegt.</translation>
     </message>
     <message>
+        <source>Weigh star pairs by</source>
+        <translation>Sternpaare gewichten nach</translation>
+    </message>
+    <message>
+        <source>The further a star pair lies from the fit, the less it counts. Its distance is measured in units of the scatter of all pairs: in both directions together, or along one direction, which is a stricter limit.</source>
+        <translation>Je weiter ein Sternpaar von der Anpassung entfernt liegt, desto weniger zählt es. Sein Abstand wird in Einheiten der Streuung aller Paare gemessen: in beiden Richtungen zusammen oder entlang einer Richtung, was eine strengere Grenze ist.</translation>
+    </message>
+    <message>
+        <source>Scatter in both directions</source>
+        <translation>Streuung in beiden Richtungen</translation>
+    </message>
+    <message>
+        <source>The square root of 2 times the scatter along one direction: pairs that scatter as the others do keep nearly their full weight.</source>
+        <translation>Die Wurzel aus 2 mal die Streuung entlang einer Richtung: Paare, die wie die anderen streuen, behalten fast ihr volles Gewicht.</translation>
+    </message>
+    <message>
+        <source>Scatter along one direction</source>
+        <translation>Streuung entlang einer Richtung</translation>
+    </message>
+    <message>
+        <source>Pairs far off lose their weight sooner: safer where many pairs join two different stars.</source>
+        <translation>Weit entfernte Paare verlieren ihr Gewicht früher: sicherer, wo viele Paare zwei verschiedene Sterne verbinden.</translation>
+    </message>
+    <message>
         <source>Centre RA</source>
         <translation>Mitte RA</translation>
     </message>

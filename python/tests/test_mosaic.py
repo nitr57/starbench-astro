@@ -132,6 +132,10 @@ def test_placement_seam_lines_and_the_catalogue(fields, tmp_path):
     assert placed["messages"][0].startswith("Reproject to Sky Grid: placement refined")
     with pytest.raises(starbench.ParameterError, match="model"):
         starbench.refine_placement(fields, model="bent")
+    strict = starbench.refine_placement(fields, scatter="one_axis")
+    assert strict["corrections"] == placed["corrections"]
+    with pytest.raises(starbench.ParameterError, match="scatter"):
+        starbench.refine_placement(fields, scatter="neither")
     grid = starbench.sky_grid(fields)
     for image in fields.values():
         starbench.apply(image, "sky_grid_reprojection", grid="given",
