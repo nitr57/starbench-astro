@@ -997,7 +997,7 @@ TEST_CASE("statistical_stretch reports the same for a composite with a sky below
     for (const char* mode : {"each", "linked", "luminance"}) {
         CAPTURE(mode);
         // A target below the sky, so that there are cautions too.
-        const ParameterSet set = settings(mode, 0.01, 0.0);
+        const ParameterSet set = settings(mode, 0.01, 0.5);
         const auto reports = [&](bool composite) {
             std::vector<std::string> texts;
             ExecutionContext context;
