@@ -25,6 +25,8 @@
 #include <limits>
 #include <random>
 #include <span>
+#include <stdexcept>
+#include <utility>
 #include <vector>
 
 using Catch::Matchers::WithinAbs;
@@ -184,6 +186,41 @@ TEST_CASE("the noise factors follow from the impulse response and agree with the
     }
     CHECK_THAT(starbench::detail::starlet_noise_factor(0), WithinAbs(0.8908, 0.0001));
     CHECK_THAT(starbench::detail::starlet_noise_factor(1), WithinAbs(0.2007, 0.0001));
+}
+
+TEST_CASE("the noise factor of several layers together follows from their impulse response",
+          "[multiscale]") {
+    const PlaneSize size{513, 513};
+    std::vector<float> plane(size.count(), 0.0F);
+    plane[256 * size.width + 256] = 1.0F;
+    const auto layers = starbench::detail::starlet_decompose(plane, size, 7, {});
+    for (const auto& [first, last] : std::vector<std::pair<std::size_t, std::size_t>>{
+             {0, 1}, {1, 2}, {0, 2}, {1, 3}, {1, 4}, {1, 5}, {1, 7}}) {
+        CAPTURE(first, last);
+        double squares = 0.0;
+        double as_independent = 0.0;
+        for (std::size_t i = 0; i < size.count(); ++i) {
+            double sum = 0.0;
+            for (std::size_t j = first; j < last; ++j) {
+                sum += static_cast<double>(layers.details[j][i]);
+            }
+            squares += sum * sum;
+        }
+        for (std::size_t j = first; j < last; ++j) {
+            as_independent += std::pow(starbench::detail::starlet_noise_factor(j), 2.0);
+        }
+        const double factor = starbench::detail::starlet_band_noise_factor(first, last);
+        CHECK_THAT(factor, WithinRel(std::sqrt(squares), 1e-6));
+        if (last == first + 1) {
+            CHECK_THAT(factor, WithinRel(starbench::detail::starlet_noise_factor(first), 1e-12));
+        } else {
+            CHECK(factor > 1.05 * std::sqrt(as_independent));
+        }
+    }
+    CHECK_THAT(starbench::detail::starlet_band_noise_factor(1, 3), WithinAbs(0.2548, 0.0001));
+    CHECK_THAT(starbench::detail::starlet_band_noise_factor(1, 4), WithinAbs(0.2687, 0.0001));
+    CHECK_THROWS_AS(starbench::detail::starlet_band_noise_factor(2, 2), std::invalid_argument);
+    CHECK_THROWS_AS(starbench::detail::starlet_band_noise_factor(0, 11), std::invalid_argument);
 }
 
 TEST_CASE("the layers and the residual add up to the plane within the stated bound",

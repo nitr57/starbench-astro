@@ -124,9 +124,9 @@
 //    flat sky as well as on the slowly changing light of a galaxy on which the star stands. t is
 //    the footprint level times the ratio of the noise of a difference of two such medians to that
 //    of D for white noise (sqrt(2) x 1.2533 / sqrt(16) for the median of 16 samples, divided by the
-//    noise factor of D, starlet_noise_factor). The extent of the star is that radius, at least the
-//    radius sqrt(area / pi) of its region and at most three times it. A spike piece taken with a
-//    star has no halo of its own: its extent is the radius of its region.
+//    noise factor of D, starlet_band_noise_factor). The extent of the star is that radius, at least
+//    the radius sqrt(area / pi) of its region and at most three times it. A spike piece taken with
+//    a star has no halo of its own: its extent is the radius of its region.
 //
 // 8. Edges. The selected core is every star's region, and for a star whose halo reaches
 //    farther, the disk of its extent, grown by growth x extent (a disk of that radius around each
@@ -431,15 +431,10 @@ class StarSelection final : public Process {
             const double angle = 2.0 * pi * static_cast<double>(k) / static_cast<double>(rays);
             directions.emplace_back(std::cos(angle), std::sin(angle));
         }
-        // The noise of one sample of b from that of D (white noise; starlet_noise_factor), and
-        // of the median of the rays (1.2533 sigma / sqrt(n) for n Gaussian samples).
-        double detail_factor = 0.0;
-        for (std::size_t layer = 1; layer < small_layers; ++layer) {
-            detail_factor +=
-                detail::starlet_noise_factor(layer) * detail::starlet_noise_factor(layer);
-        }
-        const double profile_factor =
-            1.2533 / (std::sqrt(static_cast<double>(rays)) * std::sqrt(detail_factor));
+        // The noise of one sample of b from that of D = c_1 - c_J (white noise), and of the median
+        // of the rays (1.2533 sigma / sqrt(n) for n Gaussian samples).
+        const double profile_factor = 1.2533 / (std::sqrt(static_cast<double>(rays)) *
+                                                detail::starlet_band_noise_factor(1, small_layers));
         std::vector<double> extent(parts.size(), 0.0);
         detail::parallel_for(
             parts.size(), 256, context.part(0.67, 0.72), [&](std::size_t begin, std::size_t end) {

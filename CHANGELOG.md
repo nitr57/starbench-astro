@@ -109,6 +109,7 @@ Help › What's New.
 - Histogram Stretch takes a grey image also when the points of a single colour channel, which it
   does not use, contradict each other.
 - An adjustment layer whose settings do not suit the image is refused when it is added.
+- Star Selection follows the halos of stars a little farther: selections can be slightly larger.
 
 ### Fixed
 

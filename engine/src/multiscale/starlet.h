@@ -80,6 +80,12 @@ inline constexpr std::size_t max_starlet_layers = 10;
 /// derives the values from the impulse response of the transform and compares both.
 [[nodiscard]] double starlet_noise_factor(std::size_t layer);
 
+/// The same for the sum of the detail layers first + 1 to last, the plane c_first - c_last
+/// (first < last <= max_starlet_layers): with a and b the impulse responses of c_first and c_last.
+/// Neighbouring layers share noise, so this is more than the root of the sum of the squares of
+/// their factors, but for a single layer: 0.2548 for layers 2 to 3, 0.2687 for 2 to 4.
+[[nodiscard]] double starlet_band_noise_factor(std::size_t first, std::size_t last);
+
 /// Receives one detail layer: layer is its 0-based index, finer the plane c_layer and coarser the
 /// plane c_{layer+1}; the details are finer - coarser, best computed in double precision. Both
 /// spans stay valid only during the call. context is a part of the caller's context for the

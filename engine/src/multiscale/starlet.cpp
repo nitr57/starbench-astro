@@ -54,23 +54,26 @@ std::vector<std::vector<double>> impulse_responses(std::size_t count) {
     return responses;
 }
 
+/// The noise of the difference of two smoothed planes with the impulse responses a and b.
+double noise_of_difference(const std::vector<double>& a, const std::vector<double>& b) {
+    double aa = 0.0;
+    double ab = 0.0;
+    double bb = 0.0;
+    for (std::size_t i = 0; i < a.size(); ++i) {
+        aa += a[i] * a[i];
+        ab += a[i] * b[i];
+        bb += b[i] * b[i];
+    }
+    return std::sqrt(aa * aa - 2.0 * ab * ab + bb * bb);
+}
+
 std::array<double, max_starlet_layers> compute_noise_factors() {
     // The responses are long enough that nothing reaches their ends, so the sums are exact up
     // to rounding.
     const auto responses = impulse_responses(max_starlet_layers);
     std::array<double, max_starlet_layers> factors{};
     for (std::size_t j = 0; j < max_starlet_layers; ++j) {
-        const auto& a = responses[j];
-        const auto& b = responses[j + 1];
-        double aa = 0.0;
-        double ab = 0.0;
-        double bb = 0.0;
-        for (std::size_t i = 0; i < a.size(); ++i) {
-            aa += a[i] * a[i];
-            ab += a[i] * b[i];
-            bb += b[i] * b[i];
-        }
-        factors[j] = std::sqrt(aa * aa - 2.0 * ab * ab + bb * bb);
+        factors[j] = noise_of_difference(responses[j], responses[j + 1]);
     }
     return factors;
 }
@@ -93,6 +96,14 @@ double starlet_noise_factor(std::size_t layer) {
         throw std::invalid_argument("starlet_noise_factor: layer out of range");
     }
     return factors[layer];
+}
+
+double starlet_band_noise_factor(std::size_t first, std::size_t last) {
+    if (first >= last || last > max_starlet_layers) {
+        throw std::invalid_argument("starlet_band_noise_factor: layers out of range");
+    }
+    const auto responses = impulse_responses(last);
+    return noise_of_difference(responses[first], responses[last]);
 }
 
 void for_each_starlet_layer(std::span<const float> plane, PlaneSize size, std::size_t layers,

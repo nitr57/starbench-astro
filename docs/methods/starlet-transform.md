@@ -35,6 +35,8 @@ nebulae differently, each in the layer where it is strongest.
 | $r_J$ | reach: how far away a sample can lie and still take part in $c_J$, in pixels |
 | $a_j(i)$ | what $j$ smoothings along one line make of a single sample of 1; $i$ is the distance from it |
 | $e_j$ | noise factor: the noise of layer $j$ for noise of 1 in the plane |
+| $p$, $q$ | first and last smoothed plane of a difference, $p < q$ |
+| $e_{p,q}$ | noise factor of $c_p - c_q$ |
 | $\sigma$ | noise of one sample of the plane, as a standard deviation |
 | $\sigma_j$ | noise of layer $j$ |
 | $b$ | width of the blur of correlated noise, as a standard deviation in pixels |
@@ -126,7 +128,7 @@ e_j = \sqrt{\left(\sum_i a_j(i)^2\right)^2 - 2\left(\sum_i a_j(i) a_{j+1}(i)\rig
 + \left(\sum_i a_{j+1}(i)^2\right)^2}, \qquad \sigma_j = \sigma e_j
 $$
 
-Code: `engine/src/multiscale/starlet.cpp`, function `compute_noise_factors`, function
+Code: `engine/src/multiscale/starlet.cpp`, function `noise_of_difference`, function
 `starlet_noise_factor`.
 Starbench's derivation: layer $j$ makes $a_j(x) a_j(y) - a_{j+1}(x) a_{j+1}(y)$ of a single sample of
 1; independent noise adds up as the root of the sum of the squares of these weights, and the square
@@ -136,6 +138,24 @@ The factors hold away from the borders of the image; near them the mirrored samp
 noise. [S2] tabulates the factors to three decimals. How $\sigma$ is measured from an image is
 described in [Noise estimation](noise-estimation.md#from-the-multiresolution-support), and what the
 processes do with $\sigma_j$ in [Detail layer thresholds](detail-layer-thresholds.md).
+
+### The noise of several layers together
+
+The difference $c_p - c_q$ of two smoothed planes is the sum of the layers $p$ to $q - 1$. These
+layers share a part of the noise, so their factors cannot be added up as those of independent
+values. The factor follows from the weights in the same way:
+
+$$
+e_{p,q} = \sqrt{\left(\sum_i a_p(i)^2\right)^2 - 2\left(\sum_i a_p(i) a_q(i)\right)^2
++ \left(\sum_i a_q(i)^2\right)^2}
+$$
+
+Code: `engine/src/multiscale/starlet.cpp`, functions `noise_of_difference` and
+`starlet_band_noise_factor`.
+Starbench's derivation: as for $e_j$, with $a_q$ in place of $a_{j+1}$; for $q = p + 1$ it is $e_p$.
+
+For the layers 1 to 3 the factor is 0.2687, where the root of the sum of the squares of the three
+factors is 0.2220. [Star Selection](../processes/star_selection.md) uses it for the end of a halo.
 
 ### Noise shared by neighbouring pixels
 

@@ -117,7 +117,7 @@ something else on that one.
 | $i'$ | the distance with which $i$ is compared |
 | $i_{\text{end}}$ | last distance of the profile |
 | $f$ | factor from the noise $\sigma$ to the least fall that counts |
-| $e_j$ | noise factor of starlet layer $j$, counted from 0, see [The noise of a layer](../methods/starlet-transform.md#the-noise-of-a-layer) |
+| $e_{1,J}$ | noise factor of the detail plane $c_1 - c_J$, see [The noise of several layers together](../methods/starlet-transform.md#the-noise-of-several-layers-together) |
 | $H$ | radius of the halo, in pixels |
 | $a$ | extent of the star, in pixels |
 | $g$ | parameter `growth`: 0 to 4, default 0.5 |
@@ -171,15 +171,14 @@ $i_{\text{end}}$. The factor is
 
 $$
 f = F \thinspace \frac{\sqrt{2} \cdot 1.2533}{\sqrt{16}} \thinspace
-\frac{1}{\sqrt{\sum_{j=1}^{J-1} e_j^2}}
+\frac{1}{e_{1,J}}
 $$
 
 Code: `engine/src/processes/star_selection.cpp`, type `StarSelection`, function `compute`;
-`engine/src/multiscale/starlet.cpp`, function `starlet_noise_factor`.
+`engine/src/multiscale/starlet.cpp`, function `starlet_band_noise_factor`.
 Starbench's derivation: the code assumes Gaussian noise that is independent from pixel to pixel. The
 last fraction turns the noise of the detail plane, which holds the starlet layers 1 to $J - 1$, into
-that of one pixel. The code adds up the squares of the noise factors of these layers for it, so it
-takes the layers as independent. The
+that of one pixel. The
 [median of 16 such values](../methods/robust-statistics.md#error-of-a-median) has $1.2533/\sqrt{16}$
 of the noise of one pixel, and the difference of two medians $\sqrt{2}$ times that.
 
@@ -233,7 +232,9 @@ to a 32-bit float.
 What the tests check of the search is on the page
 [Star detection](../methods/star-detection.md#accuracy). `tests/star_selection_test.cpp` also checks that
 the inverted and the plain selection add up to 1 within the rounding, that a softness of 0 gives only
-the weights 0 and 1, and that the selection with growth 2 contains the one with growth 0.
+the weights 0 and 1, and that the selection with growth 2 contains the one with growth 0. On stars with
+wide wings it compares the halos with those found from the known noise of a pixel: on average they
+agree within a tenth.
 
 ## Edge cases, NaN and colour
 
