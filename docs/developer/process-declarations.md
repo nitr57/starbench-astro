@@ -346,9 +346,9 @@ that a settled step still reads. Their checks refuse such a name while the curve
   other projects" on the Acknowledgements tab of the About window, `describe` of the command-line
   program (and the help of the commands on frame files that have credits),
   `ProcessDeclaration.credits` and the docstrings in Python, and `credits` in the MCP
-  `describe_process` (the frame tools at the end of their descriptions). The descriptions keep their
-  own sentences on how a process compares with the original. A test (`tests/credits_test.cpp`) holds
-  the table and checks that no text of a declaration names a product whose sources may not be read.
+  `describe_process` (the frame tools at the end of their descriptions). A test
+  (`tests/credits_test.cpp`) holds the table and checks that no text of a declaration names a
+  product whose sources may not be read.
 
 ## The class of a process
 
