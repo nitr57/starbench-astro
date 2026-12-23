@@ -25290,10 +25290,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <source>The sharpest stars to keep, %1 px, are wider than the stars measure (%2 px): the cores of sharp stars may be taken for defects.</source>
         <translation>Die schärfsten zu erhaltenden Sterne, %1 px, sind breiter, als die Sterne messen (%2 px): Die Kerne scharfer Sterne können als Defekte gelten.</translation>
     </message>
-    <message>
-        <source>Sharpest stars: Automatic (0) or a FWHM of 0.5 px or more.</source>
-        <translation>Schärfste Sterne: Automatisch (0) oder eine FWHM ab 0,5 px.</translation>
-    </message>
 </context>
 <context>
     <name>starbench::app::StartPicture</name>

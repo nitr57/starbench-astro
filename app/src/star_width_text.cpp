@@ -53,11 +53,4 @@ QString star_width_warning(const StarWidth& width) {
         .arg(width_text(width.fwhm), width_text(width.measured));
 }
 
-QString star_fwhm_problem(double fwhm) {
-    if (fwhm == automatic_star_fwhm || (std::isfinite(fwhm) && fwhm >= 0.5)) {
-        return {};
-    }
-    return Texts::tr("Sharpest stars: Automatic (0) or a FWHM of 0.5 px or more.");
-}
-
 } // namespace starbench::app

@@ -170,13 +170,6 @@ QStringList problems(const ParameterSet& parameters, const Setup& setup,
     if (given(Master::defect_list) && !cosmetic) {
         found << Texts::tr("A defect list needs the cosmetic correction.");
     }
-    // The sharpest stars of the correction in effect, refused before any light is read.
-    const bool defects = parameters.boolean("detect_defects") || given(Master::defect_map);
-    if (const QString problem =
-            star_fwhm_problem(parameters.real(cosmetic ? "cosmetic_star_fwhm" : "star_fwhm"));
-        (cosmetic || defects) && !problem.isEmpty()) {
-        found << problem;
-    }
     for (const Master master : {Master::bias, Master::dark, Master::flat, Master::flat_dark,
                                 Master::defect_map, Master::defect_list}) {
         const QString path = masters[master].trimmed();

@@ -791,9 +791,8 @@ TEST_CASE("calibration window: the cosmetic correction within the run, its credi
     idle.set("cosmetic_detect", false);
     CHECK(has(calibration::problems(idle, setup),
               QStringLiteral("The cosmetic correction has nothing to correct")));
-    // The sharpest stars of the correction in effect: automatic or from 0.5 px, as Cosmetic
-    // Correction asks: the settings hold no other width.
-    const QString sharpest = QStringLiteral("Sharpest stars:");
+    // The sharpest stars of a correction: automatic or from 0.5 px, as Cosmetic Correction asks;
+    // the settings hold no other width.
     starbench::ParameterSet narrow = cosmetic;
     starbench::ParameterSet found = older;
     found.set("detect_defects", true);
@@ -801,9 +800,9 @@ TEST_CASE("calibration window: the cosmetic correction within the run, its credi
     CHECK_THROWS_AS(found.set("star_fwhm", 0.2), starbench::ParameterError);
     for (const double fwhm : {starbench::automatic_star_fwhm, 0.5}) {
         narrow.set("cosmetic_star_fwhm", fwhm);
-        CHECK_FALSE(has(calibration::problems(narrow, setup), sharpest));
+        CHECK(narrow.real("cosmetic_star_fwhm") == fwhm);
         found.set("star_fwhm", fwhm);
-        CHECK_FALSE(has(calibration::problems(found, setup), sharpest));
+        CHECK(found.real("star_fwhm") == fwhm);
     }
 
     // A run with the correction says what it repaired, per light.

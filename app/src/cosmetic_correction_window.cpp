@@ -151,7 +151,7 @@ QString CosmeticCorrectionWindow::command_problem() const {
         return tr("Nothing to correct: choose a master dark, a defect map or a defect list, "
                   "find defects in each frame, or remove the line pattern.");
     }
-    return star_fwhm_problem(parameters().real("star_fwhm"));
+    return {};
 }
 
 FrameBatchWindow::BatchWork CosmeticCorrectionWindow::batch_work() const {
