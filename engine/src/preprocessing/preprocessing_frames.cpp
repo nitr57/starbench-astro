@@ -139,10 +139,11 @@ std::optional<double> first_number(const ImageMetadata& metadata,
 
 /// A moment as FITS writes it, "2026-11-13T18:32:35.48": its date and the seconds since the
 /// start of that day, without the fraction of a second and without a time zone. A date alone is
-/// taken at noon.
+/// taken at noon, local time also where the header gives UTC.
 struct Moment {
     CalendarDate date;
     std::int64_t seconds = 0;
+    bool date_alone = false;
 };
 
 std::optional<int> two_digits(std::string_view text, std::size_t at) {
@@ -158,7 +159,7 @@ std::optional<Moment> moment(std::string_view text) {
         return std::nullopt;
     }
     if (text.size() < 19) {
-        return Moment{*date, 12 * 3600};
+        return Moment{*date, 12 * 3600, true};
     }
     const auto hours = two_digits(text, 11);
     const auto minutes = two_digits(text, 14);
@@ -856,6 +857,9 @@ std::optional<CalendarDate> night_of(const ImageMetadata& metadata) {
     const auto utc = moment(keyword_text(metadata, "DATE-OBS"));
     if (!utc) {
         return std::nullopt;
+    }
+    if (utc->date_alone) {
+        return night_from_local(*utc, 0);
     }
     const auto longitude = first_number(metadata, {"SITELONG", "OBSGEO-L", "LONG-OBS"});
     const double shift = longitude && std::abs(*longitude) <= 180.0 ? *longitude * 240.0 : 0.0;

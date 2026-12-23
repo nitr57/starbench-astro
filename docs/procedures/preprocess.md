@@ -313,7 +313,8 @@ $$D = d + \left\lfloor \frac{t + 240 \lambda - 43200}{86400} \right\rfloor$$
 $d$ and $t$ come from DATE-LOC, the local time, with $\lambda = 0$. Without it they come from
 DATE-OBS, which is in UTC, and the longitude from SITELONG, OBSGEO-L or LONG-OBS moves it by 240
 seconds for each degree, rounded to whole seconds. Without a longitude from −180 to 180 degrees
-DATE-OBS is taken as it is. A date without a time counts as noon.
+DATE-OBS is taken as it is. A date without a time counts as noon local time in both keywords, so
+$\lambda$ is 0 and the night is that date.
 
 Code: `engine/src/preprocessing/preprocessing_frames.cpp`, functions `night_of` and `night_from_local`.
 Starbench's derivation: the earth turns by one degree in 240 seconds, and the 43200 seconds move the change

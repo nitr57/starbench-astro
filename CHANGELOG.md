@@ -74,6 +74,7 @@ Help › What's New.
 - Local Normalisation rejects a trail in a reference of 6 to 9 frames; such references change.
 - Integration and Drizzle Integration drop the flux calibration of the reference frame and say so.
 - Integration's noise reduction counts frames alike with median, minimum and maximum.
+- A frame with a date but no time belongs to the night of that date at western longitudes too.
 
 ### Fixed
 

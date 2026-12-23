@@ -34,7 +34,8 @@
 // Night. The date of the evening the frame began on: a night runs from noon to noon local time.
 // Local time is DATE-LOC where the header has it, else DATE-OBS (UTC) moved by the longitude of
 // the site (SITELONG, OBSGEO-L or LONG-OBS, east positive, at most 180 degrees) at 4 minutes per
-// degree, else DATE-OBS as it is. A date without a time counts as noon.
+// degree, else DATE-OBS as it is. A date without a time counts as noon local time, whatever the
+// longitude: the night is the one of that date.
 //
 // Groups. Frames are grouped by their kind, whether they are masters, the filter (flats and
 // lights), the exposure (not bias), the binning, the gain, the offset, the readout mode, the size
