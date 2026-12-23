@@ -99,6 +99,9 @@ void add_alignment_matching(std::vector<ParameterDeclaration>& p,
                                   "Also matches frames that are mirror images of the reference, "
                                   "such as from another telescope with a diagonal.",
                                   BooleanParameter{false}, group, true));
+    // From 4 on, where the engine and Python take 3 as well: three pairs fit an affine
+    // transformation exactly, so that no residual shows a wrong one. For a whole frame the search
+    // asks for more than either (its test against chance); a channel aligned by itself does not.
     p.push_back(command_parameter(
         "minimum_pairs", "Least pairs",
         "A frame needs at least this many pairs of stars with the reference.",
