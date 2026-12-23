@@ -125,8 +125,8 @@ ProcessDeclaration wavelet_noise_reduction_declaration() {
         "\n"
         "The noise is assumed to be the same all over the image and independent from pixel to "
         "pixel, as in a stacked image; brighter areas carry more noise in a linear image and keep "
-        "a little more of it. An image whose sky is clipped to black over more than half of the "
-        "frame shows no noise to measure and stays unchanged. Values are not clipped. Pixels "
+        "a little more of it. An image of which more than half is unbroken black shows no noise to "
+        "measure and stays unchanged. Values are not clipped. Pixels "
         "without a value (NaN) or with an infinite value keep their value and do not affect "
         "their neighbours.";
     declaration.keeps_size = true;
