@@ -2000,7 +2000,8 @@ std::vector<std::string> dominant_weight_warnings(IntegrationWeighting weighting
                                                   std::size_t channels,
                                                   std::span<const std::filesystem::path> paths) {
     std::vector<std::string> warnings;
-    if (used.size() < 3 || !detail::integration_weights_need_noise(weighting)) {
+    if (used.size() < 3 || (!detail::integration_weights_need_noise(weighting) &&
+                            weighting != IntegrationWeighting::formula)) {
         return warnings;
     }
     std::vector<double> medians(channels);

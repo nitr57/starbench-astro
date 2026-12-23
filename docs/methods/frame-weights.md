@@ -444,9 +444,10 @@ frame is the reference from the start.
 
 ### A frame that dominates
 
-With `noise`, `snr`, `psf_signal` or `psf_snr`, and at least three frames used, Integration and Drizzle
-Integration name in a warning each frame whose weight in a channel is more than 3 times the median of
-the frames used. Nothing is changed. Look at that frame for clouds, a gradient or a wrong noise keyword.
+With `noise`, `snr`, `psf_signal`, `psf_snr` or `formula`, and at least three frames used, Integration
+and Drizzle Integration name in a warning each frame whose weight in a channel is more than 3 times the
+median of the frames used. Nothing is changed. Look at that frame for clouds, a gradient or a wrong noise
+keyword. With `exposure_time`, `keyword` and `stored` there is no such warning.
 
 ## Edge cases
 

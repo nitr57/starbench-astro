@@ -207,9 +207,9 @@ weight_overshoot_warnings(const IntegrationOptions& options,
                           const std::vector<IntegratedFrame>& frames,
                           std::span<const std::filesystem::path> paths);
 
-/// Warnings for the frames used whose measured weight (noise, snr, psf_signal, psf_snr) is more
-/// than 3 times the median weight of the frames used, in any channel; none for fewer than three
-/// frames or other weights, which the user gives.
+/// Warnings for the frames used whose measured weight (noise, snr, psf_signal, psf_snr, or a
+/// formula of measures) is more than 3 times the median weight of the frames used, in any channel;
+/// none for fewer than three frames or other weights, which the user gives.
 [[nodiscard]] std::vector<std::string>
 dominant_weight_warnings(IntegrationWeighting weighting, const std::vector<IntegratedFrame>& frames,
                          const std::vector<std::size_t>& used, std::size_t channels,

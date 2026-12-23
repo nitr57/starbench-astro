@@ -30,6 +30,7 @@ Help › What's New.
 - Take Suggestions sets the camera from the header in Flux Calibration too.
 - The windows, Python and the MCP server name curve files and camera tables that were left out.
 - Local normalisation data hold a fingerprint of their frame, and Integration warns if it changed.
+- Integration and Drizzle Integration name a frame that dominates with a weight formula too.
 
 ### Changed
 

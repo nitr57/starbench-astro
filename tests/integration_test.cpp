@@ -2914,6 +2914,45 @@ Paths psf_weighted_frames(const std::filesystem::path& directory,
 
 } // namespace
 
+TEST_CASE("A frame that dominates is named with a weight formula too", "[integration]") {
+    const auto directory = starbench::test::fresh_directory("integration_dominant_formula");
+    std::vector<Image> images = outlier_stack(6, 64, 64, 1, 37);
+    for (std::size_t k = 0; k < images.size(); ++k) {
+        starbench::test::set_keyword(images[k], "NOISE00", 0.004);
+        starbench::test::set_keyword(images[k], "PSFFLX00", k == 4 ? 16.0 : 1.0);
+        starbench::test::set_keyword(images[k], "PSFMFL00", 1.0);
+        starbench::test::set_keyword(images[k], "PSFMST00", 1.0);
+        starbench::test::set_keyword(images[k], "PSFSGN00", 40.0);
+        images[k].metadata().keywords.push_back(
+            {"PSFSGTYP", std::string(starbench::psf_signal_profile), ""});
+        starbench::test::set_keyword(images[k], "MYWEIGHT", k == 4 ? 16.0 : 1.0);
+        starbench::test::set_keyword(images[k], "EXPTIME", k == 4 ? 960.0 : 60.0);
+    }
+    const Paths paths = save_all(directory, images);
+    IntegrationOptions options = plain_options(IntegrationRejection::none);
+    options.weight_formula = "psf_signal";
+    options.weight_keyword = "MYWEIGHT";
+    const auto named = [&](IntegrationWeighting weighting) {
+        options.weighting = weighting;
+        const auto result = starbench::integrate_frames(paths, options);
+        CHECK_THAT(result.report.frames[4].weight[0], WithinRel(16.0, 1e-9));
+        std::vector<std::string> warnings;
+        for (const std::string& warning : result.report.warnings) {
+            if (warning.find("times the median weight") != std::string::npos) {
+                warnings.push_back(warning);
+            }
+        }
+        return warnings;
+    };
+    const auto measured = named(IntegrationWeighting::psf_signal);
+    REQUIRE(measured.size() == 1);
+    CHECK_THAT(measured[0], ContainsSubstring("frame_4.fits"));
+    CHECK(named(IntegrationWeighting::formula) == measured);
+    // Weights given as numbers are the user's own.
+    CHECK(named(IntegrationWeighting::keyword).empty());
+    CHECK(named(IntegrationWeighting::exposure_time).empty());
+}
+
 TEST_CASE("A reference that takes the place of one left out weighs above zero in every channel, "
           "or the integration says none does",
           "[integration]") {
