@@ -222,6 +222,7 @@ Help › What's New.
 - The File Browser's preview divides data numbers by 65535, as opening the file does.
 - Star Alignment adapts a flux calibration in the header to the pixel scale of the reference.
 - Plate Solve without a scale searches up to 30 arcsec/pixel, as it says; it stopped at 28.6.
+- An export that is too large names the right format in its message.
 
 ## [0.2.1] - 2026-12-22
 
