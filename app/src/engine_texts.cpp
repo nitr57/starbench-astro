@@ -999,7 +999,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::field_join", "Fields"),
     QT_TRANSLATE_NOOP("starbench::app::processes::field_join", "The fields to join, among the open images on one sky grid (one name per line on the command line)."),
     QT_TRANSLATE_NOOP("starbench::app::processes::field_join", "Seam"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::field_join", "Feathered mean (the default) averages the fields wherever they overlap, faded in from the edges of their data. Seam lines takes each pixel from one field, with lines through the overlaps where the fields agree and round every star, mixed only over a band of 8 pixels across each line: sharper stars where the fields differ, at a cost in signal to noise ratio of up to 1.41 times where two fields overlap and 2 times where four meet."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::field_join", "Feathered mean (the default) averages the fields wherever they overlap, faded in from the edges of their data. Seam lines takes each pixel from one field, with lines through the overlaps where the fields agree and round every star, mixed only over a band of 8 pixels across each line: sharper stars where the fields differ, at a cost in signal to noise ratio of 1.41 times where two equally noisy fields overlap and 2 times where four meet."),
     QT_TRANSLATE_NOOP("starbench::app::processes::field_join", "Feathered mean"),
     QT_TRANSLATE_NOOP("starbench::app::processes::field_join", "The weighted mean of the fields, faded in from their edges."),
     QT_TRANSLATE_NOOP("starbench::app::processes::field_join", "Seam lines"),
