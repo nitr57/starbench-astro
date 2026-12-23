@@ -106,6 +106,15 @@ QString readable(const QString& text) {
     return shown;
 }
 
+/// The same for a name in a sentence, where the end of a line has no place either: it could push
+/// the rest of the question out of sight.
+QString readable_name(const QString& text) {
+    return readable(text)
+        .replace(QLatin1Char('\n'), QStringLiteral("[U+000A]"))
+        .replace(QLatin1Char('\r'), QStringLiteral("[U+000D]"))
+        .replace(QLatin1Char('\t'), QStringLiteral("[U+0009]"));
+}
+
 /// Whether readable writes a character of the text as its number.
 bool has_hidden(const std::string& source) {
     const QString text = QString::fromUtf8(source.data(), static_cast<qsizetype>(source.size()));
@@ -336,8 +345,8 @@ ScriptApprovalDialog::ScriptApprovalDialog(const Process& process, QWidget* pare
     : QDialog(parent) {
     setObjectName(QStringLiteral("script_approval_dialog"));
     const ScriptSource& source = *script_source(process);
-    const QString label = readable(to_qstring(process.declaration().label));
-    const QString file = readable(shown_path(source.file.filename()));
+    const QString label = readable_name(to_qstring(process.declaration().label));
+    const QString file = readable_name(shown_path(source.file.filename()));
     setWindowTitle(tr("Allow the Script %1?").arg(file));
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(text_label(
@@ -345,7 +354,7 @@ ScriptApprovalDialog::ScriptApprovalDialog(const Process& process, QWidget* pare
            "Python with your rights and can do anything you can do, also with your files and the "
            "network. Allow it only if you trust its author, or have read it below.")
             .arg(label, file, to_qstring(source.version()),
-                 readable(shown_path(source.file.parent_path()))),
+                 readable_name(shown_path(source.file.parent_path()))),
         this, QStringLiteral("script_approval_intro")));
     if (has_hidden(source.text) ||
         std::any_of(source.modules.begin(), source.modules.end(),
@@ -376,7 +385,8 @@ ScriptApprovalDialog::ScriptApprovalDialog(const Process& process, QWidget* pare
         const auto add = [files](QWidget* view, const std::filesystem::path& path) {
             // An ampersand in a file name is no mnemonic.
             files->addTab(
-                view, readable(shown_path(path)).replace(QLatin1Char('&'), QStringLiteral("&&")));
+                view,
+                readable_name(shown_path(path)).replace(QLatin1Char('&'), QStringLiteral("&&")));
         };
         add(text, source.file.filename());
         const std::filesystem::path folder = std::filesystem::absolute(source.file).parent_path();

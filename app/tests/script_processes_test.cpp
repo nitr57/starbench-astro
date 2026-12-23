@@ -310,6 +310,25 @@ TEST_CASE("scripts: the dialog writes characters that are not seen as their numb
     }
 }
 
+TEST_CASE("scripts: the dialog writes the label of a script on one line and as it is",
+          "[app][scripts]") {
+    const ScriptFolder scripts("dialog-label", false);
+    std::string text(script_text);
+    const std::string label = "label = \"Double\"";
+    text.replace(text.find(label), label.size(), R"(label = "<b>Dou\n\n\u202Eble</b>")");
+    starbench::test::write_file(scripts.folder / "double.py", text);
+    starbench::app::Log log;
+    ScriptLibrary library(log, scripts.folder);
+    const ScriptApprovalDialog dialog(*starbench::find_process("script_double"));
+    const QString shown = QStringLiteral("<b>Dou[U+000A][U+000A][U+202E]ble</b>");
+    for (const char* name : {"script_approval_intro", "script_approval_choice"}) {
+        CAPTURE(name);
+        const auto* sentence = dialog.findChild<QLabel*>(QString::fromLatin1(name));
+        REQUIRE(sentence != nullptr);
+        CHECK(sentence->text().contains(shown));
+    }
+}
+
 TEST_CASE("scripts: without Python the window says what to install", "[app][scripts]") {
     const ScriptFolder scripts("no-python", false);
     (void)starbench::load_scripts(scripts.folder);
