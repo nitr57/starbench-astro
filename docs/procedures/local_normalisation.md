@@ -2,7 +2,7 @@
 
 # Local Normalisation
 
-`local_normalisation` · Menu: Preprocessing · Command: `starbench-cli normalise` · GPU: CPU only; inside Preprocessing the reference can be combined on a device, bit-equal
+`local_normalisation` · Menu: Preprocessing · Command: `starbench-cli normalise` · GPU: the reference can be combined on a device, bit-equal; the rest on the CPU
 
 The moon, light pollution and haze give every frame of a night another gradient. Local Normalisation
 compares each frame with one reference and notes, place by place, by how much its brightness has to be
@@ -331,12 +331,13 @@ much of a structure follows the reference by its size.
 
 ## GPU
 
-Run on its own, from the window, the command line, Python or the MCP server, Local Normalisation uses the CPU
-only. Inside Preprocessing it gets the device of the run. The device then combines the best frames into the
-reference, with the same kernel as [Integration](integration.md) and the same bits as the CPU. Everything else,
-the ranking, stars, backgrounds and offsets, runs on the CPU there too. `tests/preprocessing_run_test.cpp`
-compares the data files of a run on the GPU with those of the CPU byte for byte. See
-[GPU exactness](../methods/gpu-exactness.md).
+A device combines the best frames into the reference (`best_frames`), with the same kernel as
+[Integration](integration.md) and the same bits as the CPU. The window, the MCP tool and Preprocessing take the
+device of the Device menu, the command takes `--device`, and Python takes `device`. Everything else, the
+ranking, stars, backgrounds and offsets, runs on the CPU, and with another reference nothing is left for the
+device. The report says how many rows the device combined, or why the CPU did.
+`tests/preprocessing_run_test.cpp` compares the data files of a run on the GPU with those of the CPU byte for
+byte. See [GPU exactness](../methods/gpu-exactness.md#combining-frames).
 
 On the CPU the data files are the same bit for bit for any number of threads and any memory limit
 (`tests/local_normalisation_test.cpp`).

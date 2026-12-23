@@ -835,7 +835,8 @@ bool LocalNormalisationWindow::run() {
         [this, rows](LocalNormalisationOutcome outcome) { run_done(outcome, rows); },
         [this](double fraction) {
             progress_->setValue(static_cast<int>(fraction * progress_steps));
-        });
+        },
+        device_source_ ? device_source_() : IntegrationDevice{});
     return true;
 }
 

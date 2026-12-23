@@ -581,7 +581,7 @@ constexpr std::array commands{
             "[--best-by star_signal|psf_signal_weight|stars] [--write-reference <file>] "
             "[--normalised-frames] [--suffix <text>] "
             "[--no-truncate] [--memory <MiB>] [--temporary-folder <folder>] "
-            "[--threads <count>] [--overwrite] [--quiet]",
+            "[--threads <count>] [--device cpu|gpu|gpu:<index>] [--overwrite] [--quiet]",
             "Normalise registered frames of equal size locally: for each frame and channel a\n"
             "map v' = k(x, y) (v - C) + B(x, y) that brings it to a reference pixel by pixel,\n"
             "written as <name>.sbnorm into the output folder for 'integrate\n"
@@ -627,7 +627,13 @@ constexpr std::array commands{
             "range of the offsets\n"
             "and the share of samples left out as outliers. A frame that fails is reported and the "
             "others go on; exit code 3 means\n"
-            "that some frames were not normalised. --memory MiB defaults to a quarter of the\n"
+            "that some frames were not normalised.\n"
+            "\n"
+            "--device chooses where the reference of best_frames is combined, as for integrate:\n"
+            "cpu (the default), gpu or gpu:<index>. Everything else runs on the CPU, and the\n"
+            "data written are the same, bit for bit.\n"
+            "\n"
+            "--memory MiB defaults to a quarter of the\n"
             "installed memory, at least 2048 and at most 32768; it, --temporary-folder,\n"
             "--threads, --overwrite and --quiet work as for combine; the results do not depend\n"
             "on --memory or --threads. Ctrl-C stops the command; the files written are complete.",
@@ -635,17 +641,21 @@ constexpr std::array commands{
     Command{"drizzle",
             "drizzle <output> <record> [--scale <number>] [--drop-shrink <number>] "
             "[--kernel <kernel>] [--normalisation <method>] [--rejection-normalisation <method>] "
-            "[--scale-estimator <estimator>] [--weights <method>] [--weight-keyword <name>] "
+            "[--scale-estimator <estimator>] [--reference record|best] [--weights <method>] "
+            "[--weight-keyword <name>] "
             "[--weight-formula <expression>] "
             "[--minimum-weight <number>] [--weight-overshoot none|median|leave_out] "
             "[--overshoot-limit <factor>] [--rejection <method>] [--sigma-low <number>] "
             "[--sigma-high <number>] [--min-max-low <count>] [--min-max-high <count>] "
-            "[--percentile-low <number>] [--percentile-high <number>] [--no-clip-low] "
+            "[--percentile-low <number>] [--percentile-high <number>] [--cutoff <number>] "
+            "[--fit-low <number>] [--fit-high <number>] [--esd-outliers <share>] "
+            "[--esd-significance <number>] [--esd-low-relaxation <number>] [--no-clip-low] "
             "[--no-clip-high] [--gain <e/DN>] [--read-noise <e>] [--scale-noise <number>] "
             "[--full-scale <DN>] [--range-low <number>|off] [--range-high <number>|off] "
             "[--tolerance <number>] [--no-grow] [--no-weight-map] [--common-area-share <share>] "
             "[--crop-to-common-area] [--memory <MiB>] "
-            "[--temporary-folder <folder>] [--threads <count>] [--overwrite] [--quiet]",
+            "[--temporary-folder <folder>] [--threads <count>] "
+            "[--device cpu|gpu|gpu:<index>] [--overwrite] [--quiet]",
             "Drizzle the frames of a registration record (written by register --record) onto a\n"
             "grid finer than the reference's: every pixel of a frame shrunk to a drop, the drop\n"
             "mapped through the frame's transformation and added to the output pixels it covers\n"
@@ -668,15 +678,19 @@ constexpr std::array commands{
             "--normalisation, --rejection-normalisation, --weights, --weight-keyword,\n"
             "--minimum-weight, --weight-overshoot, --overshoot-limit, --rejection and its\n"
             "limits, --no-clip-low, --no-clip-high, the sensor options and --range-low,\n"
-            "--range-high work as for integrate, with the record's reference frame as the\n"
-            "reference; --scale-estimator is integrate's\n"
-            "--scale. The rejection compares every sample with the integration of the frames\n"
+            "--range-high work as for integrate; --scale-estimator is integrate's --scale.\n"
+            "--reference chooses the frame the others are normalised to and weighed against:\n"
+            "record (the record's reference frame; default) or best (the frame of the highest\n"
+            "weight). The rejection compares every sample with the integration of the frames\n"
             "registered by interpolation, mapped back into the frame; a sample is rejected\n"
             "beyond the limits of the rejection plus --tolerance (0.8) times what the shape of\n"
             "that integration allows there: its change across the sample's pixel plus its\n"
             "curvature times the larger of a pixel's area and the stars' variance (from the\n"
             "median FWHM the record gives), so that the cores of undersampled stars and of\n"
-            "stars whose FWHM varies by 30 % from frame to frame stay. The limits are at least\n"
+            "stars whose FWHM varies by 30 % from frame to frame stay. The limits of the\n"
+            "rejection are --sigma-low and --sigma-high there, whatever the method; those of the\n"
+            "methods that have their own (--cutoff, --fit-low, --fit-high, the ESD options, ...)\n"
+            "act when that integration is made. The limits are at least\n"
             "those of the spread of the samples that integration kept, so that groups of\n"
             "frames it keeps (the two sides of a meridian flip) stay too. The neighbours of a\n"
             "rejected sample go too beyond half their limits unless --no-grow. It needs 3\n"
@@ -687,6 +701,10 @@ constexpr std::array commands{
             "pixel counts for a frame where its centre lies within the frame's drops) and\n"
             "recorded as by integrate; --common-area-share and --crop-to-common-area work as\n"
             "there, the weight map cropped alike.\n"
+            "\n"
+            "--device chooses where the integration for the rejection is combined, as for\n"
+            "integrate: cpu (the default), gpu or gpu:<index>. The drops run on the CPU, and the\n"
+            "result is the same, bit for bit.\n"
             "\n"
             "--memory, --threads, --overwrite and --quiet work as for integrate. Ctrl-C stops\n"
             "the command; no output is written.",
@@ -4093,9 +4111,31 @@ int run_integrate(Arguments arguments) {
     return EXIT_SUCCESS;
 }
 
+/// Where a GPU device combined rows of the integration within a command (the first result of
+/// drizzle, the reference of normalise).
+template <typename Report> std::string device_text(const Report& report) {
+    std::string text = report.device + ", " + std::to_string(report.device_rows) + " of " +
+                       std::to_string(report.reference_height) + " rows (the others on the CPU)";
+    if (report.device_cpu_pixels > 0) {
+        text += ", " + std::to_string(report.device_cpu_pixels) + " pixels of them on the CPU";
+    }
+    return text;
+}
+
+/// Notes why the device asked for did not do all of that integration; reason says why there is
+/// none, where the command made none.
+template <typename Report>
+void print_device_note(const Report& report, bool integrated, std::string_view reason) {
+    if (!integrated) {
+        std::cerr << "starbench-cli: note: nothing ran on the GPU device: " << reason << '\n';
+    } else if (!report.device_note.empty()) {
+        std::cerr << "starbench-cli: note: " << report.device_note << '\n';
+    }
+}
+
 int run_normalise(Arguments arguments) {
     const Command& command = *find_command("normalise");
-    constexpr std::array<std::string_view, 24> value_options{"--list",
+    constexpr std::array<std::string_view, 25> value_options{"--list",
                                                              "--scale",
                                                              "--best-by",
                                                              "--samples-per-scale",
@@ -4118,7 +4158,8 @@ int run_normalise(Arguments arguments) {
                                                              "--suffix",
                                                              "--memory",
                                                              "--temporary-folder",
-                                                             "--threads"};
+                                                             "--threads",
+                                                             "--device"};
     constexpr std::array<std::string_view, 6> flag_options{
         "--no-brightness",     "--no-outlier-rejection",
         "--normalised-frames", "--no-truncate",
@@ -4195,13 +4236,25 @@ int run_normalise(Arguments arguments) {
         options.temporary_directory = path_from_argument(*folder);
     }
     const unsigned threads = threads_option(parsed);
+    const DeviceChoice device_choice =
+        parse_device(parsed.option("--device").value_or(std::string("cpu")));
     options.output_directory = path_from_argument(parsed.positional[0]);
     const std::vector<std::filesystem::path> frames = frame_list(parsed);
+
+    // The device is opened before the frames are read, so that a missing device is reported at
+    // once.
+    std::optional<starbench::GpuDevice> device;
+    if (device_choice.gpu) {
+        device.emplace(open_device(device_choice));
+    }
 
     ProgressPrinter progress("normalise", parsed.flag("--quiet"));
     starbench::ExecutionContext context;
     context.cancel = &interrupted;
     context.thread_limit = threads;
+    if (device) {
+        context.gpu.device = &*device;
+    }
     context.progress = [&](double fraction) { progress.report(fraction); };
     std::signal(SIGINT, &on_interrupt);
     std::signal(SIGTERM, &on_interrupt);
@@ -4212,13 +4265,21 @@ int run_normalise(Arguments arguments) {
         throw UsageError(failure.what());
     }
     progress.finish();
+    if (device) {
+        print_device_note(report,
+                          options.reference == starbench::NormalisationReference::best_frames,
+                          "the reference is not combined from frames");
+    }
 
     std::cout << "reference:  " << report.reference;
     if (!report.reference_file.empty()) {
         std::cout << " (" << path_text(report.reference_file) << ")";
     }
-    std::cout << '\n'
-              << "scale:      " << report.scale << " pixels, " << report.columns << " x "
+    std::cout << '\n';
+    if (!report.device.empty()) {
+        std::cout << "device:     " << device_text(report) << '\n';
+    }
+    std::cout << "scale:      " << report.scale << " pixels, " << report.columns << " x "
               << report.rows << " nodes\n";
     if (options.match_brightness) {
         std::cout << "stars:      " << report.reference_stars << " of the reference\n";
@@ -4286,7 +4347,7 @@ int run_normalise(Arguments arguments) {
 
 int run_drizzle(Arguments arguments) {
     const Command& command = *find_command("drizzle");
-    constexpr std::array<std::string_view, 30> value_options{"--scale",
+    constexpr std::array<std::string_view, 38> value_options{"--scale",
                                                              "--drop-shrink",
                                                              "--kernel",
                                                              "--weight-overshoot",
@@ -4315,7 +4376,15 @@ int run_drizzle(Arguments arguments) {
                                                              "--memory",
                                                              "--threads",
                                                              "--temporary-folder",
-                                                             "--common-area-share"};
+                                                             "--common-area-share",
+                                                             "--reference",
+                                                             "--cutoff",
+                                                             "--fit-low",
+                                                             "--fit-high",
+                                                             "--esd-outliers",
+                                                             "--esd-significance",
+                                                             "--esd-low-relaxation",
+                                                             "--device"};
     constexpr std::array<std::string_view, 7> flag_options{
         "--no-clip-low", "--no-clip-high",       "--no-grow", "--no-weight-map", "--overwrite",
         "--quiet",       "--crop-to-common-area"};
@@ -4360,6 +4429,13 @@ int run_drizzle(Arguments arguments) {
     integration.scale_estimator = choice_option(
         parsed, "--scale-estimator", integration.scale_estimator, &starbench::scale_estimator_from,
         join(starbench::scale_estimator_identifiers()));
+    if (const auto reference = parsed.option("--reference")) {
+        if (*reference != "record" && *reference != "best") {
+            throw UsageError("unknown value '" + *reference +
+                             "' of --reference (use record or best)");
+        }
+        integration.reference_highest_weight = *reference == "best";
+    }
     integration.weighting = choice_option(parsed, "--weights", integration.weighting,
                                           &starbench::integration_weighting_from,
                                           join(starbench::integration_weighting_identifiers()));
@@ -4387,6 +4463,15 @@ int run_drizzle(Arguments arguments) {
         real_option(parsed, "--percentile-low", integration.percentile_low);
     integration.percentile_high =
         real_option(parsed, "--percentile-high", integration.percentile_high);
+    integration.winsorisation_cutoff =
+        real_option(parsed, "--cutoff", integration.winsorisation_cutoff);
+    integration.linear_fit_low = real_option(parsed, "--fit-low", integration.linear_fit_low);
+    integration.linear_fit_high = real_option(parsed, "--fit-high", integration.linear_fit_high);
+    integration.esd_outliers = real_option(parsed, "--esd-outliers", integration.esd_outliers);
+    integration.esd_significance =
+        real_option(parsed, "--esd-significance", integration.esd_significance);
+    integration.esd_low_relaxation =
+        real_option(parsed, "--esd-low-relaxation", integration.esd_low_relaxation);
     integration.clip_low = !parsed.flag("--no-clip-low");
     integration.clip_high = !parsed.flag("--no-clip-high");
     integration.sensor_gain = real_option(parsed, "--gain", integration.sensor_gain);
@@ -4407,6 +4492,8 @@ int run_drizzle(Arguments arguments) {
         integration.temporary_directory = path_from_argument(*folder);
     }
     const unsigned threads = threads_option(parsed);
+    const DeviceChoice device_choice =
+        parse_device(parsed.option("--device").value_or(std::string("cpu")));
 
     const std::filesystem::path output = path_from_argument(parsed.positional[0]);
     const std::filesystem::path record_file = path_from_argument(parsed.positional[1]);
@@ -4438,10 +4525,20 @@ int run_drizzle(Arguments arguments) {
         }
     }
 
+    // The device is opened before the frames are read, so that a missing device is reported at
+    // once.
+    std::optional<starbench::GpuDevice> device;
+    if (device_choice.gpu) {
+        device.emplace(open_device(device_choice));
+    }
+
     ProgressPrinter progress("drizzle", parsed.flag("--quiet"));
     starbench::ExecutionContext context;
     context.cancel = &interrupted;
     context.thread_limit = threads;
+    if (device) {
+        context.gpu.device = &*device;
+    }
     context.progress = [&](double fraction) { progress.report(fraction); };
     std::signal(SIGINT, &on_interrupt);
     std::signal(SIGTERM, &on_interrupt);
@@ -4458,6 +4555,9 @@ int run_drizzle(Arguments arguments) {
     progress.finish();
 
     const starbench::DrizzleReport& report = drizzle.report;
+    if (device) {
+        print_device_note(report, report.first_pass, "no integration is made for the rejection");
+    }
     const std::size_t channels = report.channels;
     std::uint64_t samples = 0;
     for (const auto& frame : report.frames) {
@@ -4486,6 +4586,9 @@ int run_drizzle(Arguments arguments) {
                                                : std::string())
                                     : std::string(" (not applied)"))
               << '\n';
+    if (!report.device.empty()) {
+        std::cout << "device:         " << device_text(report) << '\n';
+    }
     for (std::size_t c = 0; c < channels; ++c) {
         const std::string name = channels == 1 ? "" : channel_name(c, channels) + ": ";
         std::cout << "rejected:       " << name << "low " << report.rejected_low[c] << ", high "

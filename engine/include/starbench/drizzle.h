@@ -172,6 +172,14 @@ struct DrizzleReport {
     /// alone.
     double rejection_fwhm = std::numeric_limits<double>::quiet_NaN();
     std::uint64_t temporary_bytes = 0;
+    /// Where the first result was combined, as IntegrationReport gives it: the GPU device of the
+    /// context (GpuExecution::device) if it combined any of its rows, how many (of
+    /// reference_height), the pixels of them left to the CPU, and why the CPU did the rest. Empty
+    /// and 0 without a first result; everything else runs on the CPU.
+    std::string device;
+    std::size_t device_rows = 0;
+    std::uint64_t device_cpu_pixels = 0;
+    std::string device_note;
     /// The area all frames cover on the output grid, from the frames' transformations: the
     /// output pixels whose centre lies within a frame's drops count for that frame
     /// (IntegrationOptions::common_area_share of DrizzleOptions::integration); the frames of its

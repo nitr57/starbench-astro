@@ -122,13 +122,13 @@ Code: `engine/src/process/process.cpp`, function `apply`; `app/src/image_session
 Combining frames is no process of this kind, and the tables above do not cover it. It has no fast
 variant, and its device is chosen on its own:
 
-- Integration, Masters and Preprocessing use the device chosen in the Device menu, from their windows
-  and through the MCP server.
-- The commands `integrate`, `combine` and `preprocess` use the CPU, or a GPU device with `--device`.
-  In Python the argument `device` does the same.
-- Preprocessing hands its device on to its steps. Only there does a device also combine the frames for
-  the reference of Local Normalisation and for the first result of Drizzle Integration. Run on
-  their own, these two use the CPU.
+- Integration, Masters, Local Normalisation, Drizzle Integration and Preprocessing use the device chosen
+  in the Device menu, from their windows and through the MCP server.
+- The commands `integrate`, `combine`, `normalise`, `drizzle` and `preprocess` use the CPU, or a GPU
+  device with `--device`. In Python the argument `device` does the same.
+- Of Local Normalisation a device combines the reference made from the best frames, of Drizzle
+  Integration the first result. The rest of these two runs on the CPU.
+- Preprocessing hands its device on to its steps.
 
 If the device fails while it combines frames, the CPU takes over the remaining rows, and the report
 says from which row on. The result is the same, since both give the same bits.
@@ -195,7 +195,7 @@ each for the whole process.
 | Histogram Stretch, Auto Stretch, Balanced Stretch, Statistical Stretch, Star Stretch without Profile hardness and Colour keeping | `engine/src/processes/midtone_transfer.comp` | within 5e-7 |
 | Star Stretch with Profile hardness or Colour keeping | `engine/src/processes/star_stretch.comp` | within 5e-7 |
 | Detail-Preserving Stretch | `engine/src/processes/detail_preserving_stretch.comp` | within 2e-5 |
-| Integration, Masters, Preprocessing (masters, integration, the reference of Local Normalisation, the first result of Drizzle Integration) | `engine/src/frames/integration.comp` | bit-equal |
+| Integration, Masters, the reference of Local Normalisation, the first result of Drizzle Integration, also in Preprocessing | `engine/src/frames/integration.comp` | bit-equal |
 
 One more kernel, `engine/src/gpu/median.comp`, finds the median of samples on the device for Dynamic
 Range Compression. It gives exactly the median the CPU finds for the same samples.

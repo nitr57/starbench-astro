@@ -400,6 +400,15 @@ struct LocalNormalisationReport {
     std::string reference_identity;
     std::vector<std::size_t> reference_frames;
     std::filesystem::path reference_file;
+    /// The rows of the reference, and where that of best_frames was combined, as
+    /// IntegrationReport gives it: the GPU device of the context (GpuExecution::device) if it
+    /// combined any of its rows, how many, the pixels of them left to the CPU, and why the CPU did
+    /// the rest. Empty and 0 for the other references; everything else runs on the CPU.
+    std::size_t reference_height = 0;
+    std::string device;
+    std::size_t device_rows = 0;
+    std::uint64_t device_cpu_pixels = 0;
+    std::string device_note;
     /// The stars of the reference that the scales are measured at.
     std::size_t reference_stars = 0;
     std::vector<NormalisedFrame> frames;

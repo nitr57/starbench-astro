@@ -18,6 +18,7 @@
 #include "frames/drizzle_geometry.h"
 #include "frames/drizzle_rejection.h"
 #include "frames/drizzle_vector.h"
+#include "frames/integration_device.h"
 #include "frames/integration_frames.h"
 #include "sampling/interpolation.h"
 
@@ -3308,6 +3309,19 @@ TEST_CASE("the rejection removes hot pixels, cosmic-ray hits and trails on and o
     }
 }
 
+namespace {
+
+/// Has the device take every row of an integration for the life of the object, however fast the
+/// machine finds it.
+struct WholeOnDevice {
+    WholeOnDevice() { starbench::detail::set_device_integration_share(1.0); }
+    ~WholeOnDevice() { starbench::detail::set_device_integration_share(0.0); }
+    WholeOnDevice(const WholeOnDevice&) = delete;
+    WholeOnDevice& operator=(const WholeOnDevice&) = delete;
+};
+
+} // namespace
+
 TEST_CASE("a drizzle whose first result is integrated on the GPU gives the CPU's bits",
           "[drizzle][gpu]") {
     for (const bool mosaic : {false, true}) {
@@ -3316,6 +3330,7 @@ TEST_CASE("a drizzle whose first result is integrated on the GPU gives the CPU's
         const auto record = write_series_record("drizzle_gpu", series);
         const starbench::Drizzle cpu = starbench::drizzle_frames(record, series_options());
         starbench::test::on_each_float64_way([&](starbench::GpuDevice& device) {
+            const WholeOnDevice whole;
             starbench::ExecutionContext context;
             context.gpu.device = &device;
             const starbench::Drizzle gpu =
@@ -3324,7 +3339,13 @@ TEST_CASE("a drizzle whose first result is integrated on the GPU gives the CPU's
             CHECK(same_bits(*gpu.weight_map, *cpu.weight_map));
             CHECK(gpu.report.rejected_high == cpu.report.rejected_high);
             CHECK(gpu.report.rejected_low == cpu.report.rejected_low);
+            // The report says where the first result was combined.
+            CHECK(gpu.report.device == device.info().name);
+            CHECK(gpu.report.device_rows == gpu.report.reference_height);
+            CHECK(gpu.report.device_note.empty());
         });
+        CHECK(cpu.report.device.empty());
+        CHECK(cpu.report.device_rows == 0);
     }
 }
 

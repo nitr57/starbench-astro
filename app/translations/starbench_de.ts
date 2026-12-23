@@ -349,6 +349,10 @@
         <source>Output pixels no drop reached: %1; median weight %2.</source>
         <translation>Ausgabepixel, die kein Tropfen erreicht hat: %1; mittleres Gewicht %2.</translation>
     </message>
+    <message>
+        <source>First result: %1</source>
+        <translation>Erstes Ergebnis: %1</translation>
+    </message>
 </context>
 <context>
     <name>FileBrowser</name>
@@ -1085,6 +1089,10 @@
     <message>
         <source>Star signal</source>
         <translation>Sternsignal</translation>
+    </message>
+    <message>
+        <source>Reference: %1</source>
+        <translation>Referenz: %1</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -32149,6 +32157,22 @@ Verwenden Sie ihn auf dem linearen Bild nach Gradientenentfernung und Farbkalibr
     <message>
         <source>Tolerance</source>
         <translation>Toleranz</translation>
+    </message>
+    <message>
+        <source>Low fit limit</source>
+        <translation>Untere Grenze der Anpassung</translation>
+    </message>
+    <message>
+        <source>In the first result, samples further below the fitted line than this many spreads are left out.</source>
+        <translation>Im ersten Ergebnis werden Werte ausgelassen, die um mehr als so viele Streuungen unter der angepassten Geraden liegen.</translation>
+    </message>
+    <message>
+        <source>High fit limit</source>
+        <translation>Obere Grenze der Anpassung</translation>
+    </message>
+    <message>
+        <source>In the first result, samples further above the fitted line than this many spreads are left out.</source>
+        <translation>Im ersten Ergebnis werden Werte ausgelassen, die um mehr als so viele Streuungen über der angepassten Geraden liegen.</translation>
     </message>
     <message>
         <source>Also leaves out the neighbours of a rejected sample that differ by more than half the limits: the edges of trails and cosmic-ray hits.</source>

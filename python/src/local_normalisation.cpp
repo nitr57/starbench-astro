@@ -148,6 +148,10 @@ py::dict report_dict(const LocalNormalisationReport& report) {
     entries["reference_frames"] = py::cast(report.reference_frames);
     entries["reference_file"] = path_or_none(report.reference_file);
     entries["reference_stars"] = report.reference_stars;
+    entries["device"] = report.device;
+    entries["device_rows"] = report.device_rows;
+    entries["device_cpu_pixels"] = report.device_cpu_pixels;
+    entries["device_note"] = report.device_note;
     entries["frames"] = std::move(frames);
     entries["normalised"] = report.normalised;
     entries["invalid"] = report.invalid;
@@ -252,20 +256,19 @@ LocalNormalisationOptions normalise_options(const NormaliseArguments& a) {
     return options;
 }
 
-py::dict normalise(const std::vector<std::filesystem::path>& frames,
-                   const std::filesystem::path& output_directory, double scale,
-                   long long samples_per_scale, bool match_brightness, bool outlier_rejection,
-                   double frame_threshold, double reference_threshold, double lowest_usable,
-                   double highest_usable, long long hot_pixel_radius, long long fill_spacing,
-                   double faintest_star_snr, double rejection_limit, double growth,
-                   long long most_stars, double saturation_level, long long least_stars,
-                   const std::string& unmeasured_scale, const py::object& reference,
-                   long long reference_frames, const std::string& reference_criterion,
-                   const std::optional<std::filesystem::path>& reference_output,
-                   bool normalised_frames, const std::string& normalised_suffix, bool truncate,
-                   bool overwrite, long long memory_budget,
-                   const std::optional<std::filesystem::path>& temporary_directory,
-                   long long threads, const ProgressObject& progress) {
+py::dict
+normalise(const std::vector<std::filesystem::path>& frames,
+          const std::filesystem::path& output_directory, double scale, long long samples_per_scale,
+          bool match_brightness, bool outlier_rejection, double frame_threshold,
+          double reference_threshold, double lowest_usable, double highest_usable,
+          long long hot_pixel_radius, long long fill_spacing, double faintest_star_snr,
+          double rejection_limit, double growth, long long most_stars, double saturation_level,
+          long long least_stars, const std::string& unmeasured_scale, const py::object& reference,
+          long long reference_frames, const std::string& reference_criterion,
+          const std::optional<std::filesystem::path>& reference_output, bool normalised_frames,
+          const std::string& normalised_suffix, bool truncate, bool overwrite,
+          long long memory_budget, const std::optional<std::filesystem::path>& temporary_directory,
+          const DeviceObject& device_object, long long threads, const ProgressObject& progress) {
     LocalNormalisationOptions options = normalise_options({scale,
                                                            samples_per_scale,
                                                            match_brightness,
@@ -296,8 +299,12 @@ py::dict normalise(const std::vector<std::filesystem::path>& frames,
     options.output_directory = output_directory;
     const CallOptions call_settings = call_options(threads, progress);
     EngineCall call;
+    // Kept for the whole call, also if the device object is closed meanwhile, and released before
+    // the call is unregistered, so that the interpreter's shutdown finds no device in use.
+    const std::shared_ptr<GpuDevice> device = device_argument(device_object);
     ProgressBridge bridge(call_settings.progress, call);
-    const ExecutionContext context = execution_context(call_settings, call, bridge);
+    ExecutionContext context = execution_context(call_settings, call, bridge);
+    context.gpu.device = device.get();
     LocalNormalisationReport report;
     run_engine_call(bridge,
                     [&] { report = compute_local_normalisation(frames, options, context); });
@@ -382,8 +389,8 @@ void register_local_normalisation(py::module_& m) {
           py::arg("normalised_suffix") = defaults.normalised_suffix, py::arg("truncate") = true,
           py::arg("overwrite") = false,
           py::arg("memory_budget") = static_cast<long long>(defaults.memory_budget),
-          py::arg("temporary_directory") = py::none(), py::arg("threads") = 0,
-          py::arg("progress") = py::none(),
+          py::arg("temporary_directory") = py::none(), py::arg("device") = py::none(),
+          py::arg("threads") = 0, py::arg("progress") = py::none(),
           "Normalises registered image files of equal size locally to a reference: per frame and "
           "channel a map v' = k(x, y) (v - C) + B(x, y), written as <name>.sbnorm into "
           "output_directory for integrate_frames(local_normalisation=...). k is the robust mean "
@@ -413,12 +420,16 @@ void register_local_normalisation(py::module_& m) {
           "frame with fewer than least_stars ratios: unmeasured_scale 'skip' (no data), "
           "'mark_invalid' (data that integration leaves out) or 'offsets_only' (k = 1). "
           "normalised_frames also writes each frame normalised, named with normalised_suffix, "
-          "limited to 0 to 1 with truncate. memory_budget (by default a quarter of the installed "
+          "limited to 0 to 1 with truncate. device (a GpuDevice, or None for the CPU) combines "
+          "the reference of 'best_frames' there; everything else runs on the CPU, and the data "
+          "are the same, bit for bit. memory_budget (by default a quarter of the installed "
           "memory, at least 2 GiB and at most 32 GiB), temporary_directory and threads work as "
           "for combine_frames; the results do not depend on them.\n\n"
           "The report is a dict: 'scale', 'grid' (columns, rows), 'reference' (a description), "
           "'reference_identity', 'reference_frames' (indices), 'reference_file', "
-          "'reference_stars', 'normalised', 'invalid', 'failed', 'warnings' and 'frames' (per "
+          "'reference_stars', 'device', 'device_rows', 'device_cpu_pixels' and 'device_note' (of "
+          "the integration of the reference, as integrate_frames gives them), 'normalised', "
+          "'invalid', 'failed', 'warnings' and 'frames' (per "
           "frame 'path', 'status' ('normalised', 'invalid' or 'failed'), 'message', 'weight' "
           "(the measure of reference_criterion, 1 for the best), per-channel lists 'brightness' (k "
           "at the middle of the "

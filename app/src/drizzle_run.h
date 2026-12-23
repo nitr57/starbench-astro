@@ -15,6 +15,7 @@
 #pragma once
 
 #include "background.h"
+#include "integration_run.h"
 
 #include <starbench/drizzle.h>
 #include <starbench/process_declaration.h>
@@ -86,18 +87,21 @@ using DrizzleOutcome = Outcome<DrizzleResult>;
 
 /// Drizzles on a thread of pool and writes the files. done(outcome) is called on the thread of
 /// receiver when it has ended, unless receiver is destroyed first; progress(fraction), if
-/// given, there too. Setting cancel stops it; no file is written then.
+/// given, there too. Setting cancel stops it; no file is written then. The first result, with
+/// which the rejection compares the samples, is combined on device, with the same bits as on the
+/// CPU; the report says where, and why the CPU did it where the device cannot be opened.
 void run_drizzle(QThreadPool& pool, QObject* receiver, DrizzleJob job,
                  std::shared_ptr<std::atomic<bool>> cancel,
                  std::function<void(DrizzleOutcome)> done,
-                 std::function<void(double)> progress = {});
+                 std::function<void(double)> progress = {}, IntegrationDevice device = {});
 
 /// One line saying what was drizzled: the frames used of those listed, the output size and
 /// scale, the drop shrink, the kernel, the rejection and the time.
 [[nodiscard]] QString drizzle_summary(const DrizzleReport& report, double seconds);
 
 /// The lines for the console after the summary: one per frame (its weight and the share of its
-/// samples rejected, or why it was left out), the empty output pixels and the engine's warnings.
+/// samples rejected, or why it was left out), the empty output pixels, where the first result was
+/// combined if a GPU device was to do it, and the engine's warnings.
 [[nodiscard]] QStringList drizzle_report_lines(const DrizzleReport& report);
 
 /// The share of a frame's samples that the rejection left out, over all channels.

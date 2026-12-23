@@ -190,3 +190,23 @@ def test_integrate_frames_with_local_normalisation(tmp_path):
     _, report = starbench.integrate_frames(paths, local_normalisation=tmp_path / "missing",
                                            local_fallback=True)
     assert not report["local_output"]
+
+
+def test_normalise_frames_locally_on_a_device_writes_the_same_data(tmp_path,
+                                                                   gpu_devices_under_test):
+    paths, _ = write_frames(tmp_path)
+    data = {}
+    for index, device in enumerate([None, *gpu_devices_under_test]):
+        folder = tmp_path / f"data_{index}"
+        folder.mkdir()
+        reference = folder / "reference.fits"
+        report = starbench.normalise_frames_locally(paths, folder, scale=SCALE, least_stars=5,
+                                                    reference_output=reference, device=device)
+        data[index] = ([frame["brightness"] for frame in report["frames"]],
+                       starbench.load_image(reference).samples)
+        if index == 0:
+            assert report["device"] == "" and report["device_rows"] == 0
+        else:
+            assert report["device"] == device.name or report["device_note"]
+            assert data[index][0] == data[0][0]
+            assert np.array_equal(data[index][1], data[0][1], equal_nan=True)

@@ -48,8 +48,10 @@
 #include <QWidget>
 
 #include <atomic>
+#include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 class QLabel;
@@ -124,6 +126,12 @@ class LocalNormalisationWindow : public QWidget, public CommandIconWindow, publi
     /// The open images changed: an open image chosen as the reference follows.
     void open_images_changed();
 
+    /// Where runs combine the reference of the best frames: the device of the Device menu when a
+    /// run starts. Without a source, the CPU.
+    void set_device_source(std::function<IntegrationDevice()> source) {
+        device_source_ = std::move(source);
+    }
+
     /// The engine's options as the window has them now.
     [[nodiscard]] LocalNormalisationOptions options() const;
     /// What keeps the run from starting, for the user; empty if nothing does.
@@ -182,6 +190,7 @@ class LocalNormalisationWindow : public QWidget, public CommandIconWindow, publi
 
   private:
     FrameWorkspace* workspace_ = nullptr;
+    std::function<IntegrationDevice()> device_source_;
     struct Frame {
         QString path;
         bool used = true;

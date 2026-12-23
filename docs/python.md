@@ -282,7 +282,8 @@ or `"automatic"` (with `pedestal_limit`). Without it the pedestal is automatic, 
 `clip=False`, as on the command line. `integrate_frames` returns its two rejection maps as
 images in `report["low_rejection_map"]` and `report["high_rejection_map"]`. The record of
 `register_frames` is relative to `output_directory`, and `transforms_only` needs one.
-`combine_frames` and `integrate_frames` can use a `device`, with the same result bit for bit; where
+`combine_frames`, `integrate_frames`, `normalise_frames_locally` (for the reference of `best_frames`)
+and `drizzle_frames` (for the first result) can use a `device`, with the same result bit for bit; where
 a device cannot, the CPU does the work and `report["device_note"]` says so.
 
 A frame that fails is treated as follows. `calibrate_frames`, `cosmetic_correct_frames`,

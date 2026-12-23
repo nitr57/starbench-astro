@@ -8,6 +8,7 @@
 // integrate_frames with local normalisation.
 
 #include "app_test_support.h"
+#include "compute_devices.h"
 #include "floating_process_window.h"
 #include "image_session.h"
 #include "image_window.h"
@@ -21,6 +22,8 @@
 #include "process_catalogue.h"
 #include "test_support.h"
 #include "tool_panel.h"
+
+#include "frames/integration_device.h"
 
 #include <starbench/image_io.h>
 #include <starbench/integration.h>
@@ -142,6 +145,15 @@ QStringList texts_of(const std::vector<std::filesystem::path>& paths) {
     return files;
 }
 
+/// Has the device take every row of an integration for the life of the object, however fast the
+/// machine finds it.
+struct WholeOnDevice {
+    WholeOnDevice() { starbench::detail::set_device_integration_share(1.0); }
+    ~WholeOnDevice() { starbench::detail::set_device_integration_share(0.0); }
+    WholeOnDevice(const WholeOnDevice&) = delete;
+    WholeOnDevice& operator=(const WholeOnDevice&) = delete;
+};
+
 } // namespace
 
 TEST_CASE("local normalisation window: opened from the Processes list, a run writes the data "
@@ -258,6 +270,88 @@ TEST_CASE("local normalisation window: opened from the Processes list, a run wri
     const Image& result = *main.image_windows().front()->session().image();
     CHECK(std::memcmp(result.samples().data(), expected.image.samples().data(),
                       result.samples().size_bytes()) == 0);
+}
+
+TEST_CASE("local normalisation window: a run follows the Device menu, with the CPU's data",
+          "[app][local_normalisation_window][gpu]") {
+    const std::size_t index = starbench::test::device_under_test();
+    const WholeOnDevice whole;
+    const starbench::test::ValidationMessages messages;
+    {
+        QThreadPool pool;
+        TestSettings settings(QStringLiteral("local_normalisation_window_device"));
+        const auto paths = write_frames(settings.directory / "frames");
+        MainWindow main(pool, settings.settings, messages.options());
+        main.show();
+        LocalNormalisationWindow* window = main.open_local_normalisation_window();
+        REQUIRE(window != nullptr);
+        REQUIRE(window->add_files(texts_of(paths)) == frame_count);
+        set_choice(*window, "scale", "64");
+        starbench::ParameterSet parameters = window->form().parameters();
+        parameters.set("least_stars", std::int64_t{5});
+        window->form().set_parameters(parameters);
+        REQUIRE(parameters.choice("reference") == "best_frames");
+        const auto& info = main.devices().devices().devices[index];
+        QSignalSpy finished(window, &LocalNormalisationWindow::run_finished);
+        const auto run_into = [&](const char* name) {
+            const auto out = settings.directory / name;
+            window->set_output_folder(text_of(out));
+            const auto runs = finished.count();
+            REQUIRE(window->run());
+            REQUIRE(wait_until([&] { return finished.count() == runs + 1; }));
+            REQUIRE(window->report().has_value());
+            CHECK(window->report()->normalised == static_cast<std::size_t>(frame_count));
+            return out;
+        };
+        const auto cpu = run_into("cpu");
+        CHECK(window->report()->device.empty());
+        CHECK(window->report()->device_note.empty());
+        main.devices().choose(index);
+        const auto gpu = run_into("gpu");
+        if (info.float64) {
+            CHECK(window->report()->device == info.name);
+            CHECK(window->report()->device_rows > 0);
+            CHECK(logged(main.log(),
+                         QStringLiteral("Reference: Rejected and combined on the GPU device ") +
+                             QString::fromStdString(info.name)));
+        } else {
+            CHECK(window->report()->device.empty());
+            CHECK(logged(main.log(), QStringLiteral("64-bit floating point")));
+        }
+        // The data files, byte for byte.
+        for (int k = 0; k < frame_count; ++k) {
+            const std::string file = "light_" + std::to_string(k) + ".sbnorm";
+            CHECK(starbench::test::read_file(cpu / file) == starbench::test::read_file(gpu / file));
+        }
+        // The tool on the same device.
+        starbench::app::MainWindowWorkspace workspace(main, pool);
+        McpTools tools(workspace);
+        std::optional<McpToolResult> answer;
+        const auto by_tool = settings.directory / "tool";
+        tools.call(QStringLiteral("normalise_frames"),
+                   {{QStringLiteral("frames"), QJsonArray::fromStringList(texts_of(paths))},
+                    {QStringLiteral("folder"), text_of(by_tool)},
+                    {QStringLiteral("scale"), 64},
+                    {QStringLiteral("least_stars"), 5}},
+                   McpClient{QStringLiteral("tester"), QStringLiteral("1.0"),
+                             QStringLiteral("2026-07-28")},
+                   [&answer](McpToolResult value) { answer = std::move(value); });
+        REQUIRE(wait_until([&] { return answer.has_value(); }, std::chrono::seconds(120)));
+        REQUIRE_FALSE(answer->error);
+        const QJsonObject report = answer->structured.toObject();
+        CHECK(report.value(QStringLiteral("device")).toString() ==
+              (info.float64 ? QString::fromStdString(info.name) : QString()));
+        CHECK(report.value(QStringLiteral("device_note")).toString().isEmpty() == info.float64);
+        CHECK(starbench::test::read_file(by_tool / "light_1.sbnorm") ==
+              starbench::test::read_file(cpu / "light_1.sbnorm"));
+
+        // The best frame is not combined: nothing is said of a device.
+        set_choice(*window, "reference", "best_frame");
+        run_into("best");
+        CHECK(window->report()->device.empty());
+        CHECK(window->report()->device_note.empty());
+    }
+    messages.check_none();
 }
 
 TEST_CASE("local normalisation window: Cancel, kept options and the process icon",

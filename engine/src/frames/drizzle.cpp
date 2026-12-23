@@ -2308,6 +2308,10 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
             singles, first_options, spread, false,
             context.part(noise_end + 0.7 * (first_end - noise_end), first_end));
         first = std::move(integration.image);
+        report.device = std::move(integration.report.device);
+        report.device_rows = integration.report.device_rows;
+        report.device_cpu_pixels = integration.report.device_cpu_pixels;
+        report.device_note = std::move(integration.report.device_note);
         // What the first result's integration found about the sensor's noise model holds for
         // the drizzle too.
         for (std::string& warning : integration.report.warnings) {

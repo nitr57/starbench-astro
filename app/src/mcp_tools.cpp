@@ -16,6 +16,7 @@
 #include "image_window.h"
 #include "integration_run.h"
 #include "licence_dialog.h"
+#include "local_normalisation_run.h"
 #include "log.h"
 #include "mcp_schema.h"
 #include "mcp_workspace.h"
@@ -1231,7 +1232,10 @@ QJsonObject drizzle_frames_definition() {
             "(empty_share) and the median weight, the area all frames cover (common_area: found, "
             "x, y, width, height, frames, required, kept_share, cropped and the limiting frames "
             "by their index in frames, with the sides they limit), the stars' FWHM the "
-            "rejection's tolerance was scaled to (rejection_fwhm, null without), with warnings. "
+            "rejection's tolerance was scaled to (rejection_fwhm, null without), the GPU device "
+            "that combined rows of the first integration (device, device_rows) or why the CPU did "
+            "(device_note), with warnings. That integration runs on the device chosen in "
+            "Starbench's Device menu, with the same result, bit for bit, as on the CPU. "
             "Takes a few seconds per frame, about three times as long with rejection.") +
             mcp_credits_text(common_area_credits()),
         schema, annotations(QStringLiteral("Drizzle the frames of a record"), false, true));
@@ -1320,6 +1324,9 @@ QJsonObject drizzle_report_json(const DrizzleResult& made) {
                        {QStringLiteral("included"), static_cast<qint64>(report.included)},
                        {QStringLiteral("rejection_applied"), report.first_pass},
                        {QStringLiteral("rejection_fwhm"), finite_json(report.rejection_fwhm)},
+                       {QStringLiteral("device"), to_qstring(report.device)},
+                       {QStringLiteral("device_rows"), static_cast<qint64>(report.device_rows)},
+                       {QStringLiteral("device_note"), to_qstring(report.device_note)},
                        {QStringLiteral("empty_share"), numbers(report.empty_share)},
                        {QStringLiteral("median_weight"), numbers(report.median_weight)},
                        {QStringLiteral("common_area"),
@@ -1963,7 +1970,10 @@ QJsonObject normalise_frames_definition() {
             "corner to corner, as a share of k; 0 where it is the same everywhere), stars, "
             "aperture_correction (the factor for the stars' light outside the aperture, null "
             "where it was not measured) and aperture_corrected (whether k holds it), the "
-            "offsets' range, the share of outliers, data_file and warnings. Takes seconds per "
+            "offsets' range, the share of outliers, data_file and warnings. The reference of "
+            "best_frames is combined on the device chosen in Starbench's Device menu (device, "
+            "device_rows, device_note), with the same data, bit for bit, as on the CPU. Takes "
+            "seconds per "
             "frame."),
         schema, annotations(QStringLiteral("Normalise frames locally"), false, true));
 }
@@ -2026,6 +2036,9 @@ QJsonObject normalisation_report_json(const LocalNormalisationReport& report) {
     return QJsonObject{
         {QStringLiteral("reference"), to_qstring(report.reference)},
         {QStringLiteral("reference_file"), path_value(report.reference_file)},
+        {QStringLiteral("device"), to_qstring(report.device)},
+        {QStringLiteral("device_rows"), static_cast<qint64>(report.device_rows)},
+        {QStringLiteral("device_note"), to_qstring(report.device_note)},
         {QStringLiteral("reference_frames"), numbers(report.reference_frames)},
         {QStringLiteral("reference_stars"), static_cast<qint64>(report.reference_stars)},
         {QStringLiteral("scale"), static_cast<qint64>(report.scale)},
@@ -12249,7 +12262,8 @@ void McpTools::drizzle_frames(Call& call) {
     auto cancel = std::make_shared<std::atomic<bool>>(false);
     call.on_cancel = [cancel] { cancel->store(true); };
     run_drizzle(
-        workspace_.pool(), &call, std::move(job), cancel, [this, &call](DrizzleOutcome outcome) {
+        workspace_.pool(), &call, std::move(job), cancel,
+        [this, &call](DrizzleOutcome outcome) {
             const SourceTexts english;
             if (const auto* failure = std::get_if<Failure>(&outcome)) {
                 const QString text =
@@ -12269,7 +12283,8 @@ void McpTools::drizzle_frames(Call& call) {
                 workspace_.log().info(line);
             }
             call.finish(McpToolResult::data(summary, drizzle_report_json(made)));
-        });
+        },
+        {}, IntegrationDevice{workspace_.devices().current(), workspace_.devices().pool()});
 }
 
 // --- Astrometry ---------------------------------------------------------------------------------
@@ -13281,11 +13296,13 @@ void McpTools::normalise_frames(Call& call) {
     call.on_cancel = [cancel] { cancel->store(true); };
     run_in_background<LocalNormalisationReport>(
         workspace_.pool(), &call,
-        [frames = std::move(frames), options, cancel](const std::function<void(double)>& progress) {
+        [frames = std::move(frames), options, cancel,
+         device = IntegrationDevice{workspace_.devices().current(), workspace_.devices().pool()}](
+            const std::function<void(double)>& progress) {
             ExecutionContext context;
             context.cancel = cancel.get();
             context.progress = progress;
-            return compute_local_normalisation(frames, options, context);
+            return normalise_on_device(frames, options, context, device);
         },
         [this, &call, shown_folder](Outcome<LocalNormalisationReport> outcome) {
             const SourceTexts english;

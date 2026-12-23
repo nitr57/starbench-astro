@@ -656,7 +656,8 @@ bool DrizzleWindow::run() {
         [this, rows, open](DrizzleOutcome outcome) { run_done(outcome, rows, open); },
         [this](double fraction) {
             progress_->setValue(static_cast<int>(fraction * progress_steps));
-        });
+        },
+        device_source_ ? device_source_() : IntegrationDevice{});
     return true;
 }
 

@@ -50,8 +50,10 @@
 
 #include <atomic>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 class QLabel;
@@ -117,6 +119,12 @@ class DrizzleWindow : public QWidget, public CommandIconWindow, public RunningWo
     /// The weight map's file: the field, or beside the output file if it is empty.
     [[nodiscard]] QString weight_map_file() const;
 
+    /// Where runs combine the first result: the device of the Device menu when a run starts.
+    /// Without a source, the CPU.
+    void set_device_source(std::function<IntegrationDevice()> source) {
+        device_source_ = std::move(source);
+    }
+
     /// The engine's options as the window has them now.
     [[nodiscard]] DrizzleOptions options() const;
     /// What keeps the drizzle from running, for the user; empty if nothing does.
@@ -171,6 +179,7 @@ class DrizzleWindow : public QWidget, public CommandIconWindow, public RunningWo
 
   private:
     FrameWorkspace* workspace_ = nullptr;
+    std::function<IntegrationDevice()> device_source_;
     std::shared_ptr<const AlignmentSource> alignment_;
     QPushButton* alignment_button_ = nullptr;
     struct Frame {

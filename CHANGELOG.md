@@ -36,6 +36,12 @@ Help › What's New.
 - Reproject to Sky Grid: **Weigh star pairs by** chooses how strictly star pairs that lie off are
   weighed.
 - Preprocessing notes that a stack and its drizzled stack are weighted differently.
+- Drizzle Integration offers the cutoff of winsorised clipping and the values of linear fit clipping
+  and generalised ESD, in the window, Preprocessing, the command line, Python and for assistants.
+- `starbench-cli drizzle --reference` and Python's `reference` choose the frame the others are
+  normalised to: that of the registration record or the best one.
+- Drizzle Integration and Local Normalisation can use a GPU device when run on their own, for the
+  integration they make on the way. The results are the same; many processor cores gain no time.
 
 ### Changed
 

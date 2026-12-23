@@ -3,7 +3,6 @@
 #include "drizzle_run.h"
 
 #include "file_io.h"
-#include "integration_run.h"
 #include "language.h"
 
 #include <starbench/common_area.h>
@@ -130,17 +129,27 @@ QString drizzle_input_problem(const QString& path, const QString& record_file,
 
 void run_drizzle(QThreadPool& pool, QObject* receiver, DrizzleJob job,
                  std::shared_ptr<std::atomic<bool>> cancel,
-                 std::function<void(DrizzleOutcome)> done, std::function<void(double)> progress) {
+                 std::function<void(DrizzleOutcome)> done, std::function<void(double)> progress,
+                 IntegrationDevice device) {
     run_in_background<DrizzleResult>(
         pool, receiver,
-        [job = std::move(job),
-         cancel = std::move(cancel)](const std::function<void(double)>& report) {
+        [job = std::move(job), cancel = std::move(cancel),
+         device = std::move(device)](const std::function<void(double)>& report) {
             const auto start = std::chrono::steady_clock::now();
             ExecutionContext context;
             context.cancel = cancel.get();
             // The drizzle takes most of the time; writing the files the rest.
             context.progress = [&report](double fraction) { report(0.95 * fraction); };
+            // Kept open by the pool; this reference keeps it for the run as well.
+            const OpenedIntegrationDevice opened =
+                job.options.integration.rejection != IntegrationRejection::none
+                    ? open_integration_device(device)
+                    : OpenedIntegrationDevice{};
+            context.gpu.device = opened.gpu.get();
             Drizzle made = drizzle_frames(job.record, job.record_folder, job.options, context);
+            if (made.report.first_pass && !opened.unopened.isEmpty()) {
+                made.report.device_note = opened.unopened.toStdString();
+            }
             if (context.cancel_requested()) {
                 throw ProcessCancelled();
             }
@@ -250,6 +259,11 @@ QStringList drizzle_report_lines(const DrizzleReport& report) {
         names.push_back(frame_name(frame.path.empty() ? frame.recorded : frame.path));
     }
     lines << common_area_report_lines(report.common_area, report.cropped_to_common_area, names);
+    for (const QString& line :
+         device_report_lines(report.device, report.device_rows, report.reference_height,
+                             report.device_cpu_pixels, report.device_note)) {
+        lines << Texts::tr("First result: %1").arg(line);
+    }
     for (const std::string& warning : report.warnings) {
         lines << to_qstring(warning);
     }

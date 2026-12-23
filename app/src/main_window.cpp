@@ -2267,6 +2267,10 @@ DrizzleWindow* MainWindow::open_drizzle_window() {
     auto* window = new DrizzleWindow(pool_, *log_, &settings_.store());
     connect_frame_workspace(window);
     window->form().remember_sections(section_memory_);
+    // The first result is combined on the device of the Device menu, as chosen when each run
+    // starts.
+    window->set_device_source(
+        [this] { return IntegrationDevice{devices_->current(), devices_->pool()}; });
     drizzle_ = window;
     window->alignment_source = [this]() -> std::shared_ptr<const AlignmentSource> {
         return star_alignment_ ? star_alignment_->last_alignment() : nullptr;
@@ -2340,6 +2344,9 @@ LocalNormalisationWindow* MainWindow::open_local_normalisation_window() {
     auto* window = new LocalNormalisationWindow(pool_, *log_, &settings_.store());
     connect_frame_workspace(window);
     window->form().remember_sections(section_memory_);
+    // The reference is combined on the device of the Device menu, as chosen when each run starts.
+    window->set_device_source(
+        [this] { return IntegrationDevice{devices_->current(), devices_->pool()}; });
     local_normalisation_ = window;
     // Its reference may be an open image.
     window->set_open_sessions([this] { return open_sessions(); });

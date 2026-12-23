@@ -494,12 +494,18 @@ ProcessDeclaration make_integration_declaration() {
 
 // The parameters Drizzle Integration takes over from Integration's declaration, with their
 // labels, texts, groups and conditions: what drizzle shares with the integration.
-constexpr std::array<std::string_view, 19> shared_parameters{"normalisation",
+constexpr std::array<std::string_view, 25> shared_parameters{"normalisation",
                                                              "rejection_normalisation",
                                                              "scale_estimator",
                                                              "rejection",
                                                              "sigma_low",
                                                              "sigma_high",
+                                                             "winsorisation_cutoff",
+                                                             "linear_fit_low",
+                                                             "linear_fit_high",
+                                                             "esd_outliers",
+                                                             "esd_significance",
+                                                             "esd_low_relaxation",
                                                              "min_max_low",
                                                              "min_max_high",
                                                              "percentile_low",
@@ -633,6 +639,15 @@ void add_drizzle_rejection(std::vector<ParameterDeclaration>& p,
     for (ParameterDeclaration& declared : p) {
         if (declared.identifier == "sigma_low" || declared.identifier == "sigma_high") {
             declared.used_when = ParameterCondition{"rejection", rejecting};
+        } else if (declared.identifier == "linear_fit_low") {
+            // Shown beside those limits, so named apart from them.
+            declared.label = t("Low fit limit");
+            declared.help = t("In the first result, samples further below the fitted line than "
+                              "this many spreads are left out.");
+        } else if (declared.identifier == "linear_fit_high") {
+            declared.label = t("High fit limit");
+            declared.help = t("In the first result, samples further above the fitted line than "
+                              "this many spreads are left out.");
         }
     }
     p.push_back(tolerance);

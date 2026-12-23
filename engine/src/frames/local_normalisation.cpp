@@ -1651,6 +1651,10 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
         Integration made =
             integrate_frames(best, integration, context.part(signal_end, reference_end));
         reference = std::move(made.image);
+        report.device = std::move(made.report.device);
+        report.device_rows = made.report.device_rows;
+        report.device_cpu_pixels = made.report.device_cpu_pixels;
+        report.device_note = std::move(made.report.device_note);
         report.reference = "an integration of the " + std::to_string(n) + " frames " +
                            best_frames_text(options.reference_criterion);
     }
@@ -1662,6 +1666,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                            std::to_string(channels));
     }
     report.reference_identity = image_identity(reference);
+    report.reference_height = reference.height();
     if (io.write_files && !options.reference_output.empty()) {
         std::error_code error;
         if (!options.overwrite && std::filesystem::exists(options.reference_output, error)) {

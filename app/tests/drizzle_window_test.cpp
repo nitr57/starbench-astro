@@ -9,6 +9,7 @@
 // as Icon, and the tool with its report and refusals.
 
 #include "app_test_support.h"
+#include "compute_devices.h"
 #include "drizzle_window.h"
 #include "floating_process_window.h"
 #include "image_window.h"
@@ -25,6 +26,8 @@
 #include "star_field_support.h"
 #include "test_support.h"
 #include "tool_panel.h"
+
+#include "frames/integration_device.h"
 
 #include <starbench/drizzle.h>
 #include <starbench/image.h>
@@ -158,6 +161,15 @@ bool same_samples(const Image& a, const Image& b) {
            a.samples().size_bytes() == b.samples().size_bytes() &&
            std::memcmp(a.samples().data(), b.samples().data(), a.samples().size_bytes()) == 0;
 }
+
+/// Has the device take every row of an integration for the life of the object, however fast the
+/// machine finds it.
+struct WholeOnDevice {
+    WholeOnDevice() { starbench::detail::set_device_integration_share(1.0); }
+    ~WholeOnDevice() { starbench::detail::set_device_integration_share(0.0); }
+    WholeOnDevice(const WholeOnDevice&) = delete;
+    WholeOnDevice& operator=(const WholeOnDevice&) = delete;
+};
 
 } // namespace
 
@@ -376,6 +388,83 @@ TEST_CASE("drizzle window: opened from the Processes list, a run writes the resu
     CHECK(window->table()->item(1, DrizzleWindow::result_column)->text() ==
           QStringLiteral("registered"));
     CHECK(main.image_windows().size() == images + 1);
+}
+
+TEST_CASE("drizzle window: a run and the tool follow the Device menu, with the CPU's result",
+          "[app][mcp][drizzle_window][gpu]") {
+    const std::size_t index = starbench::test::device_under_test();
+    const WholeOnDevice whole;
+    const starbench::test::ValidationMessages messages;
+    {
+        QThreadPool pool;
+        TestSettings settings(QStringLiteral("drizzle_window_device"));
+        const RecordedFrames frames(settings.directory / "frames", false);
+        MainWindow main(pool, settings.settings, messages.options());
+        main.show();
+        DrizzleWindow* window = main.open_drizzle_window();
+        REQUIRE(window != nullptr);
+        REQUIRE(window->set_record(text_of(frames.record)));
+        set_value(*window, "scale", 1.5);
+        set_value(*window, "open_result", false);
+        const starbench::Drizzle expected =
+            starbench::drizzle_frames(frames.record, window->options());
+        const auto& info = main.devices().devices().devices[index];
+        QSignalSpy finished(window, &DrizzleWindow::run_finished);
+
+        // The device chosen when the run starts.
+        const auto output = settings.directory / "device.fits";
+        window->set_output_file(text_of(output));
+        main.devices().choose(index);
+        REQUIRE(window->run());
+        main.devices().choose(std::nullopt);
+        REQUIRE(wait_until([&] { return finished.count() == 1; }, std::chrono::seconds(120)));
+        REQUIRE(window->report().has_value());
+        CHECK(same_samples(starbench::load_image(output), expected.image));
+        CHECK(window->report()->rejected_high == expected.report.rejected_high);
+        if (info.float64) {
+            CHECK(window->report()->device == info.name);
+            CHECK(window->report()->device_rows > 0);
+            CHECK(logged(main.log(),
+                         QStringLiteral("First result: Rejected and combined on the GPU device ") +
+                             QString::fromStdString(info.name)));
+        } else {
+            CHECK(window->report()->device.empty());
+            CHECK(logged(main.log(), QStringLiteral("64-bit floating point")));
+        }
+
+        // Without rejection there is no first result, and nothing is said of a device.
+        main.devices().choose(index);
+        auto parameters = window->form().parameters();
+        parameters.set("rejection", starbench::ParameterValue(std::string("none")));
+        window->form().set_parameters(parameters);
+        window->set_output_file(text_of(settings.directory / "plain.fits"));
+        REQUIRE(window->run());
+        REQUIRE(wait_until([&] { return finished.count() == 2; }, std::chrono::seconds(120)));
+        CHECK(window->report()->device.empty());
+        CHECK(window->report()->device_note.empty());
+
+        // The tool on the same device.
+        MainWindowWorkspace workspace(main, pool);
+        McpTools tools(workspace);
+        std::optional<McpToolResult> answer;
+        const auto by_tool = settings.directory / "tool.fits";
+        tools.call(QStringLiteral("drizzle_frames"),
+                   {{QStringLiteral("record"), text_of(frames.record)},
+                    {QStringLiteral("output"), text_of(by_tool)},
+                    {QStringLiteral("scale"), 1.5}},
+                   McpClient{QStringLiteral("tester"), QStringLiteral("1.0"),
+                             QStringLiteral("2026-07-28")},
+                   [&answer](McpToolResult value) { answer = std::move(value); });
+        REQUIRE(wait_until([&] { return answer.has_value(); }, std::chrono::seconds(120)));
+        REQUIRE_FALSE(answer->error);
+        const QJsonObject report = answer->structured.toObject();
+        CHECK(same_samples(starbench::load_image(by_tool), expected.image));
+        CHECK(report.value(QStringLiteral("device")).toString() ==
+              (info.float64 ? QString::fromStdString(info.name) : QString()));
+        CHECK((report.value(QStringLiteral("device_rows")).toInt() > 0) == info.float64);
+        CHECK(report.value(QStringLiteral("device_note")).toString().isEmpty() == info.float64);
+    }
+    messages.check_none();
 }
 
 TEST_CASE("drizzle window: neither the output nor the weight map may be the record or a frame",

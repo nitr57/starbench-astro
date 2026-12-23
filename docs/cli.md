@@ -396,7 +396,7 @@ starbench-cli normalise <output-folder> <frame>... [--list <file>]
     [--least-stars <n>] [--unmeasured skip|mark_invalid|offsets_only] [--reference-frames <n>]
     [--best-by star_signal|psf_signal_weight|stars] [--write-reference <file>] [--normalised-frames]
     [--suffix <text>] [--no-truncate] [--memory <MiB>] [--temporary-folder <folder>] [--threads <n>]
-    [--overwrite] [--quiet]
+    [--device cpu|gpu|gpu:<index>] [--overwrite] [--quiet]
 ```
 
 Writes `<name>.sbnorm` data files for [Local Normalisation](procedures/local_normalisation.md).
@@ -405,7 +405,8 @@ Defaults: `--reference best_frames` (a third of the frames, at least 3 and at mo
 `--samples-per-scale 8`, `--frame-threshold 3.2`, `--reference-threshold 3`, `--lowest
 0.000045`, `--highest 0.85`, `--hot-pixel-radius 2`, `--fill-spacing 32`, `--faintest-snr 40`,
 `--rejection-limit 0.3`, `--growth 1`, `--most-stars 24576`, `--saturation 0.75`, `--least-stars
-10`, `--unmeasured skip`, `--best-by star_signal`, `--suffix _n`.
+10`, `--unmeasured skip`, `--best-by star_signal`, `--suffix _n`. `--device` combines the reference of
+`best_frames` on a GPU device, with the same data; the rest runs on the CPU.
 
 ```sh
 starbench-cli normalise normalisation/ registered/*.fits
@@ -479,20 +480,25 @@ starbench-cli integrate output.xisf registered/*.fits --common-area-share 1 --cr
 ```text
 starbench-cli drizzle <output> <record> [--scale <1-4>] [--drop-shrink <s>]
     [--kernel square|point|gaussian|circular] [--normalisation <mode>] [--rejection-normalisation <mode>]
-    [--scale-estimator <name>] [--weights <name>] [--weight-keyword <name>] [--weight-formula <text>]
+    [--scale-estimator <name>] [--reference record|best] [--weights <name>] [--weight-keyword <name>] [--weight-formula <text>]
     [--minimum-weight <w>] [--weight-overshoot none|median|leave_out] [--overshoot-limit <r>]
     [--rejection <method>] [--sigma-low <k>] [--sigma-high <k>] [--min-max-low <n>] [--min-max-high <n>]
-    [--percentile-low <q>] [--percentile-high <q>] [--no-clip-low] [--no-clip-high] [--gain <g>]
+    [--percentile-low <q>] [--percentile-high <q>] [--cutoff <k>] [--fit-low <k>] [--fit-high <k>]
+    [--esd-outliers <q>] [--esd-significance <a>] [--esd-low-relaxation <r>]
+    [--no-clip-low] [--no-clip-high] [--gain <g>]
     [--read-noise <e>] [--scale-noise <q>] [--full-scale <DN>] [--range-low <v>] [--range-high <v>]
     [--tolerance <q>] [--no-grow] [--no-weight-map] [--common-area-share <q>] [--crop-to-common-area]
-    [--memory <MiB>] [--temporary-folder <folder>] [--threads <n>] [--overwrite] [--quiet]
+    [--memory <MiB>] [--temporary-folder <folder>] [--threads <n>] [--device cpu|gpu|gpu:<index>]
+    [--overwrite] [--quiet]
 ```
 
 Drizzles the frames of a registration record ([Drizzle
 Integration](procedures/drizzle_integration.md)). Defaults: `--scale 2`, `--drop-shrink 0.8`
-(above 0 up to 1), `--kernel square`, `--tolerance 0.8`, `--scale-estimator mad`; the other options have the defaults of
+(above 0 up to 1), `--kernel square`, `--tolerance 0.8`, `--scale-estimator mad`, `--reference
+record` (the reference frame of the record; `best` takes the frame of the highest weight); the other options have the defaults of
 `integrate`, and `--range-low` and `--range-high` take `off` as there. It writes the image and a weight map
-`<name>_weights`; rejection needs 3 frames. The command computes on the CPU.
+`<name>_weights`; rejection needs 3 frames. `--device` combines the first result, with
+which the rejection compares the samples, on a GPU device, with the same image; the rest runs on the CPU.
 
 ```sh
 starbench-cli drizzle output.xisf registered/registration.json --scale 2

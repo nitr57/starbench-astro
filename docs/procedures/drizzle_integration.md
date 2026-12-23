@@ -2,7 +2,7 @@
 
 # Drizzle Integration
 
-`drizzle_integration` · Menu: Preprocessing · Command: `starbench-cli drizzle` · GPU: CPU only; inside Preprocessing the first result can be combined on a device, bit-equal
+`drizzle_integration` · Menu: Preprocessing · Command: `starbench-cli drizzle` · GPU: the first result can be combined on a device, bit-equal; the rest on the CPU
 
 Drizzle Integration combines the frames of a registration onto a finer grid, without interpolating
 them. Every pixel of a frame is shrunk to a drop and falls onto the output pixels it covers. Stars that
@@ -141,6 +141,12 @@ the result. The idea of the share is from [S5]; see [Common area](common_area.md
 | Method | `rejection` | Rejection | one of `winsorised_sigma_clipping`, `sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`, `percentile_clipping`, `min_max`, `robust_sigma_clipping`, `robust_winsorised_sigma_clipping`, `linear_fit_clipping`, `generalised_esd`, `none` | `winsorised_sigma_clipping` | | How samples that stand apart from the others of their pixel, such as satellite trails, cosmic-ray hits and hot pixels, are left out.<br>`winsorised_sigma_clipping` (Winsorised sigma clipping): as sigma clipping, the outliers first pulled in to the limits; best from about 10 frames.<br>`sigma_clipping` (Sigma clipping): leaves out samples beyond the limits around the median, in standard deviations, until none is left out.<br>`averaged_sigma_clipping` (Averaged sigma clipping): the spread from the noise of a sensor that counts photons, estimated on each image row from all its pixels; for few frames.<br>`sensor_noise_clipping` (Sensor noise model): the spread from the sensor's gain, read noise and scale noise, in each frame's own units and scaled to the noise measured on it; for frames whose normalisation brings their signal to one level, as local normalisation does.<br>`percentile_clipping` (Percentile clipping): leaves out samples further from the median than a share of it; for very few frames.<br>`min_max` (Min/max): leaves out the lowest and the highest samples of each pixel.<br>`robust_sigma_clipping` (Robust sigma clipping): sigma clipping with the median absolute deviation as the spread, as masters are combined; Preprocessing's automatic choice takes it for 6 to 9 lights.<br>`robust_winsorised_sigma_clipping` (Robust winsorised sigma clipping): the winsorised clipping of masters, started from the median absolute deviation, with a centre and spread that outliers move less.<br>`linear_fit_clipping` (Linear fit clipping): a straight line fitted to the sorted samples, samples far from it left out; for many frames whose sky changes.<br>`generalised_esd` (Generalised extreme deviate): a statistical test that finds up to a share of outliers; for many frames.<br>`none` (None): every sample counts. |
 | Low limit | `sigma_low` | Rejection | real number from 0.1 to 10 σ | `4` σ | `rejection` is `winsorised_sigma_clipping`, `sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`, `percentile_clipping`, `min_max`, `robust_sigma_clipping`, `robust_winsorised_sigma_clipping`, `linear_fit_clipping` or `generalised_esd` | Samples further below the centre than this many standard deviations are left out. |
 | High limit | `sigma_high` | Rejection | real number from 0.1 to 10 σ | `3` σ | `rejection` is `winsorised_sigma_clipping`, `sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`, `percentile_clipping`, `min_max`, `robust_sigma_clipping`, `robust_winsorised_sigma_clipping`, `linear_fit_clipping` or `generalised_esd` | Samples further above the centre than this many standard deviations are left out. |
+| Cutoff | `winsorisation_cutoff` | Rejection | 0, or a real number from 1 to 50 σ | `5` σ | `rejection` is `winsorised_sigma_clipping` | Samples further from the median than this many standard deviations are left out before the others are pulled in, so that they do not widen the spread. Use 0 for none or a value from 1 to 50. |
+| Low fit limit | `linear_fit_low` | Rejection | real number from 0.1 to 20 σ | `5` σ | `rejection` is `linear_fit_clipping` | In the first result, samples further below the fitted line than this many spreads are left out. |
+| High fit limit | `linear_fit_high` | Rejection | real number from 0.1 to 20 σ | `4` σ | `rejection` is `linear_fit_clipping` | In the first result, samples further above the fitted line than this many spreads are left out. |
+| Outliers | `esd_outliers` | Rejection | real number from 0.01 to 1 | `0.3` | `rejection` is `generalised_esd` | The largest share of the samples of a pixel that may be outliers. |
+| Significance | `esd_significance` | Rejection | real number from 0.001 to 0.5 | `0.05` | `rejection` is `generalised_esd` | The chance of taking a sample for an outlier that is none; lower leaves out fewer. |
+| Low relaxation | `esd_low_relaxation` | Rejection | real number from 1 to 10 | `1` | `rejection` is `generalised_esd` | Samples below the mean are left out less readily by this factor; 1 treats both sides alike. |
 | Lowest left out | `min_max_low` | Rejection | whole number from 0 to 100 | `1` | `rejection` is `min_max` | How many of the lowest samples of each pixel are left out. |
 | Highest left out | `min_max_high` | Rejection | whole number from 0 to 100 | `1` | `rejection` is `min_max` | How many of the highest samples of each pixel are left out. |
 | Low share | `percentile_low` | Rejection | real number from 0 to 1 | `0.2` | `rejection` is `percentile_clipping` | Samples below the median by more than this share of it are left out. |
@@ -174,8 +180,7 @@ other ways to run it differ from the table in these points:
 | | `starbench-cli drizzle` | `starbench-cli preprocess` |
 |---|---|---|
 | `drop_shrink` | any value above 0 up to 1; also in Python | |
-| `reference` | not offered: the reference of the record, or another frame if that one cannot be used or weighs too little; also in Python | |
-| `weights` | | `noise` in every preset, while Integration has `psf_signal`; `keyword` is refused |
+| `weights` | | `noise` in every preset, while Integration has `psf_signal`; the check of the plan notes that the two stacks are weighted differently. `keyword` is refused |
 | `open_result` | not offered | no effect |
 | `overwrite` | | no effect; the option `--existing` of the run decides |
 
@@ -185,6 +190,8 @@ Most options of the command are the identifier with hyphens, such as `--drop-shr
 |---|---|
 | `clip` | `--no-clip-low`, `--no-clip-high` |
 | `range`, `range_low`, `range_high` | `--range-low` and `--range-high`, each with a value or `off` |
+| `winsorisation_cutoff` | `--cutoff` |
+| `linear_fit_low`, `linear_fit_high` | `--fit-low`, `--fit-high` |
 | `sensor_gain`, `sensor_read_noise`, `sensor_scale_noise`, `sensor_full_scale` | `--gain`, `--read-noise`, `--scale-noise`, `--full-scale` |
 | `rejection_tolerance` | `--tolerance` |
 | `grow_rejection` | `--no-grow` |
@@ -195,8 +202,8 @@ Python takes the identifiers, except for `clip_low` and `clip_high` and a `range
 that can be `None`; it returns the images and has neither `open_result` nor `overwrite`. The command and
 Python name the keyword of the weights by `--weight-keyword` and `weight_keyword`.
 
-`rejection` offers the methods of Integration, but not the cutoff of the winsorised method, nor the
-parameters of linear fit clipping and generalised ESD. These run with the defaults of Integration.
+`rejection` offers the methods of Integration with the values each of them has there, at the same
+defaults. The large-scale rejection is not offered.
 
 The normalisation `local` is not offered, and the command and Python refuse it. Its data are made for
 the registered frames on the grid of the reference, while drizzle works on the frames as they were
@@ -372,7 +379,8 @@ others, $S$ keeps groups of frames that differ by more than their noise if the f
 such as those from the two sides of a meridian flip.
 
 `sigma_low` and `sigma_high` limit this test whatever the method. With a method that has limits of its
-own, such as percentile clipping, those apply to the first result only. With `clip` at `low` or `high`
+own, such as percentile clipping, linear fit clipping or generalised ESD, those apply to the first
+result only. With `clip` at `low` or `high`
 only $E_L$ or only $E_H$ is tested.
 
 $F$ is read with the [bicubic kernel](../methods/interpolation.md#the-kernels) from 4 × 4 pixels, as a
@@ -498,17 +506,18 @@ Preprocessing names the file itself, and Python writes none.
 
 ## GPU
 
-Run by its window, the command, Python or the MCP server, drizzle computes on the CPU only. Inside
-Preprocessing a device chosen for the run also combines the first result. The drops, the statistics
-and the comparison of the samples stay on the CPU there too, and with `rejection` at `none` nothing is
-left for the device. The image, the weight map and the counts are the same bit for bit
-(`tests/drizzle_test.cpp`); see [GPU exactness](../methods/gpu-exactness.md).
+A device combines the first result, with the kernel of [Integration](integration.md). The window, the MCP
+tool and Preprocessing take the device of the Device menu, the command takes `--device`, and Python takes
+`device`. The drops, the statistics and the comparison of the samples stay on the CPU, and with
+`rejection` at `none` nothing is left for the device. The report says how many rows the device combined,
+or why the CPU did. The image, the weight map and the counts are the same bit for bit
+(`tests/drizzle_test.cpp`); see [GPU exactness](../methods/gpu-exactness.md#combining-frames).
 
 On the CPU the result is the same bit for bit for every number of threads and every memory budget
 (`tests/drizzle_test.cpp`).
 
-Code: `engine/src/preprocessing/preprocessing_run.cpp`, function `drizzle`;
-`engine/src/frames/drizzle.cpp`, function `drizzle_frames`.
+Code: `engine/src/frames/drizzle.cpp`, function `drizzle_frames`; `app/src/drizzle_run.cpp`, function
+`run_drizzle`; `engine/src/preprocessing/preprocessing_run.cpp`, function `drizzle`.
 
 ## From the command line and Python
 

@@ -2418,6 +2418,11 @@ starbench_cli_test(normalise_failed_frame EXIT_CODE 3
         "-DSTDERR_MATCHES=1 of 2 frames were not normalised")
 set_tests_properties(cli.normalise_failed_frame PROPERTIES FIXTURES_REQUIRED cli_star_fields)
 
+starbench_cli_test(normalise_unknown_device EXIT_CODE 2
+    ARGS normalise "${_star_dir}/never" "${_star_dir}/light_1.fits" --device graphics --quiet
+    OPTIONS "-DSTDERR_MATCHES=unknown device 'graphics' \\(use cpu, gpu or gpu:<index>\\)"
+        -DSTDOUT_EMPTY=ON)
+
 starbench_cli_test(normalise_unknown_choice EXIT_CODE 2
     ARGS normalise "${_star_dir}/never" "${_star_dir}/light_1.fits" --unmeasured drop
     OPTIONS "-DSTDERR_MATCHES=unknown value 'drop' of --unmeasured" -DSTDOUT_EMPTY=ON)
@@ -2522,6 +2527,42 @@ starbench_cli_test(drizzle_bad_scale EXIT_CODE 2
         --scale 4.5 --quiet
     OPTIONS "-DSTDERR_MATCHES=scale" -DSTDOUT_EMPTY=ON)
 set_tests_properties(cli.drizzle_bad_scale PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
+
+# The frame of the highest weight as the reference, and the limits of the methods that have their
+# own: the linear fit's, and beyond their range the cutoff's and the ESD test's.
+starbench_cli_test(drizzle_best_reference EXIT_CODE 0
+    ARGS drizzle "${_star_dir}/drizzled_best.fits" "${_star_dir}/drizzle_record/registration.json"
+        --reference best --rejection linear_fit_clipping --fit-low 6 --fit-high 5
+        --no-weight-map --overwrite --quiet
+    OPTIONS "-DSTDOUT_MATCHES=^frames: +3 of 3 drizzled\nreference: +[^\n]*light_[123]\\.fits\n.*rejection: +linear_fit_clipping, ")
+set_tests_properties(cli.drizzle_best_reference PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
+
+starbench_cli_test(drizzle_unknown_reference EXIT_CODE 2
+    ARGS drizzle "${_star_dir}/never.fits" "${_star_dir}/drizzle_record/registration.json"
+        --reference first --quiet
+    OPTIONS "-DSTDERR_MATCHES=unknown value 'first' of --reference" -DSTDOUT_EMPTY=ON)
+set_tests_properties(cli.drizzle_unknown_reference PROPERTIES
+    FIXTURES_REQUIRED cli_drizzle_record)
+
+starbench_cli_test(drizzle_cutoff EXIT_CODE 2
+    ARGS drizzle "${_star_dir}/never.fits" "${_star_dir}/drizzle_record/registration.json"
+        --cutoff 0.5 --quiet
+    OPTIONS "-DSTDERR_MATCHES=winsorisation_cutoff" -DSTDOUT_EMPTY=ON)
+set_tests_properties(cli.drizzle_cutoff PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
+
+starbench_cli_test(drizzle_esd EXIT_CODE 2
+    ARGS drizzle "${_star_dir}/never.fits" "${_star_dir}/drizzle_record/registration.json"
+        --rejection generalised_esd --esd-outliers 0.2 --esd-low-relaxation 1.5
+        --esd-significance 2 --quiet
+    OPTIONS "-DSTDERR_MATCHES=esd_significance" -DSTDOUT_EMPTY=ON)
+set_tests_properties(cli.drizzle_esd PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
+
+starbench_cli_test(drizzle_unknown_device EXIT_CODE 2
+    ARGS drizzle "${_star_dir}/never.fits" "${_star_dir}/drizzle_record/registration.json"
+        --device graphics --quiet
+    OPTIONS "-DSTDERR_MATCHES=unknown device 'graphics' \\(use cpu, gpu or gpu:<index>\\)"
+        -DSTDOUT_EMPTY=ON)
+set_tests_properties(cli.drizzle_unknown_device PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
 
 # Circular drops at the largest scale, with the median for weights that overshoot.
 string(CONCAT _drizzle_circular_output
