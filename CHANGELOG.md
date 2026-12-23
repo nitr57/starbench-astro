@@ -321,6 +321,9 @@ Help › What's New.
 - Generalised Hyperbolic Stretch with **Inverse** and a very strong stretch keeps pixels without a
   value. They became the value of Shadow protection, black by default.
 - A superbias no longer keeps the measured noise (`MNOISE00` and so on) of the master it is made from.
+- Calibration measures the noise and the PSF signal before the limit to 0 to 1 with a fixed pedestal
+  too. For a background near 0 the noise came out too small, by up to half. The `NOISE` and PSF
+  signal keywords change, and results weighted by them.
 
 ## [0.2.0] - 2026-12-21
 
