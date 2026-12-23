@@ -24,8 +24,8 @@ It works on linear and on stretched images.
 ## In the program
 
 The window shows a table with one row for each scale from 1 to 128 pixels and the columns **Amount**,
-**Threshold** and **Noise reduction**. **Result**, **Layers**, **Colour** and **Protect stars** stand
-above it, beside a plot of the amounts.
+**Threshold** and **Noise reduction**. **Result**, **Layers**, **Colour**, **Protect stars** and **Blend**
+stand above it, beside a plot of the amounts.
 
 - The box before a scale skips it without losing its settings. They stay in the window until you reset
   it or load settings; saved settings hold zeros for a skipped scale.
@@ -34,10 +34,19 @@ above it, beside a plot of the amounts.
   to see the result. Apply uses all scales that are switched on, also while the eye shows one of them.
 - The arrow at the end of a row resets the scale.
 - A bar on the left marks the scales that affect the image.
+- The buttons **Fine**, **Medium** and **Coarse** below the plot are starting points. Each replaces the
+  settings of all scales and switches **Protect stars** on; the other settings stay.
+
+| Preset | Scales in pixels | Amount with **Add** | Amount with **Hard light** | Threshold |
+|---|---|---|---|---|
+| Fine | 1, 2 and 4 | 1 | 3 | 3 |
+| Medium | 8 and 16 | 1 | 3 | 3 |
+| Coarse | 32 and 64 | 1 | 3 | 3 |
 
 Some fields are switched off while they would have no effect: all three of a skipped scale,
 **Noise reduction** while the threshold is 0, **Threshold** and **Noise reduction** while the amount is -1,
-and **Protect stars** while no scale that is switched on has an amount above 0.
+**Protect stars** while no scale that is switched on has an amount above 0, and **Blend** while **Colour** is
+set to **Colour**.
 
 The preview always computes the whole image at full size. The larger the largest scale in use, the longer
 the process takes, above all with **Median-wavelet**.
@@ -46,36 +55,37 @@ the process takes, above all with **Median-wavelet**.
 
 <!-- BEGIN GENERATED PARAMETERS multiscale_detail -->
 
-| Parameter | Identifier | Section | Type and values | Default | Meaning |
-|---|---|---|---|---|---|
-| Result | `result` | | one of `image`, `details` | `image` | The changed image (the default), or the details: what the settings change, around 0.<br>`image` (Image): The image with its scales changed.<br>`details` (Details): The sum of the changes of all scales, around 0, in every channel. |
-| Layers | `layers` | | one of `median_wavelet`, `wavelet` | `median_wavelet` | How the image is split into scales. Median-wavelet keeps stars and bright cores out of the larger scales, so that a boost draws far weaker dark rings around them than Wavelet; Wavelet is faster, but strengthening its small scales draws dark rings around bright stars.<br>`median_wavelet` (Median-wavelet): Medians keep bright stars and cores out of smooth wavelet layers.<br>`wavelet` (Wavelet): Smooth wavelet layers alone: faster, and linear. |
-| Colour | `colour` | | one of `each_channel`, `brightness`, `colour` | `each_channel` | How a colour image is treated. Each channel (the default) treats red, green and blue on their own. Brightness keeps their ratios in bright pixels and their differences near black. Colour changes only the colour, for colour noise, and leaves an image of one channel as it is. Images of two or more than three channels are treated channel by channel.<br>`each_channel` (Each channel): Treats red, green and blue each on its own.<br>`brightness` (Brightness): Changes red, green and blue by the same factor in bright pixels and by the same amount near black or when the result falls to black or below.<br>`colour` (Colour): Treats the colour and keeps the brightness of every pixel. |
-| Protect stars | `protect_stars` | | `true` or `false` | `false` | Strengthens everything but the stars, which keep their light: without it, strengthening the scales of 1 and 2 pixels makes bright stars brighter. Off by default. |
-| 1 px | `scale_1_amount` | Amount | real number from -1 to 5 | `0` | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
-| 2 px | `scale_2_amount` | Amount | real number from -1 to 5 | `0` | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
-| 4 px | `scale_4_amount` | Amount | real number from -1 to 5 | `0` | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
-| 8 px | `scale_8_amount` | Amount | real number from -1 to 5 | `0` | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
-| 16 px | `scale_16_amount` | Amount | real number from -1 to 5 | `0` | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
-| 32 px | `scale_32_amount` | Amount | real number from -1 to 5 | `0` | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
-| 64 px | `scale_64_amount` | Amount | real number from -1 to 5 | `0` | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
-| 128 px | `scale_128_amount` | Amount | real number from -1 to 5 | `0` | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
-| 1 px | `scale_1_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
-| 2 px | `scale_2_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
-| 4 px | `scale_4_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
-| 8 px | `scale_8_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
-| 16 px | `scale_16_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
-| 32 px | `scale_32_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
-| 64 px | `scale_64_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
-| 128 px | `scale_128_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
-| 1 px | `scale_1_reduction` | Noise reduction | real number from 0 to 1 | `0` | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
-| 2 px | `scale_2_reduction` | Noise reduction | real number from 0 to 1 | `0` | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
-| 4 px | `scale_4_reduction` | Noise reduction | real number from 0 to 1 | `0` | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
-| 8 px | `scale_8_reduction` | Noise reduction | real number from 0 to 1 | `0` | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
-| 16 px | `scale_16_reduction` | Noise reduction | real number from 0 to 1 | `0` | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
-| 32 px | `scale_32_reduction` | Noise reduction | real number from 0 to 1 | `0` | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
-| 64 px | `scale_64_reduction` | Noise reduction | real number from 0 to 1 | `0` | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
-| 128 px | `scale_128_reduction` | Noise reduction | real number from 0 to 1 | `0` | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
+| Parameter | Identifier | Section | Type and values | Default | Used when | Meaning |
+|---|---|---|---|---|---|---|
+| Result | `result` | | one of `image`, `details` | `image` | | The changed image (the default), or the details: what the settings change, around 0.<br>`image` (Image): The image with its scales changed.<br>`details` (Details): The sum of the changes of all scales, around 0, in every channel. |
+| Layers | `layers` | | one of `median_wavelet`, `wavelet` | `median_wavelet` | | How the image is split into scales. Median-wavelet keeps stars and bright cores out of the larger scales, so that a boost draws far weaker dark rings around them than Wavelet; Wavelet is faster, but strengthening its small scales draws dark rings around bright stars.<br>`median_wavelet` (Median-wavelet): Medians keep bright stars and cores out of smooth wavelet layers.<br>`wavelet` (Wavelet): Smooth wavelet layers alone: faster, and linear. |
+| Colour | `colour` | | one of `each_channel`, `brightness`, `colour` | `each_channel` | | How a colour image is treated. Each channel (the default) treats red, green and blue on their own. Brightness keeps their ratios in bright pixels and their differences near black. Colour changes only the colour, for colour noise, and leaves an image of one channel as it is. Images of two or more than three channels are treated channel by channel.<br>`each_channel` (Each channel): Treats red, green and blue each on its own.<br>`brightness` (Brightness): Changes red, green and blue by the same factor in bright pixels and by the same amount near black or when the result falls to black or below.<br>`colour` (Colour): Treats the colour and keeps the brightness of every pixel. |
+| Protect stars | `protect_stars` | | `true` or `false` | `false` | | Strengthens everything but the stars, which keep their light: without it, strengthening the scales of 1 and 2 pixels makes bright stars brighter. Off by default. |
+| Blend | `blend` | | one of `add`, `hard_light` | `add` | `colour` is `each_channel` or `brightness` | How the strengthening is laid over the image. Add (the default) suits every image. Hard light is for a stretched image: it strengthens less towards white and black, so that nothing burns out, and in a colour image it changes the brightness alone, also with Each channel. It needs larger amounts. It does nothing with Colour set to Colour.<br>`add` (Add): Adds the strengthened details to the image.<br>`hard_light` (Hard light): Strengthens less towards white and black, for a stretched image. |
+| 1 px | `scale_1_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
+| 2 px | `scale_2_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
+| 4 px | `scale_4_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
+| 8 px | `scale_8_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
+| 16 px | `scale_16_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
+| 32 px | `scale_32_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
+| 64 px | `scale_64_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
+| 128 px | `scale_128_amount` | Amount | real number from -1 to 5 | `0` | | How the structure of this scale changes: above 0 the part of each detail that stands out of the noise threshold is strengthened (1 doubles it), below 0 the scale is weakened (-0.5 halves it, -1 removes it). 0, the default, leaves it. |
+| 1 px | `scale_1_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
+| 2 px | `scale_2_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
+| 4 px | `scale_4_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
+| 8 px | `scale_8_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
+| 16 px | `scale_16_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
+| 32 px | `scale_32_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
+| 64 px | `scale_64_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
+| 128 px | `scale_128_threshold` | Noise threshold | real number from 0 to 10 sigma | `0` sigma | | The noise threshold of this scale, in noise widths of the scale, measured from the image: what lies within it counts as noise. A boost strengthens only what lies beyond it, against the noise of the sky, and a noise reduction removes what lies within it, raised where the light of a bright nebula makes more noise. 3 keeps almost all noise below; 0, the default, counts nothing as noise. |
+| 1 px | `scale_1_reduction` | Noise reduction | real number from 0 to 1 | `0` | | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
+| 2 px | `scale_2_reduction` | Noise reduction | real number from 0 to 1 | `0` | | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
+| 4 px | `scale_4_reduction` | Noise reduction | real number from 0 to 1 | `0` | | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
+| 8 px | `scale_8_reduction` | Noise reduction | real number from 0 to 1 | `0` | | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
+| 16 px | `scale_16_reduction` | Noise reduction | real number from 0 to 1 | `0` | | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
+| 32 px | `scale_32_reduction` | Noise reduction | real number from 0 to 1 | `0` | | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
+| 64 px | `scale_64_reduction` | Noise reduction | real number from 0 to 1 | `0` | | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
+| 128 px | `scale_128_reduction` | Noise reduction | real number from 0 to 1 | `0` | | How much of the noise of this scale is removed: the share of what lies within the noise threshold, 1 all of it. Stars are kept out of it, so that they keep their light. Needs a noise threshold above 0; 0, the default, removes nothing. |
 
 <!-- END GENERATED PARAMETERS multiscale_detail -->
 
@@ -88,6 +98,10 @@ the process takes, above all with **Median-wavelet**.
 - **Colour**: **Each channel** is the general choice. **Brightness** strengthens structure without raising
   the colour noise of the dark sky. **Colour** leaves the brightness of every pixel and is meant for colour
   noise.
+- **Blend**: keep **Add** on linear images. On a stretched image **Hard light** keeps bright cores from
+  burning out and dark lanes from turning black when you strengthen a lot. It strengthens less, so it needs
+  about three times the amount or more. In a colour image it changes the brightness alone and keeps the colours,
+  also with **Each channel**.
 - **Threshold**: 3 keeps almost all noise out of a strengthening. A threshold alone changes nothing; it
   acts together with an amount above 0 or with a noise reduction.
 - **Noise reduction**: a place to start is the setting the tests use for the scales of 1, 2, 4 and 8
@@ -124,8 +138,13 @@ the process takes, above all with **Median-wavelet**.
 
    Code: `engine/src/processes/multiscale_detail.cpp`, function `change_of_plane`.
 
-6. The changes of all scales are added to the image. With **Result** set to **Details** the process gives
-   their sum alone.
+6. The changes of all scales are added to the image. With **Blend** set to **Hard light** the
+   strengthening is kept apart and laid over the result of the other changes.
+
+   Code: `engine/src/processes/multiscale_detail.cpp`, type `MultiscaleDetail`, functions
+   `hard_light_change` and `hard_light_brightness`.
+
+7. With **Result** set to **Details** the process gives the result minus the image.
 
    Code: `engine/src/processes/multiscale_detail.cpp`, type `MultiscaleDetail`.
 
@@ -149,6 +168,10 @@ the process takes, above all with **Median-wavelet**.
 | $n_s$ | noise part of the layer |
 | $r_s$ | what the noise reduction removes |
 | $\Delta_s$ | change of the scale |
+| $d$ | sum of the strengthenings of all scales, for Hard light |
+| $y$ | the sample with all changes except the strengthenings |
+| $C$, $I_1$, $M$ | a channel of $y$ in a colour image, the mean of the three and the largest of them |
+| $q$ | share of the ratio in a change of the brightness, 0 near black and 1 in bright pixels |
 
 ### Layers
 
@@ -219,6 +242,55 @@ the rest and keep their height. The second row always acts on the image.
 
 With Result (`result`) set to Details the process gives $x' - x$ for every channel, with values around 0.
 
+### Hard light
+
+With Blend (`blend`) set to Hard light, $x' = x + \sum_s \Delta_s$ holds for the weakening and the noise
+reduction only and gives $y$. The strengthenings, the terms with $a_s > 0$ in the first row above, are summed
+on their own:
+
+$$
+d = \min\left(\max\left(\sum_{a_s > 0} a_s \left(w_s - \min(\max(w_s, -t_s), t_s)\right), -1\right), 1\right)
+$$
+
+$$
+x' = \begin{cases}
+y + d y & d < 0 \cr
+y + d (1 - y) & d \ge 0
+\end{cases}
+$$
+
+Code: `engine/src/processes/multiscale_detail.cpp`, functions `change_of_plane` and `hard_light_change`.
+This is [Hard light](../methods/blend-modes.md#overlay-and-hard-light) of a layer $1/2 + d/2$ over
+$y$. Leaving the noise reduction out is Starbench's choice: near black the two signs of the noise would get
+different weights, and the sky would become brighter.
+
+The factors $y$ and $1 - y$ take $y$ as 0 below 0 and as 1 above 1. A sample within 0 to 1 therefore stays
+there, and one outside does not move further out.
+
+In a colour image $d$ comes from the brightness $I_1$, also with Each channel. There the weakening and the
+noise reduction stay those of each channel. Details of each channel laid over it with Hard light would change
+the channels by different factors and so the hue. A darkening multiplies every channel by the same factor, and
+a brightening follows the largest channel:
+
+$$
+C' = \begin{cases}
+C + d C & d < 0 \cr
+C + d (1 - M) \dfrac{(1 - q) + q C / I_1}{(1 - q) + q M / I_1} & d \ge 0
+\end{cases}
+$$
+
+with $q$ as in [Putting a new brightness back](../methods/opponent-colour.md#putting-a-new-brightness-back).
+
+Code: `engine/src/processes/multiscale_detail.cpp`, functions `each_channel_with_hard_light` and
+`hard_light_brightness`; `engine/src/multiscale/opponent_colour.h`, function `ratio_share`.
+Starbench's choice: the largest channel gets exactly what Hard light gives it, and the others follow in the
+same ratio. So the hue stays and no channel burns out. Near black $q$ is 0, and a brightening adds the same
+amount to every channel, so that colour noise does not grow. In a grey pixel both rows are Hard light itself.
+A channel below 0 counts as 0 in both rows. If $M$ is above 1, the first row takes $d / M$ in place of $d$, and
+nothing is brightened.
+
+With Colour (`colour`) set to Colour the brightness does not change, and Blend has no effect.
+
 ### Colour
 
 **Each channel** treats every channel with its own noise. The other two split the pixel as described in
@@ -280,8 +352,10 @@ stays, mostly noise that the model of the compact sources holds.
   are. With **Result** set to **Details** the result is then 0.
 - NaN and infinite values: stay as they are, also in the details, and do not affect their neighbours.
   With **Brightness** and **Colour** this holds for the whole pixel if one of its channels has no finite
-  value; in the details its finite channels are then 0.
-- Values outside 0 to 1: nothing is clipped. A strengthening can give values below 0 and above 1. Samples
+  value; in the details its finite channels are then 0. With **Each channel** and **Hard light** such a pixel
+  is not strengthened, and its finite channels are still weakened or freed of noise.
+- Values outside 0 to 1: nothing is clipped. A strengthening with **Add** can give values below 0 and above
+  1; with **Hard light** it does not. Samples
   near the largest 32-bit float can become infinite.
 - No noise to measure: the thresholds are 0. A strengthening then acts on every detail, and a noise
   reduction removes nothing.
@@ -291,7 +365,9 @@ stays, mostly noise that the model of the compact sources holds.
   set to.
 - Selection and mask: the noise and the stars are measured in the whole image. A selection mixes the result
   with the old sample by its weight.
-- A flux calibration in the header stays, because a unit of the samples still stands for the same light.
+- A strengthening with **Hard light** makes a linear image count as stretched and removes a flux calibration
+  from the header.
+- With all other settings a flux calibration in the header stays, because a unit of the samples still stands for the same light.
   The light of single stars can change all the same.
 
 ## GPU

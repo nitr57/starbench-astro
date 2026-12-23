@@ -55,6 +55,19 @@ struct BrightnessGuard {
     double high;
 };
 
+/// The share of the ratio in a change of the brightness i1: 0 up to the lower limit, where the
+/// change is added to every channel, 1 from the upper one on, a smooth step between them.
+[[nodiscard]] inline double ratio_share(double i1, BrightnessGuard guard) noexcept {
+    if (!(i1 > guard.low)) {
+        return 0.0;
+    }
+    if (!(i1 < guard.high)) {
+        return 1.0;
+    }
+    const double t = (i1 - guard.low) / (guard.high - guard.low);
+    return (t * t) * (3.0 - 2.0 * t);
+}
+
 /// Change the mean to changed. In a bright pixel the ratio preserves the colour. Near black
 /// dividing by a chance positive I1 can magnify colour noise without limit, so add the change
 /// to each channel instead, preserving their differences. Between the limits a smooth step
@@ -64,15 +77,10 @@ struct BrightnessGuard {
                                          bool positive_plane = true) noexcept {
     const double change = changed - i1;
     if (positive_plane && i1 > guard.low && changed > 0.0) {
-        if (i1 < guard.high) {
-            const double t = (i1 - guard.low) / (guard.high - guard.low);
-            const double q = (t * t) * (3.0 - 2.0 * t);
-            if (q < 1.0) {
-                const auto channel = [&](double c) {
-                    return c + change * ((1.0 - q) + q * c / i1);
-                };
-                return Rgb{.r = channel(r), .g = channel(g), .b = channel(b)};
-            }
+        const double q = ratio_share(i1, guard);
+        if (q < 1.0) {
+            const auto channel = [&](double c) { return c + change * ((1.0 - q) + q * c / i1); };
+            return Rgb{.r = channel(r), .g = channel(g), .b = channel(b)};
         }
         const double ratio = changed / i1;
         return Rgb{.r = r * ratio, .g = g * ratio, .b = b * ratio};

@@ -489,6 +489,45 @@ TEST_CASE("a mask from the selection consumes its weights in one step", "[docume
     CHECK(same_state(snapshot(document), after));
 }
 
+TEST_CASE("an adjustment layer takes the selection as its mask in one step", "[document]") {
+    Document document = make_document();
+    const auto& invert = *starbench::find_process("invert");
+    const auto add = [&](bool from_selection) {
+        return document.add_adjustment_layer(invert, invert.default_parameters(), "Invert",
+                                             document.layer_count(), false, from_selection);
+    };
+    // Without a selection there is no mask, and none asked for leaves the selection.
+    CHECK_FALSE(document.layer(add(true)).mask());
+    document.set_selection(weight_image(width, height, 7));
+    CHECK_FALSE(document.layer(add(false)).mask());
+    CHECK(document.selection());
+    // One that is switched off limits nothing: it stays.
+    document.set_selection_enabled(false);
+    CHECK_FALSE(document.layer(add(true)).mask());
+    CHECK(document.selection());
+    CHECK(document.history().back().description == "Add the adjustment layer 'Invert' (Invert)");
+    document.set_selection_enabled(true);
+    SECTION("as it is") {}
+    SECTION("inverted") { document.invert_selection(); }
+    const auto before = snapshot(document);
+    const auto position = document.history_position();
+    const Image expected = document.selection()->weights();
+    const auto id = add(true);
+    CHECK(document.history_position() == position + 1);
+    CHECK(document.history().back().kind == StepKind::add_layer);
+    CHECK(document.history().back().description ==
+          "Add the adjustment layer 'Invert' (Invert), with the selection as its mask");
+    CHECK(document.active_layer() == id);
+    CHECK_FALSE(document.selection());
+    REQUIRE(document.layer(id).mask());
+    CHECK(identical(*document.layer(id).mask(), expected));
+    const auto after = snapshot(document);
+    document.undo();
+    CHECK(same_state(snapshot(document), before));
+    document.redo();
+    CHECK(same_state(snapshot(document), after));
+}
+
 TEST_CASE("a mask from another image names its source in the step", "[document]") {
     Document document = make_document();
     const LayerId id = document.layer_at(0).id();

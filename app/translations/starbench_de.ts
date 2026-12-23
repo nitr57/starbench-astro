@@ -14355,12 +14355,20 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Die Ebenen des aktiven Bildes</translation>
     </message>
     <message>
+        <source>Adds an adjustment layer above the active one: a process that acts on the layers below it and stays editable. A selection becomes its mask.</source>
+        <translation>Fügt über der aktiven Ebene eine Einstellungsebene hinzu: einen Prozess, der auf die Ebenen darunter wirkt und bearbeitbar bleibt. Eine Auswahl wird zu ihrer Maske.</translation>
+    </message>
+    <message>
         <source>Adds, inverts, switches off or removes the mask of the active layer.</source>
         <translation>Fügt die Maske der aktiven Ebene hinzu, invertiert sie, schaltet sie aus oder entfernt sie.</translation>
     </message>
     <message>
         <source>Click the layer or mask thumbnail to choose what to edit. Shift+click the mask to switch its effect off or on. Right-click the layer to hide or show the mask overlay. Double-click renames. On an adjustment layer it opens its settings. Drag to reorder, onto a group to put a layer into it. Alt+click the line between two layers to clip the upper one to the lower one. A process dropped on a layer becomes an adjustment layer above it; on the empty part, at the top.</source>
         <translation>Klicken Sie auf das Miniaturbild der Ebene oder der Maske, um das Bearbeitungsziel zu wählen. Umschalt+Klick auf die Maske schaltet ihre Wirkung aus oder ein. Per Rechtsklick auf die Ebene können Sie die Maskenüberlagerung aus- oder einblenden. Ein Doppelklick benennt die Ebene um oder öffnet bei einer Einstellungsebene deren Einstellungen. Ziehen Sie die Ebene an eine andere Position oder in eine Gruppe. Alt+Klick auf die Linie zwischen zwei Ebenen beschneidet die obere auf die untere. Ziehen Sie einen Prozess auf eine Ebene, um darüber eine Einstellungsebene zu erstellen, oder auf eine freie Stelle, um sie ganz oben einzufügen.</translation>
+    </message>
+    <message>
+        <source>The selection becomes its mask.</source>
+        <translation>Die Auswahl wird zu ihrer Maske.</translation>
     </message>
     <message>
         <source>White shows the layer, black hides it and grey blends it. Click to edit the mask. Shift+click to disable its effect. Right-click to hide or show the overlay.</source>
@@ -14401,10 +14409,6 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>New Adjustment Layer</source>
         <translation>Neue Einstellungsebene</translation>
-    </message>
-    <message>
-        <source>Adds an adjustment layer above the active one: a process that acts on the layers below it and stays editable.</source>
-        <translation>Fügt über der aktiven Ebene eine Einstellungsebene hinzu: einen Prozess, der auf die Ebenen darunter wirkt und bearbeitbar bleibt.</translation>
     </message>
     <message>
         <source>Layer Mask</source>
@@ -18214,6 +18218,34 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Stärke je Skala in Pixeln. Positive Werte verstärken Details, negative schwächen sie ab.</translation>
     </message>
     <message>
+        <source>Presets</source>
+        <translation>Voreinstellungen</translation>
+    </message>
+    <message>
+        <source>Fine</source>
+        <translation>Fein</translation>
+    </message>
+    <message>
+        <source>Strengthens fine detail of 1 to 4 pixels.</source>
+        <translation>Verstärkt feine Details von 1 bis 4 Pixeln.</translation>
+    </message>
+    <message>
+        <source>Medium</source>
+        <translation>Mittel</translation>
+    </message>
+    <message>
+        <source>Strengthens structures of 8 and 16 pixels, such as dust lanes.</source>
+        <translation>Verstärkt Strukturen von 8 und 16 Pixeln, zum Beispiel Staubbänder.</translation>
+    </message>
+    <message>
+        <source>Coarse</source>
+        <translation>Grob</translation>
+    </message>
+    <message>
+        <source>Strengthens large structures of 32 and 64 pixels.</source>
+        <translation>Verstärkt große Strukturen von 32 und 64 Pixeln.</translation>
+    </message>
+    <message>
         <source>Scale</source>
         <translation>Skala</translation>
     </message>
@@ -18248,6 +18280,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Reset the %1 scale</source>
         <translation>Skala %1 zurücksetzen</translation>
+    </message>
+    <message>
+        <source>Replaces the settings of all scales: amount %1 (%2 with Hard light) and threshold %3 on these, 0 on the others. Switches Protect stars on.</source>
+        <translation>Ersetzt die Einstellungen aller Skalen: Stärke %1 (%2 mit Hartes Licht) und Schwelle %3 auf diesen, 0 auf den anderen. Schaltet Sterne schützen ein.</translation>
     </message>
     <message>
         <source>Preview only %1 · Apply uses all enabled scales</source>
@@ -37316,18 +37352,22 @@ Amount strengthens or weakens the structure of a scale. Above 0 the part of each
 
 Layers chooses how the image is split. Median-wavelet, the default, keeps stars out of the larger scales, so that a boost draws far weaker dark rings around them than Wavelet. Wavelet is faster, but strengthening its small scales draws dark rings around bright stars. Colour images are treated channel by channel by default. Brightness keeps the ratios of red, green and blue in bright pixels. Near black it adds the same amount to all three to avoid amplifying colour noise. The change is gradual, between two and six widths of the sky noise above black. Colour treats only the colour, for colour noise.
 
+Blend chooses how the strengthening is laid over the image. Add, the default, suits every image. Hard light is for a stretched image: a detail is strengthened less the closer the pixel is to white or black, so that bright cores do not burn out and dark lanes do not turn black. It therefore needs larger amounts than Add. In a colour image it acts on the brightness alone and keeps the colours. Weakening and noise reduction are not affected.
+
 Strengthening the scales of 1 and 2 pixels with Median-wavelet also makes bright stars brighter, since their cores lie in those scales; Protect stars strengthens everything but the stars and keeps their light. Removing the scales of 1 and 2 pixels takes most of the light of bright stars with it.
 
-Result Details shows what the settings change, the sum of the changes of all scales, around 0: brighter where the image gains, darker where it loses. Larger scales take longer; only the scales up to the largest that is set are computed. Values are not clipped. Pixels without a value (NaN) or with an infinite value keep their value and do not affect their neighbours.</source>
+Result Details shows what the settings change, the sum of the changes of all scales, around 0: brighter where the image gains, darker where it loses. Larger scales take longer; only the scales up to the largest that is set are computed. Values are not clipped, and with Hard light a strengthening does not leave 0 to 1. Pixels without a value (NaN) or with an infinite value keep their value and do not affect their neighbours.</source>
         <translation>Zerlegt das Bild in Skalen von Strukturen verschiedener Größe: 1 Pixel (Details von 1 bis 2 Pixeln Breite, das Rauschen und die Kerne der Sterne), 2, 4 und so fort bis 128 Pixel (die großen Formen eines Nebels), jede doppelt so groß wie die vorige. Jede Skala hat drei Einstellungen, und eine Skala, deren Einstellungen alle 0 sind, bleibt, wie sie ist; stehen alle auf 0, bleibt das Bild, wie es ist.
 
 Stärke verstärkt oder schwächt die Struktur einer Skala. Über 0 wird der Teil jedes Details verstärkt, der über die Rauschschwelle hinausragt, 1 verdoppelt ihn, sodass das Rauschen nicht verstärkt wird; unter 0 wird die ganze Skala geschwächt, -1 entfernt sie. Rauschschwelle gibt in Rauschbreiten der Skala an, was als Rauschen gilt; das Rauschen jeder Skala wird am Bild gemessen, auch wo benachbarte Pixel ihr Rauschen nach dem Ausrichten und Stapeln teilen. Eine Verstärkung misst es am Rauschen des Himmels. Rauschminderung entfernt diesen Anteil des Rauschens einer Skala; in linearen Bildern steigt ihre Schwelle mit dem Licht eines hellen Nebels, dessen Rauschen größer ist. Sterne bleiben von der Rauschminderung ausgenommen, sodass sie ihnen kein Licht nimmt und keinen Hof hinterlässt.
 
 Zerlegung wählt, wie das Bild zerlegt wird. Median-Wavelet, der Standard, hält Sterne aus den größeren Skalen heraus, sodass eine Verstärkung weit schwächere dunkle Ringe um sie zieht als Wavelet. Wavelet ist schneller, zieht aber beim Verstärken seiner kleinen Skalen dunkle Ringe um helle Sterne. Farbbilder werden standardmäßig Kanal für Kanal behandelt. Helligkeit erhält bei hellen Pixeln die Verhältnisse von Rot, Grün und Blau. Nahe Schwarz wird zu allen dreien derselbe Betrag addiert, damit das Farbrauschen nicht verstärkt wird. Der Übergang ist fließend und liegt zwei bis sechs Rauschbreiten des Himmels über Schwarz. Farbe behandelt nur die Farbe, für Farbrauschen.
 
+Mischmodus wählt, wie die Verstärkung auf das Bild gelegt wird. Addieren, der Standard, passt für jedes Bild. Hartes Licht ist für ein gestrecktes Bild: Ein Detail wird umso weniger verstärkt, je näher das Pixel an Weiß oder Schwarz liegt, sodass helle Kerne nicht ausbrennen und dunkle Staubbänder nicht schwarz werden. Es braucht deshalb größere Stärken als Addieren. In einem Farbbild wirkt es nur auf die Helligkeit und erhält die Farben. Abschwächen und Rauschminderung sind davon nicht betroffen.
+
 Das Verstärken der Skalen von 1 und 2 Pixeln mit Median-Wavelet macht auch helle Sterne heller, da ihre Kerne in diesen Skalen liegen; Sterne schützen verstärkt alles außer den Sternen und behält ihr Licht. Das Entfernen der Skalen von 1 und 2 Pixeln nimmt den größten Teil des Lichts heller Sterne mit.
 
-Ergebnis Details zeigt, was die Einstellungen ändern, die Summe der Änderungen aller Skalen, um 0: heller, wo das Bild gewinnt, dunkler, wo es verliert. Größere Skalen brauchen länger; nur die Skalen bis zur größten eingestellten werden berechnet. Werte werden nicht beschnitten. Pixel ohne Wert (NaN) oder mit unendlichem Wert behalten ihren Wert und wirken nicht auf ihre Nachbarn.</translation>
+Ergebnis Details zeigt, was die Einstellungen ändern, die Summe der Änderungen aller Skalen, um 0: heller, wo das Bild gewinnt, dunkler, wo es verliert. Größere Skalen brauchen länger; nur die Skalen bis zur größten eingestellten werden berechnet. Werte werden nicht beschnitten, und mit Hartes Licht verlässt eine Verstärkung den Bereich 0 bis 1 nicht. Pixel ohne Wert (NaN) oder mit unendlichem Wert behalten ihren Wert und wirken nicht auf ihre Nachbarn.</translation>
     </message>
     <message>
         <source>Result</source>
@@ -37412,6 +37452,30 @@ Ergebnis Details zeigt, was die Einstellungen ändern, die Summe der Änderungen
     <message>
         <source>Strengthens everything but the stars, which keep their light: without it, strengthening the scales of 1 and 2 pixels makes bright stars brighter. Off by default.</source>
         <translation>Verstärkt alles außer den Sternen, die ihr Licht behalten: Ohne diese Einstellung macht das Verstärken der Skalen von 1 und 2 Pixeln helle Sterne heller. Standardmäßig aus.</translation>
+    </message>
+    <message>
+        <source>Blend</source>
+        <translation>Mischmodus</translation>
+    </message>
+    <message>
+        <source>How the strengthening is laid over the image. Add (the default) suits every image. Hard light is for a stretched image: it strengthens less towards white and black, so that nothing burns out, and in a colour image it changes the brightness alone, also with Each channel. It needs larger amounts. It does nothing with Colour set to Colour.</source>
+        <translation>Wie die Verstärkung auf das Bild gelegt wird. Addieren (der Standard) passt für jedes Bild. Hartes Licht ist für ein gestrecktes Bild: Es verstärkt zu Weiß und Schwarz hin weniger, sodass nichts ausbrennt, und ändert in einem Farbbild nur die Helligkeit, auch mit Jeder Kanal. Es braucht größere Stärken. Steht Farbe auf Farbe, bewirkt es nichts.</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Addieren</translation>
+    </message>
+    <message>
+        <source>Adds the strengthened details to the image.</source>
+        <translation>Addiert die verstärkten Details zum Bild.</translation>
+    </message>
+    <message>
+        <source>Hard light</source>
+        <translation>Hartes Licht</translation>
+    </message>
+    <message>
+        <source>Strengthens less towards white and black, for a stretched image.</source>
+        <translation>Verstärkt zu Weiß und Schwarz hin weniger, für ein gestrecktes Bild.</translation>
     </message>
     <message>
         <source>1 px</source>

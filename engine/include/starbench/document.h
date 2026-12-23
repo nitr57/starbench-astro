@@ -685,13 +685,19 @@ class Document {
     /// step of kind add_layer, described as "Add the adjustment layer 'Curves' (Curves)", with
     /// ", clipped to 'Stars'" for a clipped layer.
     ///
+    /// With mask_from_selection the selection becomes the mask of the new layer and is cleared in
+    /// the same step, as set_layer_mask_from_selection does it; the description then ends with
+    /// ", with the selection as its mask". Without a selection, or with one that is switched off,
+    /// which stays, the layer gets no mask.
+    ///
     /// Throws ProcessError if the process does not keep the image size or is not repeatable (only
     /// such processes can be adjustment layers, see ProcessDeclaration::repeatable),
     /// ParameterError if the parameters belong to another process or fail its check for the
     /// document's size (Process::check_for), and DocumentError for a position outside 0 to
     /// layer_count() and for a layer to be clipped where it cannot be (as add_pixel_layer).
     LayerId add_adjustment_layer(const Process& process, ParameterSet parameters, std::string name,
-                                 std::size_t position, bool clipped = false);
+                                 std::size_t position, bool clipped = false,
+                                 bool mask_from_selection = false);
 
     /// Adds an empty group at a position, as add_pixel_layer places a layer, and makes it the
     /// active layer. It is visible, opaque and without mask. No image is allocated. A step of

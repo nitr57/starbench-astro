@@ -15,9 +15,17 @@ Help › What's New.
   also found by searching for "CLAHE"). Region sets the size of the surroundings, Amount mixes the
   result with the image, and in a colour image Brightness keeps the colours. It also runs on a GPU
   device and gives the processor's result bit for bit.
+- Multiscale Detail has the setting Blend. Hard light is for stretched images: it strengthens
+  detail less towards white and black, so that bright cores do not burn out and dark lanes do not
+  turn black. In a colour image it changes only the brightness and keeps the colours.
+- Multiscale Detail has the presets Fine, Medium and Coarse. They strengthen structures of 1 to 4,
+  8 and 16, or 32 and 64 pixels, keep the noise out and protect the stars.
+- Python's `add_adjustment_layer` takes `mask_from_selection`.
 
 ### Changed
 
+- A new adjustment layer takes an active selection as its mask and clears it, so that it acts only
+  there. One undo brings the selection back.
 - Star Alignment registers short series faster on processors with many threads: threads that were
   left idle now help. The registered frames are the same.
 - Star Alignment and Preprocessing resample the frames on the graphics card chosen in the Device

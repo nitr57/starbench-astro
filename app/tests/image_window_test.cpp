@@ -1574,17 +1574,18 @@ TEST_CASE("image window: a copy has the layers, the selection and the look of it
     run_step(session,
              [&](QObject* owner) { return session.add_layer_mask(owner, pixel_layer, true); });
     REQUIRE_FALSE(session.document().selection());
-    // A separate selection on the image, independent of the layer mask.
-    run_step(session, [&](QObject* owner) {
-        return session.select_shape(owner, starbench::SelectionShape::rectangle(20, 15, 50, 40),
-                                    0.0, starbench::SelectionCombination::replace);
-    });
     run_step(session, [&](QObject* owner) {
         return session.group_layer(owner, pixel_layer, QStringLiteral("Stars"));
     });
     const starbench::Process& process = starbench::app::test::process("arcsinh_stretch");
     run_step(session, [&](QObject* owner) {
         return session.add_adjustment_layer(owner, process, process.default_parameters());
+    });
+    // A separate selection on the image, after the adjustment layer, which would
+    // take it as its mask.
+    run_step(session, [&](QObject* owner) {
+        return session.select_shape(owner, starbench::SelectionShape::rectangle(20, 15, 50, 40),
+                                    0.0, starbench::SelectionCombination::replace);
     });
     REQUIRE(wait_until([&] { return !session.busy(); }));
     sub_of(source).setGeometry(QRect(10, 10, 400, 300));

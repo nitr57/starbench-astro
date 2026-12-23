@@ -69,6 +69,7 @@ noise of $I_1$ is that of one channel divided by $\sqrt{3}$.
 | Unsharp Mask, **Brightness only** | $I_1$ | by the rule of the next section |
 | Unsharp Mask, **Each channel** with **Star protection** | nothing | $I_1$ gives the weight of the protection that all three channels share |
 | Multiscale Detail, **Brightness** | $I_1$ | by the rule of the next section |
+| Multiscale Detail, strengthening with **Hard light** | $I_1$ | by [a rule of its own](../processes/multiscale_detail.md#hard-light) with the share $q$ of the next section; no channel leaves 0 to 1 |
 | Multiscale Detail, **Colour** | $I_2$ and $I_3$ | by the way back above; $I_1$ stays |
 | Adaptive Histogram Equalisation, **Brightness** | $I_1$ | by the rule of the next section, and no channel is raised above 1 |
 | Wavelet Noise Reduction, **Brightness and colour** | $I_1$, $I_2$ and $I_3$, each with its own noise | what was removed is subtracted from each, then the way back |
@@ -109,7 +110,7 @@ C\dfrac{I_1'}{I_1} & I_1 \ge h
 \end{cases}
 $$
 
-Code: `engine/src/multiscale/opponent_colour.h`, function `with_brightness`.
+Code: `engine/src/multiscale/opponent_colour.h`, functions `ratio_share` and `with_brightness`.
 Source: [S2] for the cubic step $q$; the rule is Starbench's choice: the ratio keeps the colour, the sum
 keeps colour noise from growing, and the smooth step leaves no visible edge between them.
 

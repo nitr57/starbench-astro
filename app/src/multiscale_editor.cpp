@@ -11,7 +11,9 @@
 
 #include <QCheckBox>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QPainter>
+#include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QToolButton>
@@ -47,13 +49,21 @@ class ScalePlot final : public QWidget {
         hint = new SteadyText(this);
         hint->set_most_lines(1);
         layout->addWidget(hint);
+        layout->addSpacing(spacing::tight);
+        presets = new QHBoxLayout;
+        presets->setSpacing(spacing::tight);
+        layout->addLayout(presets);
     }
     SteadyText* hint;
+    /// The buttons of the presets, below the hint.
+    QHBoxLayout* presets;
     std::array<double, multiscale_detail_scale_count> amounts{};
 
     QSize minimumSizeHint() const override {
-        return {9 * fontMetrics().horizontalAdvance(QStringLiteral("128 ")),
-                4 * fontMetrics().height()};
+        const int buttons = presets->minimumSize().height() + spacing::tight;
+        return {std::max(9 * fontMetrics().horizontalAdvance(QStringLiteral("128 ")),
+                         presets->minimumSize().width() + 2 * spacing::related),
+                4 * fontMetrics().height() + buttons};
     }
 
     void paintEvent(QPaintEvent*) override {
@@ -100,6 +110,27 @@ MultiscaleEditor::MultiscaleEditor(QWidget* parent)
     plot_->setAccessibleName(tr("Amount by scale in pixels"));
     plot_->setToolTip(tr("Amount by scale in pixels. Above zero strengthens detail, "
                          "below zero weakens it."));
+    plot_->presets->addWidget(new QLabel(tr("Presets"), plot_));
+    const std::array<std::pair<QString, QString>, presets.size()> texts{{
+        {tr("Fine"), tr("Strengthens fine detail of 1 to 4 pixels.")},
+        {tr("Medium"), tr("Strengthens structures of 8 and 16 pixels, such as dust lanes.")},
+        {tr("Coarse"), tr("Strengthens large structures of 32 and 64 pixels.")},
+    }};
+    for (std::size_t i = 0; i < presets.size(); ++i) {
+        auto* button = new QPushButton(texts[i].first, plot_);
+        button->setObjectName(QString::fromLatin1(presets[i].identifier));
+        button->setAutoDefault(false);
+        button->setToolTip(texts[i].second + QLatin1Char(' ') +
+                           tr("Replaces the settings of all scales: amount %1 (%2 with Hard light) "
+                              "and threshold %3 on these, 0 on the others. Switches Protect "
+                              "stars on.")
+                               .arg(number_locale().toString(preset_amount, 'f', 0),
+                                    number_locale().toString(preset_hard_light_amount, 'f', 0),
+                                    number_locale().toString(preset_threshold, 'f', 0)));
+        plot_->presets->addWidget(button);
+        connect(button, &QPushButton::clicked, this, [this, i] { emit preset_requested(i); });
+    }
+    plot_->presets->addStretch();
     form_layout::set_grid(*grid_, 3);
     grid_->setVerticalSpacing(spacing::tight);
     grid_->setHorizontalSpacing(spacing::tight);
@@ -163,6 +194,23 @@ MultiscaleEditor::MultiscaleEditor(QWidget* parent)
 }
 
 QWidget* MultiscaleEditor::plot() const { return plot_; }
+
+ParameterSet MultiscaleEditor::with_preset(ParameterSet values, const MultiscalePreset& preset) {
+    // Blend does nothing for Colour.
+    const bool hard_light =
+        values.choice("blend") == "hard_light" && values.choice("colour") != "colour";
+    const double amount = hard_light ? preset_hard_light_amount : preset_amount;
+    for (std::size_t i = 0; i < multiscale_detail_scale_count; ++i) {
+        neutralise(values, i);
+        if (i >= preset.first && i <= preset.last) {
+            values.set(multiscale_detail_parameter(i, multiscale_detail_amount), amount);
+            values.set(multiscale_detail_parameter(i, multiscale_detail_threshold),
+                       preset_threshold);
+        }
+    }
+    values.set("protect_stars", true);
+    return values;
+}
 
 void MultiscaleEditor::add_field(const ParameterDeclaration& parameter, QDoubleSpinBox* field,
                                  QSlider* slider) {
@@ -278,7 +326,11 @@ std::optional<ParameterSet> MultiscaleEditor::isolated_preview(const ParameterSe
     }
     auto preview = multiscale_detail_preview().default_parameters();
     preview.set("layers", values.choice("layers"));
-    preview.set("colour", values.choice("colour"));
+    // Hard light strengthens the brightness, also with Each channel.
+    const bool of_brightness =
+        values.choice("blend") == "hard_light" && values.choice("colour") == "each_channel" &&
+        values.real(multiscale_detail_parameter(*solo_, multiscale_detail_amount)) > 0.0;
+    preview.set("colour", of_brightness ? std::string("brightness") : values.choice("colour"));
     preview.set("result", std::string("details"));
     preview.set(multiscale_detail_parameter(*solo_, multiscale_detail_amount), 1.0);
     return preview;

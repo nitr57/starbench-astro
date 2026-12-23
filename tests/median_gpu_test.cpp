@@ -539,12 +539,14 @@ TEST_CASE("Multiscale Detail gives the same image on the GPU", "[multiscale_deta
         const char* colour;
         std::vector<std::pair<std::size_t, double>> amounts;
         double reduction;
+        const char* blend = "add";
     };
     const auto settings_of = [](const Process& process, const Choice& choice) {
-        const auto& [layers, colour, amounts, reduction] = choice;
+        const auto& [layers, colour, amounts, reduction, blend] = choice;
         ParameterSet set = process.default_parameters();
         set.set("layers", std::string(layers));
         set.set("colour", std::string(colour));
+        set.set("blend", std::string(blend));
         for (const auto& [scale, amount] : amounts) {
             set.set(multiscale_detail_parameter(scale, starbench::multiscale_detail_amount),
                     amount);
@@ -571,6 +573,7 @@ TEST_CASE("Multiscale Detail gives the same image on the GPU", "[multiscale_deta
         {"median_wavelet", "brightness", {{3, 0.8}, {4, -0.4}}, 0.7},
         {"median_wavelet", "colour", {{3, 0.5}}, 0.9},
         {"wavelet", "each_channel", {{3, 0.5}}, 0.9},
+        {"median_wavelet", "each_channel", {{3, 2.0}, {4, -0.4}}, 0.7, "hard_light"},
     };
     const Image image = picture(190, 150, 3, true);
     on_each_device([&](GpuDevice& device) {

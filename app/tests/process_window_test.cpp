@@ -10,6 +10,7 @@
 #include "form_layout.h"
 #include "help_tip.h"
 #include "image_session.h"
+#include "multiscale_editor.h"
 #include "parameter_form.h"
 #include "process_catalogue.h"
 #include "process_help.h"
@@ -1531,6 +1532,70 @@ TEST_CASE("Multiscale Detail edits, skips and resets a single row", "[app][proce
     CHECK(amount->value() == 0);
     window.reset_button()->click();
     CHECK(form.parameters() == process.default_parameters());
+}
+
+TEST_CASE("Multiscale Detail sets its scales from a preset", "[app][process_window]") {
+    using starbench::app::MultiscaleEditor;
+    ComputeDevices devices;
+    const auto& process = starbench::app::test::process("multiscale_detail");
+    ProcessWindow window(process, devices);
+    auto& form = window.form();
+    window.show();
+    // What a preset replaces and what it leaves.
+    auto start = process.default_parameters();
+    start.set("blend", std::string("hard_light"));
+    start.set("layers", std::string("wavelet"));
+    start.set("scale_128_amount", -0.5);
+    start.set("scale_1_threshold", 2.0);
+    start.set("scale_1_reduction", 0.5);
+    form.set_parameters(start);
+    auto* skip = form.findChild<QCheckBox*>(QStringLiteral("scale_16_enabled"));
+    REQUIRE(skip);
+    skip->click();
+    int changes = 0;
+    QObject::connect(&form, &starbench::app::ParameterForm::changed, &form, [&] { ++changes; });
+    const std::array<std::vector<int>, 3> scales{{{1, 2, 4}, {8, 16}, {32, 64}}};
+    for (std::size_t i = 0; i < scales.size(); ++i) {
+        CAPTURE(i);
+        auto* button = form.findChild<QPushButton*>(
+            QString::fromLatin1(MultiscaleEditor::presets[i].identifier));
+        REQUIRE(button);
+        CHECK(button->isVisible());
+        changes = 0;
+        button->click();
+        CHECK(changes == 1);
+        auto expected = process.default_parameters();
+        expected.set("blend", std::string("hard_light"));
+        expected.set("layers", std::string("wavelet"));
+        expected.set("protect_stars", true);
+        for (const int scale : scales[i]) {
+            const std::string name = "scale_" + std::to_string(scale);
+            expected.set(name + "_amount", 3.0);
+            expected.set(name + "_threshold", 3.0);
+        }
+        CHECK(form.parameters() == expected);
+        CHECK(skip->isChecked());
+    }
+    // With Add a smaller amount does as much.
+    auto added = form.parameters();
+    added.set("blend", std::string("add"));
+    form.set_parameters(added);
+    form.findChild<QPushButton*>(QStringLiteral("preset_medium"))->click();
+    CHECK(form.parameters().real("scale_16_amount") == 1.0);
+    CHECK(form.parameters().real("scale_32_amount") == 0.0);
+    // Hard light is offered while the brightness is treated.
+    auto* blend = form.findChild<QComboBox*>(QStringLiteral("blend"));
+    REQUIRE(blend);
+    CHECK(blend->isEnabled());
+    auto colour = form.parameters();
+    colour.set("colour", std::string("colour"));
+    form.set_parameters(colour);
+    CHECK_FALSE(blend->isEnabled());
+    // There it does nothing, so the smaller amount is right.
+    colour.set("blend", std::string("hard_light"));
+    form.set_parameters(colour);
+    form.findChild<QPushButton*>(QStringLiteral("preset_fine"))->click();
+    CHECK(form.parameters().real("scale_1_amount") == 1.0);
 }
 
 TEST_CASE("Multiscale Detail isolates the preview only", "[app][process_window]") {

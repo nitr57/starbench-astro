@@ -412,7 +412,7 @@ the shipped table finds itself with a sensor the collections hold.
   edges appear along the lines of the nodes.
 - `tests/median_transform_test.cpp` compares the transform with sorting every window, bit for bit.
 - `tests/multiscale_detail_test.cpp` compares both transforms and the colour modes with the reference
-  form, and measures small scenes with known truth: noise on the sky, halos around stars, dark lanes, the
+  form, also with Hard light, and measures small scenes with known truth: noise on the sky, halos around stars, dark lanes, the
   colour of stars.
 
 ### Keywords

@@ -443,6 +443,38 @@ TEST_CASE("session: a step that makes the flux calibration wrong removes it with
     CHECK(warnings().back().contains(QStringLiteral("(FLUXPSCL)")));
 }
 
+TEST_CASE("session: a new adjustment layer takes the selection as its mask", "[app][session]") {
+    SessionEnvironment environment;
+    auto session = environment.session(starbench::app::test::linear_image(24, 16, 1));
+    StepRecorder recorder(*session);
+    QObject owner;
+    const auto run = [&](const std::function<bool()>& start) {
+        recorder.results.clear();
+        REQUIRE(start());
+        REQUIRE(wait_until([&] { return !recorder.results.empty(); }));
+        REQUIRE(recorder.results.front().kind == StepResult::Kind::applied);
+    };
+    auto weights = std::make_shared<starbench::Image>(24, 16, 1);
+    for (std::size_t i = 0; i < weights->sample_count(); ++i) {
+        weights->samples()[i] = i % 24 < 12 ? 1.0F : 0.25F;
+    }
+    run([&] {
+        return session->set_selection_from_image(&owner, weights, QStringLiteral("Weights"));
+    });
+    REQUIRE(session->document().selection());
+    const auto& invert = starbench::app::test::process("invert");
+    const std::size_t steps = session->document().history().size();
+    run([&] { return session->add_adjustment_layer(&owner, invert, invert.default_parameters()); });
+    const auto& document = session->document();
+    CHECK(document.history().size() == steps + 1);
+    CHECK_FALSE(document.selection());
+    REQUIRE(document.layer(document.active_layer()).mask());
+    CHECK(starbench::test::identical(*document.layer(document.active_layer()).mask(), *weights));
+    // The next one finds no selection.
+    run([&] { return session->add_adjustment_layer(&owner, invert, invert.default_parameters()); });
+    CHECK_FALSE(session->document().layer(session->document().active_layer()).mask());
+}
+
 TEST_CASE("session: the findings of a step are those of its process, not of the layers above",
           "[app][session][gradient_removal]") {
     SessionEnvironment environment;

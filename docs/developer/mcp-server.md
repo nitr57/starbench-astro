@@ -260,7 +260,7 @@ descriptions in the definitions say more, and they are what an assistant reads.
 | `get_sample_values` | Reads samples. `image`, `x`, `y`; optional `width`, `height`, at most 16 each. |
 | `line_profile` | Reads the values along a path. `image`, `points`; optional `width`, `spacing`, `most_samples`, `selection`, `cross_at`, `cross_length`. |
 | `list_layers` | Lists the layers from the top. `image`. |
-| `add_adjustment_layer` | Adds an adjustment layer above the active layer. `image`, `process`; optional `parameters`, `name`, `clipped`. The processes are those `suits_adjustment_layer` accepts. |
+| `add_adjustment_layer` | Adds an adjustment layer above the active layer. A selection that is switched on becomes its mask. `image`, `process`; optional `parameters`, `name`, `clipped`. The processes are those `suits_adjustment_layer` accepts. |
 | `add_group` | Adds a group, empty or around a layer. `image`; optional `name`, `layer`. |
 | `add_layer_from_image` | Adds the composite of another open image as a pixel layer. `image`, `source`; optional `name`, `blend_mode`, `opacity`, `clipped`. |
 | `set_mask_from_image` | Makes the grey of another open image the mask of a layer. `image`, `source`; optional `layer`. |

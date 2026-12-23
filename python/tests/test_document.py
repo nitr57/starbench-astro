@@ -209,6 +209,15 @@ def test_layers_are_added_above_the_active_layer_or_at_a_position():
     assert [step.kind for step in document.history] == ["add_layer"] * 4
     assert document.history[0].target == starbench.Target(top, "pixels")
     assert document.history[0].description == "Add the pixel layer 'Stars'"
+    # The selection as the mask of the new layer, only if asked for.
+    document.select_rectangle(1, 1, 4, 3)
+    plain = document.add_adjustment_layer("invert")
+    assert document.layer(plain).mask is None and document.selection is not None
+    weights = np.array(document.selection.samples)
+    masked = document.add_adjustment_layer("invert", mask_from_selection=True)
+    assert document.selection is None
+    assert np.array_equal(np.asarray(document.layer(masked).mask).reshape(-1),
+                          weights.reshape(-1))
 
 
 def test_layer_properties():
