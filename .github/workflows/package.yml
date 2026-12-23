@@ -239,27 +239,16 @@ jobs:
               -DSTARBENCH_FETCH_PNG=ON -DSTARBENCH_FETCH_JPEG=ON
               -DSTARBENCH_FETCH_VULKAN_HEADERS=ON -DSTARBENCH_FETCH_VOLK=ON
               -DSTARBENCH_FETCH_GLSLANG=ON
-          # Apple silicon only and CPU-only (no Vulkan on macOS). macOS 13 is Qt 6.10's minimum;
-          # 13.3 is the first whose C++ library converts floating-point numbers to text
-          # (std::to_chars), which the XISF library needs.
-          - os: macos-latest
-            system: macos
-            qt-host: mac
-            qt-arch: clang_64
-            configure: >-
-              -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
-            fetch: >-
-              -DSTARBENCH_FETCH_XISF=ON -DSTARBENCH_FETCH_TIFF=ON
-              -DSTARBENCH_FETCH_RAW=ON
-              -DSTARBENCH_FETCH_ZLIB=ON -DSTARBENCH_FETCH_ZSTD=ON
-              -DSTARBENCH_FETCH_PNG=ON -DSTARBENCH_FETCH_JPEG=ON
-              -DSTARBENCH_WITH_VULKAN=OFF
     runs-on: ${{ matrix.os }}
     env: *environment
-    defaults:
+    defaults: &bash
       run:
         shell: bash
-    steps:
+    steps: &package-steps
+      - name: Note that a runner took the job
+        id: started
+        run: echo "value=true" >> "$GITHUB_OUTPUT"
+
       - name: Check that this system's tests passed
         if: ${{ inputs.tests-passed != '' }}
         env:
@@ -423,3 +412,63 @@ jobs:
         run: >-
           python -B packaging/artifact_retention.py "$SOURCE_ID" --after
           "$PACKAGE_ID" "$PACKAGE_FILE"
+
+      - name: Note that the job passed
+        id: passed
+        run: echo "value=true" >> "$GITHUB_OUTPUT"
+
+  # The same steps in a job of its own. In CI, where GitHub may have no macOS runner, there is
+  # then no package for macOS, and that alone does not fail the run. A release needs it.
+  package-macos:
+    needs: sources
+    if: ${{ inputs.tests-passed == '' || fromJSON(inputs.tests-passed || '{}').macos == 'true' }}
+    permissions:
+      contents: read
+      actions: read
+    name: Package (${{ matrix.os }})
+    continue-on-error: ${{ inputs.tests-passed != '' }}
+    outputs:
+      started: ${{ steps.started.outputs.value }}
+      passed: ${{ steps.passed.outputs.value }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Apple silicon only and CPU-only (no Vulkan on macOS). macOS 13 is Qt 6.10's minimum;
+          # 13.3 is the first whose C++ library converts floating-point numbers to text
+          # (std::to_chars), which the XISF library needs.
+          - os: macos-latest
+            system: macos
+            qt-host: mac
+            qt-arch: clang_64
+            configure: >-
+              -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3
+            fetch: >-
+              -DSTARBENCH_FETCH_XISF=ON -DSTARBENCH_FETCH_TIFF=ON
+              -DSTARBENCH_FETCH_RAW=ON
+              -DSTARBENCH_FETCH_ZLIB=ON -DSTARBENCH_FETCH_ZSTD=ON
+              -DSTARBENCH_FETCH_PNG=ON -DSTARBENCH_FETCH_JPEG=ON
+              -DSTARBENCH_WITH_VULKAN=OFF
+    runs-on: ${{ matrix.os }}
+    env: *environment
+    defaults: *bash
+    steps: *package-steps
+
+  macos-result:
+    name: Result (macos-latest)
+    needs: package-macos
+    if: ${{ !cancelled() && needs.package-macos.result != 'skipped' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Accept a missing runner, but no failure
+        shell: bash
+        env:
+          PACKAGE: ${{ needs.package-macos.result }}/${{ needs.package-macos.outputs.started }}/${{ needs.package-macos.outputs.passed }}
+        run: |
+          case "$PACKAGE" in
+            */true/true) ;;
+            */true/ | failure/*)
+              echo "::error::macOS: the package failed."
+              exit 1 ;;
+            *) echo "::warning::macOS: GitHub had no runner, so there is no package." ;;
+          esac

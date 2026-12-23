@@ -134,6 +134,7 @@ class ComplianceTests(unittest.TestCase):
 
     def test_unavailable_source_stops_the_upload(self):
         with patch.dict(os.environ, GITHUB_REPOSITORY="example/project", GITHUB_TOKEN="test"), \
+                patch.object(retention, "sleep") as sleep, \
                 patch.object(retention, "HTTPSConnection") as connect:
             with self.assertRaisesRegex(ValueError, "artifact ID"):
                 retention.metadata("")
@@ -144,6 +145,31 @@ class ComplianceTests(unittest.TestCase):
                 retention.metadata("123")
             self.assertEqual(connection.request.call_args.args,
                              ("GET", "/repos/example/project/actions/artifacts/123"))
+            self.assertEqual([call.args[0] for call in sleep.call_args_list],
+                             list(retention.WAITS))
+            self.assertEqual(connection.request.call_count, len(retention.WAITS) + 1)
+
+    def test_new_upload_may_be_listed_late(self):
+        def answer(status):
+            result = io.BytesIO(b'{"id": 123}')
+            result.status = status
+            return result
+
+        with patch.dict(os.environ, GITHUB_REPOSITORY="example/project", GITHUB_TOKEN="test"), \
+                patch.object(retention, "sleep") as sleep, \
+                patch.object(retention, "HTTPSConnection") as connect:
+            replies = connect.return_value.getresponse
+            replies.side_effect = [answer(404), answer(404), answer(200)]
+            self.assertEqual(retention.metadata("123"), {"id": 123})
+            self.assertEqual(sleep.call_count, 2)
+            # Only a missing artifact is asked for again.
+            for status in (401, 403, 500):
+                sleep.reset_mock()
+                replies.side_effect = [answer(status)]
+                with self.subTest(status=status), \
+                        self.assertRaisesRegex(ValueError, f"HTTP {status}"):
+                    retention.metadata("123")
+                sleep.assert_not_called()
 
     def test_actual_package_expiry(self):
         now = datetime(2026, 1, 11, tzinfo=timezone.utc)

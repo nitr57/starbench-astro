@@ -7,6 +7,7 @@ on:
     workflows: [CI]
     types: [completed]
 
+# CI can succeed without macOS if there was no runner, so successful runs are checked as well.
 # Only query GitHub metadata. Never check out a PR or run its code with this token.
 permissions:
   actions: write
@@ -17,7 +18,8 @@ jobs:
     if: >-
       github.event.workflow_run.path == '.github/workflows/ci.yml' &&
       github.event.workflow_run.run_attempt < 3 &&
-      (github.event.workflow_run.conclusion == 'cancelled' ||
+      (github.event.workflow_run.conclusion == 'success' ||
+       github.event.workflow_run.conclusion == 'cancelled' ||
        github.event.workflow_run.conclusion == 'failure')
     runs-on: ubuntu-24.04
     steps:

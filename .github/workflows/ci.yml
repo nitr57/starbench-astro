@@ -19,6 +19,7 @@ jobs:
   # builds the graphical program. Its Qt 6.4 is the oldest version we support.
   # Windows and macOS build all dependencies from source. Windows builds Vulkan
   # without a driver, macOS builds without Vulkan, and Ubuntu tests on lavapipe.
+  # A run passes without macOS if GitHub had no runner for it (ci-platform.yml).
   linux:
     name: ubuntu-24.04
     uses: ./.github/workflows/ci-platform.yml
@@ -76,9 +77,9 @@ jobs:
       third-party-source: *sources
       qt-source: *sources
       tests-passed: >-
-        {"linux": "${{ needs.linux.result == 'success' }}",
-         "windows": "${{ needs.windows.result == 'success' }}",
-         "macos": "${{ needs.macos.result == 'success' }}"}
+        {"linux": "${{ needs.linux.outputs.passed == 'true' }}",
+         "windows": "${{ needs.windows.outputs.passed == 'true' }}",
+         "macos": "${{ needs.macos.outputs.passed == 'true' }}"}
       retention-days: 30
 
   # GCC diagnoses some warnings only at -O3. Build the default Release

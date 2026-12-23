@@ -8,16 +8,30 @@ import json
 import os
 from pathlib import Path
 import re
+from time import sleep
 
 from compliance import require
 
 
 # Twice the package upload step's time limit, including time between the two steps.
 RESERVE = timedelta(hours=1)
+# GitHub can answer 404 for a moment after an upload: the seconds before each further request.
+WAITS = (2, 4, 8, 16, 30)
 
 
 def metadata(artifact_id):
     require(re.fullmatch(r"[1-9][0-9]*", artifact_id), "Missing or invalid artifact ID")
+    for wait in (*WAITS, None):
+        status, info = request(artifact_id)
+        if status != 404 or wait is None:
+            break
+        print(f"Artifact {artifact_id} is not listed yet, asking again in {wait} s", flush=True)
+        sleep(wait)
+    require(status == 200, f"Artifact {artifact_id} unavailable (HTTP {status})")
+    return info
+
+
+def request(artifact_id):
     repo = os.environ["GITHUB_REPOSITORY"]
     connection = HTTPSConnection("api.github.com", timeout=30)
     try:
@@ -27,8 +41,7 @@ def metadata(artifact_id):
             "Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
         })
         result = connection.getresponse()
-        require(result.status == 200, f"Artifact {artifact_id} unavailable (HTTP {result.status})")
-        return json.load(result)
+        return result.status, json.load(result) if result.status == 200 else None
     finally:
         connection.close()
 
