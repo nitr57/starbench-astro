@@ -21,7 +21,7 @@ Artifacts (sign-in required). Avoid builds from unreviewed pull requests.
 
 Use **Help › Check for Updates** for a one-time check. In **Edit › Settings › Updates**,
 choose **Stable** (the default, published GitHub releases) or **Nightly** (the latest
-available package from a successful CI push to `develop`). There is no fixed nightly schedule.
+available package for your system from a CI push to `develop`). There is no fixed nightly schedule.
 Two builds can share a version number, so Nightly packages also compare CI run numbers.
 Other builds use the build date when checking for Nightlies.
 

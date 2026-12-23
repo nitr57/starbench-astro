@@ -61,8 +61,9 @@ QComboBox* add_channel(QFormLayout& layout, bool nightly) {
     channel->setCurrentIndex(nightly ? 1 : 0);
     layout.addRow(UpdateChecker::tr("Channel:"), channel);
     layout.addRow(paragraph(
-        UpdateChecker::tr("Nightly builds come from successful CI runs on develop. "
-                          "They may be unstable. Downloading them requires a GitHub account."),
+        UpdateChecker::tr("Nightly builds come from CI runs on develop, after the tests for your "
+                          "system passed. They may be unstable. Downloading them requires a "
+                          "GitHub account."),
         parent));
     return channel;
 }
@@ -285,8 +286,8 @@ void UpdateChecker::read_artifacts(const QJsonObject& response) {
         finish(tr("The latest Nightly has no available package for this system."));
         return;
     }
-    // Most successful pushes have no packages. Start with live packages and verify their
-    // runs, limiting the requests even if several recent builds failed on other platforms.
+    // Start with live packages and verify that their runs are CI pushes, limiting the
+    // requests even if several recent ones are not.
     while (packages_.size() > 5)
         packages_.erase(packages_.begin());
     check_next_run();
@@ -294,7 +295,7 @@ void UpdateChecker::read_artifacts(const QJsonObject& response) {
 
 void UpdateChecker::check_next_run() {
     if (packages_.isEmpty()) {
-        finish(tr("No successful Nightly build was found."));
+        finish(tr("No Nightly build was found."));
         return;
     }
     request(QStringLiteral("actions/runs/%1").arg(packages_.lastKey()));
@@ -310,10 +311,12 @@ void UpdateChecker::read_run(const QJsonObject& run) {
         return;
     }
     const QString version = packages_.take(id);
+    // CI uploads a package only after the build, the tests and the package checks of its
+    // system passed (package.yml). The run itself may still be going or have failed on
+    // another system, so its status and conclusion do not matter here.
     if (run.value(QStringLiteral("path")).toString() != QStringLiteral(".github/workflows/ci.yml") ||
         run.value(QStringLiteral("head_branch")).toString() != QStringLiteral("develop") ||
-        run.value(QStringLiteral("event")).toString() != QStringLiteral("push") ||
-        run.value(QStringLiteral("conclusion")).toString() != QStringLiteral("success")) {
+        run.value(QStringLiteral("event")).toString() != QStringLiteral("push")) {
         check_next_run();
         return;
     }

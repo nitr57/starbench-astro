@@ -5,6 +5,13 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [Unreleased]
+
+### Fixed
+
+- The update check on the Nightly channel reports a new package for your system as soon as it is
+  ready, even if the CI run is still going or failed on another system.
+
 ## [0.2.2] - 2026-12-23
 
 ### Added

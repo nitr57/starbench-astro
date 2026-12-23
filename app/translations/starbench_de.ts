@@ -26713,8 +26713,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Kanal:</translation>
     </message>
     <message>
-        <source>Nightly builds come from successful CI runs on develop. They may be unstable. Downloading them requires a GitHub account.</source>
-        <translation>Nightly-Builds stammen aus erfolgreichen CI-Läufen auf dem Zweig develop. Sie können instabil sein. Zum Herunterladen benötigen Sie ein GitHub-Konto.</translation>
+        <source>Nightly builds come from CI runs on develop, after the tests for your system passed. They may be unstable. Downloading them requires a GitHub account.</source>
+        <translation>Nightly-Builds stammen aus CI-Läufen auf dem Zweig develop, nachdem die Tests für Ihr System bestanden wurden. Sie können instabil sein. Zum Herunterladen benötigen Sie ein GitHub-Konto.</translation>
     </message>
     <message>
         <source>Check for updates at startup</source>
@@ -26745,8 +26745,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Es ist keine neuere stabile Version verfügbar.</translation>
     </message>
     <message>
-        <source>No successful Nightly build was found.</source>
-        <translation>Es wurde kein erfolgreicher Nightly-Build gefunden.</translation>
+        <source>No Nightly build was found.</source>
+        <translation>Es wurde kein Nightly-Build gefunden.</translation>
     </message>
     <message>
         <source>No newer Nightly build is available.</source>
