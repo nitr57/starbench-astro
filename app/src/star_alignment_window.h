@@ -204,6 +204,8 @@ class StarAlignmentWindow : public QWidget, public CommandIconWindow, public Run
     /// Names at run start, even if an image was renamed or closed meanwhile.
     QStringList result_names_;
     QString run_reference_;
+    /// What the engine calls that image in the place of a path, for its messages.
+    QString run_reference_key_;
     std::vector<Frame> frames_;
     int reference_ = 0;
     bool running_ = false;

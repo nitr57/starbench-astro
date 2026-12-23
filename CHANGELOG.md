@@ -233,6 +233,7 @@ Help › What's New.
 - The history entry of Debayer's Superpixel says which pixels become NaN for samples without a
   value.
 - Help texts of the frame processes say what the settings do: limits, sizes, weights and Cancel.
+- Star Alignment names an open reference image without stars by its name, not by an invented path.
 
 ## [0.2.1] - 2026-12-22
 
