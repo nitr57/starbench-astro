@@ -32,6 +32,7 @@ Help › What's New.
 - Local normalisation data hold a fingerprint of their frame, and Integration warns if it changed.
 - Integration and Drizzle Integration name a frame that dominates with a weight formula too.
 - Calibration warns of a master flat that still holds its bias by its HISTORY.
+- A superbias warns of columns and rows without any value, which stay NaN in calibrated frames.
 
 ### Changed
 

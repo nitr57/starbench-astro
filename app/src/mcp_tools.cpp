@@ -1397,7 +1397,8 @@ QJsonObject make_superbias_definition() {
                        "trimmed means of the columns (and rows) of what remains. Writes the model "
                        "as 32-bit floating point with BIASMODL, BIASSRC and HISTORY; give it to "
                        "calibrate_frames as master_bias. Returns per channel the noise left out "
-                       "and the spread of the column and row patterns. Takes seconds."),
+                       "and the spread of the column and row patterns, with warnings (columns or "
+                       "rows of the master without any value). Takes seconds."),
         schema, annotations(QStringLiteral("Make a superbias"), false, true));
 }
 
@@ -12805,12 +12806,19 @@ void McpTools::make_superbias(Call& call) {
             };
             const QString summary = QStringLiteral("Wrote the superbias %1.").arg(shown);
             workspace_.log().info(tr("Superbias for %1: %2").arg(who(call.client), summary));
+            QJsonArray warnings;
+            for (const std::string& warning : report.warnings) {
+                warnings.append(to_qstring(warning));
+                workspace_.log().warning(
+                    tr("Superbias for %1: %2").arg(who(call.client), to_qstring(warning)));
+            }
             call.finish(McpToolResult::data(
                 summary,
                 QJsonObject{{QStringLiteral("output"), shown},
                             {QStringLiteral("residual_noise"), numbers(report.residual_noise)},
                             {QStringLiteral("column_spread"), numbers(report.column_spread)},
-                            {QStringLiteral("row_spread"), numbers(report.row_spread)}}));
+                            {QStringLiteral("row_spread"), numbers(report.row_spread)},
+                            {QStringLiteral("warnings"), warnings}}));
         });
 }
 

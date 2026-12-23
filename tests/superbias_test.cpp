@@ -233,6 +233,67 @@ TEST_CASE("Without the large scale a superbias is the line pattern alone", "[sup
     CHECK(error_of(made.image, pattern, false, 32).inner > 1e-4);
 }
 
+TEST_CASE("A superbias warns of columns and rows without any value", "[superbias]") {
+    const Pattern pattern(7);
+    Image master = bias_frame(pattern, true, frame_noise / 4.0, 8);
+    SuperbiasOptions options;
+    options.layers = 3;
+    options.rows = true;
+    CHECK(starbench::make_superbias(master, options).report.warnings.empty());
+    constexpr float nan = std::numeric_limits<float>::quiet_NaN();
+    // Two columns and a row without a value, and a column with one left.
+    for (std::size_t y = 0; y < height; ++y) {
+        master.at(10, y) = nan;
+        master.at(200, y) = std::numeric_limits<float>::infinity();
+        if (y != 50) {
+            master.at(100, y) = nan;
+        }
+    }
+    for (std::size_t x = 0; x < width; ++x) {
+        master.at(x, 77) = nan;
+    }
+    const auto both = starbench::make_superbias(master, options);
+    CHECK(both.report.warnings ==
+          std::vector<std::string>{
+              "the master bias has no value in 2 columns and 1 row; the superbias has none there "
+              "either, and neither has a frame it is subtracted from"});
+    CHECK(std::isnan(both.image.at(10, 0)));
+    CHECK(std::isnan(both.image.at(200, 0)));
+    CHECK(std::isfinite(both.image.at(100, 0)));
+    CHECK(std::isnan(both.image.at(0, 77)));
+    // Columns alone: the model has values in the row.
+    options.rows = false;
+    const auto columns = starbench::make_superbias(master, options);
+    CHECK(columns.report.warnings ==
+          std::vector<std::string>{
+              "the master bias has no value in 2 columns; the superbias has none there either, "
+              "and neither has a frame it is subtracted from"});
+    CHECK(std::isfinite(columns.image.at(0, 77)));
+    // Rows without a value over more than the large scale reaches stay without one.
+    Image band = bias_frame(pattern, true, frame_noise / 4.0, 8);
+    for (std::size_t y = 100; y < 140; ++y) {
+        for (std::size_t x = 0; x < width; ++x) {
+            band.at(x, y) = nan;
+        }
+    }
+    const auto wide = starbench::make_superbias(band, options);
+    CHECK(std::isnan(wide.image.at(0, 120)));
+    REQUIRE(wide.report.warnings.size() == 1);
+    CHECK_THAT(wide.report.warnings.front(), ContainsSubstring(" rows; the superbias has none"));
+    // The channel is named where there are several.
+    Image colour(width, height, 3);
+    for (std::size_t c = 0; c < 3; ++c) {
+        std::copy(master.plane(0).begin(), master.plane(0).end(), colour.plane(c).begin());
+        if (c != 1) {
+            std::fill(colour.plane(c).begin(), colour.plane(c).end(), 0.02F);
+        }
+    }
+    const auto channels = starbench::make_superbias(colour, options);
+    REQUIRE(channels.report.warnings.size() == 1);
+    CHECK_THAT(channels.report.warnings.front(),
+               ContainsSubstring("no value in 2 columns of channel 2; the superbias"));
+}
+
 TEST_CASE("The noise of a superbias falls with the number of frames of its master", "[superbias]") {
     // Without a glow, with the default 7 layers.
     const Pattern pattern(7, 0.0);

@@ -134,6 +134,7 @@ struct Made {
     std::vector<std::string> warnings;
     /// The noise the superbias left out, per channel; empty without one.
     std::vector<double> superbias_noise;
+    std::vector<std::string> superbias_warnings;
     /// Where the rejection and combination ran (device_report_lines), and why on the CPU
     /// although a device was chosen; empty if it is not so.
     QStringList device_lines;
@@ -891,6 +892,7 @@ bool MakeMasterDialog::make() {
                         auto result = make_superbias(combined.image, *superbias,
                                                      target.filename().string(), context);
                         made_master.superbias_noise = result.report.residual_noise;
+                        made_master.superbias_warnings = std::move(result.report.warnings);
                         if (options.io.write_files) {
                             save.replace_existing = replace_model;
                             save_image(result.image, model, save);
@@ -898,9 +900,10 @@ bool MakeMasterDialog::make() {
                         options.io.receive(0, target, std::move(combined.image));
                         options.io.receive(0, model, std::move(result.image));
                     } else {
-                        made_master.superbias_noise =
-                            write_superbias(target, model, *superbias, replace_model, context)
-                                .residual_noise;
+                        SuperbiasReport modelled =
+                            write_superbias(target, model, *superbias, replace_model, context);
+                        made_master.superbias_noise = std::move(modelled.residual_noise);
+                        made_master.superbias_warnings = std::move(modelled.warnings);
                     }
                     made_master.model = Made::Model::written;
                 } catch (const ProcessCancelled&) {
@@ -967,6 +970,11 @@ bool MakeMasterDialog::make() {
                                                       noise.join(QStringLiteral(", ")));
                     log_.info(QStringLiteral("%1: %2").arg(windowTitle(), modelled));
                     text += QLatin1Char(' ') + modelled;
+                    for (const std::string& warning : made_master.superbias_warnings) {
+                        text += QLatin1Char(' ') + tr("Warning: %1").arg(to_qstring(warning));
+                        log_.warning(
+                            QStringLiteral("%1: %2").arg(windowTitle(), to_qstring(warning)));
+                    }
                     break;
                 }
                 case Made::Model::cancelled:
@@ -989,7 +997,9 @@ bool MakeMasterDialog::make() {
                     log_.warning(QStringLiteral("%1: %2").arg(windowTitle(), model_problem));
                     text += QLatin1Char(' ') + model_problem;
                 }
-                show_message(text, !made_master.warnings.empty() || !model_problem.isEmpty());
+                show_message(text, !made_master.warnings.empty() ||
+                                       !made_master.superbias_warnings.empty() ||
+                                       !model_problem.isEmpty());
                 // The master, or its model where that was written.
                 if (workspace_->files()) {
                     emit made(kind_, made_master.model == Made::Model::written ? superbias_file : file);

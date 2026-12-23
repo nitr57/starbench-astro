@@ -76,6 +76,9 @@ struct SuperbiasReport {
     /// that is not modelled).
     std::vector<double> column_spread;
     std::vector<double> row_spread;
+    /// Remarks that do not stop the model: columns and rows in which neither the master nor the
+    /// superbias has a value.
+    std::vector<std::string> warnings;
 };
 
 struct Superbias {

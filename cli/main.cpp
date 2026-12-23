@@ -1070,8 +1070,9 @@ constexpr std::array commands{
             "takes the means of the master as it is and leaves the large scale out of the\n"
             "model. The model keeps the master's keywords and gets BIASMODL = 'superbias',\n"
             "BIASSRC (the master's name) and HISTORY entries; the noise it leaves out goes to\n"
-            "standard output. Fewer layers suit small sensors and masters of many frames. An\n"
-            "existing output is replaced only with --overwrite.",
+            "standard output. Fewer layers suit small sensors and masters of many frames. A\n"
+            "column or row of the master without any value stays without one, with a warning.\n"
+            "An existing output is replaced only with --overwrite.",
             &run_superbias},
     Command{"cosmetic-correction",
             "cosmetic-correction <output-folder> <frame>... [--list <file>] [--dark <master>] "
@@ -5793,6 +5794,7 @@ int run_superbias(Arguments arguments) {
     if (options.rows) {
         std::cout << "row pattern:     " << values_text(report.row_spread) << '\n';
     }
+    print_warnings(report.warnings);
     return EXIT_SUCCESS;
 }
 

@@ -280,7 +280,9 @@ These are limits of tests on made-up frames, not measurements of real ones:
   which only some name one, are refused. Flats that all name none get one factor per channel. Switch
   `cfa_sites` off to use one factor for a mosaic.
 - **Superbias of a master with NaN.** Samples without a value count nowhere, and the superbias has a value
-  there as long as the column, the row and the large scale have one.
+  there as long as the column, the row and the large scale have one. A column or row in which the superbias
+  has no value at all is NaN in every frame it is subtracted from as well. A warning gives the number of
+  such columns and rows.
 - **Channels** are combined, and modelled, each by itself. A satellite trail can go in one channel and
   stay in another.
 - **Values outside 0 to 1** are kept.

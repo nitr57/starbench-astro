@@ -673,6 +673,7 @@ py::tuple superbias_of(const ImageObject& bias_object, bool columns, bool rows,
     entries["residual_noise"] = number_list(result.report.residual_noise);
     entries["column_spread"] = number_list(result.report.column_spread);
     entries["row_spread"] = number_list(result.report.row_spread);
+    entries["warnings"] = py::cast(result.report.warnings);
     py::object image = py::cast(std::make_unique<PyImage>(std::move(result.image)));
     bridge.report(1.0);
     return py::make_tuple(std::move(image), std::move(entries));
@@ -1206,8 +1207,9 @@ void register_frames(py::module_& m) {
             "at each end. Where the scaled flat is below minimum_flat the result is NaN. pedestal "
             "is added in data numbers and recorded as PEDESTAL; 'automatic' gives each frame the "
             "smallest whole number that leaves at most pedestal_limit of its samples below 0 (at "
-            "most 1000). clip (True by default) limits the results to 0 to 1; False keeps values "
-            "below 0 and above 1. measure_noise writes the noise of each "
+            "most 1000). None (the default) is 'automatic', and 0 with clip=False, as on the "
+            "command line. clip (True by default) limits the results to 0 to 1; False keeps "
+            "values below 0 and above 1. measure_noise writes the noise of each "
             "channel as NOISE00, NOISE01, ...\n\n"
             "Defective pixels are replaced in the calibrated frame, before clip, by the median of "
             "their neighbours that are finite and not defects (NaN if there is none), when "
@@ -1302,7 +1304,8 @@ void register_frames(py::module_& m) {
           "'superbias', BIASSRC (bias_name, when given) and HISTORY entries. The report is a dict "
           "of per-channel lists 'residual_noise' (1.4826 x MAD of the master less the model: the "
           "noise left out), 'column_spread' and 'row_spread' (the standard deviations of the "
-          "patterns; 0 for one not modelled). Raises ParameterError for invalid options. "
+          "patterns; 0 for one not modelled), and 'warnings' (columns or rows of the master "
+          "without any value, which stay NaN). Raises ParameterError for invalid options. "
           "Releases the GIL; threads, progress and Ctrl-C work as for processes.");
     m.def("make_defect_map", &dark_defect_map, py::arg("dark"), py::kw_only(),
           py::arg("hot_sigma") = 20.0, py::arg("cold_sigma") = 20.0, py::arg("hot_share") = 0.0,

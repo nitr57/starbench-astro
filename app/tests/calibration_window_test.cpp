@@ -78,6 +78,7 @@
 #include <fstream>
 #include <functional>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -1052,6 +1053,39 @@ TEST_CASE("calibration window: Make Master combines frames into a master and tak
     dialog->close();
 }
 
+TEST_CASE("calibration window: Make Master passes on the warnings of a superbias",
+          "[app][calibration_window]") {
+    TestSettings settings(QStringLiteral("calibration_window_superbias_warning"));
+    QThreadPool pool;
+    Log log;
+    CalibrationWindow window(pool, log, &settings.store);
+    // Column 5 has no value in any frame.
+    QStringList frames;
+    for (int k = 0; k < 3; ++k) {
+        const auto path = settings.directory / ("bias_" + std::to_string(k) + ".fits");
+        write_frame(path, "Bias", 0.0, [](std::size_t x, std::size_t) {
+            return x == 5 ? std::numeric_limits<double>::quiet_NaN() : bias_level;
+        });
+        frames << text_of(path);
+    }
+    MakeMasterDialog* dialog = window.make_master(Master::bias);
+    REQUIRE(dialog != nullptr);
+    dialog->add_files(frames);
+    REQUIRE(wait_until([&] { return !dialog->reading(); }));
+    dialog->superbias_box()->setCurrentIndex(
+        dialog->superbias_box()->findData(QStringLiteral("columns")));
+    dialog->superbias_layers_box()->setValue(3);
+    dialog->set_output_file(text_of(settings.directory / "master_bias.fits"));
+    QSignalSpy finished(dialog, &MakeMasterDialog::making_finished);
+    REQUIRE(dialog->make());
+    REQUIRE(wait_until([&] { return finished.count() == 1; }, std::chrono::seconds(120)));
+    const QString text = dialog->message_label()->text();
+    INFO(text.toStdString());
+    CHECK(text.contains(QStringLiteral("Modelled it as ")));
+    CHECK(text.contains(QStringLiteral("Warning: the master bias has no value in 1 column;")));
+    dialog->close();
+}
+
 TEST_CASE("calibration window: Make Master follows the Device menu, with the CPU's master",
           "[app][calibration_window][gpu]") {
     const std::size_t index = starbench::test::device_under_test();
@@ -1468,6 +1502,23 @@ TEST_CASE("calibration tool: calibrate_frames repairs defects within the run, an
         [](const starbench::HeaderKeyword& entry) { return entry.name == "BIASMODL"; });
     REQUIRE(keyword != model.metadata().keywords.end());
     CHECK(std::get<std::string>(keyword->value) == "superbias");
+    CHECK(made.structured.toObject().value(QStringLiteral("warnings")).toArray().isEmpty());
+    // A master bias with a column without any value: the model is made, with a warning.
+    starbench::Image gap = starbench::load_image(fixture.frames.bias);
+    for (std::size_t y = 0; y < gap.height(); ++y) {
+        gap.at(5, y) = std::numeric_limits<float>::quiet_NaN();
+    }
+    starbench::save_image(gap, fixture.settings.directory / "gap.fits");
+    const McpToolResult warned = fixture.call(
+        {{QStringLiteral("master_bias"), text_of(fixture.settings.directory / "gap.fits")},
+         {QStringLiteral("output"), text_of(fixture.settings.directory / "gap_model.fits")},
+         {QStringLiteral("layers"), 4}},
+        QStringLiteral("make_superbias"));
+    REQUIRE_FALSE(warned.error);
+    const QJsonArray warnings =
+        warned.structured.toObject().value(QStringLiteral("warnings")).toArray();
+    REQUIRE(warnings.size() == 1);
+    CHECK(warnings.first().toString().contains(QStringLiteral("no value in 1 column;")));
     // It exists now; and the options are checked.
     CHECK(fixture
               .failure({{QStringLiteral("master_bias"), text_of(fixture.frames.bias)},
