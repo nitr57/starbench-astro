@@ -189,12 +189,12 @@ green, `b` blue). Statistics take both: `median(image("Ha"))`, `median(image("Ha
 |---|---|
 | $E_c$ | value of `expression` for channel $c$ at a pixel, as a 64-bit number |
 | $v'_c$ | sample of channel $c$ in the result |
-| $\operatorname{fl}$ | rounding to the nearest 32-bit float, see [Value ranges](../methods/value-ranges.md#rounding-to-a-32-bit-float) |
+| $\mathrm{fl}$ | rounding to the nearest 32-bit float, see [Value ranges](../methods/value-ranges.md#rounding-to-a-32-bit-float) |
 | $a$, $b$, $t$ | arguments of a function |
 | $l$, $h$ | arguments low and high of `clamp` |
 
 $$
-v'_c = \operatorname{fl}(E_c)
+v'_c = \mathrm{fl}(E_c)
 $$
 
 Code: `engine/src/processes/pixel_math.cpp`, function `evaluate`;
@@ -204,8 +204,8 @@ Starbench's choice: the code gives no reason for rounding only once, at the end.
 Two functions are combinations of simpler ones:
 
 $$
-\operatorname{clamp}(a, l, h) = \min(\max(a, l), h), \qquad
-\operatorname{mix}(a, b, t) = a + (b - a) \thinspace t
+\mathrm{clamp}(a, l, h) = \min(\max(a, l), h), \qquad
+\mathrm{mix}(a, b, t) = a + (b - a) \thinspace t
 $$
 
 Code: `engine/src/processes/pixel_math_language.cpp`, function `apply_operation`.

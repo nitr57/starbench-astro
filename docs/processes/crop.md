@@ -144,15 +144,15 @@ from the parameters for top, bottom and height.
 | $u$, $g$ | `relative_left` and `relative_width` |
 | $m_l$, $m_r$ | margins at the left and right, `margin_left` and `margin_right`; positive adds, so $x_0 = -m_l$ |
 | $W_c$ | `canvas_width`, or $W$ if that is 0 |
-| $\operatorname{round}(a)$ | $\lfloor a + 1/2 \rfloor$ |
-| $\operatorname{trunc}(a)$ | $a$ without its fraction, rounded towards 0 |
+| $\mathrm{round}(a)$ | $\lfloor a + 1/2 \rfloor$ |
+| $\mathrm{trunc}(a)$ | $a$ without its fraction, rounded towards 0 |
 
 **Rectangle in pixels.** $x_0$ is `left` and $W'$ is `width`, or $W - x_0$ if `width` is 0.
 
 **Rectangle in fractions.** Both edges are rounded to the nearest pixel edge:
 
 $$
-x_0 = \operatorname{round}(u W), \qquad W' = \operatorname{round}((u + g) W) - x_0
+x_0 = \mathrm{round}(u W), \qquad W' = \mathrm{round}((u + g) W) - x_0
 $$
 
 Code: `engine/src/processes/crop.cpp`, functions `fractions_plan` and `rounded`.
@@ -167,7 +167,7 @@ $$
 m_l = \begin{cases}
 0 & \text{anchor at the left} \cr
 W_c - W & \text{anchor at the right} \cr
-\operatorname{trunc}\left(\dfrac{W_c - W}{2}\right) & \text{otherwise}
+\mathrm{trunc}\left(\dfrac{W_c - W}{2}\right) & \text{otherwise}
 \end{cases}
 \qquad m_r = (W_c - W) - m_l
 $$

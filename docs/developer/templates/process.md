@@ -125,6 +125,8 @@ and the MCP server.>
   backslash before another character away before the formula is drawn: write `\thinspace` for a
   small space, `\lbrace` and `\rbrace` for braces, `\lvert` and `\rvert` for bars, and `\cr` at
   the end of a row of `cases`. The test `docs.structure` reports the other forms.
+- GitHub rejects `\operatorname`. Write function names in upright letters with `\mathrm`,
+  for example `\mathrm{round}(x)` or `\mathrm{med} \thinspace q`.
 - Every page with mathematics has a symbol table. A page that describes several methods may add a
   small table to a section for the symbols used only there; a symbol never means two things on one
   page. MAD is the median absolute deviation.

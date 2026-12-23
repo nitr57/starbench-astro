@@ -43,7 +43,7 @@ from the result of the CPU, and how many processes give the same result to the l
 | $a$ | a sample of the result of the CPU |
 | $b$ | the same sample of the result of the GPU device |
 | $\tau$ | tolerance: the bound a process declares |
-| $\operatorname{rd}(z)$ | the 64-bit floating-point number nearest to $z$; of two equally near ones, the one whose last bit is 0 |
+| $\mathrm{rd}(z)$ | the 64-bit floating-point number nearest to $z$; of two equally near ones, the one whose last bit is 0 |
 | $x$, $y$ | two 64-bit floating-point numbers |
 
 ## Which path runs when
@@ -223,7 +223,7 @@ basic operation: it is the exact result, rounded once. For $\circ$ as one of $+$
 $/$:
 
 $$
-\text{result of } (x \circ y) = \operatorname{rd}(x \circ y)
+\text{result of } (x \circ y) = \mathrm{rd}(x \circ y)
 $$
 
 Code: `engine/src/gpu/float64.glsl`, functions `f64_add`, `f64_sub`, `f64_mul` and `f64_div`.

@@ -104,7 +104,7 @@ $A(w_j)$ beyond a threshold.
 
 $$
 \delta = \sum_{j=0}^{J-1} a f^j A(w_j), \qquad
-A(w_j) = \operatorname{sign}(w_j) \max(\lvert w_j \rvert - t_j, 0), \qquad t_j = k \sigma_j
+A(w_j) = \mathrm{sign}(w_j) \max(\lvert w_j \rvert - t_j, 0), \qquad t_j = k \sigma_j
 $$
 
 Code: `engine/src/processes/wavelet_sharpening.cpp`, function `sharpen_plane`.

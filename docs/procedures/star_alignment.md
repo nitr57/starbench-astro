@@ -298,8 +298,8 @@ The rotation is the mean of the angles by which the two axes have turned, taken 
 angles near 180° do not cancel:
 
 $$
-\varphi = \operatorname{atan2}(\sin \alpha + \sin \beta, \thinspace \cos \alpha + \cos \beta), \qquad
-\alpha = \operatorname{atan2}(a_y, a_x), \qquad \beta = \operatorname{atan2}(-b_x, b_y)
+\varphi = \mathrm{atan2}(\sin \alpha + \sin \beta, \thinspace \cos \alpha + \cos \beta), \qquad
+\alpha = \mathrm{atan2}(a_y, a_x), \qquad \beta = \mathrm{atan2}(-b_x, b_y)
 $$
 
 Code: `engine/src/frames/star_matching.cpp`, function `summarise_transform`.
@@ -308,7 +308,7 @@ is $s (\cos \varphi, \sin \varphi)$ and $b$ is $s (-\sin \varphi, \cos \varphi)$
 $\varphi$.
 
 If $a_x b_y - b_x a_y$ is negative, the frame is mirrored, and $\beta$ is
-$\operatorname{atan2}(b_x, b_y)$. $\varphi$ is given in degrees above -180 and up to 180. $y$ counts
+$\mathrm{atan2}(b_x, b_y)$. $\varphi$ is given in degrees above -180 and up to 180. $y$ counts
 downwards, so a positive angle means that the frame is turned clockwise against the reference as you see
 them.
 

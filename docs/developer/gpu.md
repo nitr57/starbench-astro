@@ -286,7 +286,7 @@ Vulkan does not ask a device to give the nearest double as a quotient. The nativ
 | $q$ | the quotient $x/y$ as the device gives it |
 | $q'$ | the neighbour of $q$ on the side of the exact quotient |
 | $\rho(z)$ | remainder $x - zy$ of a quotient $z$ |
-| $\operatorname{rd}(z)$ | the double nearest to $z$ |
+| $\mathrm{rd}(z)$ | the double nearest to $z$ |
 
 The remainder tells how far a quotient $z$ is from the exact one:
 
@@ -300,7 +300,7 @@ Starbench's derivation: from the difference $x/y - z$, multiplied by $y$.
 Of $q$ and $q'$, the one with the smaller remainder is nearer:
 
 $$
-\operatorname{rd}\left(\frac{x}{y}\right) = \begin{cases}
+\mathrm{rd}\left(\frac{x}{y}\right) = \begin{cases}
 q' & \lvert \rho(q') \rvert < \lvert \rho(q) \rvert \cr
 q & \text{otherwise}
 \end{cases}

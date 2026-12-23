@@ -148,7 +148,7 @@ quantities.
 ### The step between two fields
 
 $$
-z_c = \frac{\operatorname{med}\left(v_{a,c} - v_{b,c}\right)}{\sqrt{\sigma_{a,c}^2 + \sigma_{b,c}^2}}
+z_c = \frac{\mathrm{med}\left(v_{a,c} - v_{b,c}\right)}{\sqrt{\sigma_{a,c}^2 + \sigma_{b,c}^2}}
 $$
 
 Code: `engine/src/mosaic/overlap_step.cpp`, function `overlap_difference`;

@@ -99,7 +99,7 @@ cosmic ray hit in the ring does not raise the background.
 ## The uncertainty
 
 $$
-\operatorname{var} F = N \sigma^2 + \frac{\pi}{2} \cdot \frac{N^2 \sigma^2}{M} + \frac{\max(F, 0)}{g}
+\mathrm{var} \thinspace F = N \sigma^2 + \frac{\pi}{2} \cdot \frac{N^2 \sigma^2}{M} + \frac{\max(F, 0)}{g}
 $$
 
 Code: `engine/src/spectra/star_photometry.cpp`, function `measure_detected`.
@@ -110,7 +110,7 @@ The first term is the noise of the pixels in the circle. The second is the error
 which counts for every pixel of the circle at once; $M$ is counted before the clipping. See [Error
 of a median](robust-statistics.md#error-of-a-median). The third is the photon noise of the star
 itself. It is left out when the gain is not known ($g = 0$); the uncertainty of bright stars is then
-too small. The signal to noise ratio is $F / \sqrt{\operatorname{var} F}$.
+too small. The signal to noise ratio is $F / \sqrt{\mathrm{var} \thinspace F}$.
 
 ## Which stars are left out
 
@@ -163,7 +163,7 @@ removes them. A pixel counts whole if its centre lies in the circle, and $n$ is 
 The uncertainty follows from the fit itself:
 
 $$
-\operatorname{var} F = n \sigma^2 + \mathbf s^T \mathbf A^{-1} \mathbf s \thinspace \sigma^2, \qquad
+\mathrm{var} \thinspace F = n \sigma^2 + \mathbf s^T \mathbf A^{-1} \mathbf s \thinspace \sigma^2, \qquad
 \mathbf s = \sum_{\text{circle}} \mathbf t_j, \qquad
 \mathbf A = \sum_{\text{ring}} \mathbf t_j \mathbf t_j^T
 $$

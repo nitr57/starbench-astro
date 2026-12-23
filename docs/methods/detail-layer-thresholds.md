@@ -80,7 +80,7 @@ the rest as structure:
 
 $$
 B(w) = \min(\max(w, -t_j), t_j), \qquad
-A(w) = w - B(w) = \operatorname{sign}(w) \max(\lvert w \rvert - t_j, 0)
+A(w) = w - B(w) = \mathrm{sign}(w) \max(\lvert w \rvert - t_j, 0)
 $$
 
 Code: `engine/src/processes/wavelet_noise_reduction.cpp`, function `removed_part`;

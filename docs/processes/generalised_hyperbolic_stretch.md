@@ -193,7 +193,7 @@ The other curves have no local intensity:
 |---|---|---|---|
 | Generalised hyperbolic | above | above | $D$ |
 | Midtone transfer | $\dfrac{(2D + 1)t}{1 + 2Dt}$ | $\dfrac{2D + 1}{(1 + 2Dt)^2}$ | $2D + 1$ |
-| Arcsinh | $\operatorname{arsinh}(Dt)$ | $\dfrac{D}{\sqrt{1 + (Dt)^2}}$ | $D$ |
+| Arcsinh | $\mathrm{arsinh}(Dt)$ | $\dfrac{D}{\sqrt{1 + (Dt)^2}}$ | $D$ |
 | Power law | $1 - (1 - t)^{1 + D}$ | $(1 + D)(1 - t)^D$ | $1 + D$ |
 
 Code: `engine/src/processes/hyperbolic_curve.h`, type `HyperbolicCurve`, functions `base` and

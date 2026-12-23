@@ -238,7 +238,7 @@ at a peak or a valley, the slope is 0. For the inner points:
 
 $$
 p_i = \frac{s_{i-1} h_i + s_i h_{i-1}}{h_{i-1} + h_i}, \qquad
-t_i = (\operatorname{sign} s_{i-1} + \operatorname{sign} s_i)
+t_i = (\mathrm{sign} \thinspace s_{i-1} + \mathrm{sign} \thinspace s_i)
 \min\left(\lvert s_{i-1} \rvert, \lvert s_i \rvert, \frac{\lvert p_i \rvert}{2}\right)
 $$
 

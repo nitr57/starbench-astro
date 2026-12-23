@@ -154,7 +154,7 @@ directions, so the pixels of a field can have negative numbers. The automatic gr
 
 $$
 \mathbf m = \sum_f \mathbf a_f, \qquad
-\alpha_0 = \operatorname{atan2}(m_y, m_x), \qquad
+\alpha_0 = \mathrm{atan2}(m_y, m_x), \qquad
 \delta_0 = \arcsin \frac{m_z}{\lvert \mathbf m \rvert}, \qquad
 s = \min_f s_f
 $$

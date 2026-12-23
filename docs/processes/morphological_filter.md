@@ -80,7 +80,7 @@ enter there as follows:
 | $r$ | parameter `radius`: radius of the disk in pixels, 0.5 to 100, default 2 |
 | $\delta(v)$ | the result with `operation` set to `dilate` |
 | $\varepsilon(v)$ | the result with `operation` set to `erode` |
-| $\operatorname{open}(v)$, $\operatorname{close}(v)$ | the results with `open` and `close`, see [Opening and closing](../methods/morphology.md#opening-and-closing) |
+| $\mathrm{open}(v)$, $\mathrm{close}(v)$ | the results with `open` and `close`, see [Opening and closing](../methods/morphology.md#opening-and-closing) |
 
 The disk holds the pixels whose centre lies within $r$ of the centre of the pixel. Every result is one of
 the samples of the image, so nothing is rounded. `tests/morphology_test.cpp` compares the filter bit for

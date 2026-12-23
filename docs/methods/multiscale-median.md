@@ -26,7 +26,7 @@ strengthening a layer draws a much weaker dark ring around it, or none.
 | $r$ | radius of a median, in pixels |
 | $dx$, $dy$ | distance from the sample at the centre of a disc, across and down, in pixels |
 | $D(q)$ | disc: the samples with $dx^2 + dy^2 \le q$ |
-| $\operatorname{med}$ | median: the middle one of the sorted values; for an even count the mean of the two middle ones |
+| $\mathrm{med}$ | median: the middle one of the sorted values; for an even count the mean of the two middle ones |
 | $M_r$ | one median step of radius $r$ |
 | $m_i$ | median residual: what the median step takes away from $c_i$ |
 | $n_i$ | noise of $m_i$ |
@@ -39,7 +39,7 @@ At each sample the step takes the median of the samples in a round area about it
 forms. The first is the mean of the medians of two discs of slightly different size:
 
 $$
-M_r(c) = \tfrac{1}{2}\left(\operatorname{med}_{D(r^2)} c + \operatorname{med}_{D(r^2 + r)} c\right)
+M_r(c) = \tfrac{1}{2}\left(\mathrm{med}_{D(r^2)} \thinspace c + \mathrm{med}_{D(r^2 + r)} \thinspace c\right)
 $$
 
 Code: `engine/src/multiscale/median_transform.cpp`, function `median_scale`, type `Discs`;
@@ -52,7 +52,7 @@ The larger disc holds exactly the offsets closer than $r + 1/2$, since $(r + 1/2
 and $dx^2 + dy^2$ is a whole number. The second form is the median of a single disc:
 
 $$
-M_r(c) = \operatorname{med}_{D(r^2 + r/2)} c
+M_r(c) = \mathrm{med}_{D(r^2 + r/2)} \thinspace c
 $$
 
 Code: `engine/src/multiscale/median_transform.cpp`, function `median_scale`, type `Discs`;
@@ -162,7 +162,7 @@ The large-scale structure of a master bias needs no round areas. Each step takes
 coarse grid of samples instead of all samples of the area:
 
 $$
-c_{i+1}(x, y) = \operatorname{med}_{\lvert k \rvert \le q, \lvert l \rvert \le q}
+c_{i+1}(x, y) = \mathrm{med}_{\lvert k \rvert \le q, \lvert l \rvert \le q} \thinspace
 c_i(x + s k, y + s l), \qquad
 (q, s) = \begin{cases}
 (1, 1) & i = 0 \cr

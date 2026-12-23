@@ -260,7 +260,7 @@ $\sigma_k$ is measured from pixel to pixel, with $\bar{v}_j$ the mean of the 3 x
 pixel $j$:
 
 $$
-\sigma_k = \frac{1.4826}{\sqrt{8/9}} \thinspace \operatorname{median}_j \lvert v_j - \bar{v}_j \rvert
+\sigma_k = \frac{1.4826}{\sqrt{8/9}} \thinspace \mathrm{median}_j \lvert v_j - \bar{v}_j \rvert
 $$
 
 Code: `engine/src/processes/halo_removal.cpp`, functions `ring_statistics` and `fine`.
@@ -325,7 +325,7 @@ With `channels` set to `shared`, $M_k$ is measured on the sum of all channels, a
 it times a brightness of its own:
 
 $$
-a_c = \max\left(0, \operatorname{median}_w \left\lbrace \frac{m_{c,k}}{M_k} \right\rbrace\right),
+a_c = \max\left(0, \mathrm{median}_w \left\lbrace \frac{m_{c,k}}{M_k} \right\rbrace\right),
 \qquad \text{weights } \frac{n_k M_k^2}{s_{c,k}^2}
 $$
 
@@ -333,7 +333,7 @@ Code: `engine/src/processes/halo_removal.cpp`, function `build_model`.
 Starbench's choice: a ring over bright structure tells less about the halo than one over plain sky.
 
 Here $m_{c,k}$ and $s_{c,k}$ are the median and the scatter of channel $c$ in ring $k$, and
-$\operatorname{median}_w$ is the [weighted median](../methods/robust-statistics.md#weighted-median).
+$\mathrm{median}_w$ is the [weighted median](../methods/robust-statistics.md#weighted-median).
 Only rings with $M_k > 0$ count; without one, $a_c = 0$. Where $s_{c,k} = 0$ the weight is
 $n_k M_k^2$. With `independent`, every channel has a fit and a model of its own.
 

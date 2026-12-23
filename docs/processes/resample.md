@@ -88,12 +88,12 @@ The map, the size by `scale` and the formulas of the integer reduction and enlar
 | $W'$, $H'$ | width and height of the result in pixels: `width` and `height` where they are used |
 | $z$ | `scale` divided by 100 |
 | $n$ | `factor` |
-| $\operatorname{round}(a)$ | $\lfloor a + 1/2 \rfloor$ |
+| $\mathrm{round}(a)$ | $\lfloor a + 1/2 \rfloor$ |
 
 With **Width** given, the height keeps the proportions:
 
 $$
-H' = \max\left(1, \operatorname{round}\left(\frac{H W'}{W}\right)\right)
+H' = \max\left(1, \mathrm{round}\left(\frac{H W'}{W}\right)\right)
 $$
 
 Code: `engine/src/processes/resample.cpp`, functions `resample_plan` and `rounded_side`.

@@ -212,7 +212,7 @@ The background of each channel is the median of the outermost ring of its pixels
 the centre is
 
 $$
-(i_0, j_0) = \operatorname{round}\left( \frac{\sum K(i, j) \thinspace (i, j)}{\sum K(i, j)} \right)
+(i_0, j_0) = \mathrm{round}\left( \frac{\sum K(i, j) \thinspace (i, j)}{\sum K(i, j)} \right)
 \qquad \text{over all } (i, j) \text{ with } K(i, j) \ge \tfrac{1}{2} K_{\max}
 $$
 

@@ -10,6 +10,7 @@ $$
 
 ```text
 $a\,b$
+$\operatorname{med} q$
 ```
 
 Wrong: $a\,b$ and $\{a\}$.
@@ -17,4 +18,13 @@ Wrong: $a\,b$ and $\{a\}$.
 $$
 a = b \\
 c
+$$
+
+The code `$\operatorname{med} q$` and the formula $\mathrm{med} \thinspace q$ are fine.
+
+Wrong: $\operatorname{round}(x)$.
+
+$$
+x = q -
+\operatorname{med} q
 $$

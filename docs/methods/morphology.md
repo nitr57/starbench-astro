@@ -27,7 +27,7 @@ their edges.
 | $q$ | half width of the square, in whole pixels |
 | $\delta(v)$ | dilation: the largest value in the neighbourhood |
 | $\varepsilon(v)$ | erosion: the smallest value in the neighbourhood |
-| $\operatorname{open}(v)$, $\operatorname{close}(v)$ | opening and closing |
+| $\mathrm{open}(v)$, $\mathrm{close}(v)$ | opening and closing |
 | $T(v)$ | top-hat: what is brighter than the opening |
 | $s$ | $v$ lightly smoothed |
 | $Z$ | a set of pixels, such as the cores of the selected stars |
@@ -67,8 +67,8 @@ number. The square is used inside other processes; its work does not grow with i
 One after the other, the two steps remove small things and leave large ones at their size:
 
 $$
-\operatorname{open}(v) = \delta(\varepsilon(v)), \qquad
-\operatorname{close}(v) = \varepsilon(\delta(v))
+\mathrm{open}(v) = \delta(\varepsilon(v)), \qquad
+\mathrm{close}(v) = \varepsilon(\delta(v))
 $$
 
 Code: `engine/src/processes/morphological_filter.cpp`, type `MorphologicalFilter`.
@@ -84,7 +84,7 @@ What an opening removes can be used itself. The difference holds the small brigh
 image without their background:
 
 $$
-T(v) = \max(v - \operatorname{open}(s), 0)
+T(v) = \max(v - \mathrm{open}(s), 0)
 $$
 
 Code: `engine/src/processes/unsharp_mask.cpp`, function `bright_compact_part`, function
