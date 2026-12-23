@@ -133,6 +133,7 @@ Help › What's New.
 - The table of header keywords names more of the keywords that Starbench reads.
 - `starbench-cli describe` and Python (`used_when`) say when a parameter is used.
 - Many help texts of processes and windows say more exactly what a setting does.
+- A Python program that a script starts itself finds no modules beside it (`PYTHONSAFEPATH`).
 
 ### Fixed
 

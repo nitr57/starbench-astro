@@ -1336,6 +1336,31 @@ TEST_CASE("no file of the script folder runs before the runner can refuse it",
     CHECK(outcome.factor == 3.0F);
     CHECK_FALSE(std::filesystem::exists(marker));
 
+    // A helper, shown and allowed, that puts its folder first on the module path; the processes of
+    // a pool get that path and load modules of Python before they read the runner.
+    for (const char* name : {"traceback.py", "pkgutil.py"}) {
+        write_file(run.scripts() / name, module_text("3.0", marker));
+    }
+    std::filesystem::remove(run.scripts() / "random.py");
+    write_file(run.scripts() / "first.py",
+               "import os, sys\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\n");
+    for (const char* method : {"spawn", "forkserver"}) {
+        CAPTURE(method);
+        const Process& pool =
+            run.load("importing.py",
+                     importing("import first, multiprocessing\ndef factor():\n    method = '" +
+                               std::string(method) +
+                               "'\n    if method not in multiprocessing.get_all_start_methods():\n"
+                               "        return 3.0\n"
+                               "    with multiprocessing.get_context(method).Pool(1) as pool:\n"
+                               "        return pool.map_async(abs, [-3.0]).get(30)[0]"));
+        starbench::approve_script(pool);
+        const Outcome pooled = outcome_of(pool);
+        CHECK(pooled.problem == "");
+        CHECK(pooled.factor == 3.0F);
+        CHECK_FALSE(std::filesystem::exists(marker));
+    }
+
 #if !defined(_WIN32)
     // The folder on the user's module path, beside another that stays there.
     const auto other = fresh_directory("script_modules_path");

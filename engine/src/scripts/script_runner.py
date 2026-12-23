@@ -242,7 +242,7 @@ class ScriptFolder:
         # (importlib.util.spec_from_file_location, runpy) ends here.
         if event == "exec":
             path = arguments[0].co_filename
-            if path.startswith("<") and path.endswith(">"):
+            if path.startswith("<") and path.endswith(">") and not os.path.exists(path):
                 # Made from a string (eval, a dataclass): no file, wherever the script stands.
                 return
             if any(arguments[0] is code for code in ShownModule.loaded):
@@ -265,6 +265,25 @@ def guard_script_folder(folder, request):
         guard = ScriptFolder(folder, request)
         sys.meta_path.insert(0, guard)
         sys.addaudithook(guard.audit)
+        order_paths_of_children(guard)
+
+
+def order_paths_of_children(guard):
+    """Puts the script folder last on the module path that multiprocessing hands to a process it
+    starts: that process loads modules of Python before it reads this file, and with a script
+    that puts its folder first it would take them from there."""
+    import multiprocessing.spawn as spawn
+    given = spawn.get_preparation_data
+
+    def prepared(name):
+        data = given(name)
+        places = data.get("sys_path")
+        if places:
+            within = [place for place in places if guard.holds(os.path.join(place, "module"))]
+            data["sys_path"] = [place for place in places if place not in within] + within
+        return data
+
+    spawn.get_preparation_data = prepared
 
 
 def error_text(error):

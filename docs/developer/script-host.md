@@ -113,16 +113,19 @@ The run uses the same layers as a bridge (see [Bridges](bridges.md#the-subproces
 The script folder is not on the module path. The class `ScriptFolder` of the runner stands first in
 `sys.meta_path`. It lets Python look for a module first, then in the script folder. A file of that
 folder runs only if it is one of the modules of the request, and then from the text of the exchange
-folder (`ShownModule`), not from the file or its `__pycache__`; `__file__` names the file, so a module
-finds data beside it. Any other file of the folder ends in an `ImportError` with a plain message, which
-the console shows even if the script catches the error. An audit hook refuses the same for a Python
-text that is run by its path, also for a module that was shown, since the file can have changed. A
-process that `multiprocessing` starts for the script reads the runner again and gets the same checks.
-So that no file of the folder runs before the guard stands, `ScriptProcess::compute` takes the script
-folder and the folders in it out of `PYTHONPATH`, and the runner sets `PYTHONSAFEPATH`: a Python that
-the script starts does not look for modules in the current folder. Python before 3.11 does not know
-this variable; there a script that changes into its folder and then uses `multiprocessing` can run a
-file of the folder that was not shown. The hook and the finder guard against a file the user has not
+folder (`ShownModule`), not from the file or its `__pycache__`; `__file__` names the file, so a
+module finds data beside it. Any other file of the folder ends in an `ImportError` with a plain
+message, which the console shows even if the script catches the error. An audit hook refuses the
+same for a Python text that is run by its path, also for a module that was shown, since the file can
+have changed. A process that `multiprocessing` starts for the script reads the runner again and gets
+the same checks. So that no file of the folder runs before the guard stands,
+`ScriptProcess::compute` takes the script folder and the folders in it out of `PYTHONPATH`, and the
+runner sets `PYTHONSAFEPATH`: a Python that the script starts does not look for modules in the
+current folder, nor beside the program it runs. A process of `multiprocessing` gets the module path
+of the script; `order_paths_of_children` puts the script folder last on it, behind the modules of
+Python that the process loads before it reads the runner. Python before 3.11 does not know this
+variable; there a script that changes into its folder and then uses `multiprocessing` can run a file
+of the folder that was not shown. The hook and the finder guard against a file the user has not
 seen; they do not confine the script, which runs with the user's rights.
 
 `ScriptProcess::check_available` refuses to run without a Python and while `script_approved` is false

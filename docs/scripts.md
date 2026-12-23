@@ -156,7 +156,9 @@ beyond 500 modules or 16 MiB for one script.
 
 A script can change into its folder and start further processes, for example with `multiprocessing`.
 With Python 3.10 or older, such a process can load a file of the folder that was not shown: use 3.11
-or newer if the folder holds files you have not read.
+or newer if the folder holds files you have not read. A Python program that the script starts itself
+is not shown, and does not find modules beside it; if it needs them, start it with an environment
+without `PYTHONSAFEPATH`.
 
 ## The sample script Finishing
 
