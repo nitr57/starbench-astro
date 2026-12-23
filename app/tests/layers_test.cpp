@@ -34,6 +34,7 @@
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QAction>
 #include <QApplication>
@@ -1073,6 +1074,50 @@ TEST_CASE("layers: the window of an adjustment layer acts continuously, one step
     window->form().set_parameters(midtone(0.45));
     REQUIRE(stored());
     CHECK(session.document().history().size() == steps + 6);
+}
+
+TEST_CASE("layers: the window of an adjustment layer closes with the only image", "[app][layers]") {
+    WindowFixture fixture("adjustment_only_image");
+    ImageSession& session = fixture.session();
+    run(session, [&](QObject* owner) {
+        return session.add_adjustment_layer(owner, midtone_stretch(), midtone(0.2));
+    });
+    const QPointer<ProcessWindow> window =
+        fixture.window.open_adjustment_window(session, session.document().active_layer());
+    REQUIRE(window != nullptr);
+    // The window of the layer may be the active one or not.
+    if (GENERATE(false, true)) {
+        fixture.window.active_image_window()->setFocus();
+    }
+    fixture.window.close_all_images();
+    CHECK(wait_until([&] { return window == nullptr; }));
+    CHECK(fixture.window.image_windows().empty());
+}
+
+TEST_CASE("layers: an adjustment layer whose settings do not fit the image is refused",
+          "[app][layers]") {
+    WindowFixture fixture("adjustment_refused");
+    ImageSession& session = fixture.session();
+    const auto steps = session.document().history().size();
+    // The points of the blue channel can only be checked against an image with three channels.
+    ParameterSet crossed = midtone_stretch().default_parameters();
+    crossed.set("black_point_blue", 0.6);
+    crossed.set("white_point_blue", 0.4);
+    REQUIRE_FALSE(midtone_stretch().check(crossed));
+    const QString problem = session.adjustment_layer_problem(midtone_stretch(), crossed);
+    CHECK(problem.contains(QStringLiteral("must be below its white point")));
+    QObject owner;
+    CHECK_FALSE(session.add_adjustment_layer(&owner, midtone_stretch(), crossed));
+    CHECK_FALSE(session.busy());
+    CHECK(session.document().history().size() == steps);
+
+    run(session, [&](QObject* starter) {
+        return session.add_adjustment_layer(starter, midtone_stretch(), midtone(0.2));
+    });
+    const LayerId layer = session.document().active_layer();
+    CHECK_FALSE(session.set_adjustment_parameters(&owner, layer, crossed));
+    CHECK_FALSE(session.busy());
+    CHECK(*session.document().layer(layer).parameters() == midtone(0.2));
 }
 
 TEST_CASE("layers: closing, reopening and flattening the window of an adjustment layer",

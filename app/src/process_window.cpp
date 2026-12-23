@@ -2065,9 +2065,11 @@ void ProcessWindow::connect_target() {
         connections_.clear();
         connected_ = nullptr;
         if (bound_layer_) {
-            // The window of a layer of the closed image has nothing left to edit.
+            // The window of a layer of the closed image has nothing left to edit. It closes once
+            // the image is gone: closing makes the main window look at the active image, which may
+            // still be the one that is being destroyed.
             QWidget* frame = parentWidget() != nullptr ? parentWidget() : this;
-            frame->close();
+            QMetaObject::invokeMethod(frame, &QWidget::close, Qt::QueuedConnection);
             return;
         }
         if (pin_button_->isChecked() && pinned_ == nullptr) {

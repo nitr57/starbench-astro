@@ -205,6 +205,8 @@ Help › What's New.
 - The help of the RC-Astro processes says what Starbench does and does not do with your licence.
 - The help of Match Fields says that a narrowband field is known by its header.
 - The help of Histogram Stretch says that Display Stretch uses "Each channel by itself" too.
+- Closing the only open image no longer ends Starbench if the window of its adjustment layer is
+  open.
 
 ## [0.2.1] - 2026-12-22
 
