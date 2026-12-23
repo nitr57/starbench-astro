@@ -537,12 +537,12 @@ void GeometryPanel::drag_to(QPointF position, Qt::KeyboardModifiers modifiers) {
     }
     pointer_ = position;
     const Document& document = target->document();
-    const CropFrame dragged = dragged_crop_frame(*drag_, view->image_point_at(position),
-                                                 modifiers.testFlag(Qt::ShiftModifier),
+    const bool shift = modifiers.testFlag(Qt::ShiftModifier);
+    const CropFrame dragged = dragged_crop_frame(*drag_, view->image_point_at(position), shift,
                                                  document.width(), document.height());
     // A frame that has not moved keeps the settings as they were: those of a frame of its own
     // would be a rectangle on the image, without a border set by the margins or the canvas.
-    const bool moved = dragged != dragged_crop_frame(*drag_, drag_->press, false, document.width(),
+    const bool moved = dragged != dragged_crop_frame(*drag_, drag_->press, shift, document.width(),
                                                      document.height());
     const ParameterSet parameters = moved ? crop_parameters_for(form_.parameters(), dragged,
                                                                 document.width(), document.height())

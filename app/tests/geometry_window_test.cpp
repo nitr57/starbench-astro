@@ -291,6 +291,10 @@ TEST_CASE("crop window: a click on the frame keeps a border around the image", "
     const QPointF inside = fixture.at({180.0, 120.0});
     drag(*fixture.overlay(), inside, inside);
     CHECK(fixture.parameters() == margins);
+    // With Shift too, beside the middle of the handle on the right edge.
+    const QPointF handle = fixture.at({image_width + 10.0, image_height / 2.0}) + QPointF(4.0, 0.0);
+    drag(*fixture.overlay(), handle, handle, Qt::ShiftModifier);
+    CHECK(fixture.parameters() == margins);
     // A drag that comes back to where it began changes nothing either.
     send(*fixture.overlay(), QEvent::MouseButtonPress, inside, Qt::LeftButton, Qt::LeftButton);
     send(*fixture.overlay(), QEvent::MouseMove, inside + QPointF(20.0, 0.0), Qt::NoButton,
