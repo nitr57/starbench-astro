@@ -3689,6 +3689,10 @@ int run_combine(Arguments arguments) {
             throw UsageError("the output " + path_text(output) + " is one of the frames");
         }
     }
+    if (options.subtract && same_file(output, *options.subtract)) {
+        throw UsageError("the output " + path_text(output) + " would be written over the input " +
+                         path_text(*options.subtract) + " of --subtract");
+    }
     std::error_code error;
     if (!parsed.flag("--overwrite") && std::filesystem::exists(output, error)) {
         throw std::runtime_error(path_text(output) +

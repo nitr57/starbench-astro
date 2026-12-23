@@ -1052,6 +1052,59 @@ TEST_CASE("calibration window: Make Master combines frames into a master and tak
     dialog->close();
 }
 
+TEST_CASE("calibration window: Make Master does not write over the master under Subtract",
+          "[app][calibration_window]") {
+    TestSettings settings(QStringLiteral("calibration_window_master_subtract"));
+    const Frames frames(settings.directory / "frames");
+    QThreadPool pool;
+    Log log;
+    CalibrationWindow window(pool, log, &settings.store);
+    window.set_master(Master::bias, text_of(frames.bias));
+    settle(window);
+    const std::string before = starbench::test::read_file(frames.bias);
+    MakeMasterDialog* dialog = window.make_master(Master::flat);
+    REQUIRE(dialog != nullptr);
+    REQUIRE(dialog->subtract_box()->currentIndex() == 1);
+    int asked = 0;
+    dialog->set_replace_question([&](const QString&) {
+        ++asked;
+        return true;
+    });
+    dialog->add_files(frames.raw_bias);
+    REQUIRE(wait_until([&] { return !dialog->reading(); }));
+    QSignalSpy finished(dialog, &MakeMasterDialog::making_finished);
+    const auto refused = [&](const std::filesystem::path& file) {
+        dialog->set_output_file(text_of(file));
+        const bool started = dialog->make();
+        CHECK_FALSE(started);
+        if (started) {
+            REQUIRE(wait_until([&] { return finished.count() == 1; }, std::chrono::seconds(120)));
+        }
+        CHECK(dialog->message_label()->text() ==
+              QStringLiteral("The master file is the master under Subtract."));
+    };
+    refused(frames.bias);
+    // The same file by another name.
+    const auto linked = settings.directory / "linked.fits";
+    std::error_code failed;
+    std::filesystem::create_hard_link(frames.bias, linked, failed);
+    if (!failed) {
+        refused(linked);
+    }
+    CHECK(asked == 0);
+    CHECK((starbench::test::read_file(frames.bias) == before));
+    // With nothing subtracted it is an existing file like any other, which Make asks about.
+    dialog->set_replace_question([&](const QString&) {
+        ++asked;
+        return false;
+    });
+    dialog->subtract_box()->setCurrentIndex(0);
+    dialog->set_output_file(text_of(frames.bias));
+    CHECK_FALSE(dialog->make());
+    CHECK(asked == 1);
+    dialog->close();
+}
+
 TEST_CASE("calibration window: Make Master passes on the warnings of a superbias",
           "[app][calibration_window]") {
     TestSettings settings(QStringLiteral("calibration_window_superbias_warning"));

@@ -1406,7 +1406,8 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
             frame.normalised_file = normalised_path(paths[i], options);
         }
     }
-    // Two frames must not write the same files, nor a file be one of the frames.
+    // Two frames must not write the same files, nor a file be one of the frames or the file of
+    // the reference.
     // Compared with links resolved, since a folder can have several names.
     const auto place = [](const std::filesystem::path& path) {
         std::error_code error;
@@ -1420,6 +1421,12 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
         for (const std::filesystem::path& path : paths) {
             inputs.insert(place(path));
         }
+        std::optional<std::filesystem::path> reference_input;
+        if (options.reference == NormalisationReference::file &&
+            !io.images.contains(options.reference_file)) {
+            reference_input = place(options.reference_file);
+        }
+        const std::string over_reference = " would replace the file the reference is read from";
         for (std::size_t i = 0; i < count; ++i) {
             for (const std::filesystem::path* file :
                  {&report.frames[i].data_file, &report.frames[i].normalised_file}) {
@@ -1431,6 +1438,10 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                     throw ParameterError("the file " + detail::path_text(*file) + " of the frame " +
                                          detail::path_text(paths[i]) + " would replace a frame");
                 }
+                if (reference_input && key == *reference_input) {
+                    throw ParameterError("the file " + detail::path_text(*file) + " of the frame " +
+                                         detail::path_text(paths[i]) + over_reference);
+                }
                 const auto [at, added] = outputs.emplace(key, i);
                 if (!added && at->second != i) {
                     throw ParameterError("the frames " + detail::path_text(paths[at->second]) +
@@ -1440,7 +1451,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
             }
         }
         if (io.write_files && !options.reference_output.empty()) {
-            // Its name is free, so it may also be a hard link to a frame.
+            // Its name is free, so it may also be a hard link to an input.
             const auto is_output = [&](const std::filesystem::path& path) {
                 std::error_code error;
                 return std::filesystem::equivalent(path, options.reference_output, error) && !error;
@@ -1449,6 +1460,10 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
             if (inputs.contains(key) || std::any_of(paths.begin(), paths.end(), is_output)) {
                 throw ParameterError("the file " + detail::path_text(options.reference_output) +
                                      " of the reference would replace a frame");
+            }
+            if (reference_input && (key == *reference_input || is_output(options.reference_file))) {
+                throw ParameterError("the file " + detail::path_text(options.reference_output) +
+                                     " of the reference" + over_reference);
             }
             if (const auto at = outputs.find(key); at != outputs.end()) {
                 throw ParameterError("the reference and the frame " +

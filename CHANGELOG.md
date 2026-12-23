@@ -316,6 +316,8 @@ Help › What's New.
 - Annotation in the style Poster no longer asks for the boundaries of the constellations, nor
   credits them, for names that it does not draw. A picture too small for Poster, drawn as in Quiet,
   has the names only if the borders are on too.
+- `starbench-cli combine --subtract`, Make Master and Local Normalisation refuse a result that would
+  be written over the master they subtract or the file their reference is read from.
 
 ## [0.2.0] - 2026-12-21
 

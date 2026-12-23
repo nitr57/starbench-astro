@@ -17160,6 +17160,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Die Master-Datei ist eine der Aufnahmen.</translation>
     </message>
     <message>
+        <source>The master file is the master under Subtract.</source>
+        <translation>Die Master-Datei ist der Master unter Abziehen.</translation>
+    </message>
+    <message>
         <source>Add Folder...: adds the image files of a folder and its subfolders; several folders can be chosen at once.</source>
         <translation>Ordner hinzufügen...: fügt die Bilddateien eines Ordners und seiner Unterordner hinzu; mehrere Ordner lassen sich auf einmal wählen.</translation>
     </message>

@@ -282,8 +282,8 @@ Starbench's choice: the code gives no reason.
 - the list is empty, or no frame can be read,
 - an option is out of its range, or `lowest_usable` is not below `highest_usable`,
 - the suffix is empty or holds a folder separator, if normalised frames or new images are made,
-- two frames would write the same file, or a file would replace a frame, the reference to be saved included;
-  links to folders are followed,
+- two frames would write the same file, or a file, the reference to be saved included, would replace a frame
+  or the file the reference is read from; links to folders are followed,
 - the output folder cannot be made, or none is given for the files of open images; the window asks for a
   folder whenever it writes files,
 - the frames are smaller than twice the scale; the message names one that fits, if there is one,

@@ -302,7 +302,7 @@ struct LocalNormalisationOptions {
     std::size_t reference_frames = 20;
     std::filesystem::path reference_file;
     /// Where the reference used is written as an image (FITS or XISF by the extension); empty
-    /// for nowhere. Never one of the frames, not even with overwrite.
+    /// for nowhere. Never one of the frames nor reference_file, not even with overwrite.
     std::filesystem::path reference_output;
 
     // The outputs.
@@ -430,7 +430,7 @@ struct LocalNormalisationReport {
 /// alone, as does one whose scale cannot be measured (by unmeasured_scale); the others go on.
 /// A normalised frame of an earlier run that stays beside newer data is named in the warnings.
 /// Throws ParameterError for invalid options, two frames whose files would be the same or a file
-/// that would replace a frame,
+/// that would replace a frame or the file the reference is read from,
 /// ProcessError for an empty list, frames smaller than twice the scale, a reference that cannot
 /// be made or read or of another size, and ProcessCancelled; the files written before a
 /// cancellation are complete, and no file is left half written. Progress runs from 0 to 1.
