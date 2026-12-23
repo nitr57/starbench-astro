@@ -2395,7 +2395,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::wavelet_noise_reduction", "Colour strength"),
     QT_TRANSLATE_NOOP("starbench::app::processes::wavelet_noise_reduction", "With Brightness and colour, this factor multiplies the thresholds for colour noise. Below 1 it also multiplies Amount for colour. Above 1 it divides the share of colour noise left over."),
     QT_TRANSLATE_NOOP("starbench::app::processes::wavelet_noise_reduction", "Shrinkage"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::wavelet_noise_reduction", "How details at the threshold are treated. Soft (the default) gives smooth results; Hard keeps strong details at their full value, so stars keep their peaks exactly, but the remaining noise can look speckled."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::wavelet_noise_reduction", "How details at the threshold are treated. Soft (the default) gives smooth results; Hard keeps strong details, such as the peaks of stars, at their full value, but the remaining noise can look speckled."),
     QT_TRANSLATE_NOOP("starbench::app::processes::wavelet_noise_reduction", "Soft"),
     QT_TRANSLATE_NOOP("starbench::app::processes::wavelet_noise_reduction", "Reduces every detail by up to the threshold: smooth transitions."),
     QT_TRANSLATE_NOOP("starbench::app::processes::wavelet_noise_reduction", "Hard"),

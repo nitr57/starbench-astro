@@ -41037,8 +41037,8 @@ Das Rauschen wird als überall im Bild gleich und von Pixel zu Pixel unabhängig
         <translation>Schrumpfung</translation>
     </message>
     <message>
-        <source>How details at the threshold are treated. Soft (the default) gives smooth results; Hard keeps strong details at their full value, so stars keep their peaks exactly, but the remaining noise can look speckled.</source>
-        <translation>Wie Details an der Schwelle behandelt werden. Weich (der Standard) gibt glatte Ergebnisse; Hart hält starke Details bei vollem Wert, sodass Sterne ihre Spitzen genau behalten, aber das verbleibende Rauschen kann gesprenkelt aussehen.</translation>
+        <source>How details at the threshold are treated. Soft (the default) gives smooth results; Hard keeps strong details, such as the peaks of stars, at their full value, but the remaining noise can look speckled.</source>
+        <translation>Wie Details an der Schwelle behandelt werden. Weich (der Standard) gibt glatte Ergebnisse; Hart hält starke Details, etwa die Spitzen von Sternen, bei vollem Wert, aber das verbleibende Rauschen kann gesprenkelt aussehen.</translation>
     </message>
     <message>
         <source>Soft</source>
