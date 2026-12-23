@@ -6,11 +6,11 @@
 // INSTRUME (section 4.4.2.2); N.I.N.A. by Stefan Berg and contributors (MPL-2.0,
 // https://github.com/isbeorn/nina, its documentation of the FITS keywords at
 // https://nighttime-imaging.eu/docs/master/site/advanced/file_formats/fits/): INSTRUME as the
-// camera's name, FILTER from the filter wheel, BAYERPAT, XBAYROFF and YBAYROFF unless the camera
-// is mono; and the INDI library by Jasem Mutlaq and contributors (LGPL-2.1-or-later,
-// https://github.com/indilib/indi, libs/indibase/indiccd.cpp): INSTRUME as the device's name,
-// such as "ZWO CCD ASI2600MC Pro", BAYERPAT where the sensor has a mosaic. COLORTYP with a
-// pattern is a convention of other capture programs. docs/architecture.md says more.
+// camera's name, FILTER from the filter wheel and BAYERPAT; and the INDI library by Jasem Mutlaq
+// and contributors (GNU Library General Public License, version 2,
+// https://github.com/indilib/indi, libs/indibase/indiccd.cpp): INSTRUME as the device's name and
+// BAYERPAT where the sensor has a mosaic. COLORTYP with a pattern is a convention of other
+// capture programs. No code was taken from either. docs/procedures/spectral_curves.md says more.
 
 #include <starbench/camera_suggestions.h>
 

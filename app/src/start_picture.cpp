@@ -54,7 +54,8 @@ const ThemeTones& picture_greys() { return theme_tones(Theme::dark); }
 constexpr int star_tries = 520;
 constexpr std::uint64_t star_seed = 0x5eed'0f'57a2'be0cULL;
 
-/// A small generator of numbers (SplitMix64) whose sequence is the same everywhere, unlike the
+/// A small generator of numbers, splitmix64 (S. Vigna, public domain,
+/// https://prng.di.unimi.it/splitmix64.c), whose sequence is the same everywhere, unlike the
 /// distributions of the standard library.
 class Generator {
   public:

@@ -32,7 +32,7 @@
 // at the line, and a narrowband filter of full width W (a rectangle, so that W is its integral
 // over its peak), the line in the subtracted continuum is f = sum_j s_j W T_j(line) / integral
 // T_j, where s_j is the candidate's share of the fitted continuum of the stars; the unknown
-// scales of the images cancel in it. The line image is divided by 1 - f, as N. A. James et al.,
+// scales of the images cancel in it. The line image is divided by 1 - f, as P. A. James et al.,
 // A&A 414 (2004) 23, section 4.1, correct for the H-alpha that their R filter passes. Off by
 // default: the curves of the user's filters are seldom known, and a wrong f scales the line.
 

@@ -171,8 +171,9 @@ double interpolate(const float* plane, std::size_t width, const Taps& columns, c
 /// The interpolated value of a plane at the taps where samples that are not finite count as
 /// unknown rather than spreading: NaN if the sample of the pixel at (nearest_column,
 /// nearest_row), the one that contains the source point, is not finite; otherwise the weighted
-/// sum over the finite samples divided by the sum of their weights (normalised convolution), or
-/// the nearest sample if those weights sum to less than a quarter, and with clamp limited to
+/// sum over the finite samples divided by the sum of their weights (normalised convolution,
+/// H. Knutsson and C.-F. Westin 1993, cited in multiscale/plane_filters.h), or the nearest sample
+/// if those weights sum to less than a quarter, and with clamp limited to
 /// the range of the finite samples with a non-zero weight. Where every sample is finite this is
 /// interpolate<clamp> exactly. With track, range receives the lowest and highest of those finite
 /// samples (infinities where the nearest sample decides alone).

@@ -184,7 +184,7 @@ enum class FieldFindingKind {
     curvature,
     /// FWHM is larger on two opposite sides than on the other two.
     two_sides,
-    /// Every star is elongated the same way.
+    /// The stars of the whole field are stretched along one common direction.
     shared_elongation,
     /// Stars away from the centre are elongated along the radius.
     radial_elongation,
@@ -232,8 +232,8 @@ struct StarFieldEvaluation {
     /// bottom right.
     double centre_fwhm = 0.0;
     std::array<double, 4> corner_fwhm{};
-    /// The plane: the difference between the best and the worst corner, its standard error, and
-    /// the direction in which FWHM grows.
+    /// The plane: its highest less its lowest corner, the standard error of that, and the direction
+    /// in which FWHM grows.
     double tilt = 0.0;
     double tilt_error = 0.0;
     double tilt_direction = 0.0;

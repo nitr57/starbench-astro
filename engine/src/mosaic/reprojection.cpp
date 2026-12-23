@@ -22,8 +22,8 @@
 // q, where q + D(q) = p, so that the field is resampled once with the correction.
 //
 // The map from the box to the field is the one of the montage reprojection in Siril 1.4
-// (GPL-3.0-or-later, src/registration/applyreg.c, read for the study) and of SWarp, which go
-// from the output pixel to the input; no code of either is used.
+// (GPL-3.0-or-later, src/registration/applyreg.c) and of SWarp (E. Bertin, its user guide), which
+// go from the output pixel to the input; no code of either is used.
 
 #include <starbench/flux_scale.h>
 #include <starbench/sky_mosaic.h>

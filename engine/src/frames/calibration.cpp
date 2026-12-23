@@ -18,9 +18,10 @@
 // are taken off first and an output pedestal is added to the result, both in 16-bit data numbers.
 //
 // For dark optimisation and the master frames see the Siril documentation, "Calibration",
-// https://siril.readthedocs.io/en/latest/preprocessing/calibration.html. For overscan see
-// E. L. Radice, ImageCalibration, PixInsight reference documentation (Pleiades Astrophoto,
-// 2023-02-21, https://pixinsight.com/doc/tools/ImageCalibration/ImageCalibration.html,
+// https://siril.readthedocs.io/en/latest/preprocessing/calibration.html. The overscan correction,
+// an image rectangle and one to four regions whose source median is taken off their target, is as
+// E. L. Radice, ImageCalibration, PixInsight reference documentation, describes it (Pleiades
+// Astrophoto, 2023-02-21, https://pixinsight.com/doc/tools/ImageCalibration/ImageCalibration.html,
 // read 2026-12-11 in the copy of 2024-07-25 at https://web.archive.org).
 // In Starbench a zero window selects the whole frame. A normalised flat below minimum_flat
 // is unusable, so its sample becomes NaN.

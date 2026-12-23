@@ -67,15 +67,15 @@ using vulkan::check;
 
 namespace {
 
-/// Bytes of each staging buffer. Measured on an RX 7900 XT (RADV) with 312 MB on one thread: with
-/// 2 x 4 or 8 MiB, writes run at the speed of a plain memcpy in main memory, with 2 x 16 MiB
-/// slower and with 2 x 1 MiB slower still; reads reach their best from 4 MiB up and drop to half
-/// of it with 2 x 64 MiB.
+/// Bytes of each staging buffer. Measured on a desktop graphics card with 312 MB on one thread:
+/// with 2 x 4 or 8 MiB, writes run at the speed of a plain memcpy in main memory, with 2 x 16 MiB
+/// slower and with 2 x 1 MiB slower still; reads reach their best from 4 MiB up and drop to half of
+/// it with 2 x 64 MiB.
 constexpr VkDeviceSize staging_size = VkDeviceSize{8} << 20U;
 constexpr std::size_t staging_samples = staging_size / sizeof(float);
 
 /// Threads of a transfer, and staging buffers (two per thread, so that each thread fills one
-/// while the device copies the other). Measured on an RX 7900 XT (RADV) with a 460 MB image in
+/// while the device copies the other). Measured on a desktop graphics card with a 460 MB image in
 /// tiles of 64 MB, on a 64-thread processor busy with other work: the device alone copies 24 GB/s
 /// each way (the bus); with the copies in main memory on one thread, writing reached 9 to
 /// 13 GB/s and reading 8 to 10 GB/s, the device waiting for the processor; on four threads both

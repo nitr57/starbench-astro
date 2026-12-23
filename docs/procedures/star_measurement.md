@@ -98,7 +98,7 @@ Beside the mosaic stand the figures of the evaluation:
 | Figure | Meaning |
 |---|---|
 | FWHM at the centre, At the corners | the fitted surface at these places |
-| Tilt | the difference between the best and the worst corner of the fitted plane, its standard error, its share of the median FWHM, and the direction in which the stars grow |
+| Tilt | how much the fitted plane rises from its lowest to its highest corner, the standard error of that, its share of the median FWHM, and the direction in which the stars grow |
 | Curvature | how much wider the stars are at the corners than at the centre, without the tilt and the difference of two sides |
 | Two sides | how much wider the stars are on two opposite sides than on the other two, and the axis of the worse sides |
 | Shared elongation | the eccentricity all stars have in common, and its direction |

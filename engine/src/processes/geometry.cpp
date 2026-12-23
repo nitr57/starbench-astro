@@ -28,7 +28,8 @@
 //     bicubic        Keys' cubic convolution with a = -1/2 (R. G. Keys, "Cubic convolution
 //                    interpolation for digital image processing", IEEE Trans. ASSP 29 (1981)
 //                    1153-1160), which is also the Catmull-Rom spline;
-//     bspline        the cubic B-spline, (4 - 6t^2 + 3|t|^3) / 6 and (2 - |t|)^3 / 6;
+//     bspline        the cubic B-spline, (4 - 6t^2 + 3|t|^3) / 6 and (2 - |t|)^3 / 6: the filter
+//                    of Mitchell and Netravali (next) with B = 1 and C = 0;
 //     mitchell       the cubic filter of D. P. Mitchell and A. N. Netravali, "Reconstruction
 //                    filters in computer graphics", Computer Graphics 22(4) (SIGGRAPH 88),
 //                    221-228, with B = C = 1/3, the pair they recommend;
@@ -477,6 +478,7 @@ double kernel_weight(ResamplingKernel kernel, double t) {
         }
         return 0.0;
     case ResamplingKernel::bspline:
+        // B = 1, C = 0 in the general form of Mitchell and Netravali (their equation 8).
         if (a < 1.0) {
             return (4.0 + a * a * (3.0 * a - 6.0)) / 6.0;
         }

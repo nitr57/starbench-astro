@@ -11,8 +11,10 @@
 //
 // The decomposition of the field follows the published descriptions of inspection tools for
 // sensor tilt, which compare the FWHM of the corners (Siril's "tilt" command takes the spread of
-// the four quadrants and the outer ring against the centre; its documentation takes a tilt
-// above 10 % of the FWHM as a problem: Free-Astro Team, Siril 1.4.4 documentation, "Image
+// the four quadrants and the outer ring against the centre, src/algos/ccd-inspector.c,
+// GPL-3.0-or-later, https://gitlab.com/free-astro/siril; its documentation takes the difference
+// between the FWHM of the best and the worst corner as the tilt, and one above 10 % of the FWHM
+// as a problem: Free-Astro Team, Siril 1.4.4 documentation, "Image
 // Inspectors", section "Tilt" (2025), https://siril.readthedocs.io/en/stable/Image-inspection.html;
 // Starbench calls a share above 10 % slight and one above 20 % strong, field_slight_share and
 // field_strong_share), extended to a fitted surface so that the direction of the tilt, the
@@ -21,8 +23,10 @@
 // measures shapes (R. D. Blandford et al., Monthly Notices of the Royal Astronomical Society 251
 // (1991), 600-627; G. M. Bernstein and M. Jarvis, Astronomical Journal 123 (2002), 583-618): the
 // vectors of randomly oriented noise average out, a shared direction or one that follows the
-// radius stays. Seti Astro Suite Pro (GPL-3.0) decomposes the ellipticities of its focal plane
-// analysis into a shared and a radial part the same way.
+// radius stays. The split into a part all stars share and a part along the radius that grows with
+// r^2 is as in the analysis of the focal plane of Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+// https://github.com/setiastro/setiastrosuitepro, image_peeker_pro.py). The fits differ: there a
+// weighted mean and separate lines, here one robust fit of all terms. No code of either is used.
 
 #include <starbench/star_field.h>
 

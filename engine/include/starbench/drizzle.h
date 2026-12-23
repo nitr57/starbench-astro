@@ -9,9 +9,11 @@
 // frames of a colour sensor are drizzled colour by colour straight from the mosaic. Outliers
 // are found by comparing every sample of a frame with a robust first result mapped back into
 // the frame. A. S. Fruchter and R. N. Hook, "Drizzle: A Method for the Linear Reconstruction of
-// Undersampled Images", PASP 114 (2002) 144, is the method; docs/architecture.md, section
-// "Drizzle integration", gives the geometry, the kernels, the rejection, the memory and the
-// accuracy.
+// Undersampled Images", PASP 114 (2002) 144, is the method. A Gaussian and a round drop with a
+// sharp edge as options are in the documentation of AstroDrizzle (Space Telescope Science
+// Institute, https://drizzlepac.readthedocs.io/en/deployment/astrodrizzle.html); their widths are
+// Starbench's choice. docs/procedures/drizzle_integration.md gives the geometry, the kernels, the
+// rejection, the memory and the accuracy.
 
 #pragma once
 

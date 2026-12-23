@@ -27,8 +27,8 @@
 
 namespace starbench::detail {
 
-// How preferred_tile_pixels was chosen. The reference system is an RX 7900 XT (RADV) with a
-// 32-core processor. The midtone transfer of midtone_stretch, a kernel that is limited by the
+// How preferred_tile_pixels was chosen. The reference system is a desktop graphics card with 20 GB
+// and a 32-core processor. The midtone transfer of midtone_stretch, a kernel that is limited by the
 // transfers, was run over a 6224 x 4168 RGB image (311 MB) and a 9576 x 6388 mono image (245 MB)
 // with tile limits from 2^18 to 2^26 pixels (medians of 7 runs, Release build):
 //

@@ -901,7 +901,8 @@ bool sampled(std::size_t x, std::size_t y, double r) {
     if (k == 1) {
         return true;
     }
-    // The finaliser of SplitMix64 (Steele, Lea and Flood 2014) of the position.
+    // The finaliser (Steele, Lea and Flood 2014) of splitmix64 (S. Vigna, public domain,
+    // https://prng.di.unimi.it/splitmix64.c) of the position.
     std::uint64_t h = (static_cast<std::uint64_t>(x) << 32U) ^ static_cast<std::uint64_t>(y);
     h = (h ^ (h >> 30U)) * 0xbf58476d1ce4e5b9ULL;
     h = (h ^ (h >> 27U)) * 0x94d049bb133111ebULL;

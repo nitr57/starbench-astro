@@ -35,7 +35,7 @@ enum class DebayerMethod {
     /// The mean of the nearest pixels of each colour, weighted 2 for the four adjacent and 1 for
     /// the four diagonal ones.
     bilinear,
-    /// Variable number of gradients (Chang, Cheung and Pang 1999): green is averaged along the
+    /// Variable number of gradients (Chang, Cheung and Pan 1999): green is averaged along the
     /// directions whose gradients lie below a threshold, red and blue follow green by colour
     /// differences.
     vng,

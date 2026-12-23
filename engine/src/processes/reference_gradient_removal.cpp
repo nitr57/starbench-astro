@@ -1776,7 +1776,8 @@ ChannelFit fit_channel(const Cells& image_cells, const Cells& reference_cells,
     std::vector<std::vector<double>> probe_vectors(probes, std::vector<double>(n, 0.0));
     for (std::size_t p = 0; p < probes; ++p) {
         for (std::size_t i = 0; i < n; ++i) {
-            // SplitMix64 (S. Vigna) of the index: one bit of a well mixed number.
+            // splitmix64 (S. Vigna, public domain, https://prng.di.unimi.it/splitmix64.c) of the
+            // index: one bit of a well mixed number.
             std::uint64_t z = static_cast<std::uint64_t>(p * n + i) + 0x9E3779B97F4A7C15ULL;
             z = (z ^ (z >> 30U)) * 0xBF58476D1CE4E5B9ULL;
             z = (z ^ (z >> 27U)) * 0x94D049BB133111EBULL;

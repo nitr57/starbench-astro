@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The area all frames cover (starbench/common_area.h). docs/architecture.md, section "The area
-// all frames cover", gives the rule, the method and the comparison with other programs.
+// The area all frames cover (starbench/common_area.h). docs/procedures/common_area.md gives the
+// rule and the method.
 //
 // The largest rectangle of the pixels that have enough frames is the largest rectangle under a
 // histogram, row after row: the height of a column is the number of rows above, the row
@@ -10,12 +10,14 @@
 // meets every rectangle that cannot grow in any direction, the largest among them, in time
 // proportional to the pixels.
 //
-// Sources. Read for comparison, no code taken: Siril (team free-astro, GPL-3.0-or-later,
-// https://gitlab.com/free-astro/siril, src/registration/applyreg.c, compute_framing), Seti Astro
-// Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro,
-// src/setiastro/saspro/stacking_suite.py; the share of the frames is taken from it as an idea)
-// and DeepSkyStacker (BSD-3-Clause, https://github.com/deepskystacker/DSS,
-// DeepSkyStackerKernel/StackingEngine.cpp). docs/architecture.md lists every source read.
+// Sources, no code taken from any. Taken as ideas from Seti Astro Suite Pro (Franklin Marek,
+// GPL-3.0, https://github.com/setiastro/setiastrosuitepro,
+// src/setiastro/saspro/stacking_suite.py): the share of the frames, the largest rectangle of a
+// count of the frames per pixel and the drizzled result cropped alike. Read for comparison: Siril
+// (team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril,
+// src/registration/applyreg.c, compute_framing) and DeepSkyStacker (BSD-3-Clause,
+// https://github.com/deepskystacker/DSS, DeepSkyStackerKernel/StackingEngine.cpp).
+// docs/provenance.md lists every source read.
 
 #include "process/credits.h"
 

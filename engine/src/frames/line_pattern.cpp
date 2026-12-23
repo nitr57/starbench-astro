@@ -11,9 +11,9 @@
 // it: up to four pieces of constant offset. The pattern is additive: banding of CMOS sensors is
 // an offset of the read-out (L. Shao et al., "The Impact of Bias Row Noise to Photometric
 // Accuracy: Case Study Based on a Scientific CMOS Detector", Research in Astronomy and
-// Astrophysics 24 (2024), 025021, doi:10.1088/1674-4527/ad1793: row offsets that change from
-// frame to frame and dominate the read noise, corrected by subtracting a per-row level). A gain
-// that differs from line to line is the business of the flat field.
+// Astrophysics 24 (2024), 025021, doi:10.1088/1674-4527/ad1793: row offsets that dominate the
+// read noise in the detector tested, corrected by subtracting a per-row level). A gain that differs
+// from line to line is the business of the flat field.
 //
 // Method, for each plane on its own:
 //

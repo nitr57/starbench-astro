@@ -557,9 +557,10 @@ constexpr double star_presence = 5.0;
 /// The test across the colours of raw CFA data: the pixels next to a star's pixel lie this many
 /// noise units above their background, and the share of the light a star gives them is lowered
 /// by this factor, since the colours of a star differ. (Judging a candidate by its neighbours of
-/// the other colours, on each axis apart so that a column cannot protect itself, follows the
-/// cosmetic correction of Seti Astro Suite Pro, https://github.com/setiastro/setiastrosuitepro,
-/// GPL-3.0; the measures, limits and margins here are Starbench's.)
+/// the other colours, on each axis apart so that a column cannot protect itself, follows the idea
+/// of the cosmetic correction of Seti Astro Suite Pro,
+/// https://github.com/setiastro/setiastrosuitepro, GPL-3.0; the measures, limits and margins here
+/// are Starbench's, and no code of it is used.)
 constexpr double cross_presence = 3.0;
 constexpr double cross_colour_margin = 0.5;
 /// A map or a frame with more defects than this share gets a warning.

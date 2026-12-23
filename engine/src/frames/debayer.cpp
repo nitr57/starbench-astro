@@ -10,7 +10,7 @@
 //   the normalised convolution of H. Knutsson and C.-F. Westin (CVPR 1993) with the kernel
 //   (1 2 1; 2 4 2; 1 2 1): inside the frame it is the plain bilinear interpolation, at the
 //   borders it uses the neighbours there are.
-// - VNG: E. Chang, S. Cheung and D. Y. Pang, "Color filter array recovery using a threshold-based
+// - VNG: E. Chang, S. Cheung and D. Pan, "Color filter array recovery using a threshold-based
 //   variable number of gradients", Proc. SPIE 3650 (1999), 36-43. The tables of the gradients
 //   and the way green is found with the two greens of a cell kept apart (four colours), and red
 //   and blue by colour differences along the rows, columns and diagonals, are ported from

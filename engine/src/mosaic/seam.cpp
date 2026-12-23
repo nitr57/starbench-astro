@@ -78,6 +78,8 @@ constexpr double edge_room = seam_band + 8.0;
 /// The reach of the band in whole pixels.
 constexpr std::int64_t band_reach = static_cast<std::int64_t>(seam_band / 2.0) + 1;
 
+/// The cubic Hermite step of D. S. Ebert et al., "Texturing and Modeling: A Procedural Approach",
+/// chapter 2.
 double smooth_step(double t) { return t * t * (3.0 - 2.0 * t); }
 
 /// A field's depth: the distance from the edge of its data on cells, in pixels.

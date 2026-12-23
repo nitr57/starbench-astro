@@ -15,13 +15,14 @@
 // The model: a star has no emission line, so its narrowband flux is a sum of its continuum
 // fluxes, y = sum_j w_j x_j with w_j >= 0 (one candidate per grey continuum image, one per chosen
 // channel of a colour one). The method of the literature with one candidate is the median, or a
-// robust mean, of the ratios of matched unsaturated stars: N. A. James et al., A&A 414 (2004) 23,
+// robust mean, of the ratios of matched unsaturated stars: P. A. James et al., A&A 414 (2004) 23,
 // section 4.1; E. Schinnerer et al., ApJ 887 (2019) 49, section 2.2; for several candidates the
-// weights of a blend fitted by non-negative least squares, as Seti Astro Suite Pro (Franklin
-// Marek, GPL-3.0) describes its blend of references in src/setiastro/saspro/docs/
-// continuum_subtract.html. No code of either program is used. The fit here follows the steps of
-// the fit of the colour lines (colour_fit.cpp) in the residual r = ln(y / sum_j w_j x_j), which
-// treats faint and bright stars alike as the ratio of fluxes does:
+// weights of a blend, not negative and fitted to the stars, as in Seti Astro Suite Pro (Franklin
+// Marek, GPL-3.0), which describes its blend of references in src/setiastro/saspro/docs/
+// continuum_subtract.html and computes it by non-negative least squares in
+// src/setiastro/saspro/imageops/continuum_calibration.py. No code of it is used. The fit here
+// follows the steps of the fit of the colour lines (colour_fit.cpp) in the residual r = ln(y /
+// sum_j w_j x_j), which treats faint and bright stars alike as the ratio of fluxes does:
 // 1. Start: for each candidate on its own the median ratio y / x_j, and of those the one whose
 //    log residuals have the least robust spread; its weight is that median, the others 0. A
 //    median is not moved by up to half of the stars being outliers.

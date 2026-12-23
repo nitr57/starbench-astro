@@ -3,17 +3,17 @@
 // Rejection and combination of the samples of one pixel for integrate_frames, and the scale
 // estimators of the frames.
 //
-// Sources, published descriptions only:
+// Sources:
 //
-// - Sigma clipping, winsorised sigma clipping, averaged sigma clipping, percentile clipping and
-//   range rejection as the reference documentation of the tool ImageIntegration of PixInsight
-//   documents them in pseudo-code (Pleiades Astrophoto, generated 2014-02-18, section "Pixel
-//   Rejection", https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html, no
-//   longer served there and read in the copy of 2024-04-19 at https://web.archive.org): the
-//   median as the centre, the standard deviation of the kept samples as the spread, and iteration
-//   while samples are rejected and more than three remain. The winsorised variant clamps the
-//   samples to the median +- 1.5 spreads, recentres on the median of the clamped samples and
-//   takes 1.134 times their standard deviation, until the spread changes by less than 0.05 %.
+// - Sigma clipping, winsorised sigma clipping, percentile clipping and range rejection as the
+//   reference documentation of the tool ImageIntegration of PixInsight documents them in
+//   pseudo-code (Pleiades Astrophoto, generated 2014-02-18, section "Pixel Rejection",
+//   https://pixinsight.com/doc/tools/ImageIntegration/ImageIntegration.html, no longer served there
+//   and read in the copy of 2024-04-19 at https://web.archive.org): the median as the centre, the
+//   standard deviation of the kept samples as the spread, and iteration while samples are rejected
+//   and more than three remain. The winsorised variant clamps the samples to the median +- 1.5
+//   spreads, recentres on the median of the clamped samples and takes 1.134 times their standard
+//   deviation, until the spread changes by less than 0.05 %.
 // - Averaged sigma clipping and the sensor noise model come from the help text of the
 //   image-combination task of the National Optical Astronomy Observatory ("imcombine":
 //   avsigclip and ccdclip) and from J. C. Shaw and K. Horne, "Noise model-based cosmic ray

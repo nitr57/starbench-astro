@@ -53,17 +53,16 @@
 // value of its cells' last residuals over their uncertainties; a field's misfit is the median of
 // the disagreements of its overlaps.
 //
-// Sources, read for the study of mosaics and for this package; no code was taken from any:
+// Sources; no code was taken from any:
 // - M. Brown and D. G. Lowe, "Automatic panoramic image stitching using invariant features",
 //   International Journal of Computer Vision 74 (2007), 59-73: gain compensation by least
 //   squares over all overlaps with a prior on gains of 1.
 // - Seti Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro),
-//   mosaic_master.py, solve_global_panel_match: the rules that a gain is used only where the
-//   overlaps pin it to 2 % and a slope only along an axis where the overlaps lie on both sides of
-//   the centre, and weak priors for what the overlaps leave open.
-// - Siril 1.4 (Team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril),
-//   src/stacking/normalization.c: a joint weighted least squares of scale and offset over all
-//   pairs of frames with a fixed reference.
+//   mosaic_master.py, solve_global_panel_match, as ideas: a gain counts only if the overlaps pin
+//   it to 2 %, a slope is free along an axis only with overlaps on both sides of the field's
+//   centre, and weak priors hold the rest. The 2 % and the third of the half width from which an
+//   overlap counts as lying on one side are the same as there; the widths of the priors are
+//   Starbench's own.
 // - Montage (California Institute of Technology, BSD-3-Clause, http://montage.ipac.caltech.edu),
 //   mBgModel: planes fitted to the differences of overlapping images and solved together.
 //   See https://irsa.ipac.caltech.edu/Montage/docs/m101tutorial.html.
@@ -71,9 +70,13 @@
 //   35 (1964), 73-101; A. E. Beaton and J. W. Tukey, "The fitting of power series, meaning
 //   polynomials, illustrated on band-spectroscopic data", Technometrics 16 (1974), 147-185: the
 //   weights of the reweighted least squares.
+// Read for comparison:
+// - Siril 1.4 (Team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril),
+//   src/stacking/normalization.c: scale and offset over all pairs of frames by joint weighted
+//   least squares with a fixed reference.
 // - PixInsight's PhotometricMosaic script as its author describes it (J. Murphy, PixInsight
 //   Forum, thread "PhotometricMosaic 4.0", https://pixinsight.com/forum/index.php?threads/
-//   photometricmosiac-4-0.14838/): read, nothing taken.
+//   photometricmosiac-4-0.14838/); nothing was taken.
 
 #include <starbench/field_matching.h>
 #include <starbench/star_measurement.h>

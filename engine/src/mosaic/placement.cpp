@@ -31,12 +31,11 @@
 // - M. Brown and D. G. Lowe, "Automatic panoramic image stitching using invariant features",
 //   International Journal of Computer Vision 74 (2007), 59-73: the joint adjustment of all
 //   images from the matches of their overlaps, so that errors do not grow along a chain.
-// - Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
-//   https://github.com/setiastro/setiastrosuitepro), src/setiastro/saspro/mosaic_master.py: star
-//   alignment of each panel against the mosaic built so far, read for the study; here all
-//   fields are solved together instead.
 // - The weights: P. J. Huber (1964) and A. E. Beaton and J. W. Tukey (1974), as
 //   mosaic/least_squares.h cites them.
+// Read for the study, nothing taken: Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+// https://github.com/setiastro/setiastrosuitepro), src/setiastro/saspro/mosaic_master.py, which
+// aligns the stars of each panel with the mosaic built so far; here all fields are solved together.
 
 #include <starbench/field_placement.h>
 #include <starbench/star_measurement.h>

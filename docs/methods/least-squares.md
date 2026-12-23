@@ -188,9 +188,9 @@ $$
 
 Code: `engine/src/mosaic/match.cpp`, functions `solve_gains` and `solve_backgrounds`;
 `engine/src/mosaic/placement.cpp`, function `refine_placement`.
-Source: [S3] for a prior on the gains; [S9] for weak priors on what the overlaps leave open; the
-values are Starbench's choice: weak enough that a term the overlaps determine is not changed
-noticeably.
+Source: [S3] for a prior on the gains; [S9] for weak priors on what the overlaps leave open, in
+Match Fields; the values are Starbench's choice: weak enough that a term the overlaps determine is
+not changed noticeably.
 
 For the natural logarithm of a gain $\tau_k$ is 0.3, so gains between about
 0.74 and 1.35 are expected. For the background of a field it is a multiple of the noise of the

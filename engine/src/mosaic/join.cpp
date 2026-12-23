@@ -38,10 +38,13 @@
 // pixel in each direction where the overlap is large), and with seam lines the share of the
 // overlap taken from one field alone and the stars the band crosses.
 //
-// The weighted mean with a smooth feather times the inverse noise variance is the join of the
-// mosaic study (its sources: Siril 1.4, src/stacking/blending.c and median_and_mean.c, and Seti
-// Astro Suite Pro, mosaic_master.py, both GPL-3.0, read for the study; no code of either is
-// used). The smooth step is the cubic Hermite step of computer graphics.
+// The weighted mean with a feather that rises with the distance from the edge of the data, times
+// the inverse noise variance, follows the stacking of Siril 1.4 (GPL-3.0-or-later,
+// src/stacking/blending.c and median_and_mean.c). Seti Astro Suite Pro (GPL-3.0, mosaic_master.py),
+// read for the study as well, blends its panels by a distance feather without a noise weight. No
+// code of either is used; the ramp, its width and the exact distances are Starbench's own. The
+// smooth step is the cubic Hermite step of D. S. Ebert et al., "Texturing and Modeling: A
+// Procedural Approach", chapter 2.
 
 #include <starbench/history.h>
 #include <starbench/result_metadata.h>

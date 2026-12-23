@@ -81,7 +81,8 @@ enum class GpuDeviceKind {
 struct GpuDeviceInfo {
     /// Position in GpuDeviceList::devices; the number to open the device with.
     std::size_t index = 0;
-    /// Name of the device as the driver gives it, such as "AMD Radeon RX 7900 XT (RADV NAVI31)".
+    /// Name of the device as the driver gives it: the model, with some drivers followed by the
+    /// driver and the chip in brackets.
     std::string name;
     GpuDeviceKind kind = GpuDeviceKind::other;
     /// Name of the driver, such as "radv".

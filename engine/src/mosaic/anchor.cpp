@@ -20,7 +20,8 @@
 // Sources: the tie of every tile of a mosaic to one flux scale through Gaia's spectra is the use
 // of SpectrophotometricFluxCalibration for mosaics that J. Conejero describes for PixInsight
 // (Pleiades Astrophoto), forum thread "The New MultiscaleGradientCorrection Tool", post of
-// 2024-12-03 (prose only; no code read).
+// 2024-12-03, https://pixinsight.com/forum/index.php?threads/
+// the-new-multiscalegradientcorrection-tool.24528/ (prose only; no code read).
 
 #include "mosaic/least_squares.h"
 
