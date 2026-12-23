@@ -1380,52 +1380,57 @@ constexpr std::array commands{
             "dual_band_separation' gives the lines as one colour image instead, H-alpha in red\n"
             "and O III in green and blue.",
             &run_separate_dual_band},
-    Command{"curves",
-            "curves [--folder <folder>] [--search <text>] [--show <curve>] [--import <file> "
-            "--kind <kind> [--identifier <name>] [--name <text>] [--column <number>] "
-            "[--replace]] [--remove <curve>] [--suggest <image>] "
-            "[--spcc-status | --download-spcc --allow-download] "
-            "[--temperature-status | --import-temperature <file> | --reset-temperature]",
-            "List the curves over wavelength that the colour calibration uses: the transmission\n"
-            "of filters (kind filter), the quantum efficiency of sensors (sensor) and the\n"
-            "spectra that are to come out neutral (white_reference). Built-in curves come with\n"
-            "Starbench; imported ones are kept in the folder of imported curves, by default the\n"
-            "folder 'curves' in the user's data folder of Starbench (--folder chooses another).\n"
-            "--temperature-status shows the current BP-RP temperature scale. Use\n"
-            "--import-temperature <file> for a local dwarf sequence or a table with columns\n"
-            "BP-RP and Teff (kelvin), from (-0.12, 10700) to (4.86, 2570). This replaces\n"
-            "the user copy. --reset-temperature restores the formula. Neither uses the network.\n"
-            "--spcc-status shows the local database status. --download-spcc --allow-download\n"
-            "contacts gitlab.com/free-astro/siril-spcc-database once to install the optional\n"
-            "collection for offline use (includes CC BY-NC-SA 4.0 data).\n"
-            "No images or positions are sent.\n"
-            "The installed collections follow the built-in curves, each with its\n"
-            "maker, model, type, channel, quality and data source; a colour sensor gives a curve\n"
-            "of kind filter for each of its channels. --search <text> lists only the curves\n"
-            "whose identifier, name, maker or model contains the text (case is ignored).\n"
-            "\n"
-            "--import <file> reads a curve from a text file and keeps it: one point per line,\n"
-            "wavelength and value, separated by a comma, semicolon, tab or spaces, with an\n"
-            "optional header line and '#' comment lines. Wavelengths are in nm unless the\n"
-            "header names A or um, or the numbers are at most 5 (um) or at least 1500 (A).\n"
-            "Values of filters and sensors are fractions, or percent if the header says % or a\n"
-            "value is above 1. --kind says what the curve is, --column which column holds the\n"
-            "values (2 by default), --identifier and --name how it is listed (by default from\n"
-            "the file name). An imported curve is replaced only with --replace.\n"
-            "--show <curve> writes a curve as a stored curve file; --remove <curve> removes an\n"
-            "imported one.\n"
-            "\n"
-            "--suggest <image> reads the image's header and says what it suggests for the\n"
-            "camera of the colour calibration: the kind of camera (from the mosaic pattern,\n"
-            "BAYERPAT or COLORTYP, or the camera), the sensor (from INSTRUME, through the\n"
-            "camera table cameras.tsv of the Starbench collection and the user's own in the\n"
-            "folder of imported curves), the filter in front of a colour camera (FILTER) and\n"
-            "the filters of the channels of an image combined from mono channels (FILTER_R,\n"
-            "FILTER_G, FILTER_B). One line per finding: its topic, 'suggested', 'ambiguous',\n"
-            "'unknown' or 'unusable', and what it found; a suggestion follows with the\n"
-            "parameters of 'starbench-cli apply spectrophotometric_colour_calibration' that\n"
-            "take it. Nothing is applied.",
-            &run_curves},
+    Command{
+        "curves",
+        "curves [--folder <folder>] [--search <text>] [--show <curve>] [--import <file> "
+        "--kind <kind> [--response filter|colour_sensor] [--identifier <name>] "
+        "[--name <text>] [--column <number>] "
+        "[--replace]] [--remove <curve>] [--suggest <image>] "
+        "[--spcc-status | --download-spcc --allow-download] "
+        "[--temperature-status | --import-temperature <file> | --reset-temperature]",
+        "List the curves over wavelength that the colour calibration uses: the transmission\n"
+        "of filters (kind filter), the quantum efficiency of sensors (sensor) and the\n"
+        "spectra that are to come out neutral (white_reference). Built-in curves come with\n"
+        "Starbench; imported ones are kept in the folder of imported curves, by default the\n"
+        "folder 'curves' in the user's data folder of Starbench (--folder chooses another).\n"
+        "--temperature-status shows the current BP-RP temperature scale. Use\n"
+        "--import-temperature <file> for a local dwarf sequence or a table with columns\n"
+        "BP-RP and Teff (kelvin), from (-0.12, 10700) to (4.86, 2570). This replaces\n"
+        "the user copy. --reset-temperature restores the formula. Neither uses the network.\n"
+        "--spcc-status shows the local database status. --download-spcc --allow-download\n"
+        "contacts gitlab.com/free-astro/siril-spcc-database once to install the optional\n"
+        "collection for offline use (includes CC BY-NC-SA 4.0 data).\n"
+        "No images or positions are sent.\n"
+        "The installed collections follow the built-in curves, each with its\n"
+        "maker, model, type, channel, quality and data source; a colour sensor gives a curve\n"
+        "of kind filter for each of its channels. --search <text> lists only the curves\n"
+        "whose identifier, name, maker or model contains the text (case is ignored).\n"
+        "\n"
+        "--import <file> reads a curve from a text file and keeps it: one point per line,\n"
+        "wavelength and value, separated by a comma, semicolon, tab or spaces, with an\n"
+        "optional header line and '#' comment lines. Wavelengths are in nm unless the\n"
+        "header names A or um, or the numbers are at most 5 (um) or at least 1500 (A).\n"
+        "Values of filters and sensors are fractions, or percent if the header says % or a\n"
+        "value is above 1. --kind says what the curve is, --column which column holds the\n"
+        "values (2 by default), --identifier and --name how it is listed (by default from\n"
+        "the file name). For the kind filter --response says whose response the curve is:\n"
+        "filter, the transmission of a filter, or colour_sensor, a channel of a colour sensor,\n"
+        "which has the sensor's efficiency in it; without it Starbench does not know.\n"
+        "An imported curve is replaced only with --replace.\n"
+        "--show <curve> writes a curve as a stored curve file; --remove <curve> removes an\n"
+        "imported one.\n"
+        "\n"
+        "--suggest <image> reads the image's header and says what it suggests for the\n"
+        "camera of the colour calibration: the kind of camera (from the mosaic pattern,\n"
+        "BAYERPAT or COLORTYP, or the camera), the sensor (from INSTRUME, through the\n"
+        "camera table cameras.tsv of the Starbench collection and the user's own in the\n"
+        "folder of imported curves), the filter in front of a colour camera (FILTER) and\n"
+        "the filters of the channels of an image combined from mono channels (FILTER_R,\n"
+        "FILTER_G, FILTER_B). One line per finding: its topic, 'suggested', 'ambiguous',\n"
+        "'unknown' or 'unusable', and what it found; a suggestion follows with the\n"
+        "parameters of 'starbench-cli apply spectrophotometric_colour_calibration' that\n"
+        "take it. Nothing is applied.",
+        &run_curves},
     Command{"catalogue", "catalogue query|download|build|coverage|clear-cache [<arguments>]",
             "  catalogue query --centre <ra>,<dec> --radius <degrees> [--limit <G>]\n"
             "      [--count <n>] [--epoch <year>] [--spectra] [--csv] [--local <folder>]\n"
@@ -7547,9 +7552,9 @@ void print_camera_suggestions(const std::filesystem::path& file,
 
 int run_curves(Arguments arguments) {
     const Command& command = *find_command("curves");
-    constexpr std::array<std::string_view, 11> value_options{
-        "--folder", "--show",   "--import", "--kind",    "--identifier",        "--name",
-        "--column", "--remove", "--search", "--suggest", "--import-temperature"};
+    constexpr std::array<std::string_view, 12> value_options{
+        "--folder", "--show",   "--import", "--kind",    "--identifier",         "--name",
+        "--column", "--remove", "--search", "--suggest", "--import-temperature", "--response"};
     constexpr std::array<std::string_view, 6> flag_options{
         "--replace",        "--spcc-status",        "--download-spcc",
         "--allow-download", "--temperature-status", "--reset-temperature"};
@@ -7603,7 +7608,8 @@ int run_curves(Arguments arguments) {
                                              ? path_from_argument(*parsed.option("--folder"))
                                              : std::filesystem::path();
     const bool importing = parsed.option("--import").has_value();
-    for (const std::string_view option : {"--kind", "--identifier", "--name", "--column"}) {
+    for (const std::string_view option :
+         {"--kind", "--response", "--identifier", "--name", "--column"}) {
         if (!importing && parsed.option(option)) {
             throw UsageError(std::string(option) + " goes with --import");
         }
@@ -7642,6 +7648,16 @@ int run_curves(Arguments arguments) {
         }
         starbench::CurveImportOptions options;
         options.kind = *kind;
+        if (const auto response = parsed.option("--response")) {
+            options.response = starbench::curve_response_from_identifier(*response);
+            if (!options.response) {
+                throw UsageError("unknown value '" + *response +
+                                 "' of --response (use filter or colour_sensor)");
+            }
+            if (*kind != starbench::CurveKind::filter) {
+                throw UsageError("--response goes with --kind filter");
+            }
+        }
         options.identifier = parsed.option("--identifier").value_or("");
         options.name = parsed.option("--name").value_or("");
         options.column = count_option(parsed, "--column", 2);
@@ -7707,9 +7723,13 @@ int run_curves(Arguments arguments) {
             const bool built_in = std::any_of(builtin.begin(), builtin.end(), [&](const auto& b) {
                 return b.identifier() == curve.identifier();
             });
-            rows.push_back(
-                {curve.identifier(), std::string(starbench::curve_kind_identifier(curve.kind())),
-                 curve_range_text(curve), built_in ? "built-in" : "imported", curve.name()});
+            rows.push_back({curve.identifier(),
+                            std::string(starbench::curve_kind_identifier(curve.kind())),
+                            curve_range_text(curve),
+                            built_in                                  ? "built-in"
+                            : starbench::colour_sensor_channel(curve) ? "imported, colour sensor"
+                                                                      : "imported",
+                            curve.name()});
         },
         folder, &problems);
     // A search that finds no built-in or imported curve shows no empty table.

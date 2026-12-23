@@ -2868,6 +2868,22 @@ starbench_cli_test(curves_imported EXIT_CODE 0
     OPTIONS "-DSTDOUT_MATCHES=night_red +filter +580-720 nm +imported +Night Red")
 set_tests_properties(cli.curves_imported PROPERTIES FIXTURES_REQUIRED cli_curves)
 
+starbench_cli_test(curves_import_channel EXIT_CODE 0
+    ARGS curves --import "${_curve_dir}/Night Red.txt" --kind filter --response colour_sensor
+        --replace --folder "${_curve_dir}/channel_store"
+    OPTIONS "-DSTDOUT_MATCHES=^imported night_red \\(filter, 4 points, 580-720 nm\\): Night Red")
+set_tests_properties(cli.curves_import_channel PROPERTIES FIXTURES_SETUP cli_curves_channel)
+
+starbench_cli_test(curves_imported_channel EXIT_CODE 0
+    ARGS curves --folder "${_curve_dir}/channel_store"
+    OPTIONS "-DSTDOUT_MATCHES=night_red +filter +580-720 nm +imported, colour sensor +Night Red")
+set_tests_properties(cli.curves_imported_channel PROPERTIES FIXTURES_REQUIRED cli_curves_channel)
+
+starbench_cli_test(curves_import_response_of_sensor EXIT_CODE 2
+    ARGS curves --import "${_curve_dir}/Night Red.txt" --kind sensor --response filter
+        --folder "${_curve_dir}/channel_store"
+    OPTIONS "-DSTDERR_MATCHES=--response goes with --kind filter" -DSTDOUT_EMPTY=ON)
+
 starbench_cli_test(curves_import_error EXIT_CODE 1
     ARGS curves --import "${_curve_dir}/broken.csv" --kind sensor --folder "${_curve_dir}/store"
     OPTIONS "-DSTDERR_MATCHES=broken\\.csv: line 3: 'x' in column 2 is not a number"

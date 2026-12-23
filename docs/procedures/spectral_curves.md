@@ -42,16 +42,19 @@ five are offered; the names of four say that they are an approximation.
 Code: `engine/src/processes/curve_choices.cpp`, functions `place` and `curve_choice`;
 `engine/src/processes/camera_description.cpp`, function `colour_sensor_models`.
 
-**Importing a curve.** **Import Curve...** has an entry for each kind: Filter or Channel Response...,
-Sensor Quantum Efficiency... and White Reference... (the last one not in Dual-Band Separation). Choose
+**Importing a curve.** **Import Curve...** has an entry for each kind: Filter..., Colour Sensor
+Channel..., Sensor Quantum Efficiency... and White Reference... (the last one not in Dual-Band
+Separation). A channel of a colour sensor has the efficiency of the sensor in it, a filter does not. Choose
 a text file with wavelengths and values; [Curve files](../formats/spectral-curves.md#curve-files)
 describes its form. The curve is among the choices at once. If the file cannot be read, a message
 names the line and the reason. If a curve that you imported before has the same identifier, a
 question asks whether to replace it: **Replace** takes the new curve, **Cancel** keeps the old one.
 The question names both kinds if the old curve is of another kind than the new one, such as a filter
 where you import a sensor, and it says so if the stored file of the old curve is damaged. For a
-colour sensor import three curves with Filter or Channel Response..., from files whose names differ
-only in their ends `_red`, `_green` and `_blue`; the list then shows them as one sensor.
+colour sensor import three curves with Colour Sensor Channel..., from files whose names differ
+only in their ends `_red`, `_green` and `_blue`; the list then shows them as one sensor. Of curves
+imported before version 0.2.1 Starbench does not know whether they are filters or channels; import them
+again and choose **Replace** to say it.
 
 **The camera from the header.** If the header of the image names the camera or its filters, the
 windows of Spectrophotometric Colour Calibration, Dual-Band Separation and Flux Calibration say so, and
@@ -344,7 +347,8 @@ the flat spectra, are on [Synthetic photometry](../methods/synthetic-photometry.
 - `starbench-cli curves` lists the curves, `--search <text>` looks for one, and `--show <identifier>`
   prints its points and its source.
 - `starbench-cli curves --import filter.csv --kind filter --name "My filter"` imports a curve, and
-  `--remove <identifier>` deletes an imported one.
+  `--remove <identifier>` deletes an imported one. `--response colour_sensor` says that the curve is a
+  channel of a colour sensor, `--response filter` that it is a filter.
 - `starbench-cli curves --suggest input.xisf` prints what the header suggests, with the options of the
   process that take it.
 - `starbench.spectral_curves()` lists the curves with their points as arrays, and

@@ -622,8 +622,10 @@ ColourCalibrationPanel::ColourCalibrationPanel(ParameterForm& form, QWidget* par
                            "efficiency of a sensor, or a white reference."));
     auto* menu = new QMenu(import_);
     menu->setObjectName(QStringLiteral("import_curve_menu"));
-    menu->addAction(tr("Filter or Channel Response..."), this,
-                    [this] { choose_file(CurveKind::filter); });
+    menu->addAction(tr("Filter..."), this,
+                    [this] { choose_file(CurveKind::filter, CurveResponse::filter); });
+    menu->addAction(tr("Colour Sensor Channel..."), this,
+                    [this] { choose_file(CurveKind::filter, CurveResponse::colour_sensor); });
     menu->addAction(tr("Sensor Quantum Efficiency..."), this,
                     [this] { choose_file(CurveKind::sensor); });
     menu->addAction(tr("White Reference..."), this,
@@ -824,20 +826,28 @@ const std::shared_ptr<const CatalogueColourCalibration>& ColourCalibrationPanel:
     return plot_->fit();
 }
 
-void ColourCalibrationPanel::choose_file(CurveKind kind) {
+void ColourCalibrationPanel::choose_file(CurveKind kind, std::optional<CurveResponse> response) {
     const QString file = file_dialogs::open_file(
         this, tr("Import Curve"), QString(), tr("Curves (*.csv *.txt *.dat *.tsv);;All Files (*)"));
     if (!file.isEmpty()) {
-        import_curve(file, kind);
+        import_curve(file, kind, response);
     }
 }
 
 namespace {
 
-/// The kind of a curve, as the menu of Import Curve names it.
-QString curve_kind_label(CurveKind kind) {
+/// The kind of a curve, as the menu of Import Curve names it; for a curve whose import did not
+/// say whose response it is, both.
+QString curve_kind_label(CurveKind kind, std::optional<CurveResponse> response) {
     switch (kind) {
     case CurveKind::filter:
+        if (response == CurveResponse::filter) {
+            return QCoreApplication::translate("starbench::app::ColourCalibrationPanel", "Filter");
+        }
+        if (response == CurveResponse::colour_sensor) {
+            return QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                               "Colour Sensor Channel");
+        }
         return QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
                                            "Filter or Channel Response");
     case CurveKind::sensor:
@@ -852,9 +862,11 @@ QString curve_kind_label(CurveKind kind) {
 
 } // namespace
 
-std::optional<Curve> import_curve_or_ask(QWidget* parent, const QString& file, CurveKind kind) {
+std::optional<Curve> import_curve_or_ask(QWidget* parent, const QString& file, CurveKind kind,
+                                         std::optional<CurveResponse> response) {
     CurveImportOptions options;
     options.kind = kind;
+    options.response = response;
     const std::filesystem::path path = to_path(file);
     const Curve read = read_curve_file(path, options);
     // The identifier of a curve that comes with Starbench is refused without a question, also where
@@ -882,14 +894,16 @@ std::optional<Curve> import_curve_or_ask(QWidget* parent, const QString& file, C
                                         "cannot be used. The curve in %2 has the same "
                                         "identifier. Replace the damaged one?")
                 .arg(to_qstring(read.identifier()), file_name);
-    } else if (old->kind() != kind) {
+    } else if (old->kind() != kind ||
+               (old->info().response && response && old->info().response != response)) {
         question =
             QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
                                         "The imported curve \"%1\" (%2) has the identifier of "
                                         "the curve in %3, but is of another kind: \"%4\" would "
                                         "be replaced by \"%5\". Replace it?")
                 .arg(to_qstring(old->name()), to_qstring(old->identifier()), file_name,
-                     curve_kind_label(old->kind()), curve_kind_label(kind));
+                     curve_kind_label(old->kind(), old->info().response),
+                     curve_kind_label(kind, response));
     } else {
         question =
             QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
@@ -922,9 +936,10 @@ QString curve_kept_note(const QString& file) {
         .arg(QFileInfo(file).fileName());
 }
 
-bool ColourCalibrationPanel::import_curve(const QString& file, CurveKind kind) {
+bool ColourCalibrationPanel::import_curve(const QString& file, CurveKind kind,
+                                          std::optional<CurveResponse> response) {
     try {
-        const std::optional<Curve> curve = import_curve_or_ask(this, file, kind);
+        const std::optional<Curve> curve = import_curve_or_ask(this, file, kind, response);
         if (!curve) {
             show_note(curve_kept_note(file), false);
             return false;

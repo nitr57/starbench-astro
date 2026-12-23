@@ -103,7 +103,8 @@ class DualBandPanel : public QWidget {
 
     /// Imports the curve file as a curve of the kind, as the button does after its file dialog;
     /// says how it went in the note and returns whether it was imported.
-    bool import_curve(const QString& file, CurveKind kind);
+    bool import_curve(const QString& file, CurveKind kind,
+                      std::optional<CurveResponse> response = std::nullopt);
     /// Sets the curves of the target's colour calibration, as the button does; false if there
     /// are none.
     bool use_calibration_curves();
@@ -126,7 +127,7 @@ class DualBandPanel : public QWidget {
     void showEvent(QShowEvent* event) override;
 
   private:
-    void choose_file(CurveKind kind);
+    void choose_file(CurveKind kind, std::optional<CurveResponse> response = std::nullopt);
     void show_note(const QString& text, bool problem);
     void update_calibration();
     void update_infrared_note();

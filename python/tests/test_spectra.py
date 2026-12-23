@@ -146,6 +146,16 @@ def test_curve_files_are_read_and_imported(tmp_path):
         starbench.import_spectral_curve(source, kind="filter", folder=store)
     starbench.import_spectral_curve(source, kind="filter", folder=store, replace=True, name="Mine")
     assert starbench.spectral_curve("night_red", folder=store)["name"] == "Mine"
+    # Whose response it is, where the import says it.
+    assert starbench.spectral_curve("night_red", folder=store)["response"] is None
+    starbench.import_spectral_curve(
+        source, kind="filter", folder=store, replace=True, response="colour_sensor"
+    )
+    assert starbench.spectral_curve("night_red", folder=store)["response"] == "colour_sensor"
+    with pytest.raises(ValueError, match="response"):
+        starbench.read_spectral_curve(source, kind="filter", response="lens")
+    with pytest.raises(ValueError, match="kind filter"):
+        starbench.read_spectral_curve(source, kind="sensor", response="filter")
 
     broken = tmp_path / "broken.csv"
     broken.write_text("400,0.1\n500,x\n")

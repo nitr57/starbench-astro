@@ -113,6 +113,25 @@ std::optional<CurveKind> curve_kind_from_identifier(std::string_view identifier)
     return std::nullopt;
 }
 
+std::string_view curve_response_identifier(CurveResponse response) {
+    return response == CurveResponse::colour_sensor ? "colour_sensor" : "filter";
+}
+
+std::optional<CurveResponse> curve_response_from_identifier(std::string_view identifier) {
+    for (const CurveResponse response : {CurveResponse::filter, CurveResponse::colour_sensor}) {
+        if (curve_response_identifier(response) == identifier) {
+            return response;
+        }
+    }
+    return std::nullopt;
+}
+
+bool colour_sensor_channel(const Curve& curve) {
+    const std::optional<CollectionEntry>& entry = curve.info().collection;
+    return entry ? entry->type == CollectionCurveType::colour_sensor
+                 : curve.info().response == CurveResponse::colour_sensor;
+}
+
 Curve::Curve(CurveInfo info, std::vector<CurvePoint> points)
     : info_(std::move(info)), points_(std::move(points)) {
     if (!valid_identifier(info_.identifier)) {

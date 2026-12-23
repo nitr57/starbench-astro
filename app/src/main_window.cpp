@@ -2072,8 +2072,13 @@ FileBrowserWindow* MainWindow::open_file_browser(const QString& target, const QS
                     return tr("Spectrophotometric Colour Calibration, which imports curves, cannot "
                               "be opened.");
                 }
-                process_window->colour_panel()->import_curve(files.front(),
-                                                             static_cast<CurveKind>(kind));
+                const bool channel = kind == FileBrowserWindow::colour_sensor_kind;
+                const CurveKind curve = channel ? CurveKind::filter : static_cast<CurveKind>(kind);
+                std::optional<CurveResponse> response;
+                if (curve == CurveKind::filter) {
+                    response = channel ? CurveResponse::colour_sensor : CurveResponse::filter;
+                }
+                process_window->colour_panel()->import_curve(files.front(), curve, response);
                 return process_window->colour_panel()->note()->text();
             });
         window->set_use_handler(browser::FileUse::script, [this](const QStringList& files, int) {

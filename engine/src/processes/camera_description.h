@@ -28,12 +28,19 @@
 #include <starbench/spectral_curves.h>
 
 #include <array>
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace starbench::detail {
+
+/// The model of an imported curve: its identifier without "_red" (or with '.' or '-'), and the
+/// channel; nothing for another identifier.
+[[nodiscard]] std::optional<std::pair<std::string, std::size_t>>
+imported_channel(std::string_view identifier);
 
 /// The options of the kind of camera.
 inline constexpr const char* camera_not_known = "not_known";

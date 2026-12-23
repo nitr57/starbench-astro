@@ -179,7 +179,10 @@ The curves of a mono camera must differ. If two channels have the same filter, o
 same centre and width, the fit is refused, because it could not tell the colours of the stars apart.
 A filter in front of the whole camera belongs under **Filter in front** and not into the three
 filters. The curves of a colour sensor already contain its efficiency; together with a curve under
-**Sensor** those that come with Starbench are refused as well. Imported ones are not recognised.
+**Sensor** they are refused as well, those that come with Starbench and those that you imported as
+channels of a colour sensor. If the import did not say what the curves are, as before version 0.2.1,
+and their identifiers end in `_red`, `_green` and `_blue`, the calibration runs and a warning asks you to
+check them.
 
 **Free slope** needs **Fewest stars** of at least 5. **Factors: Given** applies the three factors
 below it. It reads neither the catalogue nor a curve, and of the other settings only those of the

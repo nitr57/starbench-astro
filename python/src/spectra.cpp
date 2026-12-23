@@ -88,6 +88,10 @@ py::dict curve_dict(const Curve& curve, bool built_in) {
     entry["name"] = curve.name();
     entry["kind"] = std::string(curve_kind_identifier(curve.kind()));
     entry["source"] = curve.source();
+    const std::optional<CurveResponse>& response = curve.info().response;
+    entry["response"] = response
+                            ? py::object(py::str(std::string(curve_response_identifier(*response))))
+                            : py::object(py::none());
     entry["built_in"] = built_in;
     // The description of a collection's curve; None for the built-in and imported ones.
     const std::optional<CollectionEntry>& collected = curve.info().collection;
@@ -430,9 +434,17 @@ py::dict curve_entry(const std::string& identifier, const py::object& folder) {
 }
 
 CurveImportOptions import_options(const std::string& kind, const std::string& identifier,
-                                  const std::string& name, std::size_t column) {
+                                  const std::string& name, std::size_t column,
+                                  const std::optional<std::string>& response) {
     CurveImportOptions options;
     options.kind = kind_argument(kind);
+    if (response) {
+        options.response = curve_response_from_identifier(*response);
+        if (!options.response) {
+            throw py::value_error("unknown response '" + *response +
+                                  "' (use 'filter' or 'colour_sensor')");
+        }
+    }
     options.identifier = identifier;
     options.name = name;
     options.column = column;
@@ -440,14 +452,18 @@ CurveImportOptions import_options(const std::string& kind, const std::string& id
 }
 
 py::dict read_curve(const std::filesystem::path& path, const std::string& kind,
-                    const std::string& identifier, const std::string& name, std::size_t column) {
-    return curve_dict(read_curve_file(path, import_options(kind, identifier, name, column)), false);
+                    const std::string& identifier, const std::string& name, std::size_t column,
+                    const std::optional<std::string>& response) {
+    return curve_dict(
+        read_curve_file(path, import_options(kind, identifier, name, column, response)), false);
 }
 
 py::dict import_curve(const std::filesystem::path& path, const std::string& kind,
                       const std::string& identifier, const std::string& name, std::size_t column,
-                      bool replace, const py::object& folder) {
-    return curve_dict(import_curve_file(path, import_options(kind, identifier, name, column),
+                      const std::optional<std::string>& response, bool replace,
+                      const py::object& folder) {
+    return curve_dict(import_curve_file(path,
+                                        import_options(kind, identifier, name, column, response),
                                         replace, folder_argument(folder)),
                       false);
 }
@@ -727,7 +743,9 @@ void register_spectra(py::module_& m) {
           "'maker', 'model' (the channels of one colour sensor share it), 'type' ('mono "
           "sensor', 'colour sensor', 'mono filter', 'filter for the whole camera', \"camera's "
           "built-in filter\", 'white reference'), 'channel', 'quality' (1 to 5), "
-          "'quality_text' and 'data_source'; these are None for the other curves.");
+          "'quality_text' and 'data_source'; these are None for the other curves. 'response' is "
+          "'filter' or 'colour_sensor' for an imported curve whose import said whose response it "
+          "is, otherwise None.");
     m.def("spectral_curve", &curve_entry, py::arg("identifier"), py::kw_only(),
           py::arg("folder") = py::none(),
           "The available curve of an identifier, as a dict as spectral_curves() gives. Raises "
@@ -735,13 +753,17 @@ void register_spectra(py::module_& m) {
           "if there is none.");
     m.def("read_spectral_curve", &read_curve, py::arg("path"), py::kw_only(), py::arg("kind"),
           py::arg("identifier") = "", py::arg("name") = "", py::arg("column") = 2,
+          py::arg("response") = py::none(),
           "Reads a curve from a text file without keeping it: wavelength in column 1, the value "
           "in column (from 2), separated by a comma, semicolon, tab or spaces, with an optional "
           "header line; units as docs/formats/spectral-curves.md says. kind: 'filter', 'sensor' or "
-          "'white_reference'. Raises ValueError with the line for a file that cannot be read.");
+          "'white_reference'. response, for the kind 'filter': 'filter' for the transmission of a "
+          "filter, 'colour_sensor' for a channel of a colour sensor, which has the sensor's "
+          "efficiency in it. Raises ValueError with the line for a file that cannot be read.");
     m.def("import_spectral_curve", &import_curve, py::arg("path"), py::kw_only(), py::arg("kind"),
           py::arg("identifier") = "", py::arg("name") = "", py::arg("column") = 2,
-          py::arg("replace") = false, py::arg("folder") = py::none(),
+          py::arg("response") = py::none(), py::arg("replace") = false,
+          py::arg("folder") = py::none(),
           "Reads a curve file as read_spectral_curve does and keeps it in folder (by default the "
           "folder "
           "of imported curves), so that spectral_curves() lists it. Returns its dict. Raises "

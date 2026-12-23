@@ -100,9 +100,11 @@ constexpr int favourite_role = Qt::UserRole + 1;
 /// The pages of the row at the bottom.
 enum FooterPage { messages_page, new_folder_page, replace_page, curve_page };
 
-/// The kinds of curves the question of a curve's kind offers, in its order.
-constexpr CurveKind curve_kinds[] = {CurveKind::filter, CurveKind::sensor,
-                                     CurveKind::white_reference};
+/// The kinds of curves the question of a curve's kind offers, in its order, as numbers (see
+/// FileBrowserWindow::UseHandler).
+constexpr int curve_kinds[] = {
+    static_cast<int>(CurveKind::filter), FileBrowserWindow::colour_sensor_kind,
+    static_cast<int>(CurveKind::sensor), static_cast<int>(CurveKind::white_reference)};
 
 /// The threads of the browser, apart from the program's: a folder or a file on a network drive
 /// that does not answer holds one of them and nothing else. They are never destroyed, so that
@@ -742,22 +744,26 @@ FileBrowserWindow::FileBrowserWindow(QSettings* store, QWidget* parent)
     form_layout::set_row(*curving_layout);
     curving_layout->setContentsMargins(0, 0, 0, 0);
     curving_layout->addWidget(curve_question_, 1);
-    const QString curve_texts[] = {tr("Filter or Channel Response"),
+    const QString curve_texts[] = {tr("Filter"), tr("Colour Sensor Channel"),
                                    tr("Sensor Quantum Efficiency"), tr("White Reference")};
     const QString curve_tips[] = {
-        tr("Imports the curve as the transmission of a filter or the response of a channel."),
+        tr("Imports the curve as the transmission of a filter."),
+        tr("Imports the curve as the response of one channel of a colour sensor, which has the "
+           "sensor's efficiency in it."),
         tr("Imports the curve as the quantum efficiency of a sensor."),
         tr("Imports the curve as a white reference, the spectrum that is to come out neutral.")};
     for (std::size_t i = 0; i < std::size(curve_kinds); ++i) {
         auto* button = new QPushButton(curve_texts[i], curving);
-        const std::string_view identifier = curve_kind_identifier(curve_kinds[i]);
+        const int kind = curve_kinds[i];
+        const std::string_view identifier =
+            kind == colour_sensor_kind ? curve_response_identifier(CurveResponse::colour_sensor)
+                                       : curve_kind_identifier(static_cast<CurveKind>(kind));
         button->setObjectName(
             QStringLiteral("import_curve_") +
             QString::fromLatin1(identifier.data(), static_cast<qsizetype>(identifier.size())));
         button->setToolTip(curve_tips[i]);
         curve_buttons_.push_back(button);
         curving_layout->addWidget(button);
-        const int kind = static_cast<int>(curve_kinds[i]);
         connect(button, &QPushButton::clicked, this, [this, kind] {
             const QString path = curve_to_import_;
             show_footer(messages_page);
@@ -1024,7 +1030,7 @@ FileBrowserWindow::SystemOpener FileBrowserWindow::set_system_opener(SystemOpene
 
 QPushButton* FileBrowserWindow::curve_kind_button(int kind) const {
     for (std::size_t i = 0; i < std::size(curve_kinds); ++i) {
-        if (static_cast<int>(curve_kinds[i]) == kind) {
+        if (curve_kinds[i] == kind) {
             return curve_buttons_[i];
         }
     }
@@ -2649,7 +2655,7 @@ void FileBrowserWindow::show_table_menu(const QPoint& position) {
             const QString path = entry->path;
             if (use_of(*entry) == browser::FileUse::curve) {
                 for (std::size_t i = 0; i < std::size(curve_kinds); ++i) {
-                    const int kind = static_cast<int>(curve_kinds[i]);
+                    const int kind = curve_kinds[i];
                     menu.addAction(tr("Import as %1").arg(curve_buttons_[i]->text()), this,
                                    [this, path, kind] { import_curve(path, kind); });
                 }

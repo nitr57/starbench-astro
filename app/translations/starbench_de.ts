@@ -5532,8 +5532,12 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
         <translation>Liest eine Kurve aus einer Textdatei mit Wellenlängen und Werten (CSV oder Spalten) und behält sie unter den wählbaren Kurven: die Transmission eines Filters oder die Empfindlichkeit eines Kanals, die Quanteneffizienz eines Sensors oder eine Weißreferenz.</translation>
     </message>
     <message>
-        <source>Filter or Channel Response...</source>
-        <translation>Filter- oder Kanalempfindlichkeit...</translation>
+        <source>Filter...</source>
+        <translation>Filter...</translation>
+    </message>
+    <message>
+        <source>Colour Sensor Channel...</source>
+        <translation>Kanal eines Farbsensors...</translation>
     </message>
     <message>
         <source>Sensor Quantum Efficiency...</source>
@@ -5554,6 +5558,14 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
     <message>
         <source>Curves (*.csv *.txt *.dat *.tsv);;All Files (*)</source>
         <translation>Kurven (*.csv *.txt *.dat *.tsv);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filter</translation>
+    </message>
+    <message>
+        <source>Colour Sensor Channel</source>
+        <translation>Kanal eines Farbsensors</translation>
     </message>
     <message>
         <source>Filter or Channel Response</source>
@@ -7171,8 +7183,12 @@ Optionen:
         <translation>Liest eine Kurve aus einer Textdatei mit Wellenlängen und Werten (CSV oder Spalten) und behält sie unter den wählbaren Kurven: die Transmission eines Filters oder die Empfindlichkeit eines Kanals, oder die Quanteneffizienz eines Sensors.</translation>
     </message>
     <message>
-        <source>Filter or Channel Response...</source>
-        <translation>Filter- oder Kanalempfindlichkeit...</translation>
+        <source>Filter...</source>
+        <translation>Filter...</translation>
+    </message>
+    <message>
+        <source>Colour Sensor Channel...</source>
+        <translation>Kanal eines Farbsensors...</translation>
     </message>
     <message>
         <source>Sensor Quantum Efficiency...</source>
@@ -8704,20 +8720,12 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Lässt die vorhandene Datei, wie sie ist (Esc).</translation>
     </message>
     <message>
-        <source>Filter or Channel Response</source>
-        <translation>Filter- oder Kanalempfindlichkeit</translation>
-    </message>
-    <message>
         <source>Sensor Quantum Efficiency</source>
         <translation>Quanteneffizienz des Sensors</translation>
     </message>
     <message>
         <source>White Reference</source>
         <translation>Weißreferenz</translation>
-    </message>
-    <message>
-        <source>Imports the curve as the transmission of a filter or the response of a channel.</source>
-        <translation>Importiert die Kurve als Transmission eines Filters oder Empfindlichkeit eines Kanals.</translation>
     </message>
     <message>
         <source>Imports the curve as the quantum efficiency of a sensor.</source>
@@ -9001,6 +9009,18 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
             <numerusform>%n Bilddatei geöffnet.</numerusform>
             <numerusform>%n Bilddateien geöffnet.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Colour Sensor Channel</source>
+        <translation>Kanal eines Farbsensors</translation>
+    </message>
+    <message>
+        <source>Imports the curve as the transmission of a filter.</source>
+        <translation>Importiert die Kurve als Transmission eines Filters.</translation>
+    </message>
+    <message>
+        <source>Imports the curve as the response of one channel of a colour sensor, which has the sensor&apos;s efficiency in it.</source>
+        <translation>Importiert die Kurve als Empfindlichkeit eines Kanals eines Farbsensors, in der die Effizienz des Sensors schon steckt.</translation>
     </message>
     <message numerus="yes">
         <source>%n file(s) left out: no image files; open them alone.</source>

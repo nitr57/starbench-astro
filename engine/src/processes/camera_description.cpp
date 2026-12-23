@@ -57,8 +57,8 @@ std::pair<double, double> covered(const std::array<const Curve*, 3>& curves) {
     return {first, last};
 }
 
-/// The model of an imported curve: its identifier without "_red" (or with '.' or '-'), and the
-/// channel; nothing for another identifier.
+} // namespace
+
 std::optional<std::pair<std::string, std::size_t>> imported_channel(std::string_view identifier) {
     for (std::size_t c = 0; c < 3; ++c) {
         const std::string_view name = channel_names[c];
@@ -72,8 +72,6 @@ std::optional<std::pair<std::string, std::size_t>> imported_channel(std::string_
     }
     return std::nullopt;
 }
-
-} // namespace
 
 ChoiceOption not_known_camera_option() {
     return ChoiceOption{.identifier = camera_not_known,

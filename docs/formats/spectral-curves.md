@@ -73,6 +73,7 @@ A file that breaks a rule is refused as a whole. The message names the line wher
 | Setting | Values | If you leave it out |
 |---|---|---|
 | Kind | `filter`, `sensor`, `white_reference` | must be given |
+| Response, for the kind `filter` only | `filter` for the transmission of a filter, `colour_sensor` for one channel of a colour sensor, which has the efficiency of the sensor in it | it is not known which of the two the curve is |
 | Identifier | 1 to 64 of the characters `a` to `z`, `0` to `9`, `_`, `-`, `.` | the file name without its extension in small letters, with one `_` for each run of other characters |
 | Name | one line | the file name without its extension |
 
@@ -85,6 +86,7 @@ Starbench keeps each imported curve in a file `<identifier>.csv`:
 # identifier: example_filter
 # name: Example filter
 # kind: filter
+# response: filter
 # source: Imported from example_filter.txt
 wavelength_nm,value
 380,0
@@ -98,6 +100,7 @@ wavelength_nm,value
 | `identifier` | the identifier; the file must be named after it | no |
 | `name` | the name shown | yes, then the file name |
 | `kind` | `filter`, `sensor` or `white_reference` | no |
+| `response` | `filter` or `colour_sensor`, for the kind `filter`; another value counts as missing | yes, as in files of versions before 0.2.1 |
 | `source` | where the curve comes from | yes |
 | `wavelength_nm,value` | header of the columns: nanometres; shares from 0 to 1, or any scale for a white reference | yes |
 

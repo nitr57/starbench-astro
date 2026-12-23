@@ -246,6 +246,37 @@ TEST_CASE("the calibration works with imported curves and with narrowband filter
                                                        spec.gains),
                   0.01);
 
+    // With a sensor's curve on top: three curves named as a colour sensor's channels are, whose
+    // import did not say what they are, bring a caution; imported as channels they are refused,
+    // and as filters they are as they should be.
+    ParameterSet with_sensor = settings;
+    with_sensor.set("sensor", std::string("starbench.sony_imx455_mono"));
+    const auto says_twice = [&](const CatalogueColourCalibration& found) {
+        return std::any_of(found.warnings.begin(), found.warnings.end(), [](const auto& warning) {
+            return warning.find("may be those of a colour sensor's channels") != std::string::npos;
+        });
+    };
+    CHECK_FALSE(says_twice(fit));
+    CHECK(spcc().check(with_sensor) == std::nullopt);
+    CHECK(says_twice(starbench::fit_colour_to_catalogue(field.image, with_sensor, catalogue)));
+    const auto import_as = [&](starbench::CurveResponse response) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            starbench::CurveImportOptions import;
+            import.response = response;
+            (void)starbench::import_curve_file(
+                gaussian_filter_file(folder, names[c], centres[c], widths[c]), import, true);
+        }
+    };
+    import_as(starbench::CurveResponse::colour_sensor);
+    CHECK(spcc().check(settings) == std::nullopt);
+    const std::optional<std::string> twice = spcc().check(with_sensor);
+    REQUIRE(twice);
+    CHECK_THAT(*twice, ContainsSubstring("already include the sensor's efficiency"));
+    import_as(starbench::CurveResponse::filter);
+    CHECK(spcc().check(with_sensor) == std::nullopt);
+    CHECK_FALSE(
+        says_twice(starbench::fit_colour_to_catalogue(field.image, with_sensor, catalogue)));
+
     // A curve that is gone: the choice still takes its name, which a settled step may hold, and
     // the check of a fit, which would read the curve, refuses it with what to do.
     CHECK(starbench::remove_imported_curve("my_red"));

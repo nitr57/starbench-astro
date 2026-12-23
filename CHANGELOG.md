@@ -333,6 +333,10 @@ Help › What's New.
 - Given blur of Continuum Subtraction: a value above 0 and below 0.3 blurs nothing now, as a measured
   one; it counted as 0.3 before, so results with such values change. A value above 100 is refused; it
   counted as 100 without a word.
+- Import Curve asks whether a curve is a filter or a channel of a colour sensor, also on the command
+  line (--response) and in Python. Spectrophotometric Colour Calibration then refuses imported
+  channels together with a curve under Sensor, which would count the sensor twice. For three curves
+  imported before and named like channels it gives a warning; import them again to say what they are.
 
 ## [0.2.0] - 2026-12-21
 

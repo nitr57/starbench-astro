@@ -13,6 +13,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -515,6 +516,35 @@ TEST_CASE("Imported curves are stored, listed, found, replaced and removed", "[s
     CHECK_THROWS_AS(
         starbench::import_curve_file(source_folder / "missing.txt", options, false, store),
         CurveError);
+
+    // Whose response the curve is, where the import says it: kept in the file, in a line that
+    // versions before it skip as they skip any other.
+    using starbench::CurveResponse;
+    options = {};
+    CHECK_FALSE(imported.info().response);
+    CHECK(starbench::curve_text(imported).find("# response") == std::string::npos);
+    for (const CurveResponse response : {CurveResponse::filter, CurveResponse::colour_sensor}) {
+        options.response = response;
+        const Curve marked =
+            starbench::import_curve_file(source_folder / "Night Red.txt", options, true, store);
+        CHECK(marked.info().response == response);
+        CHECK(starbench::colour_sensor_channel(marked) ==
+              (response == CurveResponse::colour_sensor));
+        CHECK(starbench::find_curve("night_red", store) == marked);
+        CHECK(std::ranges::equal(marked.points(), imported.points()));
+    }
+    CHECK(starbench::curve_text(*starbench::find_curve("night_red", store))
+              .find("# response: colour_sensor\n") != std::string::npos);
+    options.kind = CurveKind::sensor;
+    CHECK_THROWS_AS(
+        starbench::import_curve_file(source_folder / "Night Red.txt", options, true, store),
+        CurveError);
+    // A value of a later version is left out, not refused.
+    CHECK_FALSE(
+        starbench::read_stored_curve(
+            "# identifier: a\n# kind: filter\n# response: other\n400,0.1\n500,0.2\n", "a.csv")
+            .info()
+            .response);
 
     // A file that cannot be read is left out with a problem.
     starbench::test::write_file(store / "broken.csv", "# identifier: broken\n400,x\n");
