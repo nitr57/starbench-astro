@@ -239,7 +239,7 @@ std::vector<float> measured_values(const Image& input, const ParameterSet& param
     const bool stretched = parameters.choice("brightness") == "stretched";
     const detail::RangeSource source = detail::range_source_named(parameters.choice("source"));
 
-    // The display stretch of the image, if any.
+    // The display stretch of the image, if any, which measures the channels shown alone.
     std::vector<detail::MidtoneTransfer> transfers;
     if (stretched) {
         const auto statistics = image_statistics(input, context.part(0.0, 0.3));

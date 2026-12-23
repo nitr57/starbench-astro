@@ -836,8 +836,11 @@ QString DisplayStretchWindow::apply_problem() const {
         return problem;
     }
     if (!stretch.by_hand && !stretch.from_file && session.statistics() != nullptr) {
-        // What Auto Stretch refuses in the image itself.
-        for (const ChannelStatistics& channel : *session.statistics()) {
+        // What Auto Stretch refuses in the image itself, whose shown channels it measures.
+        const std::span<const ChannelStatistics> statistics = *session.statistics();
+        const std::size_t channels = display_channel_count(*session.image());
+        for (const ChannelStatistics& channel :
+             statistics.first(std::min(statistics.size(), channels))) {
             if (channel.finite_count == 0) {
                 continue;
             }

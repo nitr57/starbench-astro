@@ -91,8 +91,8 @@ several layers at once.
 ## Method
 
 1. If **Measured on** is **As shown stretched**, each channel goes through the display stretch Starbench
-   suggests for the image. It is one stretch, found from all channels together. For an image that is
-   stretched already the suggestion is to change nothing.
+   suggests for the image. It is one stretch, found from all shown channels together. For an image that
+   is stretched already the suggestion is to change nothing.
 
    Code: `engine/src/processes/brightness_selection.cpp`, function `measured_values`;
    `engine/src/display/display.cpp`, function `suggest_display_transfers`.
@@ -175,9 +175,8 @@ within 1e-6 on the samples and within 1e-5 through the display stretch. The blur
 - Colour, alpha and further channels: the value of a pixel comes from the first three channels. In an
   image of one or two channels it is the first sample; for **Lightness** it is the lightness of that
   grey, for **Saturation** 0.
-- An alpha channel and the stretch: the stretch of **As shown stretched** is found from all channels,
-  so an alpha channel takes part in it. One that is 1 in most pixels makes the stretch change nothing,
-  and the limits then apply to the samples themselves.
+- An alpha channel and the stretch: the stretch of **As shown stretched** is found from the channels
+  shown, the first three or the first of a grey image. An alpha channel takes no part in it.
 - Selection and mask: a selection on the image does not limit the measurement. With **Select in the
   target image** the new selection combines with it as **New selection** says.
 

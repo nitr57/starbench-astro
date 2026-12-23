@@ -327,6 +327,28 @@ TEST_CASE("brightness_selection measures the brightness as shown stretched",
     REQUIRE(starbench::test::identical(select(shown, stretched), select(shown, samples)));
 }
 
+TEST_CASE("brightness_selection leaves an alpha channel out of the display stretch",
+          "[brightness_selection]") {
+    for (const std::size_t shown : {std::size_t{1}, std::size_t{3}}) {
+        Image alone(64, 48, shown);
+        std::mt19937 generator(9);
+        std::normal_distribution<float> sky(0.02F, 0.002F);
+        for (float& sample : alone.samples()) {
+            sample = sky(generator);
+        }
+        const Settings stretched{
+            .lower = 0.2, .upper = 0.6, .softness = 0.1, .brightness = "stretched"};
+        const Image expected = select(alone, stretched);
+        for (const float alpha : {0.0F, 0.5F, 1.0F}) {
+            CAPTURE(shown, alpha);
+            Image with_alpha(64, 48, shown + 1);
+            std::copy(alone.samples().begin(), alone.samples().end(), with_alpha.samples().begin());
+            std::fill(with_alpha.plane(shown).begin(), with_alpha.plane(shown).end(), alpha);
+            CHECK(starbench::test::identical(select(with_alpha, stretched), expected));
+        }
+    }
+}
+
 TEST_CASE("brightness_selection takes the luminance of colour images", "[brightness_selection]") {
     const Settings settings{.lower = 0.3, .upper = 0.6, .softness = 0.2};
     const Image colour = starbench::test::varied_image(31, 19, 3, 4);

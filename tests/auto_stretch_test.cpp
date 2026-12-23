@@ -392,14 +392,23 @@ TEST_CASE("auto_stretch handles channels and images without finite values", "[au
         auto_stretch().apply(image, parameters(0.25, 2.8, true));
         CHECK(std::all_of(image.plane(2).begin(), image.plane(2).end(),
                           [](float sample) { return std::isnan(sample); }));
-        // Same result for red and green as an image without the empty channel.
-        Image two(rgb.width(), rgb.height(), 2);
+        // The mean of the medians of red and green reaches the target.
+        const auto statistics = starbench::image_statistics(rgb);
+        double black = 1.0;
         for (std::size_t c = 0; c < 2; ++c) {
-            std::copy(rgb.plane(c).begin(), rgb.plane(c).end(), two.plane(c).begin());
+            black = std::min(
+                black, expected_settings(statistics[c].median, statistics[c].mad, 0.25, 2.8).black);
         }
-        auto_stretch().apply(two, parameters(0.25, 2.8, true));
+        const double mean_median = (statistics[0].median + statistics[1].median) / 2.0;
+        const double midtone = midtone_by_bisection((mean_median - black) / (1.0 - black), 0.25);
         for (std::size_t c = 0; c < 2; ++c) {
-            CHECK(std::equal(two.plane(c).begin(), two.plane(c).end(), image.plane(c).begin()));
+            bool as_expected = true;
+            for (std::size_t i = 0; i < rgb.plane_size(); ++i) {
+                as_expected =
+                    as_expected &&
+                    std::abs(image.plane(c)[i] - transfer(rgb.plane(c)[i], black, midtone)) < 1e-6;
+            }
+            CHECK(as_expected);
         }
     }
     SECTION("no finite value at all: an error") {
@@ -411,6 +420,44 @@ TEST_CASE("auto_stretch handles channels and images without finite values", "[au
                        ContainsSubstring("no pixel value that is a finite number"));
         }
     }
+}
+
+TEST_CASE("auto_stretch measures only the channels a display shows", "[auto_stretch]") {
+    // A colour or grey sky, with an alpha channel of one value or without a value.
+    for (const std::size_t shown : {std::size_t{3}, std::size_t{1}}) {
+        const Image alone = sky(shown, {0.003F, 0.002F, 0.0025F}, 0.0002F, 9, 101, 51);
+        for (const float alpha : {1.0F, 0.5F, 0.0F, not_a_number}) {
+            Image with_alpha(alone.width(), alone.height(), shown + 1);
+            std::copy(alone.samples().begin(), alone.samples().end(), with_alpha.samples().begin());
+            std::fill(with_alpha.plane(shown).begin(), with_alpha.plane(shown).end(), alpha);
+            for (const bool linked : {true, false}) {
+                CAPTURE(shown, alpha, linked);
+                Image expected = alone;
+                auto_stretch().apply(expected, parameters(0.25, 2.8, linked));
+                Image image = with_alpha;
+                REQUIRE_NOTHROW(auto_stretch().apply(image, parameters(0.25, 2.8, linked)));
+                for (std::size_t c = 0; c < shown; ++c) {
+                    CHECK(std::equal(image.plane(c).begin(), image.plane(c).end(),
+                                     expected.plane(c).begin()));
+                }
+                // Linked, the further channel goes through the common curve; else it stays.
+                const float after = image.plane(shown)[0];
+                if (std::isnan(alpha)) {
+                    CHECK(std::isnan(after));
+                } else if (linked && alpha == 0.5F) {
+                    CHECK(after > 0.9F);
+                } else {
+                    CHECK(after == alpha);
+                }
+            }
+        }
+    }
+    // The shown channels without any value: nothing to measure, whatever the alpha channel holds.
+    Image empty(5, 4, 4);
+    std::fill(empty.samples().begin(), empty.samples().end(), not_a_number);
+    std::fill(empty.plane(3).begin(), empty.plane(3).end(), 0.1F);
+    CHECK_THAT(error_of(empty, parameters()),
+               ContainsSubstring("no pixel value that is a finite number"));
 }
 
 TEST_CASE("auto_stretch and values outside 0..1", "[auto_stretch]") {

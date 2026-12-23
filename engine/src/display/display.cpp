@@ -78,6 +78,11 @@ double white_of(std::span<const ChannelStatistics> statistics) {
     return any ? data_number_full_scale : 1.0;
 }
 
+/// The number of channels a display shows of so many.
+constexpr std::size_t shown_channels_of(std::size_t channels) noexcept {
+    return channels >= 3 ? 3 : 1;
+}
+
 } // namespace
 
 std::vector<DisplayTransfer>
@@ -93,13 +98,17 @@ suggest_display_transfers(std::span<const ChannelStatistics> statistics,
     }
     const double target = settings.background_target;
     std::vector<DisplayTransfer> transfers(statistics.size(), identity);
-    const double white = white_of(statistics);
+    // Only the channels shown are measured: a further one, such as an alpha channel, says nothing
+    // about the background.
+    const std::span<const ChannelStatistics> shown =
+        statistics.first(std::min(statistics.size(), shown_channels_of(statistics.size())));
+    const double white = white_of(shown);
     if (settings.link_channels) {
         // As in auto_stretch: the lowest black point, and the mean of the medians to the target.
         double black = white;
         double median_sum = 0.0;
         std::size_t measured = 0;
-        for (const ChannelStatistics& channel : statistics) {
+        for (const ChannelStatistics& channel : shown) {
             if (channel.finite_count == 0) {
                 continue;
             }
@@ -123,8 +132,8 @@ suggest_display_transfers(std::span<const ChannelStatistics> statistics,
         }
         return transfers;
     }
-    for (std::size_t c = 0; c < statistics.size(); ++c) {
-        const ChannelStatistics& channel = statistics[c];
+    for (std::size_t c = 0; c < shown.size(); ++c) {
+        const ChannelStatistics& channel = shown[c];
         if (channel.finite_count != 0) {
             transfers[c] = transfer_for(
                 channel.median, black_point(channel, settings.shadow_clipping), target, white);
@@ -134,7 +143,7 @@ suggest_display_transfers(std::span<const ChannelStatistics> statistics,
 }
 
 std::size_t display_channel_count(const Image& image) noexcept {
-    return image.channels() >= 3 ? 3 : 1;
+    return shown_channels_of(image.channels());
 }
 
 // --- Stored display functions -----------------------------------------------------------------

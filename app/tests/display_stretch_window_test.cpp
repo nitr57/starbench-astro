@@ -675,6 +675,34 @@ TEST_CASE("display stretch window: Apply to the Image is off where Auto Stretch 
     CHECK(stretch.apply_button()->isEnabled());
 }
 
+TEST_CASE("display stretch window: an opaque alpha channel does not count",
+          "[app][display][display_stretch_window]") {
+    Fixture fixture("alpha");
+    const Image colour = cast_image(120, 90);
+    Image with_alpha(120, 90, 4);
+    std::copy(colour.samples().begin(), colour.samples().end(), with_alpha.samples().begin());
+    std::fill(with_alpha.plane(3).begin(), with_alpha.plane(3).end(), 1.0F);
+    const std::vector<DisplayTransfer> expected =
+        starbench::suggest_display_transfers(starbench::image_statistics(colour));
+    ImageWindow& window = fixture.open(with_alpha, "alpha.fits");
+    DisplayStretchWindow& stretch = fixture.stretch_window();
+    stretch.on_box()->setChecked(true);
+    Fixture::settle();
+    CHECK(shown(window.view()) == expected);
+    for (const bool together : {true, false}) {
+        CAPTURE(together);
+        stretch.together_box()->setChecked(together);
+        Fixture::settle();
+        CHECK(stretch.apply_problem().isEmpty());
+        CHECK(stretch.apply_button()->isEnabled());
+    }
+    // The step gives the picture.
+    const QImage before = picture(window.view());
+    REQUIRE(stretch.apply_to_image());
+    wait_for_apply(window.session(), 1);
+    CHECK(largest_difference(picture(window.view()), before) <= 1);
+}
+
 TEST_CASE("display stretch window: a preview is shown with the stretch set by hand",
           "[app][display][display_stretch_window]") {
     Fixture fixture("preview");

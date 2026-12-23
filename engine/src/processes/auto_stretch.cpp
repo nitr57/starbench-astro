@@ -19,6 +19,7 @@
 
 #include <starbench/data_numbers.h>
 
+#include <starbench/display.h>
 #include <starbench/process.h>
 #include <starbench/statistics.h>
 
@@ -31,6 +32,7 @@
 #include <locale>
 #include <memory>
 #include <mutex>
+#include <span>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -69,11 +71,14 @@ ProcessDeclaration auto_stretch_declaration() {
         "was stretched before, is not darkened: the image (or the channel, when the channels "
         "are not linked) is left as it is. If the background has no measurable noise, as in a "
         "constant image, the black point is 0. A channel without any pixel value is left as it "
-        "is. As in Histogram Stretch, values below the black point become black, values above 1 "
-        "become white, and pixels without a value stay without a value. The process stops with "
+        "is. Channels after the third, or after the first of a grey image, such as an alpha "
+        "channel, are not measured: linked, they get the common curve, otherwise they are left as "
+        "they are. As in Histogram Stretch, values below the black point become black, values "
+        "above 1 become white, and pixels without a value stay without a value. The process stops "
+        "with "
         "a message, and leaves the image unchanged, if the background is at or below 0, if it "
-        "is at or above 1 (the image is not scaled to the range 0 to 1), or if the image has no "
-        "pixel value at all.";
+        "is at or above 1 (the image is not scaled to the range 0 to 1), or if the measured "
+        "channels have no pixel value at all.";
     declaration.credits = {detail::siril_credit(CreditKind::defaults, "autostretch")};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): it measures the whole image.
@@ -142,16 +147,13 @@ std::string message_number(double value) {
     return stream.str();
 }
 
-/// "the background", "the background of the red channel" or "the background of channel 4".
+/// "the background" or "the background of the red channel", of 1 or 3 measured channels.
 std::string background_name(std::size_t channel, std::size_t channels) {
     if (channels == 1) {
         return "the background";
     }
-    if (channels == 3) {
-        constexpr const char* colours[] = {"red", "green", "blue"};
-        return std::string("the background of the ") + colours[channel] + " channel";
-    }
-    return "the background of channel " + std::to_string(channel + 1);
+    constexpr const char* colours[] = {"red", "green", "blue"};
+    return std::string("the background of the ") + colours[channel] + " channel";
 }
 
 /// Black point and midtone; the white point is always 1.
@@ -284,10 +286,14 @@ class AutoStretch final : public Process {
             measured_channels = statistics_for(input, context);
             context.report_measurement(measured_channels);
         }
-        const Statistics& statistics = *measured_channels;
+        // The channels a display shows; a further one, such as an alpha channel, says nothing
+        // about the background.
+        const std::size_t shown = display_channel_count(input);
+        const std::span<const ChannelStatistics> statistics =
+            std::span(*measured_channels).first(shown);
 
         bool any_finite = false;
-        for (std::size_t c = 0; c < channels; ++c) {
+        for (std::size_t c = 0; c < shown; ++c) {
             const ChannelStatistics& channel = statistics[c];
             if (channel.finite_count == 0) {
                 continue;
@@ -295,7 +301,7 @@ class AutoStretch final : public Process {
             any_finite = true;
             if (channel.median >= 1.0) {
                 throw ProcessError(detail::unit_range_refusal(
-                    "Auto Stretch", background_name(c, channels), channel.median));
+                    "Auto Stretch", background_name(c, shown), channel.median));
             }
         }
         if (!any_finite) {
@@ -325,21 +331,21 @@ class AutoStretch final : public Process {
             }
             const double median = median_sum / static_cast<double>(measured);
             if (!(median > 0.0)) {
-                background_not_above_zero(channels == 1 ? "the background"
-                                                        : "the average background of the channels",
+                background_not_above_zero(shown == 1 ? "the background"
+                                                     : "the average background of the channels",
                                           median);
             }
             // black <= every channel's black point < its median when that median is above 0, and
             // black is 0 for channels with a median at or below 0; so black < the mean median.
             std::fill(settings.begin(), settings.end(), settings_for(median, black, target));
         } else {
-            for (std::size_t c = 0; c < channels; ++c) {
+            for (std::size_t c = 0; c < shown; ++c) {
                 const ChannelStatistics& channel = statistics[c];
                 if (channel.finite_count == 0) {
                     continue; // left unchanged
                 }
                 if (!(channel.median > 0.0)) {
-                    background_not_above_zero(background_name(c, channels), channel.median);
+                    background_not_above_zero(background_name(c, shown), channel.median);
                 }
                 settings[c] =
                     settings_for(channel.median, black_point(channel, shadow_clipping), target);

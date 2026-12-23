@@ -654,6 +654,49 @@ TEST_CASE("display: unlinked channels are each stretched by their own statistics
     CHECK(together[0] > together[2] + 40);
 }
 
+TEST_CASE("display: suggested transfers measure only the shown channels", "[display]") {
+    const Image sky = linear_image(160, 120, 3, 3);
+    const auto statistics = starbench::image_statistics(sky);
+    for (const bool linked : {true, false}) {
+        const DisplayStretchSettings settings{.link_channels = linked};
+        for (const double alpha : {0.0, 0.5, 1.0}) {
+            CAPTURE(linked, alpha);
+            starbench::ChannelStatistics further;
+            further.finite_count = sky.plane_size();
+            further.median = alpha;
+            // Colour and an alpha channel: the transfers of the colour image.
+            auto four = statistics;
+            four.push_back(further);
+            const auto colour = starbench::suggest_display_transfers(statistics, settings);
+            const auto with_alpha = starbench::suggest_display_transfers(four, settings);
+            REQUIRE(with_alpha.size() == 4);
+            for (std::size_t c = 0; c < 3; ++c) {
+                CHECK(with_alpha[c] == colour[c]);
+            }
+            CHECK(colour[0] != DisplayTransfer{});
+            CHECK(with_alpha[3] == (linked ? colour[0] : DisplayTransfer{}));
+            // Grey and an alpha channel: the transfer of the grey image.
+            const auto grey =
+                starbench::suggest_display_transfers(std::vector{statistics[0]}, settings);
+            const auto two =
+                starbench::suggest_display_transfers(std::vector{statistics[0], further}, settings);
+            REQUIRE(two.size() == 2);
+            CHECK(two[0] == grey[0]);
+        }
+    }
+    // Kept in data numbers beside an alpha channel of 1, too.
+    starbench::ChannelStatistics counts;
+    counts.finite_count = 100;
+    counts.median = 1500.0;
+    counts.mad = 20.0;
+    starbench::ChannelStatistics zero = counts;
+    zero.median = 0.0;
+    zero.mad = 0.0;
+    CHECK(
+        starbench::suggest_display_transfers(std::vector{counts, counts, counts, zero})[0].white ==
+        65535.0);
+}
+
 TEST_CASE("display: wrong arguments are rejected", "[display]") {
     const Image image = starbench::test::varied_image(8, 8, 3);
     std::vector<std::uint32_t> pixels(64);
