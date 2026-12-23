@@ -386,7 +386,7 @@ for mosaics, because their colours are sampled only at every other pixel:
 | Pixels for $R$ | the central 2 × 2 | all 4 × 4 |
 | Least area $A_0$ | 1 | 4 |
 | $b_1$ | $\sqrt{20}$ | $\sqrt{20} / 2$ |
-| $b_2$ | 4 | 3 |
+| $b_2$ | 4 | 3 for green, 2 for red and blue |
 
 **The curvature.** Where the seeing changes, a frame shows some stars sharper or softer than the first
 result does. Their cores then differ from it without being outliers. The first result is strongly
@@ -404,10 +404,11 @@ $$
 
 Code: `engine/src/frames/drizzle.cpp`, function `reject_outliers`;
 `engine/src/frames/drizzle_rejection.h`, types `CurvatureScale` and `FrameLayout`, constants
-`laplacian_noise` and `mono_own_curvature`.
+`laplacian_noise`, `mono_own_curvature` and `mosaic_own_curvature`.
 Starbench's derivation: the change of a Gaussian with its variance. $b_1$ is the noise of the five-point
 Laplacian of independent values, halved for the filled colours of a mosaic. $b_2$ is the Laplacian that
-one outlier makes in the first result.
+one outlier makes in the first result: 4 times its height for a lone pixel. In a mosaic the four neighbours
+are filled with a share of it, a quarter for green and a half for red and blue, which leaves 3 and 2 times.
 
 FWHM is the median of the FWHM that the record gives for the frames drizzled; without any, $A = A_0$.
 With this area the tolerance allows the variance of the stars to change by

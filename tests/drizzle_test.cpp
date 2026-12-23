@@ -3581,7 +3581,7 @@ PlainShare plain_share(const detail::PreparedFrame& frame,
                              (layout.mosaic ? detail::mosaic_noise_share : 1.0) /
                              std::sqrt(samples);
         const double own_curvature =
-            (layout.mosaic ? detail::mosaic_own_curvature : detail::mono_own_curvature) /
+            (layout.mosaic ? detail::mosaic_own_curvature[k] : detail::mono_own_curvature) /
             static_cast<double>(std::max<std::size_t>(fewest, 2) - 1);
         curvature = area * std::max(0.0, std::abs(along_x + along_y) - noise * sigma -
                                              own_curvature * std::abs(deviation));
@@ -3909,6 +3909,70 @@ TEST_CASE("the rejection's early decisions and fast blot give the plain form's v
     CHECK(near_half > 100);
     CHECK(near_full > 100);
     CHECK(rejected > 100);
+}
+
+TEST_CASE("a mosaic's sample takes out the curvature its own colour's filling leaves it",
+          "[drizzle]") {
+    // A sample of a mosaic on the axis of a paraboloid 0.5 q r^2 in the first result, on a pixel
+    // of it, without noise or spread: among the 16 pixels read the first result changes by 4 q,
+    // and its Laplacian is 2 q. The sample stands 7 q above it, among 10 samples kept: its own
+    // curvature is 7 q / 9 times 2 for red and blue (their nearest neighbours filled with half of
+    // it), times 3 for green (a quarter). With the tolerance of 1.6 for mosaics and the 4 pixels
+    // of a colour's sample, the limit is 1.6 (4 q + 4 (2 q - 14 q / 9)) = 9.2 q for red and blue,
+    // which keeps the sample, and 1.6 x 4 q = 6.4 q for green, which rejects it.
+    constexpr std::size_t size = 16;
+    constexpr double q = 0.001;
+    DrizzleOptions options;
+    options.grow_rejection = false;
+    REQUIRE(options.rejection_tolerance == 0.8);
+    for (std::size_t place = 0; place < 4; ++place) {
+        const std::size_t x = 6 + place % 2;
+        const std::size_t y = 6 + place / 2;
+        CAPTURE(place);
+        detail::PreparedFrame frame;
+        frame.layout.width = size;
+        frame.layout.height = size;
+        frame.layout.channels = 1;
+        frame.layout.mosaic = true;
+        frame.usable.assign(size * size, 1);
+        const std::size_t channel = frame.layout.channel_of(0, x, y);
+        Image first(size, size, 3);
+        for (std::size_t c = 0; c < 3; ++c) {
+            for (std::size_t row = 0; row < size; ++row) {
+                for (std::size_t column = 0; column < size; ++column) {
+                    const double dx = static_cast<double>(column) - static_cast<double>(x);
+                    const double dy = static_cast<double>(row) - static_cast<double>(y);
+                    first.at(column, row, c) =
+                        static_cast<float>(0.1 + 0.5 * q * (dx * dx + dy * dy));
+                }
+            }
+        }
+        frame.values.assign(first.plane(0).begin(), first.plane(0).end());
+        frame.values[y * size + x] = static_cast<float>(0.1 + 7.0 * q);
+        detail::KeptSpread kept_spread;
+        kept_spread.spread = Image(size, size, 3);
+        kept_spread.offset = Image(size, size, 3);
+        kept_spread.kept.assign(size * size * 3, 10);
+        starbench::IntegratedFrame statistics;
+        statistics.noise.assign(3, 1e-6);
+        statistics.output_reference.assign(3, 0.0);
+        statistics.output_scale.assign(3, 1.0);
+        statistics.output_offset.assign(3, 0.0);
+        statistics.rejection_offset.assign(3, 0.0);
+        statistics.rejection_scale.assign(3, 1.0);
+        statistics.rejection_reference.assign(3, 0.0);
+        const detail::FrameToReference to_reference(FrameTransform::identity(), size, size, {});
+        detail::DrizzlePlane excess;
+        std::vector<std::uint64_t> low(3, 0);
+        std::vector<std::uint64_t> high(3, 0);
+        detail::reject_outliers(frame, excess, to_reference, first, kept_spread, statistics,
+                                options, {}, low, high, {});
+        const bool green = channel == 1;
+        CHECK(low == std::vector<std::uint64_t>(3, 0));
+        CHECK(high == std::vector<std::uint64_t>{0, green ? 1U : 0U, 0});
+        CHECK((frame.usable[y * size + x] == 0) == green);
+        CHECK(excess[y * size + x] == Catch::Approx(green ? 7.0 / 6.4 : 7.0 / 9.244).epsilon(0.01));
+    }
 }
 
 TEST_CASE("drizzle: a reference that takes the place of one left out weighs above zero in every "

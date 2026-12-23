@@ -930,11 +930,11 @@ void detail::reject_outliers(PreparedFrame& frame, Plane& excess,
         laplacian_noise * (layout.mosaic ? mosaic_noise_share : 1.0);
     // The first result holds the sample's own frame too: a sample that stands out by d from it
     // stands out by d N / (N - 1) from the other N - 1 samples kept and raises the first result
-    // by d / (N - 1) at its place at most, a spike whose five-point Laplacian is 4 times that; in
-    // a mosaic the missing samples of its colour about it are filled with a share of it, which
-    // leaves 3 times that for a green sample (its four neighbours a quarter) and 2 for red and
-    // blue. The curvature a sample can make by itself does not count for it.
-    const double own_curvature_unit = layout.mosaic ? mosaic_own_curvature : mono_own_curvature;
+    // by d / (N - 1) at its place at most, a spike whose five-point Laplacian is 4 times that
+    // (mono_own_curvature); in a mosaic the missing samples of its colour about it are filled
+    // with a share of it, which leaves 3 times that for a green sample (its four neighbours a
+    // quarter) and 2 for red and blue (a half; mosaic_own_curvature). The curvature a sample can
+    // make by itself does not count for it.
     // The deviation of each sample as a share of its limit: above 1 (below -1) beyond the high
     // (low) limit; 0 where it is not compared (every sample is written).
     excess.resize(plane * layout.channels);
@@ -1159,7 +1159,7 @@ void detail::reject_outliers(PreparedFrame& frame, Plane& excess,
                             curvature_noise_unit /
                             std::sqrt(static_cast<double>(std::max<std::uint16_t>(fewest, 1)));
                         const double own_curvature =
-                            own_curvature_unit /
+                            (layout.mosaic ? mosaic_own_curvature[k] : mono_own_curvature) /
                             static_cast<double>(std::max<std::uint16_t>(fewest, 2) - 1);
                         std::array<double, 4> rows{};
                         std::array<double, 4> columns{};

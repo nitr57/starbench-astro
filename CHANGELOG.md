@@ -91,6 +91,8 @@ Help › What's New.
   slightly.
 - Crop, Resample and Reproject to Sky Grid move the zero points of a flux calibration with the
   pixels.
+- Drizzle Integration of raw colour frames rejects star cores in red and blue less readily, as it
+  already did in green. Drizzled results of such frames change slightly.
 
 ### Fixed
 
