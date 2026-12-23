@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The measurement of the flux calibration (starbench/flux_scale.h, measure_flux_scale) and
-// the header keywords that keep it. docs/architecture.md, section "Flux calibration", derives
-// the unit and describes the fit.
+// the header keywords that keep it. docs/methods/flux-scale.md derives the unit,
+// docs/processes/flux_calibration.md describes the fit.
 //
 // The expected light of a star in a channel is its photon-weighted mean flux density <f_nu>:
 // with the weights w_k of SyntheticPhotometry (the integral of the response times lambda times
@@ -20,9 +20,9 @@
 // gives through the channel and B_ref its signal through a flat band over the grid (which stands
 // for Gaia's G up to what d absorbs), is a smooth function of BP - RP: fit_colour_relation fits
 // it robustly, as the colour calibration fits its field's relation, and a star without a spectrum
-// expects 10^(-0.4 G) B_c / B_ref exp(d(BP - RP)), with the relation's scatter as the uncertainty
-// of its logarithm. Nothing ties a star bluer or redder than those that made the relation, so it
-// is left out.
+// expects 10^(-0.4 G) B_c / B_ref exp(d(BP - RP)), with the relation's scatter, at least 0.01, as
+// the uncertainty of its logarithm. Nothing ties a star bluer or redder than those that made the
+// relation, so it is left out.
 //
 // The aperture loses the light of a star's wings, a share that depends on the image's star
 // profile, not on the star. It is measured on the image: the median, over the bright stars with

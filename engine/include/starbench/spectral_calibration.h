@@ -14,8 +14,9 @@
 // the gain ratio. The line is fitted robustly, with the slope free unless told otherwise (a slope
 // away from 1 means the curves do not quite describe the camera), and evaluated at the white
 // reference's expected ratio x_w: the factor of red relative to green is exp(-(a + b x_w)), which
-// turns the measured ratio of the white reference into 1. docs/architecture.md (section
-// "Spectral colour calibration") gives the method, its references and its limits.
+// turns the measured ratio of the white reference into 1.
+// docs/processes/spectrophotometric_colour_calibration.md gives the method, its references and its
+// limits.
 //
 //     starbench::CameraResponse camera;
 //     camera.channels = {{"Red", {red_filter}}, {"Green", {green_filter}},
@@ -86,8 +87,9 @@ struct ColourFitOptions {
     /// Fit the slope of the line; false fixes it at 1 (the curves are taken as exact and only the
     /// gains are fitted).
     bool free_slope = true;
-    /// Tukey's biweight tuning constant c in robust standard deviations: stars further from the
-    /// line than c are rejected. From 2 to 10; 4.685 gives 95 % efficiency for Gaussian errors.
+    /// Tukey's biweight tuning constant c in units of each star's own uncertainty (its measurement
+    /// error and the intrinsic scatter of the stars together): stars further from the line than c
+    /// are rejected. From 2 to 10; 4.685 gives 95 % efficiency for Gaussian errors.
     double rejection = 4.685;
     /// The fit refuses with fewer stars used (in both colours). At least 3 (5 with a free
     /// slope).

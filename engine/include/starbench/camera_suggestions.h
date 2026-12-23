@@ -5,8 +5,8 @@
 // of Dual-Band Separation, which describes a colour camera the same way): the kind of camera, its
 // sensor, the filter in front of a colour camera and the filters of a mono camera's channels. A
 // suggestion is only ever offered: the program shows it, and the settings change only when the user
-// (or a script) takes it. docs/architecture.md (section "Spectral colour calibration", "Suggestions
-// from the header") gives the keywords and the rules.
+// (or a script) takes it. docs/procedures/spectral_curves.md ("Suggestions from the header") gives
+// the keywords and the rules.
 //
 // The header is read as follows:
 // - The kind of camera: a mosaic pattern (BAYERPAT, COLORTYP with a pattern such as "RGGB", or

@@ -497,8 +497,8 @@ std::vector<ParameterDeclaration> calibration_camera_parameters() {
             .identifier = "green_filter",
             .label = "Green filter",
             .help = "The transmission of the green filter, by maker and model: the green "
-                    "filters of filter sets and imported curves, any other filter under Other "
-                    "curves. Used with Filters: Filter curves.",
+                    "filters of filter sets and imported curves, any other filter under Others. "
+                    "Used with Filters: Filter curves.",
             .kind = keepable_curve_choice(CurveList::green, "ideal_green"),
             .used_when = shown_with("filters", {"curves"}),
             .group = camera_group},

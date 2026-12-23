@@ -6,8 +6,7 @@
 // The idea of mapping narrowband star colours through black bodies is that of R. Raupach,
 // Planck Star Color Mapping, https://github.com/DrRaupach/PSCM (GPL-3.0); no code used. The
 // colours from the catalogue use the shared core of the colour calibration (star_colour.h,
-// synthetic_photometry.h); docs/architecture.md (section "Broadband star colour") gives the
-// method.
+// synthetic_photometry.h); docs/processes/broadband_star_colour.md gives the method.
 
 #include <starbench/broadband_star_colour.h>
 
@@ -112,7 +111,8 @@ ProcessDeclaration star_colour_declaration() {
         "image's colour calibration, or from a typical star of the temperature chosen. Stars "
         "whose BP and RP disagree with G (a neighbour or nebula in Gaia's window) take no colour "
         "from BP - RP. Saturated stars take their colour from the catalogue or from their "
-        "wings, never from their flat core, which stays white. Stars that get no colour are left "
+        "wings, never from their flat core, which stays white where all its channels are at 1. "
+        "Stars that get no colour are left "
         "as they are, or take the median colour of the others, or white (Other stars).\n"
         "\n"
         "The light of each star above its local background takes the new colour at the "
@@ -542,7 +542,8 @@ ProcessDeclaration star_colour_declaration() {
             .identifier = "saturation_level",
             .label = "Saturation level",
             .help = "The sample value at which the sensor clips; samples at or above it are not "
-                    "measured. 0 recognises saturated stars by their flat top alone.",
+                    "measured. With 0 a star counts as saturated if its top is flat or two pixels "
+                    "of its circle reach the largest value of the image.",
             .kind = RealParameter{.default_value = 0.0,
                                   .minimum = 0.0,
                                   .maximum = 1.0,

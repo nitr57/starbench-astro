@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The catalogue format, version 1 (see tile_store.h and docs/architecture.md).
+// The catalogue format, version 1 (see tile_store.h and docs/formats/star-catalogue.md).
 //
 // A tile file (.stars): a header of 64 bytes, then one record of 52 bytes per source.
 //

@@ -3,7 +3,7 @@
 // flux_calibration: how much light one unit of the samples of a plate-solved linear image stands
 // for in each channel, measured on the stars of its field whose spectra the Gaia DR3 catalogue
 // gives through the image's filter and sensor curves, and recorded in the header
-// (starbench/flux_scale.h; docs/architecture.md, section "Flux calibration").
+// (starbench/flux_scale.h; docs/processes/flux_calibration.md).
 //
 // The stars are asked for as the colour calibration asks for them (processes/calibration_stars.h)
 // and the camera is described by the same parameters, so that the curves, the header's
@@ -27,7 +27,7 @@
 // https://www.eso.org/sci/observing/phase3/p3sdpstd.pdf, and the photometry keywords of the
 // Hubble Space Telescope (PHOTPLAM, PHOTMODE; STScI, ACS "Zeropoints",
 // https://www.stsci.edu/hst/instrumentation/acs/data-analysis/zeropoints); the derivation is in
-// docs/architecture.md, "Flux calibration".
+// docs/methods/flux-scale.md.
 
 #include <starbench/flux_scale.h>
 
@@ -267,9 +267,10 @@ ProcessDeclaration flux_declaration() {
          ParameterDeclaration{
              .identifier = "rejection",
              .label = "Rejection",
-             .help = "How far from the fit, in robust standard deviations, a star may lie "
-                     "before it is rejected (variable stars, wrong matches, a neighbour the "
-                     "photometry missed). The relation that ties the stars without a spectrum to "
+             .help = "How far from the fit a star may lie before it is rejected, in units of its "
+                     "own uncertainty: its measurement error and the scatter of the stars together "
+                     "(variable stars, wrong matches, a neighbour the photometry missed). The "
+                     "relation that ties the stars without a spectrum to "
                      "those with one has a fixed limit of its own, 4.685.",
              .kind = RealParameter{.default_value = 4.685,
                                    .minimum = 2.0,

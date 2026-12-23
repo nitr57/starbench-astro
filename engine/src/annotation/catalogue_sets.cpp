@@ -65,8 +65,8 @@
 // (https://github.com/ofrohn/d3-celestial/issues/161 and /162); the project's code is under
 // BSD-3-Clause.
 //
-// Positions of B1875, B1900 and B1950 are brought to J2000 by precession (annotation/
-// sky_frames.h), galactic ones by the rotation of the Hipparcos catalogue.
+// Positions of B1875 and B1950 are brought to J2000 by precession (annotation/sky_frames.h),
+// galactic ones by the rotation of the Hipparcos catalogue.
 //
 // Cross-identification. The sets join the catalogue in the order of object_catalogue_sets, after
 // OpenNGC, whose designation an object keeps (Messier, NGC, IC, Caldwell, Barnard); a set joined

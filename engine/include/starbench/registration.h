@@ -114,8 +114,8 @@ struct TransformSummary {
     /// from -180 to 180, clockwise as the images are shown (x to the right, y downwards); the
     /// mean of the angles of the two axes for an affine map.
     double rotation = 0.0;
-    /// The square root of the absolute determinant of the linear part at the centre: the ratio
-    /// of the frame's pixel scale to the reference's.
+    /// The square root of the absolute determinant of the linear part at the centre: pixels of the
+    /// frame per pixel of the reference (above 1 where the frame samples the sky more finely).
     double scale = 1.0;
     /// Whether the frame is mirrored against the reference (a negative determinant).
     bool mirrored = false;

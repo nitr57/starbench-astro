@@ -112,7 +112,7 @@ the screen. The verdict below puts the findings into sentences:
 | a tilt | a sensor tilted against the focal plane, or a focuser or adapter that sags |
 | field curvature | the field is not flat at the sensor: a flattener is missing, or its spacing is not the one it needs |
 | a centre wider than the corners | the focus lies nearer the corners, or the field curves the other way |
-| two opposite sides worse | astigmatism, or optics held under strain |
+| two opposite sides worse | a tilt with the best focus in the middle of the field, astigmatism, or optics held under strain |
 | all stars elongated the same way | tracking, guiding, wind or flexure rather than the optics |
 | stars elongated along or across the radius | the spacing of a flattener or corrector, or off-axis aberrations |
 

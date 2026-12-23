@@ -17,8 +17,7 @@
 // in red_factor, green_factor and blue_factor. A program fits first (fit_colour_to_catalogue),
 // then applies the process with the parameters of the result (with_fitted_factors), so that the
 // step its history records holds the factors and is computed again bit for bit without the
-// catalogue. docs/architecture.md (section "Spectrophotometric colour calibration") has the
-// details.
+// catalogue. docs/processes/spectrophotometric_colour_calibration.md has the details.
 //
 //     const starbench::Process& spcc =
 //         *starbench::find_process(starbench::colour_calibration_identifier);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The matching of the fields of a mosaic (starbench/field_matching.h). docs/architecture.md,
-// section "Mosaics", describes the method; this file follows it.
+// The matching of the fields of a mosaic (starbench/field_matching.h).
+// docs/processes/field_match.md describes the method.
 //
 // The measurements. Every pair of fields whose boxes meet is an overlap where both have data on
 // enough pixels. With gains on, the stars of the first field are found and fitted (measure_stars).
@@ -29,23 +29,24 @@
 // two with Huber's weights (k = 2), then four with Tukey's biweight (c = 4.685), the
 // residuals scaled by 1.4826 times their median absolute value, at least 1. A field whose
 // overlaps give fewer than 5 pairs, or whose ln g has a standard error (from the inverse of the
-// normal matrix, times the reduced chi-square where above 1) of 0.02 or more, is held at 1 and
-// the system solved again, until no more are held. With the mean gauge, the gains that were
-// measured are then divided by their geometric mean.
+// normal matrix, times the weighted mean of the squares of the residuals over their uncertainties
+// where that is above 1) of 0.02 or more, is held at 1 and the system solved again, until no more
+// are held. With the mean gauge, the gains that were measured are then divided by their geometric
+// mean.
 //
 // The backgrounds, per channel. Per field the terms b0 + b1 u + b2 w (+ b3 u^2 + b4 u w + b5 w^2)
 // in the coordinates of its box; each cell gives B_first - B_second = -D with the weight of its
 // uncertainty. A slope along x is free where at least 4 cells of the field's overlaps lie at
 // u < -1/3 and 4 at u > 1/3 (likewise along y); a square term where its slope is free and 4 cells
 // lie at |u| <= 1/3 as well; the cross term where both slopes are free. The cells of the first
-// channel decide this for all channels. Held terms are 0. Free
-// slopes have a prior of 10 times the field's noise, curvature (the regularisation of the second
-// degree) one of 3 times its noise, the constant one of 10^6 times: data that pin a term outweigh
-// it. Reweight as for the gains, with one plain solve and two Huber solves, followed here by
-// three Tukey solves. The reference keeps 0. With the mean gauge the surface common to
-// all fields of a group that the overlaps cannot see (constant, and the slopes and square terms
-// every field of the group has free) is chosen so that the corrections, sampled on a 5 x 5 lattice
-// of every box, have the least sum of squares.
+// channel decide this for all channels. Held terms are 0. The priors are multiples of the field's
+// noise, or of a thousandth of its level where that is more: 10 times for free slopes, 3 times for
+// curvature (the regularisation of the second degree), 10^6 times for the constant; data that pin a
+// term outweigh them. Reweight as for the gains, with one plain solve and two Huber solves,
+// followed here by three Tukey solves. The reference keeps 0. With the mean gauge the surface
+// common to all fields of a group that the overlaps cannot see (constant, and the slopes and square
+// terms every field of the group has free) is chosen so that the corrections, sampled on a 5 x 5
+// lattice of every box, have the least sum of squares.
 //
 // The report. For each overlap, the step of Join Fields before and after (overlap_step.h): the
 // median difference over the noise of the difference, the noise after a correction being the

@@ -236,7 +236,8 @@ $$
 
 Code: `engine/src/mosaic/placement.cpp`, function `refine_placement`.
 Starbench's choice: the root mean square is also what [Match Fields](../processes/field_match.md)
-gives for the same overlap, so the two can be compared.
+gives for the same overlap, so the two can be compared. Match Fields takes its own star pairs, so
+the two can differ a little.
 
 Both are given in pixels of the grid and in arcseconds, with the number of pairs that count and of
 pairs that were dropped. An overlap is named as one that still disagrees if it has at least 3 pairs

@@ -8,10 +8,10 @@
 // grid over the image that shows the stars of the corners, the edges and the centre side by
 // side. Nothing here changes the image.
 //
-// The stars are those of measure_stars (starbench/star_measurement.h). docs/architecture.md,
-// "Star measurement and aberrations", gives the definitions, the stars left out, the fits and
-// their limits. Every result is computed in a fixed order from the measurement, so it does not
-// depend on the number of threads.
+// The stars are those of measure_stars (starbench/star_measurement.h).
+// docs/procedures/star_measurement.md gives the definitions, the stars left out, the fits and their
+// limits. Every result is computed in a fixed order from the measurement, so it does not depend on
+// the number of threads.
 
 #pragma once
 
@@ -200,7 +200,8 @@ struct FieldFinding {
     /// The size: for the FWHM findings in pixels, for the elongations the eccentricity of the
     /// elongation (shared, or at the corners).
     double size = 0.0;
-    /// For the FWHM findings the size over the median FWHM.
+    /// For the FWHM findings the size over the median FWHM, for the elongations the ellipticity
+    /// (e as below).
     double share = 0.0;
     /// The direction in degrees from the x axis towards the y axis (clockwise as shown): where
     /// FWHM grows (tilt), the axis of the worse sides (two_sides), the shared elongation.

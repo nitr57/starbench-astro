@@ -137,7 +137,7 @@ std::array<double, 4> read_matrix(const ImageMetadata& metadata) {
             return double_indexed(detail::to_upper_ascii(keyword.name), "PC");
         });
     if (!has_pc && find(metadata, "CROTA2") != nullptr) {
-        // The older rotation keyword, as Paper I, section 6.1, converts it.
+        // The older rotation keyword, as Paper II, section 6.1, converts it.
         const double rho = required(metadata, "CROTA2") * std::numbers::pi / 180.0;
         return {cdelt1 * std::cos(rho), -cdelt2 * std::sin(rho), cdelt1 * std::sin(rho),
                 cdelt2 * std::cos(rho)};

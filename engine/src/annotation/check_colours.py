@@ -80,6 +80,7 @@ LINES = {
 HALO = (0.03, 0.03, 0.035)
 HALO_OPACITY = 0.7
 LEAST_CONTRAST = 4.5
+# What the picture may show under a marker; the values are Starbench's choice.
 BACKGROUNDS = {
     "dark sky": (0.06, 0.06, 0.07),
     "red nebula": (0.85, 0.25, 0.30),

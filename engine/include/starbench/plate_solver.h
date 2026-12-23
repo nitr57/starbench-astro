@@ -5,7 +5,7 @@
 // (starbench/star_catalogue.h), searching around an approximate centre, and stores the solution
 // in the image's header keywords.
 //
-// The method (docs/architecture.md, section "Plate solver", gives it in full):
+// The method (docs/procedures/plate_solve.md gives it in full):
 // 1. The stars of the image are found and fitted as measure_stars finds them
 //    (starbench/star_measurement.h); the catalogue gives the stars of a cone around a trial
 //    centre at the epoch of the observation, projected onto the tangent plane there.
@@ -226,8 +226,8 @@ struct PlateFitStars {
     double search_depth = 0.0;
     /// The deeper answer from what is stored (the local catalogue, the cache) was taken.
     bool deepened = false;
-    /// The sky tiles of the answer taken from the local catalogue, the cache and the archive (all
-    /// 0 for a catalogue without tiles, such as one in memory).
+    /// The sky tiles of the answer taken from the local catalogue, the cache and the online
+    /// services (all 0 for a catalogue without tiles, such as one in memory).
     std::size_t local_tiles = 0;
     std::size_t cached_tiles = 0;
     std::size_t fetched_tiles = 0;

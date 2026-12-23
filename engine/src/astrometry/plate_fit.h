@@ -15,8 +15,8 @@
 // that the normal equations stay well conditioned up to the highest order. Pairs whose residual
 // exceeds 3.5 standard deviations, estimated robustly from the median residual (for errors that
 // are normal in both axes the residual follows a Rayleigh distribution, whose median is
-// 1.1774 sigma), are left out and the fit repeated until no more pairs go. AP and BP, the
-// inverse polynomials, are fitted to the inverse of A and B on a grid over the image.
+// 1.1774 sigma), are left out and the fit repeated until no more pairs go, eight times at most. AP
+// and BP, the inverse polynomials, are fitted to the inverse of A and B on a grid over the image.
 
 #pragma once
 

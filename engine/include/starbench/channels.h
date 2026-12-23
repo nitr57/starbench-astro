@@ -69,8 +69,8 @@ struct ChannelFilterInfo {
 
 /// The filter a name stands for, as image headers and the names of filter wheels write it: case,
 /// spaces, hyphens and other punctuation do not count, nor does a bandwidth at the end ("Ha 7nm",
-/// "OIII-3nm"). Recognised: R, Red; G, Green; B, Blue; L, Lum, Luminance; H, Ha, H-alpha, Hα,
-/// Halpha; O, O3, OIII; S, S2, SII. Nothing for any other name.
+/// "OIII-3nm"). Recognised: R, Red; G, Green; B, Blue; L, Lum, Luminance, Clear; H, Ha, H-alpha,
+/// Hα, Halpha, Hydrogen alpha; O, O3, OIII; S, S2, SII. Nothing for any other name.
 [[nodiscard]] std::optional<ChannelFilter> recognise_channel_filter(std::string_view name);
 
 /// The filter the header records (the keyword FILTER, a string), recognised as above; nothing

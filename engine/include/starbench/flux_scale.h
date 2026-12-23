@@ -24,7 +24,8 @@
 // astrometric solution: the surface brightness of a sample value v is
 // mu = PHOTZP - 2.5 log10(v / s^2) mag/arcsec^2 for a pixel of s arcseconds.
 //
-// docs/architecture.md (section "Flux calibration") gives the derivation, the fit and its limits.
+// docs/methods/flux-scale.md gives the derivation of the unit, docs/processes/flux_calibration.md
+// the fit and its limits.
 //
 //     const starbench::Process& flux =
 //         *starbench::find_process(starbench::flux_calibration_identifier);
@@ -69,8 +70,9 @@ inline constexpr double ab_magnitude_of_jansky = 8.900065622282230;
 /// How the stars are measured and the factors fitted.
 struct FluxScaleOptions {
     StarPhotometryOptions photometry;
-    /// Tukey's biweight tuning constant in robust standard deviations: stars further from the
-    /// relation are rejected. From 2 to 10.
+    /// Tukey's biweight tuning constant in units of each star's own uncertainty (its measurement
+    /// error and the intrinsic scatter of the stars together): stars further from the relation are
+    /// rejected. From 2 to 10.
     double rejection = 4.685;
     /// Fewer stars used in a channel are a refusal. At least 5.
     std::size_t fewest_stars = 10;

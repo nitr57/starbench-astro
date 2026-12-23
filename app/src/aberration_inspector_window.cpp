@@ -638,8 +638,8 @@ QString AberrationInspectorWindow::verdict() const {
             break;
         case FieldFindingKind::two_sides:
             said << tr("%1 two opposite sides worse: the stars along the axis %2 are %3 px "
-                       "(%4 %) wider than across it. Astigmatism, or optics held under "
-                       "strain.")
+                       "(%4 %) wider than across it. A tilt with the best focus in the middle of "
+                       "the field, astigmatism, or optics held under strain.")
                         .arg(strength, axis_words(finding.direction),
                              star_number_text(finding.size, 2), percent(finding.share));
             break;

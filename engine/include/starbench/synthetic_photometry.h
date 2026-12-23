@@ -21,8 +21,9 @@
 // points): the product is integrated piece by piece between all their points with the
 // three-point Gauss-Legendre rule, which is exact for polynomials up to degree 5, the degree of
 // the product of a spectrum, two filters, the sensor and lambda on one piece (with more filters
-// the error is that of the rule, of order h^7 per piece of width h). docs/architecture.md gives the
-// error of the straight-line interpretation of a spectrum sampled every 2 nm.
+// the error is that of the rule, of order h^7 per piece of width h).
+// docs/methods/synthetic-photometry.md gives the error of the straight-line interpretation of a
+// spectrum sampled every 2 nm.
 //
 //     const starbench::SpectrumGrid grid = starbench::gaia_xp_wavelengths();
 //     const starbench::SyntheticPhotometry photometry(grid, {red, green, blue}, sensor);

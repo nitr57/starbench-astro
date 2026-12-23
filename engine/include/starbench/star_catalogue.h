@@ -18,8 +18,9 @@
 //   with short time limits; what they return is kept in a cache folder of the same format, so
 //   that a field is fetched once. The first service that answers wins; one that could not answer
 //   is left out for the rest of the query or download and, in the running program, for
-//   catalogue_service_rest afterwards. Every service gives the same stars in the same form
-//   (docs/architecture.md, "Star catalogue").
+//   catalogue_service_rest afterwards. Every service gives the same stars in the same form; the
+//   values of VizieR, written with fewer digits, can differ in the last ones
+//   (docs/developer/star-catalogue-services.md).
 // open_star_catalogue combines them: tiles of the local catalogue that reach the magnitude limit
 // win, then the cache, then the services; when neither can give a tile the error says what to
 // do, and when every service fails it names each with its reason.
@@ -163,8 +164,9 @@ struct ConeResult {
     /// Every source of the cone with G up to this magnitude is among stars or fainter than the
     /// last of them. It is the magnitude limit of the query unless the answer was determined by
     /// brighter stars in a dense field, whose tiles are then stored less far, or 1/4096 of a sky
-    /// tile alone holds more sources than the archive returns rows (see docs/architecture.md,
-    /// "Star catalogue"), or a query of ConeQuery::stored_only finds the stored tiles shallower.
+    /// tile alone holds more sources than the archive returns rows
+    /// (docs/procedures/star_catalogue.md), or a query of ConeQuery::stored_only finds the stored
+    /// tiles shallower.
     double complete_through = 0.0;
     /// Tiles taken from the local catalogue, from the cache, and fetched online.
     std::size_t local_tiles = 0;

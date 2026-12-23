@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The reprojection of a field onto a sky grid (starbench/sky_mosaic.h,
-// reproject_to_sky_grid). docs/architecture.md, section "Mosaics", describes the method.
+// reproject_to_sky_grid). docs/processes/sky_grid_reprojection.md describes the method.
 //
 // Each pixel centre p of the box goes to the sky by the grid's solution and from there to the
 // field's pixel q by the field's solution, its SIP distortion included (sky_to_pixel inverts it

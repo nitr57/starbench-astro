@@ -5,11 +5,12 @@
 // resampling keeps the light of undersampled stars under shifts, rotations and scales, of a hot
 // pixel, and the ratios of colour channels; the rules of the second pass; the same result with
 // any number of threads; whole-pixel moves still copies; and the warning about undersampled
-// stars. The plain clamp added about 9 % to a Gaussian star of 1 pixel (FWHM) and 41 % to a hot
-// pixel, which these tests would catch. The light is compared with the unclamped kernel's for
-// the same map, computed here from the kernel's taps; the ringing limit's range at reductions,
-// holes, the largest float, the coverage of a layer, the reach under a distortion, masks and
-// the warning through register_frames are checked as a review of the compensated clamp asked.
+// stars. With Lanczos-3 the plain clamp added about 9 % to a Gaussian star of 1 pixel (FWHM) and
+// 42 % to a hot pixel, both on average over the shifts within a pixel, which these tests would
+// catch. The light is compared with the unclamped kernel's for the same map, computed here from
+// the kernel's taps; the ringing limit's range at reductions, holes, the largest float, the
+// coverage of a layer, the reach under a distortion, masks and the warning through register_frames
+// are checked as a review of the compensated clamp asked.
 
 #include "frame_test_support.h"
 #include "star_field_support.h"
@@ -300,8 +301,8 @@ TEST_CASE("resample_frame keeps the light of a hot pixel without a dark ring",
     frame.at(32, 32, 0) = 1.0F;
     using starbench::test::similarity_matrix;
     // A shift keeps the light exactly; a turn as much as the unclamped kernel does (0.06 % less
-    // for Lanczos-3 at 30 degrees, 1.3 % less for bicubic); the plain clamp kept 43 and 16 %
-    // more.
+    // for Lanczos-3 at 30 degrees, 1.3 % less for bicubic); the plain clamp kept 64 and 26 %
+    // more under this shift, 43 and 16 % with the turn.
     for (const double degrees : {0.0, 30.0}) {
         const auto matrix = similarity_matrix(64, 64, degrees, 1.0, 0.37, 0.61);
         for (const Interpolation interpolation :
@@ -320,7 +321,7 @@ TEST_CASE("resample_frame keeps the light of a hot pixel without a dark ring",
 TEST_CASE("resample_frame keeps the ratios of colour channels of undersampled stars",
           "[registration][clamped_light]") {
     // Equal light in each channel, the stars sharper in red than in blue, as the seeing makes
-    // them; the plain clamp raised red against green by 6 % per star on average.
+    // them; the plain clamp raised red against green by 5 % per star on average.
     const std::vector<Star> stars = star_grid(side, side, 7);
     Image frame(side, side, 3);
     const std::array<double, 3> fwhm{1.2, 1.5, 1.9};

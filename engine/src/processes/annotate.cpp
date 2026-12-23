@@ -156,7 +156,8 @@ ProcessDeclaration annotate_declaration() {
         "markers and letters along with the sky; Annotation then says so.\n"
         "\n"
         "Labels chooses how many objects get a label: Few at most eight of the notable ones "
-        "(Messier, Caldwell and named objects, named stars), Normal two dozen, Many five dozen "
+        "(Messier, Caldwell and named objects, named stars), filled up to three with the most "
+        "important others where the field has fewer; Normal two dozen, Many five dozen "
         "with fainter stars and smaller objects. The most important come first: Messier "
         "objects, then objects with a common name, then the largest and brightest. An object "
         "whose label finds no free place is left out, its marker too, rather than drawn over "
@@ -201,7 +202,7 @@ ProcessDeclaration annotate_declaration() {
     // A reduced preview: it draws marks of fixed sizes from the catalogue.
     declaration.reduced_preview = ReducedPreview::full;
     // The astrometric solution in the header says where the grid, the compass and the objects
-    // go, and a picture without one is refused.
+    // go; without one nothing is drawn, with a caution.
     declaration.reads_metadata = true;
     // Lines and letters in display colours: the result is no longer the light of the sky.
     declaration.keeps_linearity = false;
@@ -243,7 +244,9 @@ ProcessDeclaration annotate_declaration() {
                 ChoiceParameter{
                     .options =
                         {{"few", "Few",
-                          "At most eight: Messier, Caldwell and named objects, named stars."},
+                          "At most eight: Messier, Caldwell and named objects, named stars; "
+                          "where there are fewer than three, the most important others fill up to "
+                          "three."},
                          {"normal", "Normal", "About two dozen labels."},
                          {"many", "Many",
                           "About five dozen, with fainter stars and smaller objects."}},

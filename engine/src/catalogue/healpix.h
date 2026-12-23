@@ -2,7 +2,7 @@
 
 // The HEALPix pixelisation of the sphere in its nested numbering, the sky tiles of the star
 // catalogue: K. M. Gorski et al., "HEALPix: A Framework for High-Resolution Discretization and
-// Fast Analysis of Data Distributed on the Sphere", ApJ 622, 759 (2005), section 4. At order k
+// Fast Analysis of Data Distributed on the Sphere", ApJ 622, 759 (2005). At order k
 // (N_side = 2^k) the sphere has 12 * 4^k pixels of equal area. Gaia uses the same numbering: the
 // source_id of a Gaia DR3 source divided by 2^35 is the nested index at order 12 of its
 // approximate position (Gaia DR3 documentation, gaia_source.source_id), so the sources of a tile

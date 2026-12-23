@@ -2,7 +2,7 @@
 
 // field_join: joins the fields of a mosaic that lie on one sky grid into one image by a weighted
 // mean, feathered at the edges of their data and weighted by their noise (starbench/
-// sky_mosaic.h, join_fields). docs/architecture.md, section "Mosaics", describes the method.
+// sky_mosaic.h, join_fields). docs/processes/field_join.md describes the method.
 //
 // The fields are the image the process acts on and the images the parameter "fields" names; a
 // named image that is the image itself (the same box of the same grid and the same samples) counts

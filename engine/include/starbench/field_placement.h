@@ -3,8 +3,8 @@
 // The refinement of where the fields of a mosaic land on their sky grid (starbench/sky_mosaic.h)
 // from the stars of their overlaps: one correction per field (PlacementCorrection), found by one
 // joint solution over all overlaps, which Reproject to Sky Grid takes into its map from the grid
-// into the field, so that each field is resampled once. docs/architecture.md, section "Mosaics",
-// describes the method and its sources.
+// into the field, so that each field is resampled once. docs/methods/mosaic-placement.md describes
+// the method and its sources.
 //
 // Every overlap of two fields is put onto the grid twice, once from each field by its solution
 // alone, and the stars found in both give pairs of positions, P_a and P_b, where the two
@@ -16,9 +16,10 @@
 // pin is held at 0: a slope along which its stars do not lie on both sides of its centre, a
 // curvature without stars across its middle, the whole correction of a field with fewer than
 // three pairs. The gauge (a correction common to all fields leaves the pairs as they are): the
-// corrections average to none, or the field with the most overlaps keeps its solution; groups
-// that hang together through no overlap are solved each on its own. A field that lies on the grid
-// already is not resampled again: it keeps its place and the others are measured against it.
+// corrections average to none, or the field with the most star pairs in its overlaps keeps its
+// solution; groups that hang together through no overlap are solved each on its own. A field that
+// lies on the grid already is not resampled again: it keeps its place and the others are measured
+// against it.
 
 #pragma once
 
@@ -69,7 +70,8 @@ struct PlacementOptions {
     PlacementModel model = PlacementModel::affine;
     PlacementGauge gauge = PlacementGauge::mean;
     PlacementScatter scatter = PlacementScatter::both_axes;
-    /// How the overlaps are put onto the grid to find the stars: as the fields will be.
+    /// The interpolation with which the overlaps are put onto the grid to find the stars: that of
+    /// the fields later. The ringing limit is always the default (ReprojectionOptions).
     Interpolation interpolation = default_interpolation;
 };
 
@@ -120,7 +122,8 @@ struct PlacedOverlap {
     std::size_t pairs = 0;
     std::size_t rejected = 0;
     /// The root mean square distance of the pairs on the grid before and after the corrections,
-    /// in pixels of the grid (as Match Fields gives it for the same overlap) and in arcseconds.
+    /// in pixels of the grid (as Match Fields gives it over its own pairs, which can be others) and
+    /// in arcseconds.
     double rms_before = 0.0;
     double rms_after = 0.0;
     double rms_before_arcsec = 0.0;

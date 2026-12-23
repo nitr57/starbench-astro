@@ -4,7 +4,7 @@
 // correction per field and channel, v' = gain * v + background(x, y), found by one joint solution
 // over all overlaps, so that errors do not grow along a chain of fields. The process "Match
 // Fields" (match_fields_identifier) applies it to each field as a history step of its own.
-// docs/architecture.md, section "Mosaics", describes the method and its sources.
+// docs/processes/field_match.md describes the method and its sources.
 //
 // Two solutions, one after the other, per channel. First the gains: the ratios of the fluxes of
 // the stars in every overlap, measured at the same places of the grid in both fields, give for

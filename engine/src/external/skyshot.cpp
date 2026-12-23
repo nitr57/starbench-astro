@@ -82,7 +82,8 @@ std::filesystem::path environment_index() {
 /// A number for the JSON document: the fewest digits that give it back, in the C locale.
 std::string json_number(double value) { return detail::argument_text(value); }
 
-/// The StarField document of the stars, the brightest first: positions zero-based in pixels, the
+/// The StarField document of the stars, the brightest first: positions in pixels as measure_stars
+/// gives them (the centre of the top left pixel at (0.5, 0.5), see starbench/blind_solver.h), the
 /// flux, and the error of the position from the star's size over its signal to noise (the
 /// centroid of a Gaussian profile is known to about its sigma over the signal to noise), limited
 /// to least_sigma to most_sigma pixels.

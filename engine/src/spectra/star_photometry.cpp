@@ -14,10 +14,10 @@
 //
 // The background of a channel is the clipped median of the pixels of the annulus from r_in to
 // r_out, without those near other stars found: the median and 1.4826 times the median absolute
-// deviation, clipped at 3 of those widths and repeated until nothing changes, as the background
-// of neutral_background (E. Bertin and S. Arnouts, Astronomy and Astrophysics Supplement Series
-// 117 (1996), 393-404). The uncertainty of the flux F from N_ap pixels with an annulus of N_ann
-// pixels of noise sigma is
+// deviation, clipped at 3 of those widths and repeated until nothing changes, ten times at most, as
+// the background of neutral_background (E. Bertin and S. Arnouts, Astronomy and Astrophysics
+// Supplement Series 117 (1996), 393-404). The uncertainty of the flux F from N_ap pixels with an
+// annulus of N_ann pixels of noise sigma is
 //
 //     var F = N_ap sigma^2 + (pi / 2) N_ap^2 sigma^2 / N_ann + F / g,
 //

@@ -2,7 +2,7 @@
 
 // The sky grid of a mosaic (starbench/sky_mosaic.h): its solution, the boxes of fields on it,
 // its record in the header and the automatic choice of a grid for a set of fields.
-// docs/architecture.md, section "Mosaics", describes the rules.
+// docs/processes/sky_grid_reprojection.md describes the rules.
 //
 // The automatic grid follows the canvas rule of the mosaic study: the tangent point at the mean
 // direction of the fields' centres, the finest scale of the fields, north up or the rotation of

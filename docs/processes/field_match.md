@@ -245,7 +245,7 @@ priors; [S4] and [S5] for the weights $\omega_j$; the widths $P_k$ are Starbench
 pin a term outweigh them.
 
 Here $k$ is the number of the term, with $P_0 = 10^6$, $P_1 = P_2 = 10$ and
-$P_3 = P_4 = P_5 = 3$: the solution expects slopes of up to about ten times the noise, and smaller
+$P_3 = P_4 = P_5 = 3$: the solution expects slopes of up to about ten times $L_f$, and smaller
 bends. A term that the overlaps of a field cannot show is held at 0. The cells of the first channel
 decide for all channels, so that every channel of a field has the same terms:
 

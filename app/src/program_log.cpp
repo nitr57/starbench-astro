@@ -65,7 +65,8 @@ Capture& capture_state() {
     return *state;
 }
 
-/// The messages that wait for a target.
+/// The messages that wait for a target. Written with braces, not "=": lupdate would take the texts
+/// below for those of another context (docs/developer/translations.md).
 constexpr std::size_t waiting_limit{100};
 
 /// Set while a thread takes a message in, so that a message on the way is passed on only.

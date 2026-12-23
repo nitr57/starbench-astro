@@ -4,8 +4,9 @@
 // filter (or of one channel of a colour sensor), the quantum efficiency of a sensor, and white
 // reference spectra (the spectrum that is to come out neutral). A curve is a list of points
 // (wavelength in nanometres, value) and stands for the function that joins them by straight
-// lines and is 0 outside its first and last wavelength. docs/architecture.md (section "Spectral
-// colour calibration") gives the rules, the built-in curves and the file format of imported ones.
+// lines and is 0 outside its first and last wavelength. docs/procedures/spectral_curves.md gives
+// the rules and the built-in curves, docs/formats/spectral-curves.md the file format of imported
+// ones.
 //
 //     const std::vector<starbench::Curve> all = starbench::available_curves();
 //     const starbench::Curve red = starbench::find_curve("ideal_red").value();
@@ -233,9 +234,9 @@ enum class FlatSpectrum {
 /// A flat spectrum from 200 to 2500 nm every 2 nm, 1 at 550 nm.
 [[nodiscard]] Curve flat_spectrum(FlatSpectrum flat);
 
-/// The curves that come with Starbench, in a fixed order (docs/architecture.md lists them with
-/// their sources): those computed from formulas, then measured white references (a solar
-/// spectrum and galaxy templates, licensed under CC BY 4.0, each with its attribution in its
+/// The curves that come with Starbench, in a fixed order (docs/procedures/spectral_curves.md lists
+/// them with their sources): those computed from formulas, then measured white references (a
+/// solar spectrum and galaxy templates, licensed under CC BY 4.0, each with its attribution in its
 /// source note).
 [[nodiscard]] const std::vector<Curve>& builtin_curves();
 

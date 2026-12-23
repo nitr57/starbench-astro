@@ -2,7 +2,7 @@
 
 // sky_grid_reprojection: puts a plate-solved image, a field of a mosaic, onto the sky grid of the
 // chosen fields, keeping only its own box of the grid (starbench/sky_mosaic.h,
-// reproject_to_sky_grid). docs/architecture.md, section "Mosaics", describes the method.
+// reproject_to_sky_grid). docs/processes/sky_grid_reprojection.md describes the method.
 //
 // The grid. Automatic: planned from the fields the parameter "fields" names (their headers, read
 // through ExecutionContext::headers or the images; plan_sky_grid), or from the image alone when

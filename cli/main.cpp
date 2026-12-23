@@ -1263,9 +1263,9 @@ constexpr std::array commands{
         "                          (1). Meant for stretched images.\n"
         "  --colour <file>         replace the lightness of this colour image instead of\n"
         "                          combining channels; needs --luminance.\n"
-        "The result has the header keywords of the first image (without FILTER) and HISTORY\n"
-        "entries with the images and weights of every channel. An existing output is\n"
-        "replaced only with --overwrite.",
+        "The result has the header keywords on which the images that contribute agree\n"
+        "(without FILTER and NCOMBINE) and HISTORY entries with the images and weights of\n"
+        "every channel. An existing output is replaced only with --overwrite.",
         &run_combine_channels},
     Command{"lrgb",
             "lrgb <output> --red <file> --green <file> --blue <file> [--luminance <file>] "

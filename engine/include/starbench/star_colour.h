@@ -13,14 +13,16 @@
 // polynomial times Planck's law, which is smooth. Each such piece is cut into parts of at most
 // 5 nm and each part integrated with the five-point Gauss-Legendre rule (M. Abramowitz and
 // I. A. Stegun, "Handbook of Mathematical Functions", 1964, 25.4.29 and table 25.4), exact for
-// polynomials up to degree 9: the error is far below 1e-12 of the signal from 1000 to 100000 K.
+// polynomials up to degree 9: an independent integration in the tests agrees within 1e-9 of the
+// signal from 1000 to 100000 K.
 // The nodes and weights are computed once, so that a signal is a sum over them.
 //
 // Temperature from BP - RP. By default Starbench uses Montalto et al. (2021), equation 4,
 // with a blue extension and a red endpoint correction to preserve the original range.
 // A locally imported colour-temperature table instead interpolates linearly in log T.
-// See docs/architecture.md for the valid range and extensions. The observed colour includes
-// reddening, so this is a colour temperature, not an extinction-corrected stellar parameter.
+// See docs/methods/star-colour-temperature.md for the valid range and extensions. The observed
+// colour includes reddening, so this is a colour temperature, not an extinction-corrected stellar
+// parameter.
 //
 // Temperature from a ratio. The ratio S_i / S_j of the signals of a black body in two channels
 // changes monotonically with its temperature for channels that see different parts of the

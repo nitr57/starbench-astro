@@ -417,8 +417,9 @@ std::size_t recolour_stars(Image& image, std::span<const RecolourStar> stars,
             !(star.sigma_long > 0.0) || !(star.sigma_short > 0.0)) {
             continue;
         }
-        // Without noise (a synthetic image), the footprint ends where the profile falls to a
-        // thousandth of its height.
+        // The footprint ends where the profile falls to the threshold, or to a thousandth of its
+        // height where that is more: in an image without noise (a synthetic one), and for a star of
+        // more than a thousand times the threshold.
         const double threshold = std::max(options.threshold, 1e-3 * star.amplitude);
         if (!(star.amplitude > 1.5 * threshold)) {
             continue;

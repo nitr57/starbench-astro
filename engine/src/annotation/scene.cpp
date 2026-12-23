@@ -7,7 +7,7 @@
 // positions around a point and their order of preference (above right first, then above left,
 // below left, below right, right, above, left, below) are those of J. Christensen, J. Marks and
 // S. Shieber, "An Empirical Study of Algorithms for Point-Feature Label Placement", ACM
-// Transactions on Graphics 14 (1995) 203-232, section 2, after E. Imhof, "Positioning Names on
+// Transactions on Graphics 14 (1995) 203-232, after E. Imhof, "Positioning Names on
 // Maps", The American Cartographer 2 (1975) 128-144. Candidates further away with a leader line
 // come after those. A candidate is free when it overlaps no other label, no marker's line, no
 // star's core and stays inside the picture; among the free ones the cost adds the rank, the
@@ -878,7 +878,7 @@ void build_marker(Shown& shown, double em, double scale) {
     switch (kind) {
     case SkyObjectKind::galaxy: {
         // The ellipse broken at the ends of its axes, which leaves the light of the galaxy's
-        // tips free and makes the line lighter; closed where it is smaller than an em across,
+        // tips free and makes the line lighter; closed where its largest radius is below an em,
         // where the gaps would leave only two brackets.
         double largest = 0.0;
         for (const Point& p : outline) {
@@ -2599,8 +2599,8 @@ std::vector<std::vector<Point>> clipped(const std::vector<Point>& points, const 
 }
 
 /// The figure lines as drawn: each piece shortened at the stars it ends on (figure_gap, with the
-/// marker drawn there, if any: one whose centre lies within 0.3 em of the star and that is at
-/// most 3 em across), then clipped at the frame.
+/// marker drawn there, if any: one whose centre lies within 0.3 em of the star and whose radius is
+/// at most 3 em), then clipped at the frame.
 std::vector<std::vector<Point>> finished_figure_lines(const std::vector<FigureRun>& runs,
                                                       const std::vector<DrawnMarker>& markers,
                                                       double em, double marker_scale,
@@ -3146,8 +3146,9 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
     // would meet them, its shadow), with the object kept in its place in the order or moved to
     // where its port now lies; the stack is placed again as near the wished heights as these
     // bounds let it (stacked_tops_within), and of the ways without a crossing or an overlong
-    // leader the one with the fewest leaders over markers, then the shortest, is kept, as long
-    // as it has fewer than before. What remains is the rule's (below).
+    // leader the one that is clearest (clearer: a more important object counts before the number
+    // of leaders over markers), then the shortest, is kept, as long as it is clearer than before.
+    // What remains is the rule's (below).
     const auto clear_markers = [&](std::vector<std::size_t> order, int side) {
         // The objects whose leaders pass another marker, by importance.
         const auto hits_in = [&](const std::vector<std::size_t>& in_order) {
@@ -4920,8 +4921,8 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
     // --- Markers and labels ---------------------------------------------------------------------
     // A marker and its label live together: an object whose label finds no free place is left
     // out, marker and all, and the labels are placed again without it, so that its marker's room
-    // goes to the others; after the third placement what finds no place still goes, with the
-    // stars that share its label. Every object left out is named in the outcome.
+    // goes to the others; after the fourth and last placement what finds no place still goes, with
+    // the stars that share its label. Every object left out is named in the outcome.
     const auto joint_designation = [](const Shown& item) {
         std::string text = item.designation;
         const std::size_t space = item.designation.rfind(' ');

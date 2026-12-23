@@ -7,10 +7,9 @@
 // measured by aperture photometry in it and at the same places in every continuum image
 // (detail::measure_fluxes_at), each image with the aperture and background ring scaled to its
 // own median FWHM, so that every star loses the same share of its light in an image and stars of
-// another size in the other image do not change the ratio (docs/architecture.md, section
-// "Spectral colour calibration", gives the radii). A star of the narrowband image is found in a
-// continuum image when a star of that image lies within the search radius; the median shift of
-// the centres is the alignment check.
+// another size in the other image do not change the ratio (docs/methods/aperture-photometry.md
+// gives the radii). A star of the narrowband image is found in a continuum image when a star of
+// that image lies within the search radius; the median shift of the centres is the alignment check.
 //
 // The model: a star has no emission line, so its narrowband flux is a sum of its continuum
 // fluxes, y = sum_j w_j x_j with w_j >= 0 (one candidate per grey continuum image, one per chosen
@@ -91,7 +90,8 @@ constexpr double largest_shift = 0.5;
 constexpr double least_matched_share = 1.0 / 3.0;
 
 /// A ratio of the brighter to the fainter half of the stars that differs from 1 by more than this
-/// (in natural logarithms, and by more than three standard errors) is a caution.
+/// (in natural logarithms, and by more than three standard errors) is a caution: about 10 %,
+/// Starbench's choice.
 constexpr double brightness_trend = 0.1;
 constexpr std::size_t fewest_for_trend = 10;
 

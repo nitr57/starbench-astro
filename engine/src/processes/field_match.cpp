@@ -2,7 +2,7 @@
 
 // field_match: gives each field of a mosaic, on one sky grid, the correction v' = gain * v +
 // background(x, y) of one joint solution over all overlaps (starbench/field_matching.h,
-// match_fields). docs/architecture.md, section "Mosaics", describes the method.
+// match_fields). docs/processes/field_match.md describes the method.
 //
 // Settling. With Solution "solve" the process reads the fields its parameter names
 // (ExecutionContext::images and headers), with Reference "catalogue" asks the star catalogue

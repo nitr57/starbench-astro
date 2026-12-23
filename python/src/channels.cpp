@@ -864,8 +864,9 @@ void register_channels(py::module_& m) {
           "None for a negative weight or one that is not finite, which no colour has.");
     m.def("channel_presets", &presets,
           "The presets of combine_channels as a list of dicts: 'identifier', 'label', "
-          "'channels' (for red, green and blue a list of (filter, weight) tuples) and "
-          "'filters' (the filters it needs, in order).");
+          "'channels' (for red, green and blue a list of (filter, weight) tuples), "
+          "'filters' (the filters it needs, in order) and 'colours' (a dict: for each of these "
+          "filters its colour as a (hue, strength, saturation) tuple).");
     m.def(
         "channel_filters",
         [] {

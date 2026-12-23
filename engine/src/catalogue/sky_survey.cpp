@@ -14,9 +14,8 @@
 // 10.26093/cds/aladin/3a4t-avb); the map itself, D. P. Finkbeiner, "A Full-Sky H-alpha Template
 // for Microwave Foreground Prediction", ApJS 146, 407 (2003), section 3 (smoothed to 6
 // arcminutes FWHM; WHAM at 1 degree where neither VTSS nor SHASSA covers; rayleighs). Read as
-// well, for the comparison in docs/architecture.md: src/setiastro/saspro/survey_gradient.py of
-// Seti Astro Suite Pro by Franklin Marek (GPL-3.0), which reads HiPS tiles itself; no code of it
-// is used.
+// well: src/setiastro/saspro/survey_gradient.py of Seti Astro Suite Pro by Franklin Marek
+// (GPL-3.0), which reads HiPS tiles itself; no code of it is used.
 
 #include "catalogue/fits_table.h"
 #include "catalogue/gaia_archive.h"

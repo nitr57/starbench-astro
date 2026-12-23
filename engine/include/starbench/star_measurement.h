@@ -4,8 +4,8 @@
 // (FWHM) and elongation of each star, and the median size and elongation, the background and
 // its noise of the image, by which frames can be compared and weighted. The stars are found as
 // the process star_selection finds them and measured by fitting an elliptical Gaussian, or an
-// elliptical Moffat profile, to each. docs/architecture.md (sections "Registering frames" and
-// "Star measurement and aberrations") gives the method and its thresholds.
+// elliptical Moffat profile, to each. docs/methods/star-detection.md and
+// docs/methods/star-profiles.md give the method and its thresholds.
 //
 // Coordinates are those of starbench/layer_transform.h: x to the right, y downwards, the pixel
 // at column i and row j is the square from (i, j) to (i + 1, j + 1), so the centre of the top

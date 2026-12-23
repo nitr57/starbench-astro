@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The catalogue anchors of Match Fields (starbench/field_matching.h, catalogue_anchors): how
-// bright each field's stars are against what their catalogue spectra give. docs/architecture.md,
-// section "Mosaics", describes the method.
+// bright each field's stars are against what their catalogue spectra give.
+// docs/processes/field_match.md ("Catalogue stars") describes the method.
 //
 // The stars, their spectra and their photometry are those of the spectrophotometric colour
 // calibration (fit_colour_to_catalogue), asked with the camera not known (ideal red, green and

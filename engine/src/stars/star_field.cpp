@@ -341,7 +341,8 @@ std::string verdict_of(const StarFieldEvaluation& evaluation) {
                 "The stars are larger at " + axis_words(finding.direction) +
                 " than on the other two sides, by " + fixed(finding.size, 2) + px + " (" +
                 percent(finding.share) + "): a " + strength +
-                "tilt with the best focus in the middle of the field, or astigmatism.");
+                "tilt with the best focus in the middle of the field, astigmatism, or optics held "
+                "under strain.");
             break;
         case FieldFindingKind::shared_elongation:
             sentences.push_back("Every star is elongated " +

@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The refinement of the placement of the fields of a mosaic on their sky grid from the stars of
-// their overlaps (starbench/field_placement.h). docs/architecture.md, section "Mosaics",
-// describes the method.
+// their overlaps (starbench/field_placement.h). docs/methods/mosaic-placement.md describes the
+// method.
 //
 // The pairs. Each overlap of two boxes is put onto the grid from both fields by their solutions
 // alone (detail::grid_crop); pixels where either lacks data are filled with the crop's median
 // and no star near them counts. The stars are found in the first crop (measure_stars) and
-// measured at their places in both (measure_star_fluxes, in the second with a search radius of
-// placement_search_radius), as Match Fields pairs them, so that the distances before the
-// refinement are those Match Fields reports for the same overlap; with an annulus of 2 to 3
-// FWHM instead of 3 to 5, since only the positions count, so that stars near the edges of a
-// narrow overlap are measured too. Within each overlap the
+// measured at their places in both (measure_star_fluxes), as Match Fields pairs them, but within
+// other limits, since only the positions count: an aperture of 1.5 FWHM and an annulus of 2 to 3
+// instead of 2 and 3 to 5, so that stars near the edges of a narrow overlap are measured too; a
+// search radius of placement_search_radius in the second crop instead of 3 pixels; and no limit of
+// Match Fields' kind on the distance of a pair. So the distances before the refinement are close to
+// those Match Fields reports for the same overlap, but rest on other pairs. Within each overlap the
 // differences of the pairs are fitted by an affine map with Huber's and then Tukey's weights;
 // pairs that the fit rejects (a star taken for another) are dropped.
 //

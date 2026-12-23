@@ -538,8 +538,9 @@ ProcessDeclaration continuum_subtraction_declaration() {
         ParameterDeclaration{
             .identifier = "rejection",
             .label = "Rejection",
-            .help = "How far from the fit, in robust standard deviations, a star is rejected "
-                    "(Tukey's biweight); 4.685 by default. Lower rejects more.",
+            .help = "How far from the fit a star is rejected (Tukey's biweight), in units of its "
+                    "own uncertainty: its measurement error and the scatter of the stars together; "
+                    "4.685 by default. Lower rejects more.",
             .kind = RealParameter{.default_value = 4.685,
                                   .minimum = 2.0,
                                   .maximum = 10.0,
