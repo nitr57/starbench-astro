@@ -178,8 +178,11 @@ There is no mathematics in this process: it edits a list of records.
   are not part of it; Plate Solve can start its search from them. What each keyword means is on the page [World
   coordinates](../methods/world-coordinates.md#which-keywords-are-read).
 - The flux calibration: it stays, because no pixel changes. Its
-  [keywords](../methods/flux-scale.md#the-keywords), such as `PHOTZP`, are protected by no rule, and
-  nothing compares them with the samples. A changed zero point is used as it stands, so the brightness
+  [keywords](../methods/flux-scale.md#the-keywords), such as `PHOTZP`, can be edited. If the edits
+  change, remove or add some of them, the step is made and a warning names them: in the console, in the
+  error stream of the command line, and in Python as a `UserWarning`. There is no warning if only
+  comments or the order change, or if none of these keywords is left. Nothing compares them with the
+  samples. A changed zero point is used as it stands, so the brightness
   of the sky in Statistics and a scale that [Gradient Removal by
   Reference](reference_gradient_removal.md) takes from the header no longer fit the image. A colour
   image that lacks one of its three zero points counts as not calibrated. To measure the scale anew,

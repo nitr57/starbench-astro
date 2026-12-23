@@ -499,13 +499,16 @@ void run_process(PyImage& image, const Process& process, const py::dict& paramet
         context.images = [other](std::string_view /*name*/) { return other; };
     }
     // The warnings of a check of a background model (Gradient Removal), the cautions of Halo
-    // Removal, those about samples outside 0 to 1 and that of a flux calibration removed, kept until the GIL is held again.
+    // Removal, those about samples outside 0 to 1 and that of a flux calibration removed or
+    // edited, kept until the GIL is held again.
     std::vector<std::string> warnings;
     collect_warnings(context, warnings);
     // Decided under the lock: no view can be made while it is held.
     run_on_image(image, bridge, [&] {
         const bool flux_calibrated = holds_flux_scale(image.storage->metadata());
         const std::string& label = process.declaration().label;
+        const bool edits_header = process.declaration().header_only;
+        const ImageMetadata before = edits_header ? image.storage->metadata() : ImageMetadata{};
         if (image.storage.use_count() == 1) {
             process.apply(*image.storage, set, context);
         } else {
@@ -513,7 +516,13 @@ void run_process(PyImage& image, const Process& process, const py::dict& paramet
             process.apply(work, set, context);
             put_result(image, std::move(work));
         }
-        if (flux_calibrated && !holds_flux_scale(image.storage->metadata())) {
+        if (edits_header) {
+            if (std::string text =
+                    flux_scale_edited_message(before, image.storage->metadata(), label);
+                !text.empty()) {
+                warnings.push_back(std::move(text));
+            }
+        } else if (flux_calibrated && !holds_flux_scale(image.storage->metadata())) {
             warnings.push_back(flux_scale_removed_message(label));
         }
     });

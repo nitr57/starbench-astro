@@ -2902,6 +2902,8 @@ int run_apply(Arguments arguments) {
     // A flux calibration in the header goes with a process that does not keep what a sample unit
     // stands for; the error stream says so.
     const bool flux_calibrated = starbench::holds_flux_scale(image.metadata());
+    const starbench::ImageMetadata header_before =
+        declaration.header_only ? image.metadata() : starbench::ImageMetadata{};
     if (device) {
         context.gpu.device = &*device;
         context.gpu.accuracy =
@@ -2921,8 +2923,13 @@ int run_apply(Arguments arguments) {
     } else {
         process.apply(image, parameters, context);
     }
-    starbench::report_flux_scale_removed(flux_calibrated, image.metadata(), declaration.label,
-                                         context);
+    if (declaration.header_only) {
+        starbench::report_flux_scale_edited(header_before, image.metadata(), declaration.label,
+                                            context);
+    } else {
+        starbench::report_flux_scale_removed(flux_calibrated, image.metadata(), declaration.label,
+                                             context);
+    }
     if (!starbench::keeps_linearity_with(parameters)) {
         // A display function brightens a linear image for the screen; the stretched result
         // would be shown stretched twice. The program saves none for a stretched state either.
@@ -7360,7 +7367,13 @@ int run_header(Arguments arguments) {
         }
     }
     starbench::Image image = starbench::load_image_with_pattern(input);
+    const starbench::ImageMetadata before = image.metadata();
     process.apply(image, parameters);
+    if (const std::string text = starbench::flux_scale_edited_message(before, image.metadata(),
+                                                                      process.declaration().label);
+        !text.empty()) {
+        std::cerr << "starbench-cli: warning: " << text << '\n';
+    }
     save_output(image, output, options);
     return EXIT_SUCCESS;
 }

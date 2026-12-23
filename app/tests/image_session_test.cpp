@@ -430,6 +430,17 @@ TEST_CASE("session: a step that makes the flux calibration wrong removes it with
     CHECK_FALSE(starbench::holds_flux_scale(session->document().metadata()));
     CHECK(warnings().size() == 2);
     CHECK(warnings().back() == warnings().front());
+
+    // An edit of the header that changes a part of the calibration is made, with a warning.
+    recorder.results.clear();
+    REQUIRE(session->undo(&owner));
+    REQUIRE(wait_until([&] { return !recorder.results.empty(); }));
+    const auto& editor = starbench::app::test::process("image_header");
+    ParameterSet edits = editor.default_parameters();
+    edits.set("edits", std::string("set FLUXPSCL = 2.0"));
+    run([&] { return session->apply(&owner, editor, edits, cpu()); });
+    REQUIRE(warnings().size() == 3);
+    CHECK(warnings().back().contains(QStringLiteral("(FLUXPSCL)")));
 }
 
 TEST_CASE("session: the findings of a step are those of its process, not of the layers above",

@@ -1593,6 +1593,7 @@ HistoryStep Document::Implementation::apply_to_header(DocumentState& state, cons
                      .process = ProcessStep::from_parameters(parameters, std::move(description)),
                      .replayable = true};
     if (metadata != *state.metadata) {
+        report_flux_scale_edited(*state.metadata, metadata, process.declaration().label, context);
         state.metadata = std::make_shared<const ImageMetadata>(std::move(metadata));
     }
     return step;

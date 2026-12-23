@@ -756,6 +756,71 @@ TEST_CASE("a step that changes the scale of the samples removes the calibration 
     }
 }
 
+TEST_CASE("an edit of the header that changes a part of the flux calibration warns",
+          "[flux_calibration][document]") {
+    Image image(24, 16, 3);
+    starbench::FluxScale scale;
+    scale.channels.resize(3);
+    for (starbench::FluxChannelScale& channel : scale.channels) {
+        channel.zero_point = 22.0;
+        channel.zero_point_error = 0.02;
+        channel.pivot_wavelength = 600.0;
+        channel.passband = "invented";
+    }
+    scale.pixel_scale = 1.5;
+    scale.catalogue = "invented";
+    starbench::write_flux_scale(image.metadata(), scale);
+    image.metadata().keywords.push_back({"OBJECT", std::string("Field"), "made up"});
+
+    // The warnings of a step of Image Header with these edits, in a document.
+    const Process& editor = *starbench::find_process("image_header");
+    const auto warnings_of = [&](const Image& edited, const std::string& edits) {
+        std::vector<std::string> cautions;
+        ExecutionContext context;
+        context.cautions = [&cautions](std::string_view text) { cautions.emplace_back(text); };
+        starbench::Document document(edited);
+        ParameterSet parameters = editor.default_parameters();
+        parameters.set("edits", edits);
+        document.apply(editor, parameters, context);
+        // The edit is made all the same.
+        CHECK(document.history_position() == 1);
+        CHECK(document.metadata() != edited.metadata());
+        return cautions;
+    };
+    // Values changed, keywords removed, renamed or added: the warning names them.
+    for (const auto& [edits, names] : std::vector<std::pair<std::string, std::string>>{
+             {"set PHOTZP_G = 21.0 / by hand", "(PHOTZP_G)"},
+             {"remove PHOTZP_R", "(PHOTZP_R)"},
+             {"remove PHOTZP_R\nset FLUXPSCL = 2.0\nset OBJECT = 'X'", "(PHOTZP_R, FLUXPSCL)"},
+             {"rename PHPLAM_B to OLDPIVOT", "(PHPLAM_B)"},
+             {"set BUNIT = 'Jy/arcsec**2'", "(BUNIT)"}}) {
+        CAPTURE(edits);
+        const std::vector<std::string> cautions = warnings_of(image, edits);
+        REQUIRE(cautions.size() == 1);
+        CHECK_THAT(cautions[0], ContainsSubstring("Image Header changed a part of the flux "
+                                                  "calibration in the header " +
+                                                  names));
+    }
+    // Other keywords, comments and the order say nothing about the samples; without any of its
+    // keywords the image has no calibration.
+    std::string all;
+    for (const starbench::HeaderKeyword& keyword : image.metadata().keywords) {
+        if (keyword.name != "OBJECT") {
+            all += "remove " + keyword.name + "\n";
+        }
+    }
+    for (const std::string& edits :
+         {std::string("set OBJECT = 'Other'"), std::string("set PHOTZP_G / measured"),
+          std::string("move PHOTZP_B at start"), std::string("set BUNIT = 'adu'"), all}) {
+        CAPTURE(edits);
+        CHECK(warnings_of(image, edits).empty());
+    }
+    // An image without a calibration.
+    Image plain = image;
+    starbench::remove_flux_scale(plain.metadata());
+    CHECK(warnings_of(plain, "set PHOTZP = 20.0").empty());
+}
+
 TEST_CASE("the history keeps the scale and replays it without the catalogue",
           "[flux_calibration][document]") {
     const ColourField field = invented_sky();

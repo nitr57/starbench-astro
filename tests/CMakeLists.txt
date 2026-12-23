@@ -3190,6 +3190,28 @@ set_tests_properties(cli.header_edit PROPERTIES
 string(CONCAT _header_edited_output
     "^FILTER  = 'Ha' / filter used[\r\n]+OBJECT  = 'test pattern'[\r\n]+"
     "EXPTIME = 120\\.0 / \\[s\\][\r\n]+GAIN    = 100[\r\n]+$")
+# A part of a flux calibration changed: both commands that edit a header make the edit and warn.
+string(CONCAT _flux_edited_warning
+    "^starbench-cli: warning: Image Header changed a part of the flux calibration in the header "
+    "\\(PHOTZP\\)")
+starbench_cli_test(header_flux_prepare EXIT_CODE 0
+    ARGS header "${_cli_dir}/input.fits" "${_cli_dir}/header_flux.${_f32}"
+        --edit "set PHOTZP = 21.5" --edit "set FLUXCAL = 'ABSOLUTE'"
+    OPTIONS -DSTDOUT_EMPTY=ON "-DREMOVE_FIRST=${_cli_dir}/header_flux.${_f32}")
+set_tests_properties(cli.header_flux_prepare PROPERTIES
+    FIXTURES_REQUIRED cli_input FIXTURES_SETUP cli_header_flux)
+starbench_cli_test(header_flux_edited EXIT_CODE 0
+    ARGS header "${_cli_dir}/header_flux.${_f32}" "${_cli_dir}/header_flux_edited.${_f32}"
+        --edit "set PHOTZP = 20.0"
+    OPTIONS "-DSTDERR_MATCHES=${_flux_edited_warning}" -DSTDERR_ONE_LINE=ON
+            "-DREMOVE_FIRST=${_cli_dir}/header_flux_edited.${_f32}")
+set_tests_properties(cli.header_flux_edited PROPERTIES FIXTURES_REQUIRED cli_header_flux)
+starbench_cli_test(apply_header_flux_edited EXIT_CODE 0
+    ARGS apply image_header "${_cli_dir}/header_flux.${_f32}"
+        "${_cli_dir}/header_flux_applied.${_f32}" --edits "remove PHOTZP"
+    OPTIONS "-DSTDERR_MATCHES=${_flux_edited_warning}" -DSTDERR_ONE_LINE=ON
+            "-DREMOVE_FIRST=${_cli_dir}/header_flux_applied.${_f32}")
+set_tests_properties(cli.apply_header_flux_edited PROPERTIES FIXTURES_REQUIRED cli_header_flux)
 starbench_cli_test(header_edited EXIT_CODE 0
     ARGS header "${_cli_dir}/header_edited.${_f32}"
     OPTIONS "-DSTDOUT_MATCHES=${_header_edited_output}")

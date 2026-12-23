@@ -159,7 +159,8 @@ JSON with typed values and the processes that read each keyword; `--properties` 
 properties. With edits it writes a copy (FITS or XISF) with the header edited, as the process
 [Image Header](processes/image_header.md) does. `--edits <file>` holds one edit per line and is
 applied before the `--edit` options; the sample format of the output is that of the input if it is
-u8, u16 or u32, else f32. `--json` and `--properties` belong to showing, `--samples` and
+u8, u16 or u32, else f32. A warning says so if the edits change a part of a
+[flux calibration](methods/flux-scale.md#the-keywords). `--json` and `--properties` belong to showing, `--samples` and
 `--overwrite` to editing.
 
 ```sh

@@ -205,7 +205,9 @@ reduction, deconvolution and star removal.
 
 Every other process that changes samples removes it: stretches, curves, colour calibrations, LRGB
 Combination, Add Narrowband. Image Header, which changes no sample, and the processes that make a
-selection leave it alone. Of the [astronomy tools](../procedures/astronomy_tools.md), HDR Composition,
+selection leave it alone; a step of Image Header that
+[changes a part of the keywords](../processes/image_header.md#edge-cases-nan-and-colour) gives a
+warning. Of the [astronomy tools](../procedures/astronomy_tools.md), HDR Composition,
 Narrowband Studio, Split Stack and Comet Stacking remove it from their results too. So do
 [Integration](../procedures/integration.md) and [Drizzle Integration](../procedures/drizzle_integration.md),
 whose result starts from the header of one frame: its zero points hold for that frame, not for the

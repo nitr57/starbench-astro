@@ -98,6 +98,25 @@ def test_a_process_that_removes_the_calibration_says_so(field):
         starbench.apply(image, "invert")
 
 
+def test_a_header_edit_that_changes_a_part_of_the_calibration_warns(field):
+    image = starbench.load_image(field / "colour.fits")
+    starbench.calibrate_flux(image, **catalogue(field))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        starbench.image_header(image, edits="set OBJECT = 'Field'\nset PHOTZP_G / measured")
+    with pytest.warns(UserWarning, match=r"a part of the flux calibration.*\(PHOTZP_G\)"):
+        starbench.image_header(image, edits="set PHOTZP_G = 20.0 / by hand")
+    # The edit is made all the same.
+    assert starbench.read_flux_scale(image)["zero_points"][1] == pytest.approx(20.0)
+    # Removed as a whole, there is none left that could be wrong.
+    names = [k.name for k in image.keywords if k.name.startswith(("PHOT", "PHZ", "PHP", "PHM",
+                                                                  "FLUX"))]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        starbench.image_header(image, edits="\n".join(f"remove {name}" for name in names))
+    assert starbench.read_flux_scale(image) is None
+
+
 def test_the_samples_can_be_scaled_to_surface_brightness(field):
     image = starbench.load_image(field / "colour.fits")
     result = starbench.calibrate_flux(image, sample_scale="scale", **catalogue(field))

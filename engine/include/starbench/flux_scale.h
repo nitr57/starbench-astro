@@ -284,6 +284,21 @@ void report_flux_scale_removed(bool held_before, const ImageMetadata& after, std
 /// rounding (1e-12), or that is not finite and above 0, changes nothing.
 void rescale_flux_scale(ImageMetadata& metadata, double factor);
 
+/// What to tell the user after a step that edits the header (ProcessDeclaration::header_only)
+/// changed a part of its flux calibration: values of keywords that write_flux_scale writes are
+/// others than before, or some of these keywords were removed or added. It names them. Empty
+/// where the header held no calibration before or none of its keywords is left, and where only
+/// comments or the order changed.
+[[nodiscard]] std::string flux_scale_edited_message(const ImageMetadata& before,
+                                                    const ImageMetadata& after,
+                                                    std::string_view label);
+
+/// Says flux_scale_edited_message, if there is one, through the context
+/// (ExecutionContext::report_caution). For whoever runs such a step for a user, as with
+/// report_flux_scale_removed.
+void report_flux_scale_edited(const ImageMetadata& before, const ImageMetadata& after,
+                              std::string_view label, const ExecutionContext& context);
+
 /// The calibration the header holds for an image of the number of channels, if it holds one
 /// whole (a zero point for every channel). Where the image's astrometric solution has another
 /// pixel scale than the one recorded (a file resampled by a version that left the keywords as

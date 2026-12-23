@@ -639,32 +639,36 @@ std::string flux_keyword(std::size_t quantity, std::size_t channel, std::size_t 
     return std::string(colour_stems.at(quantity)) + colour_letters.at(channel);
 }
 
-void remove_flux_scale(ImageMetadata& metadata) {
-    const auto ours = [](const HeaderKeyword& keyword) {
-        for (std::size_t quantity = 0; quantity < 4; ++quantity) {
-            if (keyword.name == mono_names[quantity]) {
-                return true;
-            }
-            for (const char letter : colour_letters) {
-                if (keyword.name == std::string(colour_stems[quantity]) + letter) {
-                    return true;
-                }
-            }
+namespace {
+
+/// Whether write_flux_scale writes a keyword of this name; BUNIT only where it names the flux
+/// unit: another unit stays.
+bool of_flux_scale(const HeaderKeyword& keyword) {
+    for (std::size_t quantity = 0; quantity < 4; ++quantity) {
+        if (keyword.name == mono_names[quantity]) {
+            return true;
         }
-        for (const char* name : common_names) {
-            if (keyword.name == name) {
-                // BUNIT only where it names the flux unit: another unit stays.
-                if (keyword.name == "BUNIT") {
-                    const auto* text = std::get_if<std::string>(&keyword.value);
-                    return text != nullptr && *text == flux_sample_unit;
-                }
+        for (const char letter : colour_letters) {
+            if (keyword.name == std::string(colour_stems[quantity]) + letter) {
                 return true;
             }
         }
-        return false;
-    };
-    std::erase_if(metadata.keywords, ours);
+    }
+    for (const char* name : common_names) {
+        if (keyword.name == name) {
+            if (keyword.name == "BUNIT") {
+                const auto* text = std::get_if<std::string>(&keyword.value);
+                return text != nullptr && *text == flux_sample_unit;
+            }
+            return true;
+        }
+    }
+    return false;
 }
+
+} // namespace
+
+void remove_flux_scale(ImageMetadata& metadata) { std::erase_if(metadata.keywords, of_flux_scale); }
 
 bool holds_flux_scale(const ImageMetadata& metadata) {
     ImageMetadata without;
@@ -696,6 +700,51 @@ void report_flux_scale_removed(bool held_before, const ImageMetadata& after, std
                                const ExecutionContext& context) {
     if (held_before && !holds_flux_scale(after)) {
         context.report_caution(flux_scale_removed_message(label));
+    }
+}
+
+std::string flux_scale_edited_message(const ImageMetadata& before, const ImageMetadata& after,
+                                      std::string_view label) {
+    if (!holds_flux_scale(before) || !holds_flux_scale(after)) {
+        return {};
+    }
+    // The values under a name, in the order of the header: the first is the one that is read.
+    const auto values = [](const ImageMetadata& metadata, const std::string& name) {
+        std::vector<HeaderValue> found;
+        for (const HeaderKeyword& keyword : metadata.keywords) {
+            if (keyword.name == name && of_flux_scale(keyword)) {
+                found.push_back(keyword.value);
+            }
+        }
+        return found;
+    };
+    std::vector<std::string> changed;
+    for (const ImageMetadata* metadata : {&before, &after}) {
+        for (const HeaderKeyword& keyword : metadata->keywords) {
+            if (of_flux_scale(keyword) &&
+                std::find(changed.begin(), changed.end(), keyword.name) == changed.end() &&
+                values(before, keyword.name) != values(after, keyword.name)) {
+                changed.push_back(keyword.name);
+            }
+        }
+    }
+    if (changed.empty()) {
+        return {};
+    }
+    std::string names;
+    for (const std::string& name : changed) {
+        names += (names.empty() ? "" : ", ") + name;
+    }
+    return std::string(label) + " changed a part of the flux calibration in the header (" + names +
+           "). The samples are as before, so the calibration may no longer fit them: a changed "
+           "zero point is used as it stands, and without the zero point of a channel the image "
+           "counts as not calibrated. Flux Calibration measures it anew.";
+}
+
+void report_flux_scale_edited(const ImageMetadata& before, const ImageMetadata& after,
+                              std::string_view label, const ExecutionContext& context) {
+    if (const std::string text = flux_scale_edited_message(before, after, label); !text.empty()) {
+        context.report_caution(text);
     }
 }
 

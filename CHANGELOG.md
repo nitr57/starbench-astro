@@ -43,6 +43,7 @@ Help › What's New.
 - Drizzle Integration and Local Normalisation can use a GPU device when run on their own, for the
   integration they make on the way. The results are the same; many processor cores gain no time.
 - Python: `starbench.convolve_with_image` convolves an image with another image as the kernel.
+- Image Header warns when its edits change a part of the flux calibration in the header.
 
 ### Changed
 
