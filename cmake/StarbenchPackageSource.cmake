@@ -50,3 +50,29 @@ function(starbench_third_party_sources_place out given)
     endif()
     set(${out} "${_text}" PARENT_SCOPE)
 endfunction()
+
+# starbench_qt_source_text(<out> <modules> <version> <release> <copies>)
+#
+# Where the sources of the Qt modules of a package are, in <out>: the source archives of
+# <modules> (a list, such as qtbase;qtsvg) of Qt <version>, in the folder <release> of Qt's
+# download server and of its archive, and, where <copies> (STARBENCH_PACKAGE_QT_SOURCE) is
+# given, where copies of them are, as it is.
+function(starbench_qt_source_text out modules version release copies)
+    set(_archives "")
+    foreach(_module IN LISTS modules)
+        list(APPEND _archives "${_module}-everywhere-src-${version}.tar.xz")
+    endforeach()
+    list(LENGTH _archives _count)
+    if(_count GREATER 1)
+        list(POP_BACK _archives _last)
+        list(JOIN _archives ", " _archives)
+        set(_archives "${_archives} and ${_last}")
+    endif()
+    string(CONCAT _text "${_archives}, the source of the Qt modules in this package, at "
+        "https://download.qt.io/official_releases/${release} or, once the release is no longer "
+        "current, at https://download.qt.io/archive/${release}")
+    if(copies)
+        string(APPEND _text "; copies of these archives: ${copies}")
+    endif()
+    set(${out} "${_text}" PARENT_SCOPE)
+endfunction()

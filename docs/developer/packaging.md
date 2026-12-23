@@ -178,9 +178,9 @@ byte.
 
 Three options tell the notices where the sources are: `STARBENCH_PACKAGE_SOURCE`,
 `STARBENCH_PACKAGE_THIRD_PARTY_SOURCE` and `STARBENCH_PACKAGE_QT_SOURCE`. The package workflow sets
-them. `cmake/StarbenchPackageSource.cmake` makes the sentences for the first two, and the test
-`packaging.package_source` checks what they say with and without these two options.
-`cmake/StarbenchNotices.cmake` adds the third to the entry of Qt.
+them. `cmake/StarbenchPackageSource.cmake` makes the sentences for all three, and the test
+`packaging.package_source` checks what they say with and without these options. The third stands in the
+entry of Qt.
 
 The Qt release of the packages stands in three places: `QT_VERSION` in
 `.github/workflows/package.yml`, `packaging/qt-sources.sha256` and

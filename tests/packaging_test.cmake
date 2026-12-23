@@ -10,7 +10,7 @@
 #   cmake -DMODE=package_source -DSOURCE_DIR=<repository> -P packaging_test.cmake
 #       What the notices of a package say about where its sources are
 #       (cmake/StarbenchPackageSource.cmake): what the workflows give, as given; without it no
-#       claim that the build did not check or do.
+#       claim that the build did not check or do. The same for the sources of Qt and their copies.
 #   cmake -DMODE=names_notice -DSOURCE_DIR=<repository> -P packaging_test.cmake
 #       The sentence on the names of other programs is the same in the README, the About dialog
 #       and the notices of a build and of a package.
@@ -140,6 +140,11 @@ elseif(MODE STREQUAL "package_source")
     starbench_third_party_sources_place(_at "https://example.org/release")
     starbench_third_party_sources_place(_text "an artifact of the run")
     starbench_third_party_sources_place(_default "")
+    set(_release "qt/6.1/6.1.2/submodules/")
+    starbench_qt_source_text(_qt "qtbase;qtsvg;qtwayland" 6.1.2 "${_release}" "")
+    starbench_qt_source_text(_qt_copies "qtbase;qtsvg" 6.1.2 "${_release}"
+        "https://example.org/release")
+    starbench_qt_source_text(_qt_one qtbase 6.1.2 "${_release}" "an artifact of the run")
     string(CONCAT _told "the build was not told where the source of this package is "
         "published \\(STARBENCH_PACKAGE_SOURCE\\)")
     set(_start "^Starbench 1\\.2\\.3, ")
@@ -158,7 +163,26 @@ elseif(MODE STREQUAL "package_source")
         "the build that made this package writes from the sources it used; the build was not "
         "told whether that archive was made or where it is offered "
         "\\(STARBENCH_PACKAGE_THIRD_PARTY_SOURCE\\)$")
-    foreach(_name IN ITEMS given clean changed unknown at text default)
+    # Qt's own places always; copies (STARBENCH_PACKAGE_QT_SOURCE) only where the build was told
+    # of them.
+    string(CONCAT _places ", the source of the Qt modules in this package, at "
+        "https://download\\.qt\\.io/official_releases/qt/6\\.1/6\\.1\\.2/submodules/ or, once the "
+        "release is no longer current, at "
+        "https://download\\.qt\\.io/archive/qt/6\\.1/6\\.1\\.2/submodules/")
+    set(_src "-everywhere-src-6\\.1\\.2\\.tar\\.xz")
+    set(_expected_qt "^qtbase${_src}, qtsvg${_src} and qtwayland${_src}${_places}$")
+    string(CONCAT _expected_qt_copies "^qtbase${_src} and qtsvg${_src}${_places}; copies of "
+        "these archives: https://example\\.org/release$")
+    string(CONCAT _expected_qt_one "^qtbase${_src}${_places}; copies of these archives: an "
+        "artifact of the run$")
+    # The notices hand over the option.
+    file(READ "${SOURCE_DIR}/cmake/StarbenchNotices.cmake" _notices)
+    if(NOT _notices MATCHES
+       "starbench_qt_source_text\\([^)]*\"\\\${STARBENCH_PACKAGE_QT_SOURCE}\"\\)")
+        message(FATAL_ERROR "cmake/StarbenchNotices.cmake does not give "
+            "STARBENCH_PACKAGE_QT_SOURCE to starbench_qt_source_text.")
+    endif()
+    foreach(_name IN ITEMS given clean changed unknown at text default qt qt_copies qt_one)
         if(NOT "${_${_name}}" MATCHES "${_expected_${_name}}")
             message(FATAL_ERROR "${_name}: '${_${_name}}' does not match "
                 "'${_expected_${_name}}'")
