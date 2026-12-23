@@ -4,8 +4,8 @@
 // a process window does, and turns frame files into masters, calibrated and registered lights,
 // stacks, colour images and solved results in an output folder, through the engine's preprocessing
 // (starbench/preprocessing_arrangement.h, preprocessing_plan.h, preprocessing_run.h: the window
-// holds an arrangement, the engine makes its plan, checks it and runs it). docs/architecture.md
-// (section "Preprocessing" of the program) describes it.
+// holds an arrangement, the engine makes its plan, checks it and runs it).
+// docs/user/preprocessing.md describes it.
 //
 // Rail. At the left, a list of the window's pages under three section titles: FRAMES (Frames,
 // Masters, Calibration), PROCESSES (Cosmetic Correction, Debayer, Star Alignment, Frame Review,

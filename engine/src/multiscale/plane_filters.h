@@ -45,10 +45,10 @@ struct PlaneSize {
 /// and last sample without repeating them (..., 2, 1, 0, 1, 2, ..., n-2, n-1, n-2, ...):
 /// c(-k) = c(k) and c(n-1+k) = c(n-1-k), the whole-sample symmetric extension. Mirror reflection
 /// is one of the border rules J.-L. Starck and F. Murtagh, "Astronomical Image and Data
-/// Analysis", 2nd ed., Springer (2006), give for the starlet transform; it keeps the level and
-/// the slope of the image at the border and adds no edge of its own. Positions further out than
-/// one line length are reflected again, so any offset is valid, also on a line of a single sample
-/// (which every position maps to).
+/// Analysis", 2nd ed., Springer (2006), give for the starlet transform; it keeps the level
+/// of the image at the border and adds no edge of its own (a slope turns round there). Positions
+/// further out than one line length are reflected again, so any offset is valid, also on a line of
+/// a single sample (which every position maps to).
 [[nodiscard]] std::size_t mirror_index(std::ptrdiff_t i, std::size_t n) noexcept;
 
 /// A symmetric one-dimensional kernel: weights[0] is the weight of the centre, weights[k] that of

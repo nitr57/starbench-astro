@@ -218,7 +218,9 @@ ProcessDeclaration detail_preserving_stretch_declaration() {
         "whose sky is already at or above the target, such as one stretched before, is left as "
         "it is, with a message. It reports what it measured. Pixels without a value stay "
         "without a value; values above 1 become white. It stops with a message, and leaves the "
-        "image unchanged, if no sample is above 0 or if the sky is at or above 1.";
+        "image unchanged, if no sample is above 0 or if the sky is at or above 1. As an adjustment "
+        "layer it leaves the picture below as it is where that picture's sky is at or above 1, and "
+        "says so.";
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): it measures the whole image.
     declaration.reduced_preview = ReducedPreview::full;
@@ -265,10 +267,11 @@ ProcessDeclaration detail_preserving_stretch_declaration() {
             .identifier = "highlight_protection",
             .label = "Highlight protection",
             .help = "How far the curve follows bright surroundings, so that bright cores and "
-                    "stars stay below white and keep their structure. 0 stretches every pixel "
-                    "with the same curve, as Histogram Stretch would; higher values compress "
-                    "bright areas more and bring out more inside them, at the cost of their "
-                    "brightness against the sky.",
+                    "stars stay below white and keep their structure. 0 stretches every pixel with "
+                    "the same curve, one of Histogram Stretch; in a colour image it acts on the "
+                    "brightness of the pixel, and all channels get the same factor. Higher values "
+                    "compress bright areas more and bring out more inside them, at the cost of "
+                    "their brightness against the sky.",
             .kind = RealParameter{.default_value = 0.6,
                                   .minimum = 0.0,
                                   .maximum = 1.0,

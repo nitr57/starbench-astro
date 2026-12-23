@@ -8,7 +8,7 @@
 // ExecutionContext::images, and the image's own channels and lightness stand in for those not
 // named; lrgb_combine below makes a new image from red, green and blue images. The method, the
 // colour space and what is reconstruction are described in the header comment of
-// processes/lrgb_combination.cpp and in docs/architecture.md, section "LRGB Combination".
+// processes/lrgb_combination.cpp and in docs/processes/lrgb_combination.md.
 
 #pragma once
 

@@ -2,14 +2,15 @@
 
 // The commands of the process catalogue (process_catalogue.h) whose settings a process icon can
 // keep, although they are no processes of the engine: Calibration, Cosmetic Correction, Debayer,
-// Star Alignment, Local Normalisation and Integration, which work on frame lists,
-// and Plate Solve, which works on an image in a window of its own.
+// Star Alignment, Local Normalisation, Integration and Drizzle Integration, which work on frame
+// lists, and Plate Solve and Display Stretch, which work on an image in a window of their own.
 //
 // An icon of such a command (ProcessIcon with a command, process_icon_file.h) holds the
 // command's identifier, its options as a set of the parameters of the declaration its window
 // shows them from (calibration::options_declaration, cosmetic_correction_declaration,
 // debayer_declaration, star_alignment_declaration, local_normalisation_declaration,
-// integration_declaration, plate_solve_declaration), written in the icon file in the same text
+// integration_declaration, drizzle_declaration, plate_solve_declaration,
+// display_stretch_declaration), written in the icon file in the same text
 // form the window keeps them in the program's settings (ParameterSet::to_text,
 // preprocessing::add_option_texts), and the window's settings that are no parameters as fields:
 // texts by key, each with its default and longest length. The masters of Calibration are fields,
@@ -61,8 +62,8 @@ class ProcessIconHandle;
 
 /// A setting of a command's window that is no parameter: a text under a key.
 struct IconField {
-    /// The key in the icon file; in Calibration, Cosmetic Correction, Debayer, Star Alignment,
-    /// Local Normalisation and Integration also the object name of the window's field.
+    /// The key in the icon file; in the windows that work on frame files also the object name of
+    /// the window's field.
     const char* key;
     /// The label, untranslated, in the context of the command's window (IconCommand::field_label).
     const char* label;
@@ -122,8 +123,8 @@ struct IconCommand {
     /// The lists of files its window works on, and its single paths.
     std::span<const IconList> lists = {};
     std::span<const IconPath> paths = {};
-    /// Whether an icon of the command is applied to an image (Plate Solve); one of a command
-    /// that works on files only opens its window.
+    /// Whether an icon of the command is applied to an image (Plate Solve, Display Stretch); one of
+    /// a command that works on files only opens its window.
     bool applies_to_image = false;
     /// For a command applied to an image: what an icon takes from the image it is applied to, in
     /// a sentence for its tooltip (empty for nothing); null for none.
@@ -165,8 +166,8 @@ present_list_files(const ProcessIcon& icon, const char* key, IconMissing& missin
 [[nodiscard]] std::optional<QString> icon_path(const ProcessIcon& icon, const char* key,
                                                IconMissing& missing);
 
-/// Calibration, Cosmetic Correction, Debayer, Star Alignment, Local Normalisation, Integration
-/// and Plate Solve.
+/// Calibration, Cosmetic Correction, Debayer, Star Alignment, Local Normalisation, Integration,
+/// Drizzle Integration, Plate Solve and Display Stretch.
 [[nodiscard]] std::span<const IconCommand> icon_commands();
 /// The command with the identifier whose settings an icon can keep, or null.
 [[nodiscard]] const IconCommand* find_icon_command(std::string_view identifier);

@@ -55,7 +55,7 @@ struct RecordedFrame {
 
 struct RegistrationRecord {
     /// The file of the reference; empty where the reference was an open image of a program
-    /// (reference_image), which was written to a file for the run only.
+    /// (reference_image), given in memory or written to a file for the run only.
     std::filesystem::path reference;
     std::size_t reference_width = 0;
     std::size_t reference_height = 0;

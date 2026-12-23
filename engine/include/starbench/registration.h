@@ -364,8 +364,8 @@ struct RegistrationOutput {
     /// folder unless absolute; empty for none. Written when all frames are done, under a
     /// temporary name and renamed when complete.
     std::filesystem::path record;
-    /// Original name of an external reference snapshot or temporary reference file.
-    /// The record keeps its name and header. Empty for a persistent reference file.
+    /// The name of the open image that is the reference, given in memory or as a file that goes
+    /// after the run. The record keeps its name and header. Empty for a reference file that stays.
     std::string reference_image;
     BeforePublish before_publish = {};
     /// Also return the registered images in memory. Disable write_images for RAM only. Allow room for all results in addition to memory_budget.

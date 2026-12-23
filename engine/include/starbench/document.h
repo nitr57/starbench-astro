@@ -882,7 +882,7 @@ class Document {
 
     // --- Merging layers -------------------------------------------------------------------------
     //
-    // Three operations put what layers do into pixels, each as one step that is not replayable.
+    // Four operations put what layers do into pixels, each as one step that is not replayable.
     // They keep the picture: render() gives the same composite before and after, exactly where
     // said, otherwise within the rounding of 32-bit floating point for finite samples. The
     // selection does not limit them and stays as it is; hidden layers and layers with an opacity

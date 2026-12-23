@@ -25,7 +25,7 @@
 // Scripts written for Siril's Python module (sirilpy) are scripts too: a file that imports
 // sirilpy runs with a stand-in of that module that Starbench writes beside it, which serves the
 // image's pixels and header, progress and log messages, and refuses every other call by its name
-// (see "Scripts" in docs/architecture.md). Such a script needs no block; its label comes from the
+// (see docs/developer/script-host.md). Such a script needs no block; its label comes from the
 // file name.
 //
 // Trust. A script is a program that runs with the user's rights. It runs only once the user has

@@ -5,7 +5,7 @@
 // The functions are defined in xisf_format.cpp, which is compiled only when the CMake option
 // STARBENCH_WITH_XISF is ON. The format table in image_io.cpp refers to them only in that case.
 // The rules every format follows are described in io/format.h (FormatHandler, FormatError) and
-// docs/architecture.md (section "Images").
+// docs/developer/images.md.
 
 #pragma once
 

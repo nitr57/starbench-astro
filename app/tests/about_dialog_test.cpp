@@ -337,7 +337,8 @@ TEST_CASE("acknowledgements: the credits that the data's terms ask for", "[app][
           "France (DOI: 10.26093/cds/vizier)",
           "Mikulski Archive for Space Telescopes (MAST)",
           "Space Telescope Science Institute (STScI)", "doi:10.17909/t9-khb7-4049",
-          "Creative Commons Attribution 4.0", "Bohlin", "Kinney", "docs/architecture.md"}) {
+          "Creative Commons Attribution 4.0", "Bohlin", "Kinney",
+          "on the pages of the processes and methods"}) {
         INFO(phrase);
         CHECK(text.contains(QString::fromUtf8(phrase)));
     }

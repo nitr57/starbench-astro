@@ -3,7 +3,7 @@
 // The frames of the preprocessing window and their groups, in the window's types and words: the
 // engine recognises the frames and groups them (starbench/preprocessing_frames.h, which gives the
 // rules); this file turns what it finds into the window's header and group, and adds the texts
-// for the user. docs/architecture.md (section "Preprocessing") says how the window uses them.
+// for the user. docs/user/preprocessing.md says how the window uses them.
 //
 // A frame has a kind (bias, dark, flat or light), which comes from where the user put the file;
 // for files dropped elsewhere the engine recognises one from IMAGETYP, then from the folder names

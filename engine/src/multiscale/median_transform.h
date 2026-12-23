@@ -16,7 +16,7 @@
 // again beyond one length (period 2n), so that every radius is defined on every plane, also one
 // smaller than the disc. Samples that are not finite (NaN, infinities) are left out of every
 // median and keep their values; every other sample is in both of its discs, so its medians always
-// have a value. This is the rule at every scale: true medians, no resampling, the same for 3
+// have a value. This is the rule at every scale: the full discs, no resampling, the same for 3
 // samples across as for 2049.
 //
 // The algorithm. Sorting every window would cost about pi r^2 log r per sample. Here the plane is

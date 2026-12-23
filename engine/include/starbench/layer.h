@@ -141,10 +141,11 @@ enum class BlendMode {
 enum class BlendModeGroup {
     /// Normal alone.
     normal,
-    /// Darken, multiply, colour burn, linear burn: never brighter than below for layer samples
-    /// from 0 to 1.
+    /// Darken, multiply, colour burn, linear burn: never brighter than below where the samples of
+    /// the layer and below are from 0 to 1.
     darkening,
-    /// Lighten, screen, colour dodge, add: never darker than below for layer samples from 0 to 1.
+    /// Lighten, screen, colour dodge, add: never darker than below where the samples of the layer
+    /// and below are from 0 to 1.
     lightening,
     /// Overlay, soft light, hard light, vivid light, linear light, pin light: darken where one
     /// sample is below 1/2, lighten where it is above.

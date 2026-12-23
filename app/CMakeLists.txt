@@ -469,7 +469,7 @@ qt_add_resources(starbench_app_core "program_logo"
 # reads them. Without STARBENCH_WITH_TRANSLATIONS the program shows English only.
 if(STARBENCH_WITH_TRANSLATIONS)
     # lupdate copies translations between texts by heuristics, which are switched off (see
-    # docs/architecture.md, "Language"). Earlier versions of the tool have a third one, number,
+    # docs/developer/translations.md). Earlier versions of the tool have a third one, number,
     # which later ones no longer know and refuse as a name: it is named where the tool lists it.
     set(_starbench_lupdate_options -no-obsolete -locations none
         -disable-heuristic sametext -disable-heuristic similartext)

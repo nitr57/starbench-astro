@@ -45,7 +45,8 @@ ProcessDeclaration invert_declaration() {
                           "black, every value v becomes 1 - v.";
     declaration.description =
         "Replaces every sample v of every channel by 1 - v: black becomes white, white becomes "
-        "black, and the colours become their complements. Inverting twice gives the image back.\n"
+        "black, and the colours become their complements. Inverting twice gives the image back "
+        "within rounding.\n"
         "\n"
         "Faint structure is often easier to see dark on a light ground: invert a stretched mono "
         "image, such as a hydrogen-alpha stack, to look for faint nebulosity, dark dust or the "
@@ -54,8 +55,10 @@ ProcessDeclaration invert_declaration() {
         "of the active layer. Like every process, Invert acts only where the selection "
         "selects.\n"
         "\n"
-        "An inverted image is no longer linear data: its values fall where the light rises. It "
-        "counts as stretched, so the display stretch shows it as it is.\n"
+        "An inverted image is no longer linear data: its values fall where the light rises. The "
+        "automatic display stretch does not brighten an image whose background is already bright, "
+        "and an inverted deep-sky image is one; a display stretch that you set yourself keeps "
+        "acting on it.\n"
         "\n"
         "Values are not clipped: a value above 1 becomes negative and a negative value becomes "
         "larger than 1. Pixels without a value stay without a value, and an infinite value "

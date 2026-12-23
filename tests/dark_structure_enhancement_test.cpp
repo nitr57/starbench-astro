@@ -5,9 +5,10 @@
 // lane of the same width is deepened, the noise of a flat field nearly untouched, no sample
 // brighter or below 0, colours kept, the borders, special values, the caution for a linear image
 // and the threads. The hidden case "[dark_structure_study]" is the study of
-// docs/architecture.md: made-up scenes against the plain starlet form, printed as a table. The
-// reduced preview against the block means of the exact result is bounded at the end; the hidden
-// cases "[dark_structure_preview_study]" and "[dark_structure_preview_time]" print its numbers.
+// docs/developer/recorded-figures.md: made-up scenes against the plain starlet form, printed as a
+// table. The reduced preview against the block means of the exact result is bounded at the end; the
+// hidden cases "[dark_structure_preview_study]" and "[dark_structure_preview_time]" print its
+// numbers.
 
 #include "multiscale/median_transform.h"
 #include "multiscale/plane_filters.h"
@@ -286,7 +287,8 @@ TEST_CASE("dark_structure_enhancement leaves no dark ring around a star but deep
           "[dark_structure_enhancement]") {
     // A star of FWHM 4 on a flat sky of 0.1, and far from it a lane of the same width (FWHM 4)
     // in a bright band: the lane is deepened, the sky around the star not, or by far less than
-    // the plain starlet form would (several hundredths; the study in docs/architecture.md).
+    // the plain starlet form would (several hundredths; the study in
+    // docs/developer/recorded-figures.md).
     const PlaneSize size{.width = 400, .height = 160};
     std::vector<float> plane(size.count(), 0.1F);
     for (std::size_t y = 0; y < size.height; ++y) {

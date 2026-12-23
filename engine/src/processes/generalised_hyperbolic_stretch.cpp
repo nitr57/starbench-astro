@@ -457,6 +457,9 @@ class GeneralisedHyperbolicStretch final : public Process {
     /// The curve on every sample on its own. Beyond 0..1 the straight pieces of the curve
     /// continue (the linear curve clips below its black point to 0); NaN stays NaN and
     /// infinities stay infinite, but for minus infinity through the linear curve, which gives 0.
+    /// Where the slope of a piece is 0 in double precision, as above 1 with a strong stretch and
+    /// no highlight protection, every sample beyond it, infinite ones too, gets the value at its
+    /// end (HyperbolicCurve: 1 above 1).
     static void stretch_channels(const Image& input, Image& output, const Mapping& mapping,
                                  const ExecutionContext& context) {
         const auto source = input.samples();

@@ -84,7 +84,8 @@ concerning an existing report or attachment.
 6. Run `starbench-cli describe <identifier>` and read the text as a user would.
 
 A process may also get a GPU implementation once its CPU implementation is the reference (see
-"Processes on a GPU device" in [docs/architecture.md](docs/architecture.md)):
+[GPU](docs/developer/gpu.md#a-process-on-a-device) and
+[GPU exactness](docs/methods/gpu-exactness.md)):
 
 1. Write the tile kernel `engine/src/processes/<kernel>.comp` following the tile kernel convention
    in `engine/src/gpu/tiled_kernel.h`. It starts with the licence line and a comment that explains
@@ -109,11 +110,12 @@ A process may also get a GPU implementation once its CPU implementation is the r
    `STARBENCH_REQUIRE_GPU=1 STARBENCH_REQUIRE_VALIDATION=1` on a graphics card and on lavapipe.
 
 The command line, the Python interface and the process windows of the graphical program pick the
-process up from the list; nothing else needs to change. A new process needs no Python code: its Python function,
-signature and docstring are generated from the declaration, and the Python tests compare every
-process with the command line. Choose parameter identifiers other than `image`, `device`,
-`threads`, `progress` and `max_tile_pixels`, which every Python function takes already; a test
-checks this.
+process up from the list. A new process needs no Python code: its Python function, signature and
+docstring are generated from the declaration, and the Python tests compare every process with the
+command line. It does need a symbol, a group, the texts for translation, its credits, an entry in the
+tests that list every process and a page. [Adding a process](docs/developer/process-declarations.md#adding-a-process)
+names these places and the parameter identifiers that are taken already, such as `image`, `device`,
+`threads`, `progress`, `max_tile_pixels` and `gpu_accuracy`.
 
 ## Licence of contributions
 

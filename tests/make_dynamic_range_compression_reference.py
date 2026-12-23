@@ -12,7 +12,7 @@ It needs NumPy. The test images are synthetic and made here: smooth shapes, star
 a seeded generator, quantised to multiples of 2^-16 so that the C++ test reads exactly the same
 samples (it gets them as whole numbers). The expected results are computed in double precision
 by the plain NumPy implementation of the method below, written from the description in
-docs/architecture.md, and stored rounded to float.
+docs/processes/dynamic_range_compression.md, and stored rounded to float.
 
 The method, in short (the process's file says more). One pass on a plane y with values in 0..1:
 

@@ -7,7 +7,7 @@
 // The line is the one with the least mean absolute deviation of the pairs from it, which a few
 // pairs far from it (stars of another filter in the reference, a satellite trail) pull much less
 // than they pull the least-squares line. Only pairs whose two samples both lie strictly between the
-// low and the high limit are fitted. docs/architecture.md (section "Linear Fit") has the method.
+// low and the high limit are fitted. docs/processes/linear_fit.md has the method.
 //
 // Fitting reads the reference image, applying the line does not. So the process has two forms,
 // chosen by its parameter "functions": "fit" reads the image named in "reference" through

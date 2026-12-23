@@ -72,16 +72,16 @@
 // stays at its pixel, which keeps the unclamped value. Where less lies above the bound in all than
 // the light to be taken, nothing is taken and the pixel keeps the clamped value: where a star's
 // core lies beyond the result's edge or in a hole; the rule does not exclude it in the interior,
-// but none was found there in the measurements (docs/architecture.md, "Resampling"). A pixel from
-// which light is taken ends at or above the lowest lower bound of the places that take it, which
-// can lie below its own (on the flank of a star next to a ring, by a fraction of the noise). So
-// the sum over the result is that of the unclamped kernel (the light of every star and the ratios
-// of colour channels are kept), while the result still has no dark ring; the peaks of stars
-// narrower than about 1.6 pixels come out a little lower than with the plain clamp, 8 % at 1 pixel,
-// 4 % at 1.2. On the bottom layer without a mask, which is mixed with black by its coverage (see
-// below), each pixel's light counts by its coverage, so that the layer keeps the coverage-weighted
-// sum of the unclamped kernel. The mask is limited plainly to 0 to 1, without compensation: it is a
-// weight, not light. Bilinear and nearest never overshoot.
+// but none was found there in the measurements. A pixel from which light is taken ends at or above
+// the lowest lower bound of the places that take it, which can lie below its own (on the flank of a
+// star next to a ring, by a fraction of the noise). So the sum over the result is that of the
+// unclamped kernel (the light of every star and the ratios of colour channels are kept), while the
+// result still has no dark ring; the peaks of stars narrower than about 1.6 pixels come out a
+// little lower than with the plain clamp, 8 % at 1 pixel, 4 % at 1.2. On the bottom layer without a
+// mask, which is mixed with black by its coverage (see below), each pixel's light counts by its
+// coverage, so that the layer keeps the coverage-weighted sum of the unclamped kernel. The mask is
+// limited plainly to 0 to 1, without compensation: it is a weight, not light. Bilinear and nearest
+// never overshoot.
 //
 // The ringing limit. Layer transforms and the geometry processes (Rotate, Resample, Crop) clamp to
 // the range of all the samples the kernel uses, as said. Resampling onto a reference or a sky grid
@@ -133,22 +133,21 @@
 // Method (provenance). Resampling an image under an affine map by inverse mapping, with a
 // reconstruction filter that is widened to the footprint of an output pixel where the map
 // shrinks the image, follows P. S. Heckbert, "Fundamentals of Texture Mapping and Image
-// Warping", Master's thesis, University of California, Berkeley, 1989 (sections 3 and 4: the
-// inverse mapping, and the resampling filter as the convolution of the reconstruction filter
-// with the prefilter, approximated by the reconstruction filter scaled to the footprint). The
-// cubic kernel is that of R. G. Keys, "Cubic convolution interpolation for digital image
-// processing", IEEE Transactions on Acoustics, Speech, and Signal Processing 29 (1981),
-// 1153-1160, with a = -1/2; D. P. Mitchell and A. N. Netravali, "Reconstruction filters in
-// computer graphics", Computer Graphics 22(4) (Proceedings of SIGGRAPH 88), 221-228, describe
-// the trade-off between blurring and ringing of such cubic filters. The Lanczos window
-// sinc(t / 3) of the sinc kernel is due to C. E. Duchon, "Lanczos filtering in one and two
-// dimensions", Journal of Applied Meteorology 18 (1979), 1016-1022, and the three-lobed form
-// with normalised weights for resampling images is described by K. Turkowski, "Filters for
-// common resampling tasks", in A. S. Glassner (ed.), Graphics Gems, Academic Press 1990,
-// 147-165. Limiting the result to the range of the contributing samples, against the ringing
-// Mitchell and Netravali describe, giving the light that limit changes back to the pixels near
-// by (the compensated clamp), and the rule for what the layer no longer covers are Starbench's
-// own.
+// Warping", Master's thesis, University of California, Berkeley, 1989 (the inverse mapping, and the
+// resampling filter as the convolution of the reconstruction filter with the prefilter,
+// approximated by the reconstruction filter scaled to the footprint). The cubic kernel is that of
+// R. G. Keys, "Cubic convolution interpolation for digital image processing", IEEE Transactions on
+// Acoustics, Speech, and Signal Processing 29 (1981), 1153-1160, with a = -1/2; D. P. Mitchell and
+// A. N. Netravali, "Reconstruction filters in computer graphics", Computer Graphics 22(4)
+// (Proceedings of SIGGRAPH 88), 221-228, describe the trade-off between blurring and ringing of
+// such cubic filters. The Lanczos window sinc(t / 3) of the sinc kernel is due to C. E. Duchon,
+// "Lanczos filtering in one and two dimensions", Journal of Applied Meteorology 18 (1979),
+// 1016-1022, and the three-lobed form with normalised weights for resampling images is described by
+// K. Turkowski, "Filters for common resampling tasks", in A. S. Glassner (ed.), Graphics Gems,
+// Academic Press 1990, 147-165. Limiting the result to the range of the contributing samples,
+// against the ringing Mitchell and Netravali describe, giving the light that limit changes back to
+// the pixels near by (the compensated clamp), and the rule for what the layer no longer covers are
+// Starbench's own.
 
 #pragma once
 

@@ -499,10 +499,11 @@ DisplayStretchWindow::DisplayStretchWindow(QWidget* parent) : QWidget(parent) {
     buttons->addWidget(reset_button_);
     apply_button_ = new QPushButton(tr("Apply to the Image"), this);
     apply_button_->setObjectName(QStringLiteral("display_stretch_apply"));
-    apply_button_->setToolTip(tr("Stretches the image as it is shown now, as a step of the "
-                                 "history (Auto Stretch for an automatic stretch, Histogram "
-                                 "Stretch for one set by hand), and switches the display stretch "
-                                 "off, so that the picture stays."));
+    apply_button_->setToolTip(
+        tr("Stretches the image as it is shown now, as a step of the "
+           "history (Auto Stretch for an automatic stretch, Histogram "
+           "Stretch for one set by hand or read from the file), and switches the display stretch "
+           "off, so that the picture stays."));
     set_button_look(*apply_button_, ButtonLook::primary);
     buttons->addWidget(apply_button_);
     const int row_height =

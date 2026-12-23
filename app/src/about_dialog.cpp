@@ -902,8 +902,8 @@ void AboutDialog::fill_acknowledgements() {
 
     html += QStringLiteral("<h3>") + tr("Methods").toHtmlEscaped() + QStringLiteral("</h3><p>") +
             tr("The processes follow published methods. The documentation of the source code "
-               "(docs/architecture.md) names the papers and books each follows, and so does the "
-               "code next to each implementation; this window does not repeat them.")
+               "(docs/) names the papers and books on the pages of the processes and methods, and "
+               "so does the code next to each implementation; this window does not repeat them.")
                 .toHtmlEscaped() +
             QStringLiteral("</p>");
 

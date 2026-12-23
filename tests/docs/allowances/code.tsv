@@ -15,7 +15,3 @@ allow	source_references	packaging/test_compliance.py	docs/citations.md	-	a file 
 allow	source_references	tests/CMakeLists.txt	release_notes.md	-	written by the test into the build tree
 allow	source_references	cmake/StarbenchNotices.cmake	curves/starbench/README.md	-	path of the file inside a package
 allow	source_references	tests/packaging_test.cmake	the README	-	README.md at the top of the repository, which the test reads by its path
-allow	source_references	python/src/spectra.cpp	the README	the text is corrected	entry 5.134 of the follow-up list: the units stand in docs/formats/spectral-curves.md today
-allow	source_references	engine/include/starbench/dual_band.h	the architecture document	the comment is corrected	entry 9.6 of the follow-up list: comments that name the former document
-allow	source_references	app/src/display_stretch_window.h	Commands among the processes	the comment is corrected	entry 5.133 of the follow-up list: a section that does not exist
-allow	source_references	app/src/statistics_window.h	Commands among the processes	the comment is corrected	entry 5.133 of the follow-up list: a section that does not exist

@@ -262,10 +262,10 @@ DrizzleWindow::DrizzleWindow(QThreadPool& pool, Log& log, QSettings* store, QWid
     connect(run_button_, &QPushButton::clicked, this, [this] { run(); });
     connect(cancel_button_, &QPushButton::clicked, this, &DrizzleWindow::cancel);
 
-    const QString record_help =
-        tr("Registration record: the transformations of the frames, written by Star Alignment "
-           "with Write: Frames and record or Record only. Choose it, or drop it on the window. "
-           "The frames are read from where it says, or else from its folder.");
+    const QString record_help = tr(
+        "Registration record: the transformations of the frames, written by Star Alignment "
+        "with Destination: Frames and record or Record only. Choose it, or drop it on the window. "
+        "The frames are read from where it says, or else from its folder.");
     const QString table_help =
         tr("The frames of the record: the check box says whether a frame is used. Each shows "
            "its stars, their median FWHM and the residual of its registration, and what the "

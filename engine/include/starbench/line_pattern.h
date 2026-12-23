@@ -4,8 +4,8 @@
 // sensor (banding of CMOS sensors, which changes from frame to frame) and lines whose offset
 // changes part way along them, measured on the sky background alone and subtracted. The process
 // line_pattern_removal does it to an open image; CosmeticCorrectionOptions::line_pattern to frame
-// files before registration (starbench/cosmetic_correction.h). docs/architecture.md (section
-// "Line pattern removal") gives the model, the method, its limits and the tests.
+// files before registration (starbench/cosmetic_correction.h).
+// docs/processes/line_pattern_removal.md gives the model, the method and its limits.
 
 #pragma once
 

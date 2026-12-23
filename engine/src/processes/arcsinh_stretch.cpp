@@ -238,8 +238,9 @@ ProcessDeclaration arcsinh_stretch_declaration() {
             .help = "On: every channel of a pixel is brightened by the same factor, taken from "
                     "its brightness, so colours stay as they are and stars keep their "
                     "colour. Off: every channel is stretched on its own, which turns bright, "
-                    "colourful parts paler and saturated stars white; the other settings under "
-                    "Colour then have no effect. Has no effect on images with one channel.",
+                    "colourful parts paler and saturated stars white; of the other settings under "
+                    "Colour only Brightness then has an effect, on what Background target "
+                    "measures. Has no effect on images with one channel.",
             .kind = BooleanParameter{.default_value = true},
             .advanced = true,
             .group = colour_group,
@@ -368,7 +369,7 @@ constexpr double settings_share = 0.5;
 ///
 /// - Equation 2, the colour-preserving mapping: with the intensity I = (r + g + b) / 3,
 ///   R = r f(I) / I, G = g f(I) / I, B = b f(I) / I. Every channel is multiplied by the same
-///   factor k = f(I) / I, so the ratios between the channels are kept. Footnote 5 allows another
+///   factor k = f(I) / I, so the ratios between the channels are kept. A footnote allows another
 ///   measure of I; with n channels the mean of the n channels is used here, which is the paper's
 ///   I for n = 3, or the luminance of BT.709 for three channels.
 ///

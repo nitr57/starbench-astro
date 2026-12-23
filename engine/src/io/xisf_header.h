@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The parts of the XISF format that the image reader (xisf_format.cpp) and the project file
-// (project_xisf.cpp) share: the header of a monolithic file, its XML, and its data blocks,
+// (project_file.cpp) share: the header of a monolithic file, its XML, and its data blocks,
 // decoded by this code alone. Internal.
 //
 // Format rules are taken from the XISF Version 1.0 Specification, revision 2 (version 1.02,

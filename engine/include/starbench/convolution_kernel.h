@@ -3,7 +3,7 @@
 // The kernel of the process "convolution" (find_process) as its computation uses it, for a
 // program that shows it, and the reading of the text of its matrix, for an editor that has to
 // read the text as the process reads it. The kernels and their rules are described in the header
-// comment of processes/convolution_kernel.h and in docs/architecture.md, section "Convolution".
+// comment of processes/convolution_kernel.h and in docs/processes/convolution.md.
 
 #pragma once
 

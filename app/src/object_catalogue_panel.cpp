@@ -469,8 +469,8 @@ void ObjectCataloguePanel::refresh() {
         show_status(text, false);
     } else {
         show_status(tr("The catalogue of objects and star names is not stored yet (%1 to "
-                       "download). Without it, Annotation draws only the grid, the compass and "
-                       "the scale bar.")
+                       "download). Without it, the preview shows only the grid, the compass "
+                       "and the scale bar, and Apply and New Adjustment Layer are refused.")
                         .arg(megabytes_text(state.missing_bytes)),
                     false);
     }

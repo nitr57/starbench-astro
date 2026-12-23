@@ -1459,8 +1459,8 @@ double seconds_since(std::chrono::steady_clock::time_point start) {
 
 } // namespace
 
-// The regression tests hold the values reached on these scenes with some room; the targets of
-// the method (docs/architecture.md) are named beside them.
+// The regression tests hold the values reached on these scenes with some room; the targets of the
+// method are named beside them.
 
 TEST_CASE("multiscale detail: denoising keeps faint stars and the nebula", "[multiscale_detail]") {
     // Thresholds 3, 2, 1 and 0.5 and reductions 1, 0.7, 0.5 and 0.3 on the scales of 1 to 8

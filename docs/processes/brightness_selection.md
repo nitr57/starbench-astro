@@ -164,9 +164,9 @@ within 1e-6 on the samples and within 1e-5 through the display stretch. The blur
   **Blur** and brush strokes act on this weight as on any other. A NaN
   in red does not matter when you select by green.
 - Infinite values: they count as 0 or 1 by their sign. With **Sample values**, or where the stretch
-  changes nothing, two values have no result for them, the lightness and the saturation, and neither
-  has the luminance of plus and minus infinity together; such a pixel is treated as NaN. A stretch that
-  changes something has turned the infinite samples into 0 and 1 before that.
+  changes nothing, two values have no result for them, the lightness and, in a colour image, the
+  saturation, and neither has the luminance of plus and minus infinity together; such a pixel is treated
+  as NaN. A stretch that changes something has turned the infinite samples into 0 and 1 before that.
 - Values outside 0 to 1: they count as 0 or 1. An upper limit of 1 therefore takes in everything above
   1 too. A lower limit of 0 and an upper limit of 1 have no transition on their side. An image kept in
   data numbers up to 65535 needs **As shown stretched**; as sample values, nearly all of it counts as 1.

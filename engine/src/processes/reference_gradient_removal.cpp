@@ -2,8 +2,8 @@
 
 // reference_gradient_removal: removes from a plate-solved linear image what differs at large
 // scales from a reference image of the same sky, so that large faint nebulae that the reference
-// shows stay. docs/architecture.md, section "Gradient removal by reference", derives the method
-// and states its limits.
+// shows stay. docs/processes/reference_gradient_removal.md derives the method and states its
+// limits.
 //
 // Method.
 //
@@ -399,9 +399,10 @@ ProcessDeclaration declaration_of_process() {
         "message where the reference covers less than a quarter of the image, where the stars "
         "of the two do not lie on each other (another field, or an image mirrored or turned "
         "after it was solved), and where the structures do not fix the scale; then give it in "
-        "Reference scale. When the step is applied, the fitted surface is written into it, so "
-        "that undo, redo and a process icon correct without the reference. Use it on the "
-        "linear image, after cropping and before stretching.\n"
+        "Reference scale. When the step is applied, the fitted surface is written into it, so that "
+        "undo, redo and a process icon made from the step correct without the reference; an icon "
+        "made from the settings of the window fits again and needs it. Use it on the linear image, "
+        "after cropping and before stretching.\n"
         "\n"
         "Reference: H-alpha all-sky map takes the map of D. P. Finkbeiner (2003) instead of an "
         "open image, for an H-alpha image of a wide field. It is fetched for the image's field "
@@ -662,7 +663,7 @@ struct SettledModel {
     bool vignetting = false;
     struct Channel {
         double level = 0.0;
-        /// The scale B / mean(B) in the Legendre terms (vignetting part only).
+        /// The scale B / mean(B) in the terms of gain_basis (vignetting part only).
         std::array<double, gain_terms> gains{1.0, 0.0, 0.0, 0.0};
         /// C = S - L at the nodes, row after row.
         std::vector<float> correction;
@@ -991,10 +992,10 @@ struct ReferenceInput {
 };
 
 /// The cutout of the survey for the image's field, after the refusals and cautions of what it
-/// can be a reference for (docs/architecture.md, "Gradient removal by reference"): one channel,
-/// through an H-alpha filter where the header names one, a field wide enough for what the map
-/// resolves there, the map's values over the field. Its header states the resolution (BMAJ,
-/// BMIN) that the fit matches the image to.
+/// can be a reference for (docs/processes/reference_gradient_removal.md): one channel, through an
+/// H-alpha filter where the header names one, a field wide enough for what the map resolves there,
+/// the map's values over the field. Its header states the resolution (BMAJ, BMIN) that the fit
+/// matches the image to.
 ReferenceInput survey_reference(const Image& input, const WorldCoordinates& solution,
                                 const SkySurvey& survey, const ExecutionContext& context) {
     const std::string map = "the " + std::string(survey.label);
@@ -1678,7 +1679,7 @@ struct CellLayout {
     std::vector<double> y;
     detail::SurfaceGrid shape;
     double lambda = 0.0;
-    /// The Legendre terms at every cell.
+    /// The terms of gain_basis at every cell.
     std::vector<std::array<double, gain_terms>> basis;
 };
 

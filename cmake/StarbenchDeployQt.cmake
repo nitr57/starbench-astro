@@ -26,9 +26,9 @@
 # - macOS: macdeployqt, which puts the frameworks and plugins into the bundle; the program finds
 #   the frameworks through its run path @executable_path/../Frameworks. It does not deploy
 #   the offscreen platform plugin, which is copied in afterwards; the bundle is signed by
-#   cmake/StarbenchPackaging.cmake once everything is in place.
-# Qt's translations are not copied: the program's texts are English, and Qt's own dialogs should
-# not speak another language than the rest of it.
+#   cmake/StarbenchPackageFinish.cmake once everything is in place.
+# Qt's translations are not copied: in a package the texts of Qt's own dialogs stay English, also
+# where the program shows its German ones (app/src/language.cpp).
 
 include_guard(GLOBAL)
 

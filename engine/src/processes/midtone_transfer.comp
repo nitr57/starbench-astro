@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The midtone transfer with black and white point on the GPU, in 32-bit floating point: the tile
-// kernel of midtone_stretch and auto_stretch. The function, its published description (Siril
-// documentation, "Image stretching", MTF) and the CPU reference are in midtone_transfer.h; the
-// host side, which computes the parameters below, is midtone_transfer.cpp.
+// kernel of the processes that stretch with it (apply_transfers_on_gpu, midtone_operation). The
+// function, its published description (Siril documentation, "Image stretching", MTF) and the CPU
+// reference are in midtone_transfer.h; the host side, which computes the parameters below, is
+// midtone_transfer.cpp.
 //
 // With black point b, white point w (0 <= b < w) and midtone m (0 < m < 1), the reference maps a
 // sample v to 0 if v <= b, to 1 if v >= w, and otherwise, with x = (v - b) / (w - b), to

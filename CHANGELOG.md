@@ -132,6 +132,7 @@ Help › What's New.
 - Help texts say what Rejection counts in, what a saturation level of 0 does and what Few labels.
 - The table of header keywords names more of the keywords that Starbench reads.
 - `starbench-cli describe` and Python (`used_when`) say when a parameter is used.
+- Many help texts of processes and windows say more exactly what a setting does.
 
 ### Fixed
 

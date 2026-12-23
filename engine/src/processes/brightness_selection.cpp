@@ -41,12 +41,16 @@
 // 4. Optionally the weights are blurred with a Gaussian (multiscale/plane_filters.h,
 //    gaussian_kernel, mirror rule at the borders), which softens the edges in space as the
 //    softness does in value; then limited to 0..1 against the rounding of the blur and
-//    optionally inverted (1 - w), the last step.
+//    optionally inverted (1 - w).
+//
+// 5. Brush strokes painted on the mask change the weights last (starbench/mask_brush.h).
 //
 // Special values: a pixel whose value is NaN gets the weight 0 (it is not selected; with Invert,
 // 1). A NaN in a channel the source uses gives NaN, and so does any sample that is not finite for
-// the lightness and the saturation, which leave it undefined. Other infinite values count as 0 or 1
-// like any value beyond the range. The result is a single-channel image of weights from 0 to 1.
+// the lightness and, in a colour image, for the saturation, which leave it undefined. Other
+// infinite values count as 0 or 1 like any value beyond the range. A display stretch that changes
+// something ("stretched" brightness) has turned infinite samples into 0 or 1 before. The result is
+// a single-channel image of weights from 0 to 1.
 
 #include "process/float_result.h"
 #include "process/parallel.h"

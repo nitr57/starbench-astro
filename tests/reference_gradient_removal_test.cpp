@@ -889,8 +889,8 @@ TEST_CASE("reference_gradient_removal fits colour images and grey references for
     View reference = reference_view();
     reference.tint = {1.0, 0.8, 0.6};
     // A third of the default reference's noise: with all of it, the fainter channels' scales
-    // come out up to a tenth too high (docs/architecture.md, limits), more than the 0.06 that
-    // tells the channels' own scales apart here.
+    // come out up to a tenth too high (docs/processes/reference_gradient_removal.md), more than
+    // the 0.06 that tells the channels' own scales apart here.
     reference.noise = 0.0005;
     const Image colour_reference = render(default_sky(), reference);
 

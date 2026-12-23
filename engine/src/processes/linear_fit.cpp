@@ -630,7 +630,7 @@ ProcessDeclaration linear_fit_declaration() {
             .label = "Low limit",
             .help = "Pairs in which either sample is at or under this value are left out of the "
                     "fit: zero borders after registration, or pixels without signal. From 0 to 1; "
-                    "the default 0 leaves out exact zeros only.",
+                    "the default 0 leaves out zeros and negative values.",
             .kind = RealParameter{.default_value = 0.0,
                                   .minimum = 0.0,
                                   .maximum = 1.0,

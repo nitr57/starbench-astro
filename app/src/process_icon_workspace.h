@@ -25,17 +25,16 @@
 // image, or, without parameters, is applied to that image at once.
 //
 // Icons of commands (command_icons.h: Calibration, Cosmetic Correction, Debayer, Star Alignment,
-// Local Normalisation, Integration, Plate Solve). Opening one opens the one window of its command
-// (MainWindow::open_command_window), which takes all of the icon's settings; an open window whose
-// settings differ says so in the status line, as a process window that takes an icon's settings
-// does, a window that runs refuses, and files the icon names that are not there are reported.
-// Dropped on the window of its command, it loads its settings there. Calibration, Cosmetic
-// Correction, Debayer, Star Alignment, Local Normalisation and Integration work on files: applying
-// their icons to an image, in any way, is refused with a message before anything runs. An icon of
-// Plate Solve is applied as a process icon is, in every way and among other icons: the image is
-// solved in the window of Plate Solve (PlateSolveCommand::apply_icon), whose Cancel stops it, and
-// the run goes on when the solution is written or stops with the window's message when there is
-// none.
+// Local Normalisation, Integration, Drizzle Integration, Plate Solve, Display Stretch). Opening one
+// opens the one window of its command (MainWindow::open_command_window), which takes all of the
+// icon's settings; an open window whose settings differ says so in the status line, as a process
+// window that takes an icon's settings does, a window that runs refuses, and files the icon names
+// that are not there are reported. Dropped on the window of its command, it loads its settings
+// there. The commands before Plate Solve in this list work on files: applying their icons to an
+// image, in any way, is refused with a message before anything runs. An icon of Plate Solve is
+// applied as a process icon is, in every way and among other icons: the image is solved in the
+// window of Plate Solve (PlateSolveCommand::apply_icon), whose Cancel stops it, and the run goes on
+// when the solution is written or stops with the window's message when there is none.
 
 #pragma once
 

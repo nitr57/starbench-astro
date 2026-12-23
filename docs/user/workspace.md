@@ -59,8 +59,9 @@ Favourites and the last five used at the top.
 
 - Click a group title to fold it. Alt+click folds the others.
 - Press Ctrl+F (View › Find Process, or Process › Find Process) and type. All the words you type
-  must be in the name or the summary. Press Enter to open the first match, the down arrow to go
-  into the list, Esc to clear. If nothing matches and a
+  must be in the name, the identifier (such as `gradient_removal`) or the summary. A process that
+  shares its window with others, such as Gradient Removal, is found by their names too. Press Enter to
+  open the first match, the down arrow to go into the list, Esc to clear. If nothing matches and a
   word is one typing mistake away from a word of a name, a button offers the search with the
   corrected word.
 - Press Enter or double-click a row to open it. Press F1 for its help.

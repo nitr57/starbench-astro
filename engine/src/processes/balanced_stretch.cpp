@@ -4,7 +4,7 @@
 // topic 719344, first post (docs/provenance.md). The public description suggests
 // fitting a line to the cumulative histogram to choose black and
 // targeting a median. The fit, safeguards, channel linking and controls here are independent.
-// The midtone curve and its inverse are derived in midtone_transfer.h.
+// The midtone curve and the midtone that takes a value to a target are in midtone_transfer.h.
 
 #include <starbench/balanced_stretch.h>
 

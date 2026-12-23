@@ -7,8 +7,8 @@
 // images: it has no target line and no preview. Keep as Icon keeps its options and the keyword
 // of the weights, with the frames (each used or not, the reference) and the folder of the local
 // normalisation data, as a process icon (command_icons.h); such an icon opened again brings them
-// back here. What it makes opens as new unsaved images: the integrated image and,
-// if chosen, its two rejection maps.
+// back here. What it makes, the integrated image and, if chosen, its two rejection maps, opens as
+// new unsaved images, is written into a folder, or both (frame_workspace.h).
 //
 // At the left is the list of frames: added with Add Files and Add Folder (image files in the
 // folder and its subfolders) or dropped on the window, each with a check box that says whether it

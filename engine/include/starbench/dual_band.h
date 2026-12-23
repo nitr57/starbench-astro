@@ -21,8 +21,8 @@
 //
 // Per pixel, (H, O) is the weighted least-squares solution of the three equations with the
 // weights 1 / sigma_c^2 of the channels' measured noise; the solution is a fixed 2 x 3 matrix P
-// applied to y - b. docs/architecture.md (section "Dual-band separation") gives the measurement,
-// the treatment of continuum light and of other lines, the refusals and the tests.
+// applied to y - b. docs/processes/dual_band_separation.md gives the measurement, the treatment of
+// continuum light and of other lines, and the refusals.
 //
 //     const starbench::DualBandSeparation separated = starbench::separate_dual_band(
 //         image, "M42", parameters);   // the parameters of the process dual_band_separation
@@ -218,8 +218,8 @@ struct DualBandSolution {
     /// Per channel (red, green, blue): the background level (clipped median), the noise of a
     /// pixel of the background (1.4826 times the clipped MAD), and the noise from which the
     /// weights come: that of means of blocks of noise_scale x noise_scale pixels, as the
-    /// standard deviation of a pixel of white noise with that noise (see the architecture
-    /// document: a debayered image has its noise spread over neighbouring pixels).
+    /// standard deviation of a pixel of white noise with that noise (a debayered image has its
+    /// noise spread over neighbouring pixels; docs/processes/dual_band_separation.md).
     std::array<double, 3> background{};
     std::array<double, 3> pixel_noise{};
     std::array<double, 3> noise{};

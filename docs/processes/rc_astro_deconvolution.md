@@ -49,7 +49,7 @@ Without the window:
 | Sharpen details | `sharpen_nonstellar` | | real number from 0 to 1 | `0.5` | `correct_only` is `false` | How much everything but the stars is sharpened, from 0 to 1. Not used with Correct only. |
 | Automatic PSF | `automatic_psf` | PSF | `true` or `false` | `true` | `correct_only` is `false`, and `lunar_planetary` is `false` | Lets BlurXTerminator measure the blur of details from the stars of the image; off uses the PSF diameter below. Not used with Correct only or in lunar/planetary mode, which always takes the diameter. |
 | PSF diameter | `psf_diameter` | PSF | real number from 0 to 8 px | `0` px | `correct_only` is `false`, and (`lunar_planetary` is `true`, or `automatic_psf` is `false`) | The blur of details as a diameter in pixels (the FWHM of the stars), used when Automatic PSF is off and in lunar/planetary mode. In that mode it is the FWHM that stars would have with the same telescope, camera and processing, above 0; outside it, it must be 0 while Automatic PSF is on. |
-| Model version | `ml_version` | Model, tiles and device | one of a list that the program puts together when it runs; `starbench-cli describe rc_astro_deconvolution` prints it | `newest` | | Which version of the AI model of BlurXTerminator runs: the newest that its licence covers, or an earlier one, such as the one an earlier result was made with. The versions are listed once Starbench has asked the RC-Astro command line (Test in the settings of External Tools, or starbench-cli tools); a version the licence does not cover is refused. |
+| Model version | `ml_version` | Model, tiles and device | one of a list that the program puts together when it runs; `starbench-cli describe rc_astro_deconvolution` prints it | `newest` | | Which version of the AI model of BlurXTerminator runs: the newest that its licence covers, or an earlier one, such as the one an earlier result was made with. Test in the settings of External Tools asks the RC-Astro command line for the versions; they are then listed here until Starbench closes, and one that the licence does not cover is refused. Without that answer the version is passed on as it is. |
 | Tile overlap | `overlap` | Model, tiles and device | real number from 0 to 0.5 | `0.2` | | How much neighbouring tiles overlap, as a fraction of a tile. More overlap can hide tile seams and takes longer. |
 | Device | `tool_device` | Model, tiles and device | one of `auto`, `gpu`, `cpu` | `auto` | | Where the RC-Astro tool runs its AI model (its own choice of device, independent of the device chosen in Starbench).<br>`auto` (Automatic): The first usable graphics card, else the processor.<br>`gpu` (Graphics card): A graphics card.<br>`cpu` (Processor): The processor. |
 
@@ -59,8 +59,8 @@ The PSF is the point spread function, the shape a point of light takes in the im
 the full width at half maximum (FWHM) in pixels. With **Correct only** off, Starbench refuses two
 settings before the run:
 
-- in lunar/planetary mode a **PSF diameter** of 0; its message says that with 0 BlurXTerminator does
-  not sharpen the details;
+- in lunar/planetary mode a **PSF diameter** of 0; its message says that with 0 BlurXTerminator leaves
+  the details nearly as they are;
 - outside that mode a **PSF diameter** other than 0 while **Automatic PSF** is on.
 
 Code: `engine/src/external/rc_astro.cpp`, type `RcAstroDeconvolution`, function `check_options`.

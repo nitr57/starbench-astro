@@ -582,7 +582,8 @@ struct FastGpuImplementation {
     /// copies of the image to the device and back. False for processes that change each sample
     /// on its own, which the processor does at the speed of its memory. A program may run
     /// previews of the processes for which it is true on a GPU also while the user has chosen
-    /// the processor for steps.
+    /// the processor for steps. The program does not do so for a variant that may be kept
+    /// (may_be_kept), whose previews show the bits of the step.
     bool outweighs_copying = false;
     /// Whether a program may compute the steps it keeps with the fast variant as well, not only
     /// its previews, while a GPU device is chosen: true only where the tolerance is far below

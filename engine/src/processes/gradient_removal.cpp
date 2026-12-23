@@ -290,9 +290,9 @@ ProcessDeclaration gradient_removal_declaration() {
             .label = "Degree",
             .help = "How complex the removed gradient may be. 1 removes a plain slope from one "
                     "side to the other; 2 (the default) also a gentle curve, such as light "
-                    "pollution near the horizon or a brighter middle; 3 to 4 more complex "
-                    "shapes. Higher degrees follow the background more closely, but can also "
-                    "eat into large faint nebulae. Only for the Polynomial model.",
+                    "pollution near the horizon or a brighter middle; 3 to 6 more and more complex "
+                    "shapes. Higher degrees follow the background more closely, but can also eat "
+                    "into large faint nebulae. Only for the Polynomial model.",
             .kind = IntegerParameter{.default_value = 2,
                                      .minimum = 1,
                                      .maximum =
@@ -308,11 +308,11 @@ ProcessDeclaration gradient_removal_declaration() {
             .label = "Stiffness",
             .help = "How stiff the flexible surface is: the size, in per cent of the longer side "
                     "of the image, of the smallest bumps and dips of the background that it "
-                    "follows (with half their height; larger ones closely). 20 % (the default) "
-                    "follows a light dome and the corners of vignetting. Raise it when nebulae "
-                    "lose their faint parts; lower it when a gradient is left. At 100 % it "
-                    "follows only shapes about as large as the image, such as vignetting. Only "
-                    "for the Flexible surface model.",
+                    "follows (with about half their height, less exactly near the edges of the "
+                    "image; larger ones closely). 20 % (the default) follows a light dome and the "
+                    "corners of vignetting. Raise it when nebulae lose their faint parts; lower it "
+                    "when a gradient is left. At 100 % it follows only shapes about as large as "
+                    "the image, such as vignetting. Only for the Flexible surface model.",
             .kind = RealParameter{.default_value = 20.0,
                                   .minimum = 2.0,
                                   .maximum = 100.0,

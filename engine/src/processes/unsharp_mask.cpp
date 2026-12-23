@@ -373,12 +373,12 @@ ProcessDeclaration unsharp_mask_declaration() {
             .help = "How much stars are kept as they are: bright compact objects that make up "
                     "most of their pixels' value are left unsharpened, so their cores do not "
                     "brighten or grow, while fainter detail is sharpened as before. 0 (the "
-                    "default) sharpens stars as well; 1 holds them almost unchanged: their "
-                    "peaks rise by at most a few percent and no pixel turns white, though at "
-                    "large radii a wide star on bright nebula can still gain up to a tenth in "
-                    "flux or lose some of its core. Bright compact nebula detail, such as "
-                    "bright knots and filaments on dark sky, and the cores of galaxies are held "
-                    "like stars.",
+                    "default) sharpens stars as well; 1 holds them almost unchanged: in tests, the "
+                    "peaks of stars that make up most of their pixels' value did not rise and no "
+                    "pixel turned white, though at large radii a wide star on bright nebula can "
+                    "still gain up to a tenth in flux or lose some of its core. Bright compact "
+                    "nebula detail, such as bright knots and filaments on dark sky, and the cores "
+                    "of galaxies are held like stars.",
             .kind = RealParameter{.default_value = 0.0,
                                   .minimum = 0.0,
                                   .maximum = 1.0,

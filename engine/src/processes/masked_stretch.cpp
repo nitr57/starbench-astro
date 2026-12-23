@@ -64,16 +64,14 @@
 // for the median in the cited description does not specify that solver. The selection includes
 // the upper endpoint only. The announcement says that the tool computes the curves of its steps
 // otherwise than the earlier script, without saying how; whether the steps share one midtone,
-// and how they mix, is open, and comparisons with other programs of the craft would settle it
-// (docs/provenance.md). Two tutorials of users, "The ArcsinhStretch and MaskedStretch" of
+// and how they mix, is open. Two tutorials of users, "The ArcsinhStretch and MaskedStretch" of
 // Madratter's AstroImaging
 // (https://astroimages.weebly.com/the-arcsinhstretch-and-maskedstretch.html) and "Using
 // MaskedStretch for better stars" of DSLR Astrophotography
-// (https://dslr-astrophotography.com/maskedstretch-stars/), report rings or dark spots in
-// bright stars with too few iterations (ten); the reconstruction gives a curve that falls
-// somewhere only for a single step, or two on a very dark background (midtones below about
-// 0.047), so a star field at 10 and at 2 steps would show whether the rings come from the curve
-// itself.
+// (https://dslr-astrophotography.com/maskedstretch-stars/), report rings or dark spots in bright
+// stars with too few iterations (ten); the reconstruction gives a curve that falls somewhere only
+// for midtones below about 0.047 (few steps on a very dark background or to a high target), so a
+// star field at 10 and at 2 steps would show whether the rings come from the curve itself.
 //
 // Special values. NaN samples stay NaN (their bits kept) and take no part in a pixel's
 // protection; infinite samples count as 0 and 1, values beyond 0 and 1 are clipped as in the
@@ -233,8 +231,10 @@ std::optional<double> step_midtone_for(std::span<const double> background, doubl
     if (low_mean < target) {
         return std::nullopt;
     }
-    // The mean falls as the midtone rises (each step brightens less); the bisection keeps
-    // low_mean >= target > high_mean and stops when no double lies between low and high.
+    // The mean falls as the midtone rises (each step brightens less), except for very small
+    // midtones and means above about 0.7, where it can rise. The bisection does not rely on it: it
+    // keeps low_mean >= target > high_mean and stops when no double lies between low and high, so
+    // it ends at a midtone that reaches the target.
     for (int i = 0; i < 2000; ++i) {
         const double middle = low + (high - low) / 2.0;
         if (!(middle > low && middle < high)) {
@@ -412,20 +412,22 @@ ProcessDeclaration masked_stretch_declaration() {
         "channels.\n"
         "\n"
         "All channels of a pixel take the same steps with the same weight, which comes from the "
-        "mean of the channels or from the brightest one (Protect by), so the colour of a pixel is "
-        "not shifted. Pixels without a value (NaN) keep none.\n"
+        "mean of the channels or from the brightest one (Protect by), so the order of the channels "
+        "stays: the strongest remains the strongest. Colours still become paler, because the curve "
+        "lifts the weaker channels by a larger factor. Pixels without a value (NaN) keep none.\n"
         "\n"
         "In the program, on a GPU device the steps are computed in 32-bit floating point, which "
         "leaves every sample within 0.0001 of the exact result; with the processor chosen in the "
         "Device menu they are exact.\n"
         "\n"
         "The result looks flat, because the bright parts hardly moved: give it contrast afterwards "
-        "with Curves or Histogram Stretch. With a single step, or two on a very dark sky, the "
-        "curve can turn downwards over part of its range, so that a brighter part of a star ends "
-        "darker than a fainter part around it; from three steps on the curve rises everywhere. A "
-        "galaxy or nebula that covers much of the frame raises the median of the whole image: "
-        "choose Measured on Rectangle and put the rectangle on empty sky. Under a bright sky raise "
-        "Ceiling; the process says so when it finds the sky above it.\n"
+        "with Curves or Histogram Stretch. With few steps, if the sky is very dark or Background "
+        "target high, the curve can turn downwards over part of its range, so that a brighter part "
+        "of a star ends darker than a fainter part around it. This happens where the midtone that "
+        "the process reports is below about 0.047; more steps raise it. A galaxy or nebula that "
+        "covers much of the frame raises the median of the whole image: choose Measured on "
+        "Rectangle and put the rectangle on empty sky. Under a bright sky raise Ceiling; the "
+        "process says so when it finds the sky above it.\n"
         "\n"
         "The image stays as it is, with a message, when it has been stretched already: its sky is "
         "at or above the target, or the measured area has no sample between Floor and Ceiling and "
@@ -474,9 +476,9 @@ ProcessDeclaration masked_stretch_declaration() {
             .label = "Steps",
             .help = "Into how many weighted parts the stretch is split, 1 to 1000; 100 by default. "
                     "More parts hold the stars back more evenly and take proportionally longer. "
-                    "With one part, or two on a very dark sky, the curve can turn downwards so "
-                    "that a brighter part of a star ends darker than a fainter one; from three on "
-                    "it cannot.",
+                    "With few parts, if the sky is very dark or Background target high, the curve "
+                    "can turn downwards, so that a brighter part of a star ends darker than a "
+                    "fainter one; more parts prevent it.",
             .kind = IntegerParameter{.default_value = 100,
                                      .minimum = 1,
                                      .maximum = 1000,
@@ -514,10 +516,10 @@ ProcessDeclaration masked_stretch_declaration() {
                                                                  "than with Brightest channel."},
                                             ChoiceOption{.identifier = "brightest",
                                                          .label = "Brightest channel",
-                                                         .help = "Use the maximum of R, G "
-                                                                 "and B. A single bright "
-                                                                 "channel then protects all "
-                                                                 "three, preserving the "
+                                                         .help = "Use the largest of all channels "
+                                                                 "of the image. A single bright "
+                                                                 "channel then protects all of "
+                                                                 "them, which keeps more of the "
                                                                  "colour of vivid stars."}},
                                 .default_value = "mean"},
             .advanced = true,

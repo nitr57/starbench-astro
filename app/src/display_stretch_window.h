@@ -8,7 +8,7 @@
 // Where it is listed. The tool panel and the Process menu list it as a command in the group
 // Stretch (process_catalogue.cpp), View › Adjust Display Stretch opens it, and so does the right
 // button on the cell of the display stretch in an image window's bar. It is a command, not a
-// process of the engine (docs/developer/ui-principles.md, "Commands among the processes"): its
+// process of the engine (docs/developer/gui.md): its
 // settings are described by a declaration of its own (display_stretch_declaration) that only this
 // window and its process icons use, never registered among the processes, so that it is not offered
 // where processes are applied (the command line's apply, adjustment layers, sequences, the MCP

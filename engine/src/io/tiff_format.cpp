@@ -28,7 +28,7 @@
 // thread. Only compressed strips or tiles too large for several to be held at once are read row by
 // row (or tile by tile) through one handle on the calling thread.
 //
-// Rules shared with the other formats are in io/format.h and docs/architecture.md ("Images").
+// Rules shared with the other formats are in io/format.h and docs/developer/images.md.
 
 #include "io/tiff_format.h"
 
@@ -689,7 +689,7 @@ template <typename T> float decode_unsigned(T value, bool invert) noexcept {
 }
 
 // Signed integers are divided by the full range of the type, as FITS data are
-// (docs/architecture.md, "Images"), and can give values from about -0.5 to 0.5.
+// (docs/formats/image-files.md), and can give values from about -0.5 to 0.5.
 template <typename T> float decode_signed(T value) noexcept {
     return static_cast<float>(static_cast<double>(value) / full_scale<std::make_unsigned_t<T>>);
 }

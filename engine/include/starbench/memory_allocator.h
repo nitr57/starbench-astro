@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // How the C library's allocator gives freed memory back to the system in a program that runs many
-// integrations, calibrations and processes one after the other (docs/architecture.md, "Memory
-// over a long session").
+// integrations, calibrations and processes one after the other (docs/developer/compute-layer.md,
+// "Memory over a long session").
 
 #pragma once
 

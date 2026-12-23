@@ -2206,8 +2206,9 @@ QJsonObject cosmetic_correct_frames_definition() {
             "not_started), output, error, the counts of the samples replaced with star_width "
             "(the sharpest stars kept: fwhm, source given, measured, too_few_stars or "
             "raw_colour, the stars' measured width, their number and a text), warnings and, with "
-            "line_pattern, what was found of it. Takes about a second per frame, twice that with "
-            "the series.") +
+            "line_pattern, what was found of it. Refuses a call with detect false and none of "
+            "master_dark, defect_map, defect_list and line_pattern: there is nothing to correct "
+            "then. Takes about a second per frame, twice that with the series.") +
             mcp_credits_text(cosmetic_correction_credits()),
         object_schema(merged(frame_batch_properties(QStringLiteral("_cc")), own),
                       {QStringLiteral("frames"), QStringLiteral("folder")}),
@@ -2813,8 +2814,11 @@ QJsonObject preprocessing_arrangement_definition() {
             "local_normalisation, integration, drizzle_integration, combine_channels and "
             "plate_solve. Writes it to file if given (never over an existing file unless "
             "replace_file). Returns the arrangement (the object to pass to preprocessing_check "
-            "and preprocessing_run, or to change again) and its plan as preprocessing_check "
-            "gives it. Reads the headers of the frames; runs nothing."),
+            "and preprocessing_run, or to change again), its plan as preprocessing_check gives "
+            "it, and remarks: a sentence for each value of the given arrangement that did not fit "
+            "and was left at its default. Reads the headers of the frames, and writes "
+            "a small file into the output folder and removes it again, as preprocessing_check "
+            "does; runs nothing."),
         object_schema(properties),
         annotations(QStringLiteral("Make or change an arrangement of preprocessing"), false, false,
                     true));
@@ -2835,7 +2839,9 @@ QJsonObject preprocessing_check_definition() {
             "little room or results that exist; warnings are doubts the run carries out anyway. "
             "With existing skip the findings say how many steps are taken from the earlier run "
             "into the output folder. To see whether the output folder can be written, a small "
-            "file is written there and removed again. Takes arrangement or resume."),
+            "file is written there and removed again. remarks has a sentence for each value of the "
+            "arrangement that did not fit and was left at its default. Takes arrangement or "
+            "resume."),
         object_schema({{QStringLiteral("arrangement"),
                         arrangement_property(QStringLiteral("The arrangement to check."))},
                        {QStringLiteral("resume"), resume_property()},
@@ -4511,7 +4517,8 @@ QJsonArray make_definitions() {
             "point was counted, count 0). cross_at adds cross, the profile of a line "
             "cross_length long at right angles to the path at that distance along it, centred "
             "on it, from the left of the path to its right as one looks along it on the screen, "
-            "with the same width, spacing and selection.")
+            "with the same width, spacing and selection. Refuses an image that is shown reduced "
+            "until its full image is ready.")
             .arg(McpTools::default_profile_samples),
         object_schema(
             {{QStringLiteral("image"), image_property()},

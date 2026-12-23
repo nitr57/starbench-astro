@@ -528,12 +528,12 @@ ProcessDeclaration curves_declaration() {
         "brightest channel (0 grey, 1 a colour with a channel at 0); dark pixels count as "
         "saturated with little colour. Use Chroma to change colours by how strong they look, "
         "Relative chroma to fill them up to the purest their lightness and hue allow, "
-        "Saturation for the saturation of HSV other programs use. After Hue and "
-        "Saturation each pixel gets its CIE lightness back, with its channels scaled together. "
-        "All of these take the image as sRGB, as Channels does; greys stay grey under Chroma, "
-        "Relative chroma, Hue and Saturation. Where the new colour would take a channel below 0 "
-        "or above 1, the pixel gets only as much colour as fits, with its lightness kept: a* and "
-        "b* keep the other axis, the others the hue.\n"
+        "Saturation for the saturation of HSV. After Hue and Saturation each pixel gets its CIE "
+        "lightness back, with its channels scaled together. All of these take the image as sRGB, "
+        "as Channels does; greys stay grey under Chroma, Relative chroma, Hue and Saturation. "
+        "Where the new colour would take a channel below 0 or above 1, the pixel gets only as much "
+        "colour as fits, with its lightness kept: a* and b* keep the other axis, the others the "
+        "hue.\n"
         "\n"
         "Range limits all curves by the original pixel values. Limit by chooses which value to "
         "use, initially luminance. Softness fades the effect outside the two limits by default. "
@@ -658,9 +658,8 @@ ProcessDeclaration curves_declaration() {
              "Chroma it measures every colour against its own limit, so that a boost brings pale "
              "colours of every hue and lightness evenly towards their purest. Take Chroma for an "
              "even change of colour strength, this to fill colours up to their limit, "
-             "Saturation for the HSV saturation of other programs. Near black little colour "
-             "fits, so dark pixels count as fairly colourful here too, less than for "
-             "Saturation. A colour image only." +
+             "Saturation for the saturation of HSV. Near black little colour fits, so dark pixels "
+             "count as fairly colourful here too, less than for Saturation. A colour image only." +
                  points_help,
              strength_examples),
         list(10, "Hue (HSV), keep lightness",

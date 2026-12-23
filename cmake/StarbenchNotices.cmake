@@ -275,7 +275,7 @@ function(_starbench_notices_library id fetch_name title used_for licence licence
             message(WARNING "STARBENCH_PACKAGE: ${title} is used from the build machine, not "
                 "built from source. The package then needs it on the user's machine as well; "
                 "build it from source with the STARBENCH_FETCH_* option of ${title} (see "
-                "README.md).")
+                "docs/developer/building.md).")
         endif()
         set(_how "${used_for};\n             the library installed on the build machine")
         string(CONCAT _where "\n             (the text follows at the end of this file; it is the "

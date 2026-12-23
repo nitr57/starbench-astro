@@ -98,14 +98,14 @@ class ClampedLight {
     /// within the box lie less above its bound in all than that light: the note's pixel keeps the
     /// clamped value rather than a value below the bound. That happens where a star's core lies
     /// beyond the edge of the result or in a hole; in the interior the rule does not exclude it (a
-    /// pixel lifted to its bound among pixels that all lie at or near their bounds), but the
-    /// measurements of docs/architecture.md ("Resampling") met none. A pixel from which notes
-    /// take light ends at or above the lowest of their lower bounds; that may lie below its
-    /// own (a pixel on the flank of a star next to a ring). A sum beyond the largest float
-    /// stops at it. Elsewhere the sum of every channel is the unclamped kernel's, to rounding.
-    /// With weights (width x height values, one for all channels, from 0 to 1), each pixel's
-    /// light counts by its weight: the weighted sum is kept, for a layer whose pixels the
-    /// caller multiplies by their coverage afterwards (starbench/layer_transform.h).
+    /// pixel lifted to its bound among pixels that all lie at or near their bounds), but none was
+    /// met in the measurements. A pixel from which notes take light ends at or above the lowest of
+    /// their lower bounds; that may lie below its own (a pixel on the flank of a star next to a
+    /// ring). A sum beyond the largest float stops at it. Elsewhere the sum of every channel is the
+    /// unclamped kernel's, to rounding. With weights (width x height values, one for all channels,
+    /// from 0 to 1), each pixel's light counts by its weight: the weighted sum is kept, for a layer
+    /// whose pixels the caller multiplies by their coverage afterwards
+    /// (starbench/layer_transform.h).
     void give_back(std::span<float* const> planes, LightReach reach,
                    const ExecutionContext& context, const float* weights = nullptr);
 

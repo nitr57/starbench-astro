@@ -853,9 +853,11 @@ ToolPanel::ToolPanel(QSettings& store, QWidget* parent)
     search_ = new SearchField(content_);
     search_->setObjectName(QStringLiteral("tool_panel_search"));
     search_->setPlaceholderText(tr("Search processes"));
-    search_->setToolTip(tr("Lists only the processes whose name or summary contains every word "
-                           "typed here. Enter opens the first one; the down arrow goes to the "
-                           "list."));
+    search_->setToolTip(
+        tr("Lists only the processes in whose name, identifier or summary every "
+           "word typed here is found; a process that shares its window with others "
+           "is found by their names too. Enter opens the first one; the down arrow goes to the "
+           "list."));
     // The search symbol in front, and a button that clears the search while there is one.
     QAction* symbol = search_->addAction(line_icon(Icon::search), QLineEdit::LeadingPosition);
     symbol->setObjectName(QStringLiteral("tool_panel_search_symbol"));

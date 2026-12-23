@@ -3,7 +3,7 @@
 // The shared core of the geometric processes crop, rotate and resample (starbench/geometry.h):
 // the parameters they have in common, the completion of a plan (whether it copies or
 // interpolates, and with which kernel), and the step that carries a plan out on an image and its
-// header. docs/architecture.md, section "Geometry", describes the method.
+// header. docs/methods/geometric-transforms.md describes the method.
 
 #pragma once
 

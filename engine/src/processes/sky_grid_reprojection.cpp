@@ -335,26 +335,26 @@ ProcessDeclaration sky_grid_reprojection_declaration() {
             .identifier = "interpolation",
             .label = "Interpolation",
             .help = "How the field is sampled at the places of the grid's pixels. Where the grid "
-                    "is coarser than the field, every method averages over the pixels one grid "
-                    "pixel covers.",
+                    "is coarser than the field, every method but Nearest neighbour averages over "
+                    "the pixels one grid pixel covers.",
             .kind =
                 ChoiceParameter{
-                    .options = {{.identifier = "lanczos3",
-                                 .label = "Lanczos-3",
-                                 .help =
-                                     "Keeps stars and fine detail sharpest; held within the range "
-                                     "of its pixels so that no dark rings appear around stars."},
-                                {.identifier = "bicubic",
-                                 .label = "Bicubic",
-                                 .help = "A little softer than Lanczos-3, held within its range in "
-                                         "the same way."},
-                                {.identifier = "bilinear",
-                                 .label = "Bilinear",
-                                 .help = "Mixes the four nearest pixels: smooth, a little soft."},
-                                {.identifier = "nearest",
-                                 .label = "Nearest neighbour",
-                                 .help = "The value of the nearest pixel unchanged; stars shift by "
-                                         "up to half a pixel."}},
+                    .options =
+                        {{.identifier = "lanczos3",
+                          .label = "Lanczos-3",
+                          .help = "Keeps stars and fine detail sharpest; held within the range "
+                                  "of its pixels so that no dark rings appear around stars."},
+                         {.identifier = "bicubic",
+                          .label = "Bicubic",
+                          .help = "A little softer than Lanczos-3, held within its range in "
+                                  "the same way."},
+                         {.identifier = "bilinear",
+                          .label = "Bilinear",
+                          .help = "Mixes the four nearest pixels: smooth, a little soft."},
+                         {.identifier = "nearest",
+                          .label = "Nearest neighbour",
+                          .help = "The value of the nearest pixel unchanged; stars shift by "
+                                  "up to half a pixel."}},
                     .default_value = "lanczos3"},
             .advanced = true,
         },

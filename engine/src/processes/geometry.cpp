@@ -18,11 +18,11 @@
 //   fx = max(1, |row 1 of the matrix of to_source|), the number of image pixels along x that one
 //   result pixel spans (fy alike), so that the kernel averages over the footprint of the result
 //   pixel instead of skipping samples (P. S. Heckbert, "Fundamentals of Texture Mapping and Image
-//   Warping", Master's thesis, UC Berkeley, 1989, sections 3 and 4: the resampling filter as the
-//   reconstruction filter convolved with the prefilter, approximated by the reconstruction filter
-//   scaled to the footprint). Without reduction fx = fy = 1 and the kernel interpolates. For maps
-//   that do not turn the image (resampling, crops), the weights of every column and every row are
-//   computed once; for turned maps once per pixel.
+//   Warping", Master's thesis, UC Berkeley, 1989: the resampling filter as the reconstruction
+//   filter convolved with the prefilter, approximated by the reconstruction filter scaled to the
+//   footprint). Without reduction fx = fy = 1 and the kernel interpolates. For maps that do not
+//   turn the image (resampling, crops), the weights of every column and every row are computed
+//   once; for turned maps once per pixel.
 //   Kernels (t in units of the widened pixel):
 //     bilinear       1 - |t| (|t| < 1);
 //     bicubic        Keys' cubic convolution with a = -1/2 (R. G. Keys, "Cubic convolution
@@ -223,9 +223,10 @@ ParameterDeclaration interpolation_parameter(std::optional<ParameterCondition> u
         .identifier = "interpolation",
         .label = "Interpolation",
         .help = "How the new pixels are computed from the pixels of the image" + help_condition +
-                ". When the image is reduced, every method averages over the pixels that one new "
-                "pixel covers, so that fine detail and noise do not alias. Crops by whole pixels, "
-                "quarter turns and mirror images copy the pixels exactly whatever is chosen.",
+                ". When the image is reduced, every method but Nearest neighbour averages over the "
+                "pixels that one new pixel covers, so that fine detail and noise do not alias. "
+                "Crops by whole pixels, quarter turns and mirror images copy the pixels exactly "
+                "whatever is chosen.",
         .kind = ChoiceParameter{.options = std::move(options), .default_value = "auto"},
         .advanced = false,
         .used_when = std::move(used_when),

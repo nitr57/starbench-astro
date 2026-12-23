@@ -271,9 +271,10 @@ inline constexpr double implausible_sample_widths = 4294967296.0;
 [[nodiscard]] std::string implausible_samples_caution(std::string_view file,
                                                       const ImplausibleSamples& samples);
 
-/// Loads an image. The format is recognised from the file content, not from the name, with one
-/// exception: most raw files of cameras begin like TIFF files, so that a file with the content of
-/// a TIFF file is read as a raw file if its extension is that of one (format_extensions).
+/// Loads an image. The format is recognised from the file content, not from the name, except
+/// for a file whose extension is that of a raw file (format_extensions): most raw files of cameras
+/// begin like TIFF files, so that it is read as a raw file if it has the content of a TIFF file,
+/// or begins like none of the formats.
 ///
 /// Integer samples are scaled to 0..1 by the range of the stored integer type (8-bit by 255,
 /// 16-bit by 65535, 32-bit by 4294967295, 64-bit by 2^64 - 1); floating-point samples are taken

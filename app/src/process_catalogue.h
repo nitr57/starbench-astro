@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // What the tool panel and the Process menu list: the processes of the engine in groups along the
-// path from a stacked image to a finished photo, Calibration, Local Normalisation and
-// Integration, the commands on
-// channels and Plate Solve in groups of their own, the search over them, and the entries used
-// last.
+// path from the frames of a night to a finished photo, the commands (catalogue_commands) among
+// them, the search over them, and the entries used last.
 //
 // The groups come from one table in process_catalogue.cpp that names processes and commands by
 // identifier. Every process of the engine that the table does not name is listed under "Other",
@@ -16,17 +14,20 @@
 // instead of changing one, and opening one does what its entry in File › Channels does
 // (channel_commands.h); Plate Solve changes the header keywords, not the pixels, and opens its
 // window (plate_solve.h); Calibration, Cosmetic Correction, Debayer, Star Alignment, Local
-// Normalisation and Integration work on frame files, not on an image, and open their windows
-// (calibration_window.h, cosmetic_correction_window.h, debayer_window.h, star_alignment_window.h,
-// local_normalisation_window.h, integration_window.h); Frame Review looks through frame files and
-// opens its one window (frame_review_window.h), empty with a list of its own the first time, as it
-// was left afterwards; it keeps no settings as an icon, since its choices are views kept in the
-// program's settings and its frames are files; Display Stretch changes how an image window shows
-// the image, not the image, and opens its window (display_stretch_window.h). A command cannot be
-// applied again from the history or reached through the MCP tools or Python as a process; only
-// the windows of Calibration, Cosmetic Correction, Debayer, Star Alignment, Local Normalisation,
-// Integration, Plate Solve and Display Stretch keep their settings as icons of commands
-// (command_icons.h).
+// Normalisation, Integration and Drizzle Integration work on frame files, not on an image, and open
+// their windows (calibration_window.h, cosmetic_correction_window.h, debayer_window.h,
+// star_alignment_window.h, local_normalisation_window.h, integration_window.h, drizzle_window.h);
+// Statistics, Star Measurement, Aberration Inspector and Field Illumination measure an image and
+// change nothing in it (statistics_window.h, star_measurement_window.h,
+// aberration_inspector_window.h, field_illumination_window.h); Frame Review looks through frame
+// files and opens its one window (frame_review_window.h), empty with a list of its own the first
+// time, as it was left afterwards; it keeps no settings as an icon, since its choices are views
+// kept in the program's settings and its frames are files; Display Stretch changes how an image
+// window shows the image, not the image, and opens its window (display_stretch_window.h). A command
+// cannot be applied again from the history or reached through the MCP tools or Python as a process;
+// only the windows of Calibration, Cosmetic Correction, Debayer, Star Alignment, Local
+// Normalisation, Integration, Drizzle Integration, Plate Solve and Display Stretch keep their
+// settings as icons of commands (command_icons.h).
 //
 // Every row can be dragged: into the favourites, and where a drop does something. A process
 // dropped on the workspace becomes a process icon with its defaults, and so does a command that
@@ -75,9 +76,8 @@ struct CatalogueCommand {
     const char* search_words = nullptr;
 };
 
-/// Frame Review, Calibration, Cosmetic Correction, Debayer, Star Alignment, Local Normalisation,
-/// Integration, the commands on channels, Plate Solve, Statistics and Display Stretch, in the
-/// order they are listed.
+/// Every command, in the order of their table: those on frame files, those on channels, Plate
+/// Solve, those that measure an image, and Display Stretch.
 [[nodiscard]] std::span<const CatalogueCommand> catalogue_commands();
 /// The command with the identifier, or null.
 [[nodiscard]] const CatalogueCommand* find_command(std::string_view identifier);

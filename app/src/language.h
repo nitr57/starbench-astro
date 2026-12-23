@@ -77,7 +77,7 @@ translated_command_declaration(const ProcessDeclaration& declaration);
 /// The source of engine_texts.cpp: every text the declarations of the engine's processes and of
 /// the commands that work on frame files show a user, each process's or command's under its
 /// context, in the form lupdate reads. A test compares it with the file and writes it where asked
-/// to (see docs/architecture.md, "Language").
+/// to (see docs/developer/translations.md).
 [[nodiscard]] std::string engine_texts_source();
 
 } // namespace starbench::app

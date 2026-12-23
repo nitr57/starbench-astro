@@ -737,7 +737,7 @@ void register_spectra(py::module_& m) {
           py::arg("identifier") = "", py::arg("name") = "", py::arg("column") = 2,
           "Reads a curve from a text file without keeping it: wavelength in column 1, the value "
           "in column (from 2), separated by a comma, semicolon, tab or spaces, with an optional "
-          "header line; units as the README says. kind: 'filter', 'sensor' or "
+          "header line; units as docs/formats/spectral-curves.md says. kind: 'filter', 'sensor' or "
           "'white_reference'. Raises ValueError with the line for a file that cannot be read.");
     m.def("import_spectral_curve", &import_curve, py::arg("path"), py::kw_only(), py::arg("kind"),
           py::arg("identifier") = "", py::arg("name") = "", py::arg("column") = 2,

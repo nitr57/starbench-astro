@@ -257,8 +257,8 @@ ProcessDeclaration dark_structure_enhancement_declaration() {
             .label = "Smallest scale",
             .help = "The smallest structures that are deepened, in pixels: a scale of s pixels "
                     "holds dark structures up to about s pixels across. Scales double from 1 (2 "
-                    "with Median-wavelet) to 256; a size between two of them takes a share of the "
-                    "larger.",
+                    "with Median-wavelet) to 256; at a size between two of them the smaller one "
+                    "counts in part and the larger one in full.",
             .kind = IntegerParameter{.default_value = 4,
                                      .minimum = 1,
                                      .maximum = largest_radius,
@@ -270,9 +270,10 @@ ProcessDeclaration dark_structure_enhancement_declaration() {
         ParameterDeclaration{
             .identifier = "largest_scale",
             .label = "Largest scale",
-            .help = "The largest structures that are deepened, in pixels, as for Smallest scale; "
-                    "at least Smallest scale. With Median-wavelet 1 changes nothing, since its "
-                    "scales start at 2. Each doubling about doubles the time.",
+            .help = "The largest structures that are deepened, in pixels; at least Smallest scale. "
+                    "At a size between two scales the larger one counts in part and the smaller "
+                    "one in full. With Median-wavelet 1 changes nothing, since its scales start at "
+                    "2. Each doubling about doubles the time.",
             .kind = IntegerParameter{.default_value = 64,
                                      .minimum = 1,
                                      .maximum = largest_radius,

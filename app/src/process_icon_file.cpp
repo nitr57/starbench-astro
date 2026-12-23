@@ -461,7 +461,8 @@ std::optional<ProcessIcon> read_icon(const QJsonValue& value, qsizetype number,
         return icon;
     }
     // The choices of the window that are no parameters; a word this version does not know is
-    // reported and leaves the choice as a new window has it.
+    // reported and leaves the choice as an icon without it has it: a part taken out is discarded,
+    // no model is kept, the selection is replaced.
     if (const QJsonValue removed = object.value(removed_key); !removed.isUndefined()) {
         if (const auto index = word_index(removed_words, removed)) {
             icon.removed = static_cast<RemovedPart>(*index);

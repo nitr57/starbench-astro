@@ -158,7 +158,8 @@ $\omega = 2 \pi / (sN)$, gives $\lambda$.
 
 The parameter **Stiffness** (`stiffness`) is $s$ in percent. So a dip or bump of the background as
 long as the stiffness is followed with half its height, longer ones more closely, shorter ones
-hardly. A very small $\lambda$ gives the levels themselves, a very large one a plane.
+hardly. This holds away from the edges of the image, where the plate ends free, and where all
+weights are 1. A very small $\lambda$ gives the levels themselves, a very large one a plane.
 
 ### Passing under objects
 

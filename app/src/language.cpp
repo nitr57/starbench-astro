@@ -178,7 +178,7 @@ std::string engine_texts_source() {
         "// The texts of the engine's process declarations and of the commands that work on\n"
         "// frame files, for lupdate: the program asks for their translations when it makes\n"
         "// the processes and the commands' forms (language.cpp). Made by\n"
-        "// engine_texts_source; do not edit, see docs/architecture.md, \"Language\".\n"
+        "// engine_texts_source; do not edit, see docs/developer/translations.md.\n"
         "\n"
         "// clang-format off\n"
         "\n"

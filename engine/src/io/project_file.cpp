@@ -1639,7 +1639,8 @@ class ProjectParser {
             reading_.process = identifier;
             return false;
         }
-        // A parameter the file does not list keeps the value it had before it existed.
+        // A parameter the file does not list takes its stored default where it declares one (what
+        // was done before the parameter existed), else the default of this version.
         ParameterSet parameters = process->stored_parameters();
         for (const std::size_t child : entry.children) {
             const XmlElement& parameter = header_.elements[child];

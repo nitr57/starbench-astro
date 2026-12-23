@@ -937,7 +937,7 @@ template <typename Stored> Stored load_sample(const std::byte* bytes) noexcept {
 }
 
 // The value of a stored sample: integers divided by their full range, also 64-bit ones by
-// 2^64 - 1 (see docs/architecture.md, section "Images"), floating point as stored. Whole images
+// 2^64 - 1 (see docs/formats/image-files.md), floating point as stored. Whole images
 // and ranges of rows are converted by these functions alike.
 float sample_value(std::uint8_t value) noexcept { return normalize<std::uint8_t>(value); }
 float sample_value(std::uint16_t value) noexcept { return normalize<std::uint16_t>(value); }

@@ -34,9 +34,10 @@ namespace starbench {
 /// The XML namespace of a project's own elements.
 inline constexpr std::string_view project_namespace = "urn:x-starbench:project";
 
-/// The version of the project format this build writes and reads, "major.minor". A file also
-/// names the oldest format version that renders it correctly (its reader version); a reader whose
-/// format version is at least that ignores the elements and attributes it does not know.
+/// The newest version of the project format this build writes and reads, "major.minor":
+/// save_project writes 1.2 for a project with an active variant and 1.1 for one without. A file
+/// also names the oldest format version that renders it correctly (its reader version); a reader
+/// whose format version is at least that ignores the elements and attributes it does not know.
 inline constexpr std::string_view project_format_version = "1.2";
 
 /// Settings of the view of an image that a project keeps, as names and values the program

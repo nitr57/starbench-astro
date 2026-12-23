@@ -36,21 +36,20 @@
 // median transform of c_j (J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data
 // Analysis: The Multiscale Approach", Cambridge University Press (1998), chapter 1), with
 // Starbench's own scale of radius 2^j (multiscale/median_transform.h): at each sample the mean of
-// the medians of two discs, of radius 2^j and of the offsets closer than 2^j + 1/2, true medians
-// at every scale, the borders reflected as below. Everything else is as above: t_j, J, N, the
-// passes, iterations, balance, mask, colour modes and both corrections (whose c_{L-1}, c_L and
-// c_{L+1} are then medians as well). A median keeps a bright star out of the surroundings of the
-// pixels around it once the star fills less than half of their discs, where the weighted mean
+// the medians of two discs, of radius 2^j and of the offsets closer than 2^j + 1/2, the
+// full discs at every scale, the borders reflected as below. Everything else is as above: t_j, J,
+// N, the passes, iterations, balance, mask, colour modes and both corrections (whose c_{L-1}, c_L
+// and c_{L+1} are then medians as well). A median keeps a bright star out of the surroundings of
+// the pixels around it once the star fills less than half of their discs, where the weighted mean
 // of the wavelets takes in a share of it; c_{j+1} there stays the sky's, and the dark ring the
 // wavelets leave around a star (the treatment darkens what lies closer to white than its
 // surroundings) is shallower on the sky (on the slope of a bright core, where a star that fills
 // part of a disc moves its median along the slope, not always; the tests measure both); a sharp
-// edge stays sharp in c_{j+1}. A median is defined at every radius, also one wider than the
-// plane (the reflection repeats it), so the rule above for kernels wider than the plane does
-// not apply: every term is a ratio of two medians. The smoothing works on c directly, the
-// samples that are not finite left out of every median as out of the weighted means. It runs
-// on the CPU only, also when a GPU device is chosen (see below), and costs far more than the
-// wavelets (see Memory below).
+// edge stays sharp in c_{j+1}. A median is defined at every radius, also one wider than the plane
+// (the reflection repeats it), so the rule above for kernels wider than the plane does not apply:
+// every term is a ratio of two medians. The smoothing works on c directly, the samples that are not
+// finite left out of every median as out of the weighted means. It runs on the CPU only, also when
+// a GPU device is chosen (see below), and costs far more than the wavelets (see Memory below).
 //
 // t_j compares the distance from white at scale j with that of its surroundings at the next
 // scale: positive where a pixel is closer to white than its surroundings, by the ratio of the two
@@ -543,8 +542,8 @@ ProcessDeclaration dynamic_range_compression_declaration() {
                     "back the colours of a core that the stretch made white; Lightness treats "
                     "the CIE lightness and keeps a* and b*; Intensity treats the mean of the "
                     "brightest and the darkest channel and keeps hue and saturation. Mono images "
-                    "and images with other than three channels are treated channel by channel, "
-                    "with one scale for all.",
+                    "and images with other than three channels are treated as Red, green and blue "
+                    "is: all channels together, with one scale for all.",
             .kind = ChoiceParameter{.options =
                                         {
                                             ChoiceOption{.identifier = options::rgb,
@@ -957,7 +956,8 @@ double median_share(std::size_t j, std::size_t steps) {
 }
 
 /// detail_sums with the median smoothing: the same terms of the same chain c_j, each c_{j+1}
-/// the median scale j of c_j. Every scale is a true median, so none is too wide for the plane.
+/// the median scale j of c_j. Every scale is computed on its full discs with
+/// reflected borders, so none is too wide for the plane.
 void median_detail_sums(std::span<const double> x, bool inverted, Size size, std::size_t layers,
                         Scratch& scratch, std::span<float> target,
                         const ExecutionContext& context) {

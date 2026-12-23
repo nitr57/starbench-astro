@@ -235,8 +235,8 @@ ProcessDeclaration star_selection_declaration() {
             .identifier = "growth",
             .label = "Growth",
             .help = "Widens the selection around each star by this fraction of the star's "
-                    "radius, so that larger, brighter stars get wider margins. 0 selects the "
-                    "stars as they were found.",
+                    "radius, so that larger, brighter stars get wider margins. 0 selects the stars "
+                    "and their halos as they were found.",
             .kind = RealParameter{.default_value = 0.5,
                                   .minimum = 0.0,
                                   .maximum = 4.0,

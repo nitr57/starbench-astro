@@ -26,7 +26,7 @@
 # Signature: on Apple silicon, macOS starts no program without a valid signature, and the
 # signature that the linker gave the program does not survive macdeployqt, which changes the
 # binaries. The bundle is therefore signed ad hoc (no identity, so it is not "from an identified
-# developer", see README.md), nested code first, as codesign --deep does.
+# developer", see docs/developer/packaging.md), nested code first, as codesign --deep does.
 
 # The install script runs separately from the project configuration.
 cmake_policy(PUSH)

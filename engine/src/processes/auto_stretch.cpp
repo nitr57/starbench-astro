@@ -68,17 +68,16 @@ ProcessDeclaration auto_stretch_declaration() {
         "way.\n"
         "\n"
         "Special cases. A background that is already at or above the target, as in an image that "
-        "was stretched before, is not darkened: the image (or the channel, when the channels "
-        "are not linked) is left as it is. If the background has no measurable noise, as in a "
-        "constant image, the black point is 0. A channel without any pixel value is left as it "
-        "is. Channels after the third, or after the first of a grey image, such as an alpha "
-        "channel, are not measured: linked, they get the common curve, otherwise they are left as "
-        "they are. As in Histogram Stretch, values below the black point become black, values "
-        "above 1 become white, and pixels without a value stay without a value. The process stops "
-        "with "
-        "a message, and leaves the image unchanged, if the background is at or below 0, if it "
-        "is at or above 1 (the image is not scaled to the range 0 to 1), or if the measured "
-        "channels have no pixel value at all.";
+        "was stretched before, is not darkened: the image (or the channel, when the channels are "
+        "not linked) gets no curve. If the background has no measurable noise, as in a constant "
+        "image, the black point is 0. A channel without any finite value is not measured. Channels "
+        "after the third, or after the first of a grey image, such as an alpha channel, are not "
+        "measured: linked, they get the common curve, otherwise none. As in Histogram Stretch, "
+        "values below the black point become black and values above 1 white; where there is no "
+        "curve, values below 0 and above 1 are clipped all the same. Pixels without a value stay "
+        "without a value. The process stops with a message, and leaves the image unchanged, if the "
+        "background is at or below 0, if it is at or above 1 (the image is not scaled to the range "
+        "0 to 1), or if the measured channels have no pixel value at all.";
     declaration.credits = {detail::siril_credit(CreditKind::defaults, "autostretch")};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): it measures the whole image.
