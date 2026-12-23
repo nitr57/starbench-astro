@@ -214,6 +214,7 @@ Help › What's New.
 - Closing the only open image no longer ends Starbench if the window of its adjustment layer is
   open.
 - A module beside a script could run, or change, without the user having seen it.
+- `catalogue --help` names all that is sent to the star catalogue services.
 
 ## [0.2.1] - 2026-12-22
 

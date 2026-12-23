@@ -14,10 +14,9 @@ does not answer from the files of Gaia DR3 for bulk download that ESA publishes
 (cdn.gea.esac.esa.int: 210 to 235 MB of stars and 13 to 77 MB of spectra a file, each for a region
 of the sky, read once and kept in the cache in the catalogue's own form; more than 500 MB for one
 request are not read), then from VizieR at the CDS (vizier.cds.unistra.fr) or one of its mirrors
-in the USA, South Africa and India, which serve the same data. Only the sky position, the radius
-and the magnitude limit are sent, as
-sky positions, ranges of Gaia source_id and the names of files, with the user agent
-"Starbench/<version>"; with online=False nothing is sent. Requests go out one at a time; a
+in the USA, South Africa and India, which serve the same data. Sent are sky positions, the
+radius, the magnitude limit, ranges of Gaia source_id, single source_id for spectra and the names
+of files, with the user agent "Starbench/<version>"; with online=False nothing is sent. Requests go out one at a time; a
 service that does not answer within a few seconds is left out for a while.
 
 A transport sends the requests: a callable transport(url, body, content_type) that returns

@@ -306,8 +306,8 @@ reads where the telescope pointed from RA/DEC or OBJCTRA/OBJCTDEC, FOCALLEN and 
 query_catalogue(centre, radius, limit=...) gives the stars of Gaia DR3 in a cone, brightest
 first, from a local catalogue, the cache or online: the Gaia archive of ESA, and its files for
 bulk download (hundreds of MB once for a new region) then VizieR at the CDS or its mirrors
-where the archive does not answer (only the sky position, the radius and the
-magnitude limit are sent); download_catalogue fetches the whole sky or a region
+where the archive does not answer (sent are sky positions, the radius, the magnitude limit,
+Gaia source_id and names of files); download_catalogue fetches the whole sky or a region
 once for use without a network (plan_catalogue_download says first what that takes). The data
 are ESA/Gaia/DPAC's under CC BY-NC 3.0 IGO:
 
