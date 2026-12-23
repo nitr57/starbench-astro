@@ -1274,8 +1274,8 @@ class ImageSession : public QObject {
     /// Adds an adjustment layer of the process with the parameters, named name (new_layer_name of
     /// the process's label if empty), clipped to the layer below it with clipped (new adjustment
     /// layers of the program are not). Refused for a process that suits_adjustment_layer
-    /// refuses, for parameters that fail the process's check or read another image, and where
-    /// the layer cannot be clipped.
+    /// refuses, for parameters that the process refuses for this image or that read another
+    /// image, and where the layer cannot be clipped.
     bool add_adjustment_layer(QObject* owner, const Process& process,
                               const ParameterSet& parameters, const QString& name = {},
                               bool clipped = false);

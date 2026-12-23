@@ -4091,7 +4091,8 @@ QString ImageSession::adjustment_layer_problem(const Process& process,
                   "and run no external program can.")
                    .arg(message_label(process));
     }
-    if (const auto problem = process.check(parameters)) {
+    if (const auto problem = process.check_for(
+            parameters, {document_.width(), document_.height(), document_.channels()})) {
         return refused + QLatin1Char(' ') + to_qstring(*problem);
     }
     if (process.needs_images(parameters)) {
@@ -4569,7 +4570,8 @@ bool ImageSession::set_adjustment_parameters(QObject* owner, LayerId layer,
                               .arg(message_label(*found.process()), layer_text(layer)));
         return false;
     }
-    if (const auto problem = found.process()->check(given)) {
+    const starbench::ImageSize size{document_.width(), document_.height(), document_.channels()};
+    if (const auto problem = found.process()->check_for(given, size)) {
         refuse(owner, refused + QLatin1Char(' ') + to_qstring(*problem));
         return false;
     }
@@ -4583,7 +4585,7 @@ bool ImageSession::set_adjustment_parameters(QObject* owner, LayerId layer,
         refuse(owner, refused + QLatin1Char(' ') + to_qstring(error.what()));
         return false;
     }
-    if (const auto problem = found.process()->check(parameters)) {
+    if (const auto problem = found.process()->check_for(parameters, size)) {
         refuse(owner, refused + QLatin1Char(' ') + to_qstring(*problem));
         return false;
     }
