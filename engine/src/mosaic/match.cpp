@@ -4,8 +4,8 @@
 // section "Mosaics", describes the method; this file follows it.
 //
 // The measurements. Every pair of fields whose boxes meet is an overlap where both have data on
-// enough pixels. In each, the stars of the first field are found and fitted (measure_stars), and
-// both fields are measured at those positions (measure_star_fluxes: the same aperture of twice
+// enough pixels. With gains on, the stars of the first field are found and fitted (measure_stars).
+// Both fields are measured at those positions (measure_star_fluxes: the same aperture of twice
 // the median FWHM in every star, less the background of an annulus). Both fields lie on one grid,
 // so a star is at the same place in both: no matching by pattern. A pair counts when the star is
 // usable in both (found, measured in every channel, neither saturated, blended nor at an edge),
@@ -15,8 +15,8 @@
 // 0.01^2, for what a stack does to stars beyond its noise (profiles, rejection).
 //
 // The cells. The overlap is cut into square cells of a quarter of its shorter side (8 to 64
-// pixels); pixels within 1.5 FWHM + 1 pixel of a star found (where the profile has fallen to a
-// few thousandths of its peak; twice that for a saturated one) are masked. Per channel and
+// pixels). With gains on, pixels within 1.5 FWHM + 1 pixel of a star (twice that for a saturated
+// one) are masked. With gains off, the cells rely on clipping alone. Per channel and
 // cell, with the gains, the difference g_first v_first - g_second v_second is clipped three
 // times at three robust standard deviations around its median, which takes what is left of
 // stars and their halos; a cell with at least a quarter of its pixels (and 16) left gives that
@@ -25,8 +25,8 @@
 //
 // The gains, per channel. Unknowns x_k = ln g_k of the fields that are not the reference; each
 // pair gives x_first - x_second = -r with the weight of its variance, and a prior of standard
-// deviation 0.3 pulls every x_k to 0 (a gain of 1). Iteratively reweighted: one round with equal
-// weights, two with Huber's weights (k = 2), then three with Tukey's biweight (c = 4.685), the
+// deviation 0.3 pulls every x_k to 0 (a gain of 1). One solve with the variance weights alone,
+// two with Huber's weights (k = 2), then four with Tukey's biweight (c = 4.685), the
 // residuals scaled by 1.4826 times their median absolute value, at least 1. A field whose
 // overlaps give fewer than 5 pairs, or whose ln g has a standard error (from the inverse of the
 // normal matrix, times the reduced chi-square where above 1) of 0.02 or more, is held at 1 and
@@ -40,7 +40,8 @@
 // lie at |u| <= 1/3 as well; the cross term where both slopes are free. Held terms are 0. Free
 // slopes have a prior of 10 times the field's noise, curvature (the regularisation of the second
 // degree) one of 3 times its noise, the constant one of 10^6 times: data that pin a term outweigh
-// it. Reweighted as the gains. The reference keeps 0; with the mean gauge the surface common to
+// it. Reweight as for the gains, with one plain solve and two Huber solves, followed here by
+// three Tukey solves. The reference keeps 0. With the mean gauge the surface common to
 // all fields of a group that the overlaps cannot see (constant, and the slopes and square terms
 // every field of the group has free) is chosen so that the corrections, sampled on a 5 x 5 lattice
 // of every box, have the least sum of squares.

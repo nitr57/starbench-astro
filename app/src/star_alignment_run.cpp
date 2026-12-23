@@ -99,22 +99,6 @@ RegistrationOutput star_alignment_output_from(const ParameterSet& parameters,
     return output;
 }
 
-QString star_alignment_problem(const ParameterSet& parameters) {
-    const auto between = [&](const char* identifier) {
-        const double value = parameters.real(identifier);
-        return value > 0.0 && value < 1.0;
-    };
-    if (between("maximum_fwhm_ratio")) {
-        return Texts::tr("The widest stars are a ratio to the reference's: 0 for no limit, else "
-                         "1 or more.");
-    }
-    if (between("maximum_elongation")) {
-        return Texts::tr("The most elongated stars are a ratio of their axes: 0 for no limit, "
-                         "else 1 or more.");
-    }
-    return {};
-}
-
 void run_star_alignment(QThreadPool& pool, QObject* receiver,
                         std::vector<std::filesystem::path> frames, RegistrationOptions options,
                         RegistrationOutput output, std::shared_ptr<std::atomic<bool>> cancel,

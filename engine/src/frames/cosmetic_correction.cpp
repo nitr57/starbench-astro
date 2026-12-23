@@ -511,6 +511,9 @@ CosmeticDefects cosmetic_defects(const CosmeticCorrectionOptions& options, std::
                     mark(c, i, defect_map_hot);
                     if (c < dark.channels()) {
                         ++defects.dark_hot;
+                        if (marks[i] == defect_map_cold) {
+                            --defects.dark_cold;
+                        }
                     }
                 }
             }

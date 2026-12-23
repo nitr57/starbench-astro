@@ -788,6 +788,10 @@ TEST_CASE("Dates, epochs and sexagesimal values", "[world_coordinates]") {
     CHECK(*julian_year_of_date("2000-01-01") == Catch::Approx(2000.0 - 0.5 / 365.25));
     CHECK(*julian_year_of_date("2023-08-12T03:14:15.5") ==
           Catch::Approx(2000.0 + (2460168.6349016 - 2451545.0) / 365.25).epsilon(1e-11));
+    CHECK(julian_year_of_date("2000-02-29"));
+    CHECK_FALSE(julian_year_of_date("1900-02-29"));
+    CHECK_FALSE(julian_year_of_date("2024-02-30T12:00:00"));
+    CHECK_FALSE(julian_year_of_date("2023-04-31"));
     CHECK_FALSE(julian_year_of_date("2023-13-01"));
     CHECK_FALSE(julian_year_of_date("12/08/2023"));
     CHECK_FALSE(julian_year_of_date("2023-08-12T25:00:00"));

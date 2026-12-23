@@ -34,6 +34,7 @@
 #include <starbench/document.h>
 #include <starbench/dual_band.h>
 #include <starbench/external_tools.h>
+#include <starbench/frame_commands.h>
 #include <starbench/gpu.h>
 #include <starbench/illumination.h>
 #include <starbench/image_export.h>
@@ -313,6 +314,30 @@ TEST_CASE("mcp tools: definitions with JSON Schemas generated from the declarati
                                QStringLiteral("preprocessing_run"),
                                QStringLiteral("run_result"),
                                QStringLiteral("cancel_run")});
+
+    const auto check_limit = [&](const char* tool, const char* limit) {
+        CAPTURE(tool, limit);
+        const auto schema = definitions[names.indexOf(QString::fromLatin1(tool))]
+                                .toObject()
+                                .value(QStringLiteral("inputSchema"))
+                                .toObject()
+                                .value(QStringLiteral("properties"))
+                                .toObject()
+                                .value(QString::fromLatin1(limit))
+                                .toObject();
+        const auto alternatives = schema.value(QStringLiteral("anyOf")).toArray();
+        REQUIRE(alternatives.size() == 2);
+        CHECK(alternatives[0].toObject().value(QStringLiteral("const")) == 0);
+        CHECK(alternatives[1].toObject().value(QStringLiteral("minimum")) == 1);
+        return schema;
+    };
+    const auto cutoff = check_limit("integrate_frames", "winsorisation_cutoff");
+    CHECK_FALSE(cutoff.contains(QStringLiteral("title")));
+    CHECK(cutoff.value(QStringLiteral("description"))
+              .toString()
+              .contains(QStringLiteral("for winsorised_sigma_clipping")));
+    check_limit("register_frames", "maximum_fwhm_ratio");
+    check_limit("register_frames", "maximum_elongation");
 
     // The blend modes of add_layer_from_image and change_layer: every identifier, in the
     // engine's order.
@@ -3768,6 +3793,22 @@ TEST_CASE("mcp tools: transform_layer moves, rotates and flips a layer", "[app][
     CHECK(identical(*session.document().layer(bottom).pixels(), original));
 }
 
+TEST_CASE("mcp tools: both process descriptions give the least positive cutoff", "[app][mcp]") {
+    using starbench::app::McpDetail;
+    for (const auto detail : {McpDetail::compact, McpDetail::full}) {
+        const auto description =
+            starbench::app::mcp_process_description(starbench::integration_declaration(), detail);
+        QJsonObject cutoff;
+        for (const auto entry : description.value(QStringLiteral("parameters")).toArray()) {
+            if (entry.toObject().value(QStringLiteral("identifier")) ==
+                QStringLiteral("winsorisation_cutoff")) {
+                cutoff = entry.toObject();
+            }
+        }
+        CHECK(cutoff.value(QStringLiteral("minimum_positive")) == 1);
+    }
+}
+
 TEST_CASE("mcp tools: integrate_frames integrates frame files and opens the result and its maps",
           "[app][mcp]") {
     Fixture fixture("integrate");
@@ -3862,6 +3903,7 @@ TEST_CASE("mcp tools: integrate_frames integrates frame files and opens the resu
             "\"rejection\" must be one of");
     refused({{QStringLiteral("reference"), QStringLiteral("first")}}, "\"best\"");
     refused({{QStringLiteral("sigma_low"), 0}}, "sigma_low");
+    refused({{QStringLiteral("winsorisation_cutoff"), 0.5}}, "0 or a real number from 1 to 50");
     refused({{QStringLiteral("weight_overshoot"), QStringLiteral("cap")}},
             "\"weight_overshoot\" must be one of");
     refused({{QStringLiteral("weight_overshoot_limit"), 1}}, "weight_overshoot_limit");

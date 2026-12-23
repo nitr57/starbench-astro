@@ -38,6 +38,7 @@
 #include <QAction>
 #include <QComboBox>
 #include <QDir>
+#include <QDoubleSpinBox>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -48,6 +49,7 @@
 #include <QSemaphore>
 #include <QSettings>
 #include <QSignalSpy>
+#include <QSlider>
 #include <QTableWidget>
 #include <QTest>
 #include <QThreadPool>
@@ -253,9 +255,30 @@ TEST_CASE("star alignment window: the list of frames and the options the choices
           QStringLiteral("The suffix must not be empty or contain a folder separator."));
     window.suffix_field()->setText(QStringLiteral("_r"));
     CHECK(window.run_button()->isEnabled());
-    set_value(window, "maximum_fwhm_ratio", 0.5);
+    auto* ratio = window.form().findChild<QDoubleSpinBox*>(QStringLiteral("maximum_fwhm_ratio"));
+    auto* slider = window.form().findChild<QSlider*>(QStringLiteral("maximum_fwhm_ratio_slider"));
+    REQUIRE(ratio != nullptr);
+    REQUIRE(slider != nullptr);
+    slider->setValue(slider->maximum());
+    CHECK(ratio->value() == 10.0);
+    slider->setValue(0);
+    CHECK(ratio->value() == 0.0);
+    slider->setValue(1);
+    CHECK(ratio->value() == 1.0);
+    ratio->stepUp();
+    CHECK(ratio->value() == 1.05);
+    ratio->stepDown();
+    CHECK(ratio->value() == 1.0);
+    ratio->setValue(1.02);
+    ratio->stepDown();
+    CHECK(ratio->value() == 1.0);
+    ratio->stepDown();
+    CHECK(ratio->value() == 0.0);
+    ratio->selectAll();
+    QTest::keyClicks(ratio, QStringLiteral("0.5"));
     CHECK_FALSE(window.run_button()->isEnabled());
-    CHECK(window.message_label()->text().startsWith(QStringLiteral("The widest stars")));
+    CHECK(window.message_label()->text().contains(
+        QStringLiteral("0.5 is not allowed (use 0 or a real number from 1 to 10)")));
     set_value(window, "maximum_fwhm_ratio", 1.5);
     CHECK(window.run_button()->isEnabled());
     CHECK(window.options().acceptance.maximum_fwhm_ratio == 1.5);
@@ -619,7 +642,7 @@ TEST_CASE("star alignment tool: register_frames writes the results and reports e
     };
     refused({{QStringLiteral("ringing_limit"), 2.0}}, QStringLiteral("ringing_limit"));
     refused({{QStringLiteral("maximum_elongation"), 0.5}},
-            QStringLiteral("The most elongated stars"));
+            QStringLiteral("0.5 is not allowed (use 0 or a real number from 1 to 10)"));
     refused({{QStringLiteral("colour"), true}}, QStringLiteral("colour"));
     refused({{QStringLiteral("folder"), QStringLiteral("relative")}}, QStringLiteral("absolute"));
     refused({{QStringLiteral("frames"), QJsonArray{text_of(settings.directory / "none.fits")}}},

@@ -297,7 +297,9 @@ py::dict inspect(const py::object& source, const py::object& situation, const py
     std::optional<IlluminationFlatSearch> search;
     EngineCall call;
     ProgressBridge bridge(call_settings.progress, call);
-    const ExecutionContext context = execution_context(call_settings, call, bridge);
+    ExecutionContext context = execution_context(call_settings, call, bridge);
+    std::vector<std::string> cautions;
+    context.cautions = [&](std::string_view text) { cautions.emplace_back(text); };
     IlluminationReport report;
     std::optional<Image> background;
     std::optional<Image> flattened;
@@ -338,6 +340,7 @@ py::dict inspect(const py::object& source, const py::object& situation, const py
     bridge.rethrow_kept_exception();
     py::dict result = report_dict(report, flat_source);
     if (images) {
+        result["cautions"] = cautions;
         result["background"] = py::cast(std::make_unique<PyImage>(std::move(*background)));
         result["flattened"] = py::cast(std::make_unique<PyImage>(std::move(*flattened)));
     }
@@ -399,7 +402,9 @@ void register_illumination(py::module_& m) {
           "'outer_only', 'cells_used', 'remaining_dust', 'bright_dust'); 'findings' (dicts of "
           "'kind', 'size', 'error', 'direction', 'detail', 'sentence') and 'verdict' (plain "
           "English). With images, also 'background' (the smooth background) and 'flattened' "
-          "(the image divided by it over its value at the centre) as starbench.Image.\n\n"
+          "(the image divided by it over its value at the centre) as starbench.Image, and "
+          "'cautions' (a list of cautions from making the images, including how many pixels "
+          "had samples set to NaN for invalid divisors, empty if none).\n\n"
           "Raises ParameterError and ImageIoError. Releases the GIL; progress and Ctrl-C work "
           "as for processes.");
 }

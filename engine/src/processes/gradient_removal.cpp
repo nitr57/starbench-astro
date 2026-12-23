@@ -72,21 +72,21 @@
 //      for p = 0.2 (the level z at which p E[(y - z)+] = E[(z - y)+]), and more where the
 //      surface cannot follow the gradient exactly. That edge moves with the noise, which is
 //      larger under a bright light dome, so the error is not even a constant. Here a cell counts as
-//      standing above only when its residual exceeds Tolerance times the scatter of the cell
-//      levels, measured as 1.4826 times the median of the residuals below the surface (those
-//      are noise; the ones above include the objects). Within that band all cells weigh 1, as
+//      standing above only when its local residual exceeds Tolerance times the scatter. The
+//      scatter is 1.4826 times the median magnitude of the negative local residuals, with a
+//      lower limit for quiet skies. Within that band cells normally weigh 1, as
 //      in ordinary least squares, so the surface lies at the level of the sky itself; the
 //      clipped median of step 1 is the cell statistic, since a mean takes in the stars.
-//    - The residuals are compared with their median over a window of about a quarter of the
-//      stiffness (2k + 1 cells square, k = s N / 4, at least 2) before the comparison: an object
+//    - The local residual is the residual less its median over a window of about a quarter of the
+//      stiffness (2k + 1 cells square, k = s N / 4, at least 2). An object
 //      stands out from the cells around it, while a gradient that a stiff surface follows less
 //      closely leaves residuals that change slowly. Without this, the top of a bright light dome
 //      that the surface does not quite reach was taken for an object, the surface sank under it
 //      and took more of it for an object in the next round.
 //    - A cell next to one that stands out (left, right, above or below) is taken for an object
 //      too if it also lies above its neighbourhood: the faint edge of a nebula is then not taken
-//      for sky. Cells darker than the surface by more than twice Tolerance times the scatter
-//      (borders without data that are 0, dark clouds) also get the weight p.
+//      for sky. A negative local residual of magnitude above twice Tolerance times the scatter
+//      (borders without data that are 0, dark clouds) also gives the cell the weight p.
 //    Applying the method to the sky background of astronomical images is an idea after VeraLux
 //    Nox 1.0.1 by Riccardo Paterniti (GPL-3.0-or-later),
 //    https://gitlab.com/free-astro/siril-scripts; no code of it was taken.

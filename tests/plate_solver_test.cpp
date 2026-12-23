@@ -8,6 +8,7 @@
 // independence of the number of threads, and the writing of the solution. No test uses the
 // network. Each field is small, so the solver tests together take seconds.
 
+#include "astrometry/plate_fit.h"
 #include "catalogue_test_support.h"
 #include "plate_test_support.h"
 #include "test_support.h"
@@ -667,6 +668,76 @@ TEST_CASE("The last fit takes deeper stars where the catalogue has them stored",
     CHECK(partial.solution->matches.size() < solution.matches.size());
 }
 
+TEST_CASE("The pixel RMS counts only pairs that project back into pixels", "[plate_solver]") {
+    // Stars in a narrow strip. Near the turn of the quadratic distortion, a small error
+    // puts some catalogue positions beyond the range of the fitted polynomial.
+    starbench::StarMeasurement stars;
+    stars.width = stars.height = 1000;
+    const auto truth = WorldCoordinates::from_pointing({10.0, 10.0}, 1000, 1000, 2.0, 0.0, false);
+    std::vector<starbench::CatalogueSource> sky;
+    for (int i = 1; i <= 68; ++i) {
+        starbench::MeasuredStar star;
+        const double x = 6.0 * std::cos(5.4 * i);
+        star.x = 500.0 + x;
+        star.y = 500.0 + 280.0 * std::sin(3.2 * i);
+        star.flux = 100.0 - i;
+        star.elongation = 1.0;
+        stars.stars.push_back(star);
+        const auto position =
+            truth.pixel_to_sky({star.x - 0.8 / 15.0 * x * x + 0.9 * std::sin(0.7 * i),
+                                star.y + 0.3 * std::cos(0.8 * i)});
+        sky.push_back(
+            starbench::test::make_source(position, static_cast<float>(10.0 + 0.01 * i), i));
+    }
+    PlateSolveHint hint;
+    hint.centre = truth.reference;
+    hint.pixel_scale = 2.0;
+    PlateSolveLimits limits;
+    limits.search_radius = 0.0;
+    PlateSolveOptions options;
+    options.distortion_order = 2;
+    const auto result = starbench::solve_plate(stars, hint, MemoryCatalogue(sky), limits, options);
+    REQUIRE(result.solved());
+    CHECK(std::isfinite(result.solution->rms_pixels));
+    double sum = 0.0;
+    double sum_arcsec = 0.0;
+    for (const auto& match : result.solution->matches) {
+        const auto pixel = result.solution->coordinates.sky_to_pixel(match.catalogue_star.position);
+        REQUIRE(pixel);
+        CHECK(match.residual_pixels == Catch::Approx(std::hypot(pixel->x - match.image_star.x,
+                                                                pixel->y - match.image_star.y)));
+        sum += match.residual_pixels * match.residual_pixels;
+        sum_arcsec += match.residual_arcsec * match.residual_arcsec;
+    }
+    const auto count = static_cast<double>(result.solution->matches.size());
+    CHECK(result.solution->rms_pixels == Catch::Approx(std::sqrt(sum / count)));
+    CHECK(result.solution->rms_arcsec == Catch::Approx(std::sqrt(sum_arcsec / count)));
+}
+
+TEST_CASE("A failed deepening at the catalogue limit keeps the previous depth for the rings",
+          "[plate_solver]") {
+    FieldSpec spec;
+    spec.scale = 1.77;
+    const auto field = make_field(spec);
+    MemoryCatalogue empty({});
+    std::vector<double> limits;
+    empty.before_query = [&](const starbench::ConeQuery& query) {
+        if (!query.stored_only) {
+            limits.push_back(query.magnitude_limit);
+        }
+        if (query.magnitude_limit == 20.0) {
+            throw starbench::CatalogueError("no deeper stars");
+        }
+    };
+    PlateSolveLimits search;
+    search.search_radius = 0.18;
+    (void)starbench::solve_plate(field.image, exact_hint(spec), empty, search);
+    REQUIRE(limits.size() == 3);
+    REQUIRE(limits[0] > 18.5);
+    REQUIRE(limits[1] == 20.0);
+    CHECK(limits[2] == limits[0]);
+}
+
 TEST_CASE("The plate solver's automatic limit takes the stars of a catalogue that ends sooner",
           "[plate_solver]") {
     const FieldSpec spec = deep_field_spec(62);
@@ -837,4 +908,112 @@ TEST_CASE("The pixel scale of optics and the status identifiers", "[plate_solver
     CHECK(starbench::plate_solve_status_identifier(PlateSolveStatus::out_of_time) == "out_of_time");
     CHECK(starbench::plate_solve_status_identifier(PlateSolveStatus::no_catalogue) ==
           "no_catalogue");
+}
+
+TEST_CASE("A wide plate must converge before its constant terms are dropped", "[plate_solver]") {
+    for (double scale : {30.0, 120.0, 600.0, 650.0}) {
+        CAPTURE(scale);
+        std::vector<starbench::detail::FitPair> pairs;
+        for (int y = -4; y <= 4; ++y) {
+            for (int x = -5; x <= 5; ++x) {
+                pairs.push_back(
+                    {{500.0 + 100 * x, 400.0 + 100 * y},
+                     starbench::detail::from_tangent_coordinates(
+                         {30.0, 15.0}, x * 100.0 * scale / 3600.0, y * 100.0 * scale / 3600.0)});
+            }
+        }
+        std::string problem;
+        const auto fit =
+            starbench::detail::fit_plate(pairs, {500, 400}, {31, 16}, 0, 1000, 800, &problem);
+        if (scale == 650.0) {
+            CHECK_FALSE(fit);
+            CHECK_THAT(problem, ContainsSubstring("did not converge"));
+        } else {
+            REQUIRE(fit);
+            // On this symmetric grid the linear fit's constant is the mean projected
+            // position. Check the reference at the first qualifying round (6, 7 or 115).
+            const int rounds = scale == 30.0 ? 6 : scale == 120.0 ? 7 : 115;
+            starbench::SkyPosition expected{31, 16};
+            for (int round = 1; round < rounds; ++round) {
+                double xi = 0.0;
+                double eta = 0.0;
+                for (const auto& pair : pairs) {
+                    const auto plane = starbench::detail::tangent_coordinates(expected, pair.sky);
+                    REQUIRE(plane);
+                    xi += (*plane)[0];
+                    eta += (*plane)[1];
+                }
+                const double count = static_cast<double>(pairs.size());
+                expected =
+                    starbench::detail::from_tangent_coordinates(expected, xi / count, eta / count);
+            }
+            CHECK(std::abs(fit->coordinates.reference.ra - expected.ra) < 1e-12);
+            CHECK(std::abs(fit->coordinates.reference.dec - expected.dec) < 1e-12);
+        }
+    }
+}
+
+TEST_CASE("A failed recentring is reported if later fields give no match", "[plate_solver]") {
+    const bool later_match = GENERATE(false, true);
+    starbench::StarMeasurement stars;
+    stars.width = stars.height = 1000;
+    PlateSolveHint hint;
+    hint.centre = SkyPosition{30.0, 15.0};
+    hint.pixel_scale = 500.0;
+    hint.scale_factors = {0.1};
+    std::vector<starbench::CatalogueSource> sky;
+    // Two strips far from the centre of a wide field, with a small pointing error.
+    for (int i = 1; i <= 20; ++i) {
+        const double x = (i % 2 ? 414.0 : -414.0) + 4.0 * std::sin(3.2 * i);
+        const double y = 300.0 * std::cos(5.4 * i);
+        starbench::MeasuredStar star;
+        star.x = 500.0 + x;
+        star.y = 500.0 + y;
+        stars.stars.push_back(star);
+        const auto position = starbench::detail::from_tangent_coordinates(
+            {30.02, 15.0}, x * 500.0 / 3600.0, y * 500.0 / 3600.0);
+        sky.push_back(starbench::test::make_source(position, 4.0F, i));
+        if (later_match) {
+            const auto inner = starbench::detail::from_tangent_coordinates(
+                *hint.centre, x * 50.0 / 3600.0, y * 50.0 / 3600.0);
+            sky.push_back(starbench::test::make_source(inner, 5.0F, 20 + i));
+        }
+    }
+    const auto result = starbench::solve_plate(stars, hint, MemoryCatalogue(sky));
+    CHECK(result.fields_tried == 2);
+    if (later_match) {
+        CHECK(result.solved());
+        CHECK_THAT(result.message, !ContainsSubstring("did not converge"));
+    } else {
+        CHECK(result.status == PlateSolveStatus::no_match);
+        CHECK_THAT(result.message, ContainsSubstring("did not converge"));
+    }
+}
+
+TEST_CASE("Rounding in a high-order fit need not prevent recentring", "[plate_solver]") {
+    // All the stars lie to one side of the reference. The constant is an extrapolation.
+    for (double scale : {30.0, 120.0, 450.0, 600.0}) {
+        CAPTURE(scale);
+        const int density = scale < 450.0 ? 1 : 4;
+        std::vector<starbench::detail::FitPair> pairs;
+        for (int y = -4 * density; y <= 4 * density; ++y) {
+            for (int x = density; x <= 8 * density; ++x) {
+                const double u = x * 60.0 / density;
+                const double v = y * 100.0 / density;
+                pairs.push_back({{500.0 + u, 400.0 + v},
+                                 starbench::detail::from_tangent_coordinates(
+                                     {30.0, 15.0}, u * scale / 3600.0, v * scale / 3600.0)});
+            }
+        }
+        std::string problem;
+        const auto fit =
+            starbench::detail::fit_plate(pairs, {500, 400}, {31, 16}, 5, 1000, 800, &problem);
+        INFO(problem);
+        REQUIRE(fit);
+        CHECK(fit->order == 5);
+        // The extrapolated reference is within a millionth of a pixel of the truth.
+        const double pixel = scale / 3600.0;
+        CHECK(std::abs(fit->coordinates.reference.ra - 30.0) / pixel < 1e-6);
+        CHECK(std::abs(fit->coordinates.reference.dec - 15.0) / pixel < 1e-6);
+    }
 }

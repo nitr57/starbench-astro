@@ -639,7 +639,11 @@ void PipelineWindow::Inspection::collect_reviews(const pre::Plan& plan,
             }
             for (const auto& [file, numbers] : source.measures) {
                 if (lights.contains(file)) {
-                    stack.numbers.emplace(path_text(file), numbers);
+                    auto& row = stack.numbers.emplace(path_text(file), numbers).first->second;
+                    if (const auto count = reuse.fitted_stars.find(file);
+                        count != reuse.fitted_stars.end()) {
+                        row.stars = static_cast<double>(count->second);
+                    }
                 }
             }
         }

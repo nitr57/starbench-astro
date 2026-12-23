@@ -98,11 +98,12 @@ inline constexpr DisplayStretchSettings strong_display_stretch{
 ///
 /// Where auto_stretch would leave the image unchanged or stop with a message, the transfer is the
 /// identity, because a display cannot refuse to show an image: for a background already at or
-/// above the target (an image that was stretched before), at or below 0, or at or above 1, and for
-/// a channel without any finite sample. An image kept in data numbers (every channel with a
-/// finite sample has its median at or above 1 and below data_number_full_scale, see
-/// starbench/data_numbers.h) is shown as the image scaled to 0 to 1 would be: the medians, black
-/// points and white are taken in data numbers, with white at data_number_full_scale.
+/// above the target (an image that was stretched before), at or below 0, or at or above 1, when
+/// the black point reaches the median, and for a channel without any finite sample. An image kept
+/// in data numbers (every channel with a finite sample has its median at or above 1 and below
+/// data_number_full_scale, see starbench/data_numbers.h) is shown as the image scaled to 0 to 1
+/// would be: the medians, black points and white are taken in data numbers, with white at
+/// data_number_full_scale.
 ///
 /// Throws std::invalid_argument if a setting is outside its range.
 [[nodiscard]] std::vector<DisplayTransfer>

@@ -835,6 +835,9 @@ FittedStar fit_star_candidate(const StarCandidates& found, std::size_t label, do
     // "Profiles").
     const std::ptrdiff_t moffat_half = fit_half(star.fwhm, moffat_window);
     const std::vector<WindowPixel> wide = fit_pixels(moffat_half);
+    if (wide.size() < fewest_pixels) {
+        return {};
+    }
     const std::optional<MoffatResult> moffat =
         fit_moffat_from(wide, p, moffat_beta, power, largest);
     const double moffat_reach = farthest_centre + 0.5 * static_cast<double>(moffat_half);

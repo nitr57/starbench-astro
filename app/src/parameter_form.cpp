@@ -188,10 +188,31 @@ class RowsArea final : public QScrollArea {
 class RealSpinBox final : public DecimalSpinBox {
   public:
     using DecimalSpinBox::DecimalSpinBox;
+    double minimum_positive = 0.0;
 
   protected:
+    void stepBy(int steps) override {
+        if (minimum_positive > 0.0) {
+            if (value() == 0.0 && steps > 0) {
+                setValue(minimum_positive + (steps - 1) * singleStep());
+                return;
+            }
+            if (steps < 0 && value() + steps * singleStep() < minimum_positive) {
+                setValue(value() > minimum_positive ? minimum_positive : 0.0);
+                return;
+            }
+        }
+        DecimalSpinBox::stepBy(steps);
+    }
+
     QValidator::State validate(QString& text, int& position) const override {
         const QValidator::State state = DecimalSpinBox::validate(text, position);
+        if (minimum_positive > 0.0 && state == QValidator::Acceptable) {
+            const double number = valueFromText(text);
+            if (number > 0.0 && number < minimum_positive) {
+                return QValidator::Intermediate;
+            }
+        }
         if (state != QValidator::Invalid) {
             return state;
         }
@@ -234,21 +255,26 @@ class IntegerSpinBox final : public WholeSpinBox {
 /// How slider positions map to values: equal steps, or equal factors for a logarithmic scale.
 class SliderScale {
   public:
-    SliderScale(double minimum, double maximum, double step, ControlScale scale)
-        : minimum_(minimum), maximum_(maximum),
+    SliderScale(double minimum, double maximum, double step, ControlScale scale,
+                double minimum_positive = 0.0)
+        : minimum_(minimum_positive > 0.0 ? minimum_positive : minimum), maximum_(maximum),
+          first_(minimum_positive > 0.0 ? 1 : 0),
           logarithmic_(scale == ControlScale::logarithmic && minimum > 0.0 && maximum > minimum) {
         if (logarithmic_) {
             positions_ = logarithmic_positions;
         } else {
-            const double steps = step > 0.0 ? std::round((maximum - minimum) / step) : 1.0;
+            const double steps = step > 0.0 ? std::round((maximum - minimum_) / step) : 1.0;
             positions_ = static_cast<int>(std::clamp(steps, 1.0, double{most_positions}));
         }
     }
 
-    [[nodiscard]] int positions() const noexcept { return positions_; }
+    [[nodiscard]] int positions() const noexcept { return first_ + positions_; }
 
     [[nodiscard]] double value(int position) const {
-        const double fraction = static_cast<double>(position) / positions_;
+        if (position < first_) {
+            return 0.0;
+        }
+        const double fraction = static_cast<double>(position - first_) / positions_;
         if (logarithmic_) {
             return std::clamp(minimum_ * std::pow(maximum_ / minimum_, fraction), minimum_,
                               maximum_);
@@ -257,13 +283,16 @@ class SliderScale {
     }
 
     [[nodiscard]] int position(double value) const {
+        if (first_ == 1 && value == 0.0) {
+            return 0;
+        }
         double fraction = 0.0;
         if (maximum_ > minimum_) {
             fraction = logarithmic_ ? std::log(std::max(value, minimum_) / minimum_) /
                                           std::log(maximum_ / minimum_)
                                     : (value - minimum_) / (maximum_ - minimum_);
         }
-        return static_cast<int>(std::lround(std::clamp(fraction, 0.0, 1.0) * positions_));
+        return first_ + static_cast<int>(std::lround(std::clamp(fraction, 0.0, 1.0) * positions_));
     }
 
   private:
@@ -274,6 +303,7 @@ class SliderScale {
 
     double minimum_;
     double maximum_;
+    int first_; // Position 0 is reserved for switching off a limit with a positive minimum.
     bool logarithmic_;
     int positions_ = 1;
 };
@@ -1255,6 +1285,7 @@ int ParameterForm::add_control(const ParameterDeclaration& parameter, QGridLayou
                 auto* spin = new RealSpinBox(this);
                 spin->setObjectName(identifier);
                 const double factor = percent ? 100.0 : 1.0;
+                spin->minimum_positive = kind.minimum_positive * factor;
                 spin->setDecimals(percent ? 0 : kind.decimals);
                 spin->setRange(kind.minimum * factor, kind.maximum * factor);
                 spin->setSingleStep(kind.step * factor);
@@ -1265,7 +1296,8 @@ int ParameterForm::add_control(const ParameterDeclaration& parameter, QGridLayou
                 spin->setValue(kind.default_value * factor);
                 // The digits of all rows line up at the right of their column.
                 spin->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-                const SliderScale scale(kind.minimum, kind.maximum, kind.step, kind.scale);
+                const SliderScale scale(kind.minimum, kind.maximum, kind.step, kind.scale,
+                                        kind.minimum_positive);
                 auto* slider = new QSlider(Qt::Horizontal, this);
                 slider->setObjectName(identifier + QStringLiteral("_slider"));
                 slider->setRange(0, scale.positions());
@@ -2170,6 +2202,14 @@ QString ParameterForm::help_text(const ParameterDeclaration& parameter) {
                           "is wrong.");
             } else {
                 const QString unit = unit_suffix(kind.unit);
+                if constexpr (std::is_same_v<Kind, RealParameter>) {
+                    if (kind.minimum_positive > 0.0) {
+                        return start + QLatin1Char(' ') +
+                               tr("0 or a real number from %1 to %2, default %3.")
+                                   .arg(text(kind.minimum_positive) + unit,
+                                        text(kind.maximum) + unit, text(kind.default_value) + unit);
+                    }
+                }
                 return start + QLatin1Char(' ') +
                        tr("From %1 to %2, default %3.")
                            .arg(text(kind.minimum) + unit, text(kind.maximum) + unit,

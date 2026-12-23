@@ -33,6 +33,7 @@
 #include <starbench/spectral_curves.h>
 
 #include <cstddef>
+#include <limits>
 #include <span>
 #include <string>
 #include <vector>
@@ -70,9 +71,12 @@ inline constexpr double photon_energy_nm = 6.62607015e-34 * 299792458.0 / 1e-9;
 /// sensor sensor (an empty curve counts as a quantum efficiency of 1). Photon counting: electrons
 /// s^-1 m^-2 for F in W m^-2 nm^-1; energy integrating: W m^-2. Throws CurveError for an empty
 /// filter.
+/// Optional limits in nm restrict the integral to the range of the stellar spectra.
 [[nodiscard]] double synthetic_signal(const Curve& spectrum, const ChannelResponse& channel,
                                       const Curve& sensor,
-                                      Detector detector = Detector::photon_counting);
+                                      Detector detector = Detector::photon_counting,
+                                      double shortest = 0.0,
+                                      double longest = std::numeric_limits<double>::infinity());
 
 /// The synthetic photometry of many spectra sampled on one grid. The signal of a channel is a
 /// weighted sum of the samples of a spectrum, S = sum over k of w_k F_k, whose weights are the

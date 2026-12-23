@@ -170,6 +170,12 @@ QJsonObject mcp_parameter_schema(const ParameterDeclaration& parameter) {
         schema.insert(QStringLiteral("type"), QStringLiteral("number"));
         schema.insert(QStringLiteral("minimum"), mcp_number(real->minimum));
         schema.insert(QStringLiteral("maximum"), mcp_number(real->maximum));
+        if (real->minimum_positive > 0.0) {
+            schema.insert(
+                QStringLiteral("anyOf"),
+                QJsonArray{QJsonObject{{QStringLiteral("const"), 0}},
+                           QJsonObject{{QStringLiteral("minimum"), real->minimum_positive}}});
+        }
     } else if (const auto* choice = std::get_if<ChoiceParameter>(&parameter.kind)) {
         schema.insert(QStringLiteral("type"), QStringLiteral("string"));
         QJsonArray options;
@@ -301,6 +307,9 @@ QJsonObject compact_parameter(const ParameterDeclaration& parameter) {
     } else if (const auto* real = std::get_if<RealParameter>(&parameter.kind)) {
         entry.insert(QStringLiteral("minimum"), mcp_number(real->minimum));
         entry.insert(QStringLiteral("maximum"), mcp_number(real->maximum));
+        if (real->minimum_positive > 0.0) {
+            entry.insert(QStringLiteral("minimum_positive"), mcp_number(real->minimum_positive));
+        }
         unit(real->unit);
     } else if (const auto* choice = std::get_if<ChoiceParameter>(&parameter.kind)) {
         const std::vector<ChoiceOption> options = offered_options(*choice);
@@ -442,6 +451,10 @@ QJsonObject mcp_process_description(const ProcessDeclaration& declaration) {
         } else if (const auto* real = std::get_if<RealParameter>(&parameter.kind)) {
             entry.insert(QStringLiteral("minimum"), mcp_number(real->minimum));
             entry.insert(QStringLiteral("maximum"), mcp_number(real->maximum));
+            if (real->minimum_positive > 0.0) {
+                entry.insert(QStringLiteral("minimum_positive"),
+                             mcp_number(real->minimum_positive));
+            }
             entry.insert(QStringLiteral("step"), mcp_number(real->step));
             entry.insert(QStringLiteral("scale"), scale_name(real->scale));
             entry.insert(QStringLiteral("unit"), to_qstring(real->unit));

@@ -152,10 +152,10 @@ void add_integration_rejection_method(std::vector<ParameterDeclaration>& p) {
                             "less."),
              command_option("linear_fit_clipping", "Linear fit clipping",
                             "a straight line fitted to the sorted samples, samples far from it "
-                            "left out; for many frames whose sky changes. Runs on the CPU only."),
+                            "left out; for many frames whose sky changes."),
              command_option("generalised_esd", "Generalised extreme deviate",
                             "a statistical test that finds up to a share of outliers; for many "
-                            "frames. Runs on the CPU only."),
+                            "frames."),
              command_option("none", "None", "every sample counts.")},
             "winsorised_sigma_clipping"},
         group));
@@ -181,8 +181,9 @@ void add_integration_rejection_method(std::vector<ParameterDeclaration>& p) {
     ParameterDeclaration cutoff = command_parameter(
         "winsorisation_cutoff", "Cutoff",
         "Samples further from the median than this many standard deviations are left out before "
-        "the others are pulled in, so that they do not widen the spread; 0 for none.",
-        RealParameter{5.0, 0.0, 50.0, 0.5, ControlScale::linear, "σ", 1}, group, true);
+        "the others are pulled in, so that they do not widen the spread. Use 0 for none or a value "
+        "from 1 to 50.",
+        RealParameter{5.0, 0.0, 50.0, 0.5, ControlScale::linear, "σ", 1, 1.0}, group, true);
     cutoff.used_when = command_condition("rejection", {"winsorised_sigma_clipping"});
     p.push_back(cutoff);
     const auto fit = [&](const char* identifier, const char* label, const char* help,
@@ -376,9 +377,10 @@ void add_integration_weights_and_outputs(std::vector<ParameterDeclaration>& p) {
     expression.examples = {"psf_signal / max(fwhm, 0.1)", "stars * (1 - eccentricity)", "exposure"};
     auto formula = command_parameter(
         "weight_formula", "Weight formula",
-        "A non-negative weight per channel. Use fwhm, eccentricity, stars, background, noise, "
-        "exposure (seconds), psf_signal and snr (PSF signal to noise). Zero excludes the frame. "
-        "Try the formula in Frame Review.",
+        "A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), "
+        "background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). "
+        "When a resumed stack lacks candidate counts for any light, stars counts fitted stars "
+        "throughout that stack. Zero excludes the frame. Try the formula in Frame Review.",
         std::move(expression), weights_group);
     formula.used_when = command_condition("weights", {"formula"});
     p.push_back(std::move(formula));

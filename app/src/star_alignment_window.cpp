@@ -615,9 +615,6 @@ QString StarAlignmentWindow::problem() const {
          suffix.contains(QLatin1Char('\\')))) {
         return tr("The suffix must not be empty or contain a folder separator.");
     }
-    if (const QString limits = star_alignment_problem(parameters); !limits.isEmpty()) {
-        return limits;
-    }
     if (const QStringList problems = form_->problems(); !problems.isEmpty()) {
         return problems.join(QLatin1Char(' '));
     }

@@ -22,8 +22,8 @@
 //    Donoho, "De-noising by soft-thresholding", IEEE Transactions on Information Theory 41
 //    (1995), 613-627), or hard thresholding, w -> w if |w| > t, else 0 (Donoho and Johnstone
 //    1994). Of the part a threshold takes away, the fraction amount is removed. For the two
-//    colour planes of the colour mode the thresholds are multiplied by colour_strength and the
-//    part of the noise that is left, 1 - amount, is divided by it.
+//    colour planes the thresholds are multiplied by colour_strength. At 1 and above it divides
+//    the part left, 1 - amount. Below 1 it multiplies amount (Starbench's own choice).
 //
 // 4. Structure is kept with its surroundings (Starbench's own rule on the multiresolution
 //    support of J.-L. Starck, F. Murtagh and A. Bijaoui, "Multiresolution support applied to
@@ -170,9 +170,9 @@ ProcessDeclaration wavelet_noise_reduction_declaration() {
         ParameterDeclaration{
             .identifier = "amount",
             .label = "Amount",
-            .help = "How much of the noise found is removed: 1 removes all of it, which can look "
-                    "plastic; less, such as 0.7 (the default), leaves some fine grain for a "
-                    "natural look.",
+            .help = "How much of the noise found is removed. 1 removes all of it, which can look "
+                    "plastic. Less, such as 0.7 (the default), leaves some fine grain for a "
+                    "natural look. Colour strength adjusts this amount for colour noise.",
             .kind = RealParameter{.default_value = 0.7,
                                   .minimum = 0.05,
                                   .maximum = 1.0,
@@ -186,8 +186,8 @@ ProcessDeclaration wavelet_noise_reduction_declaration() {
             .identifier = "colour",
             .label = "Colour",
             .help = "How a colour image is treated. Brightness and colour (the default) reduces "
-                    "the noise of the brightness and of the colour separately and the colour "
-                    "noise more strongly; Each channel treats red, green and blue alike. Mono "
+                    "the noise of the brightness and of the colour separately, by default more "
+                    "strongly for colour. Each channel treats red, green and blue alike. Mono "
                     "images and images with other than three channels are always treated "
                     "channel by channel.",
             .kind =
@@ -196,9 +196,9 @@ ProcessDeclaration wavelet_noise_reduction_declaration() {
                         {
                             ChoiceOption{.identifier = "brightness_and_colour",
                                          .label = "Brightness and colour",
-                                         .help = "Treats brightness and colour separately; colour "
-                                                 "noise is reduced Colour strength times more "
-                                                 "strongly."},
+                                         .help = "Treats brightness and colour separately. Colour "
+                                                 "strength sets how strongly colour noise is "
+                                                 "reduced."},
                             ChoiceOption{.identifier = "each_channel",
                                          .label = "Each channel",
                                          .help = "Treats red, green and blue alike, each on its "
@@ -227,8 +227,9 @@ ProcessDeclaration wavelet_noise_reduction_declaration() {
         ParameterDeclaration{
             .identifier = "colour_strength",
             .label = "Colour strength",
-            .help = "With Brightness and colour: how many times stronger the thresholds for the "
-                    "colour are than those for the brightness.",
+            .help = "With Brightness and colour, this factor multiplies the thresholds for colour "
+                    "noise. Below 1 it also multiplies Amount for colour. Above 1 it divides the "
+                    "share of colour noise left over.",
             .kind = RealParameter{.default_value = 1.5,
                                   .minimum = 0.5,
                                   .maximum = 4.0,
@@ -322,10 +323,9 @@ double smooth_step(double u) {
 }
 
 /// Removes noise from one plane: accumulates the removed part into removed (which must not be
-/// the plane). factor multiplies the thresholds and divides the part of the noise that is left,
-/// 1 - amount. keep receives, or (if compute_keep is false)
-/// holds, the fraction of the removed part that may go at each sample; empty when there is no
-/// protection.
+/// the plane). factor multiplies the thresholds and adjusts the amount (wavelet_amount).
+/// keep receives, or (if compute_keep is false) holds, the fraction of the removed part that
+/// may go at each sample; empty when there is no protection.
 void reduce_plane(std::span<const float> plane, detail::PlaneSize size,
                   std::span<const std::uint8_t> usable, const Settings& settings, double factor,
                   bool compute_keep, detail::WaveletMeasurements& measured, std::size_t channel,
@@ -412,8 +412,7 @@ void reduce_plane(std::span<const float> plane, detail::PlaneSize size,
                                  denominators, work.part(0.45, 0.8));
 
             const bool hard = settings.hard;
-            // The colour planes (factor above 1) keep factor times less of the noise.
-            const double amount = 1.0 - (1.0 - settings.amount) / factor;
+            const double amount = detail::wavelet_amount(settings.amount, factor);
             detail::parallel_for(
                 size.count(), samples_per_block, work.part(0.8, 1.0),
                 [&](std::size_t begin, std::size_t end) {

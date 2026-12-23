@@ -1626,14 +1626,6 @@
         <translation>Geöffnetes Bild</translation>
     </message>
     <message>
-        <source>The widest stars are a ratio to the reference&apos;s: 0 for no limit, else 1 or more.</source>
-        <translation>Die breitesten Sterne sind ein Verhältnis zu denen der Referenz: 0 für keine Grenze, sonst 1 oder mehr.</translation>
-    </message>
-    <message>
-        <source>The most elongated stars are a ratio of their axes: 0 for no limit, else 1 or more.</source>
-        <translation>Die am stärksten gestreckten Sterne sind ein Verhältnis ihrer Achsen: 0 für keine Grenze, sonst 1 oder mehr.</translation>
-    </message>
-    <message>
         <source>Registered %1 of %2 frame(s) in %3 s onto %4</source>
         <translation>%1 von %2 Aufnahme(n) in %3 s auf %4 registriert</translation>
     </message>
@@ -10006,8 +9998,8 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Standardgewicht</translation>
     </message>
     <message>
-        <source>Changes the weight plot and rules. Use fwhm, eccentricity, stars, background, noise, exposure (seconds), psf_signal or snr. Missing values leave gaps. Example: stars / max(fwhm, 0.1)</source>
-        <translation>Ändert das Gewichtsdiagramm und die Regeln. Verwenden Sie fwhm, eccentricity, stars, background, noise, exposure (Sekunden), psf_signal oder snr. Fehlende Werte lassen Lücken. Beispiel: stars / max(fwhm, 0.1)</translation>
+        <source>Changes the weight plot and rules. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal or snr. Missing values leave gaps. Example: stars / max(fwhm, 0.1)</source>
+        <translation>Ändert das Gewichtsdiagramm und die Regeln. Verwenden Sie fwhm, eccentricity, stars (Anzahl der erkannten Sternkandidaten), background, noise, exposure (Sekunden), psf_signal oder snr. Fehlende Werte lassen Lücken. Beispiel: stars / max(fwhm, 0.1)</translation>
     </message>
     <message>
         <source>Weight formula</source>
@@ -18767,6 +18759,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Fehler werden beim Tippen unterstrichen, und die Zeile darunter sagt, was falsch ist.</translation>
     </message>
     <message>
+        <source>0 or a real number from %1 to %2, default %3.</source>
+        <translation>0 oder eine reelle Zahl von %1 bis %2, Standard %3.</translation>
+    </message>
+    <message>
         <source>From %1 to %2, default %3.</source>
         <translation>Von %1 bis %2, Standard %3.</translation>
     </message>
@@ -26970,8 +26966,8 @@ Ohne Quelle bleibt das Bild, wie es ist. Ein Kanal, dem die Farbe nichts gibt, b
         <translation>Stärke</translation>
     </message>
     <message>
-        <source>How strongly the source goes in, from 0 to 10: the weight of the strongest channel of its colour. 1, the default, adds it as it is; 2 twice as bright.</source>
-        <translation>Wie stark die Quelle eingeht, von 0 bis 10: das Gewicht des stärksten Kanals ihrer Farbe. 1, der Standard, addiert sie, wie sie ist; 2 doppelt so hell.</translation>
+        <source>How strongly the source goes in, from 0 to 4: the weight of the strongest channel of its colour. 1, the default, adds it as it is; 2 twice as bright.</source>
+        <translation>Wie stark die Quelle eingeht, von 0 bis 4: das Gewicht des stärksten Kanals ihrer Farbe. 1, der Standard, addiert sie, wie sie ist; 2 doppelt so hell.</translation>
     </message>
     <message>
         <source>Blend</source>
@@ -28791,8 +28787,8 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Leere Aufnahmen überspringen</translation>
     </message>
     <message>
-        <source>Leaves out a light whose samples all have one value (all 0, say), and writes no result for it.</source>
-        <translation>Lässt ein Light aus, dessen Werte alle gleich sind (etwa alle 0), und schreibt dafür kein Ergebnis.</translation>
+        <source>Leaves out a light with no finite sample other than 0 and writes no result for it.</source>
+        <translation>Lässt ein Light aus, das keinen endlichen Wert ungleich 0 enthält, und schreibt dafür kein Ergebnis.</translation>
     </message>
     <message>
         <source>Measure the noise</source>
@@ -33072,8 +33068,8 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Aperturkorrektur</translation>
     </message>
     <message>
-        <source>On: the light of the stars outside their aperture is measured on the brightest single stars, in an aperture twice as large, and added. Off: the light in the aperture counts as all of it.</source>
-        <translation>Ein: Das Licht der Sterne außerhalb ihrer Apertur wird an den hellsten einzelnen Sternen gemessen, in einer doppelt so großen Apertur, und hinzugefügt. Aus: Das Licht in der Apertur zählt als das ganze.</translation>
+        <source>On: the light outside the aperture is measured on the brightest single stars with twice the aperture radius, up to 5 FWHM, and added. Off: the light in the aperture counts as all of it.</source>
+        <translation>Ein: Das Licht außerhalb der Apertur wird an den hellsten Einzelsternen mit dem doppelten Aperturradius (höchstens 5 FWHM) gemessen und hinzugefügt. Aus: Das Licht in der Apertur zählt als das gesamte Licht des Sterns.</translation>
     </message>
     <message>
         <source>Saturation level</source>
@@ -33123,16 +33119,16 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Gewichtungsformel</translation>
     </message>
     <message>
-        <source>Leave blank for the usual weight. Rules on weight use this formula relative to the largest value in the stack. Use fwhm, stars, eccentricity, background, noise, exposure (seconds), psf_signal and snr (from the header).</source>
-        <translation>Für das übliche Gewicht leer lassen. Regeln zum Gewicht verwenden diese Formel relativ zum höchsten Wert im Stapel. Verwenden Sie fwhm, stars, eccentricity, background, noise, exposure (Sekunden), psf_signal und snr (aus dem Header).</translation>
+        <source>Leave blank for the usual weight. Rules on weight use this formula relative to the largest value in the stack. Use fwhm, stars (detected candidates), eccentricity, background, noise, exposure (seconds), psf_signal and snr (from the header).</source>
+        <translation>Für das übliche Gewicht leer lassen. Regeln zum Gewicht verwenden diese Formel relativ zum höchsten Wert im Stapel. Verwenden Sie fwhm, stars (Anzahl der erkannten Sternkandidaten), eccentricity, background, noise, exposure (Sekunden), psf_signal und snr (aus dem Header).</translation>
     </message>
     <message>
         <source>Rules</source>
         <translation>Regeln</translation>
     </message>
     <message>
-        <source>The rules, each as measure, above or below, value, factor, sigmas or worst, the amount, and on or off (&quot;fwhm above factor 1.5 on&quot;), separated by semicolons. A light is left out where any rule that is on rejects it.</source>
-        <translation>Die Regeln, jede als Messwert, above oder below, value, factor, sigmas oder worst, der Betrag und on oder off (&quot;fwhm above factor 1.5 on&quot;), durch Semikolons getrennt. Ein Light bleibt weg, wo eine eingeschaltete Regel es verwirft.</translation>
+        <source>The rules, each as measure, above or below, value, factor, sigmas or worst, the amount, and on or off (&quot;fwhm above factor 1.5 on&quot;), separated by semicolons. A light is left out where any rule that is on rejects it. The measure stars counts detected candidates. When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack.</source>
+        <translation>Die Regeln, jede als Messwert, above oder below, value, factor, sigmas oder worst, der Betrag und on oder off (&quot;fwhm above factor 1.5 on&quot;), durch Semikolons getrennt. Ein Light bleibt weg, wo eine eingeschaltete Regel es verwirft. Der Messwert stars zählt die erkannten Sternkandidaten. Fehlt beim Fortsetzen für ein Light die Anzahl der Kandidaten, zählt stars im gesamten Stapel die Sterne mit angepasstem Profil.</translation>
     </message>
     <message>
         <source>Per filter</source>
@@ -34600,16 +34596,16 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Linear-Fit-Clipping</translation>
     </message>
     <message>
-        <source>a straight line fitted to the sorted samples, samples far from it left out; for many frames whose sky changes. Runs on the CPU only.</source>
-        <translation>eine an die sortierten Werte angepasste Gerade, Werte weit davon entfernt werden ausgelassen; für viele Aufnahmen mit wechselndem Himmel. Läuft nur auf der CPU.</translation>
+        <source>a straight line fitted to the sorted samples, samples far from it left out; for many frames whose sky changes.</source>
+        <translation>eine an die sortierten Werte angepasste Gerade, Werte weit davon entfernt werden ausgelassen; für viele Aufnahmen mit wechselndem Himmel.</translation>
     </message>
     <message>
         <source>Generalised extreme deviate</source>
         <translation>Generalisierte Extremabweichung</translation>
     </message>
     <message>
-        <source>a statistical test that finds up to a share of outliers; for many frames. Runs on the CPU only.</source>
-        <translation>ein statistischer Test, der Ausreißer bis zu einem Anteil findet; für viele Aufnahmen. Läuft nur auf der CPU.</translation>
+        <source>a statistical test that finds up to a share of outliers; for many frames.</source>
+        <translation>ein statistischer Test, der Ausreißer bis zu einem Anteil findet; für viele Aufnahmen.</translation>
     </message>
     <message>
         <source>every sample counts.</source>
@@ -34640,8 +34636,8 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Vorabgrenze</translation>
     </message>
     <message>
-        <source>Samples further from the median than this many standard deviations are left out before the others are pulled in, so that they do not widen the spread; 0 for none.</source>
-        <translation>Werte, die weiter als so viele Standardabweichungen vom Median entfernt sind, werden ausgelassen, bevor die anderen herangezogen werden, damit sie die Streuung nicht vergrößern; 0 für keine.</translation>
+        <source>Samples further from the median than this many standard deviations are left out before the others are pulled in, so that they do not widen the spread. Use 0 for none or a value from 1 to 50.</source>
+        <translation>Werte, die weiter als so viele Standardabweichungen vom Median entfernt sind, werden ausgelassen, bevor die anderen herangezogen werden, damit sie die Streuung nicht vergrößern. 0 für keine Grenze, sonst 1 bis 50.</translation>
     </message>
     <message>
         <source>Samples further below the fitted line than this many spreads are left out.</source>
@@ -34964,8 +34960,8 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Gewichtungsformel</translation>
     </message>
     <message>
-        <source>A non-negative weight per channel. Use fwhm, eccentricity, stars, background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). Zero excludes the frame. Try the formula in Frame Review.</source>
-        <translation>Ein nicht negatives Gewicht je Kanal. Verwenden Sie fwhm, eccentricity, stars, background, noise, exposure (Sekunden), psf_signal und snr (PSF-Signal-Rausch-Verhältnis). Null schließt das Bild aus. Probieren Sie die Formel in der Bildsichtung aus.</translation>
+        <source>A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review.</source>
+        <translation>Ein nicht negatives Gewicht je Kanal. Verwenden Sie fwhm, eccentricity, stars (Anzahl der erkannten Sternkandidaten), background, noise, exposure (Sekunden), psf_signal und snr (PSF-Signal-Rausch-Verhältnis). Fehlt beim Fortsetzen für ein Light die Anzahl der Kandidaten, zählt stars im gesamten Stapel die Sterne mit angepasstem Profil. Null schließt das Bild aus. Probieren Sie die Formel in der Bildsichtung aus.</translation>
     </message>
     <message>
         <source>Least weight</source>
@@ -36436,8 +36432,8 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Mittelton</translation>
     </message>
     <message>
-        <source>Brightness that becomes middle grey. Values below 0.5 brighten the image, values above 0.5 darken it, and 0.5 leaves it unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move.</source>
-        <translation>Helligkeit, die mittleres Grau wird. Werte unter 0.5 hellen das Bild auf, Werte über 0.5 dunkeln es ab, und 0.5 lässt es unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht.</translation>
+        <source>The fraction of the way from the black point to the white point that becomes middle grey. Values below 0.5 brighten the midtones, values above 0.5 darken them, and 0.5 leaves them unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move.</source>
+        <translation>Der Anteil des Weges vom Schwarzpunkt zum Weißpunkt, bei dem ein Wert zu mittlerem Grau wird. Werte unter 0.5 hellen die Mitteltöne auf, Werte über 0.5 dunkeln sie ab, und 0.5 lässt sie unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht.</translation>
     </message>
     <message>
         <source>White point</source>
@@ -36452,14 +36448,14 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Jeder Kanal für sich</translation>
     </message>
     <message>
-        <source>Changes the brightness of every pixel in two steps. First the black point and the white point choose the range of brightness to keep: values at or below the black point become black, values at or above the white point become white, and the values between them are spread over the whole range from black to white. Then a smooth curve brightens or darkens everything between black and white: the brightness given as midtone becomes middle grey, while black stays black and white stays white.
+        <source>Changes the brightness of every pixel in two steps. First the black point and the white point choose the range of brightness to keep: values at or below the black point become black, values at or above the white point become white, and the values between them are spread over the whole range from black to white. Then a smooth curve brightens or darkens everything between black and white. Midtone sets how far from the black point towards the white point a value must lie to become middle grey. Black stays black and white stays white.
 
 This is the classic way to make a linear image, as it comes from stacking, visible. A small midtone value brightens the faint parts strongly; a black point slightly below the sky background darkens the background without cutting into faint detail. Pixels without a value stay without a value.
 
 Every colour channel is stretched with the same settings. Red, green and blue can each have a stretch of their own as well, with their own black point, midtone and white point: these act first, each on its channel, and the stretch of all channels then acts on what they give, as the curves of the single channels come before the curve of every channel in Curves. A channel whose own points are at their defaults (0, 0.5 and 1) has no stretch of its own, and an image of fewer than three channels has none; with more, the further channels have only the stretch of all channels. Each channel by itself is the earlier way of giving the channels their own points, kept so that settings stored with it keep their meaning.
 
 With the default settings the image is not changed, except that values below black or above white are clipped.</source>
-        <translation>Ändert die Helligkeit jedes Pixels in zwei Schritten. Zuerst wählen Schwarzpunkt und Weißpunkt den Helligkeitsbereich, der erhalten bleibt: Werte bei oder unter dem Schwarzpunkt werden schwarz, Werte bei oder über dem Weißpunkt werden weiß, und die Werte dazwischen werden über den ganzen Bereich von Schwarz bis Weiß gespreizt. Dann hellt eine glatte Kurve alles zwischen Schwarz und Weiß auf oder ab: Die als Mittelton angegebene Helligkeit wird mittleres Grau, während Schwarz schwarz und Weiß weiß bleibt.
+        <translation>Ändert die Helligkeit jedes Pixels in zwei Schritten. Zuerst wählen Schwarzpunkt und Weißpunkt den Helligkeitsbereich, der erhalten bleibt: Werte bei oder unter dem Schwarzpunkt werden schwarz, Werte bei oder über dem Weißpunkt werden weiß, und die Werte dazwischen werden über den ganzen Bereich von Schwarz bis Weiß gespreizt. Dann hellt eine glatte Kurve die Werte zwischen Schwarz und Weiß auf oder dunkelt sie ab. Mittelton gibt an, wie weit ein Wert vom Schwarzpunkt in Richtung Weißpunkt liegen muss, damit er zu mittlerem Grau wird. Schwarz bleibt schwarz und Weiß bleibt weiß.
 
 Das ist der klassische Weg, ein lineares Bild, wie es aus dem Stacking kommt, sichtbar zu machen. Ein kleiner Mitteltonwert hellt die schwachen Teile stark auf; ein Schwarzpunkt knapp unter dem Himmelshintergrund dunkelt den Hintergrund ab, ohne in schwaches Detail zu schneiden. Pixel ohne Wert bleiben ohne Wert.
 
@@ -36484,8 +36480,8 @@ Mit den Standardeinstellungen wird das Bild nicht verändert, außer dass Werte 
         <translation>Mittelton (Grün)</translation>
     </message>
     <message>
-        <source>Brightness that becomes middle grey. Values below 0.5 brighten the image, values above 0.5 darken it, and 0.5 leaves it unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move. This one is for the green channel, with Each channel by itself.</source>
-        <translation>Helligkeit, die mittleres Grau wird. Werte unter 0.5 hellen das Bild auf, Werte über 0.5 dunkeln es ab, und 0.5 lässt es unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht. Dieser gilt für den grünen Kanal, bei Jeder Kanal für sich.</translation>
+        <source>The fraction of the way from the black point to the white point that becomes middle grey. Values below 0.5 brighten the midtones, values above 0.5 darken them, and 0.5 leaves them unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move. This one is for the green channel, with Each channel by itself.</source>
+        <translation>Der Anteil des Weges vom Schwarzpunkt zum Weißpunkt, bei dem ein Wert zu mittlerem Grau wird. Werte unter 0.5 hellen die Mitteltöne auf, Werte über 0.5 dunkeln sie ab, und 0.5 lässt sie unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht. Dieser gilt für den grünen Kanal, bei Jeder Kanal für sich.</translation>
     </message>
     <message>
         <source>White point (green)</source>
@@ -36508,8 +36504,8 @@ Mit den Standardeinstellungen wird das Bild nicht verändert, außer dass Werte 
         <translation>Mittelton (Blau)</translation>
     </message>
     <message>
-        <source>Brightness that becomes middle grey. Values below 0.5 brighten the image, values above 0.5 darken it, and 0.5 leaves it unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move. This one is for the blue channel, with Each channel by itself.</source>
-        <translation>Helligkeit, die mittleres Grau wird. Werte unter 0.5 hellen das Bild auf, Werte über 0.5 dunkeln es ab, und 0.5 lässt es unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht. Dieser gilt für den blauen Kanal, bei Jeder Kanal für sich.</translation>
+        <source>The fraction of the way from the black point to the white point that becomes middle grey. Values below 0.5 brighten the midtones, values above 0.5 darken them, and 0.5 leaves them unchanged. A linear image straight from stacking typically needs a value between about 0.001 and 0.05 to show faint nebulosity. Black and white do not move. This one is for the blue channel, with Each channel by itself.</source>
+        <translation>Der Anteil des Weges vom Schwarzpunkt zum Weißpunkt, bei dem ein Wert zu mittlerem Grau wird. Werte unter 0.5 hellen die Mitteltöne auf, Werte über 0.5 dunkeln sie ab, und 0.5 lässt sie unverändert. Ein lineares Bild direkt aus dem Stacking braucht typischerweise einen Wert zwischen etwa 0.001 und 0.05, um schwache Nebel zu zeigen. Schwarz und Weiß bewegen sich nicht. Dieser gilt für den blauen Kanal, bei Jeder Kanal für sich.</translation>
     </message>
     <message>
         <source>White point (blue)</source>
@@ -37839,7 +37835,7 @@ Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro
 
 How it works: both images are brought onto one coarse grid through their astrometric solutions, their stars are removed, and the reference is scaled to the image by the structures both show, nebulae and dust, at sizes between the stars and Gradient scale. A smooth surface then takes up what differs; it is the gradient, and only this surface is subtracted. Nothing of the reference, neither its noise nor its detail, comes into the image.
 
-Gradient scale is the size of the smallest structure taken for a gradient, in per cent of the image&apos;s longer side. A nebula larger than that stays as long as the reference shows it. The reference&apos;s own gradient is small over the image when the image is a small part of it: its field should be at least three times as wide. Reference gradient flattens the reference over its whole field first, which Automatic does from that ratio up; where bright nebulae fill much of the reference, a surface fitted to it takes part of their slope for a gradient, so choose As it is for a reference known to be flat. The console says the share of the image the reference covers, the ratio of the fields, the scale and level fitted in each channel, the largest correction and how well the two agree before and after it.
+Gradient scale is the size of the smallest structure taken for a gradient, in per cent of the image&apos;s longer side. A nebula larger than that stays as long as the reference shows it. The reference&apos;s own gradient is small over the image when the image is a small part of it: its field should be at least three times as wide. Reference gradient flattens the reference over its whole field first. Automatic does this from that ratio up for an open image and leaves a survey map as it is. Where bright nebulae fill much of the reference, a surface fitted to it takes part of their slope for a gradient, so choose As it is for a reference known to be flat. The console says the share of the image the reference covers, the ratio of the fields, the scale and level fitted in each channel, the largest correction and how well the two agree before and after it.
 
 The filter matters: the scale is fitted per channel, which matches a reference through another filter only where the nebulae have one colour. A grey reference for a colour image is used for every channel. Vignetting part also fits a scale that varies smoothly over the image, for flat frames that left a dimmer edge; the correction then subtracts and divides and cannot be kept as one layer.
 
@@ -37850,7 +37846,7 @@ Reference: H-alpha all-sky map takes the map of D. P. Finkbeiner (2003) instead 
 
 So arbeitet es: Beide Bilder werden über ihre astrometrischen Lösungen auf ein gemeinsames grobes Raster gebracht, ihre Sterne werden entfernt, und das Referenzbild wird über die Strukturen, die beide zeigen, Nebel und Staub, in Größen zwischen den Sternen und Gradientenskala auf das Bild skaliert. Eine glatte Fläche nimmt dann auf, was sich unterscheidet; sie ist der Gradient, und nur diese Fläche wird abgezogen. Nichts vom Referenzbild, weder sein Rauschen noch sein Detail, gelangt ins Bild.
 
-Gradientenskala ist die Größe der kleinsten Struktur, die als Gradient gilt, in Prozent der längeren Seite des Bildes. Ein größerer Nebel bleibt, solange das Referenzbild ihn zeigt. Der eigene Gradient des Referenzbildes ist über dem Bild klein, wenn das Bild ein kleiner Teil davon ist: Sein Feld sollte mindestens dreimal so breit sein. Referenzgradient ebnet das Referenzbild zuerst über sein ganzes Feld, was Automatisch ab diesem Verhältnis tut; wo helle Nebel einen großen Teil des Referenzbildes füllen, hält eine daran angepasste Fläche einen Teil ihres Gefälles für einen Gradienten, wählen Sie daher Wie es ist für ein Referenzbild, das bekanntermaßen eben ist. Die Konsole nennt den Anteil des Bildes, den das Referenzbild abdeckt, das Verhältnis der Felder, Maßstab und Niveau, die in jedem Kanal angepasst wurden, die größte Korrektur und wie gut die beiden vor und nach ihr übereinstimmen.
+Gradientenskala ist die Größe der kleinsten Struktur, die als Gradient gilt, in Prozent der längeren Seite des Bildes. Ein größerer Nebel bleibt, solange das Referenzbild ihn zeigt. Der eigene Gradient des Referenzbildes ist über dem Bild klein, wenn das Bild ein kleiner Teil davon ist: Sein Feld sollte mindestens dreimal so breit sein. Referenzgradient ebnet das Referenzbild zuerst über sein ganzes Feld. Automatisch tut dies bei einem geöffneten Bild ab diesem Verhältnis und lässt die Karte einer Durchmusterung unverändert. Wo helle Nebel einen großen Teil des Referenzbildes füllen, hält eine daran angepasste Fläche einen Teil ihres Gefälles für einen Gradienten, wählen Sie daher Wie es ist für ein Referenzbild, das bekanntermaßen eben ist. Die Konsole nennt den Anteil des Bildes, den das Referenzbild abdeckt, das Verhältnis der Felder, Maßstab und Niveau, die in jedem Kanal angepasst wurden, die größte Korrektur und wie gut die beiden vor und nach ihr übereinstimmen.
 
 Der Filter zählt: Der Maßstab wird je Kanal angepasst, was ein Referenzbild durch einen anderen Filter nur dort trifft, wo die Nebel eine einzige Farbe haben. Ein graues Referenzbild für ein Farbbild wird für jeden Kanal verwendet. Vignettierungsanteil passt zusätzlich einen Maßstab an, der sich glatt über das Bild ändert, für Flats, die einen dunkleren Rand hinterlassen haben; die Korrektur zieht dann ab und teilt und kann nicht als eine Ebene behalten werden.
 
@@ -37955,16 +37951,16 @@ Referenz: H-alpha-Himmelskarte nimmt statt eines geöffneten Bildes die Karte vo
         <translation>Referenzgradient</translation>
     </message>
     <message>
-        <source>What is done first with the reference&apos;s own gradient, over the whole reference: Automatic removes a plane where the reference is at least three times as wide as the image and leaves it otherwise.</source>
-        <translation>Was zuerst mit dem eigenen Gradienten des Referenzbildes geschieht, über das ganze Referenzbild: Automatisch entfernt eine Ebene, wo das Referenzbild mindestens dreimal so breit ist wie das Bild, und lässt ihn sonst.</translation>
+        <source>How to treat the reference&apos;s own gradient over its whole field. Automatic removes a plane from an open reference at least three times as wide as the image. It leaves narrower references and survey maps as they are.</source>
+        <translation>Wie der eigene Gradient des Referenzbildes über das ganze Feld behandelt wird. Automatisch entfernt eine Ebene aus einem geöffneten Referenzbild, das mindestens dreimal so breit ist wie das Bild. Schmalere Referenzbilder und Karten von Durchmusterungen bleiben unverändert.</translation>
     </message>
     <message>
         <source>Automatic</source>
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>A plane where the reference is wide enough, otherwise as it is.</source>
-        <translation>Eine Ebene, wo das Referenzbild breit genug ist, sonst wie es ist.</translation>
+        <source>Removes a plane only from a wide enough open image. Leaves survey maps as they are.</source>
+        <translation>Entfernt eine Ebene nur aus einem ausreichend breiten geöffneten Bild. Karten von Durchmusterungen bleiben unverändert.</translation>
     </message>
     <message>
         <source>As it is</source>
@@ -39299,7 +39295,7 @@ Zuschneiden lässt ein Feld auf seinem Raster; Drehen und Neu abtasten nehmen es
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>Spectrophotometric colour calibration (SPCC) finds three factors for red, green and blue that make the colours of a linear image right: it asks the star catalogue (Gaia DR3) for the stars of the image&apos;s field and their measured spectra, finds them in the image through its astrometric solution, measures their light in each channel, and compares it with what each spectrum gives through the camera&apos;s curves. Where the curves describe the camera, the measured colours of the stars follow the expected ones up to a factor per channel; a robust fit finds those factors and rejects stars that do not agree. The factors are chosen so that the white reference comes out neutral and the green channel keeps its level; then the background is made grey, if asked.
+        <source>Spectrophotometric colour calibration (SPCC) finds three factors for red, green and blue that make the colours of a linear image right: it asks the star catalogue (Gaia DR3) for the stars of the image&apos;s field and their measured spectra, finds them in the image through its astrometric solution, measures their light in each channel, and compares it with what each spectrum gives through the camera&apos;s curves. Where the curves describe the camera, the measured colours of the stars follow the expected ones up to a factor per channel; a robust fit finds those factors and rejects stars that do not agree. The factors make the white reference neutral. By default the green factor is 1. With &quot;Largest is 1&quot;, all three factors are divided by the largest so that no channel becomes brighter. Then the background is made grey, if asked.
 
 Stars without a spectrum take part too (Use stars without a spectrum): their Gaia colour BP - RP gives a temperature, and they count as black bodies of it, corrected by what the field&apos;s stars with a spectrum show where there are enough of them. They count less than stars with a spectrum, and the result says how many of each kind it used. Stars whose BP and RP disagree with their G (a neighbour or nebula in Gaia&apos;s window) are left out.
 
@@ -39310,7 +39306,7 @@ White reference: the spectrum that is to look white. The average spiral galaxy (
 Camera: what kind of camera took the image, and what is in front of its sensor. A colour camera is described by its sensor, one choice that stands for the curves of its red, green and blue pixels (they include the sensor&apos;s efficiency); a mono camera by its sensor&apos;s efficiency and its three filters, as curves or as narrowband lines. Both have the protective glass in front of the sensor (clear, a UV/IR cut, or a camera&apos;s built-in filter), and any camera may have a filter in front of it, such as a light pollution filter. Not known takes the ideal bands, a rough start. Use Import Curve to download the optional Siril SPCC database for additional sensors and filters. Choose the maker, then the model. Curves from data sheets are imported as text files of wavelength and value (Import Curve in the window, or &apos;starbench-cli curves --import&apos;). The window says what the image&apos;s header suggests for the camera: a colour camera from the mosaic pattern, the sensor of the camera it names, the filter in front, and the filters of the channels of an image combined from mono channels; Take Suggestions sets them (&apos;starbench-cli curves --suggest&apos; prints them).
 
 Stars: Automatic takes the brightest stars of the field down to G = 15, where the catalogue&apos;s spectra end; a brighter magnitude limit takes fewer. The result says how many stars were used and rejected, and how far they scatter around the fit. The factors are stored in the step of the history, so that undo, redo and the history give the same pixels without the catalogue; a process icon keeps the settings and fits anew on each image. Factors: Given applies factors found before instead of fitting.</source>
-        <translation>Die spektrofotometrische Farbkalibrierung (SPCC) findet drei Faktoren für Rot, Grün und Blau, die die Farben eines linearen Bildes richtig machen: Sie fragt den Sternkatalog (Gaia DR3) nach den Sternen des Bildfeldes und ihren gemessenen Spektren, findet sie über die astrometrische Lösung im Bild, misst ihr Licht in jedem Kanal und vergleicht es mit dem, was jedes Spektrum durch die Kurven der Kamera ergibt. Wo die Kurven die Kamera beschreiben, folgen die gemessenen Farben der Sterne den erwarteten bis auf einen Faktor je Kanal; eine robuste Anpassung findet diese Faktoren und verwirft Sterne, die nicht übereinstimmen. Die Faktoren werden so gewählt, dass die Weißreferenz neutral herauskommt und der grüne Kanal sein Niveau behält; danach wird der Hintergrund grau gemacht, falls gewünscht.
+        <translation>Die spektrofotometrische Farbkalibrierung (SPCC) findet drei Faktoren für Rot, Grün und Blau, die die Farben eines linearen Bildes richtig machen: Sie fragt den Sternkatalog (Gaia DR3) nach den Sternen des Bildfeldes und ihren gemessenen Spektren, findet sie über die astrometrische Lösung im Bild, misst ihr Licht in jedem Kanal und vergleicht es mit dem, was jedes Spektrum durch die Kurven der Kamera ergibt. Wo die Kurven die Kamera beschreiben, folgen die gemessenen Farben der Sterne den erwarteten bis auf einen Faktor je Kanal; eine robuste Anpassung findet diese Faktoren und verwirft Sterne, die nicht übereinstimmen. Die Faktoren machen die Weißreferenz neutral. Standardmäßig ist der Faktor für Grün 1. Bei „Größter ist 1“ werden alle drei Faktoren durch den größten geteilt, damit kein Kanal heller wird. Danach wird der Hintergrund auf Wunsch grau gemacht.
 
 Sterne ohne Spektrum nehmen ebenfalls teil (Sterne ohne Spektrum verwenden): Ihre Gaia-Farbe BP - RP ergibt eine Temperatur, und sie zählen als Schwarzkörper dieser Temperatur, korrigiert durch das, was die Sterne des Feldes mit Spektrum zeigen, wo es genug davon gibt. Sie zählen weniger als Sterne mit Spektrum, und das Ergebnis sagt, wie viele jeder Art es verwendet hat. Sterne, deren BP und RP nicht zu ihrem G passen (ein Nachbar oder Nebel im Fenster von Gaia), werden ausgelassen.
 
@@ -40472,24 +40468,24 @@ Das Rauschen wird als überall im Bild gleich und von Pixel zu Pixel unabhängig
         <translation>Menge</translation>
     </message>
     <message>
-        <source>How much of the noise found is removed: 1 removes all of it, which can look plastic; less, such as 0.7 (the default), leaves some fine grain for a natural look.</source>
-        <translation>Wie viel des gefundenen Rauschens entfernt wird: 1 entfernt alles, was künstlich wirken kann; weniger, etwa 0.7 (der Standard), lässt etwas feines Korn für ein natürliches Aussehen.</translation>
+        <source>How much of the noise found is removed. 1 removes all of it, which can look plastic. Less, such as 0.7 (the default), leaves some fine grain for a natural look. Colour strength adjusts this amount for colour noise.</source>
+        <translation>Wie viel des gefundenen Rauschens entfernt wird. 1 entfernt alles, was künstlich wirken kann. Weniger, etwa 0.7 (der Standard), lässt etwas feines Korn für ein natürliches Aussehen. Die Farbstärke passt diese Menge für das Farbrauschen an.</translation>
     </message>
     <message>
         <source>Colour</source>
         <translation>Farbe</translation>
     </message>
     <message>
-        <source>How a colour image is treated. Brightness and colour (the default) reduces the noise of the brightness and of the colour separately and the colour noise more strongly; Each channel treats red, green and blue alike. Mono images and images with other than three channels are always treated channel by channel.</source>
-        <translation>Wie ein Farbbild behandelt wird. Helligkeit und Farbe (der Standard) mindert das Rauschen der Helligkeit und der Farbe getrennt und das Farbrauschen stärker; Jeder Kanal behandelt Rot, Grün und Blau gleich. Monobilder und Bilder mit anderen als drei Kanälen werden immer kanalweise behandelt.</translation>
+        <source>How a colour image is treated. Brightness and colour (the default) reduces the noise of the brightness and of the colour separately, by default more strongly for colour. Each channel treats red, green and blue alike. Mono images and images with other than three channels are always treated channel by channel.</source>
+        <translation>Wie ein Farbbild behandelt wird. Helligkeit und Farbe (der Standard) mindert das Helligkeits- und das Farbrauschen getrennt, standardmäßig das Farbrauschen stärker. Jeder Kanal behandelt Rot, Grün und Blau gleich. Monobilder und Bilder mit anderen als drei Kanälen werden immer kanalweise behandelt.</translation>
     </message>
     <message>
         <source>Brightness and colour</source>
         <translation>Helligkeit und Farbe</translation>
     </message>
     <message>
-        <source>Treats brightness and colour separately; colour noise is reduced Colour strength times more strongly.</source>
-        <translation>Behandelt Helligkeit und Farbe getrennt; Farbrauschen wird Farbstärke-mal stärker gemindert.</translation>
+        <source>Treats brightness and colour separately. Colour strength sets how strongly colour noise is reduced.</source>
+        <translation>Behandelt Helligkeit und Farbe getrennt. Die Farbstärke bestimmt, wie stark das Farbrauschen gemindert wird.</translation>
     </message>
     <message>
         <source>Each channel</source>
@@ -40512,8 +40508,8 @@ Das Rauschen wird als überall im Bild gleich und von Pixel zu Pixel unabhängig
         <translation>Farbstärke</translation>
     </message>
     <message>
-        <source>With Brightness and colour: how many times stronger the thresholds for the colour are than those for the brightness.</source>
-        <translation>Bei Helligkeit und Farbe: wie viel stärker die Schwellen für die Farbe sind als die für die Helligkeit.</translation>
+        <source>With Brightness and colour, this factor multiplies the thresholds for colour noise. Below 1 it also multiplies Amount for colour. Above 1 it divides the share of colour noise left over.</source>
+        <translation>Bei Helligkeit und Farbe multipliziert dieser Faktor die Schwellen für das Farbrauschen. Unter 1 multipliziert er auch die Menge für die Farbe. Über 1 teilt er den verbleibenden Anteil des Farbrauschens.</translation>
     </message>
     <message>
         <source>Shrinkage</source>

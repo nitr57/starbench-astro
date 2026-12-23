@@ -18,6 +18,7 @@
 #include "test_support.h"
 
 #include <starbench/defects.h>
+#include <starbench/frame_weight.h>
 #include <starbench/image_io.h>
 #include <starbench/preprocessing_arrangement.h>
 #include <starbench/preprocessing_journal.h>
@@ -28,6 +29,7 @@
 #include <starbench/registration_record.h>
 #include <starbench/version.h>
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -37,6 +39,7 @@
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -1991,6 +1994,96 @@ TEST_CASE("Preprocessing never adopts a file from an intention to write",
         require_done(whole, run(whole));
         same_results(whole.output_folder, a.output_folder);
     }
+}
+
+TEST_CASE("Preprocessing resumes registrations made before candidate counts were stored",
+          "[preprocessing][preprocessing_journal]") {
+    using namespace starbench::preprocessing;
+    const auto root = starbench::test::fresh_directory("journal_fitted_count");
+    auto nights = small_nights({"L"}, 3);
+    nights.nights = 2;
+    starbench::test::write_synthetic_nights(root / "frames", nights);
+    // A compact spot in the second group is detected but too sharp to fit.
+    const auto file = root / "frames" / "lights" / "M31_L_1_0.fits";
+    auto light = starbench::load_image(file);
+    for (std::size_t y = 7; y <= 9; ++y) {
+        for (std::size_t x = 7; x <= 9; ++x) {
+            light.at(x, y) += 0.02F;
+        }
+    }
+    light.at(8, 8) += 0.2F;
+    starbench::save_image(light, file);
+    auto arrangement = arrangement_of(root / "frames", root / "out");
+    arrangement.settings.of(ProcessId::cosmetic_correction).on = false;
+    auto& review = arrangement.settings.of(ProcessId::frame_review).all;
+    review.set_from_text("weight_formula", "stars");
+    review.set_from_text("rules", "stars above value 30 on");
+    auto& integration = arrangement.settings.of(ProcessId::integration).all;
+    integration.set_from_text("weights", "formula");
+    integration.set_from_text("weight_formula", "stars");
+    integration.set_from_text("weighted_copies", "true");
+    integration.set_from_text("reference", "best");
+    const auto plan = plan_of(arrangement);
+    const auto i = step_index(plan, StepKind::registration);
+    REQUIRE(steps_of(plan, {StepKind::registration}).size() == 2);
+    {
+        // A stop between groups remakes both registrations. Stop after both so that
+        // the run takes a record of each format from the journal.
+        const CrashAt stop(plan, StepKind::measures, detail::RunPoint::started);
+        REQUIRE(run_to_crash(plan));
+    }
+    auto journal = read_journal(plan.output_folder).journal;
+    auto& step = journal.steps.at(step_digests(plan)[i].key);
+    auto record = starbench::parse_registration_record(step.record);
+    REQUIRE_FALSE(record.frames.empty());
+    for (auto& frame : record.frames) {
+        REQUIRE(frame.candidates);
+        CHECK(step.measures.at(frame.output).stars == static_cast<double>(*frame.candidates));
+        frame.candidates.reset();
+        step.measures.at(frame.output).stars = static_cast<double>(frame.stars);
+    }
+    step.record = starbench::registration_record_text(record);
+    starbench::test::write_file(journal_path(plan.output_folder),
+                                journal_json(journal, plan.output_folder));
+    REQUIRE(plan_reuse(plan).trust == JournalTrust::trusted);
+    const auto resumed = run(plan);
+    require_done(plan, resumed);
+    CHECK_FALSE(resumed.steps.at(i).taken.empty());
+    CHECK(std::ranges::any_of(resumed.log, [](const auto& line) {
+        return line.find("fitted stars") != std::string::npos;
+    }));
+    const auto j = step_index(plan, StepKind::integration);
+    REQUIRE(plan.steps[j].inputs.size() == 6);
+    const auto saved = read_journal(plan.output_folder).journal;
+    const auto digests = step_digests(plan);
+    const auto& checked = saved.steps.at(digests[step_index(plan, StepKind::measures)].key);
+    std::map<fs::path, double> fitted;
+    bool different = false;
+    double best = 0.0;
+    for (const auto k : steps_of(plan, {StepKind::registration})) {
+        const auto part =
+            starbench::parse_registration_record(saved.steps.at(digests[k].key).record);
+        for (const auto& frame : part.frames) {
+            REQUIRE(frame.candidates.has_value() == (k != i));
+            different |= frame.candidates && *frame.candidates != frame.stars;
+            fitted[frame.output] = static_cast<double>(frame.stars);
+            best = std::max(best, fitted[frame.output]);
+        }
+    }
+    REQUIRE(different);
+    for (const auto& [path, count] : fitted) {
+        CAPTURE(path, count, best);
+        CHECK(checked.measures.at(path).weight == Catch::Approx(count / best));
+        CHECK((std::ranges::find(checked.kept, path) != checked.kept.end()) == (count <= 30));
+        if (count > 30) {
+            continue;
+        }
+        const auto image = starbench::load_image(plan.steps[j].weighted_copies.at(path));
+        const auto weights = starbench::image_weights(image.metadata(), 1);
+        REQUIRE(weights.size() == 1);
+        CHECK(weights.front() == Catch::Approx(count / 30.0));
+    }
+    CHECK(plan_reuse(plan).trust == JournalTrust::trusted);
 }
 
 TEST_CASE("Preprocessing refuses a foreign kept light",

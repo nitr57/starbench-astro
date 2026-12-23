@@ -84,7 +84,7 @@
     "temperature-formula": {
       "licence": "GPL-3.0-or-later",
       "origin": "Starbench implementation of Montalto et al. (2021), Eq. 4, with endpoint extensions, local reader and synthetic tests. No dwarf sequence distributed.",
-      "sha256": "abbfddc21677c2d232caf724c201020eeab7e7aaf16ec08cf20722791a57ced4",
+      "sha256": "34dc1beff455b78a0d8f397708b4768e437d3e9104a5036e0e4f8680da92919d",
       "files": [
         "engine/src/spectra/star_colour.cpp",
         "engine/src/spectra/temperature_table.cpp",

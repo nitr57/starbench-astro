@@ -246,10 +246,21 @@ def test_preprocess_is_cancelled_by_an_exception_of_progress(night, tmp_path):
 
 
 def test_the_parameters_of_a_process():
-    identifiers = [p.identifier for p in starbench.preprocessing_parameters("integration")]
-    assert "sigma_high" in identifiers
+    parameters = {p.identifier: p for p in starbench.preprocessing_parameters("integration")}
+    assert parameters["sigma_high"].minimum_positive == 0
+    cutoff = parameters["winsorisation_cutoff"]
+    assert cutoff.minimum_positive == 1
+    text = " ".join(starbench._processes._parameter_text(cutoff).split())
+    assert "0 or a real number from 1.0 σ to 50.0 σ" in text
     with pytest.raises(ValueError, match="unknown process"):
         starbench.preprocessing_parameters("stretch")
+
+
+@pytest.mark.parametrize("value", [-1, 0.5, 51])
+def test_cutoff_error_gives_the_value_and_both_limits(value):
+    with pytest.raises(starbench.ParameterError) as error:
+        starbench.Arrangement().set("integration", "winsorisation_cutoff", value)
+    assert f"{value} is not allowed (use 0 or a real number from 1 to 50)" in str(error.value)
 
 
 @pytest.fixture(scope="module")

@@ -62,9 +62,12 @@ struct SurfaceGrid {
 
 /// smooth_surface for several sets of values with the same weights, the matrix factorised once:
 /// the surfaces in the order of the sets, each the one smooth_surface gives for it, bit for bit.
+/// With transpose, apply W (W + lambda P)^-1 to each set instead, reading even entries of
+/// weight zero. This gives the influence of each measurement on a linear combination of nodes.
 [[nodiscard]] std::optional<std::vector<std::vector<double>>>
 smooth_surfaces(std::span<const std::span<const double>> values_list,
-                std::span<const double> weights, const SurfaceGrid& grid, double lambda);
+                std::span<const double> weights, const SurfaceGrid& grid, double lambda,
+                bool transpose = false);
 
 /// The interpolating natural cubic spline through points (t_k, v_k) with rising t, continued as a
 /// straight line with the spline's slope beyond the first and the last point (W. H. Press, S. A.

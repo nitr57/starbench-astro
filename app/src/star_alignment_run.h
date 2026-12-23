@@ -65,10 +65,6 @@ star_alignment_options_from(const ParameterSet& parameters,
                                                             const std::filesystem::path& folder,
                                                             const QString& suffix);
 
-/// What keeps the options from running, for the user (limits between 0 and 1, which the engine
-/// refuses); empty if nothing does.
-[[nodiscard]] QString star_alignment_problem(const ParameterSet& parameters);
-
 /// What a run made: the report and how long it took.
 struct StarAlignmentResult {
     RegistrationReport report;

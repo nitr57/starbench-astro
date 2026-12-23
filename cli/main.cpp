@@ -471,8 +471,8 @@ constexpr std::array commands{
             "stars inside their fitted profiles times its concentration, over the noise and\n"
             "the background spread), psf_snr (the stars' light squared over the noise\n"
             "squared), exposure_time, keyword, stored, formula or none. --weight-formula accepts\n"
-            "fwhm, eccentricity, stars, noise, background, psf_signal, snr and exposure. The\n"
-            "noise is read from the keywords NOISE00.., the PSF signal from PSFFLX00..\n"
+            "fwhm, eccentricity, stars (detected candidates), noise, background, psf_signal,\n"
+            "snr and exposure. Noise comes from NOISE00.., the PSF signal from PSFFLX00..\n"
             "(calibration writes them for mono frames, debayer for colour frames); both are\n"
             "measured where they are missing (on registered frames less exactly, which the\n"
             "report cautions about). The frame table shows the PSF signal weight and ratio\n"
@@ -2311,10 +2311,14 @@ std::string parameter_values_text(const starbench::ParameterDeclaration& paramet
             } else {
                 const std::string unit = kind.unit.empty() ? "" : " " + kind.unit;
                 std::string type = "Real number";
+                auto minimum = kind.minimum;
                 if constexpr (std::is_same_v<Kind, starbench::IntegerParameter>) {
                     type = "Whole number";
+                } else if (kind.minimum_positive > 0.0) {
+                    type = "0 or a real number";
+                    minimum = kind.minimum_positive;
                 }
-                return type + " from " + starbench::parameter_value_text(parameter, kind.minimum) +
+                return type + " from " + starbench::parameter_value_text(parameter, minimum) +
                        unit + " to " + starbench::parameter_value_text(parameter, kind.maximum) +
                        unit + ", default " + default_text + unit + ".";
             }
@@ -5319,14 +5323,6 @@ int run_illumination(Arguments arguments) {
     } catch (const starbench::ParameterError& failure) {
         throw UsageError(failure.what());
     }
-    std::optional<starbench::Image> background;
-    std::optional<starbench::Image> flattened;
-    if (parsed.option("--background")) {
-        background = starbench::illumination_background(report, context);
-    }
-    if (parsed.option("--flattened")) {
-        flattened = starbench::illumination_flattened(image, report, options.offset, context);
-    }
     progress.finish();
 
     std::cout << "file:       " << path_text(path) << '\n'
@@ -5447,6 +5443,17 @@ int run_illumination(Arguments arguments) {
     }
     write_table(std::cout, findings);
     std::cout << "\nverdict:    " << report.verdict << '\n';
+    // Keep the measurements even if the centre prevents flattening.
+    context.progress = {};
+    std::optional<starbench::Image> background;
+    std::optional<starbench::Image> flattened;
+    if (parsed.option("--background")) {
+        background = starbench::illumination_background(report, context);
+    }
+    if (parsed.option("--flattened")) {
+        context.cautions = saving_context().cautions;
+        flattened = starbench::illumination_flattened(image, report, options.offset, context);
+    }
     if (background) {
         starbench::save_image(*background, path_from_argument(*parsed.option("--background")));
         std::cout << "background: " << path_text(path_from_argument(*parsed.option("--background")))

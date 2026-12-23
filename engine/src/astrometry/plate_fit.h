@@ -26,6 +26,7 @@
 #include <cstddef>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace starbench::detail {
@@ -48,7 +49,7 @@ namespace starbench::detail {
 
 /// The highest order up to the one asked for (0 for no distortion) whose polynomials the number
 /// of pairs carries: at least three pairs per term. -1 when the pairs do not carry even the
-/// linear transformation (fewer than 6).
+/// linear transformation (fewer than 9).
 [[nodiscard]] int carried_order(std::size_t pairs, int order) noexcept;
 
 /// A star of the image and the sky position of its catalogue star.
@@ -69,11 +70,13 @@ struct PlateFit {
 /// Fits a solution with the reference pixel given to the pairs, starting from a reference point
 /// near the truth, with SIP polynomials of the order (lowered as carried_order says), leaving out
 /// pairs that do not fit. The inverse polynomials are fitted over an image of the size. Nothing
-/// when too few pairs remain or the fit is degenerate.
+/// when too few pairs remain, the fit is degenerate or recentring fails. In the last case
+/// leave a diagnostic for the solver if no later trial succeeds.
 [[nodiscard]] std::optional<PlateFit> fit_plate(std::span<const FitPair> pairs,
                                                 const PixelPosition& reference_pixel,
                                                 const SkyPosition& start, int order,
-                                                std::size_t width, std::size_t height);
+                                                std::size_t width, std::size_t height,
+                                                std::string* recentring_problem = nullptr);
 
 /// Fits AP and BP to the inverse of the solution's A and B over an image of the size: polynomials
 /// of the same order, on a grid of 24 by 24 points over the image.

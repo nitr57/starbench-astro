@@ -101,6 +101,22 @@ TEST_CASE("frame commands: the declarations in their order", "[frame_commands]")
     CHECK(&masters_declaration() == frame_command_declarations()[8]);
 }
 
+TEST_CASE("frame commands: cutoff and ratio limits allow zero or at least one",
+          "[frame_commands]") {
+    const auto check = [](const ProcessDeclaration& declaration, const char* name) {
+        CAPTURE(name);
+        ParameterSet parameters(declaration);
+        CHECK_THROWS_AS(parameters.set(name, 0.5), ParameterError);
+        for (const double value : {0.0, 1.0, 1.5}) {
+            parameters.set(name, value);
+            CHECK(parameters.real(name) == value);
+        }
+    };
+    check(integration_declaration(), "winsorisation_cutoff");
+    check(star_alignment_declaration(), "maximum_fwhm_ratio");
+    check(star_alignment_declaration(), "maximum_elongation");
+}
+
 TEST_CASE("frame commands: translated with the command each text belongs to", "[frame_commands]") {
     const DeclarationTranslator mark = [](std::string_view process, std::string_view text) {
         return std::string(process) + ":" + std::string(text);

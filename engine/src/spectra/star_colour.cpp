@@ -337,7 +337,8 @@ BlackBodyPhotometry::BlackBodyPhotometry(std::vector<ChannelResponse> channels, 
     }
     if (!white_reference.empty()) {
         for (std::size_t c = 0; c < channels.size(); ++c) {
-            const double signal = synthetic_signal(white_reference, channels[c], sensor, detector);
+            const double signal =
+                synthetic_signal(white_reference, channels[c], sensor, detector, shortest, longest);
             if (!(signal > 0.0)) {
                 throw CurveError("the white reference gives no signal in the channel '" +
                                  channels[c].name + "'");

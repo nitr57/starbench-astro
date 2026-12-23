@@ -4472,7 +4472,7 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
     // The legend: the kinds of the markers that are shown, the figure lines and the border of
     // constellations where they are drawn; only where it tells at least two apart.
     std::vector<LegendEntry> legend_kinds;
-    const auto collect_legend = [&] {
+    const auto collect_legend = [&](bool reserve) {
         legend_kinds.clear();
         if (!settings.legend) {
             return;
@@ -4481,6 +4481,13 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
         for (const Shown& item : chosen) {
             if (!item.too_large) {
                 kinds.insert(chart ? chart_kind(item.object->kind) : item.object->kind);
+                // Without a caption, reserve room for separate kinds in case a joint
+                // marker splits when its label finds no place.
+                if (reserve) {
+                    for (const SkyObject* joined : item.joined_objects) {
+                        kinds.insert(chart ? chart_kind(joined->kind) : joined->kind);
+                    }
+                }
             }
         }
         legend_kinds.assign(kinds.begin(), kinds.end());
@@ -4505,7 +4512,8 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
         }
         return std::string(sky_object_kind_label(kind));
     };
-    collect_legend();
+    const bool caption = settings.caption != CaptionPlace::off;
+    collect_legend(!caption);
     const double legend_size = 0.75 * em;
     const double legend_symbol_width = 1.4 * em;
     const double legend_gap = 0.4 * em;
@@ -4518,7 +4526,6 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
     }
     legend_column_width += 0.8 * em;
 
-    const bool caption = settings.caption != CaptionPlace::off;
     const double pad = 0.6 * em;
     std::size_t legend_rows = 0;
     std::size_t legend_columns = 0;
@@ -4686,7 +4693,7 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
     }
     // Objects under the caption are not shown, and their kinds leave the legend.
     const auto fit_legend = [&] {
-        collect_legend();
+        collect_legend(false);
         if (layout == CaptionLayout::corner) {
             legend_rows = legend_columns == 0 || legend_kinds.empty()
                               ? 0
@@ -4703,7 +4710,6 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
         std::erase_if(pool, under_caption);
         chosen = shape(pool);
         settle_merged();
-        fit_legend();
     } else if (!legend_kinds.empty()) {
         legend_shape(legend_kinds.size());
         cells.take({w - margin - static_cast<double>(legend_columns) * legend_column_width,
@@ -5434,9 +5440,6 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
     outcome.labelled = outcome.labels.size();
     // The legend shows what is left.
     fit_legend();
-    for (const auto& kind : legend_kinds) {
-        outcome.legend.push_back(legend_label(kind));
-    }
 
     // --- Caption and legend ----------------------------------------------------------------------
     std::string title = settings.caption_title;
@@ -5482,7 +5485,8 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
                     ink.stroke(piece, false, std::max(0.8, 0.055 * em), border_colour, false);
                 }
             }
-            TextLine line = lay_out(legend_label(legend_kinds[i]), Face::regular, legend_size);
+            outcome.legend.push_back(legend_label(legend_kinds[i]));
+            TextLine line = lay_out(outcome.legend.back(), Face::regular, legend_size);
             ink.text(line,
                      {x + legend_symbol_width + legend_gap,
                       y + legend_row / 2.0 + line.cap_height / 2.0},

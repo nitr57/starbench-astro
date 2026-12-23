@@ -5,6 +5,69 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [0.2.1] - 2026-12-22
+
+### Changed
+
+- `stars` in a weight formula and in the automatic rejection rules of Preprocessing counts the
+  detected candidates, as Integration and Frame Review already did. Registration still accepts
+  frames by their fitted stars, and its record now holds both counts. A run resumed with older
+  registrations counts fitted stars throughout the affected stack and says so in its log.
+- Spectrophotometric Colour Calibration and Broadband Star Colour integrate the white reference
+  over the same wavelengths as the stars, 336 to 1020 nm. A filter that reaches beyond them can
+  give different colour factors; one inside them gives the same as before.
+- In Wavelet Noise Reduction, Amount now acts on the colour over its whole range when Colour
+  strength is below 1. Before, a low Amount could add colour noise there. Results at Colour
+  strength 1 and above, the default included, are unchanged.
+- Plate Solve keeps centring the solution of a very wide field for up to 256 rounds and reports
+  when the fit does not converge, instead of accepting it with a remaining shift.
+- Gradient Removal by Reference counts only positions that can be sampled when it checks that
+  the reference covers enough of the image.
+- Unclip Stars (Siril) removes a flux calibration from the header, because it scales the image.
+
+### Fixed
+
+- Continuum Subtraction uses the third continuum image's own filter when the second is left
+  empty.
+- Annotation no longer stops when a shared marker separates into two kinds and the legend is
+  drawn without a caption, and reports only the legend entries it draws.
+- Annotation finds the nearest matching entry of another catalogue also for large objects whose
+  centres lie more than a degree apart.
+- Plate Solve returns to the last successful catalogue depth when a deeper request fails, and
+  leaves stars that cannot be projected back into the image out of the match count and the RMS.
+- An observation date that does not exist, such as 31 February, is no longer read as a day of
+  the following month.
+- Broadband Star Colour takes the choice under Other stars when a black body gives no finite
+  colour, and warns when the white reference or the typical star gives no usable colour.
+- Field Illumination estimates the error at the centre of the map also when no cell could be
+  measured there, where it showed 0 % before.
+- New Flattened in Field Illumination sets the samples to NaN where the background cannot be
+  divided out, keeps the rest of the image and reports how many pixels were affected. A
+  background that is not positive at the centre is refused.
+- Cosmetic Correction counts a cold pixel of the master dark that exceeds the hot level once,
+  as hot.
+- Cutoff in Integration and the limits on star width and elongation in Star Alignment no longer
+  offer values between 0 and 1, which the commands cannot use: 0 switches the limit off, and
+  the smallest setting is 1. A stored value in between falls back to the default with a notice
+  when a Preprocessing arrangement is loaded.
+- Star Alignment uses the right interpolation width where a perspective transformation and a
+  distortion correction act together.
+- Star Measurement leaves out a star whose Moffat window holds fewer than 12 usable pixels.
+- On images taller than 65,536 rows, distances to the nearest selected pixel are right.
+- The suggested display stretch stays valid when Shadow clipping is 0 and the background falls
+  on the black point.
+- Gradient Removal by Reference refuses a vignetting model whose mean scale is zero or not
+  finite.
+- Help texts and messages now say what the program does: Integration's linear fit clipping and
+  generalised extreme deviate also run on the GPU; Skip empty frames in Calibration keeps a
+  light with any finite sample other than 0; Strength in Add Narrowband ranges from 0 to 4;
+  Flux Calibration's larger aperture ends at 5 FWHM; Spectrophotometric Colour Calibration can
+  change the green factor; Midtone in Histogram Stretch lies between the black and the white
+  point; Automatic in Gradient Removal by Reference leaves survey maps unchanged; the warning
+  of Dual Band Separation about a weak channel no longer says that the channel takes no part;
+  Arcsinh Stretch names Black point from when it suggests a lower black point; and Python's
+  help of Wavelet Noise Reduction and Wavelet Sharpening describes their fast GPU variants.
+
 ## [0.2.0] - 2026-12-21
 
 ### Added

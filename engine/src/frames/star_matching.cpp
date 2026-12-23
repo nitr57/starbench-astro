@@ -575,9 +575,8 @@ std::optional<FrameTransform> fit_model(TransformModel model, bool mirrored,
     return std::nullopt;
 }
 
-/// Pairs the reference stars with the frame stars by the transformation: for each reference
-/// star the nearest frame star within radius of its image; each star once, the nearest pairs
-/// first (equal distances in the order of the reference stars).
+/// Each reference star contributes its nearest frame star within radius of its image.
+/// Several can pick the same frame star. Only make_pairs keeps the closest pair for each.
 std::vector<StarPair> pair_stars(const std::vector<Position>& reference, const StarGrid& frame,
                                  const FrameTransform& transform, double radius) {
     std::vector<StarPair> candidates;

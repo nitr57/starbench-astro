@@ -351,6 +351,7 @@ class Solver {
           shortest_(std::max(shortest_side, shortest_side_share * half_diagonal_)), start_(start) {}
 
     PlateSolveResult run();
+    const std::string& recentring_problem() const { return recentring_problem_; }
 
   private:
     [[nodiscard]] Clock::time_point now() const {
@@ -382,7 +383,7 @@ class Solver {
         std::vector<std::pair<std::size_t, std::size_t>> matched;
     };
     [[nodiscard]] std::optional<Accepted>
-    refine(const Similarity& similarity, const SkyPosition& centre, const ScaleTrial& trial) const;
+    refine(const Similarity& similarity, const SkyPosition& centre, const ScaleTrial& trial);
     /// The last fit of an accepted solution, and the solution that results.
     [[nodiscard]] PlateSolution conclude(const Accepted& accepted, const ScaleTrial& trial);
     /// The answer of the stored sky tiles alone for the field of a solution down to a magnitude;
@@ -441,6 +442,7 @@ class Solver {
     PlateSolveProgress figures_;
     bool any_answer_ = false;
     std::string catalogue_problem_;
+    std::string recentring_problem_;
 };
 
 void Solver::check_stop() const {
@@ -515,6 +517,7 @@ bool Solver::query(ScaleTrial& trial, std::size_t ring) {
     }
     const double wanted = 2.0 * static_cast<double>(options_.reference_stars);
     ConeResult answer;
+    double previous_limit = trial.limit;
     for (int deepened = 0;; ++deepened) {
         cone.magnitude_limit = trial.limit;
         say("Asking the catalogue for the stars within " + fixed(cone.radius, 2) +
@@ -543,7 +546,7 @@ bool Solver::query(ScaleTrial& trial, std::size_t ring) {
         } catch (const CatalogueError& error) {
             if (deepened > 0) {
                 // The shallower answer stands.
-                trial.limit -= deepening;
+                trial.limit = previous_limit;
                 break;
             }
             if (catalogue_problem_.empty()) {
@@ -562,6 +565,7 @@ bool Solver::query(ScaleTrial& trial, std::size_t ring) {
             trial.limit >= faintest_limit || answer.complete_through < trial.limit - 1e-9) {
             break;
         }
+        previous_limit = trial.limit;
         trial.limit = std::min(faintest_limit, trial.limit + deepening);
     }
     any_answer_ = true;
@@ -704,8 +708,7 @@ std::vector<Similarity> Solver::propose_dense(const UnitVector& axis, const SkyP
 }
 
 std::optional<Solver::Accepted> Solver::refine(const Similarity& similarity,
-                                               const SkyPosition& centre,
-                                               const ScaleTrial& trial) const {
+                                               const SkyPosition& centre, const ScaleTrial& trial) {
     // The first solution: the similarity around the image's centre.
     const PixelPosition reference_pixel{width_ / 2.0, height_ / 2.0};
     const auto sky_of = [&](double x, double y) {
@@ -794,7 +797,7 @@ std::optional<Solver::Accepted> Solver::refine(const Similarity& similarity,
                                  trial.stars[catalogue].position});
         }
         fit = detail::fit_plate(fit_pairs, reference_pixel, coordinates.reference, order,
-                                stars_.width, stars_.height);
+                                stars_.width, stars_.height, &recentring_problem_);
         if (!fit) {
             return std::nullopt;
         }
@@ -802,9 +805,9 @@ std::optional<Solver::Accepted> Solver::refine(const Similarity& similarity,
         kept.clear();
         double sum = 0.0;
         for (const std::size_t k : fit->kept) {
-            kept.push_back(pairs[k]);
             const auto pixel = coordinates.sky_to_pixel(trial.stars[pairs[k].first].position);
             if (pixel) {
+                kept.push_back(pairs[k]);
                 const MatchPoint& star = image_points_[pairs[k].second];
                 sum += (pixel->x - star.x) * (pixel->x - star.x) +
                        (pixel->y - star.y) * (pixel->y - star.y);
@@ -1020,12 +1023,16 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
             }
             figures_.matched = pairs.size();
             tell();
+            std::string problem;
             const auto wide_fit =
                 pairs.size() < least_plate_stars
                     ? std::nullopt
                     : detail::fit_plate(fit_pairs, reference_pixel, wide.reference, final_order,
-                                        stars_.width, stars_.height);
+                                        stars_.width, stars_.height, &problem);
             if (!wide_fit) {
+                if (!problem.empty()) {
+                    say(problem);
+                }
                 fitted = false;
                 break;
             }
@@ -1035,8 +1042,8 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
             wide_pairs.clear();
             double sum = 0.0;
             for (const std::size_t k : wide_fit->kept) {
-                wide_pairs.push_back(pairs[k]);
                 if (const auto pixel = wide.sky_to_pixel(offered[pairs[k].first]->position)) {
+                    wide_pairs.push_back(pairs[k]);
                     const MatchPoint& star = all_points_[pairs[k].second];
                     sum += (pixel->x - star.x) * (pixel->x - star.x) +
                            (pixel->y - star.y) * (pixel->y - star.y);
@@ -1089,21 +1096,29 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
     solution.fit_stars = fit_stars;
     double sum_pixels = 0.0;
     double sum_arcsec = 0.0;
+    std::size_t projected = 0;
     for (const auto& [catalogue, image] : matched) {
         PlateMatch match;
         match.image_star = stars_.stars[image];
         match.catalogue_star = *catalogue;
         const PixelPosition at{match.image_star.x, match.image_star.y};
+        // Both fits keep only pairs that project back through the fitted solution.
         const auto pixel = coordinates.sky_to_pixel(match.catalogue_star.position);
         match.residual_pixels = pixel ? std::hypot(pixel->x - at.x, pixel->y - at.y)
-                                      : std::numeric_limits<double>::infinity();
+                                      : std::numeric_limits<double>::quiet_NaN();
         match.residual_arcsec =
             angular_distance(coordinates.pixel_to_sky(at), match.catalogue_star.position) * 3600.0;
-        sum_pixels += match.residual_pixels * match.residual_pixels;
-        sum_arcsec += match.residual_arcsec * match.residual_arcsec;
+        if (pixel) {
+            sum_pixels += match.residual_pixels * match.residual_pixels;
+            sum_arcsec += match.residual_arcsec * match.residual_arcsec;
+            ++projected;
+        }
         solution.matches.push_back(std::move(match));
     }
-    const auto count = static_cast<double>(solution.matches.size());
+    if (projected == 0) {
+        throw SearchEnd{PlateSolveStatus::no_match, "no matched star projects back into pixels"};
+    }
+    const auto count = static_cast<double>(projected);
     solution.rms_pixels = std::sqrt(sum_pixels / count);
     solution.rms_arcsec = std::sqrt(sum_arcsec / count);
     say("The solution is fitted to " + std::to_string(solution.matches.size()) +
@@ -1124,6 +1139,7 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
 }
 
 PlateSolveResult Solver::run() {
+    recentring_problem_.clear();
     PlateSolveResult result;
     result.detected_stars = stars_.stars.size();
     if (!hint_.centre) {
@@ -1281,6 +1297,9 @@ PlateSolveResult Solver::run() {
                   fixed(unknown_scale_high, 1) + " arcsec/pixel";
     }
     message += " in " + std::to_string(fields_tried_) + " trial fields";
+    if (!recentring_problem_.empty()) {
+        message += "; " + recentring_problem_;
+    }
     if (!catalogue_problem_.empty()) {
         message += "; the catalogue could not give stars further out: " + catalogue_problem_;
     }
@@ -1558,7 +1577,8 @@ PlateSolveResult solve_plate(const StarMeasurement& stars, const PlateSolveHint&
     }
     PlateSolveLimits there = limits;
     there.search_radius = 0.0;
-    PlateSolveResult refined = Solver(stars, around, catalogue, there, options, start).run();
+    Solver refinement(stars, around, catalogue, there, options, start);
+    PlateSolveResult refined = refinement.run();
     refined.fields_tried += result.fields_tried;
     refined.catalogue_queries += result.catalogue_queries;
     refined.blind = position;
@@ -1575,6 +1595,9 @@ PlateSolveResult solve_plate(const StarMeasurement& stars, const PlateSolveHint&
                           " degrees, " + fixed(position.pixel_scale, 3) +
                           " arcsec/pixel, but the stars of the catalogue there did not match the "
                           "image's";
+        if (!refinement.recentring_problem().empty()) {
+            refined.message += "; " + refinement.recentring_problem();
+        }
     }
     return refined;
 }

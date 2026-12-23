@@ -590,7 +590,8 @@ struct IlluminationReport {
 
 /// The image divided by its smooth background over the background's value at the image centre,
 /// each part on its own: the illumination made even. offset, if given, is subtracted first, as
-/// for the measurement.
+/// for the measurement. Throws ProcessError unless the centre level is finite and positive.
+/// Other invalid divisors give NaN in the affected samples and a caution counting pixels.
 [[nodiscard]] Image illumination_flattened(const Image& image, const IlluminationReport& report,
                                            const Image* offset = nullptr,
                                            const ExecutionContext& context = {});

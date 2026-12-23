@@ -53,8 +53,9 @@ ProcessDeclaration midtone_stretch_declaration() {
         "point choose the range of brightness to keep: values at or below the black point become "
         "black, values at or above the white point become white, and the values between them are "
         "spread over the whole range from black to white. Then a smooth curve brightens or "
-        "darkens everything between black and white: the brightness given as midtone becomes "
-        "middle grey, while black stays black and white stays white.\n"
+        "darkens everything between black and white. Midtone sets how far from the black point "
+        "towards the white point a value must lie to become middle grey. Black stays black and "
+        "white stays white.\n"
         "\n"
         "This is the classic way to make a linear image, as it comes from stacking, visible. A "
         "small midtone value brightens the faint parts strongly; a black point slightly below the "
@@ -102,8 +103,9 @@ ProcessDeclaration midtone_stretch_declaration() {
         ParameterDeclaration{
             .identifier = "midtone",
             .label = "Midtone",
-            .help = "Brightness that becomes middle grey. Values below 0.5 brighten the image, "
-                    "values above 0.5 darken it, and 0.5 leaves it unchanged. A linear image "
+            .help = "The fraction of the way from the black point to the white point that becomes "
+                    "middle grey. Values below 0.5 brighten the midtones, values above 0.5 darken "
+                    "them, and 0.5 leaves them unchanged. A linear image "
                     "straight from stacking typically needs a value between about 0.001 and "
                     "0.05 to show faint nebulosity. Black and white do not move.",
             .kind = RealParameter{.default_value = 0.5,

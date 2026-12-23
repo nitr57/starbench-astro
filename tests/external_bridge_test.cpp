@@ -20,6 +20,7 @@
 #include <starbench/document.h>
 #include <starbench/external_tool_licences.h>
 #include <starbench/external_tools.h>
+#include <starbench/flux_scale.h>
 #include <starbench/history.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
@@ -848,6 +849,17 @@ TEST_CASE("external tools: DeepSNR noise reduction", "[external]") {
                                           "unchanged."));
     CHECK_THAT(message, !ContainsSubstring("Executable"));
     CHECK(runs(fake) == 4);
+}
+
+TEST_CASE("Unclip Stars removes the flux calibration", "[external]") {
+    FakeTool fake("siril", "siril");
+    fake.set_options(notes_options(fake));
+    Image image = test_image(1);
+    image.metadata().keywords.push_back({"PHOTZP", 21.5, ""});
+    REQUIRE(starbench::holds_flux_scale(image.metadata()));
+    const Process& bridge = process("siril_unclip_stars");
+    bridge.apply(image, bridge.default_parameters());
+    CHECK_FALSE(starbench::holds_flux_scale(image.metadata()));
 }
 
 TEST_CASE("external tools: Siril runs a script of the fixed template", "[external]") {

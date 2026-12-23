@@ -154,12 +154,12 @@ void add_alignment_acceptance(std::vector<ParameterDeclaration>& p) {
         "maximum_fwhm_ratio", "Widest stars",
         "Frames whose stars are wider (median FWHM) than this many times the reference's are "
         "left out, such as frames of poor seeing or focus; 0 for no limit, else 1 or more.",
-        RealParameter{0.0, 0.0, 10.0, 0.05, ControlScale::linear, "×", 2}, group));
+        RealParameter{0.0, 0.0, 10.0, 0.05, ControlScale::linear, "×", 2, 1.0}, group));
     p.push_back(command_parameter(
         "maximum_elongation", "Most elongated",
         "Frames whose stars are longer than wide by more than this (median elongation) are left "
         "out, such as frames with trailing; 0 for no limit, else 1 or more.",
-        RealParameter{0.0, 0.0, 10.0, 0.05, ControlScale::linear, "", 2}, group));
+        RealParameter{0.0, 0.0, 10.0, 0.05, ControlScale::linear, "", 2, 1.0}, group));
     p.push_back(command_parameter(
         "maximum_rms", "Largest residual",
         "Frames whose pairs of stars miss their partners by more than this (RMS) after the fit "

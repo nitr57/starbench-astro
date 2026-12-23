@@ -24,7 +24,7 @@ if(NOT _starbench_multi_config AND NOT CMAKE_BUILD_TYPE)
 endif()
 
 # C is needed for the dependencies that are built from source when they are not installed.
-project(starbench VERSION 0.2.0 LANGUAGES C CXX)
+project(starbench VERSION 0.2.1 LANGUAGES C CXX)
 # The copyright line of the programs, as the About window, `starbench-cli licences` and the macOS
 # bundle show it (cmake/StarbenchNotices.cmake, app/macos/Info.plist.in).
 set(STARBENCH_COPYRIGHT "Copyright 2026 the Starbench Astro authors.")

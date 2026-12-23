@@ -256,15 +256,23 @@ std::string expected_values(const ParameterDeclaration& parameter) {
     return "one of the strings " + options;
 }
 
-/// " <minimum> to <maximum>" for a numeric parameter, as the engine writes ranges.
+/// The allowed range of a numeric parameter, including a separate off setting.
 std::string allowed_range(const ParameterDeclaration& parameter) {
     return std::visit(
         [&](const auto& kind) -> std::string {
             using Kind = std::decay_t<decltype(kind)>;
             if constexpr (std::is_same_v<Kind, IntegerParameter> ||
                           std::is_same_v<Kind, RealParameter>) {
-                return " " + parameter_value_text(parameter, ParameterValue(kind.minimum)) +
-                       " to " + parameter_value_text(parameter, ParameterValue(kind.maximum));
+                if constexpr (std::is_same_v<Kind, RealParameter>) {
+                    if (kind.minimum_positive > 0.0) {
+                        return " is not allowed (use 0 or a real number from " +
+                               parameter_value_text(parameter, kind.minimum_positive) + " to " +
+                               parameter_value_text(parameter, kind.maximum) + ")";
+                    }
+                }
+                return " is outside the allowed range " +
+                       parameter_value_text(parameter, ParameterValue(kind.minimum)) + " to " +
+                       parameter_value_text(parameter, ParameterValue(kind.maximum));
             } else {
                 return "";
             }
@@ -356,7 +364,6 @@ ParameterValue parameter_value(const ParameterDeclaration& parameter, const py::
             const long long number = PyLong_AsLongLongAndOverflow(index.ptr(), &overflow);
             if (overflow != 0) {
                 throw ParameterError(parameter.identifier, py::repr(value).cast<std::string>() +
-                                                               " is outside the allowed range" +
                                                                allowed_range(parameter));
             }
             if (number == -1 && PyErr_Occurred() != nullptr) {
@@ -375,7 +382,6 @@ ParameterValue parameter_value(const ParameterDeclaration& parameter, const py::
                 // An int too large for a double.
                 PyErr_Clear();
                 throw ParameterError(parameter.identifier, py::repr(value).cast<std::string>() +
-                                                               " is outside the allowed range" +
                                                                allowed_range(parameter));
             }
             return number;

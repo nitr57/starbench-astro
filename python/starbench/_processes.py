@@ -131,7 +131,11 @@ def _parameter_text(parameter):
     text = f"{parameter.label}. {parameter.help}"
     if parameter.type in ("integer", "real"):
         unit = f" {parameter.unit}" if parameter.unit else ""
-        text += (f" Allowed: {parameter.minimum!r} to {parameter.maximum!r}{unit}.")
+        if parameter.minimum_positive:
+            text += (f" Allowed: 0 or a real number from {parameter.minimum_positive!r}{unit}"
+                     f" to {parameter.maximum!r}{unit}.")
+        else:
+            text += f" Allowed: {parameter.minimum!r} to {parameter.maximum!r}{unit}."
     elif parameter.type == "point_list":
         text += (f" Allowed: {parameter.minimum_count} to {parameter.maximum_count} points (x, y),"
                  f" x from {parameter.x_range[0]!r} to {parameter.x_range[1]!r} and increasing"
@@ -172,7 +176,12 @@ gpu_accuracy : str, default "reference"
 
 def _docstring(declaration):
     gpu = declaration.gpu_tolerance
-    if gpu is None:
+    fast = declaration.fast_gpu_tolerance
+    if gpu is None and fast is not None:
+        runs = ('The reference runs on the CPU. With a GPU device and gpu_accuracy="fast", '
+                'the process can use the fast GPU variant.')
+        device = 'A GpuDevice for gpu_accuracy="fast", or None for the CPU.'
+    elif gpu is None:
         runs = "It runs on the CPU."
         device = "Ignored: the process has no GPU implementation and runs on the CPU."
     elif gpu == 0:
@@ -210,9 +219,11 @@ def _docstring(declaration):
         "Parameters\n----------\nimage : Image\n    The image to process.",
     ]
     parts[-1] += "".join("\n" + _parameter_text(p) for p in declaration.parameters)
-    fast = declaration.fast_gpu_tolerance
     if fast is None:
         accuracy = "Ignored: the process has no fast GPU variant."
+    elif gpu is None:
+        accuracy = ('"reference" for the CPU or "fast" for the 32-bit GPU variant if a device '
+                    f'is given. Its tolerance for samples from 0 to 1 is {fast!r}.')
     else:
         accuracy = (f"On a GPU device, \"reference\" or \"fast\": the fast variant, in 32-bit "
                     f"floating point, within {fast!r} of the CPU's result per sample for samples "
@@ -224,7 +235,8 @@ def _docstring(declaration):
                  + _OPTIONS_TEXT.format(device=device_text, accuracy=accuracy_text))
     parts.append("Raises\n------\nParameterError\n    A parameter value that is not allowed, or "
                   "an unknown parameter.\nProcessError\n    The process failed."
-                  + ("\nGpuError\n    The GPU device failed." if gpu is not None else ""))
+                  + ("\nGpuError\n    The GPU device failed."
+                     if gpu is not None or fast is not None else ""))
     return "\n\n".join(parts) + "\n"
 
 

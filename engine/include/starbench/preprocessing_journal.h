@@ -294,6 +294,9 @@ struct ReusePlan {
     std::vector<StepReuse> steps;
     /// Measures steps whose registered lights still match their recorded executions.
     std::set<std::size_t> reviewable;
+    /// Counts to use when taking registrations of a stack with older records. The journal
+    /// keeps each registration's original measurements for checking and for other plans.
+    std::map<std::filesystem::path, std::size_t> fitted_stars;
     /// Per step taken: the time of the earlier run (JournalStep::time).
     std::vector<std::string> earlier;
     /// Verified outputs present at planning, excluding removed intermediates. For a step to

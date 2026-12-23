@@ -59,8 +59,9 @@
 //    piece is also measured as its two halves, whose difference d carries the noise of the
 //    measurement but not the offset (for a piece of n samples Var r = sigma^2 / n, Var d =
 //    4 sigma^2 / n, also for noise that is correlated along the line). The direction carries a
-//    pattern when sum r^2 > (1 + 10 / sqrt(N)) sum d^2 / 4 over its N measured pieces (the ratio
-//    of the sums is about 1 with a spread of 2 / sqrt(N) without one: 5 times that spread).
+//    pattern when sum r^2 > (1 + 10 / sqrt(N)) sum (d - centre)^2 / 4 over its N measured pieces,
+//    with centre the upper middle of the sorted differences. Without a pattern the ratio is
+//    about 1 with a spread of 2 / sqrt(N). The test allows five times that spread.
 //    Otherwise its offsets are not subtracted, so a frame without a pattern stays as it is.
 //
 // 5. Partly defective lines (Partial). For each line the difference Q of E to the median of its

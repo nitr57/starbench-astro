@@ -752,6 +752,10 @@ class Runner {
             for (const auto& [file, measured] : entry.measures) {
                 Measured measures;
                 measures.stars = measured.stars;
+                if (const auto count = reuse_.fitted_stars.find(file);
+                    count != reuse_.fitted_stars.end()) {
+                    measures.stars = static_cast<double>(count->second);
+                }
                 measures.fwhm = measured.fwhm;
                 measures.eccentricity = measured.eccentricity;
                 measures.background = measured.background;
@@ -760,6 +764,14 @@ class Runner {
             }
             if (!entry.record.empty()) {
                 const RegistrationRecord part = parse_registration_record(entry.record);
+                if (std::ranges::any_of(part.frames, [](const auto& frame) {
+                        return frame.status == RegisteredFrame::Status::registered &&
+                               !frame.candidates;
+                    })) {
+                    log("The earlier registration of " + step.title +
+                        " lacks candidate counts. The run counts fitted stars in every light "
+                        "of each affected stack.");
+                }
                 RegistrationRecord& record = state_.records[step.target];
                 if (record.frames.empty()) {
                     record.reference = part.reference;
@@ -1447,7 +1459,7 @@ class Runner {
             if (frame.status == RegisteredFrame::Status::registered) {
                 written(frame.output);
                 Measured measures;
-                measures.stars = static_cast<double>(frame.star_count);
+                measures.stars = static_cast<double>(frame.stars.candidates);
                 measures.fwhm = frame.stars.median_fwhm;
                 measures.eccentricity = frame.stars.median_eccentricity;
                 measures.background = frame.stars.background;

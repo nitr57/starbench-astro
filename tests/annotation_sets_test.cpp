@@ -437,6 +437,41 @@ TEST_CASE("an object listed in several catalogues is drawn once", "[annotation]"
     CHECK(has_other(sizeless[0], "UGC 99"));
 }
 
+TEST_CASE("a positional match uses a quarter of the one known size", "[annotation]") {
+    for (bool missing_first : {false, true}) {
+        const SkyObject a = object(SkyObjectKind::nebula, "A", 10.0, 0.0, 60.0);
+        const SkyObject b = object(SkyObjectKind::nebula, "B", 10.1, 0.0);
+        std::vector<SkyObject> objects{missing_first ? b : a};
+        cross_identify(objects, {missing_first ? a : b}, 1.0);
+        REQUIRE(objects.size() == 1);
+        CHECK(has_other(objects.front(), missing_first ? "A" : "B"));
+    }
+}
+
+TEST_CASE("a size learned in a match extends the search for a sizeless addition", "[annotation]") {
+    std::vector<SkyObject> objects{object(SkyObjectKind::nebula, "A", 10.0, 0.0)};
+    const auto near = object(SkyObjectKind::nebula, "B", 10.0, 0.2);
+    auto unknown = objects;
+    cross_identify(unknown, {near}, 1.0);
+    CHECK(unknown.size() == 2);
+    cross_identify(objects,
+                   {object(SkyObjectKind::nebula, "C", 10.0, 0.0, 60.0), near,
+                    object(SkyObjectKind::nebula, "D", 10.0, 0.3)},
+                   1.0);
+    REQUIRE(objects.size() == 2);
+    CHECK(has_other(objects.front(), "B"));
+    CHECK(objects.back().designation == "D");
+}
+
+TEST_CASE("cross-identification reaches across the full extent of large objects", "[annotation]") {
+    // Both centres are within 1.5 degrees. The nearer one lies two degree rows away.
+    std::vector<SkyObject> objects{object(SkyObjectKind::nebula, "A", 10.0, 0.9, 360.0),
+                                   object(SkyObjectKind::nebula, "B", 10.0, 3.5, 360.0)};
+    cross_identify(objects, {object(SkyObjectKind::nebula, "C", 10.0, 2.1, 360.0)}, 1.0);
+    REQUIRE(objects.size() == 2);
+    CHECK(has_other(objects[0], "C"));
+}
+
 // --- The sets
 // -------------------------------------------------------------------------------------
 
@@ -642,6 +677,47 @@ TEST_CASE("an object whose label finds no place is left out with its marker", "[
         CHECK(labelled.count(dropped) == 0);
     }
     CHECK(outcome.marked == outcome.labelled);
+}
+
+TEST_CASE("the legend gains two kinds when a joint label does not fit", "[annotation]") {
+    Image image = sky(240, 500);
+    const auto solution = WorldCoordinates::from_pointing({10.0, 0.0}, 240, 500, 6.0, 0.0, false);
+    const std::vector<SkyObject> objects{
+        object(SkyObjectKind::reflection_nebula, "A 12345678901234567890", 10.0, -0.025, 6.0),
+        object(SkyObjectKind::emission_nebula, "B 12345678901234567890", 10.0, 0.025, 6.0)};
+    Settings settings;
+    settings.caption = CaptionPlace::off;
+    settings.grid = false;
+    settings.legend = true;
+    const Outcome outcome = draw(image, solution, objects, settings);
+    CHECK(outcome.markers.size() == 2);
+    CHECK(outcome.legend.size() == 2);
+
+    // The caption reserved no rows for the single kind before the joint marker split.
+    image = sky(240, 500);
+    settings.caption = CaptionPlace::band;
+    const Outcome captioned = draw(image, solution, objects, settings);
+    CHECK(captioned.markers.size() == 2);
+    CHECK(captioned.legend.empty());
+}
+
+TEST_CASE("a joint nebula marker takes one row in the caption legend", "[annotation]") {
+    Image image = sky(1200, 800);
+    const auto solution = WorldCoordinates::from_pointing({10.0, 0.0}, 1200, 800, 6.0, 0.0, false);
+    const std::vector<SkyObject> objects{
+        object(SkyObjectKind::reflection_nebula, "A", 10.0, -0.025, 6.0),
+        object(SkyObjectKind::emission_nebula, "B", 10.0, 0.025, 6.0),
+        object(SkyObjectKind::galaxy, "C", 10.4, 0.0, 3.0)};
+    Settings settings;
+    settings.grid = false;
+    settings.legend = true;
+    settings.caption_centre = settings.caption_field = settings.caption_orientation = false;
+    settings.credit_line = false;
+    const Outcome outcome = draw(image, solution, objects, settings);
+    REQUIRE(outcome.markers.size() == 2);
+    REQUIRE(outcome.legend.size() == 2);
+    // Two rows of 1.15 em and 0.45 em of padding on either side.
+    CHECK(outcome.caption_box[3] - outcome.caption_box[1] == Approx(3.2 * outcome.em));
 }
 
 TEST_CASE("the legend shows only what the picture shows, and only more than one kind",

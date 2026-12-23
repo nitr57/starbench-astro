@@ -814,6 +814,14 @@ TEST_CASE("arcsinh_stretch says where the target cannot be reached", "[arcsinh_s
     CHECK_THROWS_WITH(stretch().apply(copy, set),
                       Catch::Matchers::ContainsSubstring("at or below the black point"));
     CHECK(starbench::test::identical(copy, image));
+    // With no spread the sky itself becomes black, so suggest a lower manual value.
+    Image flat(4, 4, 1);
+    std::fill(flat.samples().begin(), flat.samples().end(), 0.25F);
+    ParameterSet automatic = set;
+    automatic.set("black_point_from", std::string("sky"));
+    CHECK_THROWS_WITH(starbench::arcsinh_stretch_settings(flat, automatic),
+                      Catch::Matchers::ContainsSubstring("Black point from") &&
+                          Catch::Matchers::ContainsSubstring("Given value"));
     // A background above the target: the smallest strength.
     set.set("black_point", 0.0);
     set.set("background_target", 0.01);

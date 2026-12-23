@@ -1336,9 +1336,15 @@ bool there(const fs::path& file) {
     return fs::exists(file, error);
 }
 
+struct RegisteredMeasures {
+    const JournalMeasures* measures;
+    std::size_t fitted;
+};
+
 /// Replay all active rules against the recorded inputs, even after intermediate removal.
 bool valid_review(const Step& step, const JournalStep& entry, const std::set<fs::path>& inputs,
-                  const std::map<fs::path, const JournalMeasures*>& registered) {
+                  const std::map<fs::path, RegisteredMeasures>& registered,
+                  const std::map<fs::path, std::size_t>& fitted_stars) {
     if (entry.kept.size() != entry.frames_done ||
         entry.kept.size() + entry.left_out.size() != inputs.size()) {
         return false;
@@ -1382,8 +1388,9 @@ bool valid_review(const Step& step, const JournalStep& entry, const std::set<fs:
         if (found == registered.end()) {
             return false;
         }
-        const auto& m = *found->second;
-        table[static_cast<std::size_t>(Measure::stars)][i] = m.stars;
+        const auto& m = *found->second.measures;
+        table[static_cast<std::size_t>(Measure::stars)][i] =
+            fitted_stars.contains(ordered[i]) ? static_cast<double>(found->second.fitted) : m.stars;
         table[static_cast<std::size_t>(Measure::fwhm)][i] = m.fwhm;
         table[static_cast<std::size_t>(Measure::eccentricity)][i] = m.eccentricity;
         table[static_cast<std::size_t>(Measure::background)][i] = m.background;
@@ -1417,14 +1424,29 @@ bool valid_review(const Step& step, const JournalStep& entry, const std::set<fs:
 /// cannot lend credibility to a consumer.
 std::optional<std::string> inconsistent_step(const Plan& plan,
                                              const std::vector<StepDigest>& digests,
-                                             const Journal& journal) {
+                                             const Journal& journal,
+                                             std::map<fs::path, std::size_t>& fitted_stars) {
     const auto sources = detail::plan_sources(plan);
     const auto made = producers(plan);
     std::vector<const JournalStep*> current(plan.steps.size());
     std::set<fs::path> successful;
-    std::map<fs::path, const JournalMeasures*> registered;
+    std::map<fs::path, RegisteredMeasures> registered;
     for (std::size_t i = 0; i < plan.steps.size(); ++i) {
         const auto& step = plan.steps[i];
+        // Decide on the whole stack before any exclusions, even if review or integration
+        // has yet to run. Registrations of a target are taken together or all made anew.
+        if (!fitted_stars.empty() &&
+            (step.kind == StepKind::measures || step.kind == StepKind::integration) &&
+            std::ranges::any_of(step.inputs, [&](const auto& file) {
+                return fitted_stars.contains(journal_normal(file));
+            })) {
+            for (const auto& file : step.inputs) {
+                const auto found = registered.find(journal_normal(file));
+                if (found != registered.end()) {
+                    fitted_stars.emplace(found->first, found->second.fitted);
+                }
+            }
+        }
         const auto it = journal.steps.find(digests[i].key);
         if (it == journal.steps.end() || it->second.digest != digests[i].digest) {
             continue;
@@ -1514,10 +1536,15 @@ std::optional<std::string> inconsistent_step(const Plan& plan,
                 if (frame.status == RegisteredFrame::Status::registered) {
                     if (!pairs.contains(input) || pairs.at(input) != output ||
                         !outputs.contains(output) || !entry.measures.contains(output) ||
-                        entry.measures.at(output).stars != static_cast<double>(frame.stars)) {
+                        entry.measures.at(output).stars !=
+                            static_cast<double>(frame.candidates.value_or(frame.stars))) {
                         return step.title;
                     }
-                    registered.emplace(output, &entry.measures.at(output));
+                    registered.emplace(output,
+                                       RegisteredMeasures{&entry.measures.at(output), frame.stars});
+                    if (!frame.candidates) {
+                        fitted_stars.emplace(output, frame.stars);
+                    }
                     ++count;
                 } else if (!output.empty()) {
                     return step.title;
@@ -1529,7 +1556,7 @@ std::optional<std::string> inconsistent_step(const Plan& plan,
             break;
         }
         case StepKind::measures:
-            if (!valid_review(step, entry, inputs, registered)) {
+            if (!valid_review(step, entry, inputs, registered, fitted_stars)) {
                 return step.title;
             }
             break;
@@ -2491,7 +2518,10 @@ ReusePlan plan_reuse(const Plan& plan, const StarCatalogue* catalogue, RunStop s
                        "the output folder",
                        {utf8(*foreign)});
             reading.journal = Journal{};
-        } else if (auto step = inconsistent_step(plan, reuse.digests, reading.journal)) {
+        } else if (auto step = inconsistent_step(plan, reuse.digests, reading.journal,
+                                                 reuse.fitted_stars)) {
+            // If the check found registrations without candidate counts before the mismatch,
+            // their fitted counts remain in the plan. No step is taken from a damaged journal.
             reading.trust = JournalTrust::damaged;
             set_reason(
                 reading,

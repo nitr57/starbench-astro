@@ -299,6 +299,21 @@ TEST_CASE("continuum_subtraction fits the weights of several continuum images",
     const Image narrowband = narrowband_of(scaled(stars, narrow), settings_of(0.02, 5));
     const auto shared = [](const Image& image) { return std::make_shared<const Image>(image); };
 
+    SECTION("the third filter belongs to the third image even without a second") {
+        const std::map<std::string, Image> images{{"G", green}, {"B", blue}};
+        ParameterSet parameters = subtract_with("G");
+        parameters.set("third_continuum", std::string("B"));
+        parameters.set("line_correction", std::string("from_curves"));
+        parameters.set("continuum_filter", std::string("ideal_green"));
+        parameters.set("third_continuum_filter", std::string("ideal_blue"));
+        // Neither filter passes H-alpha. The unused second slot defaults to red.
+        const auto settled = continuum().settle(narrowband, parameters, with_images(images));
+        CHECK(settled.parameters.real("line_share") == 0.0);
+        parameters.set("third_continuum_filter", std::string("ideal_red"));
+        const auto red = continuum().settle(narrowband, parameters, with_images(images));
+        CHECK(red.parameters.real("line_share") > 0.0);
+    }
+
     SECTION("two grey images") {
         const std::vector<ContinuumReference> references{
             {.name = "G", .image = shared(green), .channels = {}},

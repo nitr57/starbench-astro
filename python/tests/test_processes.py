@@ -103,6 +103,7 @@ def test_declaration_fields(declaration):
         numeric = parameter.type in ("integer", "real")
         for field in ("minimum", "maximum", "step", "scale", "unit"):
             assert (getattr(parameter, field) is not None) == numeric
+        assert (parameter.minimum_positive is not None) == (parameter.type == "real")
         if numeric:
             assert parameter.minimum <= parameter.default <= parameter.maximum
             assert parameter.scale in ("linear", "logarithmic")
@@ -170,6 +171,10 @@ def test_docstrings_come_from_the_declaration(declaration):
             assert f"Group: {parameter.group}." in flat
     for option in starbench.EXECUTION_OPTIONS:
         assert f"\n{option} : " in doc
+    if declaration.gpu_tolerance is None and declaration.fast_gpu_tolerance is not None:
+        assert 'gpu_accuracy="fast"' in flat
+        assert "no GPU implementation" not in flat
+        assert "\nGpuError\n" in doc
     assert all(len(line) <= 79 for line in doc.splitlines())
 
 

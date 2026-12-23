@@ -3438,7 +3438,7 @@ starbench_cli_test(preprocess_help EXIT_CODE 0
     OPTIONS "-DSTDOUT_MATCHES=^Usage: starbench-cli preprocess .*--set <process>\\.<parameter>")
 starbench_cli_test(preprocess_parameters EXIT_CODE 0
     ARGS preprocess --parameters integration
-    OPTIONS "-DSTDOUT_MATCHES=\n  sigma_high +")
+    OPTIONS "-DSTDOUT_MATCHES=\n  sigma_high +.*0 or a real number from 1 σ to 50 σ")
 starbench_cli_test(preprocess_nothing EXIT_CODE 2
     ARGS preprocess
     OPTIONS "-DSTDERR_MATCHES=^starbench-cli: give an arrangement file, the frames")

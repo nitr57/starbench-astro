@@ -681,6 +681,21 @@ TEST_CASE("reference_gradient_removal fits where the reference covers part of th
     CHECK(same_samples(image, default_image()));
 }
 
+TEST_CASE("reference_gradient_removal excludes the right and bottom edges from coverage",
+          "[reference_gradient_removal]") {
+    Image image(660, 660, 1);
+    Image reference(330, 330, 1);
+    const auto solution = WorldCoordinates::from_pointing({0.0, 0.0}, 660, 660, 4.0, 0.0, false);
+    // The top left quarter ends on the middle row and column of the 33 by 33 grid.
+    // Only 16 by 16 points can be sampled, just under a quarter.
+    starbench::write_world_coordinates(image.metadata(), solution);
+    starbench::write_world_coordinates(reference.metadata(), solution);
+    Run run;
+    run.images.emplace("Quarter", reference);
+    CHECK_THROWS_WITH(removal().apply(image, against("Quarter"), run.context()),
+                      ContainsSubstring("covers only 24 %"));
+}
+
 TEST_CASE("reference_gradient_removal takes a mirrored reference whose solution says so",
           "[reference_gradient_removal]") {
     View reference = reference_view();
@@ -859,6 +874,11 @@ TEST_CASE("reference_gradient_removal divides out vignetting with the vignetting
     CHECK(flat_least > 0.93);
     CHECK(flat_most < 1.05);
     CHECK(flat_most - flat_least < 0.1);
+
+    // With the image set to zero, the fit still succeeds but every scale coefficient is zero.
+    Image dark = rendered;
+    std::fill(dark.samples().begin(), dark.samples().end(), 0.0F);
+    CHECK_THROWS_WITH(removal().settle(dark, set, flat.context()), ContainsSubstring("mean scale"));
 }
 
 TEST_CASE("reference_gradient_removal fits colour images and grey references for them",

@@ -17,8 +17,8 @@
 // 2. The reference's own gradient. Optionally flattened first over its whole field by Gradient
 //    Removal with a plane or a second-degree polynomial: where the image is a small part of the
 //    reference, nebulae are a small part of the reference's cells and are rejected there.
-//    Automatic flattens with a plane from a field ratio of 3 up and leaves the reference as it is
-//    below.
+//    Automatic removes a plane from an open image at a field ratio of 3 or more. It leaves
+//    narrower references and survey maps as they are.
 //
 // 3. One working grid. The image's own pixel grid, every pixel of it f x f pixels of the image,
 //    f = max(1, p_R / p_T, longer side / 1024): about the reference's pixel scale, so that the
@@ -382,8 +382,9 @@ ProcessDeclaration declaration_of_process() {
         "of the image's longer side. A nebula larger than that stays as long as the reference "
         "shows it. The reference's own gradient is small over the image when the image is a "
         "small part of it: its field should be at least three times as wide. Reference "
-        "gradient flattens the reference over its whole field first, which Automatic does from "
-        "that ratio up; where bright nebulae fill much of the reference, a surface fitted to it "
+        "gradient flattens the reference over its whole field first. Automatic does this from "
+        "that ratio up for an open image and leaves a survey map as it is. Where bright "
+        "nebulae fill much of the reference, a surface fitted to it "
         "takes part of their slope for a gradient, so choose As it is for a reference known to "
         "be flat. The console says the share of the image the reference covers, the "
         "ratio of the fields, the scale and level fitted in each channel, the largest "
@@ -520,13 +521,14 @@ ProcessDeclaration declaration_of_process() {
         ParameterDeclaration{
             .identifier = "reference_gradient",
             .label = "Reference gradient",
-            .help = "What is done first with the reference's own gradient, over the whole "
-                    "reference: Automatic removes a plane where the reference is at least three "
-                    "times as wide as the image and leaves it otherwise.",
+            .help = "How to treat the reference's own gradient over its whole field. Automatic "
+                    "removes a plane from an open reference at least three times as wide as the "
+                    "image. It leaves narrower references and survey maps as they are.",
             .kind = ChoiceParameter{.options = {{.identifier = options::automatic,
                                                  .label = "Automatic",
-                                                 .help = "A plane where the reference is wide "
-                                                         "enough, otherwise as it is."},
+                                                 .help = "Removes a plane only from a wide "
+                                                         "enough open image. Leaves survey "
+                                                         "maps as they are."},
                                                 {.identifier = options::none,
                                                  .label = "As it is",
                                                  .help = "For a reference without a gradient, "
@@ -1991,6 +1993,11 @@ ChannelFit fit_channel(const Cells& image_cells, const Cells& reference_cells,
     fit.after = sigma;
     if (options.vignetting && terms == gain_terms) {
         const double mean = scale_sum / static_cast<double>(fit.cells);
+        if (mean == 0.0 || !std::isfinite(mean)) {
+            throw ProcessError(std::string(label) + ": the fitted mean scale of " + name +
+                               " is zero or not finite, so the vignetting cannot be measured. "
+                               "Switch Vignetting part off.");
+        }
         for (std::size_t k = 0; k < gain_terms; ++k) {
             fit.gains[k] = beta[k] / mean;
         }
@@ -2353,8 +2360,8 @@ class ReferenceGradientRemoval final : public Process {
                                            static_cast<double>(coverage_points)};
                 const auto there = reference_solution.sky_to_pixel(image_solution.pixel_to_sky(at));
                 if (there && there->x >= 0.0 && there->y >= 0.0 &&
-                    there->x <= static_cast<double>(reference->width()) &&
-                    there->y <= static_cast<double>(reference->height())) {
+                    there->x < static_cast<double>(reference->width()) &&
+                    there->y < static_cast<double>(reference->height())) {
                     ++inside;
                 }
             }
