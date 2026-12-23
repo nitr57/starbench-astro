@@ -3151,7 +3151,8 @@ ProcessIcons::Id MainWindow::add_process_icon(const Process& process,
     return icons_->add_icon(process, parameters, name);
 }
 
-void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, bool compared) {
+void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, bool compared,
+                                 std::function<void()> written) {
     // Keep the initiating window throughout the disk check and any follow-up dialogs.
     // The active image can change while a large file is being read.
     if (window == nullptr) {
@@ -3218,8 +3219,8 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
                 [file = to_path(path), digest = session.saved_digest()](const auto&) {
                     return engine::frame_digest(file) == digest;
                 },
-                [this, window, path, previous = session.saved_identity(),
-                 expected](Outcome<bool> result) {
+                [this, window, path, previous = session.saved_identity(), expected,
+                 written](Outcome<bool> result) {
                     if (!window)
                         return;
                     auto& current = window->session();
@@ -3230,7 +3231,7 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
                     if (equal && *equal && file_identity(to_path(path)) == expected)
                         current.set_file_contents(current.file_contents(), expected,
                                                   current.saved_digest());
-                    save_image_file(window, false, true);
+                    save_image_file(window, false, true, written);
                 });
             return;
         }
@@ -3241,7 +3242,8 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
             return;
         }
         if (answer == Replacing::other_file) {
-            save_image_file(window, true);
+            save_image_file(window, true, false, std::move(written));
+            return;
         }
         if (answer != Replacing::yes) {
             return;
@@ -3289,7 +3291,7 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
     SaveFormat format = *chosen;
     format.compress_xisf = format.format == FileFormat::xisf && compress;
     format.checksum_xisf = format.format == FileFormat::xisf && checksums;
-    save_checked_image(window, path, format, expected);
+    save_checked_image(window, path, format, expected, std::move(written));
 }
 
 void MainWindow::save_active_image(const QString& file_path, const SaveFormat& format) {
@@ -3298,7 +3300,8 @@ void MainWindow::save_active_image(const QString& file_path, const SaveFormat& f
 
 void MainWindow::save_checked_image(ImageWindow* window, const QString& file_path,
                                     const SaveFormat& format,
-                                    const std::optional<std::string>& expected) {
+                                    const std::optional<std::string>& expected,
+                                    std::function<void()> written) {
     if (window == nullptr) {
         return;
     }
@@ -3338,6 +3341,17 @@ void MainWindow::save_checked_image(ImageWindow* window, const QString& file_pat
         progress->deleteLater();
     });
     connect(&session, &QObject::destroyed, progress, &QObject::deleteLater);
+    if (written) {
+        connect(
+            &session, &ImageSession::step_finished, this,
+            [this, written = std::move(written)](QObject*, const StepResult& result) {
+                if (result.kind == StepResult::Kind::saved) {
+                    // Once FileWrites has heard of the end too, which quitting waits for.
+                    QMetaObject::invokeMethod(this, written, Qt::QueuedConnection);
+                }
+            },
+            Qt::SingleShotConnection);
+    }
 }
 
 MainWindow::Replacing MainWindow::confirm_replacing(const ImageSession& session,
@@ -3547,7 +3561,7 @@ void MainWindow::close_all_images() {
     for (ImageWindow* image : images) {
         targets.emplace_back(sub_window_of(image));
     }
-    if (!confirm_discard(images)) {
+    if (!confirm_discard(images, {}, [this] { close_all_images(); })) {
         return;
     }
     // Asked once, above, for all of them.
@@ -3578,7 +3592,7 @@ std::vector<QWidget*> MainWindow::tool_windows() const {
 
 void MainWindow::close_all_process_windows() {
     // Asked once for all of them; a step on an image goes on without its window.
-    if (!confirm_discard({}, tool_windows())) {
+    if (!confirm_discard({}, tool_windows(), {})) {
         return;
     }
     // The frames first, floating or held by the workspace, then what the workspace still holds
@@ -3752,27 +3766,7 @@ void MainWindow::connect_minimised_selection() {
             &MinimisedWindows::clear_selection);
     // Closing the selected windows asks once about the unsaved changes of all of them.
     minimised_->set_closer([this](const std::vector<QMdiSubWindow*>& subs) {
-        std::vector<QPointer<QMdiSubWindow>> targets;
-        std::vector<ImageWindow*> images;
-        std::vector<QWidget*> tools;
-        for (QMdiSubWindow* sub : subs) {
-            targets.emplace_back(sub);
-            if (auto* image = qobject_cast<ImageWindow*>(sub->widget())) {
-                images.push_back(image);
-            } else if (sub->widget() != nullptr) {
-                tools.push_back(sub->widget());
-            }
-        }
-        if (!confirm_discard(images, tools)) {
-            return;
-        }
-        const bool confirm = std::exchange(confirm_discard_, false);
-        for (const QPointer<QMdiSubWindow>& target : targets) {
-            if (target != nullptr) {
-                target->close();
-            }
-        }
-        confirm_discard_ = confirm;
+        close_minimised({subs.begin(), subs.end()});
     });
     connect(minimised_, &MinimisedWindows::several_selected, this, [this](int count) {
         status_line_->showMessage(
@@ -3783,8 +3777,34 @@ void MainWindow::connect_minimised_selection() {
     });
 }
 
+void MainWindow::close_minimised(const std::vector<QPointer<QMdiSubWindow>>& targets) {
+    std::vector<ImageWindow*> images;
+    std::vector<QWidget*> tools;
+    for (const QPointer<QMdiSubWindow>& sub : targets) {
+        if (sub == nullptr) {
+            continue;
+        }
+        if (auto* image = qobject_cast<ImageWindow*>(sub->widget())) {
+            images.push_back(image);
+        } else if (sub->widget() != nullptr) {
+            tools.push_back(sub->widget());
+        }
+    }
+    if (!confirm_discard(images, tools, [this, targets] { close_minimised(targets); })) {
+        return;
+    }
+    const bool confirm = std::exchange(confirm_discard_, false);
+    for (const QPointer<QMdiSubWindow>& target : targets) {
+        if (target != nullptr) {
+            target->close();
+        }
+    }
+    confirm_discard_ = confirm;
+}
+
 bool MainWindow::confirm_discard(const std::vector<ImageWindow*>& windows,
-                                 const std::vector<QWidget*>& tools) {
+                                 const std::vector<QWidget*>& tools,
+                                 std::function<void()> close_again) {
     // What runs and ends with the windows, as "Integration" or "m31: Curves".
     QStringList running;
     std::vector<QPointer<QWidget>> working;
@@ -3798,7 +3818,8 @@ bool MainWindow::confirm_discard(const std::vector<ImageWindow*>& windows,
     if (confirm_discard_) {
         QStringList changed;
         QStringList pictures;
-        for (const ImageWindow* window : windows) {
+        QPointer<ImageWindow> losing;
+        for (ImageWindow* window : windows) {
             const ImageSession& session = window->session();
             if (session.closing_ends_step()) {
                 running << tr("%1: %2").arg(session.name(), session.busy_text());
@@ -3806,9 +3827,13 @@ bool MainWindow::confirm_discard(const std::vector<ImageWindow*>& windows,
             switch (session.closing_loss()) {
             case ImageSession::ClosingLoss::changes:
                 changed << session.name();
+                losing = window;
                 break;
             case ImageSession::ClosingLoss::more_than_picture:
-                pictures << session.name();
+                if (window != saved_to_close_) {
+                    pictures << session.name();
+                    losing = window;
+                }
                 break;
             case ImageSession::ClosingLoss::nothing:
                 break;
@@ -3839,7 +3864,14 @@ bool MainWindow::confirm_discard(const std::vector<ImageWindow*>& windows,
         // The default and the answer to Escape is the one that loses nothing.
         QAbstractButton* close = nullptr;
         QPushButton* keep = nullptr;
+        const QAbstractButton* save = nullptr;
+        // Where only the picture is saved, Save would write the picture again.
+        const bool save_as = changed.isEmpty();
         if (running.isEmpty()) {
+            if (changed.size() + pictures.size() == 1 && !losing->session().busy()) {
+                save = save_as ? box.addButton(save_as_action_->text(), QMessageBox::AcceptRole)
+                               : box.addButton(QMessageBox::Save);
+            }
             close = box.addButton(QMessageBox::Discard);
             keep = box.addButton(QMessageBox::Cancel);
         } else {
@@ -3849,6 +3881,19 @@ bool MainWindow::confirm_discard(const std::vector<ImageWindow*>& windows,
         box.setDefaultButton(keep);
         box.setEscapeButton(keep);
         box.exec();
+        if (save != nullptr && box.clickedButton() == save) {
+            save_image_file(
+                losing, save_as, false, [this, losing, close_again = std::move(close_again)] {
+                    // Not under a question or a dialog that was opened meanwhile.
+                    if (losing == nullptr || QApplication::activeModalWidget() != nullptr) {
+                        return;
+                    }
+                    saved_to_close_ = losing;
+                    close_again();
+                    saved_to_close_ = nullptr;
+                });
+            return false;
+        }
         if (box.clickedButton() != close) {
             return false;
         }
@@ -3878,7 +3923,11 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
             // The window may go while the question is open.
             const QPointer<QMdiSubWindow> alive(sub);
             if (auto* window = qobject_cast<ImageWindow*>(sub->widget());
-                window != nullptr && (!confirm_discard({window}) || alive == nullptr)) {
+                window != nullptr && (!confirm_discard({window}, {}, [alive] {
+                    if (alive != nullptr) {
+                        alive->close();
+                    }
+                }) || alive == nullptr)) {
                 event->ignore();
                 return true;
             }
@@ -3949,7 +3998,8 @@ void MainWindow::closeEvent(QCloseEvent* event) {
             return;
         }
     }
-    if (!confirm_workspace_icons() || !confirm_discard(image_windows(), tool_windows())) {
+    if (!confirm_workspace_icons() ||
+        !confirm_discard(image_windows(), tool_windows(), [this] { close(); })) {
         event->ignore();
         return;
     }

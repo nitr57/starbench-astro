@@ -151,8 +151,13 @@ lost:
 - when quitting, runs of tool windows, such as Preprocessing or Integration; quitting cancels them.
 
 The buttons are **Discard** and **Cancel**, or, while something runs, **Cancel and Close** and **Keep
-Running**. Enter and Escape close nothing. There is no Save button, so cancel and save first. The
-undo history ends when the image closes.
+Running**. Enter and Escape close nothing. The undo history ends when the image closes.
+
+If the question is about one image and nothing runs, it also has **Save**. That saves as File › Save
+does, with the same questions, and closes only after the file is written; **Close All Images** and
+quitting then go on as well. If you cancel the saving, or the file cannot be written, everything stays
+open. An image of which only the picture is saved gets **Save As...** instead, which proposes a
+Starbench project. For several images, cancel and save them first.
 
 After a save as a plain picture, closing asks nothing once you undo back to the state as opened, as
 long as the file you opened is still there unchanged.

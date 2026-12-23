@@ -529,9 +529,13 @@ class MainWindow : public QMainWindow {
     void add_panels();
     void open_tutorial();
     void choose_files();
-    void save_image_file(QPointer<ImageWindow> window, bool save_as, bool compared = false);
+    /// Saves the image, asking what has to be asked; written, if given, is called from the event
+    /// loop once the file is written, and never if the save is given up or fails.
+    void save_image_file(QPointer<ImageWindow> window, bool save_as, bool compared = false,
+                         std::function<void()> written = {});
     void save_checked_image(ImageWindow* window, const QString& path, const SaveFormat& format,
-                            const std::optional<std::string>& expected);
+                            const std::optional<std::string>& expected,
+                            std::function<void()> written = {});
     void choose_export_file();
     void sub_window_activated(QMdiSubWindow* window);
     void set_active_image(ImageWindow* window);
@@ -604,9 +608,14 @@ class MainWindow : public QMainWindow {
     /// steps and runs that closing cancels, and what of the images stands in no file. True if they
     /// may close, at once where nothing is lost; the runs of the tool windows are cancelled then,
     /// so that the windows close without a question of their own. Any window may be gone
-    /// afterwards.
+    /// afterwards. Where the question is about one image and nothing runs, it offers to save the
+    /// image: then the windows stay for now, and close_again, which closes them as the caller
+    /// was about to, is called once the file is written.
     [[nodiscard]] bool confirm_discard(const std::vector<ImageWindow*>& windows,
-                                       const std::vector<QWidget*>& tools = {});
+                                       const std::vector<QWidget*>& tools,
+                                       std::function<void()> close_again);
+    /// Closes these minimised windows, asking once about all of them.
+    void close_minimised(const std::vector<QPointer<QMdiSubWindow>>& targets);
     /// The process and tool windows, in a frame or minimised, without their frames.
     [[nodiscard]] std::vector<QWidget*> tool_windows() const;
     /// Before quitting: waits until the images being saved and exported are written; false if the
@@ -714,6 +723,9 @@ class MainWindow : public QMainWindow {
     QProgressBar* open_progress_ = nullptr;
     int opened_count_ = 0;
     bool confirm_discard_ = true;
+    /// The image just saved from the question before closing, while close_again runs: the user has
+    /// chosen what its file holds, so that nothing is asked if that is the picture only.
+    QPointer<ImageWindow> saved_to_close_;
     /// While wait_for_writes shows what failed itself.
     bool waiting_for_writes_ = false;
 

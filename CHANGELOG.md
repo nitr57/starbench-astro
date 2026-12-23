@@ -46,6 +46,7 @@ Help › What's New.
 - Image Header warns when its edits change a part of the flux calibration in the header.
 - Importing a curve asks whether to replace an imported one with the same identifier.
 - Annotation: **From Files...** is always there, and the panel names the catalogues it took.
+- The question before closing offers to save, where it is about one image and nothing runs.
 
 ### Changed
 

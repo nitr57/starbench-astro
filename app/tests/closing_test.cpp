@@ -2,7 +2,8 @@
 
 // What closing asks: the frame of a tool window whose work ends with it, Close All Process
 // Windows and minimised windows, an image on which a step runs, and quitting, each once and with
-// the answer that loses nothing as the default; the steps of an image that stand in no file; a
+// the answer that loses nothing as the default; saving the one image it is about from the question,
+// after which it closes; the steps of an image that stand in no file; a
 // save that fails after its image was closed, and while the program quits; an arrangement of
 // Preprocessing that another would replace; and the questions before a snapshot or a variant is
 // deleted.
@@ -19,6 +20,7 @@
 #include "integration_window.h"
 #include "log.h"
 #include "main_window.h"
+#include "minimised_windows.h"
 #include "pipeline_window.h"
 #include "preprocessing_test_frames.h"
 #include "process_window.h"
@@ -33,13 +35,15 @@
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
+#include <QListView>
 #include <QMdiArea>
 #include <QMdiSubWindow>
-#include <QListView>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPointer>
@@ -492,6 +496,144 @@ TEST_CASE("closing: steps that stand in no file ask, with or without a comment",
         CHECK_FALSE(sub->close());
         CHECK(answers.texts().size() == 1);
     }
+}
+
+TEST_CASE("closing: Save in the question saves the image and then closes it", "[app][closing]") {
+    Fixture fixture(QStringLiteral("closing_saves"));
+    QPointer<ImageWindow> image = &fixture.open("a.fits");
+    ImageSession& session = image->session();
+    make_step(session);
+    QPointer<QMdiSubWindow> sub = qobject_cast<QMdiSubWindow*>(image->parentWidget());
+    REQUIRE(sub != nullptr);
+    starbench::app::test::FileRequests files;
+    const auto choose = [&](const char* name, bool project) {
+        files.answer.paths = {text_of(fixture.settings.directory / name)};
+        files.answer.selected_filter = format_of(project).filter;
+    };
+    QuestionAnswerer answers(QStringLiteral("Save"));
+
+    SECTION("as a project, once it is written") {
+        choose("whole.xisf", true);
+        HeldPool held(fixture.pool);
+        CHECK_FALSE(sub->close());
+        CHECK(answers.texts().size() == 1);
+        CHECK(answers.defaults().front() == QStringLiteral("Cancel"));
+        QTest::qWait(30);
+        REQUIRE(image != nullptr);
+        CHECK(session.busy());
+        CHECK_FALSE(std::filesystem::exists(fixture.settings.directory / "whole.xisf"));
+        held.release();
+        CHECK(wait_until([&] { return image == nullptr; }));
+        CHECK(std::filesystem::exists(fixture.settings.directory / "whole.xisf"));
+        CHECK(answers.texts().size() == 1);
+    }
+    SECTION("as a picture, which is asked once") {
+        choose("plain.fits", false);
+        CHECK_FALSE(sub->close());
+        CHECK(wait_until([&] { return image == nullptr; }));
+        CHECK(std::filesystem::exists(fixture.settings.directory / "plain.fits"));
+        REQUIRE(answers.texts().size() == 2);
+        CHECK(answers.texts().back().contains(QStringLiteral("Save just the picture?")));
+    }
+    SECTION("in place, where the image has its project") {
+        save(fixture, *image, "whole.xisf", true);
+        make_step(session, 0.4);
+        CHECK_FALSE(sub->close());
+        CHECK(wait_until([&] { return image == nullptr; }));
+        CHECK(files.requests.empty());
+        CHECK(answers.texts().size() == 1);
+        const auto project = starbench::read_project(fixture.settings.directory / "whole.xisf");
+        REQUIRE(project.document);
+        CHECK(project.document->archive().steps.size() == 2);
+    }
+    SECTION("not without a file") {
+        CHECK_FALSE(sub->close());
+        CHECK(files.requests.size() == 1);
+        QTest::qWait(30);
+        REQUIRE(image != nullptr);
+        CHECK_FALSE(session.busy());
+        CHECK(session.modified());
+    }
+    SECTION("not when it cannot be written") {
+        choose("missing/whole.xisf", true);
+        CHECK_FALSE(sub->close());
+        CHECK(wait_until([&] { return fixture.logged(QStringLiteral("a was not saved")); }));
+        QTest::qWait(30);
+        REQUIRE(image != nullptr);
+        CHECK(session.modified());
+        // A later save closes nothing.
+        save(fixture, *image, "whole.xisf", true);
+        QTest::qWait(30);
+        CHECK(image != nullptr);
+    }
+    SECTION("Save As where only the picture is saved") {
+        save(fixture, *image, "plain.fits", false);
+        choose("whole.xisf", true);
+        answers.set_answer(QStringLiteral("Save As..."));
+        CHECK_FALSE(sub->close());
+        CHECK(wait_until([&] { return image == nullptr; }));
+        CHECK(std::filesystem::exists(fixture.settings.directory / "whole.xisf"));
+        CHECK(answers.texts().size() == 1);
+    }
+    SECTION("Close All Images and quitting go on after it") {
+        QPointer<ImageWindow> other = &fixture.open("b.fits");
+        choose("whole.xisf", true);
+        const bool quits = GENERATE(false, true);
+        if (quits) {
+            CHECK_FALSE(fixture.window.close());
+        } else {
+            fixture.window.close_all_images();
+        }
+        CHECK(other != nullptr);
+        CHECK(wait_until([&] { return image == nullptr && other == nullptr; }));
+        CHECK(fixture.window.isVisible() != quits);
+        CHECK(answers.texts().size() == 1);
+        CHECK(std::filesystem::exists(fixture.settings.directory / "whole.xisf"));
+    }
+    SECTION("so do minimised windows") {
+        QPointer<ImageWindow> other = &fixture.open("b.fits");
+        choose("whole.xisf", true);
+        auto* other_sub = qobject_cast<QMdiSubWindow*>(other->parentWidget());
+        REQUIRE(other_sub != nullptr);
+        sub->showMinimized();
+        other_sub->showMinimized();
+        fixture.window.minimised_windows().set_selection({sub, other_sub});
+        fixture.window.minimised_windows().close_selection();
+        CHECK(other != nullptr);
+        CHECK(wait_until([&] { return image == nullptr && other == nullptr; }));
+        CHECK(answers.texts().size() == 1);
+    }
+}
+
+TEST_CASE("closing: the question offers Save for one image that nothing runs on only",
+          "[app][closing]") {
+    Fixture fixture(QStringLiteral("closing_save_offered"));
+    ImageWindow& first = fixture.open("a.fits");
+    make_step(first.session());
+    ImageWindow& second = fixture.open("b.fits");
+    QuestionAnswerer answers;
+    QStringList buttons;
+    const auto offered = [&] {
+        buttons.clear();
+        answers.set_meanwhile([&] {
+            const auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            for (const QAbstractButton* button : box->buttons()) {
+                buttons << button->text().remove(QLatin1Char('&'));
+            }
+        });
+        fixture.window.close_all_images();
+        return buttons.contains(QStringLiteral("Save")) ||
+               buttons.contains(QStringLiteral("Save As..."));
+    };
+    CHECK(offered());
+    HeldPool held(fixture.pool);
+    start_step(second.session());
+    CHECK_FALSE(offered());
+    CHECK(buttons.contains(keep));
+    held.release();
+    REQUIRE(wait_until([&] { return !second.session().busy(); }));
+    CHECK_FALSE(offered());
+    CHECK(buttons.contains(QStringLiteral("Discard")));
 }
 
 TEST_CASE("closing: a workspace asks for a project where only the picture is saved",
