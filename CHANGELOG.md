@@ -32,7 +32,7 @@ Help › What's New.
 - Local normalisation data hold a fingerprint of their frame, and Integration warns if it changed.
 - Integration and Drizzle Integration name a frame that dominates with a weight formula too.
 - Calibration warns of a master flat that still holds its bias by its HISTORY.
-- A superbias warns of columns and rows without any value, which stay NaN in calibrated frames.
+- A superbias warns of its columns and rows without a value, which are NaN in calibrated frames.
 - Reproject to Sky Grid: **Weigh star pairs by** chooses how strictly star pairs that lie off are
   weighed.
 - Preprocessing notes that a stack and its drizzled stack are weighted differently.

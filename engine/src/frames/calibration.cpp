@@ -398,12 +398,11 @@ bool history_contains(const ImageMetadata& metadata, std::string_view text) {
 }
 
 /// Whether the HISTORY of a master flat says that combine_frames made it from frames of which
-/// nothing was subtracted, then or in a calibration before, so that it holds their bias.
+/// nothing was subtracted and which were not calibrated before, so that it holds their bias.
 bool combined_with_bias(const ImageMetadata& flat) {
     return history_contains(flat, "Starbench combine_frames:") &&
            !history_contains(flat, "subtracted from every frame") &&
-           !history_contains(flat, "subtracted master bias") &&
-           !history_contains(flat, "subtracted master dark") &&
+           !history_contains(flat, "Starbench calibrate:") &&
            !history_contains(flat, "overscan correction before combination");
 }
 

@@ -1355,10 +1355,11 @@ TEST_CASE("A master flat that still holds its bias by its HISTORY gives a warnin
     CHECK_FALSE(warned(without_bias));
     // A flat that does not say how it was made.
     CHECK_FALSE(warned(frame));
-    // Frames from which calibration took a bias or a dark before they were combined.
-    for (const char* entry :
-         {"subtracted master bias bias.fits", "subtracted master dark d.fits"}) {
+    // Frames that were calibrated before they were combined, by their overscan alone too.
+    for (const char* entry : {"subtracted master bias bias.fits", "subtracted master dark d.fits",
+                              "subtracted overscan (median), cropped to 1:64,1:64"}) {
         Image calibrated = with_bias;
+        add_keyword(calibrated, "HISTORY", std::monostate{}, "Starbench calibrate:");
         add_keyword(calibrated, "HISTORY", std::monostate{}, entry);
         CHECK_FALSE(warned(calibrated));
     }

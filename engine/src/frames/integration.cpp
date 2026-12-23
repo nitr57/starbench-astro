@@ -906,7 +906,7 @@ std::optional<std::string> other_samples_warning(std::span<const std::uint8_t> o
     }
     return "the local normalisation data of " + names + " were made from other samples than the " +
            (marked > 1 ? "frames hold" : "frame holds") +
-           " now, as after another registration under the same name; they are used all the same: "
+           " now, as after another registration under the same name; they count all the same: "
            "normalise the frames locally again";
 }
 

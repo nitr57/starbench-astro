@@ -1405,7 +1405,7 @@ QJsonObject make_superbias_definition() {
                        "as 32-bit floating point with BIASMODL, BIASSRC and HISTORY; give it to "
                        "calibrate_frames as master_bias. Returns per channel the noise left out "
                        "and the spread of the column and row patterns, with warnings (columns or "
-                       "rows of the master without any value). Takes seconds."),
+                       "rows in which the superbias has no value). Takes seconds."),
         schema, annotations(QStringLiteral("Make a superbias"), false, true));
 }
 

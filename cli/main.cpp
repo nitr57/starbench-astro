@@ -1089,7 +1089,7 @@ constexpr std::array commands{
             "model. The model keeps the master's keywords and gets BIASMODL = 'superbias',\n"
             "BIASSRC (the master's name) and HISTORY entries; the noise it leaves out goes to\n"
             "standard output. Fewer layers suit small sensors and masters of many frames. A\n"
-            "column or row of the master without any value stays without one, with a warning.\n"
+            "column or row in which the superbias has no value is named in a warning.\n"
             "An existing output is replaced only with --overwrite.",
             &run_superbias},
     Command{"cosmetic-correction",
