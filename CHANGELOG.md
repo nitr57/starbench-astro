@@ -216,6 +216,7 @@ Help › What's New.
 - A module beside a script could run, or change, without the user having seen it.
 - `catalogue --help` names all that is sent to the star catalogue services.
 - The log window says that the last files are kept, not the last runs.
+- The File Browser's preview divides data numbers by 65535, as opening the file does.
 
 ## [0.2.1] - 2026-12-22
 

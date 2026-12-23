@@ -27,6 +27,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <starbench/image.h>
+#include <starbench/image_io.h>
 #include <starbench/preprocessing_arrangement.h>
 
 #include <QAbstractButton>
@@ -50,6 +52,7 @@
 #include <QTreeView>
 #include <QTreeWidget>
 
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -639,6 +642,37 @@ TEST_CASE("file browser: Back and Forward by the mouse's side buttons and the ke
     CHECK(window.folder() == text_of(settings.directory));
     CHECK(window.back_button()->isEnabled());
     CHECK_FALSE(window.forward_button()->isEnabled());
+}
+
+TEST_CASE("file browser: a preview divides data numbers by 65535 whatever the highest sample is",
+          "[app][file_browser]") {
+    TestSettings settings(QStringLiteral("file_browser_preview_data_numbers"));
+    starbench::Image image(32, 32, 1);
+    for (std::size_t i = 0; i < image.samples().size(); ++i) {
+        image.samples()[i] = static_cast<float>(3000 + 40 * (i % 7) + 250 * (i / 32));
+    }
+    image.samples()[500] = 65535.0F;
+    const auto preview_of = [&](const char* name) {
+        const std::filesystem::path path = settings.directory / name;
+        starbench::save_image(image, path);
+        const std::atomic<bool> stop{false};
+        return starbench::app::make_preview(QString::fromStdString(path.string()), true, stop);
+    };
+    const starbench::app::PreviewPicture plain = preview_of("plain.fits");
+    REQUIRE(plain.caption.contains(QStringLiteral("data numbers scaled to 0 to 1")));
+    // One hot sample above the full scale leaves the rest of the picture as it is.
+    image.samples()[40] = 655350.0F;
+    const starbench::app::PreviewPicture hot = preview_of("hot.fits");
+    REQUIRE(hot.picture.size() == plain.picture.size());
+    int changed = 0;
+    for (int y = 0; y < 32; ++y) {
+        for (int x = 0; x < 32; ++x) {
+            const bool same = hot.picture.pixel(x, y) == plain.picture.pixel(x, y);
+            changed += same || y * 32 + x == 40 ? 0 : 1;
+        }
+    }
+    CHECK(changed == 0);
+    CHECK(qGray(hot.picture.pixel(500 % 32, 500 / 32)) == 255);
 }
 
 TEST_CASE("file browser: the preview of the current file", "[app][file_browser]") {
