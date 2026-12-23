@@ -314,9 +314,19 @@ TEST_CASE("Line pattern removal takes rows, columns and partial lines off to a f
     CHECK(row_rms(before, 91) > 0.8);
     CHECK(column_rms(before, 137) > 0.35);
     // What is left of the pattern narrower than 16 lines: the noise of the measurement of each
-    // line. Of the white offsets the part broader than that stays, a sixth of the noise.
-    CHECK(row_rms(left, 91, 16) < 0.1);
-    CHECK(column_rms(left, 137, 16) < 0.1);
+    // line. The process takes a clipped mean over the pixels free of objects. The bound is what a
+    // plain median over the whole line would have, sqrt(pi / 2) / sqrt(n) of the noise with n
+    // pixels, and a fifth more, since the rms over some hundred lines scatters by 4 % itself and
+    // objects take pixels from some lines: 0.069 with the 480 pixels of a row, 0.079 with the 360
+    // of a column.
+    const auto median_noise = [](std::size_t n) {
+        return std::sqrt(0.5 * std::numbers::pi / static_cast<double>(n));
+    };
+    CHECK(row_rms(left, 91, 16) < 1.2 * median_noise(Sky::width));
+    CHECK(column_rms(left, 137, 16) < 1.2 * median_noise(Sky::height));
+    // Of the white offsets the part broader than 16 lines stays, a sixth of the offsets, 0.13 in
+    // the rows and 0.07 in the columns: 0.15 and 0.09 with the noise of the measurement. That part
+    // holds some twenty independent values and scatters by a sixth.
     CHECK(row_rms(left, 91) < 0.2);
     CHECK(column_rms(left, 137) < 0.12);
     REQUIRE(report.planes.size() == 1);
@@ -324,7 +334,8 @@ TEST_CASE("Line pattern removal takes rows, columns and partial lines off to a f
     CHECK(report.planes[0].columns_found);
     // The partial column and row: found, and both parts brought to the truth.
     CHECK(report.planes[0].partial_lines == 2);
-    // Each part against the lines beside it (four on each side).
+    // Each part against the lines beside it (four on each side). The noise of the measurement of
+    // the shortest part, 160 pixels, is 0.10.
     const auto column_part = [&](std::size_t y0, std::size_t y1) {
         return box_mean(left, 137, 138, y0, y1) -
                0.5 * (box_mean(left, 133, 137, y0, y1) + box_mean(left, 138, 142, y0, y1));

@@ -320,8 +320,8 @@ Starbench's choice: the code gives no reason.
   message. Pixels where the background is not positive become NaN, and their number is reported.
 - **Colour.** The channels, or the places of a colour filter array, have their own figures beside the
   common ones. `--no-cfa` measures a raw colour frame as one part.
-- **GPU.** Everything runs on the CPU. The report does not depend on the number of threads, says the
-  comment of the code.
+- **GPU.** Everything runs on the CPU. The report and the images made with it do not depend on the
+  number of threads (`tests/illumination_test.cpp`).
 - **How exact it is.** On synthetic flats the falloff lies within 3 of its stated errors or 0.3
   percentage points of the true one, 0.4 for the places of a colour filter array, and on synthetic light
   frames 1 (`tests/illumination_test.cpp`). Numbers for real images depend on the sky.

@@ -764,9 +764,10 @@ TEST_CASE("The last fit takes deeper stars where the catalogue has them stored",
         REQUIRE(at);
         CHECK(std::hypot(at->x - match.image_star.x, at->y - match.image_star.y) < 2.0);
     }
-    // Out to the corners: on this field the largest error of the deep fit was measured at 0.12
-    // pixels, a quarter of the shallow fit's 0.54; over eight such fields it was 0.2 to 0.6 times
-    // as large.
+    // Out to the corners the largest error of the deep fit is less than half that of the shallow
+    // one, and less than 0.2 pixels. That is what is checked. When it was measured, it was 0.12
+    // against 0.54 pixels on this field, and over eight such fields 0.2 to 0.6 times as large: the
+    // half holds for this field and not for every one.
     const double shallow_error =
         pixel_error(shallow.solution->coordinates, field.truth, spec.width, spec.height);
     const double deep_error =

@@ -447,9 +447,9 @@ error of a colour is given as a natural logarithm, so 0.01 is about 1 %.
 
 | Colour from | Stars | Error at most |
 |---|---|---|
-| spectrum | all | 0.005 with almost no noise, 0.02 with noise |
+| spectrum | all | 0.003, with and without noise |
 | relation of the field | along the main sequence, not reddened, 2600 to 10500 K | 0.08 |
-| colour index as a black body | black bodies, not reddened, 2600 to 10500 K | 0.03 |
+| colour index as a black body | black bodies, not reddened, 2600 to 10500 K | 0.0001 |
 | colour index as a black body | with strong lines or bands (types A and M), not reddened | 0.08 |
 | light in the image | black bodies below 30000 K, not reddened, signal to noise ratio of 50 or more | 0.03 |
 | light in the image | black bodies, not reddened, ratio from 15 to 30 | 0.06 as a root mean square |
@@ -463,9 +463,10 @@ error of a colour is given as a natural logarithm, so 0.01 is about 1 %.
 The rows of the light in the image are measured with the balance from the header. A star that dust
 makes redder than a black body of 2500 K takes the colour of that black body.
 
-For stars of type A the colour measured in the image stays off, and the test sets no bound. Their
-hydrogen line takes light out of H-alpha, and a gain for the whole channel cannot make up for what
-only these stars show.
+For stars of type A the colour measured in the image stays off. Their hydrogen line takes light out of
+H-alpha, and a gain for the whole channel cannot make up for what only these stars show. Computed from
+the spectra of the field, red over green comes out 0.11 too low and blue over green 0.25 too high, as
+natural logarithms. The test holds the mean of these stars to that within the noise, 0.02 and 0.04.
 
 On the CPU, the result does not depend on the number of threads.
 

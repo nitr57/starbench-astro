@@ -282,7 +282,8 @@ galaxy and a faint nebula. With the default settings it checks these bounds, the
 random offsets of 0.8 noise widths and a wave of 0.5 in the rows, random ones of 0.4 in the columns
 and two lines that jump:
 
-- less than 0.1 noise widths are left of the pattern narrower than 16 lines, in rows and in columns;
+- of the pattern narrower than 16 lines less than 0.07 noise widths are left in the rows and less than
+  0.08 in the columns, about the noise of the median of one line;
 - less than 0.2 noise widths are left of the rows in all, since the broad part of random offsets
   stays;
 - each part of the two lines that jump ends within 0.25 noise widths of its neighbours;

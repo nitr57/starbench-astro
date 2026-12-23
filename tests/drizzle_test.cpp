@@ -397,14 +397,16 @@ TEST_CASE("the distortion path follows the exact inverse of the transformation",
     // A frame of the size of a camera's with a distortion of up to 3 pixels, turned by 33 degrees
     // so that the edges of the model's bounds cross the frame, at scattered points; then the
     // small frames of the other tests with a distortion as strong over 96 pixels as 3 pixels
-    // over a few thousand would never be.
+    // over a few thousand would never be. The first bound is what drizzle_geometry.h says of the
+    // interpolation; the second pins what was measured, 0.063 and 0.064 pixels, since no simple
+    // formula gives the error where the spline bends within a cell. No noise enters either.
     struct Case {
         std::size_t width;
         std::size_t height;
         double largest;
         double limit;
     };
-    for (const Case& c : {Case{6000, 4000, 3.0, 1e-3}, Case{width, height, 1.5, 0.1}}) {
+    for (const Case& c : {Case{6000, 4000, 3.0, 1e-4}, Case{width, height, 1.5, 0.07}}) {
         CAPTURE(c.width, c.largest);
         FrameTransform distorted = starbench::test::similarity(c.width, c.height, 33.0, 2.3, -1.7);
         distorted.distortion = starbench::test::smooth_distortion(c.width, c.height, c.largest);

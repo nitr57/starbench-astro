@@ -372,6 +372,17 @@ TEST_CASE("Dark optimisation holds its factor over a night of moving star fields
     const Night night("night", Sensor{});
     std::vector<double> plain;
     std::vector<double> optimised;
+    double pulls = 0.0;
+    // The standard error of the plain slope over the strong pixels under an even sky without stars
+    // or nebula. The factor uses each pixel against its neighbours, so with everything in the sky
+    // it must be no less certain than that.
+    Sky even;
+    even.stars = 0;
+    even.nebula = false;
+    even.gradient = false;
+    const double noise_error = plain_slope(light_frame(night.sensor, even, k, 0.72 * dark_time, 99),
+                                           night.bias, night.dark, 3.0)
+                                   .second;
     for (unsigned f = 0; f < 10; ++f) {
         const Image light = light_frame(night.sensor, Sky{}, k, 0.72 * dark_time, 100 + f);
         plain.push_back(plain_slope(light, night.bias, night.dark, 3.0).first);
@@ -381,9 +392,11 @@ TEST_CASE("Dark optimisation holds its factor over a night of moving star fields
         optimised.push_back(report.dark_scale);
         CHECK_THAT(report.dark_scale, WithinRel(k, 0.01));
         // The standard error says how far the factor may lie from the true one.
+        CAPTURE(noise_error);
         CHECK(report.dark_scale_error > 0.0);
-        CHECK(report.dark_scale_error < 0.003);
+        CHECK(report.dark_scale_error < noise_error);
         CHECK(std::abs(report.dark_scale - k) < 5.0 * report.dark_scale_error);
+        pulls += std::pow((report.dark_scale - k) / report.dark_scale_error, 2.0);
         CHECK(history_count(image, "scaled by " + number_text(report.dark_scale) + " +- ") == 1);
     }
     const auto [plain_low, plain_high] = std::minmax_element(plain.begin(), plain.end());
@@ -391,6 +404,10 @@ TEST_CASE("Dark optimisation holds its factor over a night of moving star fields
     CAPTURE(*plain_low, *plain_high, *low, *high);
     CHECK(*plain_high - *plain_low > 0.1);
     CHECK(*high - *low < 0.012);
+    // The standard errors are not too small: of the errors in units of them, the sum of the ten
+    // squares stays below 29.6 with a probability of 99.9 % (chi squared).
+    CAPTURE(pulls);
+    CHECK(pulls < 29.6);
 
     // The same with any number of threads.
     const Image light = light_frame(night.sensor, Sky{}, k, 0.0, 100);

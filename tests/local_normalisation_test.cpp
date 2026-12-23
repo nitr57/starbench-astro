@@ -855,8 +855,8 @@ TEST_CASE("Local normalisation recovers scales and offsets of smooth skies",
             normalise_one(directory / c.name, reference, frame, small_options({}));
         REQUIRE(result.report.frames.front().status == NormalisationStatus::normalised);
         REQUIRE(result.data);
-        // The scale within 0.3 %, the offsets within 0.75 and 1 noise width of one pixel of
-        // the frame (rms and largest).
+        // The scale within 0.3 %, the offsets within 0.375 and 1 noise width of one pixel of
+        // the frame (rms and largest; the noise is 0.002).
         CHECK_THAT(result.data->brightness[0], WithinRel(c.brightness, 0.003));
         CHECK(result.data->stars[0] >= 100);
         // Gradients of the sky alone leave k the same everywhere, as before the plane.

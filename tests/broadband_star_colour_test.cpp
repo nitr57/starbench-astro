@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The process broadband_star_colour against synthetic truth. A narrowband scene (H-alpha in red,
-// O III in green and blue, 7 nm wide) holds about 200 stars of made-up spectra: black bodies of
+// O III in green and blue, 7 nm wide) holds 300 stars of made-up spectra: black bodies of
 // 2500 to 30000 K, stars with Balmer absorption lines (A type) and with molecular bands (M type),
 // stars reddened by up to E(B-V) = 2 through the analytic law of Cardelli, Clayton and Mathis
 // (1989), one emission-line star, saturated stars, blended pairs, on a structured emission
@@ -541,10 +541,11 @@ bool isolated(const Scene& scene, const SceneStar& star, double distance) {
     });
 }
 
-/// The largest and the root mean square difference from the truth in each colour.
+/// The largest, the root mean square and the mean difference from the truth in each colour.
 struct Error {
     std::array<double, 2> largest{};
     std::array<double, 2> rms{};
+    std::array<double, 2> mean{};
     std::size_t stars = 0;
 
     void add(const LogColour& got, const LogColour& truth) {
@@ -552,10 +553,14 @@ struct Error {
             const double d = got[k] - truth[k];
             largest[k] = std::max(largest[k], std::abs(d));
             rms[k] += d * d;
+            mean[k] += d;
         }
         ++stars;
     }
     void finish() {
+        for (double& value : mean) {
+            value = stars == 0 ? 0.0 : value / static_cast<double>(stars);
+        }
         for (double& value : rms) {
             value = stars == 0 ? 0.0 : std::sqrt(value / static_cast<double>(stars));
         }
@@ -567,6 +572,22 @@ std::string describe(const char* what, const Error& error) {
     return std::string(what) + ": " + std::to_string(error.stars) + " stars, largest " +
            std::to_string(error.largest[0]) + " / " + std::to_string(error.largest[1]) + ", rms " +
            std::to_string(error.rms[0]) + " / " + std::to_string(error.rms[1]);
+}
+
+/// Whether the colours of stars of type A measured in H-alpha and O III are off by what their
+/// H-alpha line makes them. The line takes light from the narrow channel that the broad one hardly
+/// misses, so the black body of the measured ratio is too hot: red over green comes out by 0.1134
+/// too low and blue over green by 0.2494 too high. The numbers were computed apart, in NumPy, from
+/// the spectra of true_spectrum, 7500 to 11000 K, through boxes of 7 nm and of 100 nm; over these
+/// temperatures they differ by 0.0006 and 0.0033 from that at most. A ratio of two channels with a
+/// signal to noise ratio of at least 50 has an error of up to sqrt(2) / 50, which enters the
+/// colours 0.60 and 0.91 times; the margins are three of these errors of the mean and that range.
+void check_a_type_bias(const Error& error) {
+    CAPTURE(error.stars, error.mean[0], error.mean[1]);
+    REQUIRE(error.stars >= 3);
+    const double ratio_error = std::sqrt(2.0) / 50.0 / std::sqrt(static_cast<double>(error.stars));
+    CHECK(std::abs(error.mean[0] + 0.1134) <= 3.0 * 0.60 * ratio_error + 0.0006);
+    CHECK(std::abs(error.mean[1] - 0.2494) <= 3.0 * 0.91 * ratio_error + 0.0033);
 }
 
 /// The errors of the stars of one source and kind (any kind for none), isolated by 12 px and not
@@ -658,7 +679,11 @@ TEST_CASE("the stars take the colours of their spectra and colour indices", "[st
     WARN(describe("field relation, mixed kinds, 2600 to 10500 K", relation_mixed));
     WARN(describe("field relation, mixed kinds, all stars", relation_all));
     CHECK(spectra.stars >= 25);
-    CHECK(spectra.worst() <= 0.005);
+    // The catalogue's spectra are smoothed by 3 nm and sampled every 2 nm. Computed apart, in
+    // NumPy, from the formulas of true_spectrum and catalogue_spectrum, that moves the colours by
+    // up to 0.0009 (red over green, molecular bands) and 0.0028 (blue over green, the Balmer lines
+    // at the edges of the bands).
+    CHECK(spectra.worst() <= 0.003);
     CHECK(found.relation.fitted);
     CHECK(relation.stars >= 5);
     // The tolerance of 0.03 is not met here: the analytic A type stars start abruptly at
@@ -703,7 +728,9 @@ TEST_CASE("the stars take the colours of their spectra and colour indices", "[st
     WARN(describe("black body of BP - RP, black-body stars", black_bodies));
     WARN(describe("black body of BP - RP, A and M type stars", others));
     CHECK(black_bodies.stars >= 12);
-    CHECK(black_bodies.worst() <= 0.03);
+    // The scene makes BP - RP from the temperature by the relation that the process inverts. What
+    // is left is the rounding of BP and RP to floats, about 1e-6 magnitudes, and of the inversion.
+    CHECK(black_bodies.worst() <= 1e-4);
     CHECK(others.stars >= 12);
     CHECK(others.worst() <= 0.08);
 }
@@ -716,7 +743,10 @@ TEST_CASE("the colours with noise and the counts per source", "[star_colour]") {
     const auto any = [](const SceneStar&) { return true; };
     const Error spectra = errors_of(scene, found, StarColourSource::spectrum, any);
     WARN(describe("spectrum, with noise", spectra));
-    CHECK(spectra.worst() <= 0.02);
+    // The colour comes from the catalogue's spectrum, so the noise of the image does not enter: the
+    // bound is that without noise.
+    CHECK(spectra.stars >= 25);
+    CHECK(spectra.worst() <= 0.003);
     WARN("stars found " << found.stars.size() << ": spectrum " << found.counts[0]
                         << ", field relation " << found.counts[1] << ", black body "
                         << found.counts[2] << ", measured " << found.counts[3] << ", unchanged "
@@ -782,9 +812,10 @@ TEST_CASE("the colours measured in the image's channels", "[star_colour]") {
     CHECK(reddened.stars >= 5);
     CHECK(reddened.largest[0] <= 0.02);
     CHECK(reddened.largest[1] <= 0.12);
+    check_a_type_bias(a_type);
 
     // With the catalogue the A type stars keep the colours of their spectra; their measured
-    // colours, anchored on the catalogue stars, are reported against the truth.
+    // colours, anchored on the catalogue stars, are off by the same.
     const Scene unbalanced = make_scene(SceneSpec{});
     const MemoryCatalogue catalogue = catalogue_of(unbalanced);
     const Run anchored = run(unbalanced.image, defaults(), &catalogue);
@@ -800,7 +831,7 @@ TEST_CASE("the colours measured in the image's channels", "[star_colour]") {
     }
     a_measured.finish();
     WARN(describe("measured, A type, catalogue anchor", a_measured));
-    CHECK(a_measured.stars >= 3);
+    check_a_type_bias(a_measured);
 }
 
 TEST_CASE("the recolouring keeps the luminance and touches only the stars", "[star_colour]") {
@@ -1106,7 +1137,8 @@ TEST_CASE("an image of the stars alone takes the same colours", "[star_colour]")
     const Error spectra = errors_of(scene, *alone.found, StarColourSource::spectrum, any);
     WARN(describe("spectrum, stars alone", spectra));
     CHECK(spectra.stars >= 25);
-    CHECK(spectra.worst() <= 0.02);
+    // The colours of the catalogue's spectra, as with the whole image.
+    CHECK(spectra.worst() <= 0.003);
     // The stars' light in the result has the colours: the colour of each bright isolated
     // star measured in the result is the one it was given.
     double worst = 0.0;

@@ -44,6 +44,14 @@ number of frames; see [Automatic choice](#automatic-choice). For a choice of you
 | Many, with several outliers in one pixel | Generalised ESD |
 | Normalised locally, from a sensor whose gain and read noise you know | Sensor noise clipping |
 
+What some methods cost and find was tried on made-up samples with normal noise, at the default limits
+of 4 and 3 (`tests/frame_combination_test.cpp`):
+
+- Of ten good samples per pixel, robust sigma clipping leaves out 3 %, winsorised sigma clipping 0.7 %
+  and its robust form 0.35 %.
+- A single hit of 50 times the noise is kept by sigma clipping in every pixel with 6 and with 8 frames,
+  and in none with 12. The three other methods leave it out each time.
+
 If faint edges of satellite trails or clouds stay in the result, add
 [large-scale rejection](#large-scale-rejection).
 

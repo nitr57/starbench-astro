@@ -684,14 +684,48 @@ TEST_CASE("Requests cover whole tiles, as many as one answer allows", "[catalogu
 }
 
 TEST_CASE("The density of the sky by the model", "[catalogue]") {
-    // The mean over the sphere is 1 at every limit: the mean over the centres of the tiles.
+    // The mean over the sphere is 1 at every limit: the mean over the centres of the tiles. Nowhere
+    // is it more than the model's value in the galactic centre at G = 16, 6.931 by its formula.
     for (const double limit : {6.0, 9.0, 12.0, 13.5, 16.0, 19.0}) {
         double sum = 0.0;
+        double most = 0.0;
         for (std::int64_t tile = 0; tile < 49152; ++tile) {
-            sum += detail::relative_sky_density(detail::healpix_centre(6, tile), limit);
+            const double density =
+                detail::relative_sky_density(detail::healpix_centre(6, tile), limit);
+            sum += density;
+            most = std::max(most, density);
         }
         CAPTURE(limit);
         CHECK(sum / 49152.0 == Catch::Approx(1.0).epsilon(1e-3));
+        CHECK(most <= 6.931);
+    }
+    // The model in single directions, computed apart in NumPy from the formula of
+    // docs/methods/catalogue-geometry.md and the galactic pole at 192.85948, +27.12825 with the
+    // pole of the sky at the galactic longitude 122.93192; given to four decimals. The galactic
+    // latitudes run from 20 to 65 degrees on both sides, where sky_density.h says that the model
+    // agrees with counts of Gaia sources, and through the plane. The counts are not in the
+    // repository: this holds the model to its formula, not to the sky.
+    struct Direction {
+        SkyPosition position;
+        std::array<double, 4> densities; // at G = 9, 12, 13 and 16
+    };
+    const std::vector<Direction> directions{
+        {{248.6, -17.4}, {1.1369, 1.1328, 1.0859, 0.9960}}, // l 0, b 20
+        {{263.9, 35.4}, {0.9460, 0.8289, 0.7427, 0.5775}},  // l 60, b 30
+        {{10.7, 17.8}, {0.7431, 0.5714, 0.4990, 0.3601}},   // l 120, b -45
+        {{136.3, 26.5}, {0.8015, 0.6391, 0.5580, 0.4025}},  // l 200, b 40
+        {{103.6, -69.3}, {1.0350, 0.9536, 0.8647, 0.6943}}, // l 280, b -25
+        {{204.0, 4.5}, {0.5897, 0.4051, 0.3532, 0.2535}},   // l 330, b 65
+        {{318.0, 48.3}, {1.6910, 2.5946, 3.3408, 4.7710}},  // l 90, b 0
+        {{86.4, 28.9}, {1.6908, 2.1950, 2.3422, 2.6242}},   // l 180, b 0
+    };
+    constexpr std::array<double, 4> limits{9.0, 12.0, 13.0, 16.0};
+    for (const Direction& direction : directions) {
+        for (std::size_t k = 0; k < limits.size(); ++k) {
+            CAPTURE(direction.position.ra, direction.position.dec, limits[k]);
+            CHECK(detail::relative_sky_density(direction.position, limits[k]) ==
+                  Catch::Approx(direction.densities[k]).margin(1e-4));
+        }
     }
     // Densest in the plane towards the galactic centre, thinnest at the galactic poles, the more
     // so the fainter the limit.
