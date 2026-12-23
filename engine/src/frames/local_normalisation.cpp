@@ -22,8 +22,7 @@
 // 102 (1990), 932); the star-signal weight follows J. Conejero, E. L. Radice and R. Sartori, "New
 // Image Weighting Algorithms in PixInsight", PixInsight Reference Documentation, Pleiades
 // Astrophoto 2022, https://pixinsight.com/doc/docs/ImageWeighting/ImageWeighting.html.
-// docs/architecture.md, section "Normalising frames locally", says which steps rest on these
-// descriptions rather than on a published algorithm.
+// See docs/methods/normalisation-model.md for which source each step rests on.
 
 #include "io/format.h"
 #include <starbench/local_normalisation.h>
@@ -608,12 +607,13 @@ bool bright_enough(const StarPhotometry& star, double faintest) {
 /// fitted Gaussian follows the width of a star only in part (pixels that sample it coarsely,
 /// wings), and pixels cut by the edge of the aperture count with the share of their area. So the
 /// scale is corrected by the ratio of the shares, measured on single stars in a wide aperture
-/// (docs/architecture.md, "Normalising frames locally", gives the measurements behind the
-/// numbers): its radius in FWHMs (at least half a FWHM beyond the aperture of the ratios), the
-/// least signal to noise ratio of a star in it in the reference, the fewest single stars and the
-/// least share of single stars among the reference's usable ones (below it the field is too
-/// crowded: the light of neighbours that the star finding does not separate reaches the wide
-/// annulus), and the largest correction applied.
+/// (see docs/developer/recorded-figures.md, "Normalisation, weights and integration", for the
+/// measurements behind the numbers): its radius in FWHMs (at least half a FWHM beyond the aperture
+/// of the ratios), the least signal to noise ratio of a star in it in the reference, the fewest
+/// single stars and the least share of single stars among the stars usable in all four measurements
+/// that reach that signal to noise ratio (below it the field is too crowded: the light of
+/// neighbours that the star finding does not separate reaches the wide annulus), and the largest
+/// correction applied.
 constexpr double correction_aperture = 2.5;
 constexpr double correction_snr = 40.0;
 constexpr std::size_t fewest_correction_stars = 10;

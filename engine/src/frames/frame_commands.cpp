@@ -246,11 +246,13 @@ ProcessDeclaration make_masters_declaration() {
     };
     parameters.push_back(limit("sigma_low", "Low limit",
                                "Sigma clipping: samples further below the centre than this many "
-                               "robust standard deviations are left out.",
+                               "standard deviations are left out; the robust methods take robust "
+                               "ones.",
                                4.0));
     parameters.push_back(limit("sigma_high", "High limit",
                                "Sigma clipping: samples further above the centre than this many "
-                               "robust standard deviations are left out.",
+                               "standard deviations are left out; the robust methods take robust "
+                               "ones.",
                                3.0));
     const auto count = [](const char* identifier, const char* label, const char* help) {
         return command_parameter(identifier, label, help,

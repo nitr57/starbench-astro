@@ -363,7 +363,8 @@ void add_integration_weights_and_outputs(std::vector<ParameterDeclaration>& p) {
              command_option("psf_snr", "PSF signal to noise",
                             "the light of the stars squared over the noise squared."),
              command_option("exposure_time", "Exposure time",
-                            "the exposure time of the header (EXPTIME or EXPOSURE)."),
+                            "the exposure time of the header (TEXPTIME, else EXPTIME, else "
+                            "EXPOSURE)."),
              command_option("stored", "Stored weights",
                             "use channel weights or the SSWEIGHT keyword."),
              command_option("formula", "Formula", "compute a weight from frame measurements."),
@@ -378,7 +379,8 @@ void add_integration_weights_and_outputs(std::vector<ParameterDeclaration>& p) {
     auto formula = command_parameter(
         "weight_formula", "Weight formula",
         "A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), "
-        "background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). "
+        "background (or median), noise, exposure (seconds), psf_signal and snr (or psf_snr; PSF "
+        "signal to noise). "
         "When a resumed stack lacks candidate counts for any light, stars counts fitted stars "
         "throughout that stack. Zero excludes the frame. Try the formula in Frame Review.",
         std::move(expression), weights_group);

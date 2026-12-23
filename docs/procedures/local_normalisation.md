@@ -124,13 +124,13 @@ names the file, if it has the suffix that is set now.
 | Reference limit | `reference_threshold` | Outliers | real number from 0.5 to 50 σ | `3` σ | | With outlier rejection: and when the reference stands less than this many noise widths above its own background there. |
 | Hot pixel radius | `hot_pixel_radius` | Outliers | whole number from 0 to 4 px | `2` px | | With outlier rejection: a structure that a median filter of this radius removes, a hot pixel, is no outlier; 0 for none. |
 | Faintest star | `faintest_star_snr` | Stars | real number from 1 to 1000 | `40` | | The signal to noise ratio a star needs in the frame and in the reference to count for the brightness scale. |
-| Rejection limit | `rejection_limit` | Stars | real number from 0.01 to 1 | `0.3` | | Limit of the robust Chauvenet rejection of the stars' flux ratios: smaller rejects more. |
+| Rejection limit | `rejection_limit` | Stars | real number from 0.01 to 1 | `0.3` | | Limit of the robust Chauvenet rejection of the stars' flux ratios: larger rejects more. |
 | Aperture | `growth` | Stars | real number from 0.55 to 2.7 | `1` | | The radius of the photometry in half widths of the stars at a tenth of their maximum. The brightness scale is corrected for the light outside it, measured on single stars in a wider aperture. |
 | Most stars | `most_stars` | Stars | whole number from 1 to 1000000 | `24576` | | At most this many of the brightest stars. |
 | Saturation | `saturation` | Stars | real number from 0.01 to 1 | `0.75` | | Stars with a pixel above this share of the brightest sample do not count. |
 | Least stars | `least_stars` | Stars | whole number from 3 to 1000 | `10` | | A frame needs this many star ratios for its brightness scale. |
-| Without a scale | `unmeasured_scale` | Stars | one of `skip`, `mark_invalid`, `offsets_only` | `skip` | | What happens to a frame whose brightness scale cannot be measured, such as a frame in cloud.<br>`skip` (Skip): no data file; Integration then stops at the frame unless it may fall back to the global normalisation.<br>`mark_invalid` (Mark invalid): a data file marked invalid; Integration leaves the frame out.<br>`offsets_only` (Offsets only): the scale is set to 1, the offsets are fitted. |
-| Lowest | `lowest_usable` | Samples | real number from 0 to 1 | `4.5E-05` | | Samples at or below this take no part, such as the black edges of registered frames. |
+| Without a scale | `unmeasured_scale` | Stars | one of `skip`, `mark_invalid`, `offsets_only` | `skip` | | What happens to a frame whose brightness scale cannot be measured, such as a frame in cloud.<br>`skip` (Skip): no data file; Integration then stops at the frame, and Preprocessing leaves it out with a warning, unless Integration may fall back to the global normalisation.<br>`mark_invalid` (Mark invalid): a data file marked invalid; Integration leaves the frame out.<br>`offsets_only` (Offsets only): the scale is set to 1, the offsets are fitted. |
+| Lowest | `lowest_usable` | Samples | real number from 0 to 1 | `4.5E-05` | | Samples at or below this take no part, such as edges of 0 around registered frames; Star Alignment writes NaN there. |
 | Highest | `highest_usable` | Samples | real number from 0 to 1 | `0.85` | | Samples at or above this take no part, such as the cores of bright stars. |
 | Sample spacing | `fill_spacing` | Samples | whole number from 8 to 64 px | `32` px | | Pixels between the samples of the background. |
 | Normalised frames | `normalised_frames` | Outputs | `true` or `false` | `false` | | Also writes each frame normalised into the output folder, named with the suffix below, to look at; Integration needs only the data files. |
@@ -140,8 +140,7 @@ names the file, if it has the suffix that is set now.
 
 <!-- END GENERATED PARAMETERS local_normalisation -->
 
-A smaller `rejection_limit` leaves out fewer star ratios, a larger one more: a ratio is dropped if the number of
-ratios to be expected that far out is below the limit, see
+A ratio is dropped if the number of ratios to be expected that far out is below `rejection_limit`, see
 [leaving out odd ratios](../methods/normalisation-model.md#leaving-out-odd-ratios).
 
 The window starts with the values of the table and then keeps the options you last used. The commands

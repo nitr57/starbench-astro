@@ -52,7 +52,8 @@
 //
 // 3. Noise: in the sky the negative part of a layer is noise. Each layer's noise n_i is measured
 //    from the layer itself: 1.4826 times the MAD of its coefficients, clipped at 3 widths about
-//    their median until the set holds still (statistics_range.h, clipped_background; the
+//    their median until the set holds still, the median moves by at most a thousandth of the
+//    width, or after ten rounds (statistics_range.h, clipped_background; the
 //    k-sigma clipping in the wavelet domain of J.-L. Starck and F. Murtagh, "Astronomical Image
 //    and Data Analysis", 2nd ed., Springer 2006, chapter 2), so that it holds for noise that is
 //    correlated from pixel to pixel (after noise reduction or resampling) as well. A coefficient

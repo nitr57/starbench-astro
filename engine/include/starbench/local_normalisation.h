@@ -18,9 +18,8 @@
 // The reference is an integration of the frames of the highest star signal (default), the frame
 // of the highest star signal, or a file. The maps are kept in small files beside the frames or in
 // a folder (docs/formats/local-normalisation.md), which integrate_frames applies for the rejection,
-// the result or both. docs/architecture.md, section "Normalising frames locally", gives the
-// method, every parameter and the sources, and which steps rest on public descriptions of the
-// method rather than on a published algorithm.
+// the result or both. See docs/procedures/local_normalisation.md for every parameter and
+// docs/methods/normalisation-model.md for the method and the sources.
 //
 //     starbench::LocalNormalisationOptions options;
 //     options.output_directory = "normalisation";
@@ -138,8 +137,7 @@ struct LocalNormalisationData {
     ///     k(x, y) = (k + slope_y (y + 0.5 - height / 2)) + slope_x (x + 0.5 - width / 2),
     ///
     /// evaluated in this order. Empty, or 0, where k is the same everywhere (files of format 1
-    /// and frames whose stars show no significant change; docs/architecture.md, "Normalising
-    /// frames locally").
+    /// and frames whose stars show no significant change; see docs/methods/normalisation-model.md).
     std::vector<double> brightness_slope_x;
     std::vector<double> brightness_slope_y;
     /// The version of Starbench that made it.
@@ -289,7 +287,7 @@ struct LocalNormalisationOptions {
     /// The aperture, the brightest stars and the saturation, as for the star signal. The ratios
     /// are corrected for the share of each star's light outside the aperture, which differs
     /// between a frame and the reference of other seeing: by single stars measured again in 2.5
-    /// FWHMs (docs/architecture.md, "Normalising frames locally"); the star signal is not.
+    /// FWHMs (see docs/methods/normalisation-model.md); the star signal is not.
     StarSignalOptions stars;
     /// The fewest stars from which the scale is measured (and at least 10 for a plane of the
     /// scale). From 3 to 1000.
@@ -378,7 +376,7 @@ struct NormalisedFrame {
     std::vector<double> offset_low;
     std::vector<double> offset_median;
     std::vector<double> offset_high;
-    /// The share of the frame's usable samples left out as outliers, per channel.
+    /// The samples left out as outliers as a share of all pixels of the frame, per channel.
     std::vector<double> outliers;
     /// The files written; empty where none was.
     std::filesystem::path data_file;

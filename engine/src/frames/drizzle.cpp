@@ -881,12 +881,13 @@ void detail::judge_blots(BlotLanes path, const BlotSamples& samples) {
 /// an undersampled star at another offset of its pixels than the interpolation of F does, by a
 /// share of a pixel's area. The area is therefore the larger of the square of the samples'
 /// spacing (1, a mosaic 4) and the stars' variance (CurvatureScale), and the tolerance allows a
-/// change of the variance of 2 x rejection_tolerance times it. The Laplacian is the sum of the
-/// second differences of F along each axis at the sample's point, less what the noise of F gives
-/// by itself (laplacian_noise times a sample's noise over the root of the number of samples F
-/// is made of there), so that the limits on the sky stay those of the noise, and less what the
-/// sample makes of it by itself among those samples. That number is the fewest samples that any
-/// pixel of F whose weight is not 0 kept (below), as the integration of F combined only those.
+/// change of the variance of 2 x rejection_tolerance times it, 4 x for a mosaic (mosaic_slack). The
+/// Laplacian is the sum of the second differences of F along each axis at the sample's point, less
+/// what the noise of F gives by itself (laplacian_noise times a sample's noise over the root of the
+/// number of samples F is made of there), so that the limits on the sky stay those of the noise,
+/// and less what the sample makes of it by itself among those samples. That number is the fewest
+/// samples that any pixel of F whose weight is not 0 kept (below), as the integration of F combined
+/// only those.
 ///
 /// The limits are never narrower than sigma_low or sigma_high times the spread the integration of
 /// the first result let stand at the sample's point (kept_spread, integrate_frames_with_spread):

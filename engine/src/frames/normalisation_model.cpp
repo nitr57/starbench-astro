@@ -602,7 +602,8 @@ ChauvenetMean robust_chauvenet_mean(std::span<const double> values, double limit
                 for (double& value : scratch) {
                     value = std::abs(value - centre);
                 }
-                // The 68.27th percentile of the deviations, the order statistic of that rank.
+                // The 68.27th percentile of the deviations, the order statistic of that rank as it
+                // is (see robust_chauvenet_mean in the header).
                 const auto rank = std::min<std::size_t>(
                     count - 1,
                     static_cast<std::size_t>(std::ceil(0.6827 * static_cast<double>(count))) - 1);

@@ -2,8 +2,8 @@
 
 // The steps of local normalisation (starbench/local_normalisation.h), each a small function of its
 // own with its parameter, so that each can be tested alone and changed alone when measurements
-// pin down what the documented method leaves open. docs/architecture.md, section "Normalising
-// frames locally", gives the method, the parameters and the sources.
+// pin down what the documented method leaves open. See docs/methods/normalisation-model.md for
+// the method and the sources, and docs/procedures/local_normalisation.md for the parameters.
 //
 // The large-scale background of a plane at the normalisation scale s is made on two grids of
 // cells that cover the plane: fine cells of the fill spacing (32 pixels) and node cells of s /
@@ -301,6 +301,10 @@ inline constexpr std::size_t chauvenet_bulk_samples = 20000;
 /// and the standard deviation, each until nothing more is rejected, a value being rejected when n
 /// erfc(|x - centre| / (width sqrt 2)) < limit (Chauvenet's criterion has 0.5). Fewer than 3
 /// values are kept as they are.
+///
+/// Starbench's choice, simpler than the paper: the width is the deviation of rank ceil(0.6827 n)
+/// as it is, where the paper (section 2.2) takes the rank 0.683 n + 0.317 and a correction factor
+/// for few values, and the more robust pass the paper recommends before is left out.
 [[nodiscard]] ChauvenetMean robust_chauvenet_mean(std::span<const double> values, double limit);
 
 /// The flux ratio of a star, the reference's over the frame's, at its position in pixel
@@ -358,9 +362,9 @@ inline constexpr double least_plane_line_spread = 1e-4;
                                                 std::size_t width, std::size_t height,
                                                 double limit);
 
-/// When the plane takes the place of the mean (local_normalisation.cpp; docs/architecture.md,
-/// "Normalising frames locally", gives the measurements behind the numbers): at least this many
-/// ratios kept,
+/// When the plane takes the place of the mean (local_normalisation.cpp; see
+/// docs/developer/recorded-figures.md, "Normalisation, weights and integration", for the
+/// measurements behind the numbers): at least this many ratios kept,
 inline constexpr std::size_t least_plane_stars = 10;
 /// positions spread over at least this share of the frame each way (standard deviation),
 inline constexpr double least_plane_spread = 0.15;

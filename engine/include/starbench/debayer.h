@@ -2,8 +2,8 @@
 
 // Debayering (demosaicing): the raw frame of a one-shot colour sensor, one channel in which each
 // pixel saw one filter colour of a Bayer pattern, made into a colour image with red, green and
-// blue at every pixel. docs/architecture.md (section "Debayering frames") gives the methods, the
-// rules for the pattern and the literature.
+// blue at every pixel. See docs/procedures/debayer.md for the methods, the rules for the pattern
+// and the literature.
 
 #pragma once
 
@@ -73,7 +73,9 @@ struct DebayerOptions {
     /// YBAYROFF and the row order of the file).
     std::optional<CfaPattern> pattern;
     /// Measures the noise of each colour on its own samples before anything is interpolated and
-    /// records it as NOISE00, NOISE01 and NOISE02.
+    /// records it as NOISE00, NOISE01 and NOISE02; measures the PSF signal of the colour image as
+    /// well (starbench/psf_signal.h) and records it as PSFFLXnn, PSFMFLnn, PSFMSTnn, PSFNSTnn and
+    /// PSFSGNnn.
     bool measure_noise = true;
     /// Per-run open frames and result destinations (frame_io.h).
     FrameIO io = {};
@@ -88,7 +90,8 @@ struct Debayering {
     PatternSource pattern_source = PatternSource::given;
     DebayerMethod method = DebayerMethod::rcd;
     /// Samples of the mosaic that were NaN or infinite: they take no part in the interpolation of
-    /// their neighbours, and their pixels are NaN in every channel of the result.
+    /// their neighbours, and their pixels are NaN in every channel of the result. With superpixel
+    /// a colour is NaN only where no sample of it in the cell has a value.
     std::uint64_t non_finite = 0;
     /// The noise of red, green and blue in units of the samples, measured on the samples of each
     /// colour of the mosaic (see DebayerOptions::measure_noise); for superpixel the noise of the
@@ -110,8 +113,9 @@ debayer_pattern(const Image& mosaic, const std::optional<CfaPattern>& given,
 /// Debayers a single-channel mosaic with a pattern of its top left pixel into a new image of
 /// three channels (half the size for superpixel; an odd last column or row is then left out).
 /// The result keeps the metadata and ICC profile of the mosaic, without BAYERPAT, XBAYROFF,
-/// YBAYROFF and the old noise keywords; it gets HISTORY entries that name the method and the
-/// pattern, and NOISE00 to NOISE02 with measure_noise. Superpixel doubles XPIXSZ, YPIXSZ,
+/// YBAYROFF and the old noise and PSF signal keywords; it gets HISTORY entries that name the
+/// method and the pattern, and with measure_noise NOISE00 to NOISE02 and the keywords of the PSF
+/// signal (DebayerOptions::measure_noise). Superpixel doubles XPIXSZ, YPIXSZ,
 /// PIXSIZE1, PIXSIZE2, PIXSCALE and SCALE and removes the astrometric solution, which no longer
 /// fits the pixels.
 /// Throws ProcessError for an image of more than one channel or smaller than 2 x 2 pixels, and

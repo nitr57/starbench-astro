@@ -92,7 +92,7 @@ inline constexpr double least_field_snr = 10.0;
 enum class MoffatPower { general, fourth_power };
 
 /// Fits the star of the region label of found (a star that is not a spike piece taken with
-/// another). largest is the size in pixels from which spots count as extended objects; profile
+/// another). largest is StarDetectionOptions::largest; profile
 /// and moffat_beta choose the profile as StarDetectionOptions does, and power how the Moffat
 /// fit forms its power (fourth_power fixes the exponent at 4 whatever moffat_beta says). Reads
 /// found only, so stars can be fitted on several threads at once.

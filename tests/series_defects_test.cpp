@@ -558,7 +558,8 @@ TEST_CASE("The series finds hot pixels of 3 noise units in 35 dithered frames",
     // The test of a single frame finds none of them: 3 noise units are far below the 5 of its
     // limit. In the average of 35 frames they stand 17 noise units of the average high, and the
     // stars that dithering moves are blurred there. The shares are those of the study of the
-    // series (docs/architecture.md, "Defects that recur in the series") less a margin.
+    // series (docs/developer/recorded-figures.md, "Calibration and cosmetic correction") less a
+    // margin.
     const double fwhm = GENERATE(1.2, 1.5, 2.0, 3.0);
     const bool cfa = GENERATE(false, true);
     const Series series(fwhm, cfa, true, 35, 3);
@@ -1577,12 +1578,12 @@ Field narrowband_field(double fwhm, std::size_t stars, bool hits, unsigned seed)
 } // namespace
 
 TEST_CASE("The series keeps the stars of frames in few positions", "[defects][series]") {
-    // docs/architecture.md, "Defects that recur in the series": a star may lose at most 1 % of
-    // its peak in the stack (StarLoss) where frames are not dithered but taken in two positions,
-    // turned by a meridian flip, or of narrowband raw colour with too few stars to measure. The
-    // cases are those of the study that lost a star before the protections, with the cases of
-    // the same kind beside them. Where the hot pixels of 3 noise units need not be found, the
-    // field has controls that must be, so that a map that marks nothing does not pass: hot
+    // docs/developer/recorded-figures.md, "Calibration and cosmetic correction": a star may lose
+    // at most 1 % of its peak in the stack (StarLoss) where frames are not dithered but taken in
+    // two positions, turned by a meridian flip, or of narrowband raw colour with too few stars to
+    // measure. The cases are those of the study that lost a star before the protections, with the
+    // cases of the same kind beside them. Where the hot pixels of 3 noise units need not be found,
+    // the field has controls that must be, so that a map that marks nothing does not pass: hot
     // pixels of 15 noise units in monochrome frames, cold pixels of 8 below in raw colour,
     // where a hot pixel that strong is left to the test of each frame.
     const auto check = [](Field field, double least_found) {

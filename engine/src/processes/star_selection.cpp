@@ -182,7 +182,8 @@ ProcessDeclaration star_selection_declaration() {
         "\n"
         "Faintest star sets how far above the noise a star must stand to be found: lower "
         "values find fainter stars and, below about 4, also noise. Largest star is the size "
-        "beyond which bright spots count as extended objects rather than stars. Growth widens "
+        "beyond which bright spots count as extended objects rather than stars, unless they are "
+        "round as a bright star or thin as its spikes. Growth widens "
         "the selection around each star in proportion to its size, so that bright stars get "
         "their halos selected too; Softness is the width of the soft edge in pixels.\n"
         "\n"
@@ -219,9 +220,10 @@ ProcessDeclaration star_selection_declaration() {
         ParameterDeclaration{
             .identifier = "largest",
             .label = "Largest star",
-            .help = "Size in pixels up to which bright spots are looked at as stars. Spots of "
-                    "this size and larger count as extended objects; raise it for images with "
-                    "large stars (long focal length, poor seeing).",
+            .help = "Size in pixels up to which bright spots are looked at as stars. Larger spots "
+                    "count as extended objects, unless they are round as a bright star or thin "
+                    "as its spikes; raise it for images with large stars (long focal length, "
+                    "poor seeing).",
             .kind = IntegerParameter{.default_value = 16,
                                      .minimum = 4,
                                      .maximum = 128,

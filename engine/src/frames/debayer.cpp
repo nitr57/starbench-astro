@@ -48,7 +48,7 @@
 //   Copyright (c) 2019 Ingo Weyrich", under the GNU General Public License, "either version 3
 //   of the license, or (at your option) any later version".
 //
-// docs/architecture.md (section "Debayering frames") describes the rules.
+// See docs/procedures/debayer.md for the rules.
 
 #include "io/format.h"
 #include <starbench/debayer.h>

@@ -151,10 +151,10 @@ ProcessDeclaration line_pattern_removal_declaration() {
         ParameterDeclaration{
             .identifier = "protection",
             .label = "Object limit",
-            .help = "Areas that stand out from the smoothed background by more than this many "
-                    "noise widths are left out of the measurement of their lines: stars, "
-                    "nebulae, galaxies and dark clouds. Lower protects fainter objects and "
-                    "measures each line on fewer pixels.",
+            .help = "Areas brighter than the smoothed background by more than this many noise "
+                    "widths, or darker by more than twice as many, are left out of the "
+                    "measurement of their lines: stars, nebulae, galaxies and dark clouds. Lower "
+                    "protects fainter objects and measures each line on fewer pixels.",
             .kind = RealParameter{.default_value = 3.0,
                                   .minimum = 1.5,
                                   .maximum = 10.0,

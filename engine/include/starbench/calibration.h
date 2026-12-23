@@ -2,8 +2,8 @@
 
 // Calibrating frames with master bias, dark, flat and flat-dark frames: the light minus the bias
 // and the dark current, divided by the flat scaled to a mean of 1, with the pedestals of the
-// inputs taken off and an output pedestal added. docs/architecture.md (section "Calibrating
-// frames") gives the formulas, the conventions and the literature.
+// inputs taken off and an output pedestal added. See
+// docs/procedures/calibration.md for the formulas, the conventions and the literature.
 
 #pragma once
 
@@ -35,7 +35,8 @@ namespace starbench {
 /// p / 65535 to the samples, whose range is 0 to 1.
 inline constexpr double pedestal_data_numbers = 65535.0;
 
-/// The largest automatic output pedestal, in data numbers.
+/// The largest automatic output pedestal, in data numbers: so that a frame with a wrong master,
+/// far below 0, does not get a pedestal that hides the mistake.
 inline constexpr double maximum_automatic_pedestal = 1000.0;
 
 /// How the master flat is scaled to a mean of 1: each group of samples is divided by its own
@@ -98,8 +99,8 @@ enum class OutputPedestal {
 enum class DarkScaling {
     /// Subtracted as it is (factor 1).
     none,
-    /// By the ratio of the light's dark time to the dark's: DARKTIME, else EXPTIME, else EXPOSURE
-    /// of each header.
+    /// By the ratio of the light's dark time to the dark's: DARKTIME, else the exposure of one
+    /// frame (DIT, else EXPTIME or EXPOSURE where no TEXPTIME marks a total) of each header.
     exposure_time,
     /// For each light the factor k that leaves the least noise of the dark current: the k that
     /// minimises the variance of the small-scale part of light - k x dark current over the
@@ -413,7 +414,7 @@ struct FrameCalibration {
     /// recorded in NOISE00, NOISE01, ...: the standard deviation of the finest starlet detail
     /// layer, over its noise factor, where no layer holds significant structure (the
     /// multiresolution support of J.-L. Starck and F. Murtagh, PASP 110 (1998) 193; the engine's
-    /// estimator, docs/architecture.md), measured on the calibrated frame
+    /// estimator, see docs/methods/noise-estimation.md), measured on the calibrated frame
     /// before the clipping; for a single-channel frame with a CFA, on each of the four planes of
     /// the places of the cell, combined as the root of the mean of their squares. Empty without
     /// CalibrationOptions::measure_noise.
@@ -456,8 +457,8 @@ class CalibrationMasters {
     /// masters, empty or overlapping targets; limits of the defect correction that are not valid,
     /// see check_defect_correction) and ProcessError for masters of different sizes (the defect
     /// map among them, which may have one channel), an empty master, a master above the range of
-    /// data numbers, a flat whose mean is not above 0, or scaling per CFA colour without a
-    /// pattern.
+    /// data numbers (with detect_data_numbers), a flat whose mean is not above 0, or scaling per
+    /// CFA colour without a pattern.
     explicit CalibrationMasters(CalibrationOptions options, const ExecutionContext& context = {});
 
     [[nodiscard]] const CalibrationOptions& options() const noexcept { return options_; }
@@ -523,9 +524,9 @@ class CalibrationMasters {
     /// 32-bit integer data numbers; without it the image is taken as loaded from a top-down file
     /// of floating-point samples. Throws ProcessError if the image does not have the masters'
     /// size and channels, if the dark is to be scaled and a dark time is missing, or if the image
-    /// is above the range of data numbers, and ProcessCancelled; in these cases the image is left
-    /// as it was. An empty image (skip_empty_frames) is left as it was too. The result is the
-    /// same with any number of threads.
+    /// is above the range of data numbers (with detect_data_numbers), and ProcessCancelled; in
+    /// these cases the image is left as it was. An empty image (skip_empty_frames) is left as it
+    /// was too. The result is the same with any number of threads.
     FrameCalibration calibrate(Image& light, std::string_view light_name,
                                const ExecutionContext& context = {},
                                const ImageFileInfo* file = nullptr) const;

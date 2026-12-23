@@ -2,8 +2,8 @@
 
 // The fit of the distortion model of a frame (DistortionModel in starbench/registration.h): a
 // thin-plate spline with smoothing fitted to what the matrix of a transformation leaves of the
-// offsets of the pairs of stars. docs/architecture.md ("Registering frames", Distortion)
-// describes the method and its sources.
+// offsets of the pairs of stars. See docs/methods/distortion-spline.md for the method and
+// its sources.
 
 #pragma once
 

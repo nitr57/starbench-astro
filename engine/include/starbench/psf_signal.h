@@ -6,8 +6,7 @@
 // frames by transparency, seeing and noise together, and the PSF signal to noise ratio. What it
 // measures is written as header keywords where frames are calibrated (mono frames) and debayered
 // (colour frames), before registration resamples them, and read back by integrate_frames.
-// docs/architecture.md (section "Weighting frames by their PSF signal") gives the method and its
-// sources.
+// See docs/methods/frame-weights.md for the method and its sources.
 
 #pragma once
 

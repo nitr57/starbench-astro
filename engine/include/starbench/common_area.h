@@ -6,8 +6,8 @@
 // finds the largest upright rectangle of a stack inside which enough of its frames have data,
 // records it in the stack's header, reads it back, moves it with the pixels of a geometric
 // process, and, for an image that records none, finds the largest rectangle whose pixels all
-// hold values from the samples alone. docs/architecture.md, section "The area all frames
-// cover", gives the rule, the method and the tests.
+// hold values from the samples alone. See docs/procedures/common_area.md for the rule and
+// the method.
 //
 // The footprint of a frame on the grid of the result is held row by row as the columns from
 // begin to end - 1 that have data: the footprint of a registered frame is the image of the
@@ -57,8 +57,8 @@ struct FrameFootprint {
 struct LimitingFrame {
     /// The index of the frame in the list given.
     std::size_t frame = 0;
-    /// The pixels just outside the rectangle (the ring of pixels around it, inside the grid)
-    /// that lie outside the area and where this frame has no data.
+    /// The pixels just outside the rectangle (those along its four sides, inside the grid, without
+    /// the four at its corners) that lie outside the area and where this frame has no data.
     std::uint64_t pixels = 0;
     /// Along which sides of the rectangle those pixels lie.
     bool left = false;
@@ -201,9 +201,10 @@ struct SampleArea {
 inline constexpr std::size_t largest_kept_hole = 64;
 
 /// The search from the samples: pixels with a NaN or infinite sample in any channel are without
-/// a value; where no pixel at the edge is, pixels exactly 0 in every channel are too, if the
-/// picture inside their border has hardly any such pixel (otherwise zeros cannot be told from
-/// black sky, and the search refuses). Pixels without a value joined to the edge, and holes of
+/// a value; where no pixel at the edge is, pixels exactly 0 in every channel are too, if at most
+/// one in 100000 pixels of the picture inside their border is 0 and no hole holds more than
+/// largest_kept_hole of them (otherwise zeros cannot be told from black sky, and the search
+/// refuses). Pixels without a value joined to the edge, and holes of
 /// more than largest_kept_hole pixels, lie outside; the result is the largest upright rectangle
 /// of the rest. A stack shows by its samples only where no frame has data, not where fewer frames
 /// have: the record of Integration says that.

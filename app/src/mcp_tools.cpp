@@ -2322,7 +2322,8 @@ QJsonObject debayer_frames_definition() {
                                       "blue channels as three files (_R, _G, _B); both."))},
         {QStringLiteral("measure_noise"),
          schema_flag(true, QStringLiteral("Measure the noise of each colour on its own samples "
-                                          "(NOISE00 to NOISE02)."))}};
+                                          "(NOISE00 to NOISE02), and the PSF signal of the "
+                                          "colour image."))}};
     return tool(
         QStringLiteral("debayer_frames"), QStringLiteral("Debayer raw colour frames"),
         QStringLiteral(
@@ -5654,7 +5655,8 @@ QJsonArray make_definitions() {
                                     "and the background spread (keywords PSFFLX00.. written by "
                                     "calibration and debayering, else measured); psf_snr: the "
                                     "stars' light squared over the noise squared; "
-                                    "exposure_time: EXPTIME or EXPOSURE; keyword: "
+                                    "exposure_time: TEXPTIME, else EXPTIME, else "
+                                    "EXPOSURE; keyword: "
                                     "the number in weight_keyword; stored: channel weights or "
                                     "SSWEIGHT; formula: weight_formula; none: equal."))},
              {QStringLiteral("weight_formula"),
@@ -5791,7 +5793,7 @@ QJsonArray make_definitions() {
                                    "pixels."))},
              {QStringLiteral("range_low"),
               limit(QStringLiteral("Samples at or below this value are left out before "
-                                   "anything else (default 0, the black edges of registered "
+                                   "anything else (default 0, as edges of 0 around registered "
                                    "frames); null for none."))},
              {QStringLiteral("range_high"),
               limit(QStringLiteral("Samples at or above this value are left out before "

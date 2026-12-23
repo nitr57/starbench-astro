@@ -17,7 +17,7 @@ namespace starbench::detail {
 /// together: exactly what range_statistics (statistics_range.h) gives for them with the range of
 /// all finite floats, the value at rank (n - 1) / 2 of the n finite samples, or for an even n the
 /// mean of the values at ranks n / 2 - 1 and n / 2. NaN if no sample is finite. Every buffer must
-/// hold at least count samples, and all of them together fewer than 2^32. Checks for
+/// hold at least count samples, at most 2^31, and all of them together fewer than 2^32. Checks for
 /// cancellation (ProcessCancelled) between its runs; reports no progress. Runs gpu/median.comp:
 /// four passes over the samples for the key of the median, 8 bits at a time, and a fifth for the
 /// next key of an even number of samples when it differs.

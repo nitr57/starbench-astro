@@ -298,7 +298,7 @@ MakeMasterDialog::MakeMasterDialog(Master kind, QThreadPool& pool, Log& log, con
         subtract_,
         tr("Subtract: a master subtracted from every frame first. A master dark made without the "
            "bias "
-           "holds the dark current only: switch Dark contains the bias off then. A master flat "
+           "holds the dark current only: set Contains the bias to No then. A master flat "
            "needs the bias taken off, here or by a master flat-dark in the calibration."));
 
     output_ = new QLineEdit(this);

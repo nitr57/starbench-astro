@@ -52,7 +52,7 @@ Star Selection cannot be an adjustment layer and does not act on several layers 
 | Parameter | Identifier | Section | Type and values | Default | Meaning |
 |---|---|---|---|---|---|
 | Faintest star | `faintest` | Stars | real number from 2 to 100 sigma | `5` sigma | How far above the noise the peak of a star must stand to be found, in noise widths. Lower values find fainter stars; below about 4, spots of noise are taken for stars too. |
-| Largest star | `largest` | Stars | whole number from 4 to 128 px | `16` px | Size in pixels up to which bright spots are looked at as stars. Spots of this size and larger count as extended objects; raise it for images with large stars (long focal length, poor seeing). |
+| Largest star | `largest` | Stars | whole number from 4 to 128 px | `16` px | Size in pixels up to which bright spots are looked at as stars. Larger spots count as extended objects, unless they are round as a bright star or thin as its spikes; raise it for images with large stars (long focal length, poor seeing). |
 | Growth | `growth` | Selection | real number from 0 to 4 | `0.5` | Widens the selection around each star by this fraction of the star's radius, so that larger, brighter stars get wider margins. 0 selects the stars and their halos as they were found. |
 | Softness | `softness` | Selection | real number from 0 to 50 px | `3` px | Width of the soft edge around each star, in pixels: the selection falls from full to none over this distance. 0 gives hard edges. |
 | Invert | `invert` | Selection | `true` or `false` | `false` | Selects everything except the stars, to protect them. |

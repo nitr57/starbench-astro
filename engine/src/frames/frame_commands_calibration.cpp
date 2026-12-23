@@ -125,8 +125,9 @@ void add_calibration_flat(std::vector<ParameterDeclaration>& parameters) {
         "How the master flat is scaled to a mean of 1: each group of its samples is divided by "
         "its own trimmed mean.",
         {option(normalisation(FlatNormalisation::automatic), "Automatic",
-                "per CFA colour for raw colour data whose pattern the header names, per CFA site "
-                "for raw data with a pattern of another kind, per channel otherwise."),
+                "per CFA colour for raw colour data whose pattern the header or the XISF file "
+                "names, per CFA site for raw data with a pattern of another kind, per channel "
+                "otherwise."),
          option(normalisation(FlatNormalisation::per_channel), "Per channel",
                 "each channel by its own mean."),
          option(normalisation(FlatNormalisation::per_cfa_colour), "Per CFA colour",
@@ -409,8 +410,9 @@ void add_calibration_defects(std::vector<ParameterDeclaration>& parameters) {
     parameters.back().used_when = cosmetic_off;
     parameters.push_back(real(
         "cold_sigma", "Cold limit",
-        "Pixels more than this many noise units below the median of their neighbours are cold; "
-        "used when defects are found in the lights.",
+        "Pixels more than this many noise units below the median of their neighbours, and below "
+        "the darker quarter of the pixels around, are cold; used when defects are found in the "
+        "lights.",
         RealParameter{5.0, 2.0, 50.0, 0.5, ControlScale::linear, "σ", 1}, group, true));
     parameters.back().used_when = cosmetic_off;
     parameters.push_back(real(
@@ -575,9 +577,9 @@ void add_cosmetic_lines(ProcessDeclaration& declaration) {
         IntegerParameter{1, 1, 16, 1, ControlScale::linear, ""}, group));
     parameters.back().used_when = when_lines;
     parameters.push_back(real("line_protection", "Object limit",
-                              "Areas that stand out from the smoothed background by more than "
-                              "this many noise units are left out of the measurement of their "
-                              "lines.",
+                              "Areas brighter than the smoothed background by more than this "
+                              "many noise units, or darker by more than twice as many, are left "
+                              "out of the measurement of their lines.",
                               RealParameter{3.0, 1.5, 10.0, 0.1, ControlScale::linear, "σ", 1},
                               group));
     parameters.back().used_when = when_lines;
@@ -655,7 +657,10 @@ ProcessDeclaration make_debayer_declaration() {
         std::string(kind(DebayerOutputKind::colour)), "Output"));
     parameters.push_back(boolean("measure_noise", "Measure the noise",
                                  "Measures the noise of each colour on its own samples, before "
-                                 "anything is interpolated, and records it as NOISE00 to NOISE02.",
+                                 "anything is interpolated, and records it as NOISE00 to NOISE02. "
+                                 "Also measures the PSF signal of the colour image, for the "
+                                 "weights of Integration, and records it as PSFFLX00 and the "
+                                 "keywords beside it.",
                                  true, "Output"));
     detail::add_frame_output_parameters(declaration);
     declaration.credits = debayer_credits();

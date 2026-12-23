@@ -41,8 +41,9 @@ struct LinePatternOptions {
     /// the two parts' means, 4 to 50.
     double partial_limit = 8.0;
     /// Objects (stars, nebulae, galaxies, also dark ones) are left out of the measurement where
-    /// the smoothed background-free image stands out by more than this many of its noise widths,
-    /// 1.5 to 10. Lower protects more and measures each line on fewer samples.
+    /// the smoothed background-free image lies above the background by more than this many of
+    /// its noise widths or below it by more than twice as many, 1.5 to 10. Lower protects more and
+    /// measures each line on fewer samples.
     double protection = 3.0;
     /// The size, in pixels of the image, of the cells of the background surface, 16 to 1024;
     /// each line is also measured against the lines within a quarter of it on each side (at

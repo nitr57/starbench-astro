@@ -44,7 +44,8 @@
 //    least 0.15 %; at least 3 cells, filling at least 30 % of the box around them, at most 3 times
 //    as long as wide, not touching the edge of the image, and at most a fifth of the longer side
 //    across. Its depth is that of its deepest cell. The limits were set on synthetic flats with
-//    rings of 0.5 to 3 % and on real master flats (docs/architecture.md, "Field Illumination").
+//    rings of 0.5 to 3 % and on real master flats (see
+//    docs/developer/recorded-figures.md, "Illumination, halos and dark structures").
 //
 // 6. A patch brighter than the model. The median of (level / model - 1) over the cells of each
 //    of the 3 x 3 tiles that are not objects; an outer tile more than 1 % and 4 standard errors
@@ -1127,9 +1128,12 @@ CorrectionTest correction_test(const IlluminationReport& report, const Image& fl
     }
     std::sort(lifts.begin(), lifts.end());
     test.cells_used = lifts.size();
-    // The dimmest part of the flat: its first percentile.
-    test.flat_falloff = lifts[std::min(
-        lifts.size() - 1, static_cast<std::size_t>(0.99 * static_cast<double>(lifts.size())))];
+    // The dimmest part of the flat: its first percentile, where it lifts more than this share of
+    // the cells.
+    constexpr double dimmest_share = 0.99;
+    test.flat_falloff =
+        lifts[std::min(lifts.size() - 1, static_cast<std::size_t>(
+                                             dimmest_share * static_cast<double>(lifts.size())))];
     const double a = solution.coefficients[0];
     const double b = solution.coefficients[1];
     const auto& cov = solution.covariance;
@@ -1149,7 +1153,7 @@ CorrectionTest correction_test(const IlluminationReport& report, const Image& fl
         test.problem = "the flat lifts its dimmest part by only " +
                        detail::illumination_number(100.0 * test.flat_falloff, 1) +
                        " %, too little to tell an error of the correction from the sky";
-    } else if (test.correlation > 0.95) {
+    } else if (test.correlation > illumination_most_correlation) {
         test.reason = CorrectionProblem::degenerate;
         test.problem = "the flat's falloff and a gradient of the sky have nearly the same shape "
                        "here, so they cannot be told apart";

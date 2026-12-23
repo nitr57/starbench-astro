@@ -52,7 +52,6 @@
 
 #include "mosaic/overlap_step.h"
 #include "mosaic/seam.h"
-#include "multiscale/plane_filters.h"
 #include "process/parallel.h"
 #include "text/number_text.h"
 

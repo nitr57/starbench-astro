@@ -2,8 +2,8 @@
 
 // The measurement, normalisation and weighting of the frames of integrate_frames
 // (starbench/integration.h), for another integration of the same frames that uses them as they
-// are: the drizzle integration (starbench/drizzle.h). docs/architecture.md, section "Integrating
-// frames", gives the methods; frames/integration.cpp implements them.
+// are: the drizzle integration (starbench/drizzle.h). See docs/procedures/integration.md
+// for the methods; frames/integration.cpp implements them.
 
 #pragma once
 

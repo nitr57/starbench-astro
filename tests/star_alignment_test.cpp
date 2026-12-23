@@ -374,6 +374,70 @@ TEST_CASE("no distortion model is fitted where the stars show none",
     }
 }
 
+namespace {
+
+/// The stars of the wide field as a sensor shows them through a map, each with coma: a quarter of
+/// its light lies away from the axis of the optics, further out by reach pixels at the farthest
+/// corner and by the square of the distance from the axis elsewhere. The axis stands still on the
+/// sensor, off its centre.
+std::vector<FieldStar> stars_with_coma(const Map& map, double reach) {
+    constexpr double axis_x = 0.42 * static_cast<double>(wide_width);
+    constexpr double axis_y = 0.56 * static_cast<double>(wide_height);
+    const double corner = std::hypot(static_cast<double>(wide_width) - axis_x, axis_y);
+    std::vector<FieldStar> stars;
+    for (const FieldStar& star : wide_field()) {
+        const auto at = map(star.x, star.y);
+        const double dx = (at[0] - axis_x) / corner;
+        const double dy = (at[1] - axis_y) / corner;
+        const double r = std::hypot(dx, dy);
+        stars.push_back({at[0], at[1], 0.75 * star.flux});
+        stars.push_back({at[0] + reach * r * dx, at[1] + reach * r * dy, 0.25 * star.flux});
+    }
+    return stars;
+}
+
+} // namespace
+
+TEST_CASE("the distortion model follows lopsided stars across a meridian flip only without noise",
+          "[registration][star_alignment]") {
+    const Map turn = starbench::test::matrix_transform(
+        starbench::test::similarity_matrix(wide_width, wide_height, 180.0, 1.0, 6.0, -4.0));
+    const auto aligned = [&](double noise, bool distortion) {
+        FrameSettings settings;
+        settings.noise = noise;
+        const Image reference = render(stars_with_coma(identity_map(), 2.0), wide_width,
+                                       wide_height, identity_map(), 30, settings);
+        const Image frame = render(stars_with_coma(turn, 2.0), wide_width, wide_height,
+                                   identity_map(), 31, settings);
+        starbench::RegistrationOptions options;
+        options.matching.distortion = distortion;
+        return starbench::align_image(reference, frame, options);
+    };
+    const auto error = [&](const starbench::ImageAlignment& alignment) {
+        return map_error(alignment.match.transform, turn, wide_width, wide_height, 40.0);
+    };
+
+    // Coma pulls the measured places outwards on the sensor, and after the turn the other way.
+    // At a usual noise the held-out pairs do not show it: the matrix alone, bit for bit.
+    const starbench::ImageAlignment plain = aligned(0.004, false);
+    const starbench::ImageAlignment tried = aligned(0.004, true);
+    CHECK_FALSE(tried.match.transform.distortion);
+    CHECK(tried.match.transform.matrix == plain.match.transform.matrix);
+
+    // Hardly any noise: the model is kept, and it follows the coma, not the sky, so that the map
+    // is no nearer to the true one on the whole.
+    const starbench::ImageAlignment clean = aligned(0.0001, false);
+    const starbench::ImageAlignment followed = aligned(0.0001, true);
+    REQUIRE(followed.match.transform.distortion);
+    const auto clean_error = error(clean);
+    const auto followed_error = error(followed);
+    UNSCOPED_INFO("matrix alone: largest " << clean_error[0] << ", RMS " << clean_error[1]);
+    UNSCOPED_INFO("with the model: largest " << followed_error[0] << ", RMS " << followed_error[1]);
+    CHECK(followed.match.rms_residual < clean.match.rms_residual);
+    CHECK(clean_error[1] > 0.05);
+    CHECK(followed_error[1] > clean_error[1]);
+}
+
 TEST_CASE("resampling keeps the flux of stars", "[registration][star_alignment]") {
     // Isolated bright stars on a flat sky.
     std::vector<FieldStar> stars;

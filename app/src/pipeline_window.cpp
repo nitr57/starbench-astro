@@ -459,9 +459,11 @@ QWidget* PipelineWindow::build_command_row() {
                       "stay."));
     watch_for_help(run_button_, tr("Run: carries out the plan in the background, step by step. "
                                    "The line above says what keeps it from running."));
-    watch_for_help(cancel_button_, tr("Cancel: stops the run after the step that runs; what the "
-                                      "steps done wrote stays. Before the run starts, while the "
-                                      "content of the frames is read, it withdraws the run."));
+    watch_for_help(cancel_button_,
+                   tr("Cancel: stops the step that runs as soon as it can, and the "
+                      "run with it. The new files of that step are removed; what "
+                      "the steps done wrote stays. Before the run starts, while the "
+                      "content of the frames is read, it withdraws the run."));
     watch_for_help(problem_line_, tr("The first problem of the check; a click opens Check."));
     return row_widget;
 }
@@ -2030,7 +2032,7 @@ void PipelineWindow::cancel() {
     }
     if (cancel_flag_) {
         cancel_flag_->store(true);
-        show_message(tr("Cancelling: the run stops after the step that runs."));
+        show_message(tr("Cancelling: the run stops as soon as it can."));
     }
 }
 

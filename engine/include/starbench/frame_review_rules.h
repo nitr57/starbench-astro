@@ -21,7 +21,8 @@
 // - factor: a factor of the median of the frame's group (stars below 0.6 of the median);
 // - sigmas: k robust sigmas from the median (noise above the median + 2 sigma; below, the median
 //   - k sigma);
-// - worst: the worst n % of the group: the floor of n % of its frames with the highest (above) or
+// - worst: the worst n % of the group: n % of its frames rounded down (a product within 1e-9 of a
+//   whole number counts as that number), with the highest (above) or
 //   lowest (below) values, frames equal to the last of them included only where they all fit.
 // A frame whose value is not finite (not measured, or not in its header) is never rejected by a
 // rule. Rules add up: a frame is rejected by the rules if any rule that is on rejects it. For each

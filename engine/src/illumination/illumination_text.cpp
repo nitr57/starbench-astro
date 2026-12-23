@@ -221,7 +221,7 @@ void falloff_findings(IlluminationReport& report) {
     }
 
     // The slope.
-    if (std::isfinite(fit.tilt) && fit.tilt >= 0.01 &&
+    if (std::isfinite(fit.tilt) && fit.tilt >= illumination_least_tilt &&
         fit.tilt >= illumination_significance * fit.tilt_error) {
         const std::string figure =
             percent(fit.tilt) + " ± " + percent_error(fit.tilt_error) + " % from corner to corner";

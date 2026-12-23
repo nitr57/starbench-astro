@@ -231,6 +231,7 @@ Help › What's New.
 - Detail-Preserving Stretch reports correctly from where bright surroundings adapt the curve.
 - The history entry of Debayer's Superpixel says which pixels become NaN for samples without a
   value.
+- Help texts of the frame processes say what the settings do: limits, sizes, weights and Cancel.
 
 ## [0.2.1] - 2026-12-22
 

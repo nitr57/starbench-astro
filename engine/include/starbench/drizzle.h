@@ -75,7 +75,9 @@ struct DrizzleOptions {
     /// directory. With open frames or memory-only output the resampled frames for rejection
     /// stay in memory if they fit in half the budget. Otherwise they use temporary files.
     /// The reference is the record's reference frame unless reference_highest_weight;
-    /// combination must be average and region empty; rejection_maps and evaluate_noise do not
+    /// combination must be average and region empty; no local normalisation, whose data are made
+    /// for the registered frames on the reference's grid while drizzle works on the frames as they
+    /// were taken; rejection_maps and evaluate_noise do not
     /// apply. Drizzle starts from winsorised sigma clipping and the MAD as the scale estimator.
     IntegrationOptions integration = [] {
         IntegrationOptions options;
@@ -89,9 +91,10 @@ struct DrizzleOptions {
     /// the larger of a sample's area and the stars' variance (what a change of the stars' width
     /// between frames, or the offset at which a pixel samples an undersampled star, gives). The
     /// curvature term allows the variance of the stars' profile to change by 2 x
-    /// rejection_tolerance times itself: 0.8 keeps the cores of stars whose FWHM varies by 30 %
-    /// about its mean from frame to frame. The stars' variance comes from the median FWHM of the
-    /// record's frames (DrizzleReport::rejection_fwhm). 0 or more.
+    /// rejection_tolerance times itself (4 x for the mosaic of a colour sensor): 0.8 keeps the
+    /// cores of stars whose FWHM varies by 30 % about its mean from frame to frame. The stars'
+    /// variance comes from the median FWHM of the record's frames (DrizzleReport::rejection_fwhm).
+    /// 0 or more.
     double rejection_tolerance = 0.8;
     /// Whether the neighbours of a rejected sample are rejected too where they deviate by more
     /// than half the limits: the edges of trails and of cosmic-ray hits.
@@ -217,12 +220,13 @@ struct Drizzle {
 [[nodiscard]] std::filesystem::path find_recorded_frame(const std::filesystem::path& recorded,
                                                         const std::filesystem::path& folder);
 
-/// Drizzles the frames of a record (see DrizzleOptions, docs/architecture.md, "Drizzle
-/// integration"). record_folder is where relative paths of the record are looked for besides
-/// the working directory. Frames the record marks as failed, rejected or not started, files that
-/// are missing, cannot be read, have another size than the record says or another kind than the
-/// reference (channels, colour mosaic or not) are left out with the reason. Frames are read one
-/// at a time; the result is the same, bit for bit, for every number of threads and memory budget.
+/// Drizzles the frames of a record (see DrizzleOptions and
+/// docs/procedures/drizzle_integration.md). record_folder is where relative paths of the record are
+/// looked for besides the working directory. Frames the record marks as failed, rejected or not
+/// started, files that are missing, cannot be read, have another size than the record says or
+/// another kind than the reference (channels, colour mosaic or not) are left out with the reason.
+/// Frames are read one at a time; the result is the same, bit for bit, for every number of threads
+/// and memory budget.
 ///
 /// Throws ParameterError for invalid options, ProcessError when no frame is left or a frame
 /// cannot be normalised or weighted, ImageIoError when a file fails while it is read, and

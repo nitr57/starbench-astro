@@ -984,7 +984,7 @@ std::vector<std::vector<double>> raw_weights(const IntegrationOptions& options,
             case IntegrationWeighting::exposure_time:
                 // The exposure the frame's data stand for: the total of an integration.
                 w[c] = header_value(detail::total_exposure(metadata),
-                                    "exposure time (EXPTIME or EXPOSURE)");
+                                    "exposure time (TEXPTIME, EXPTIME or EXPOSURE)");
                 break;
             case IntegrationWeighting::keyword:
                 w[c] = header_value(detail::numeric_keyword(metadata, options.weight_keyword),

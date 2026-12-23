@@ -3,8 +3,8 @@
 // The settings of a run of preprocessing (preprocessing_plan.h): for each process, whether it is
 // on and the values of its command's parameters (the declarations of starbench/frame_commands.h,
 // the same as the command's own window, command line, Python and MCP take), for all and as own
-// settings of a kind of frames, a group, a target or a stack. docs/architecture.md (section
-// "The plan of preprocessing") gives the rules.
+// settings of a kind of frames, a group, a target or a stack. See
+// docs/procedures/preprocess.md for the rules.
 //
 // Scopes. Masters take settings per kind of frames and per group of raw frames; Calibration,
 // Cosmetic Correction and Debayer per group of lights; Star Alignment, Combine Channels and Plate

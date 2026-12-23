@@ -539,12 +539,13 @@ struct ParameterDeclaration {
 /// How a process runs on a GPU device, for processes that have a GPU implementation.
 ///
 /// The CPU implementation is the reference. The GPU implementation computes in 32-bit floating
-/// point, or repeats the CPU's 64-bit operations exactly with the 64-bit arithmetic of the
-/// kernels' prelude (gpu/float64_way.h), and its result is compared with the CPU result sample
-/// by sample: a
-/// sample that is NaN in one result is NaN in the other (the bits of a NaN may differ), a sample
-/// that is infinite in one is the same infinity in the other, and finite samples differ by at
-/// most the tolerance (a zero of either sign counts as 0).
+/// point; or repeats the CPU's 64-bit operations exactly with the 64-bit arithmetic of the
+/// kernels' prelude (gpu/float64_way.h); or computes in that arithmetic with functions of its own
+/// (logarithm, exponential) whose results differ from the C library's within the tolerance
+/// (Arcsinh Stretch, Star Stretch, Dynamic Range Compression). Its result is compared with the CPU
+/// result sample by sample: a sample that is NaN in one result is NaN in the other (the bits of a
+/// NaN may differ), a sample that is infinite in one is the same infinity in the other, and finite
+/// samples differ by at most the tolerance (a zero of either sign counts as 0).
 struct GpuImplementation {
     /// Largest absolute difference between a finite sample of the CPU result and the same sample
     /// of the GPU result, for every input and every valid parameter set. Derived from an error

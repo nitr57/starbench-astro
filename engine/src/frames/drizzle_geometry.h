@@ -3,8 +3,8 @@
 // The geometry of the drizzle integration (starbench/drizzle.h): where a point of a frame lies
 // on the reference, exact for the matrix of the frame's transformation and within a stated
 // error for its distortion model, and the area that a drop, the image of a pixel of the frame
-// on the output grid, shares with each output pixel. docs/architecture.md, section "Drizzle
-// integration", describes both and their accuracy.
+// on the output grid, shares with each output pixel. See
+// docs/procedures/drizzle_integration.md for both.
 
 #pragma once
 

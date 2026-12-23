@@ -16929,10 +16929,6 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Normalisierung: Flats werden mit einem Faktor auf das Niveau des ersten gebracht, da ihr Licht von Aufnahme zu Aufnahme wechselt; Bias- und Dark-Aufnahmen werden genommen, wie sie sind.</translation>
     </message>
     <message>
-        <source>Subtract: a master subtracted from every frame first. A master dark made without the bias holds the dark current only: switch Dark contains the bias off then. A master flat needs the bias taken off, here or by a master flat-dark in the calibration.</source>
-        <translation>Abziehen: ein Master, der zuerst von jeder Aufnahme abgezogen wird. Ein ohne Bias erstelltes Master-Dark hält nur den Dunkelstrom: Stellen Sie dann Enthält den Bias auf Nein. Ein Master-Flat braucht den Bias abgezogen, hier oder durch ein Master-Flat-Dark in der Kalibrierung.</translation>
-    </message>
-    <message>
         <source>Superbias: models the master bias without its noise: its large-scale structure, from a multiscale median transform, plus the trimmed means of its columns, rows or both. The model is written next to the master, named after it with _superbias, and taken as the master bias.</source>
         <translation>Superbias: bildet das Master-Bias ohne sein Rauschen nach: seine großräumige Struktur aus einer Multiskalen-Median-Transformation plus die beschnittenen Mittelwerte seiner Spalten, Zeilen oder beider. Das Modell wird neben den Master geschrieben, nach ihm mit _superbias benannt, und als Master-Bias genommen.</translation>
     </message>
@@ -16983,6 +16979,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Master bias: %1</source>
         <translation>Master-Bias: %1</translation>
+    </message>
+    <message>
+        <source>Subtract: a master subtracted from every frame first. A master dark made without the bias holds the dark current only: set Contains the bias to No then. A master flat needs the bias taken off, here or by a master flat-dark in the calibration.</source>
+        <translation>Abziehen: ein Master, der zuerst von jeder Aufnahme abgezogen wird. Ein ohne Bias erstelltes Master-Dark hält nur den Dunkelstrom: Stellen Sie dann Enthält den Bias auf Nein. Ein Master-Flat braucht den Bias abgezogen, hier oder durch ein Master-Flat-Dark in der Kalibrierung.</translation>
     </message>
     <message>
         <source>Choose...</source>
@@ -19692,10 +19692,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Ausführen: führt den Plan im Hintergrund Schritt für Schritt aus. Die Zeile darüber sagt, was ihn vom Start abhält.</translation>
     </message>
     <message>
-        <source>Cancel: stops the run after the step that runs; what the steps done wrote stays. Before the run starts, while the content of the frames is read, it withdraws the run.</source>
-        <translation>Abbrechen: hält den Lauf nach dem laufenden Schritt an; was die fertigen Schritte geschrieben haben, bleibt. Bevor der Lauf startet, während der Inhalt der Aufnahmen gelesen wird, nimmt es den Lauf zurück.</translation>
-    </message>
-    <message>
         <source>The first problem of the check; a click opens Check.</source>
         <translation>Das erste Problem der Prüfung; ein Klick öffnet die Prüfung.</translation>
     </message>
@@ -19866,10 +19862,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Der angeforderte Lauf ist zurückgenommen; der Inhalt der Aufnahmen wird für den nächsten weiter gelesen.</translation>
     </message>
     <message>
-        <source>Cancelling: the run stops after the step that runs.</source>
-        <translation>Wird abgebrochen: Der Lauf hält nach dem laufenden Schritt an.</translation>
-    </message>
-    <message>
         <source>Preprocessing: %1</source>
         <translation>Vorverarbeitung: %1</translation>
     </message>
@@ -19907,6 +19899,14 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Makes masters, calibrates, registers and integrates frames into stacks and colour images in an output folder.</source>
         <translation>Macht Master, kalibriert, registriert und integriert Aufnahmen zu Stacks und Farbbildern in einem Ausgabeordner.</translation>
+    </message>
+    <message>
+        <source>Cancel: stops the step that runs as soon as it can, and the run with it. The new files of that step are removed; what the steps done wrote stays. Before the run starts, while the content of the frames is read, it withdraws the run.</source>
+        <translation>Abbrechen: hält den laufenden Schritt an, sobald es geht, und mit ihm den Lauf. Die neuen Dateien dieses Schritts werden entfernt; was die fertigen Schritte geschrieben haben, bleibt. Bevor der Lauf startet, während der Inhalt der Aufnahmen gelesen wird, nimmt es den Lauf zurück.</translation>
+    </message>
+    <message>
+        <source>Cancelling: the run stops as soon as it can.</source>
+        <translation>Wird abgebrochen: Der Lauf hält an, sobald es geht.</translation>
     </message>
     <message>
         <source>The drop holds no icon.</source>
@@ -28637,6 +28637,10 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Der Wert, bei dem der Sensor beschneidet; Werte bei oder über ihm werden nicht gemessen. Mit 0 gilt ein Stern als gesättigt, wenn seine Spitze flach ist oder zwei Pixel seines Kreises den größten Wert des Bildes erreichen.</translation>
     </message>
     <message>
+        <source>The size beyond which bright spots count as extended objects, not stars, unless they are round as a bright star or thin as its spikes.</source>
+        <translation>Die Größe, über der helle Flecken als ausgedehnte Objekte gelten, nicht als Sterne, außer sie sind rund wie ein heller Stern oder schmal wie seine Spikes.</translation>
+    </message>
+    <message>
         <source>Camera</source>
         <translation>Kamera</translation>
     </message>
@@ -28857,10 +28861,6 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Größte</translation>
     </message>
     <message>
-        <source>The size from which bright spots count as extended objects, not stars.</source>
-        <translation>Die Größe, ab der helle Flecken als ausgedehnte Objekte gelten, nicht als Sterne.</translation>
-    </message>
-    <message>
         <source>Kept curves</source>
         <translation>Festgehaltene Kurven</translation>
     </message>
@@ -28988,8 +28988,8 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Flat</translation>
     </message>
     <message>
-        <source>per CFA colour for raw colour data whose pattern the header names, per CFA site for raw data with a pattern of another kind, per channel otherwise.</source>
-        <translation>je CFA-Farbe bei Rohfarbdaten, deren Muster der Header nennt, je CFA-Position bei Rohdaten mit einem Muster anderer Art, sonst je Kanal.</translation>
+        <source>per CFA colour for raw colour data whose pattern the header or the XISF file names, per CFA site for raw data with a pattern of another kind, per channel otherwise.</source>
+        <translation>je CFA-Farbe bei Rohfarbdaten, deren Muster der Header oder die XISF-Datei nennt, je CFA-Position bei Rohdaten mit einem Muster anderer Art, sonst je Kanal.</translation>
     </message>
     <message>
         <source>Per channel</source>
@@ -29416,8 +29416,8 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Pixel, die mehr als so viele Rauscheinheiten über dem Median ihrer Nachbarn liegen und für einen Stern zu scharf sind, sind heiß; verwendet, wenn Defekte in den Lights gesucht werden.</translation>
     </message>
     <message>
-        <source>Pixels more than this many noise units below the median of their neighbours are cold; used when defects are found in the lights.</source>
-        <translation>Pixel, die mehr als so viele Rauscheinheiten unter dem Median ihrer Nachbarn liegen, sind kalt; verwendet, wenn Defekte in den Lights gesucht werden.</translation>
+        <source>Pixels more than this many noise units below the median of their neighbours, and below the darker quarter of the pixels around, are cold; used when defects are found in the lights.</source>
+        <translation>Pixel, die mehr als so viele Rauscheinheiten unter dem Median ihrer Nachbarn und unter dem dunkleren Viertel der Pixel ringsum liegen, sind kalt; verwendet, wenn Defekte in den Lights gesucht werden.</translation>
     </message>
     <message>
         <source>The FWHM of the cores of the sharpest stars, in pixels: nothing as wide is taken for a defect, and hot pixels of the defect map that lie in such a star keep their values. Automatic (0) chooses it for each light as in the cosmetic correction; otherwise from 0.5 px.</source>
@@ -30614,8 +30614,8 @@ Kleine Kerne werden direkt summiert, auf der Grafikkarte, wenn eine gewählt ist
         <translation>Objektgrenze</translation>
     </message>
     <message>
-        <source>Areas that stand out from the smoothed background by more than this many noise units are left out of the measurement of their lines.</source>
-        <translation>Bereiche, die um mehr als so viele Rauscheinheiten aus dem geglätteten Hintergrund herausragen, werden bei der Messung ihrer Linien ausgelassen.</translation>
+        <source>Areas brighter than the smoothed background by more than this many noise units, or darker by more than twice as many, are left out of the measurement of their lines.</source>
+        <translation>Bereiche, die um mehr als so viele Rauscheinheiten heller als der geglättete Hintergrund sind oder um mehr als doppelt so viele dunkler, werden bei der Messung ihrer Linien ausgelassen.</translation>
     </message>
     <message>
         <source>Background scale</source>
@@ -31870,8 +31870,8 @@ Auf ein gestrecktes Bild anwenden, nach der Rauschminderung. Eine Skala von s Pi
         <translation>Rauschen messen</translation>
     </message>
     <message>
-        <source>Measures the noise of each colour on its own samples, before anything is interpolated, and records it as NOISE00 to NOISE02.</source>
-        <translation>Misst das Rauschen jeder Farbe an ihren eigenen Werten, bevor etwas interpoliert wird, und vermerkt es als NOISE00 bis NOISE02.</translation>
+        <source>Measures the noise of each colour on its own samples, before anything is interpolated, and records it as NOISE00 to NOISE02. Also measures the PSF signal of the colour image, for the weights of Integration, and records it as PSFFLX00 and the keywords beside it.</source>
+        <translation>Misst das Rauschen jeder Farbe an ihren eigenen Werten, bevor etwas interpoliert wird, und vermerkt es als NOISE00 bis NOISE02. Misst auch das PSF-Signal des Farbbilds, für die Gewichte der Integration, und vermerkt es als PSFFLX00 und in den Schlüsselwörtern daneben.</translation>
     </message>
     <message>
         <source>File format</source>
@@ -35401,8 +35401,12 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Belichtungszeit</translation>
     </message>
     <message>
-        <source>the exposure time of the header (EXPTIME or EXPOSURE).</source>
-        <translation>die Belichtungszeit aus dem Header (EXPTIME oder EXPOSURE).</translation>
+        <source>the exposure time of the header (TEXPTIME, else EXPTIME, else EXPOSURE).</source>
+        <translation>die Belichtungszeit aus dem Header (TEXPTIME, sonst EXPTIME, sonst EXPOSURE).</translation>
+    </message>
+    <message>
+        <source>A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background (or median), noise, exposure (seconds), psf_signal and snr (or psf_snr; PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review.</source>
+        <translation>Ein nicht negatives Gewicht je Kanal. Verwenden Sie fwhm, eccentricity, stars (Anzahl der erkannten Sternkandidaten), background (oder median), noise, exposure (Sekunden), psf_signal und snr (oder psf_snr; PSF-Signal-Rausch-Verhältnis). Fehlt beim Fortsetzen für ein Light die Anzahl der Kandidaten, zählt stars im gesamten Stapel die Sterne mit angepasstem Profil. Null schließt das Bild aus. Probieren Sie die Formel in der Bildsichtung aus.</translation>
     </message>
     <message>
         <source>Stored weights</source>
@@ -35435,10 +35439,6 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
     <message>
         <source>Weight formula</source>
         <translation>Gewichtungsformel</translation>
-    </message>
-    <message>
-        <source>A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review.</source>
-        <translation>Ein nicht negatives Gewicht je Kanal. Verwenden Sie fwhm, eccentricity, stars (Anzahl der erkannten Sternkandidaten), background, noise, exposure (Sekunden), psf_signal und snr (PSF-Signal-Rausch-Verhältnis). Fehlt beim Fortsetzen für ein Light die Anzahl der Kandidaten, zählt stars im gesamten Stapel die Sterne mit angepasstem Profil. Null schließt das Bild aus. Probieren Sie die Formel in der Bildsichtung aus.</translation>
     </message>
     <message>
         <source>Least weight</source>
@@ -35767,8 +35767,8 @@ Ergebnis: Linienmuster zeigt, was abgezogen wird, anstelle des korrigierten Bild
         <translation>Objektgrenze</translation>
     </message>
     <message>
-        <source>Areas that stand out from the smoothed background by more than this many noise widths are left out of the measurement of their lines: stars, nebulae, galaxies and dark clouds. Lower protects fainter objects and measures each line on fewer pixels.</source>
-        <translation>Bereiche, die um mehr als so viele Rauschbreiten aus dem geglätteten Hintergrund herausragen, werden aus der Messung ihrer Linien ausgelassen: Sterne, Nebel, Galaxien und Dunkelwolken. Niedriger schützt schwächere Objekte und misst jede Linie an weniger Pixeln.</translation>
+        <source>Areas brighter than the smoothed background by more than this many noise widths, or darker by more than twice as many, are left out of the measurement of their lines: stars, nebulae, galaxies and dark clouds. Lower protects fainter objects and measures each line on fewer pixels.</source>
+        <translation>Bereiche, die um mehr als so viele Rauschbreiten heller als der geglättete Hintergrund sind oder um mehr als doppelt so viele dunkler, werden aus der Messung ihrer Linien ausgelassen: Sterne, Nebel, Galaxien und Dunkelwolken. Niedriger schützt schwächere Objekte und misst jede Linie an weniger Pixeln.</translation>
     </message>
     <message>
         <source>Background scale</source>
@@ -36213,6 +36213,18 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
         <translation>Das Signal-Rausch-Verhältnis, das ein Stern in der Aufnahme und in der Referenz braucht, um für die Helligkeitsskalierung zu zählen.</translation>
     </message>
     <message>
+        <source>Limit of the robust Chauvenet rejection of the stars&apos; flux ratios: larger rejects more.</source>
+        <translation>Grenze der robusten Chauvenet-Verwerfung der Flussverhältnisse der Sterne: größer verwirft mehr.</translation>
+    </message>
+    <message>
+        <source>no data file; Integration then stops at the frame, and Preprocessing leaves it out with a warning, unless Integration may fall back to the global normalisation.</source>
+        <translation>keine Datendatei; Integration hält dann bei der Aufnahme an, und die Vorverarbeitung lässt sie mit einer Warnung aus, sofern Integration nicht auf die globale Normalisierung zurückfallen darf.</translation>
+    </message>
+    <message>
+        <source>Samples at or below this take no part, such as edges of 0 around registered frames; Star Alignment writes NaN there.</source>
+        <translation>Werte bei oder unter diesem nehmen nicht teil, etwa Ränder mit dem Wert 0 um registrierte Aufnahmen; die Sternausrichtung schreibt dort NaN.</translation>
+    </message>
+    <message>
         <source>Stars</source>
         <translation>Sterne</translation>
     </message>
@@ -36227,10 +36239,6 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
     <message>
         <source>Rejection limit</source>
         <translation>Verwerfungsgrenze</translation>
-    </message>
-    <message>
-        <source>Limit of the robust Chauvenet rejection of the stars&apos; flux ratios: smaller rejects more.</source>
-        <translation>Grenze der robusten Chauvenet-Verwerfung der Flussverhältnisse der Sterne: kleiner verwirft mehr.</translation>
     </message>
     <message>
         <source>Aperture</source>
@@ -36277,10 +36285,6 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
         <translation>Überspringen</translation>
     </message>
     <message>
-        <source>no data file; Integration then stops at the frame unless it may fall back to the global normalisation.</source>
-        <translation>keine Datendatei; Integration hält dann bei der Aufnahme an, sofern sie nicht auf die globale Normalisierung zurückfallen darf.</translation>
-    </message>
-    <message>
         <source>Mark invalid</source>
         <translation>Als ungültig markieren</translation>
     </message>
@@ -36299,10 +36303,6 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
     <message>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
-    </message>
-    <message>
-        <source>Samples at or below this take no part, such as the black edges of registered frames.</source>
-        <translation>Werte bei oder unter diesem nehmen nicht teil, etwa die schwarzen Ränder registrierter Aufnahmen.</translation>
     </message>
     <message>
         <source>Samples</source>
@@ -36802,6 +36802,14 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Sigma-Clipping mit der medianen absoluten Abweichung als Streuung: findet Ausreißer unter wenigen Aufnahmen, lässt aber mehr gute Werte aus.</translation>
     </message>
     <message>
+        <source>Sigma clipping: samples further below the centre than this many standard deviations are left out; the robust methods take robust ones.</source>
+        <translation>Sigma-Clipping: Werte, die mehr als so viele Standardabweichungen unter dem Zentrum liegen, werden ausgelassen; die robusten Methoden nehmen robuste.</translation>
+    </message>
+    <message>
+        <source>Sigma clipping: samples further above the centre than this many standard deviations are left out; the robust methods take robust ones.</source>
+        <translation>Sigma-Clipping: Werte, die mehr als so viele Standardabweichungen über dem Zentrum liegen, werden ausgelassen; die robusten Methoden nehmen robuste.</translation>
+    </message>
+    <message>
         <source>by the number of frames: none for 1 or 2, for 3 to 5 percentile clipping for flats and min/max for bias and dark frames, robust sigma clipping for 6 to 9, robust winsorised sigma clipping from 10.</source>
         <translation>nach der Zahl der Aufnahmen: keine bei 1 oder 2, bei 3 bis 5 Perzentil-Clipping für Flats und Min/Max für Bias- und Dark-Aufnahmen, robustes Sigma-Clipping bei 6 bis 9, robustes winsorisiertes Sigma-Clipping ab 10.</translation>
     </message>
@@ -36838,20 +36846,12 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Untere Grenze</translation>
     </message>
     <message>
-        <source>Sigma clipping: samples further below the centre than this many robust standard deviations are left out.</source>
-        <translation>Sigma-Clipping: Werte, die mehr als so viele robuste Standardabweichungen unter dem Zentrum liegen, werden ausgelassen.</translation>
-    </message>
-    <message>
         <source>σ</source>
         <translation>σ</translation>
     </message>
     <message>
         <source>High limit</source>
         <translation>Obere Grenze</translation>
-    </message>
-    <message>
-        <source>Sigma clipping: samples further above the centre than this many robust standard deviations are left out.</source>
-        <translation>Sigma-Clipping: Werte, die mehr als so viele robuste Standardabweichungen über dem Zentrum liegen, werden ausgelassen.</translation>
     </message>
     <message>
         <source>Lowest left out</source>
@@ -39609,8 +39609,8 @@ Zuschneiden lässt ein Feld auf seinem Raster; Drehen und Neu abtasten nehmen es
         <translation>Überschwinggrenze</translation>
     </message>
     <message>
-        <source>How far Lanczos-3 and Bicubic may leave the four pixels around a place: 1 only to the range of all the pixels they use; lower values keep the dark rings next to bright stars shallower; 0 holds every value within its four nearest pixels. 0.3 by default, as Star Alignment uses.</source>
-        <translation>Wie weit Lanczos-3 und Bikubisch den Bereich der vier Pixel um eine Stelle verlassen dürfen: 1 nur bis zum Bereich aller Pixel, die sie verwenden; niedrigere Werte halten die dunklen Ringe neben hellen Sternen flacher; 0 hält jeden Wert innerhalb seiner vier nächsten Pixel. Standard 0.3, wie bei der Sternausrichtung.</translation>
+        <source>How far Lanczos-3 and Bicubic may leave the four pixels around a place (more where the image is reduced by 2 or more): 1 only to the range of all the pixels they use; lower values keep the dark rings next to bright stars shallower; 0 holds every value within its four nearest pixels. 0.3 by default, as Star Alignment uses.</source>
+        <translation>Wie weit Lanczos-3 und Bikubisch den Bereich der vier Pixel um eine Stelle (mehr, wo das Bild um 2 oder mehr verkleinert wird) verlassen dürfen: 1 nur bis zum Bereich aller Pixel, die sie verwenden; niedrigere Werte halten die dunklen Ringe neben hellen Sternen flacher; 0 hält jeden Wert innerhalb seiner vier nächsten Pixel. Standard 0.3, wie bei der Sternausrichtung.</translation>
     </message>
     <message>
         <source>Without data</source>
@@ -40231,10 +40231,6 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Größte</translation>
     </message>
     <message>
-        <source>The size from which spots count as extended objects, such as galaxies, and are not used.</source>
-        <translation>Die Größe, ab der Flecken als ausgedehnte Objekte, etwa Galaxien, gelten und nicht verwendet werden.</translation>
-    </message>
-    <message>
         <source>px</source>
         <translation>px</translation>
     </message>
@@ -40263,10 +40259,6 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Affin</translation>
     </message>
     <message>
-        <source>shift, rotation, scale and shear; straight lines stay parallel.</source>
-        <translation>Verschiebung, Drehung, Skalierung und Scherung; Geraden bleiben parallel.</translation>
-    </message>
-    <message>
         <source>Similarity</source>
         <translation>Ähnlichkeit</translation>
     </message>
@@ -40279,16 +40271,8 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Verzeichnung</translation>
     </message>
     <message>
-        <source>Follows with a smooth surface (a thin-plate spline) what the stars show beyond the transformation, such as the distortion of a lens at the edges of a wide field; it is kept only where it predicts pairs it was not fitted to better than the transformation alone. Off by default: where the stars at the edges are lopsided (coma, a tilted sensor), it follows that across a meridian flip as well and leaves the stack a little less sharp.</source>
-        <translation>Folgt mit einer glatten Fläche (einem Thin-Plate-Spline) dem, was die Sterne über die Transformation hinaus zeigen, etwa der Verzeichnung eines Objektivs an den Rändern eines weiten Feldes; sie wird nur behalten, wo sie Paare, an die sie nicht angepasst wurde, besser vorhersagt als die Transformation allein. Standardmäßig aus: Wo die Sterne an den Rändern unsymmetrisch sind (Koma, ein gekippter Sensor), folgt sie über einen Meridian-Flip auch dem und lässt den Stack etwas weniger scharf.</translation>
-    </message>
-    <message>
         <source>Channels separately</source>
         <translation>Kanäle einzeln</translation>
-    </message>
-    <message>
-        <source>Aligns the red, green and blue of colour frames each by itself onto the reference&apos;s green, so that the colours of every star lie on each other in the stack: against the dispersion of the air, which moves the colours apart the more the lower the object stands, and the lateral colour of the optics. The reference&apos;s red and blue are aligned too. A channel with too few stars keeps the frame&apos;s transformation; mono frames are aligned as a whole. Takes about two to three times as long.</source>
-        <translation>Richtet Rot, Grün und Blau von Farbaufnahmen jeweils für sich auf das Grün der Referenz aus, sodass die Farben jedes Sterns im Stack aufeinanderliegen: gegen die Dispersion der Luft, die die Farben umso weiter auseinanderschiebt, je tiefer das Objekt steht, und gegen den Farbquerfehler der Optik. Rot und Blau der Referenz werden ebenfalls ausgerichtet. Ein Kanal mit zu wenigen Sternen behält die Transformation der Aufnahme; Monoaufnahmen werden als Ganzes ausgerichtet. Dauert etwa zwei- bis dreimal so lange.</translation>
     </message>
     <message>
         <source>Mirrored frames</source>
@@ -40371,8 +40355,24 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Überschwinggrenze</translation>
     </message>
     <message>
-        <source>Keeps dark rings from forming next to bright stars: how far a value may go beyond the four nearest samples, as a share of the step to the lowest or highest sample the interpolation reads; 0 allows none, 1 the whole step.</source>
-        <translation>Verhindert dunkle Ringe neben hellen Sternen: wie weit ein Wert über die vier nächsten Werte hinausgehen darf, als Anteil des Schritts zum niedrigsten oder höchsten Wert, den die Interpolation liest; 0 erlaubt keinen, 1 den ganzen Schritt.</translation>
+        <source>Spots of more than this size count as extended objects, such as galaxies, and are not used, unless they are round as a bright star or thin as its spikes.</source>
+        <translation>Flecken über dieser Größe gelten als ausgedehnte Objekte, etwa Galaxien, und werden nicht verwendet, außer sie sind rund wie ein heller Stern oder schmal wie seine Spikes.</translation>
+    </message>
+    <message>
+        <source>shift, rotation, scale and shear; parallel lines stay parallel.</source>
+        <translation>Verschiebung, Drehung, Skalierung und Scherung; parallele Geraden bleiben parallel.</translation>
+    </message>
+    <message>
+        <source>Follows with a smooth surface (a thin-plate spline) what the stars show beyond the transformation, such as the distortion of a lens at the edges of a wide field; it is kept only where it predicts pairs it was not fitted to better than the transformation alone. Off by default: on frames with very little noise it can follow lopsided stars at the edges (coma, a tilted sensor) across a meridian flip as well, and then the stack gets no sharper.</source>
+        <translation>Folgt mit einer glatten Fläche (einem Thin-Plate-Spline) dem, was die Sterne über die Transformation hinaus zeigen, etwa der Verzeichnung eines Objektivs an den Rändern eines weiten Feldes; sie wird nur behalten, wo sie Paare, an die sie nicht angepasst wurde, besser vorhersagt als die Transformation allein. Standardmäßig aus: Auf Aufnahmen mit sehr wenig Rauschen kann sie über einen Meridian-Flip auch unsymmetrischen Sternen an den Rändern (Koma, ein gekippter Sensor) folgen, und dann wird der Stack nicht schärfer.</translation>
+    </message>
+    <message>
+        <source>Aligns the red, green and blue of colour frames each by itself onto the reference&apos;s green, or onto the stars of a mono reference, so that the colours of every star lie on each other in the stack: against the dispersion of the air, which moves the colours apart the more the lower the object stands, and the lateral colour of the optics. The reference&apos;s red and blue are aligned too. A channel with too few stars keeps the frame&apos;s transformation; mono frames are aligned as a whole. Takes about two to three times as long.</source>
+        <translation>Richtet Rot, Grün und Blau von Farbaufnahmen jeweils für sich auf das Grün der Referenz oder auf die Sterne einer Mono-Referenz aus, sodass die Farben jedes Sterns im Stack aufeinanderliegen: gegen die Dispersion der Luft, die die Farben umso weiter auseinanderschiebt, je tiefer das Objekt steht, und gegen den Farbquerfehler der Optik. Rot und Blau der Referenz werden ebenfalls ausgerichtet. Ein Kanal mit zu wenigen Sternen behält die Transformation der Aufnahme; Monoaufnahmen werden als Ganzes ausgerichtet. Dauert etwa zwei- bis dreimal so lange.</translation>
+    </message>
+    <message>
+        <source>Keeps dark rings from forming next to bright stars: how far a value may go beyond the four nearest samples (more where the frame is reduced by 2 or more), as a share of the step to the lowest or highest sample the interpolation reads; 0 allows none, 1 the whole step.</source>
+        <translation>Verhindert dunkle Ringe neben hellen Sternen: wie weit ein Wert über die vier nächsten Werte (mehr, wo die Aufnahme um 2 oder mehr verkleinert wird) hinausgehen darf, als Anteil des Schritts zum niedrigsten oder höchsten Wert, den die Interpolation liest; 0 erlaubt keinen, 1 den ganzen Schritt.</translation>
     </message>
     <message>
         <source>Least stars</source>
@@ -40502,18 +40502,6 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Wählt die Sterne mit weichen Kanten aus und lässt Galaxien und Nebel aus, so weit es sie unterscheiden kann.</translation>
     </message>
     <message>
-        <source>Makes a selection of the stars: they are found as small bright spots that stand out from the noise, each is selected fully in its core and with a soft margin around it, and the rest of the image is not selected. Use it with Invert to protect the stars while you stretch, sharpen or reduce the noise of the background and the object, or without Invert to treat only the stars, for example to make them smaller or less colourful.
-
-Faintest star sets how far above the noise a star must stand to be found: lower values find fainter stars and, below about 4, also noise. Largest star is the size beyond which bright spots count as extended objects rather than stars. Growth widens the selection around each star in proportion to its size, so that bright stars get their halos selected too; Softness is the width of the soft edge in pixels.
-
-Galaxy cores and bright knots of nebulae can look like stars. They are left out when much of their light lies in structures larger than Largest star (Compactness says how strictly), and when their profile is wider or less round than that of the stars of the same brightness in the image. Small, sharp knots and the nuclei of small galaxies may still be taken for stars. The image may be linear or stretched; the noise and the profile of the stars are measured from the image itself. Applied as a plain process (on the command line or in Python), the result is the selection itself as a grey image: white is selected, black is not.</source>
-        <translation>Erstellt eine Auswahl der Sterne: Sie werden als kleine helle Flecken gefunden, die sich vom Rauschen abheben, jeder wird in seinem Kern ganz und mit einem weichen Rand darum ausgewählt, und der Rest des Bildes wird nicht ausgewählt. Verwenden Sie sie mit Umkehren, um die Sterne zu schützen, während Sie den Hintergrund und das Objekt stretchen, schärfen oder entrauschen, oder ohne Umkehren, um nur die Sterne zu behandeln, etwa um sie kleiner oder weniger farbig zu machen.
-
-Schwächster Stern legt fest, wie weit über dem Rauschen ein Stern liegen muss, um gefunden zu werden: Niedrigere Werte finden schwächere Sterne und, unter etwa 4, auch Rauschen. Größter Stern ist die Größe, ab der helle Flecken als ausgedehnte Objekte statt als Sterne gelten. Wachstum erweitert die Auswahl um jeden Stern im Verhältnis zu seiner Größe, sodass bei hellen Sternen auch ihre Halos ausgewählt werden; Weichheit ist die Breite der weichen Kante in Pixeln.
-
-Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werden ausgelassen, wenn viel ihres Lichts in Strukturen liegt, die größer als Größter Stern sind (Kompaktheit sagt, wie streng), und wenn ihr Profil breiter oder weniger rund ist als das der Sterne gleicher Helligkeit im Bild. Kleine, scharfe Knoten und die Kerne kleiner Galaxien können trotzdem für Sterne gehalten werden. Das Bild kann linear oder gestretcht sein; das Rauschen und das Profil der Sterne werden am Bild selbst gemessen. Als einfacher Prozess angewendet (auf der Kommandozeile oder in Python) ist das Ergebnis die Auswahl selbst als Graubild: Weiß ist ausgewählt, Schwarz nicht.</translation>
-    </message>
-    <message>
         <source>Faintest star</source>
         <translation>Schwächster Stern</translation>
     </message>
@@ -40534,8 +40522,20 @@ Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werde
         <translation>Größter Stern</translation>
     </message>
     <message>
-        <source>Size in pixels up to which bright spots are looked at as stars. Spots of this size and larger count as extended objects; raise it for images with large stars (long focal length, poor seeing).</source>
-        <translation>Größe in Pixeln, bis zu der helle Flecken als Sterne betrachtet werden. Flecken dieser Größe und größer gelten als ausgedehnte Objekte; erhöhen Sie sie für Bilder mit großen Sternen (lange Brennweite, schlechtes Seeing).</translation>
+        <source>Makes a selection of the stars: they are found as small bright spots that stand out from the noise, each is selected fully in its core and with a soft margin around it, and the rest of the image is not selected. Use it with Invert to protect the stars while you stretch, sharpen or reduce the noise of the background and the object, or without Invert to treat only the stars, for example to make them smaller or less colourful.
+
+Faintest star sets how far above the noise a star must stand to be found: lower values find fainter stars and, below about 4, also noise. Largest star is the size beyond which bright spots count as extended objects rather than stars, unless they are round as a bright star or thin as its spikes. Growth widens the selection around each star in proportion to its size, so that bright stars get their halos selected too; Softness is the width of the soft edge in pixels.
+
+Galaxy cores and bright knots of nebulae can look like stars. They are left out when much of their light lies in structures larger than Largest star (Compactness says how strictly), and when their profile is wider or less round than that of the stars of the same brightness in the image. Small, sharp knots and the nuclei of small galaxies may still be taken for stars. The image may be linear or stretched; the noise and the profile of the stars are measured from the image itself. Applied as a plain process (on the command line or in Python), the result is the selection itself as a grey image: white is selected, black is not.</source>
+        <translation>Erstellt eine Auswahl der Sterne: Sie werden als kleine helle Flecken gefunden, die sich vom Rauschen abheben, jeder wird in seinem Kern ganz und mit einem weichen Rand darum ausgewählt, und der Rest des Bildes wird nicht ausgewählt. Verwenden Sie sie mit Umkehren, um die Sterne zu schützen, während Sie den Hintergrund und das Objekt stretchen, schärfen oder entrauschen, oder ohne Umkehren, um nur die Sterne zu behandeln, etwa um sie kleiner oder weniger farbig zu machen.
+
+Schwächster Stern legt fest, wie weit über dem Rauschen ein Stern liegen muss, um gefunden zu werden: Niedrigere Werte finden schwächere Sterne und, unter etwa 4, auch Rauschen. Größter Stern ist die Größe, über der helle Flecken als ausgedehnte Objekte statt als Sterne gelten, außer sie sind rund wie ein heller Stern oder schmal wie seine Spikes. Wachstum erweitert die Auswahl um jeden Stern im Verhältnis zu seiner Größe, sodass bei hellen Sternen auch ihre Halos ausgewählt werden; Weichheit ist die Breite der weichen Kante in Pixeln.
+
+Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werden ausgelassen, wenn viel ihres Lichts in Strukturen liegt, die größer als Größter Stern sind (Kompaktheit sagt, wie streng), und wenn ihr Profil breiter oder weniger rund ist als das der Sterne gleicher Helligkeit im Bild. Kleine, scharfe Knoten und die Kerne kleiner Galaxien können trotzdem für Sterne gehalten werden. Das Bild kann linear oder gestretcht sein; das Rauschen und das Profil der Sterne werden am Bild selbst gemessen. Als einfacher Prozess angewendet (auf der Kommandozeile oder in Python) ist das Ergebnis die Auswahl selbst als Graubild: Weiß ist ausgewählt, Schwarz nicht.</translation>
+    </message>
+    <message>
+        <source>Size in pixels up to which bright spots are looked at as stars. Larger spots count as extended objects, unless they are round as a bright star or thin as its spikes; raise it for images with large stars (long focal length, poor seeing).</source>
+        <translation>Größe in Pixeln, bis zu der helle Flecken als Sterne betrachtet werden. Größere Flecken gelten als ausgedehnte Objekte, außer sie sind rund wie ein heller Stern oder schmal wie seine Spikes; erhöhen Sie sie für Bilder mit großen Sternen (lange Brennweite, schlechtes Seeing).</translation>
     </message>
     <message>
         <source>px</source>

@@ -654,7 +654,7 @@ class PlaneWork {
             }
             levels = std::move(filled);
         }
-        // Bilinear between the cell centres, constant beyond the outer ones.
+        // Bilinear between the cell centres, continued linearly beyond the outer ones.
         struct Weight {
             std::size_t first = 0;
             std::size_t second = 0;

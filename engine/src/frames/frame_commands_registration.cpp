@@ -56,8 +56,8 @@ void add_alignment_stars(std::vector<ParameterDeclaration>& p,
                           group, true));
     p.push_back(command_parameter(
         "largest", "Largest",
-        "The size from which spots count as extended objects, such as galaxies, and are not "
-        "used.",
+        "Spots of more than this size count as extended objects, such as galaxies, and are not "
+        "used, unless they are round as a bright star or thin as its spikes.",
         RealParameter{defaults.detection.largest, 4.0, 128.0, 1.0, ControlScale::logarithmic, "px",
                       0},
         group, true));
@@ -73,7 +73,7 @@ void add_alignment_matching(std::vector<ParameterDeclaration>& p,
                             "projective where the stars show perspective, as across a meridian "
                             "flip with a tilted sensor, else affine."),
              command_option("affine", "Affine",
-                            "shift, rotation, scale and shear; straight lines stay parallel."),
+                            "shift, rotation, scale and shear; parallel lines stay parallel."),
              command_option("similarity", "Similarity", "shift, rotation and one scale only.")},
             "projective"},
         group));
@@ -82,17 +82,18 @@ void add_alignment_matching(std::vector<ParameterDeclaration>& p,
         "Follows with a smooth surface (a thin-plate spline) what the stars show beyond the "
         "transformation, such as the distortion of a lens at the edges of a wide field; it is "
         "kept only where it predicts pairs it was not fitted to better than the transformation "
-        "alone. Off by default: where the stars at the edges are lopsided (coma, a tilted "
-        "sensor), it follows that across a meridian flip as well and leaves the stack a little "
-        "less sharp.",
+        "alone. Off by default: on frames with very little noise it can follow lopsided stars at "
+        "the edges (coma, a tilted sensor) across a meridian flip as well, and then the stack "
+        "gets no sharper.",
         BooleanParameter{defaults.matching.distortion}, group));
     p.push_back(command_parameter(
         "align_channels", "Channels separately",
         "Aligns the red, green and blue of colour frames each by itself onto the reference's "
-        "green, so that the colours of every star lie on each other in the stack: against the "
-        "dispersion of the air, which moves the colours apart the more the lower the object "
-        "stands, and the lateral colour of the optics. The reference's red and blue are aligned "
-        "too. A channel with too few stars keeps the frame's transformation; mono frames are "
+        "green, or onto the stars of a mono reference, so that the colours of every star lie on "
+        "each other in the stack: against the dispersion of the air, which moves the colours "
+        "apart the more the lower the object stands, and the lateral colour of the optics. The "
+        "reference's red and blue are aligned too. A channel with too few stars keeps the frame's "
+        "transformation; mono frames are "
         "aligned as a whole. Takes about two to three times as long.",
         BooleanParameter{false}, group));
     p.push_back(command_parameter("allow_mirrored", "Mirrored frames",
@@ -139,8 +140,9 @@ void add_alignment_resampling(std::vector<ParameterDeclaration>& p,
     ParameterDeclaration ringing = command_parameter(
         "ringing_limit", "Ringing limit",
         "Keeps dark rings from forming next to bright stars: how far a value may go beyond the "
-        "four nearest samples, as a share of the step to the lowest or highest sample the "
-        "interpolation reads; 0 allows none, 1 the whole step.",
+        "four nearest samples (more where the frame is reduced by 2 or more), as a share of the "
+        "step to the lowest or highest sample the interpolation reads; 0 allows none, 1 the whole "
+        "step.",
         RealParameter{defaults.ringing_limit, 0.0, 1.0, 0.05, ControlScale::linear, "", 2}, group);
     ringing.used_when = command_condition("interpolation", {"lanczos3", "bicubic"});
     p.push_back(ringing);
@@ -330,7 +332,7 @@ void add_normalisation_stars(std::vector<ParameterDeclaration>& p,
         group, true));
     p.push_back(command_parameter(
         "rejection_limit", "Rejection limit",
-        "Limit of the robust Chauvenet rejection of the stars' flux ratios: smaller rejects more.",
+        "Limit of the robust Chauvenet rejection of the stars' flux ratios: larger rejects more.",
         RealParameter{defaults.rejection_limit, 0.01, 1.0, 0.01, ControlScale::linear, "", 2},
         group, true));
     p.push_back(command_parameter(
@@ -362,7 +364,8 @@ void add_normalisation_stars(std::vector<ParameterDeclaration>& p,
         "cloud.",
         ChoiceParameter{
             {command_option("skip", "Skip",
-                            "no data file; Integration then stops at the frame unless it may "
+                            "no data file; Integration then stops at the frame, and "
+                            "Preprocessing leaves it out with a warning, unless Integration may "
                             "fall back to the global normalisation."),
              command_option("mark_invalid", "Mark invalid",
                             "a data file marked invalid; Integration leaves the frame out."),
@@ -377,7 +380,8 @@ void add_normalisation_samples_and_outputs(std::vector<ParameterDeclaration>& p,
     const char* const sample_group = "Samples";
     p.push_back(command_parameter(
         "lowest_usable", "Lowest",
-        "Samples at or below this take no part, such as the black edges of registered frames.",
+        "Samples at or below this take no part, such as edges of 0 around registered frames; "
+        "Star Alignment writes NaN there.",
         RealParameter{defaults.lowest_usable, 0.0, 1.0, 0.00001, ControlScale::linear, "", 6},
         sample_group, true));
     p.push_back(command_parameter(

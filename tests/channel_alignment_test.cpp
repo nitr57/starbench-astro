@@ -282,7 +282,8 @@ TEST_CASE("each channel is brought onto the reference's green channel, with many
           "[registration][channel_alignment]") {
     // The fit of fit_channel (the frame's transformation, then a shift and a scale per channel)
     // against the truth and against the alternative of a full transformation per channel
-    // matched by itself; docs/architecture.md gives the table this prints.
+    // matched by itself; docs/developer/recorded-figures.md has the table this
+    // prints ("Stars and matching").
     for (const std::size_t count : {std::size_t{600}, std::size_t{30}}) {
         CAPTURE(count);
         const Image reference =

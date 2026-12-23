@@ -54,7 +54,7 @@ std::size_t connected_parts(std::span<const std::uint8_t> set, PlaneSize size,
 /// and that pixel's index (y * width + x); 0 and the pixel itself inside the set. Where the set
 /// is empty, every distance is +infinity and every index is the pixel's own. Of several nearest
 /// pixels, the one found by the lower envelope is taken (fixed by the order of the columns and
-/// rows, not by the threads).
+/// rows, not by the threads). The squares are whole numbers kept as float, exact up to 2^24.
 struct NearestPixels {
     std::vector<float> squared_distance;
     std::vector<std::uint32_t> nearest;

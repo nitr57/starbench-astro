@@ -153,7 +153,7 @@ enum class JournalRunState {
     /// Ended with a step that failed, was not run or was done with failures.
     unfinished,
     cancelled,
-    /// Stopped for the review of its stacks before integrating them (RunStop::for_review), with
+    /// Stopped for the review of its stacks before integrating them (RunStop), with
     /// every step before done or taken: a run that goes on (Skip) takes them and makes the rest.
     waiting,
 };

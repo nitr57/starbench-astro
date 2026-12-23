@@ -332,7 +332,10 @@ $\lambda$ is `rejection_limit` (0.3), and $\mathrm{erfc}$ is the complementary e
 rejection runs twice:
 
 1. With the median as the centre $z$ and the [68.27 % value](robust-statistics.md#the-6827--value)
-   as the width $w$. Many odd values hardly move these.
+   as the width $w$. Many odd values hardly move these. Starbench's choice, simpler than [S14]: the
+   value is the deviation of that rank as it is, where the paper takes the rank $0.683 n + 0.317$ and
+   a correction factor for few values, and the more robust run that the paper recommends before this
+   one is left out. The code gives no reason.
 2. With the mean and the standard deviation, which are more exact once the worst values are gone.
 
 In each run the value furthest out is tested and dropped, and $z$ and $w$ are measured again, until

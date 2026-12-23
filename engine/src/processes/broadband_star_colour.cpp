@@ -568,7 +568,8 @@ ProcessDeclaration star_colour_declaration() {
         ParameterDeclaration{
             .identifier = "largest",
             .label = "Largest",
-            .help = "The size from which bright spots count as extended objects, not stars.",
+            .help = "The size beyond which bright spots count as extended objects, not stars, "
+                    "unless they are round as a bright star or thin as its spikes.",
             .kind = RealParameter{.default_value = 16.0,
                                   .minimum = 4.0,
                                   .maximum = 128.0,

@@ -768,9 +768,9 @@ WeakDetection detect_weak(double fwhm, unsigned seed) {
 TEST_CASE("Detection finds weak isolated hot pixels and keeps the stars of every width",
           "[defects]") {
     // The test of the third brightest neighbour alone found almost none of these hot pixels
-    // below FWHM 2 (docs/architecture.md, "Detection in a frame", gives the measurements); the
-    // finer test of the four direct neighbours finds the share below at least, and takes no
-    // star's light.
+    // below FWHM 2 (docs/developer/recorded-figures.md, "Calibration and cosmetic correction", has
+    // the measurements); the finer test of the four direct neighbours finds the share below at
+    // least, and takes no star's light.
     struct Case {
         double fwhm;
         double least_share;

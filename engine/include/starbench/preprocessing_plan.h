@@ -3,8 +3,8 @@
 // The plan of a run of preprocessing: what make_plan makes of an arrangement
 // (preprocessing_arrangement.h) and the facts of its frames (preprocessing_frames.h), a pure
 // function, so that every program that runs an arrangement gets the same steps. run_plan
-// (preprocessing_run.h) carries it out. docs/architecture.md (section "The plan of
-// preprocessing") gives the rules.
+// (preprocessing_run.h) carries it out. See docs/procedures/preprocess.md for the
+// rules.
 //
 // Steps, in order:
 // 1. Masters: bias, darks (those subtracted from flats first), flats, each from one group of raw
@@ -56,8 +56,8 @@
 // files into a folder of the run's own in the output folder (preprocessing_run.h).
 //
 // Existing results. Fail: a result that exists is a problem of the checks (system_findings).
-// Replace: every result is made again. Skip: the run takes each result that exists as it is and
-// makes the others (see preprocessing_run.h).
+// Replace: every result is made again. Skip: the run takes the results that a trusted
+// record of an earlier run knows as unchanged and makes the others (see preprocessing_run.h).
 //
 // Checks. make_plan gives findings: problems keep the plan from running (no output folder, an
 // output folder that is a file, nothing to do, a group of lights without any master, a process
@@ -233,7 +233,7 @@ struct Step {
     std::size_t least_lights = 3;
     std::vector<std::string> filters;
     /// Measures: whether the run of the Preprocessing window stops for a review of the stack
-    /// after them (Frame Review's "Review before integrating"; RunStop::for_review).
+    /// after them (Frame Review's "Review before integrating"; RunStop::continue_review).
     bool review = false;
     /// Local Normalisation and Integration of a stack: its registered lights that are left out by
     /// hand (Arrangement::left_out), whatever the rules keep.

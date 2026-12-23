@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Resampling frames onto a reference and registering lists of frames (starbench/registration.h).
-// docs/architecture.md (section "Registering frames") describes the method.
+// See docs/procedures/star_alignment.md for the method.
 
 #include "io/format.h"
 #include <starbench/colour_filter_array.h>

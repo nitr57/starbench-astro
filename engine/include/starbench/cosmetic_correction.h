@@ -4,8 +4,9 @@
 // columns and rows) found in a master dark, read from a defect map or a list of defects, or
 // found in each frame itself, and replaced by the median of their neighbours of the same colour;
 // and, where asked, the line pattern of the sensor (starbench/line_pattern.h) removed in the same
-// pass over the files. It builds on starbench/defects.h; docs/architecture.md (section "Cosmetic
-// correction") gives the sources, the list format and the order of the preprocessing steps.
+// pass over the files. It builds on starbench/defects.h; see
+// docs/procedures/cosmetic_correction.md for the sources, the list format and the order of the
+// steps.
 
 #pragma once
 

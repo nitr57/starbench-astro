@@ -25,7 +25,7 @@
 //   Gaussian concentrates more light in the centre pixel than the profiles of A. F. J. Moffat
 //   (Astronomy and Astrophysics 3 (1969), 455-461) do, so it is the safe bound.
 //
-// docs/architecture.md (section "Calibrating frames", "Defective pixels") gives the formulas.
+// See docs/procedures/cosmetic_correction.md for the formulas.
 
 #include <starbench/defects.h>
 
@@ -1457,7 +1457,7 @@ StarWidth choose_star_width(const Image& image, const DefectCorrectionOptions& o
     if (resolve_defect_neighbours(options.neighbours, image) == DefectNeighbours::cfa) {
         // Raw CFA data is not measured: the measurement takes the frame's colours for structure,
         // and the test across the colours finds the hot pixels it was made for only with
-        // raw_colour_star_fwhm (docs/architecture.md, "Defective pixels"). The test runs with
+        // raw_colour_star_fwhm (see docs/procedures/cosmetic_correction.md). The test runs with
         // detection only: a map alone takes the width without it.
         if (automatic) {
             width.fwhm = options.detect && detection.cfa_star_test ? raw_colour_star_fwhm
@@ -2094,8 +2094,8 @@ std::size_t series_finishing_bytes(std::size_t width, std::size_t height, std::s
     // found (4 each), and what the judging of one channel holds: its planes' differences,
     // kinds and copies (all four places of the cell at once with the test across the colours),
     // or the mean of the cells for the width of the stars of raw colour data, whichever is more;
-    // the measurement of the stars holds less (docs/architecture.md, "Defects that recur in the
-    // series", gives the peaks measured).
+    // the measurement of the stars holds less (docs/developer/recorded-figures.md, "Times, memory
+    // and the GPU", has the peaks measured).
     const std::size_t making = samples * (series_bytes_per_sample + sizeof(float));
     const std::size_t judging = samples * (sizeof(float) + 1 + 2 * sizeof(float)) +
                                 pixels * (series_plane_bytes + (cfa ? sizeof(float) : 0));

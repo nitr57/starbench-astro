@@ -112,7 +112,7 @@ colours against the expected ones.
 | Lowest signal to noise | `lowest_signal_to_noise` | Fine tuning | real number from 0 to 1000 | `10` | | Stars measured with a lower signal to noise ratio in any channel take no colour from their own light. |
 | Saturation level | `saturation_level` | Fine tuning | real number from 0 to 1 | `0` | | The sample value at which the sensor clips; samples at or above it are not measured. With 0 a star counts as saturated if its top is flat or two pixels of its circle reach the largest value of the image. |
 | Faintest | `faintest` | Fine tuning | real number from 2 to 100 | `5` | | How far above the noise a star's peak must stand to be found, in noise widths. |
-| Largest | `largest` | Fine tuning | real number from 4 to 128 px | `16` px | | The size from which bright spots count as extended objects, not stars. |
+| Largest | `largest` | Fine tuning | real number from 4 to 128 px | `16` px | | The size beyond which bright spots count as extended objects, not stars, unless they are round as a bright star or thin as its spikes. |
 | Kept curves | `kept_curves` | Fine tuning | text of at most 2000000 bytes that the program fills in; the window has no field for it | empty | | The imported curves these settings use, as they were when a step or an adjustment layer was made with them, so that it gives the same result whatever the folder of imported curves comes to hold. The program fills it in; empty, the curves are read from the folder. |
 
 <!-- END GENERATED PARAMETERS broadband_star_colour -->

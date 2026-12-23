@@ -58,9 +58,9 @@
 //
 // Review before integrating (Frame Review's "Review before integrating", off by default). With it
 // on, a run stops once every target is registered and measured, before local normalisation and
-// integration (RunStop::for_review): the Run page says "Waiting for the review of N stacks" with
-// the stack to review, Review... (Frame Review on the stack's registered lights, with the stack's
-// rules and the measures the run took, none measured again; its Leave Out leaves the lights
+// integration (RunStop::continue_review): the Run page says "Waiting for the review of N stacks"
+// with the stack to review, Review... (Frame Review on the stack's registered lights, with the
+// stack's rules and the measures the run took, none measured again; its Leave Out leaves the lights
 // rejected by hand out of the stack, Arrangement::left_out, and Undo Review takes that back), and
 // in Resume's place Continue, which takes reusable steps with Skip and leaves out hand rejections
 // even where registrations are made again. The rail's Frame Review
@@ -306,8 +306,8 @@ class PipelineWindow : public QWidget, public RunningWork {
     /// Opens Frame Review on the registered lights of the waiting stack, as Review... does;
     /// false where the stack does not wait or has none.
     bool review_stack(const std::string& stack_key);
-    /// Stops the run after the step that runs, or withdraws a Run that waits for the content of
-    /// the frames.
+    /// Stops the run and the step that runs as soon as the engine can, or withdraws a Run that
+    /// waits for the content of the frames.
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
     /// The run, also one that waits for the content of the frames, until it is cancelled

@@ -361,10 +361,11 @@ ProcessDeclaration sky_grid_reprojection_declaration() {
         ParameterDeclaration{
             .identifier = "ringing_limit",
             .label = "Ringing limit",
-            .help = "How far Lanczos-3 and Bicubic may leave the four pixels around a place: 1 "
-                    "only to the range of all the pixels they use; lower values keep the dark "
-                    "rings next to bright stars shallower; 0 holds every value within its four "
-                    "nearest pixels. 0.3 by default, as Star Alignment uses.",
+            .help = "How far Lanczos-3 and Bicubic may leave the four pixels around a place "
+                    "(more where the image is reduced by 2 or more): 1 only to the range of all "
+                    "the pixels they use; lower values keep the dark rings next to bright "
+                    "stars shallower; 0 holds every value within its four nearest pixels. 0.3 "
+                    "by default, as Star Alignment uses.",
             .kind = RealParameter{.default_value = 0.3,
                                   .minimum = 0.0,
                                   .maximum = 1.0,

@@ -669,7 +669,8 @@ TEST_CASE("The plane of the star ratios applies only where the stars carry it",
     }
     SECTION("stars in four groups at the corners of a third of the frame") {
         // Each way a standard deviation of about 0.16 of the frame, above least_plane_spread,
-        // but k at the far corner is extrapolated: docs/architecture.md gives the errors.
+        // but k at the far corner is extrapolated: docs/developer/recorded-figures.md has
+        // the errors ("Normalisation, weights and integration").
         std::vector<starbench::detail::StarRatio> ratios;
         Noise noise(31);
         for (std::size_t i = 0; i < 400; ++i) {
@@ -896,8 +897,8 @@ TEST_CASE("The brightness scale stays right when the frame's seeing differs from
     // reference's (3 pixels), for stars with a Gaussian profile and a Moffat profile of beta 4,
     // both integrated over the pixels. An aperture of a fixed number of each image's FWHMs holds
     // another share of the light in each (up to 1.9 % more in the reference than in the sharpest
-    // frame for Gaussian stars): the scale is corrected for it (docs/architecture.md,
-    // "Normalising frames locally").
+    // frame for Gaussian stars): the scale is corrected for it (see
+    // docs/methods/normalisation-model.md).
     const auto directory = starbench::test::fresh_directory("local_normalisation_seeing");
     // A star per 2000 pixels: a sparse field, most of whose stars stand single within the wide
     // annulus of the correction.

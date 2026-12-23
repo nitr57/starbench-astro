@@ -388,7 +388,8 @@ s_{68} = \lvert x - M \rvert_{(\lceil 0.6827 n \rceil)}
 $$
 
 Code: `engine/src/frames/normalisation_model.cpp`, function `robust_chauvenet_mean`.
-Source: [S5].
+Source: [S5] for the 68.27 % value. The rank is Starbench's choice: the paper takes $0.683 n + 0.317$ and
+a correction factor for few values. The code gives no reason.
 
 The rejection itself is described in [Normalisation model](normalisation-model.md).
 

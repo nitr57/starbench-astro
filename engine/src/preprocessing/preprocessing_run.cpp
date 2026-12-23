@@ -518,9 +518,10 @@ class Runner {
         return false;
     }
 
-    /// With RunStop::for_review, the steps after the measures of each stack whose review is on
+    /// Unless RunStop::never, the steps after the measures of each stack whose review is on
     /// (its local normalisation, integration and drizzle integration), where any of them is to
-    /// be made rather than taken: they wait for the review.
+    /// be made rather than taken: they wait for the review; with RunStop::continue_review only
+    /// where it was not accepted yet.
     std::set<std::size_t> steps_for_review() const {
         std::set<std::size_t> waiting;
         if (stop_ == RunStop::never) {

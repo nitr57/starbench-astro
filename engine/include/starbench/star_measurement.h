@@ -35,8 +35,8 @@ struct StarDetectionOptions {
     /// How far above the noise the peak of a star must stand, in noise widths of the band of
     /// small scales in which stars are found (as star_selection's "faintest"). From 2 to 100.
     double faintest = 5.0;
-    /// Size in pixels from which bright spots count as extended objects (as star_selection's
-    /// "largest"). From 4 to 128.
+    /// Size in pixels beyond which bright spots count as extended objects (as star_selection's
+    /// "largest"), unless they are round as a bright star or thin as its spikes. From 4 to 128.
     double largest = 16.0;
     /// The profile fitted to each star.
     StarProfile profile = StarProfile::gaussian;

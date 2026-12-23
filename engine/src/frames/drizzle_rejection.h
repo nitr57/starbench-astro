@@ -3,8 +3,8 @@
 // The rejection of the drizzle integration (starbench/drizzle.h): every sample of a frame judged
 // against the first result read at its point (reject_outliers), with the frame as the drizzle
 // prepares it and the constants of its limits. frames/drizzle.cpp implements it; the tests keep
-// a plain form of it to compare with. docs/architecture.md, section "Drizzle integration",
-// describes the limits.
+// a plain form of it to compare with. See docs/procedures/drizzle_integration.md for
+// the limits.
 
 #pragma once
 

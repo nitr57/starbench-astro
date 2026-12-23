@@ -2,8 +2,8 @@
 
 // Defective pixels of a sensor: hot, cold and dead pixels and defective columns, found in a
 // master dark (a defect map, made once for a night) or in each frame, and replaced by the median
-// of their neighbours. docs/architecture.md (section "Calibrating frames", "Defective pixels")
-// gives the tests, the limits and the literature.
+// of their neighbours. See docs/procedures/cosmetic_correction.md for the tests, the limits and
+// the literature.
 
 #pragma once
 
@@ -110,7 +110,7 @@ inline constexpr double automatic_star_fwhm = 0.0;
 /// units above the median of its neighbours and too sharp for a star of star_fwhm pixels or
 /// more: its third brightest neighbour, or (with adjacent neighbours) the mean of its four direct
 /// neighbours, lies too far below the share of its light such a star gives them, the noise and a
-/// star's shot noise allowed for (docs/architecture.md, "Detection in a frame"); cold when it is
+/// star's shot noise allowed for (see docs/procedures/cosmetic_correction.md); cold when it is
 /// more than cold_sigma units below that median and below the darker quarter of the pixels at
 /// distance 3 around it as well. The noise is that of the differences from the neighbours'
 /// median, measured as for the map.
@@ -126,11 +126,12 @@ struct DefectDetectionOptions {
     /// 0.5.
     double star_fwhm = automatic_star_fwhm;
     /// For raw CFA data (cfa neighbours): a pixel that the test of sharpness finds too sharp for
-    /// a star is still kept when the four pixels next to it, which have other filter colours,
-    /// all lie at least 3 noise units of their own colour above their background and carry at
-    /// least half the share of its light that a star of star_fwhm gives them (with the margins
-    /// of the test of sharpness). A star spreads its light to them, a hot pixel does not, and a
-    /// defective column lights only the two pixels above and below. The pixels of the same
+    /// a star is still kept when the pixels next to it, which have other filter colours,
+    /// carry light as well: along each axis at least one of the two (left or right, above or
+    /// below) must lie more than 3 noise units of its own colour above its background and carry at
+    /// least half the share of its light that a star of star_fwhm gives it (with the margins
+    /// of the test of sharpness). A star spreads its light along both axes, a hot pixel does not,
+    /// and a defective column lights only the pixels above and below. The pixels of the same
     /// colour lie two pixels away, where an undersampled star has little light left, so this
     /// test keeps the cores of sharp stars that the other alone would replace.
     bool cfa_star_test = false;
@@ -176,7 +177,8 @@ enum class StarWidthSource {
 /// to the pixels of each star (measure_stars), which for an undersampled star includes the width
 /// of the pixel and for a profile with wings (Moffat) is widened by them; the cores of stars
 /// begin to be cut at about this width itself, so the share leaves a margin for the stars sharper
-/// than the median. docs/architecture.md (section "Defective pixels") gives the measurements.
+/// than the median. See docs/developer/recorded-figures.md, "Calibration and cosmetic correction",
+/// for the measurements.
 inline constexpr double automatic_star_width_factor = 0.8;
 inline constexpr double largest_automatic_star_fwhm = 2.0;
 /// Automatic with too few stars, and for raw CFA data without the test across the colours (also
@@ -277,9 +279,9 @@ void check_series_defects(const SeriesDefectOptions& options);
 
 /// A series of fewer frames finds nothing: the average is less than about 2.8 times (the root of
 /// 8) less noisy than one frame, and with 6 frames the agreement below could no longer keep a
-/// cosmic-ray hit and a chance agreement of the noise apart (docs/architecture.md, "Defects that
-/// recur in the series"). A pixel is judged only where at least this many frames, and at least
-/// half of the frames, gave it a finite sample; so are its neighbours.
+/// cosmic-ray hit and a chance agreement of the noise apart (docs/developer/recorded-figures.md,
+/// "Calibration and cosmetic correction"). A pixel is judged only where at least this many
+/// frames, and at least half of the frames, gave it a finite sample; so are its neighbours.
 inline constexpr std::size_t fewest_series_frames = 8;
 /// A pixel of the average is a defect only where it lies above (hot) or below (cold) the median
 /// of its neighbours in at least nine of ten (rounded up) of the frames that gave it a finite
@@ -357,8 +359,8 @@ struct SeriesDefects {
 /// test across the colours of a frame judges them, with 2 noise units of the average above their
 /// background in place of 3: more than that, and at least the share of the candidate's excess
 /// that a star of the width gives them, less two noise units) and any hot pixel where the stars
-/// of the average are too few to measure their width (docs/architecture.md, "Defects that recur
-/// in the series", says what is protected). The series knows nothing of the registration of the
+/// of the average are too few to measure their width (see
+/// docs/procedures/cosmetic_correction.md). The series knows nothing of the registration of the
 /// frames. Defective columns of the average are left to the column test of a dark's map. The result
 /// does not depend on the order in which the frames are added or on the threads.
 class SeriesDefectFinder {
