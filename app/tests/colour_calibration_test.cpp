@@ -555,8 +555,35 @@ TEST_CASE("colour calibration: an imported curve is a choice at once, and a vani
     const auto file = write_band(fixture.directory / "downloads", "my_red", 640.0);
     REQUIRE(colour.import_curve(text_of(file), starbench::CurveKind::filter));
     CHECK(colour.note()->text().contains(QStringLiteral("my_red")));
-    // Importing it again is refused with the reason.
-    CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+    // Imported again with other values, it is replaced only when the user says so.
+    (void)write_band(fixture.directory / "downloads", "my_red", 660.0);
+    const auto before = starbench::find_curve("my_red");
+    REQUIRE(before);
+    {
+        starbench::app::test::QuestionAnswerer keep(QStringLiteral("Cancel"));
+        CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+        REQUIRE(keep.texts().size() == 1);
+        CHECK(keep.texts().front().contains(QStringLiteral("my_red")));
+        CHECK(keep.defaults().front() == QStringLiteral("Cancel"));
+    }
+    CHECK(colour.note()->text().contains(QStringLiteral("not imported")));
+    CHECK(starbench::find_curve("my_red") == before);
+    {
+        starbench::app::test::QuestionAnswerer replace(QStringLiteral("Replace"));
+        CHECK(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+        CHECK(replace.texts().size() == 1);
+    }
+    CHECK(colour.note()->text().contains(QStringLiteral("Imported")));
+    const auto replaced = starbench::find_curve("my_red");
+    REQUIRE(replaced);
+    CHECK(replaced->value_at(660.0) > before->value_at(660.0));
+    // The identifier of a curve that comes with Starbench is refused without a question.
+    {
+        starbench::app::test::QuestionAnswerer none(QStringLiteral("Replace"));
+        const auto taken = write_band(fixture.directory / "downloads", "ideal_red", 640.0);
+        CHECK_FALSE(colour.import_curve(text_of(taken), starbench::CurveKind::filter));
+        CHECK(none.texts().isEmpty());
+    }
     CHECK(colour.note()->text().contains(QStringLiteral("not imported")));
 
     // Imported curves have their own entry among the makers.

@@ -46,9 +46,10 @@ Code: `engine/src/processes/curve_choices.cpp`, functions `place` and `curve_cho
 Sensor Quantum Efficiency... and White Reference... (the last one not in Dual-Band Separation). Choose
 a text file with wavelengths and values; [Curve files](../formats/spectral-curves.md#curve-files)
 describes its form. The curve is among the choices at once. If the file cannot be read, a message
-names the line and the reason. For a colour sensor import three curves with Filter or Channel
-Response..., from files whose names differ only in their ends `_red`, `_green` and `_blue`; the list
-then shows them as one sensor.
+names the line and the reason. If a curve that you imported before has the same identifier, a
+question asks whether to replace it: **Replace** takes the new curve, **Cancel** keeps the old one.
+For a colour sensor import three curves with Filter or Channel Response..., from files whose names
+differ only in their ends `_red`, `_green` and `_blue`; the list then shows them as one sensor.
 
 **The camera from the header.** If the header of the image names the camera or its filters, the
 windows of Spectrophotometric Colour Calibration, Dual-Band Separation and Flux Calibration say so, and
@@ -332,8 +333,8 @@ the flat spectra, are on [Synthetic photometry](../methods/synthetic-photometry.
 - **Values above 1** in the file of a filter or a sensor are read as percent, as the format of the file
   describes.
 - **An imported file** whose identifier is taken by a built-in curve or one of a collection is
-  refused. So is one whose identifier an earlier import has, unless you give `--replace` or
-  `replace=True`; the windows have no way to replace an imported curve.
+  refused. If an earlier import has the identifier, the windows ask before they replace that curve;
+  the command line and Python refuse the file unless you give `--replace` or `replace=True`.
 - **A curve that is no longer there** stops a process that needs it, with a message.
 
 ## From the command line and Python

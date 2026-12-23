@@ -5552,6 +5552,18 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
         <translation>Kurven (*.csv *.txt *.dat *.tsv);;Alle Dateien (*)</translation>
     </message>
     <message>
+        <source>The imported curve &quot;%1&quot; (%2) has the identifier of the curve in %3. Replace it?</source>
+        <translation>Die importierte Kurve „%1“ (%2) hat die Kennung der Kurve in %3. Soll sie ersetzt werden?</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>%1 was not imported; the curve imported before stays as it was.</source>
+        <translation>%1 wurde nicht importiert; die früher importierte Kurve bleibt, wie sie war.</translation>
+    </message>
+    <message>
         <source>Imported &quot;%1&quot; (%2) from %3; it is among the choices now.</source>
         <translation>„%1“ (%2) aus %3 importiert; es ist jetzt unter den Auswahlmöglichkeiten.</translation>
     </message>

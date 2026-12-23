@@ -18,11 +18,13 @@
 #include "parameter_form.h"
 #include "style.h"
 
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QLabel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
@@ -31,6 +33,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <initializer_list>
 #include <limits>
 #include <optional>
@@ -828,14 +831,57 @@ void ColourCalibrationPanel::choose_file(CurveKind kind) {
     }
 }
 
-bool ColourCalibrationPanel::import_curve(const QString& file, CurveKind kind) {
+std::optional<Curve> import_curve_or_ask(QWidget* parent, const QString& file, CurveKind kind) {
     CurveImportOptions options;
     options.kind = kind;
+    const std::filesystem::path path = to_path(file);
+    const Curve read = read_curve_file(path, options);
+    const std::vector<Curve> imported = imported_curves();
+    const auto old = std::find_if(imported.begin(), imported.end(), [&](const Curve& curve) {
+        return curve.identifier() == read.identifier();
+    });
+    if (old == imported.end()) {
+        return import_curve_file(path, options);
+    }
+    QMessageBox box(parent);
+    box.setObjectName(QStringLiteral("replace_curve_question"));
+    box.setIcon(QMessageBox::Question);
+    box.setWindowTitle(
+        QCoreApplication::translate("starbench::app::ColourCalibrationPanel", "Import Curve"));
+    box.setText(QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                            "The imported curve \"%1\" (%2) has the identifier of "
+                                            "the curve in %3. Replace it?")
+                    .arg(to_qstring(old->name()), to_qstring(old->identifier()),
+                         QFileInfo(file).fileName()));
+    QPushButton* replace = box.addButton(
+        QCoreApplication::translate("starbench::app::ColourCalibrationPanel", "Replace"),
+        QMessageBox::AcceptRole);
+    replace->setObjectName(QStringLiteral("replace_curve"));
+    box.setDefaultButton(box.addButton(QMessageBox::Cancel));
+    box.exec();
+    if (box.clickedButton() != replace) {
+        return std::nullopt;
+    }
+    return import_curve_file(path, options, true);
+}
+
+QString curve_kept_note(const QString& file) {
+    return QCoreApplication::translate(
+               "starbench::app::ColourCalibrationPanel",
+               "%1 was not imported; the curve imported before stays as it was.")
+        .arg(QFileInfo(file).fileName());
+}
+
+bool ColourCalibrationPanel::import_curve(const QString& file, CurveKind kind) {
     try {
-        const Curve curve = import_curve_file(to_path(file), options);
+        const std::optional<Curve> curve = import_curve_or_ask(this, file, kind);
+        if (!curve) {
+            show_note(curve_kept_note(file), false);
+            return false;
+        }
         form_.refresh_choices();
         show_note(tr("Imported \"%1\" (%2) from %3; it is among the choices now.")
-                      .arg(to_qstring(curve.name()), to_qstring(curve.identifier()),
+                      .arg(to_qstring(curve->name()), to_qstring(curve->identifier()),
                            QFileInfo(file).fileName()),
                   false);
         return true;

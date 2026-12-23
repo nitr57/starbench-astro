@@ -44,6 +44,7 @@ Help › What's New.
   integration they make on the way. The results are the same; many processor cores gain no time.
 - Python: `starbench.convolve_with_image` convolves an image with another image as the kernel.
 - Image Header warns when its edits change a part of the flux calibration in the header.
+- Importing a curve asks whether to replace an imported one with the same identifier.
 
 ### Changed
 
