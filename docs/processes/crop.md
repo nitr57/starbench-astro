@@ -204,10 +204,10 @@ the samples are copied, if the pixels of the rectangle fall on those of the imag
   needs a solution that Starbench can read, which it then carries over with its distortion. World
   coordinates it cannot read are removed, and a caution says so; solve the result again. See
   [When the pixels move](../methods/world-coordinates.md#when-the-pixels-move).
-- **Flux calibration.** Its keywords stay as they are. After a turned rectangle with a `scale` other than
-  100 the zero point is right only together with the astrometric solution, from which Starbench finds the
-  new pixel scale. Without a solution, or where only the keywords of the zero point are read, magnitudes of
-  stars from the sum of their samples are wrong: at 50 % they come out 1.5 magnitudes too faint. See
+- **Flux calibration.** After a turned rectangle with a `scale` other than 100 the zero points and the pixel
+  scale written beside them (`PHOTZP`, `FLUXPSCL`) follow the new pixels, with or without an astrometric
+  solution: at 50 % the zero points are 1.505 magnitudes lower. Magnitudes of stars from the sum of their
+  samples stay the same. Every other crop leaves the keywords as they are. See
   [When the image is resampled](../methods/flux-scale.md#when-the-image-is-resampled).
 - **Pixel size and pixel scale.** `XPIXSZ`, `YPIXSZ`, `PIXSCALE` and the related keywords follow the scale. A
   quarter turn exchanges the values for x and y.
@@ -216,7 +216,7 @@ the samples are copied, if the pixels of the rectangle fall on those of the imag
   multiple of 90°.
 
 Code: `engine/src/processes/geometry.cpp`, functions `move_world_coordinates` and `scale_pixel_keywords`;
-`engine/src/spectra/flux_scale.cpp`, function `read_flux_scale`; `engine/src/frames/common_area.cpp`,
+`engine/src/spectra/flux_scale.cpp`, function `rescale_flux_scale`; `engine/src/frames/common_area.cpp`,
 function `move_common_area`.
 
 ## GPU

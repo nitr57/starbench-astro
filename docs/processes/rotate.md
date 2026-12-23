@@ -122,7 +122,7 @@ Starbench's derivation: from the reflection of a point at the middle of the imag
   other angle removes it without a message.
 
 Code: `engine/src/processes/geometry.cpp`, functions `move_world_coordinates` and `scale_pixel_keywords`;
-`engine/src/spectra/flux_scale.cpp`, function `read_flux_scale`; `engine/src/frames/common_area.cpp`,
+`engine/src/spectra/flux_scale.cpp`, function `rescale_flux_scale`; `engine/src/frames/common_area.cpp`,
 function `move_common_area`.
 
 ## GPU

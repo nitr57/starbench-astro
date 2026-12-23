@@ -143,7 +143,7 @@ What is taken first is explained in
 | `OBJCTRA`, `OBJCTDEC` | text, hours and degrees | approximate centre | | the same, where `RA` and `DEC` are missing |
 | `FOCALLEN` | number, mm | focal length | camera raw files, if the lens gives its aperture | the same; Annotate, File Browser, Preprocessing if frames are kept apart by it |
 | `XPIXSZ`, `YPIXSZ`, `PIXSIZE1`, `PIXSIZE2` | number, µm | size of a pixel, binning included | adapted when an image is resampled, binned, drizzled or debayered as superpixels | Plate Solve and other uses of the pixel scale; `XPIXSZ` in the File Browser |
-| `PIXSCALE`, `SCALE` | number, arcseconds per pixel | scale, used where focal length or pixel size is missing | adapted likewise; removed if the pixels are no longer square | the same |
+| `PIXSCALE`, `SCALE` | number, arcseconds per pixel | scale, used where focal length or pixel size is missing | adapted likewise; removed if the pixels are no longer square, small differences by rounding to whole pixels aside | the same |
 
 ### Astrometric solution
 
@@ -260,7 +260,7 @@ by Reference read them. The page
 | `PHOTSYS` | text | system of the magnitudes, `AB` |
 | `FLUXCAL` | text | `ABSOLUTE` |
 | `FLUXCAT` | text | catalogue of the stars |
-| `FLUXPSCL` | number, arcseconds per pixel | scale at which the zero points hold |
+| `FLUXPSCL` | number, arcseconds per pixel | scale at which the zero points hold; Crop, Resample and Reproject to Sky Grid [adapt both](../methods/flux-scale.md#when-the-image-is-resampled) to the new pixels |
 | `BUNIT` | text | unit of the samples: `Jy/arcsec**2` if they were scaled to it |
 
 ### Mosaics and sky surveys

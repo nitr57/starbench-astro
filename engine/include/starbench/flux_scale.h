@@ -277,11 +277,19 @@ bool remove_stale_flux_scale(ImageMetadata& metadata, const ProcessDeclaration& 
 void report_flux_scale_removed(bool held_before, const ImageMetadata& after, std::string_view label,
                                const ExecutionContext& context);
 
+/// Moves a recorded flux calibration to pixels whose side is factor times as long on the sky,
+/// for a resampling that keeps the surface brightness of the samples: every zero point becomes
+/// zero_point - 5 log10(factor), since the sum over a star falls with the area of a pixel, and
+/// the pixel scale beside them (FLUXPSCL) is multiplied by factor. A factor that is 1 but for
+/// rounding (1e-12), or that is not finite and above 0, changes nothing.
+void rescale_flux_scale(ImageMetadata& metadata, double factor);
+
 /// The calibration the header holds for an image of the number of channels, if it holds one
 /// whole (a zero point for every channel). Where the image's astrometric solution has another
-/// pixel scale than the one recorded (the image was resampled since, which keeps the surface
-/// brightness of the samples), the zero points are moved to the present scale,
-/// zero_point + 5 log10(recorded / present), and pixel_scale is the present one.
+/// pixel scale than the one recorded (a file resampled by a version that left the keywords as
+/// they were, or by another program that keeps the surface brightness), the zero points are
+/// moved to the present scale, zero_point + 5 log10(recorded / present), and pixel_scale is the
+/// present one.
 [[nodiscard]] std::optional<FluxScale> read_flux_scale(const ImageMetadata& metadata,
                                                        std::size_t channels);
 

@@ -10,6 +10,7 @@
 
 #include <starbench/colour_filter_array.h>
 #include <starbench/document.h>
+#include <starbench/flux_scale.h>
 #include <starbench/geometry.h>
 #include <starbench/image.h>
 #include <starbench/layer.h>
@@ -19,6 +20,7 @@
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
@@ -30,6 +32,7 @@
 #include <numbers>
 #include <random>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
@@ -569,6 +572,144 @@ TEST_CASE("the astrometric solution maps the same sky to the moved pixels", "[ge
     CHECK(keyword(squeezed, "PIXSCALE") == nullptr);
     CHECK(std::get<double>(keyword(applied(scaled(50.0), image), "PIXSCALE")->value) ==
           Catch::Approx(2.4));
+}
+
+TEST_CASE("the zero points and their pixel scale follow the pixels without a solution",
+          "[geometry][flux_calibration]") {
+    // One star on a background of 0.1, whose magnitude is Z - 2.5 log10(sum of its samples).
+    Image image = star_image(120, 90, {{60.0, 45.0}});
+    image.metadata().keywords.push_back({"PHOTZP", 24.0, ""});
+    image.metadata().keywords.push_back({"PHOTZPER", 0.01, ""});
+    image.metadata().keywords.push_back({"FLUXPSCL", 3.0, ""});
+    const auto number = [](const Image& of, const char* name) {
+        const HeaderKeyword* found = keyword(of, name);
+        REQUIRE(found != nullptr);
+        return std::get<double>(found->value);
+    };
+    const auto magnitude = [&](const Image& of) {
+        double sum = 0.0;
+        for (const float value : of.plane(0)) {
+            sum += static_cast<double>(value) - 0.1;
+        }
+        return number(of, "PHOTZP") - 2.5 * std::log10(sum);
+    };
+    const double before = magnitude(image);
+    struct Case {
+        ParameterSet set;
+        double factor;
+    };
+    const std::vector<Case> cases{
+        {scaled(50.0), 2.0},
+        {scaled(200.0), 0.5},
+        {integer_resample("integer_reduction", 3), 3.0},
+        {integer_resample("integer_enlargement", 2), 0.5},
+        {turned(60.0, 45.0, 60, 44, 20.0, 50.0), 2.0},
+    };
+    for (const Case& each : cases) {
+        CAPTURE(each.set.declaration().identifier, each.factor);
+        const Image result = applied(each.set, image);
+        CHECK(number(result, "PHOTZP") == Catch::Approx(24.0 - 5.0 * std::log10(each.factor)));
+        CHECK(number(result, "FLUXPSCL") == Catch::Approx(3.0 * each.factor));
+        CHECK(number(result, "PHOTZPER") == 0.01);
+        CHECK(std::abs(magnitude(result) - before) < 0.01);
+    }
+    // A turn, a mirror image and a crop keep the size of the pixels, and so both numbers.
+    ParameterSet margins = process("crop").default_parameters();
+    margins.set("mode", std::string("margins"));
+    margins.set("margin_left", std::int64_t{5});
+    for (const ParameterSet& set : {rotation(23.5), rotation(90.0), operation("mirror_vertical"),
+                                    margins, turned(60.0, 45.0, 60, 44, 20.0)}) {
+        CAPTURE(set.declaration().identifier);
+        const Image result = applied(set, image);
+        CHECK(number(result, "PHOTZP") == 24.0);
+        CHECK(number(result, "FLUXPSCL") == 3.0);
+    }
+    // Pixels that are not square: the zero point follows their area.
+    ParameterSet stretched = process("resample").default_parameters();
+    stretched.set("size_by", std::string("width_and_height"));
+    stretched.set("width", std::int64_t{60});
+    stretched.set("height", std::int64_t{30});
+    const Image squeezed = applied(stretched, image);
+    CHECK(number(squeezed, "PHOTZP") == Catch::Approx(24.0 - 2.5 * std::log10(6.0)));
+    CHECK(number(squeezed, "FLUXPSCL") == Catch::Approx(3.0 * std::sqrt(6.0)));
+}
+
+TEST_CASE("the zero points of a colour image resampled twice read as before",
+          "[geometry][flux_calibration]") {
+    Image image(400, 300, 3);
+    const WorldCoordinates wcs = distorted_solution();
+    starbench::write_world_coordinates(image.metadata(), wcs);
+    starbench::FluxScale scale;
+    for (std::size_t c = 0; c < 3; ++c) {
+        starbench::FluxChannelScale channel;
+        channel.zero_point = 22.0 + static_cast<double>(c);
+        channel.zero_point_error = 0.02;
+        channel.pivot_wavelength = 550.0;
+        channel.passband = "test";
+        scale.channels.push_back(channel);
+    }
+    scale.catalogue = "test";
+    scale.pixel_scale = wcs.pixel_scale();
+    // A header in which the pixel scale of the zero points is not that of the solution, as
+    // resampled files of earlier versions have it, goes on being read rightly.
+    const double recorded = GENERATE(1.0, 0.5);
+    scale.pixel_scale *= recorded;
+    starbench::write_flux_scale(image.metadata(), scale);
+    const Image half = applied(scaled(50.0), image);
+    const Image twice = applied(scaled(150.0), half);
+    const auto read = starbench::read_flux_scale(twice.metadata(), 3);
+    REQUIRE(read);
+    const double present = wcs.pixel_scale() / 0.75;
+    CHECK(read->pixel_scale == Catch::Approx(present));
+    for (std::size_t c = 0; c < 3; ++c) {
+        CAPTURE(c, recorded);
+        const double expected = 22.0 + static_cast<double>(c) +
+                                5.0 * std::log10(wcs.pixel_scale() * recorded / present);
+        CHECK(read->channels[c].zero_point == Catch::Approx(expected).margin(1e-9).epsilon(0.0));
+        // The keyword alone, relative to the scale written beside it.
+        const std::string name = starbench::flux_keyword(0, c, 3);
+        CHECK(std::get<double>(keyword(twice, name.c_str())->value) ==
+              Catch::Approx(22.0 + static_cast<double>(c) + 5.0 * std::log10(0.75)));
+    }
+}
+
+TEST_CASE("PIXSCALE stays where only the rounding to whole pixels makes the sides differ",
+          "[geometry]") {
+    Image image(1000, 667, 1);
+    image.metadata().keywords.push_back({"PIXSCALE", 1.2, ""});
+    image.metadata().keywords.push_back({"SCALE", 1.2, ""});
+    std::vector<std::string> messages;
+    ExecutionContext context;
+    context.messages = [&](std::string_view message) { messages.emplace_back(message); };
+    const auto resampled = [&](const char* by, std::int64_t width, std::int64_t height) {
+        ParameterSet set = process("resample").default_parameters();
+        set.set("size_by", std::string(by));
+        set.set("scale", 33.0);
+        set.set("width", width);
+        set.set("height", height);
+        Image result = image;
+        messages.clear();
+        process("resample").apply(result, set, context);
+        return result;
+    };
+    // 33 % gives 330 x 220 pixels, for 220.11 rows.
+    for (const Image& result :
+         {resampled("scale", 1, 1), resampled("width", 330, 1), resampled("height", 1, 220),
+          resampled("width_and_height", 330, 220)}) {
+        CHECK(result.width() == 330);
+        CHECK(result.height() == 220);
+        CHECK(messages.empty());
+        for (const char* name : {"PIXSCALE", "SCALE"}) {
+            REQUIRE(keyword(result, name) != nullptr);
+            CHECK(std::get<double>(keyword(result, name)->value) ==
+                  Catch::Approx(1.2 * std::sqrt(1000.0 / 330.0 * 667.0 / 220.0)).epsilon(1e-12));
+        }
+    }
+    // Two rows more are no rounding.
+    const Image stretched = resampled("width_and_height", 330, 222);
+    CHECK(keyword(stretched, "PIXSCALE") == nullptr);
+    CHECK(keyword(stretched, "SCALE") == nullptr);
+    CHECK(messages.size() == 2);
 }
 
 TEST_CASE("world coordinates that cannot be read are removed, with a message", "[geometry]") {

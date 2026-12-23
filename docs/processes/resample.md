@@ -124,23 +124,23 @@ pixels it covers.
 
 - **Astrometric solution.** A solution that Starbench can read is scaled with the pixels, with its
   distortion. World coordinates it cannot read are removed if the size changes, and a caution says
-  so; solve the result again. See
-  [When the pixels move](../methods/world-coordinates.md#when-the-pixels-move).
-- **Flux calibration.** Its keywords stay as they are. The zero point is then right only together with the
-  astrometric solution, from which Starbench finds the new pixel scale. Without a solution, or where only
-  the keywords of the zero point are read, magnitudes of stars from the sum of their samples are wrong: after
-  a reduction to half the width and height they come out 1.5 magnitudes too faint. See
+  so; solve the result again. See [When the pixels
+  move](../methods/world-coordinates.md#when-the-pixels-move).
+- **Flux calibration.** The zero points and the pixel scale written beside them (`PHOTZP`,
+  `FLUXPSCL`) follow the new pixels, with or without an astrometric solution: after a reduction to
+  half the width and height the zero points are 1.505 magnitudes lower. Magnitudes of stars from the
+  sum of their samples stay the same. See
   [When the image is resampled](../methods/flux-scale.md#when-the-image-is-resampled).
 - **Pixel size.** `XPIXSZ`, `YPIXSZ`, `PIXSIZE1` and `PIXSIZE2` follow the new pixels.
-- **Pixel scale.** `PIXSCALE` and `SCALE` follow while the pixels stay square. Otherwise they are removed, and
-  a caution says so. This can also happen with the proportions kept, because both sides are rounded to whole
-  pixels.
+- **Pixel scale.** `PIXSCALE` and `SCALE` follow while the proportions are kept. Both sides are rounded to
+  whole pixels, so the pixels can then differ a little from squares; the keywords get the mean of the two
+  scales. If rounding alone does not explain the difference, the keywords are removed, and a caution says so.
 - **Binning.** An integer reduction multiplies `XBINNING` and `YBINNING` by `factor`. The other ways leave them
   as they are.
 - **The area all frames cover.** Its record is scaled with the pixels and rounded inwards to whole pixels.
 
 Code: `engine/src/processes/geometry.cpp`, functions `move_world_coordinates` and `scale_pixel_keywords`;
-`engine/src/spectra/flux_scale.cpp`, function `read_flux_scale`; `engine/src/frames/common_area.cpp`,
+`engine/src/spectra/flux_scale.cpp`, function `rescale_flux_scale`; `engine/src/frames/common_area.cpp`,
 function `move_common_area`.
 
 ## GPU

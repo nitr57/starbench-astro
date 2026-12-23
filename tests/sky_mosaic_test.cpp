@@ -9,6 +9,7 @@
 #include "test_support.h"
 
 #include <starbench/document.h>
+#include <starbench/flux_scale.h>
 #include <starbench/history.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
@@ -29,7 +30,9 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 using Catch::Matchers::ContainsSubstring;
@@ -654,6 +657,46 @@ TEST_CASE("Reprojection keeps surface brightness and says how sums change", "[sk
         ++measured;
     }
     CHECK(measured > 3);
+}
+
+TEST_CASE("Reprojection moves the zero points of a flux calibration to the grid's pixels",
+          "[sky_mosaic][flux_calibration]") {
+    const TruthSky sky = starbench::test::truth_sky(sky_centre, 0.1, 5, 15.0, 9);
+    FieldCut cut;
+    cut.name = "Coarse";
+    cut.centre = sky_centre;
+    cut.scale = 3.0;
+    Image field = starbench::test::render_field(sky, cut);
+    starbench::FluxScale scale;
+    starbench::FluxChannelScale channel;
+    channel.zero_point = 24.0;
+    channel.zero_point_error = 0.02;
+    channel.pivot_wavelength = 550.0;
+    channel.passband = "test";
+    scale.channels = {channel};
+    scale.pixel_scale = 3.0;
+    scale.catalogue = "test";
+    starbench::write_flux_scale(field.metadata(), scale);
+    const auto number = [](const Image& image, std::string_view name) {
+        for (const auto& keyword : image.metadata().keywords) {
+            if (keyword.name == name) {
+                return std::get<double>(keyword.value);
+            }
+        }
+        return std::numeric_limits<double>::quiet_NaN();
+    };
+    // A star's sum grows by (3/2)^2, so the zero point does by 5 log10(3/2).
+    const SkyGrid grid{sky_centre, 2.0, 0.0};
+    const Image fine = starbench::reproject_to_sky_grid(field, "Coarse", grid, {});
+    CHECK_THAT(number(fine, "PHOTZP"), WithinAbs(24.0 + 5.0 * std::log10(1.5), 1e-6));
+    CHECK_THAT(number(fine, "FLUXPSCL"), WithinAbs(2.0, 1e-6));
+    const auto read = starbench::read_flux_scale(fine.metadata(), 1);
+    REQUIRE(read);
+    CHECK_THAT(read->channels[0].zero_point, WithinAbs(24.0 + 5.0 * std::log10(1.5), 1e-6));
+    // A field on the grid already is copied with both as they are.
+    const Image again = starbench::reproject_to_sky_grid(fine, "Coarse", grid, {});
+    CHECK(number(again, "PHOTZP") == number(fine, "PHOTZP"));
+    CHECK(number(again, "FLUXPSCL") == number(fine, "FLUXPSCL"));
 }
 
 TEST_CASE("Join: the feather hides a step that the plain mean shows", "[sky_mosaic]") {

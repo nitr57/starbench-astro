@@ -734,6 +734,31 @@ void write_flux_scale(ImageMetadata& metadata, const FluxScale& scale) {
     }
 }
 
+void rescale_flux_scale(ImageMetadata& metadata, double factor) {
+    if (!std::isfinite(factor) || !(factor > 0.0) || std::abs(factor - 1.0) <= 1e-12) {
+        return;
+    }
+    for (HeaderKeyword& keyword : metadata.keywords) {
+        const bool zero_point =
+            keyword.name == mono_names[0] ||
+            std::any_of(colour_letters.begin(), colour_letters.end(), [&](char letter) {
+                return keyword.name == std::string(colour_stems[0]) + letter;
+            });
+        if (!zero_point && keyword.name != "FLUXPSCL") {
+            continue;
+        }
+        double value = 0.0;
+        if (const auto* real = std::get_if<double>(&keyword.value)) {
+            value = *real;
+        } else if (const auto* integer = std::get_if<std::int64_t>(&keyword.value)) {
+            value = static_cast<double>(*integer);
+        } else {
+            continue;
+        }
+        keyword.value = zero_point ? value - 5.0 * std::log10(factor) : value * factor;
+    }
+}
+
 std::optional<FluxScale> read_flux_scale(const ImageMetadata& metadata, std::size_t channels) {
     if (channels != 1 && channels != 3) {
         return std::nullopt;
@@ -757,8 +782,8 @@ std::optional<FluxScale> read_flux_scale(const ImageMetadata& metadata, std::siz
     scale.pixel_scale = keyword_number(metadata, "FLUXPSCL").value_or(nan);
     scale.catalogue = keyword_text(metadata, "FLUXCAT");
     scale.samples_scaled = keyword_text(metadata, "BUNIT") == flux_sample_unit;
-    // A resampled image keeps the surface brightness of its samples: its zero points move with
-    // the area of its pixels.
+    // Where the keywords did not follow a resampling, the zero points move with the area of the
+    // pixels: the samples keep their surface brightness.
     const WorldCoordinatesReading reading = read_world_coordinates(metadata);
     if (reading.solution) {
         const double present = reading.solution->pixel_scale();

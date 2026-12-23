@@ -232,7 +232,21 @@ image.
 
 - **Pixel scale.** `PIXSCALE` and `SCALE` are multiplied by the same number. If the pixels of the
   result are not square, one number no longer describes them, and the keywords are removed with a
-  message.
+  message. Pixels count as square if they differ from squares only because the width and the height were
+  each rounded to whole pixels. The number is then $\sqrt{\lvert \det M \rvert}$. That is so if one
+  scale $f$ gives both sides: with the width $w$ and the height $h$ of the image and $w'$ and $h'$ of
+  the result,
+
+$$
+\left\lvert \frac{w'}{w} - \frac{h'}{h} \right\rvert \le \frac{1}{2w} + \frac{1}{2h}
+$$
+
+Code: `engine/src/processes/geometry.cpp`, function `rounded_from_one_scale`.
+Starbench's derivation: $w'$ is the rounded $f w$ if $f$ lies within $1/(2w)$ of $w'/w$, and $h'$ the
+rounded $f h$ if it lies within $1/(2h)$ of $h'/h$; some $f$ does both if the two ranges meet.
+
+- **Flux calibration.** The zero points and `FLUXPSCL` follow the area of a pixel
+  ([Flux scale](flux-scale.md#when-the-image-is-resampled)).
 - **Binning.** `XBINNING` and `YBINNING` are multiplied by $n$, by an integer reduction only.
 - **Raw data of a colour filter array.** A copy moves the pattern in `BAYERPAT` with the pixels.
   Where the pattern changes, it is written as it starts at the new top left corner, and `XBAYROFF`

@@ -118,7 +118,8 @@ corrections that belong to another grid.
    Code: `engine/src/mosaic/reprojection.cpp`, functions `resample_into_box` and `copy_into_box`.
 
 5. The header gets the solution of the box, a record of the grid, and lines in the history that say
-   what was done. Pixel sizes and pixel scales in the header follow the grid.
+   what was done. Pixel sizes and pixel scales in the header follow the grid, and so do the zero
+   points of a flux calibration.
 
    Code: `engine/src/mosaic/reprojection.cpp`, function `reproject_to_sky_grid`;
    `engine/src/mosaic/sky_grid.cpp`, function `write_sky_grid`.
@@ -290,7 +291,8 @@ What happens to the pixels:
 - Layers, mask and selection: the process acts on the whole image, with every layer, every mask and
   the selection. A selection does not limit it. Masks and the selection get 0 outside the field, and
   their values stay within 0 to 1.
-- A [flux calibration](flux_calibration.md) in the header stays valid.
+- A [flux calibration](flux_calibration.md) in the header stays valid: its zero points and
+  `FLUXPSCL` are [brought to the pixels of the grid](../methods/flux-scale.md#when-the-image-is-resampled).
 
 ## GPU
 

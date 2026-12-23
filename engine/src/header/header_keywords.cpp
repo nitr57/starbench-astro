@@ -1382,8 +1382,9 @@ constexpr std::array use_table{
              "ABSOLUTE: the image is flux calibrated; written by Flux Calibration"},
     UseEntry{"FLUXCAT", flux, "the catalogue of the flux calibration; written by Flux Calibration"},
     UseEntry{"FLUXPSCL", flux,
-             "the pixel scale in arcseconds at which the zero points hold; after a resample they "
-             "are moved to the scale of the solution. Written by Flux Calibration"},
+             "the pixel scale in arcseconds at which the zero points hold; written by Flux "
+             "Calibration. Crop, Resample and Reproject to Sky Grid change it with the size of "
+             "the pixels, and the zero points with it"},
     UseEntry{"BUNIT", flux,
              "Jy/arcsec**2: the samples were scaled to surface brightness; written by Flux "
              "Calibration"},

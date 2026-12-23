@@ -89,6 +89,8 @@ Help › What's New.
   window does; a centre or scale you give goes first.
 - Placement refined from overlap stars weighs pairs less strictly; a mosaic refined anew can move
   slightly.
+- Crop, Resample and Reproject to Sky Grid move the zero points of a flux calibration with the
+  pixels.
 
 ### Fixed
 
@@ -165,6 +167,7 @@ Help › What's New.
 - Python: `calibrate_colour` writes the curves and the white reference into the header.
 - Colour from the star catalogue gives the depth reached where the archive cuts a dense field short.
 - Curve files: units are read from a header whose columns are separated in another way.
+- Resample keeps PIXSCALE and SCALE when only rounding to whole pixels makes the sides differ.
 
 ## [0.2.1] - 2026-12-22
 

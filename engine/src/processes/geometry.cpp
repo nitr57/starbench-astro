@@ -77,6 +77,7 @@
 
 #include <starbench/colour_filter_array.h>
 #include <starbench/common_area.h>
+#include <starbench/flux_scale.h>
 #include <starbench/geometry.h>
 #include <starbench/world_coordinates.h>
 
@@ -890,6 +891,16 @@ void move_world_coordinates(ImageMetadata& metadata, const GeometryPlan& plan,
     }
 }
 
+/// Whether sides that shrink or grow by one number, each then rounded to a whole pixel, give the
+/// result of the plan: the two ranges of numbers that round to its width and to its height have
+/// one in common. along_x and along_y are the width and the height of a result pixel in image
+/// pixels.
+bool rounded_from_one_scale(const GeometryPlan& plan, double along_x, double along_y) {
+    const double half_x = 0.5 / (along_x * static_cast<double>(plan.width));
+    const double half_y = 0.5 / (along_y * static_cast<double>(plan.height));
+    return std::abs(1.0 / along_x - 1.0 / along_y) <= half_x + half_y;
+}
+
 void scale_pixel_keywords(ImageMetadata& metadata, const GeometryPlan& plan,
                           const std::string& label, const ExecutionContext& context) {
     const auto& m = plan.to_source.matrix;
@@ -923,14 +934,20 @@ void scale_pixel_keywords(ImageMetadata& metadata, const GeometryPlan& plan,
             scale_keyword(*y, along_y);
         }
     }
-    const bool square = std::abs(along_x - along_y) <= 1e-12 * std::max(along_x, along_y);
+    // The side of a square of a result pixel's area, in image pixels.
+    const double side = along_x == along_y ? along_x : std::sqrt(along_x * along_y);
+    rescale_flux_scale(metadata, side);
+    // Pixels that differ from squares only because both sides are whole numbers of pixels still
+    // have one pixel scale, the mean of the two.
+    const bool one_scale = std::abs(along_x - along_y) <= 1e-12 * std::max(along_x, along_y) ||
+                           rounded_from_one_scale(plan, along_x, along_y);
     for (const std::string_view name : {std::string_view("PIXSCALE"), std::string_view("SCALE")}) {
         HeaderKeyword* keyword = find(metadata, name);
         if (keyword == nullptr || !numeric(*keyword)) {
             continue;
         }
-        if (square) {
-            scale_keyword(*keyword, along_x);
+        if (one_scale) {
+            scale_keyword(*keyword, side);
         } else {
             erase(metadata, name);
             context.report_caution(label + " removed " + std::string(name) +

@@ -25,6 +25,7 @@
 // (GPL-3.0-or-later, src/registration/applyreg.c, read for the study) and of SWarp, which go
 // from the output pixel to the input; no code of either is used.
 
+#include <starbench/flux_scale.h>
 #include <starbench/sky_mosaic.h>
 
 #include "mosaic/overlap_step.h"
@@ -430,6 +431,7 @@ Image reproject_to_sky_grid(const Image& field, std::string_view name, const Sky
     const double factor = grid.scale / field_scale;
     if (!on_grid) {
         scale_pixel_keywords(metadata, factor);
+        rescale_flux_scale(metadata, factor);
     }
     write_sky_grid(metadata, grid, box);
     const auto history = [&metadata](std::string text) {

@@ -184,9 +184,10 @@ There is no mathematics in this process: it edits a list of records.
   Reference](reference_gradient_removal.md) takes from the header no longer fit the image. A colour
   image that lacks one of its three zero points counts as not calibrated. To measure the scale anew,
   use [Flux Calibration](flux_calibration.md).
-- The solution and the flux calibration together: after resampling, the zero points are
-  [corrected by the pixel scale of the solution](../methods/flux-scale.md#when-the-image-is-resampled).
-  If you remove the solution of such an image, that correction is lost.
+- The solution and the flux calibration together: where the pixel scale of the solution differs from
+  `FLUXPSCL`, as in images that earlier versions of Starbench resampled, the zero points are
+  [corrected by it](../methods/flux-scale.md#when-the-image-is-resampled). If you remove the solution of
+  such an image, that correction is lost.
 - Files: FITS and XISF files keep the header. TIFF files keep no keywords, only the colour profile.
 
 `tests/image_header_test.cpp` checks each kind of edit, the limits above, the rule for the solution, and
