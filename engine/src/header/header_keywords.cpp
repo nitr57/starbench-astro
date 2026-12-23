@@ -527,9 +527,9 @@ void check_record(const HeaderKeyword& keyword) {
     }
 }
 
-/// As check_record, for an edit of the record held that does not give a comment. Where the comment
-/// of held did not fit already, that is not the edit's fault: it stays as it is, and the FITS
-/// writer cuts it as it does without the edit.
+/// As check_record, for an edit of the record held that does not give a comment. Where held did not
+/// fit already, the comment is left out of the check: it stays as it is, and the FITS writer cuts
+/// it as it does without the edit.
 void check_edited_record(const HeaderKeyword& held, HeaderKeyword keyword) {
     if (!is_text_record_name(keyword.name) && record_problem(held)) {
         keyword.comment.clear();

@@ -462,11 +462,12 @@ choose_reference(std::span<const ReferenceCandidate> candidates);
 
 /// Registers frames onto a reference and writes each result as a 32-bit floating-point file with
 /// the input's header keywords (those of a world coordinate system replaced by the reference's,
-/// the flux calibration, pixel size and pixel scale brought to the size of its pixels) and HISTORY
-/// entries that say what was applied. The reference is written the same way, not
-/// resampled (with align_channels its red and blue are) and without the keywords of a colour filter
-/// array. Several frames are worked on at once within the memory budget, each on a share of the
-/// threads; the results are the same with any number of threads and any budget.
+/// the flux calibration brought to the size of its pixels, and so the pixel size and pixel scale
+/// where the scale differs by 0.5 % or more and the pixels stay square) and HISTORY entries that
+/// say what was applied. The reference is written the same way, not resampled (with align_channels
+/// its red and blue are) and without the keywords of a colour filter array. Several frames are
+/// worked on at once within the memory budget, each on a share of the threads; the results are the
+/// same with any number of threads and any budget.
 ///
 /// Problems of single frames (a file that cannot be read, too few stars, no match, an existing
 /// result) are reported in the frame's entry and do not stop the others, unless

@@ -210,10 +210,10 @@ On made-up stars with noise the positions come out within 0.1 pixels, the backgr
 the light within four times its stated uncertainty, plus one thousandth. The result does not depend
 on the number of threads (`tests/spectral_calibration_test.cpp`).
 
-For the form in Broadband Star Colour, a simulation measures the same star 6000 times with new noise
+For the form in Broadband Star Colour, a simulation measures the same star 12000 times with new noise
 (`tests/broadband_star_colour_test.cpp`). The stated uncertainty agrees with the scatter of the
 results within 4 %, for a normal star, for one at the edge of the image and for a saturated one. With
-only 20 pixels in the ring it is about 6 % too small, because $\sigma$ is.
+only 20 pixels in the ring it is about 5 % too small, because $\sigma$ is.
 
 The computation runs on the CPU only, in 64-bit numbers.
 

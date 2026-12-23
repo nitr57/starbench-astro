@@ -412,7 +412,7 @@ hues.
 | $M - K$ in steps of a 16-bit image | One sample wrong by one step: largest | Noise of 16 steps in each sample: median | $g$ |
 |---|---|---|---|
 | 1 | 142 | 86 | 0.00004 |
-| 4 | 27 | 75 | 0.0007 |
+| 4 | 27 | 76 | 0.0007 |
 | 16 | 7 | 43 | 0.011 |
 | 64 | 1.7 | 12 | 0.16 |
 | 128 | 0.9 | 6 | 0.50 |

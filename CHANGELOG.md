@@ -240,10 +240,10 @@ Help › What's New.
 - Broadband Star Colour states the error of the light it measures in a star in full. It was 1.3
   times too small, for saturated stars 2.1 times, so a few faint stars no longer take their own
   colour.
-- A parallel build no longer loses the German texts of the program now and then.
+- A parallel build could lose the German texts of the program. It no longer does.
 - Preprocessing reports the warnings that Local Normalisation gives for single lights.
 - Image Header changes PHOTZP_G and other keywords whose comment is too long for a FITS record.
-- The standard buttons, such as Cancel and Save, are German in the German program of the packages.
+- In the packages, standard buttons such as Cancel and Save are German when the program is.
 
 ## [0.2.1] - 2026-12-22
 

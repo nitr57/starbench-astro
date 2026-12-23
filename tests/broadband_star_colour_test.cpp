@@ -682,13 +682,13 @@ TEST_CASE("the error of a star's light is the scatter of repeated measurements",
          3.0,
          false,
          0.04},
-        // 20 pixels give the noise itself too small, by about 6 %.
+        // 20 pixels give the noise itself too small, by about 5 %.
         {"plane", {.aperture = 1.5, .inner = 2.5, .outer = 3.6}, 12, 6.2, 5.9, 1.0, false, 0.12},
     }};
     constexpr double noise = 0.001;
     constexpr double core = 2.5;
     constexpr double clip = 0.9;
-    constexpr std::size_t trials = 2000;
+    constexpr std::size_t trials = 4000;
     std::mt19937_64 random(20261223);
     std::normal_distribution<double> normal(0.0, noise);
     for (const Case& scene : cases) {
