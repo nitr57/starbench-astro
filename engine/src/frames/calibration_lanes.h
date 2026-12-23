@@ -13,10 +13,10 @@
 // as they do, and the engine is compiled without fusing a product and a sum
 // (cmake/StarbenchFloatingPoint.cmake). Where the scalar code takes one way or the other, a lane
 // computes both and selects bit for bit: a sample without a usable flat is divided as well, and
-// its result replaced by the NaN the scalar code writes; the limit to 0 to 1 selects 0, 1 or the
-// value as std::clamp does (-0 stays -0); the counts are sums of whole numbers per lane, which no
-// order changes. Groups of lanes start at even samples, so that the means of the flat alternate
-// in the lanes as they do in the columns.
+// its result replaced by the NaN the scalar code writes, as is one that is infinite as a float;
+// the limit to 0 to 1 selects 0, 1 or the value as std::clamp does (-0 stays -0); the counts are
+// sums of whole numbers per lane, which no order changes. Groups of lanes start at even samples, so
+// that the means of the flat alternate in the lanes as they do in the columns.
 
 #include "frames/calibration_vector.h"
 
@@ -74,6 +74,12 @@ Mask finite(Doubles value) {
     const Mask sign = reinterpret_cast<Mask>(broadcast(-0.0));
     const Doubles magnitude = reinterpret_cast<Doubles>(reinterpret_cast<Mask>(value) & ~sign);
     return magnitude < broadcast(__builtin_inf());
+}
+
+/// Where the value is infinite (std::isinf), as a mask of floats.
+FloatMask infinite(Doubles value) {
+    const Doubles infinity = broadcast(__builtin_inf());
+    return __builtin_convertvector((value == infinity) | (value == -infinity), FloatMask);
 }
 
 /// The sum of the lanes of a count; a true lane of a mask is -1.
@@ -139,10 +145,11 @@ void calibrate_row_lanes(const CalibrationRow& row, CalibrationCounts& counts) {
             const Doubles limited = select(one < value, one, select(value < zero, zero, value));
             result = select(value == value, limited, value);
         }
-        const FloatMask without_flat = __builtin_convertvector(unusable, FloatMask);
-        store(row.output + x, select(without_flat, nan, __builtin_convertvector(result, Floats)));
+        const Doubles counted = __builtin_convertvector(unclipped, Doubles);
+        const FloatMask without_value =
+            __builtin_convertvector(unusable, FloatMask) | infinite(counted);
+        store(row.output + x, select(without_value, nan, __builtin_convertvector(result, Floats)));
         if (row.count_results) {
-            const Doubles counted = __builtin_convertvector(unclipped, Doubles);
             const Mask kept = finite(counted) & ~unusable;
             finite_results += kept;
             below0 += kept & (counted < lower0);

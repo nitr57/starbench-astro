@@ -299,7 +299,8 @@ struct CalibrationOptions {
 
     /// Limits the results to 0 to 1 (on by default; integer output formats limit them anyway,
     /// see CalibrationOutput::sample_format). Off, the results keep their values below 0 and
-    /// above 1, so that the mean of a dark background is not raised.
+    /// above 1, so that the mean of a dark background is not raised. An infinite result is NaN
+    /// either way.
     bool clip = true;
 
     /// Takes an input whose samples are in data numbers rather than in 0 to 1 back to 0 to 1:

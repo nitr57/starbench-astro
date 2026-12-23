@@ -3724,7 +3724,8 @@ void calibrate_row_scalar(const CalibrationRow& row, CalibrationCounts& counts) 
         if (row.clip && !std::isnan(value)) {
             value = std::clamp(value, 0.0, 1.0);
         }
-        row.output[x] = static_cast<float>(value);
+        row.output[x] = std::isinf(unclipped) ? std::numeric_limits<float>::quiet_NaN()
+                                              : static_cast<float>(value);
         if (row.count_results) {
             const double counted = unclipped;
             if (std::isfinite(counted)) {

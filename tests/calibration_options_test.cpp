@@ -614,6 +614,46 @@ TEST_CASE("The automatic pedestal leaves at most the limit's share below 0", "[c
     CHECK(any_contains(capped.warnings, "the automatic pedestal is limited to 1000 DN"));
 }
 
+TEST_CASE("Infinite samples become NaN, with and without the limit to 0 to 1", "[calibration]") {
+    const auto directory = starbench::test::fresh_directory("calibration_infinite");
+    constexpr float infinite = std::numeric_limits<float>::infinity();
+    const Scene scene;
+    // At 5 and 6 of the light, at 107 of the bias, at 208 of the dark.
+    Image light = scene.raw(120.0, 1.0, 0.0, 3);
+    light.samples()[5] = infinite;
+    light.samples()[6] = -infinite;
+    Image bias = scene.of(&Scene::bias);
+    bias.samples()[107] = infinite;
+    Image dark =
+        scene.of([](std::size_t x, std::size_t y) { return Scene::dark_rate(x, y) * 120.0; });
+    dark.samples()[208] = -infinite;
+    CalibrationOptions options;
+    options.measure_noise = false;
+    options.master_bias = starbench::test::save_frame(bias, directory / "bias.fits");
+    options.master_dark = starbench::test::save_frame(dark, directory / "dark.fits");
+    options.dark_includes_bias = false;
+    options.dark_scaling = starbench::DarkScaling::none;
+    for (const bool clip : {true, false}) {
+        // The results are limited as they are computed, or at the end.
+        for (const bool automatic : {false, true}) {
+            CAPTURE(clip, automatic);
+            options.clip = clip;
+            options.output_pedestal_mode =
+                automatic ? OutputPedestal::automatic : OutputPedestal::literal;
+            Image result = light;
+            static_cast<void>(CalibrationMasters(options).calibrate(result, "light"));
+            std::vector<std::size_t> without_value;
+            for (std::size_t i = 0; i < result.samples().size(); ++i) {
+                if (!std::isfinite(result.samples()[i])) {
+                    without_value.push_back(i);
+                    CHECK(std::isnan(result.samples()[i]));
+                }
+            }
+            CHECK(without_value == std::vector<std::size_t>{5, 6, 107, 208});
+        }
+    }
+}
+
 // --- Checks -----------------------------------------------------------------------------------
 
 TEST_CASE("Inputs in data numbers are taken back to 0 to 1", "[calibration]") {

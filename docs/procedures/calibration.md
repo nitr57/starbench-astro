@@ -390,9 +390,9 @@ and a nebula (`tests/dark_optimisation_test.cpp`).
 ## Edge cases, NaN and colour
 
 - **NaN** in the light, or in an applied master at that pixel, gives NaN.
-- **An infinite value** in the light, the bias or the dark becomes 0 or 1 with `clip`, and stays infinite
-  without it; where two of them cancel, and wherever the flat is infinite, the result is NaN. The means and
-  medians leave NaN and infinite values out.
+- **An infinite value** in the light, or in an applied master at that pixel, gives NaN, with and without
+  `clip`. So does a result too large for a 32-bit floating-point number. The means and medians leave NaN
+  and infinite values out.
 - **Empty lights**, whose finite samples are all 0, are skipped with `skip_empty_frames`.
 - **Values below 0 and above 1** are cut by `clip`. Without it a floating-point file keeps them. Integer
   formats always cut them and store NaN as 0.
