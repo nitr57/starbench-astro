@@ -83,6 +83,8 @@ Help › What's New.
 - Masters show their winsorised rejection as Robust winsorised sigma clipping, its name in
   Integration.
 - Plate Solve keeps the last good round of its final fit when a later round fails.
+- `solve` on the command line and in Python starts from an earlier solution of the image, as the
+  window does; a centre or scale you give goes first.
 
 ### Fixed
 

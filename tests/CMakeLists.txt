@@ -3289,6 +3289,28 @@ starbench_cli_test(solve_options EXIT_CODE 0
         "-DSTDERR_MATCHES=Trying the field")
 set_tests_properties(cli.solve_options PROPERTIES FIXTURES_REQUIRED cli_plate_field)
 
+# An image solved before, whose other keywords give a centre 5 degrees off and twice the scale: the
+# search starts from its solution, and a centre or a scale given goes before that.
+starbench_cli_test(solve_misled_header EXIT_CODE 0
+    ARGS header "${_plate_dir}/solved.${_f32}" "${_plate_dir}/misled.${_f32}"
+        --edit "set OBJCTRA = '10 20 00'" --edit "set FOCALLEN = 200.0"
+    OPTIONS -DSTDOUT_EMPTY=ON "-DREMOVE_FIRST=${_plate_dir}/misled.${_f32}")
+set_tests_properties(cli.solve_misled_header PROPERTIES
+    FIXTURES_REQUIRED "cli_plate_field;cli_plate_solved" FIXTURES_SETUP cli_plate_misled)
+starbench_cli_test(solve_again EXIT_CODE 0
+    ARGS solve "${_plate_dir}/misled.${_f32}" --radius 0 --local "${_plate_dir}/catalogue" --offline
+    OPTIONS "-DSTDOUT_MATCHES=hint off: +0\\.0000 degrees, scale x (1\\.0000|0\\.9999)")
+starbench_cli_test(solve_again_centre EXIT_CODE 1
+    ARGS solve "${_plate_dir}/misled.${_f32}" --centre 150.5,30 --radius 0
+        --local "${_plate_dir}/catalogue" --offline
+    OPTIONS "-DSTDERR_MATCHES=no solution: no match within 0\\.00 degrees of the hint at")
+starbench_cli_test(solve_again_scale EXIT_CODE 0
+    ARGS solve "${_plate_dir}/misled.${_f32}" --scale 2.1 --radius 0
+        --local "${_plate_dir}/catalogue" --offline
+    OPTIONS "-DSTDOUT_MATCHES=hint off: +0\\.0000 degrees, scale x 0\\.952")
+set_tests_properties(cli.solve_again cli.solve_again_centre cli.solve_again_scale PROPERTIES
+    FIXTURES_REQUIRED "cli_plate_field;cli_plate_misled")
+
 starbench_cli_test(solve_no_match EXIT_CODE 1
     ARGS solve "${_plate_dir}/field.fits" --centre 150.5,30 --radius 0 --local
         "${_plate_dir}/catalogue" --offline

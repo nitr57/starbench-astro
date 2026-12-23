@@ -70,6 +70,29 @@ def test_a_hint_given_and_no_distortion(field):
     assert starbench.read_world_coordinates(image) is None
 
 
+def test_an_image_solved_before_starts_from_its_solution(field):
+    image = starbench.load_image(field / "field.fits")
+    before = starbench.WorldCoordinates.from_pointing(CENTRE, 640, 480, 2.0, rotation=30.0)
+    starbench.write_world_coordinates(image, before)
+    # The other keywords give a centre 5 degrees off and twice the scale.
+    changed = {"OBJCTRA": "10 20 00", "FOCALLEN": 200.0}
+    image.keywords = [(keyword.name, changed.get(keyword.name, keyword.value), keyword.comment)
+                      for keyword in image.keywords]
+    options = {"radius": 0, "local": field / "catalogue", "online": False,
+               "cache": field / "cache", "apply": False}
+    result = starbench.solve(image, **options)
+    assert result["centre"] == pytest.approx(CENTRE, abs=1e-5)
+    assert result["hint_offset"] == pytest.approx(0.0, abs=1e-4)
+    assert result["hint_scale_ratio"] == pytest.approx(1.0, rel=1e-4)
+    # What is given goes before the solution.
+    result = starbench.solve(image, centre=(150.02, 30.0), **options)
+    assert result["hint_offset"] == pytest.approx(0.0173, abs=1e-3)
+    assert result["hint_scale_ratio"] == pytest.approx(1.0, rel=1e-4)
+    result = starbench.solve(image, scale=2.1, **options)
+    assert result["hint_offset"] == pytest.approx(0.0, abs=1e-4)
+    assert result["hint_scale_ratio"] == pytest.approx(2.0 / 2.1, rel=1e-3)
+
+
 def test_failures_say_why(field):
     image = starbench.load_image(field / "field.fits")
     with pytest.raises(starbench.PlateSolveError, match="no match within 0.00 degrees") as caught:

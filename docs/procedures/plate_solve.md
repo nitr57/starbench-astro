@@ -435,10 +435,10 @@ threads (`tests/plate_solver_test.cpp`).
   memory. It raises `PlateSolveError` if none is found. With `apply=False` the image stays as it is.
 
 The time budget is `--timeout` and `timeout`, in seconds; 0 means no limit. The order 0 fits no
-distortion. Without centre and scale both read them from the header keywords. Unlike the window, they
-prefer the header's RA and DEC to an earlier solution, and they do not take its scale. The options for
-the catalogue are those of [Star catalogue](star_catalogue.md); see also [Command
-line](../cli.md#plate-solving) and [Python](../python.md#astrometry-and-the-catalogue).
+distortion. Without centre and scale both take them from an earlier solution of the image, else from
+the header keywords, as the window does. If an earlier solution is wrong, give the centre and the
+scale. The options for the catalogue are those of [Star catalogue](star_catalogue.md); see also
+[Command line](../cli.md#plate-solving) and [Python](../python.md#astrometry-and-the-catalogue).
 
 ## Sources
 

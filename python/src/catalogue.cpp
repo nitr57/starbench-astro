@@ -686,6 +686,12 @@ py::dict solve(const py::object& image, std::optional<std::pair<double, double>>
     }
     Image copy = image_value(image);
     PlateSolveHint hint = hint_from_metadata(copy.metadata());
+    // An image solved before is solved again around its solution.
+    if (const auto earlier = read_world_coordinates(copy.metadata()).solution) {
+        hint.centre = earlier->field_centre(copy.width(), copy.height());
+        hint.pixel_scale = earlier->pixel_scale();
+        hint.scale_factors.clear();
+    }
     if (centre) {
         hint.centre = sky_argument(*centre);
     }

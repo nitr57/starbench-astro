@@ -315,7 +315,8 @@ are ESA/Gaia/DPAC's under CC BY-NC 3.0 IGO:
     print(len(result["stars"]), result["complete_through"])
 
 solve(image) finds the astrometric solution of an image from its stars and those of the catalogue
-around the centre its header gives (or centre=, scale=), and writes it into the header keywords:
+around the centre its earlier solution or its header gives (or centre=, scale=), and writes it into
+the header keywords:
 
     result = starbench.solve(image, centre=(83.82, -5.39), scale=1.5)
     print(result["solution"].pixel_scale, len(result["matches"]), result["rms_arcsec"])

@@ -312,9 +312,10 @@ def solve(image, *, centre=None, scale=None, focal_length=None, pixel_size=None,
     Gaia DR3 around an approximate centre, and with apply=True puts it into the image's header
     keywords (write_world_coordinates), replacing an earlier one.
 
-    The approximate centre (ra, dec) and the pixel scale (arcseconds per pixel) come from the
-    header keywords (approximate_pointing; a scale from FOCALLEN and XPIXSZ is also tried times
-    XBINNING) unless centre, scale, or focal_length (mm) with pixel_size (micrometres) are given.
+    The approximate centre (ra, dec) and the pixel scale (arcseconds per pixel) come from an
+    earlier solution of the image, else from its header keywords (approximate_pointing; a scale
+    from FOCALLEN and XPIXSZ is also tried times XBINNING), unless centre, scale, or focal_length
+    (mm) with pixel_size (micrometres) are given.
     Without a scale, scales from 0.3 to 30 arcsec/pixel are tried. radius is how far from the
     centre the image may lie in degrees, order the order of the SIP distortion (2 to 5, 0 for
     none), timeout the most seconds the search may take (0 or None: no limit). The stars come as

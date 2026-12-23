@@ -1528,8 +1528,9 @@ constexpr std::array commands{
             "replaced, but not a Starbench project, nor one that holds several images, or tables\n"
             "beside its image.\n"
             "\n"
-            "The approximate centre and pixel scale come from the header (RA and DEC or OBJCTRA\n"
-            "and OBJCTDEC; FOCALLEN and XPIXSZ, also tried times XBINNING) unless given:\n"
+            "The approximate centre and pixel scale come from an earlier solution of the image,\n"
+            "else from its header (RA and DEC or OBJCTRA and OBJCTDEC; FOCALLEN and XPIXSZ, also\n"
+            "tried times XBINNING), unless given:\n"
             "--centre in degrees (83.82,-5.39) or sexagesimal text with the right ascension in\n"
             "hours (05:35:17.3,-05:23:28), --scale in arcseconds per pixel, or --focal-length in\n"
             "millimetres with --pixel-size in micrometres. Without a scale, scales from 0.3 to\n"
@@ -8256,10 +8257,15 @@ int run_solve(Arguments arguments) {
     if (parsed.positional.size() == 2) {
         starbench::check_replaces_one_image(path_from_argument(parsed.positional[1]));
     }
-    // The hint: the header's, with what the options give instead.
+    // The hint: that of an earlier solution, else the header's, with what the options give instead.
     starbench::Image image =
         starbench::load_image_with_pattern(path_from_argument(parsed.positional[0]));
     starbench::PlateSolveHint hint = starbench::hint_from_metadata(image.metadata());
+    if (const auto earlier = starbench::read_world_coordinates(image.metadata()).solution) {
+        hint.centre = earlier->field_centre(image.width(), image.height());
+        hint.pixel_scale = earlier->pixel_scale();
+        hint.scale_factors.clear();
+    }
     if (parsed.option("--centre")) {
         hint.centre = centre_option(parsed);
     }
