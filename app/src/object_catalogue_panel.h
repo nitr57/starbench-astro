@@ -8,9 +8,10 @@
 // not part of the program. The panel says whether they are stored and where; Download... asks
 // first, naming each file, the server it comes from, its size and its licence, and only then
 // fetches them on a thread of the pool (download_object_catalogue: each file checked against its
-// SHA-256 before it is kept); From Files... takes files the user fetched with another program,
-// recognised by their checksums. Cancel stops a download between two parts; what has arrived of
-// a file is dropped, the files complete are kept.
+// SHA-256 before it is kept); From Files..., there also while the catalogue is stored, takes files
+// of it and of the optional sets that the user fetched with another program, recognised by their
+// checksums, and the status line names the sets they belong to. Cancel stops a download between two
+// parts; what has arrived of a file is dropped, the files complete are kept.
 //
 // Catalogues opens a menu of the optional sets (object_catalogue_sets), each with its size: a set
 // that is stored is ticked or unticked for the picture (the parameter catalogues of the form the
@@ -41,8 +42,10 @@
 
 #include <atomic>
 #include <cstddef>
+#include <filesystem>
 #include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 
 class QLabel;
@@ -79,6 +82,12 @@ class ParameterForm;
 /// The same for an optional set.
 [[nodiscard]] QString object_catalogue_set_consent_text(const ObjectCatalogueSet& set);
 
+/// The status line after files were taken by hand: the catalogue or the optional sets that the
+/// files (ObjectCatalogueFile::name) belong to, and those of them that lack files in the folder.
+/// Empty for no files.
+[[nodiscard]] QString object_catalogue_taken_text(const std::vector<std::string>& files,
+                                                  const std::filesystem::path& folder);
+
 class ObjectCataloguePanel : public QWidget {
     Q_OBJECT
 
@@ -104,7 +113,7 @@ class ObjectCataloguePanel : public QWidget {
     void bind_form(ParameterForm& form);
     /// Ticks or unticks a set that is stored; one that is not is fetched first.
     void choose_set(const QString& identifier, bool chosen);
-    /// Takes files given by hand; says what was taken in the status line.
+    /// Takes files given by hand; names the sets taken in the status line, and ticks none.
     void install(const QStringList& files);
     void cancel();
     [[nodiscard]] bool downloading() const noexcept { return running_ != nullptr; }

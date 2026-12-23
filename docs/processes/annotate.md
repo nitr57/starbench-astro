@@ -47,7 +47,9 @@ while you change the settings.
 ### The catalogues in the window
 
 A panel below the settings says whether the catalogue of objects is stored. While it is not, the
-panel has the buttons **Download...** and **From Files...**.
+panel has the button **Download...**. **From Files...** is there always, except during a download: it
+takes files of the catalogue and of the further catalogues below. The panel then names the catalogues
+that the files belong to, and those that still lack files. It ticks none of them.
 
 The menu **Catalogues** lists the further catalogues. A stored one can be ticked. One that is not
 stored has the size of its download behind its name:

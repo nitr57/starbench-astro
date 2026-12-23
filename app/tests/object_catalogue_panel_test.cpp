@@ -116,6 +116,25 @@ TEST_CASE("object catalogue panel: asks before a download and says how it went",
     CHECK(panel.status()->text().contains(QStringLiteral("none of the files")));
 }
 
+TEST_CASE("object catalogue panel: files given by hand are named by their sets",
+          "[app][annotate]") {
+    using starbench::app::object_catalogue_taken_text;
+    const CatalogueFolder catalogue("taken");
+    const std::filesystem::path folder = catalogue.folder / "objects";
+    const starbench::ObjectCatalogueSet* sharpless =
+        starbench::find_object_catalogue_set("sharpless");
+    REQUIRE(sharpless != nullptr);
+    const QString title = QString::fromStdString(sharpless->title);
+    const QString one = object_catalogue_taken_text({sharpless->files.front().name}, folder);
+    CHECK(one ==
+          QStringLiteral("Taken from the files: %1. Files are still missing for: %1.").arg(title));
+    const QString both = object_catalogue_taken_text(
+        {starbench::object_catalogue_files().front().name, sharpless->files.back().name}, folder);
+    CHECK(both.startsWith(
+        QStringLiteral("Taken from the files: Objects and star names; %1.").arg(title)));
+    CHECK(object_catalogue_taken_text({}, folder).isEmpty());
+}
+
 TEST_CASE("object catalogue panel: in the window of Annotation, and the objects settled",
           "[app][annotate]") {
     const CatalogueFolder catalogue("window");

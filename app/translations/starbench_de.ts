@@ -18355,6 +18355,18 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Ein Bild, das ihn verwendet, nennt ihn in seiner Quellenzeile.</translation>
     </message>
     <message>
+        <source>Objects and star names</source>
+        <translation>Objekte und Sternnamen</translation>
+    </message>
+    <message>
+        <source>Taken from the files: %1.</source>
+        <translation>Aus den Dateien übernommen: %1.</translation>
+    </message>
+    <message>
+        <source>Files are still missing for: %1.</source>
+        <translation>Es fehlen noch Dateien für: %1.</translation>
+    </message>
+    <message>
         <source>Download...</source>
         <translation>Herunterladen...</translation>
     </message>
@@ -18367,8 +18379,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Aus Dateien...</translation>
     </message>
     <message>
-        <source>Takes catalogue files fetched by other means; they are recognised by their checksums, whatever their names.</source>
-        <translation>Übernimmt Katalogdateien, die auf anderem Weg geholt wurden; sie werden an ihren Prüfsummen erkannt, wie auch immer sie heißen.</translation>
+        <source>Takes files of the catalogue and of the sets under Catalogues that were fetched by other means; they are recognised by their checksums, whatever their names.</source>
+        <translation>Übernimmt Dateien des Katalogs und der Sammlungen unter Kataloge, die auf anderem Weg geholt wurden; sie werden an ihren Prüfsummen erkannt, wie auch immer sie heißen.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -18433,10 +18445,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>The download was cancelled; the files complete are kept.</source>
         <translation>Das Herunterladen wurde abgebrochen; die vollständigen Dateien werden behalten.</translation>
-    </message>
-    <message>
-        <source>Taken: %1. Files of the catalogue are still missing.</source>
-        <translation>Übernommen: %1. Dateien des Katalogs fehlen noch.</translation>
     </message>
 </context>
 <context>

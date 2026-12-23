@@ -45,6 +45,7 @@ Help › What's New.
 - Python: `starbench.convolve_with_image` convolves an image with another image as the kernel.
 - Image Header warns when its edits change a part of the flux calibration in the header.
 - Importing a curve asks whether to replace an imported one with the same identifier.
+- Annotation: **From Files...** is always there, and the panel names the catalogues it took.
 
 ### Changed
 
