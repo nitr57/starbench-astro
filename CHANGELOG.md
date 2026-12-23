@@ -5,6 +5,13 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [0.2.4] - 2026-12-23
+
+### Fixed
+
+- The tests of 0.2.3 failed in CI on a check of the documentation, and a system whose tests fail
+  gets no package. The check passes again. Otherwise the program is the same as 0.2.3.
+
 ## [0.2.3] - 2026-12-23
 
 ### Fixed
