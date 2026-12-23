@@ -122,7 +122,8 @@ The FITS Standard sets these [S1]; an edit that breaks one is refused.
   `EXTNAME`. Longer texts of other keywords are continued over several records.
 - A comment must fit into its record beside the value. The comment of a long text that is continued over
   several records is continued with it; it may then have only single spaces, and words of at most 64
-  characters.
+  characters. A comment that was too long before the edit does not stop you from changing the value or the
+  name: it stays in the image, and a FITS file gets as much of it as fits.
 
 ### Records of the file writer
 

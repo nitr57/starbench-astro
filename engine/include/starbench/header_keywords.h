@@ -60,7 +60,8 @@
 // - a string value of a keyword that the Standard reserves and that must not be continued (DATE,
 //   ORIGIN, DATE-OBS, TELESCOP, INSTRUME, OBSERVER, OBJECT, AUTHOR, REFERENC, BUNIT, EXTNAME) has
 //   at most 68 characters (4.2.1.1); longer strings of other keywords are continued (4.2.1.2);
-// - a comment fits into the record of its keyword as the FITS writer writes it (4.1.2.3);
+// - a comment fits into the record of its keyword as the FITS writer writes it (4.1.2.3); one that
+//   did not fit before the edit and that the edit does not give stays as it is;
 // - commentary text has at most 72 characters (4.4.2.4);
 // - the keywords that the writers write themselves (written_by_writers) are never part of the
 //   header an image holds, and no edit names them;

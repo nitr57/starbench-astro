@@ -527,6 +527,16 @@ void check_record(const HeaderKeyword& keyword) {
     }
 }
 
+/// As check_record, for an edit of the record held that does not give a comment. Where the comment
+/// of held did not fit already, that is not the edit's fault: it stays as it is, and the FITS
+/// writer cuts it as it does without the edit.
+void check_edited_record(const HeaderKeyword& held, HeaderKeyword keyword) {
+    if (!is_text_record_name(keyword.name) && record_problem(held)) {
+        keyword.comment.clear();
+    }
+    check_record(keyword);
+}
+
 void apply_edit(Records& records, const HeaderEdit& given) {
     HeaderEdit edit = given;
     edit.keyword.name = *normal_keyword_name(edit.keyword.name);
@@ -561,7 +571,11 @@ void apply_edit(Records& records, const HeaderEdit& given) {
         if (keyword == records.keywords[*index]) {
             return;
         }
-        check_record(keyword);
+        if (edit.comment) {
+            check_record(keyword);
+        } else {
+            check_edited_record(records.keywords[*index], keyword);
+        }
         records.keywords[*index] = std::move(keyword);
         records.origins[*index].changed = true;
         return;
@@ -601,7 +615,7 @@ void apply_edit(Records& records, const HeaderEdit& given) {
         HeaderKeyword keyword = records.keywords[*index];
         keyword.name = new_name;
         normalise(keyword);
-        check_record(keyword);
+        check_edited_record(records.keywords[*index], keyword);
         records.keywords[*index] = std::move(keyword);
         records.origins[*index].changed = true;
         return;

@@ -769,7 +769,7 @@ void write_flux_scale(ImageMetadata& metadata, const FluxScale& scale) {
         const std::string which =
             channels == 1 ? std::string() : std::string(" ") + colour_names[c];
         keywords.push_back({flux_keyword(0, c, channels), channel.zero_point,
-                            "[mag] AB zero point" + which + ", m = ZP - 2.5 log(sum)"});
+                            "[mag] AB zero point" + which + ", m = ZP-2.5 log(sum)"});
         keywords.push_back({flux_keyword(1, c, channels), channel.zero_point_error,
                             "[mag] error of the zero point" + which});
         keywords.push_back({flux_keyword(2, c, channels),

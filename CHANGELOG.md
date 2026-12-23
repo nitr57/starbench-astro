@@ -241,6 +241,7 @@ Help › What's New.
   colour.
 - A parallel build no longer loses the German texts of the program now and then.
 - Preprocessing reports the warnings that Local Normalisation gives for single lights.
+- Image Header changes PHOTZP_G and other keywords whose comment is too long for a FITS record.
 
 ## [0.2.1] - 2026-12-22
 

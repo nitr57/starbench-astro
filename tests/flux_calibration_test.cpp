@@ -13,11 +13,13 @@
 // FITS and XISF; and the pixel scale after a resample.
 
 #include "catalogue_test_support.h"
+#include "io/fits_format.h"
 #include "plate_test_support.h"
 #include "test_support.h"
 
 #include <starbench/document.h>
 #include <starbench/flux_scale.h>
+#include <starbench/header_keywords.h>
 #include <starbench/history.h>
 #include <starbench/image_io.h>
 #include <starbench/process.h>
@@ -733,6 +735,38 @@ TEST_CASE("the calibration refuses with what to do", "[flux_calibration]") {
         }));
         CHECK(std::isnan(found.report.channels[1].sky_brightness));
         CHECK(std::abs(found.report.channels[1].zero_point - true_zero_point(8.0)) < 0.01);
+    }
+}
+
+TEST_CASE("The keywords of a flux calibration fit into their records and can be edited",
+          "[flux_calibration]") {
+    for (const std::size_t channels : {std::size_t{1}, std::size_t{3}}) {
+        starbench::FluxScale scale;
+        scale.channels.resize(channels);
+        for (starbench::FluxChannelScale& channel : scale.channels) {
+            channel.zero_point = 21.123456789012345;
+            channel.zero_point_error = 0.012345678901234567;
+            channel.pivot_wavelength = 612.3456789;
+            channel.passband = "invented";
+        }
+        scale.pixel_scale = 1.2345678901234567;
+        scale.catalogue = "invented";
+        scale.samples_scaled = true;
+        starbench::ImageMetadata metadata;
+        starbench::write_flux_scale(metadata, scale);
+        for (const starbench::HeaderKeyword& keyword : metadata.keywords) {
+            INFO(keyword.name << " / " << keyword.comment);
+            const auto back = starbench::detail::read_fits_keyword_records(
+                starbench::detail::fits_keyword_records(keyword));
+            REQUIRE(back.size() == 1);
+            CHECK(back.front().comment == keyword.comment);
+        }
+        const std::string name = channels == 1 ? "PHOTZP" : "PHOTZP_G";
+        const auto edits = starbench::read_header_edits("set " + name + " = 21.0");
+        REQUIRE_FALSE(edits.problem);
+        const auto result = starbench::apply_header_edits(metadata, edits.edits);
+        INFO(result.problem.value_or(""));
+        CHECK_FALSE(result.problem);
     }
 }
 

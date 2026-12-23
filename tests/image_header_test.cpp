@@ -347,6 +347,16 @@ TEST_CASE("Header edits: a comment must fit into its record", "[image_header]") 
     CHECK(applied(metadata, "set GAIN / " + fits)[2].comment == fits);
     const std::string message = problem_of(metadata, "set GAIN / " + fits + "k");
     CHECK_THAT(message, ContainsSubstring("48 characters, and only 47 fit"));
+    // A comment that did not fit before is no reason to refuse an edit that does not give one: it
+    // stays as it is held, and the FITS writer cuts it as it does without the edit.
+    ImageMetadata held = metadata;
+    held.keywords[2].comment = fits + "kkk";
+    const auto changed = applied(held, "set GAIN = 21.0");
+    CHECK(changed[2].value == starbench::HeaderValue(21.0));
+    CHECK(changed[2].comment == fits + "kkk");
+    CHECK(applied(held, "rename GAIN to EGAIN")[2].comment == fits + "kkk");
+    CHECK_THAT(problem_of(held, "set GAIN = 21.0 / " + fits + "k"),
+               ContainsSubstring("48 characters, and only 47 fit"));
     // A continued string continues its comment too.
     std::string long_comment;
     while (long_comment.size() < 150) {
