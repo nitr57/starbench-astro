@@ -66,7 +66,8 @@
 //    in white noise (sqrt(2 / pi) pixels per axis over the peak's signal to noise, from its
 //    Fisher information) did not bring the corners closer. Cancelling ends the solve here too;
 //    when the time budget runs out, the last fit stops before its next round, and the search's
-//    solution stands unless a finished round gave a fit to take.
+//    solution stands unless a finished round gave a fit to take. A round that fails ends the last
+//    fit too, with the fit of the round before it, if there was one.
 
 // 8. Blind solving (PlateSolveLimits::blind). The blind solver (starbench/blind_solver.h) gets
 //    the stars already measured and gives a rough centre and scale, or nothing. With it, the run
@@ -994,14 +995,14 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
                 std::size_t image;
             };
             std::vector<Candidate> found;
-            wide_inside = 0;
+            std::size_t inside = 0;
             for (std::size_t index = 0; index < offered.size(); ++index) {
                 const auto pixel = wide.sky_to_pixel(offered[index]->position);
                 if (!pixel || !(pixel->x >= 0.0 && pixel->x < width_ && pixel->y >= 0.0 &&
                                 pixel->y < height_)) {
                     continue;
                 }
-                ++wide_inside;
+                ++inside;
                 const std::size_t image = all_grid_->nearest(pixel->x, pixel->y, wide_radius);
                 if (image != StarGrid::none) {
                     found.push_back({std::hypot(all_points_[image].x - pixel->x,
@@ -1009,7 +1010,6 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
                                      index, image});
                 }
             }
-            paired_radius = wide_radius;
             std::sort(found.begin(), found.end(), [](const Candidate& a, const Candidate& b) {
                 return std::tie(a.distance, a.catalogue, a.image) <
                        std::tie(b.distance, b.catalogue, b.image);
@@ -1041,10 +1041,12 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
                 if (!problem.empty()) {
                     say(problem);
                 }
-                fitted = false;
+                // The fit of the round before stands.
                 break;
             }
             fitted = true;
+            wide_inside = inside;
+            paired_radius = wide_radius;
             wide = wide_fit->coordinates;
             wide_order = wide_fit->order;
             wide_pairs.clear();

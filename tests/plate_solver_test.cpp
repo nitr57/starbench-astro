@@ -1011,6 +1011,73 @@ TEST_CASE("Cancelling and the time budget end the last fit", "[plate_solver]") {
     }
 }
 
+TEST_CASE("A round of the last fit that fails leaves the fit of the round before",
+          "[plate_solver]") {
+    // Every star that the catalogue has lies on one of two upright lines: that determines a plane
+    // without distortion, but not the second order, which 18 pairs would carry.
+    const WorldCoordinates truth =
+        WorldCoordinates::from_pointing({150.0, 30.0}, 640, 480, 2.0, 10.0, false);
+    std::vector<starbench::CatalogueSource> sky;
+    starbench::StarMeasurement stars;
+    stars.width = 640;
+    stars.height = 480;
+    stars.median_elongation = 1.0;
+    const auto add_star = [&](double x, double y) {
+        starbench::MeasuredStar star;
+        star.x = x;
+        star.y = y;
+        star.elongation = 1.0;
+        stars.stars.push_back(star);
+    };
+    // A star of the image whose catalogue star lies further from the middle by some pixels.
+    const auto add_pair = [&](double x, double from_middle, double further) {
+        add_star(x, 240.0 + from_middle);
+        starbench::CatalogueSource source;
+        source.source_id = static_cast<std::int64_t>(sky.size()) + 1;
+        source.position =
+            truth.pixel_to_sky({x, 240.0 + from_middle + std::copysign(further, from_middle)});
+        source.g = 8.0F + 0.1F * static_cast<float>(sky.size());
+        sky.push_back(source);
+    };
+    // The search finds its solution with the twelve near the middle.
+    const std::vector<double> inner{-118.0, -97.0, -61.0, -33.0, 12.0,  45.0,
+                                    70.0,   88.0,  109.0, -80.0, -15.0, 121.0};
+    for (std::size_t i = 0; i < inner.size(); ++i) {
+        add_pair(i % 2 == 0 ? 130.0 : 470.0, inner[i], 0.0);
+    }
+    // Spots that the catalogue lacks fill the 40 stars the search takes from the image.
+    for (int i = 0; i < 28; ++i) {
+        add_star(200.0 + 7.0 * i, 30.0 + std::fmod(157.0 * i, 420.0));
+    }
+    // The first round of the last fit adds five further out. Its solution brings the outermost
+    // star within reach, and the second round fails with 18 pairs.
+    add_pair(130.0, -170.0, 1.6);
+    add_pair(470.0, -185.0, 1.6);
+    add_pair(130.0, 165.0, 1.6);
+    add_pair(470.0, 180.0, 1.6);
+    add_pair(130.0, 190.0, 1.6);
+    add_pair(470.0, 225.0, 2.4);
+
+    PlateSolveHint hint;
+    hint.centre = SkyPosition{150.0, 30.0};
+    hint.pixel_scale = 2.0;
+    PlateSolveOptions options;
+    options.reference_stars = 20;
+    std::size_t most_paired = 0;
+    PlateSolveLimits limits;
+    limits.search_radius = 0.1;
+    limits.figures = [&](const starbench::PlateSolveProgress& figures) {
+        most_paired = std::max(most_paired, figures.matched);
+    };
+    const PlateSolveResult result =
+        starbench::solve_plate(stars, hint, MemoryCatalogue(sky), limits, options);
+    INFO(result.message);
+    REQUIRE(result.solved());
+    CHECK(most_paired == 18);
+    CHECK(result.solution->matches.size() == 17);
+    CHECK(result.solution->distortion_order == 0);
+}
+
 TEST_CASE("The pixel scale of optics and the status identifiers", "[plate_solver]") {
     CHECK(starbench::pixel_scale_of(1016.0, 3.76) == Catch::Approx(0.76334).epsilon(1e-4));
     CHECK(starbench::plate_solve_status_identifier(PlateSolveStatus::out_of_time) == "out_of_time");

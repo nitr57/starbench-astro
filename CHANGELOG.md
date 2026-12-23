@@ -82,6 +82,7 @@ Help › What's New.
   does. Results change where samples would fall below 0; `pedestal=0.0` gives the former ones.
 - Masters show their winsorised rejection as Robust winsorised sigma clipping, its name in
   Integration.
+- Plate Solve keeps the last good round of its final fit when a later round fails.
 
 ### Fixed
 

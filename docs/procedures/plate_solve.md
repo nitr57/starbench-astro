@@ -161,7 +161,8 @@ The search itself has six steps:
 
    The deeper answer is used if it goes deeper than that of the search. The last fit is taken if it
    holds more pairs than the fit of the search, passes the check among all stars and keeps the scale
-   within the same limits. Otherwise the solution of the search stands.
+   within the same limits. Otherwise the solution of the search stands. Pairing and fitting repeat up
+   to four times here; if a round fails, the fit of the round before it counts.
 
 Code: `engine/src/astrometry/plate_solver.cpp`, functions `make_trials`, `query`, `try_field`, `verify`,
 `refine`, `conclude`, `run` and `solve_plate`; `engine/src/astrometry/triangle_match.cpp`, function
@@ -221,8 +222,8 @@ extra stars, mirroring, poles, RA 0, distortion up to order 4 and proper motion.
 when the stars of the image have been found. It covers the blind solver too, which gets at most 30
 seconds of it, plus a minute for its own start. If it runs out during the search, the run fails. If it
 runs out during the last fit, no further round follows: what the finished rounds gave is taken if it
-passes the checks, otherwise the solution of the search stands. A request that is under way is not
-interrupted by it.
+passes the checks, otherwise the fit of the last finished round counts, and without one the solution
+of the search stands. A request that is under way is not interrupted by it.
 
 Process › Astrometry › Plate Solve opens a window in the workspace with the hint (centre in
 sexagesimal form; pixel scale, or focal length and pixel size, prefilled from the header or an
