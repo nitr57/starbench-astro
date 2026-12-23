@@ -15,12 +15,14 @@
 //   written here from the description of that method, not translated from the script, and it
 //   differs from it: the black point is the median of the sky less a number of noise widths
 //   measured on the darker half of the sky's samples (the script takes the left flank of the
-//   histogram's peak, whose fixed bins and smoothing fail on narrow sky peaks; the comparison is
-//   in docs/architecture.md), it is the lowest of the channels' own black points, the strength
-//   is the s of Lupton's curve without the script's offset, and the overflow rule of Lupton et
-//   al. below stays in force after the highlights turn white. The default of the number of
-//   noise widths, 2.8, is the default Auto Stretch has for the same setting; auto_stretch.cpp
-//   names the documentation that one is taken from.
+//   histogram's peak), it is the lowest of the channels' own black points, the strength is the s of
+//   Lupton's curve without the script's offset, and the overflow rule of Lupton et al. below stays
+//   in force after the highlights turn white. The default of the number of noise widths, 2.8, is
+//   the default Auto Stretch has for the same setting; auto_stretch.cpp names the documentation
+//   that one is taken from.
+// - Measuring the noise on the darker half: after Statistical Stretch of Seti Astro Suite Pro by
+//   Franklin Marek (GPL-3.0), https://github.com/setiastro/setiastrosuitepro; the noise width
+//   itself is Starbench's own (sky_measure.h). No code was taken.
 // - The weights of the luminance: ITU-R Recommendation BT.709, the coefficients of Y.
 
 #include "gpu/tiled_kernel.h"

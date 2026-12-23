@@ -142,10 +142,9 @@
 //   brucelindbloom.com). a* and b* stay; the pixel is clipped to 0..1. channels/lightness.h has
 //   the transfer function and f of L*a*b*; its matrix is that of the D65 white, which gives
 //   other lightnesses.
-// - Intensity: the plane is the lightness of HSL (A. R. Smith, "Color gamut transform pairs",
-//   SIGGRAPH 1978; G. H. Joblove and D. Greenberg, "Color spaces for computer graphics",
-//   SIGGRAPH 1978), (max + min) / 2 of the pixel; the pixel keeps its HSL hue and saturation
-//   with the new lightness and is clipped to 0..1.
+// - Intensity: the plane is the lightness of HSL (G. H. Joblove and D. Greenberg, "Color spaces for
+//   computer graphics", SIGGRAPH 1978), (max + min) / 2 of the pixel; the pixel keeps its HSL hue
+//   and saturation with the new lightness and is clipped to 0..1.
 // Mono images, and images with two or more than three channels, are treated as red, green and
 // blue are: all channels together, without preserve_hue; the lightness mask weights each sample
 // by its own y.

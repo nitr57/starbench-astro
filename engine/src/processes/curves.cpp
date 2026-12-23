@@ -211,8 +211,6 @@
 // Pleiades Astrophoto, class description of RGBColorSystem, PixInsight Class Library
 // (descriptive text only),
 // https://pixinsight.com/developer/pcl/doc/html/classpcl_1_1RGBColorSystem.html.
-// See also Pleiades Astrophoto, CurvesTransformation, "Saturation Component", read 2026-12-17,
-// https://pixinsight.com/doc/tools/CurvesTransformation/CurvesTransformation.html.
 // How the lightness is put back and what happens out of range are this file's own choices.
 // No code was read or taken.
 //
@@ -282,16 +280,15 @@
 // The sources: the idea of limiting a curve to a range of tones within the tool is that of the
 // range masking of Siril's curves (GPL-3.0-or-later, https://gitlab.com/free-astro/siril,
 // src/filters/curve_transform.c), whose sigmoid falls off on both sides of each limit and which
-// reads the mean of the three channels of the pixel as each channel's curve leaves it; and of
-// the parametric masks of darktable (GPL-3.0-or-later, darktable user manual, "parametric
-// masks", https://docs.darktable.org/usermanual/stable/en/darkroom/masking-and-blending/masks/
-// parametric/), with a linear ramp between two markers on either side; a mask made from a range
-// apart from the curves is that of the mask creation of Seti Astro Suite Pro by F. Marek
-// (GPL-3.0, https://github.com/setiastro/setiastrosuitepro, mask_creation.py), with a linear
-// ramp outside the limits. See also Siril,
-// https://siril.readthedocs.io/en/latest/processing/masks.html,
-// on feathering outside two intensity thresholds. No code was taken from any of them.
-// The weight here is Range Selection's smooth step outside the limits, read from the input.
+// reads the mean of the three channels of the pixel as each channel's curve leaves it; and of the
+// parametric masks of darktable (GPL-3.0-or-later, darktable user manual, "parametric masks",
+// https://docs.darktable.org/usermanual/stable/en/darkroom/masking-and-blending/masks/parametric/),
+// with a linear ramp between two markers on either side. Read for comparison: the mask creation of
+// Seti Astro Suite Pro by F. Marek (GPL-3.0, https://github.com/setiastro/setiastrosuitepro,
+// mask_creation.py), a mask made from a range apart from the curves, with a linear ramp outside the
+// limits. No code was taken from any of them. The value, the transitions at the limits and the
+// defaults are Starbench's own: the weight here is Range Selection's smooth step outside the
+// limits, read from the input.
 //
 // On a GPU device the kernel curves.comp evaluates the same curve with the same coefficients,
 // operation for operation, in the prelude's 64-bit arithmetic, and gives the CPU's results

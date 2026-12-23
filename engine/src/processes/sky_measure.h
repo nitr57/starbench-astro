@@ -16,6 +16,12 @@
 //     b = max(v, m - k w)          (b = 0 where w = 0, as in a constant image),
 //
 // so that it never lies below the darkest sample of the sky; v <= q < m when w > 0, so b < m.
+//
+// Source: the idea of measuring the noise of the sky on the darker half of the samples, and a black
+// point a number of noise widths below the median and not below the darkest sample, are those of
+// Statistical Stretch of Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+// https://github.com/setiastro/setiastrosuitepro). The noise width from the distance of the two
+// medians and the restriction to samples above 0 are Starbench's own. No code was taken.
 
 #pragma once
 

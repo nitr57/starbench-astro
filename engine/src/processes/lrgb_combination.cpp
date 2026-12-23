@@ -61,20 +61,20 @@
 // coefficients exceeding 3 sigma_j retain local chromatic detail. The output plane is the
 // input minus what is taken away, never rebuilt from its layers. The lightness is not touched.
 //
-// Siril's RGB Composition documents lightness replacement in CIE L*a*b*:
-// https://siril.readthedocs.io/en/latest/processing/rgbcomp.html. See also U. Pen (1999),
-// https://arxiv.org/abs/astro-ph/9904170, for three noise widths as a wavelet threshold.
-// For the transfer controls see the replies by J. Conejero cited in the LRGB section of
-// docs/architecture.md.
-// The transfer curves (the midtone transfer function on L*/100 and on C*/200), the order of
-// noise reduction and saturation, the wavelet (the starlet), the noise estimate, the weights (the
-// luminance weight as a share of the lightness, as the forum reply of 2009 describes it, rather
-// than a factor of the luminance image; uniform ranges as division by the largest weight) and
-// the range rule are Starbench's choices, kept in the small functions of channels/lrgb.h so that
-// they can be changed after measurements; docs/architecture.md lists the comparisons that would
-// settle them. The luminance ratio for linear images and the matching of the luminance by the
-// ratio of medians follow ideas of two open-source programs (docs/architecture.md); no code of
-// theirs is used.
+// Sources. Replacing the lightness in CIE L*a*b* is as Siril's documentation of RGB composition
+// describes it, https://siril.readthedocs.io/en/latest/processing/rgbcomp.html. The luminance
+// weight as a share of the lightness, the controls of lightness and saturation as midtones balances
+// with 0.5 as the neutral value, the noise reduction of the chrominance, the option of uniform
+// ranges, and the defaults of lightness 0.5, weights of 1 and uniform ranges switched on follow the
+// forum replies by J. Conejero that docs/processes/lrgb_combination.md cites. The luminance ratio
+// for linear images and the matching of the luminance by the ratio of medians are as in Seti Astro
+// Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro), its
+// documentation of luminance recombination. No code of these programs is used. See also U.-L. Pen
+// (1999), https://arxiv.org/abs/astro-ph/9904170, for three noise widths as a wavelet threshold.
+// The scales of the transfer curves (L*/100 and C*/200), the order of noise reduction and
+// saturation, the division by the largest weight, the wavelet (the starlet), the noise estimate and
+// the range rule are Starbench's own, kept in the small functions of channels/lrgb.h so that they
+// can be changed after measurements.
 //
 // Linear images. CIE L*a*b* and the sRGB encoding are meant for stretched samples. On linear
 // samples the process runs, but the lightness and colour it computes are not those a viewer sees;

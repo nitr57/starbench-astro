@@ -35,15 +35,16 @@
 // either). Every pixel is computed from its own samples in blocks of a fixed size, so the result
 // does not depend on the number of threads.
 //
-// What other programs do, for comparison (docs/architecture.md, "Add Narrowband", lists the
-// sources): Siril's RGB composition (free-astro team, GPL-3.0-or-later,
-// https://gitlab.com/free-astro/siril, src/gui-gtk4/compositing.c) sums each layer's value times
-// its colour and clips at 1, without subtracting a background; Seti Astro Suite Pro (Franklin
-// Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro, narrowbandintegration.py)
-// colours a narrowband image by an HSV hue and screens it into a colour image; the published
-// HaRGB recipes add a brightened line less its median, or take the larger of the two. No code of
-// either program is used here: the hexcone is Smith's, the background estimate the one Starbench
-// uses in neutral_background, and the three blends are the formulas above.
+// Sources. The hexcone is Smith's, the background estimate the one Starbench uses in
+// neutral_background. Adding a line less its median, times a factor, to red is the same as in the
+// forum post that docs/processes/add_narrowband.md cites. Screening a narrowband image coloured by
+// a hue into a colour image is the same as in Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+// https://github.com/setiastro/setiastrosuitepro, narrowbandintegration.py). Lighten is the blend
+// mode of that name. The clipped median as the background and its use in all three blends are
+// Starbench's own. Read for comparison: Siril's RGB composition (free-astro team, GPL-3.0-or-later,
+// https://gitlab.com/free-astro/siril, src/gui-gtk4/compositing.c), which sums each layer's value
+// times its colour and clips at 1, without subtracting a background. No code of either program is
+// used.
 //
 // The process runs on the CPU: it reads another image, which keeps it out of previews of
 // adjustment layers and of the GPU paths, and it is as fast as the memory is.

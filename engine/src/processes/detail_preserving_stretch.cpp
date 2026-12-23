@@ -127,18 +127,18 @@
 // https://pixinsight.net/dev/index.php?articles/the-multiscaleadaptivestretch-tool.6/; and
 // V. Peris, "MultiscaleAdaptiveStretch Version 1.1 Released", same site, 27 January 2026,
 // https://pixinsight.net/dev/index.php?articles/multiscaleadaptivestretch-version-1-1-released.11/.
-// For comparison, WaveScale HDR and Statistical Stretch of Seti Astro Suite Pro
-// (Franklin Marek, GPL-3.0,
-// https://github.com/setiastro/setiastrosuitepro; nothing taken). The literature on local tone
-// mapping weighed and not followed: the base and detail of F. Durand and J. Dorsey, ACM
-// Transactions on Graphics 21 (2002), 257-266, and the multiscale retinex of D. J. Jobson,
-// Z. Rahman and G. A. Woodell, IEEE Transactions on Image Processing 6 (1997), 965-976, keep the
+// The measurement of the sky is that of Statistical Stretch; sky_measure.h names its origin. Also
+// compared, nothing else taken: WaveScale HDR and Statistical Stretch of Seti Astro Suite Pro
+// (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro). The literature on
+// local tone mapping weighed and not followed: the base and detail of F. Durand and J. Dorsey, ACM
+// Transactions on Graphics 21 (2002), 257-266, and the multiscale retinex of D. J. Jobson, Z.
+// Rahman and G. A. Woodell, IEEE Transactions on Image Processing 6 (1997), 965-976, keep the
 // detail at its ratio to its surroundings, which turns a star a thousand times brighter than the
-// sky white and darkens the sky around it; the local Laplacian filters of S. Paris, S. W.
-// Hasinoff and J. Kautz, ACM Transactions on Graphics 30 (2011), 68, are free of halos but
-// remap the image once per level of brightness; exposure fusion (T. Mertens, J. Kautz and
-// F. Van Reeth, Computer Graphics Forum 28 (2009), 161-171) blends several stretches by weights
-// whose seams follow the image.
+// sky white and darkens the sky around it; the local Laplacian filters of S. Paris, S. W. Hasinoff
+// and J. Kautz, ACM Transactions on Graphics 30 (2011), 68, are free of halos but remap the image
+// once per level of brightness; exposure fusion (T. Mertens, J. Kautz and F. Van Reeth, Computer
+// Graphics Forum 28 (2009), 161-171) blends several stretches by weights whose seams follow the
+// image.
 
 #include "processes/detail_preserving_stretch.h"
 

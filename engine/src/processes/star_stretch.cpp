@@ -49,7 +49,7 @@
 //   its result to 0..1 after the curve; for samples below -1 / (k - 1) its formula has passed its
 //   pole and gives white, here every sample below 0 gives black. Its optional colour boost and
 //   green removal after the stretch are left to the processes Saturation and SCNR
-//   (green_cast_removal), which do the same jobs; docs/architecture.md compares them.
+//   (green_cast_removal), which do the same jobs.
 // - The mix of a colour-keeping result with the stretch of each channel, and its weakening by a
 //   power of the stretched brightness, are the Color Grip and the Shadow Convergence of VeraLux
 //   StarComposer by Riccardo Paterniti (GPL-3.0-or-later,

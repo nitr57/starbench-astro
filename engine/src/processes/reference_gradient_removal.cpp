@@ -143,22 +143,21 @@
 // is left out, there being no stars to compare. An open reference image whose header states a
 // resolution is taken alike, so that the same data as an open image give the same model.
 //
-// Sources besides the papers above: the published description of a multiscale gradient
-// correction with a wide-field reference by V. Peris, "Multiscale Gradient Correction",
-// PixInsight tutorial (Pleiades Astrophoto), 8 April 2020,
-// https://pixinsight.com/tutorials/multiscale-gradient-correction/, and the announcement
-// "The New MultiscaleGradientCorrection Tool" by V. Peris and J. Conejero, PixInsight Forum, from
-// 30 November 2024,
-// https://pixinsight.com/forum/index.php?threads/the-new-multiscalegradientcorrection-tool.24528/
-// (the idea of comparing at large scales after a multiscale median transform, and that a scale
-// fitted from flux calibrations brings the two together); "Survey Reference Gradient Correction"
-// of Seti Astro Suite Pro by Franklin Marek (GPL-3.0, src/setiastro/saspro/survey_gradient.py,
-// https://github.com/setiastro/setiastrosuitepro), read for the study, which fits a polynomial
-// and a reference scale jointly and stops below a quarter of coverage (the value taken here); no
-// code of either is used. For the survey: D. P. Finkbeiner, "A Full-Sky H-alpha Template for
-// Microwave Foreground Prediction", ApJS 146, 407 (2003), and J. E. Gaustad et al., "A Robotic
-// Wide-Angle H-alpha Survey of the Southern Sky", PASP 113, 1326 (2001), section 2.2 (the [N II]
-// lines within the filter).
+// Sources besides the papers above. The comparison at large scales after a multiscale median
+// transform: V. Peris, "Multiscale Gradient Correction", PixInsight tutorial (Pleiades Astrophoto),
+// 8 April 2020, https://pixinsight.com/tutorials/multiscale-gradient-correction/. The idea of
+// bringing image and reference to one scale through their flux calibrations: posts by V. Peris of
+// 30 November 2024 in "The New MultiscaleGradientCorrection Tool", PixInsight Forum,
+// https://pixinsight.com/forum/index.php?threads/the-new-multiscalegradientcorrection-tool.24528/;
+// here the scale is fitted from the structures both images show, and the ratio of the flux factors
+// is taken only where these do not fix it. The least coverage of a quarter of the field is a value
+// taken from "Survey Reference Gradient Correction" of Seti Astro Suite Pro by Franklin Marek
+// (GPL-3.0, src/setiastro/saspro/survey_gradient.py,
+// https://github.com/setiastro/setiastrosuitepro), read for the study, which fits a polynomial and
+// a reference scale jointly. No code of either is used. For the survey: D. P. Finkbeiner, "A
+// Full-Sky H-alpha Template for Microwave Foreground Prediction", ApJS 146, 407 (2003), and J. E.
+// Gaustad et al., "A Robotic Wide-Angle H-alpha Survey of the Southern Sky", PASP 113, 1326 (2001),
+// section 2.2 (the [N II] lines within the filter).
 // Read as well, nothing taken: V. Peris, J. Conejero et al., "The Multiscale All-Sky Reference
 // Survey Project", 12 November 2023, https://pixinsight.com/doc/docs/MARS/MARS.html.
 // Read as well, nothing taken: Pleiades Astrophoto, "MARS DR2", 21 June 2026,
