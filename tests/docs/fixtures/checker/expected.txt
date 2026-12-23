@@ -1,3 +1,5 @@
+CHANGELOG.md:9: "faster than Siril" (than <program>) may compare with another program
+CHANGELOG.md:11: "other programs" may compare with another program
 README.md:5: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, docs/provenance.md, docs/licensing.md or docs/data-licences.md)
 README.md:7: "other programs" may compare with another program
 allowances/documents.tsv:6: allows "A {{line}} that is gone." in docs/old.md, which is not there

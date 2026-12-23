@@ -42,6 +42,7 @@ from urllib.parse import unquote
 HERE = Path(__file__).resolve().parent
 REPOSITORY = HERE.parents[1]
 LEGAL = {"docs/provenance.md", "docs/licensing.md", "docs/data-licences.md", "docs/privacy.md"}
+CHANGES = "CHANGELOG.md"
 
 # --- Names and wording (docs.checker) -----------------------------------------------------------
 
@@ -766,25 +767,32 @@ def check_checker(repository):
                 if piece not in seen:
                     found[match.span()] = message
                 seen.add(piece)
-        if (name == "README.md" or name.startswith("docs/")) and name not in LEGAL:
+        checked = (name == "README.md" or name.startswith("docs/")) and name not in LEGAL
+        if checked:
             problems += [(name, page.line(match.start()), f"{match[0]}: tests/docs/programs.tsv "
                           "has no name of this program")
                          for match in FORGE.finditer(page.read)
                          if not known_address(match[1], words[2:])]
+        if checked or name == CHANGES:
+            # Of the list of changes its topmost version only: older entries are not edited.
+            versions = [match.start() for match in re.finditer(r"^## ", flow.text, re.MULTILINE)]
+            text = (flow.text[:versions[1]] if name == CHANGES and len(versions) > 1
+                    else flow.text)
             compared = []
-            for paragraph in re.finditer(r"[^\n]+", flow.text):
+            for paragraph in re.finditer(r"[^\n]+", text):
                 if not any(word in paragraph[0].lower() for word in words):
                     continue  # most: the patterns are slow
                 for kind, pattern in comparisons:
-                    for match in pattern.finditer(flow.text, *paragraph.span()):
+                    for match in pattern.finditer(text, *paragraph.span()):
                         start, end = match.span()
                         if not any(a < end and start < b for a, b in compared):
                             compared.append((start, end))
                             found[start, end] = (f"\"{match[0]}\" ({kind}) may compare with "
                                                  "another program")
-            for match in re.finditer(OTHERS, flow.text):
+            for match in re.finditer(OTHERS, text):
                 if not any(a < match.end() and match.start() < b for a, b in compared):
                     found[match.span()] = f"\"{match[0]}\" may compare with another program"
+        if checked:
             taken = list(found)
             for (start, end), message in check_places(repository, name, flow, classes["other"],
                                                       bridges).items():
