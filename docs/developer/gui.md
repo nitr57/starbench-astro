@@ -635,6 +635,10 @@ A parameter that the values do not use (`used_when`) keeps its value. Its row is
 hidden where the condition says so (`ParameterCondition::hide`). A value set from outside stays
 exact until the user changes it, also where the field shows fewer decimals.
 
+The slider of a whole number moves on the steps of its parameter, the minimum plus a whole number of
+steps, and the maximum (`on_step_grid` in `app/src/parameter_form.cpp`). So a logarithmic slider gives
+only values that the arrows of the number field reach. A value typed between them stays as typed.
+
 The rows lie in a scroll area whose size hint is that of the rows, so a form that fits looks as it
 would without one. Only a form in a process window may scroll (`allow_scrolling`).
 

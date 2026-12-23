@@ -123,6 +123,8 @@ references have files of their own:
 
 - `tests/make_dynamic_range_compression_reference.py` is an implementation of the method in NumPy. It
   writes `tests/dynamic_range_compression_reference.h`.
+- `tests/make_adaptive_histogram_equalisation_reference.py` does the same for Adaptive Histogram
+  Equalisation. It writes `tests/adaptive_histogram_equalisation_reference.h`.
 - `tests/make_noise_narrowing_reference.py` computes with NumPy the factors by which the
   [noise estimate](../methods/noise-estimation.md) corrects for what it leaves out, and compares them with
   those in the code. No test runs it.
@@ -183,7 +185,7 @@ first lines what it checks and where its expected values come from.
 |---|---|
 | Images, files and headers | `image`, `image_io`, `fits`, `fits_table`, `tiff`, `xisf`, `raw`, `project_file`, `image_export`, `image_preview`, `image_header`, `result_metadata`, `row_reader`, `data_numbers`, `saved_sample_range` |
 | Processes in general | `process`, `parameter_set`, `parameter_of_image`, `pointwise`, `reduced_preview`, `removed_part`, `credits`, `script`, `documentation_blocks` |
-| Tone | `arcsinh_stretch`, `auto_stretch`, `balanced_stretch`, `curves`, `detail_preserving_stretch`, `display`, `dynamic_range_compression`, `generalised_hyperbolic_stretch`, `invert`, `masked_stretch`, `midtone_stretch`, `star_stretch`, `statistical_stretch` |
+| Tone | `adaptive_histogram_equalisation`, `arcsinh_stretch`, `auto_stretch`, `balanced_stretch`, `curves`, `detail_preserving_stretch`, `display`, `dynamic_range_compression`, `generalised_hyperbolic_stretch`, `invert`, `masked_stretch`, `midtone_stretch`, `star_stretch`, `statistical_stretch` |
 | Colour and channels | `add_narrowband`, `broadband_star_colour`, `channel_colours`, `channel_spaces`, `channels`, `colour_balance`, `colour_ranges`, `continuum_subtraction`, `dual_band`, `dual_band_kept_curves`, `green_cast_removal`, `linear_fit`, `lrgb_combination`, `neutral_background`, `pixel_math`, `pixel_math_images`, `saturation` |
 | Colour from the star catalogue | `camera_description`, `camera_suggestions`, `flux_calibration`, `spectral_calibration`, `spectral_curve_collection`, `spectral_curves`, `spectrophotometric_colour_calibration`, `star_colour` |
 | Noise, detail and morphology | `constant_area_noise`, `convolution`, `dark_structure_enhancement`, `fourier`, `gaussian_blur`, `median_transform`, `median_wavelet`, `morphology`, `multiscale_building_blocks`, `multiscale_detail`, `noise_estimate`, `starlet`, `unsharp_mask`, `wavelet_noise_reduction`, `wavelet_sharpening` |
@@ -196,7 +198,7 @@ first lines what it checks and where its expected values come from.
 | Calibration and defects | `calibration`, `calibration_arithmetic`, `calibration_budget`, `calibration_cosmetic`, `calibration_options`, `cosmetic_correction`, `cosmetic_star_width`, `dark_optimisation`, `debayer`, `defect`, `defect_statistics`, `series_defects`, `superbias` |
 | Alignment and integration | `channel_alignment`, `drizzle`, `frame_combination`, `integration`, `integration_large_scale`, `local_normalisation`, `registration`, `star_alignment` |
 | Work on frame files | `frame_commands`, `frame_memory`, `frame_strips`, `preprocessing_frames`, `preprocessing_journal`, `preprocessing_masters`, `preprocessing_run`, `preprocessing_settings` |
-| GPU | `arcsinh_stretch_gpu`, `document_gpu`, `dynamic_range_compression_gpu`, `exact_gpu_processes`, `fast_gpu_processes`, `float64_gpu`, `frame_combination_gpu`, `gpu`, `integration_gpu`, `masked_stretch_fast`, `midtone_transfer_gpu`, `spirv_float_controls`, `tile_plan`, `tiled_kernel` |
+| GPU | `adaptive_histogram_equalisation_gpu`, `arcsinh_stretch_gpu`, `document_gpu`, `dynamic_range_compression_gpu`, `exact_gpu_processes`, `fast_gpu_processes`, `float64_gpu`, `frame_combination_gpu`, `gpu`, `integration_gpu`, `masked_stretch_fast`, `midtone_transfer_gpu`, `spirv_float_controls`, `tile_plan`, `tiled_kernel` |
 | Outside programs | `external_bridge`, `external_licence`, `external_subprocess` |
 | Foundations | `memory_allocator`, `notices`, `parallel`, `sha256`, `version`, `worker_pool` |
 
@@ -398,6 +400,9 @@ the shipped table finds itself with a sensor the collections hold.
 
 - `tests/dynamic_range_compression_test.cpp` compares the defaults and every setting with the NumPy
   reference.
+- `tests/adaptive_histogram_equalisation_test.cpp` compares the results with its NumPy reference bit for
+  bit. It also checks what follows from the rule without it, such as the limit of the slope and that no
+  edges appear along the lines of the nodes.
 - `tests/median_transform_test.cpp` compares the transform with sorting every window, bit for bit.
 - `tests/multiscale_detail_test.cpp` compares both transforms and the colour modes with the reference
   form, and measures small scenes with known truth: noise on the sky, halos around stars, dark lanes, the

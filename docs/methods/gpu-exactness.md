@@ -2,7 +2,8 @@
 
 # GPU exactness
 
-Used by: [Arcsinh Stretch](../processes/arcsinh_stretch.md),
+Used by: [Adaptive Histogram Equalisation](../processes/adaptive_histogram_equalisation.md),
+[Arcsinh Stretch](../processes/arcsinh_stretch.md),
 [Auto Stretch](../processes/auto_stretch.md),
 [Balanced Stretch](../processes/balanced_stretch.md),
 [Colour Balance](../processes/colour_balance.md),
@@ -63,7 +64,7 @@ A process can have both, one of them, or none:
 | Paths | Processes |
 |---|---|
 | Reference path and fast variant | Colour Balance, Convolution, Curves, Gaussian Blur, Masked Stretch, Neutral Background, Unsharp Mask |
-| Reference path only | Arcsinh Stretch, Auto Stretch, Balanced Stretch, Colour Ranges, Detail-Preserving Stretch, Dynamic Range Compression, SCNR, Histogram Stretch, Invert, Linear Fit, Saturation, Star Stretch, Statistical Stretch |
+| Reference path only | Adaptive Histogram Equalisation, Arcsinh Stretch, Auto Stretch, Balanced Stretch, Colour Ranges, Detail-Preserving Stretch, Dynamic Range Compression, SCNR, Histogram Stretch, Invert, Linear Fit, Saturation, Star Stretch, Statistical Stretch |
 | Fast variant only | Wavelet Noise Reduction, Wavelet Sharpening |
 | None | every other process; it runs on the CPU |
 
@@ -182,6 +183,7 @@ each for the whole process.
 | Process | Kernel | Agreement with the CPU |
 |---|---|---|
 | Colour Balance, Neutral Background, Linear Fit, Invert | `engine/src/processes/channel_scale.comp` | bit-equal |
+| Adaptive Histogram Equalisation | `engine/src/processes/adaptive_histogram_equalisation.comp`; for the curves `engine/src/processes/equalisation_places.comp`, `engine/src/processes/equalisation_blocks.comp`, `engine/src/processes/equalisation_nodes.comp`, `engine/src/processes/equalisation_sums.comp`, `engine/src/processes/equalisation_tables.comp` | bit-equal |
 | Colour Ranges | `engine/src/processes/colour_ranges.comp` | bit-equal |
 | Convolution | `engine/src/processes/convolution.comp` | bit-equal |
 | Curves | `engine/src/processes/curves.comp` | bit-equal |
@@ -288,6 +290,8 @@ Starbench can use:
 
 - `tests/exact_gpu_processes_test.cpp` compares the bits of most bit-equal processes, with the native
   form and with the emulation.
+- `tests/adaptive_histogram_equalisation_gpu_test.cpp` does the same for Adaptive Histogram
+  Equalisation.
 - `tests/integration_gpu_test.cpp` and `tests/frame_combination_gpu_test.cpp` do the same for
   combining frames.
 - `tests/midtone_transfer_gpu_test.cpp`, `tests/arcsinh_stretch_gpu_test.cpp`,

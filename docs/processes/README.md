@@ -97,6 +97,7 @@ Gradient Removal.
 |---|---|
 | [Curves](curves.md) | Changes brightness, contrast and colour with curves you draw through points |
 | [Dynamic Range Compression](dynamic_range_compression.md) | Brings out the structure inside bright areas, such as the core of a galaxy |
+| [Adaptive Histogram Equalisation](adaptive_histogram_equalisation.md) | Brings out local contrast, with a tone curve for every place from the histogram around it |
 | [Invert](invert.md) | Turns the image into its negative |
 
 ## Noise and Detail

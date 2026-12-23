@@ -6,7 +6,9 @@ Used by: [Wavelet Sharpening](../processes/wavelet_sharpening.md),
 [Unsharp Mask](../processes/unsharp_mask.md),
 [Multiscale Detail](../processes/multiscale_detail.md),
 [Wavelet Noise Reduction](../processes/wavelet_noise_reduction.md),
-[Faint Stars](../processes/faint_stars.md), [Noise estimation](noise-estimation.md)
+[Faint Stars](../processes/faint_stars.md),
+[Adaptive Histogram Equalisation](../processes/adaptive_histogram_equalisation.md),
+[Noise estimation](noise-estimation.md)
 
 Opponent colour splits a pixel into one value for its brightness and two for its colour: red against
 blue, and green against magenta. Processes that sharpen or smooth share it, because brightness and
@@ -68,6 +70,7 @@ noise of $I_1$ is that of one channel divided by $\sqrt{3}$.
 | Unsharp Mask, **Each channel** with **Star protection** | nothing | $I_1$ gives the weight of the protection that all three channels share |
 | Multiscale Detail, **Brightness** | $I_1$ | by the rule of the next section |
 | Multiscale Detail, **Colour** | $I_2$ and $I_3$ | by the way back above; $I_1$ stays |
+| Adaptive Histogram Equalisation, **Brightness** | $I_1$ | by the rule of the next section, and no channel is raised above 1 |
 | Wavelet Noise Reduction, **Brightness and colour** | $I_1$, $I_2$ and $I_3$, each with its own noise | what was removed is subtracted from each, then the way back |
 | Faint Stars | nothing | $I_1$ is only the plane in which stars are looked for |
 
@@ -127,7 +130,8 @@ $\sigma$ is measured in the image by `brightness_noise` in
 - **NaN and infinities.** In these settings a pixel with such a sample in any channel takes no part
   in the measurement and the filters and keeps its three samples. The shared weight of Unsharp Mask is
   found without such a pixel too, but there its finite samples are still sharpened.
-- Nothing is limited to 0 to 1.
+- Nothing is limited to 0 to 1 by this rule. Adaptive Histogram Equalisation adds a [limit of its
+  own](../processes/adaptive_histogram_equalisation.md#colour).
 
 ## Accuracy
 
@@ -143,6 +147,7 @@ by $\sqrt{3}$ within 4 percent there.
 
 | Process | Path on a GPU device |
 |---|---|
+| Adaptive Histogram Equalisation | bit-equal |
 | Unsharp Mask | bit-equal; in addition a fast variant within 1e-4 |
 | Wavelet Sharpening | only a fast variant, within 1e-3 |
 | Wavelet Noise Reduction | only a fast variant, within 3e-4 |

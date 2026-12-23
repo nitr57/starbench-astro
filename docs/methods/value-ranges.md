@@ -136,8 +136,8 @@ stream and Python in a warning. To keep the samples as stored, switch off
 command line or `as_stored=True` in Python.
 
 If an image is kept in data numbers, the processes that need 0 to 1 refuse it with a message, as
-soon as one channel meets the rule. These are Curves, Dynamic Range Compression, Colour Ranges, Dark
-Structure Enhancement, Faint Stars and every stretch except Auto Stretch, which has a check of its
+soon as one channel meets the rule. These are Curves, Dynamic Range Compression, Adaptive Histogram
+Equalisation, Colour Ranges, Dark Structure Enhancement, Faint Stars and every stretch except Auto Stretch, which has a check of its
 own: it refuses an image whose sky lies at 1 or above. An adjustment layer skips the rule, because
 the layers below it can bring a picture above 1. Where the sky of such a picture lies at 1 or above,
 Auto Stretch, Balanced Stretch, Statistical Stretch and Detail-Preserving Stretch leave it as it is
