@@ -318,6 +318,8 @@ Help › What's New.
   has the names only if the borders are on too.
 - `starbench-cli combine --subtract`, Make Master and Local Normalisation refuse a result that would
   be written over the master they subtract or the file their reference is read from.
+- Generalised Hyperbolic Stretch with **Inverse** and a very strong stretch keeps pixels without a
+  value. They became the value of Shadow protection, black by default.
 
 ## [0.2.0] - 2026-12-21
 

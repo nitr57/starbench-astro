@@ -114,9 +114,9 @@ class HyperbolicCurve {
 
     /// The inverse of f: the x with f(x) = y, for any finite y. Where f is level in double
     /// precision (G has reached its bound, so that its slope is 0), the end of the level part
-    /// nearest SP is taken.
+    /// nearest SP is taken. NaN stays NaN there too.
     [[nodiscard]] double inverse(double y) const {
-        if (identity_) {
+        if (identity_ || std::isnan(y)) {
             return y;
         }
         const double t = t_zero_ + y * t_range_;

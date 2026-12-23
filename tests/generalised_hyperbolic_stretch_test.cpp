@@ -864,6 +864,27 @@ TEST_CASE("generalised_hyperbolic_stretch: every curve handles special samples a
     }
 }
 
+TEST_CASE("generalised_hyperbolic_stretch: NaN stays NaN through a very strong stretch",
+          "[hyperbolic_stretch]") {
+    // The slope below Shadow protection is 0 in double precision there.
+    const Settings strong{10.0, 0.0, 0.05, 0.01, 1.0};
+    CHECK(std::isnan(curve(strong).inverse(std::numeric_limits<double>::quiet_NaN())));
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    for (const std::string& type : curve_types) {
+        for (const bool keep_colour : {false, true}) {
+            for (const bool inverse : {false, true}) {
+                CAPTURE(type, keep_colour, inverse);
+                Image image = row({nan, 0.1F}, 3);
+                stretch().apply(image, parameters(strong, type, keep_colour, inverse));
+                for (std::size_t c = 0; c < 3; ++c) {
+                    CHECK(std::isnan(image.at(0, 0, c)));
+                    CHECK(std::isfinite(image.at(1, 0, c)));
+                }
+            }
+        }
+    }
+}
+
 TEST_CASE("generalised_hyperbolic_stretch: every curve is independent of the thread count",
           "[hyperbolic_stretch]") {
     Image original = starbench::test::varied_image(301, 211, 3, 9);
