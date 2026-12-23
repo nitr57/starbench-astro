@@ -313,9 +313,9 @@ is installed.
 |---|---|---|
 | `.github/workflows/ci.yml` | a push to `develop` or `main`, a pull request | builds and tests on Ubuntu 24.04, Windows and macOS, then calls the package workflow for a push; builds everything as Release |
 | `.github/workflows/ci-platform.yml` | called by CI for each system | builds the test binaries and runs them in a separate job on the same platform |
-| `.github/workflows/retry-macos.yml` | after CI finishes | retries a macOS job if GitHub could not assign a runner |
+| `.github/workflows/retry-macos.yml` | after CI finishes | retries a macOS job if GitHub could not assign a runner, also after a run that passed |
 | `.github/workflows/package.yml` | called by CI and Release | gathers the sources, then makes and smoke-tests one package for each system, and the AppImage |
-| `.github/workflows/release.yml` | a tag `v<major>.<minor>.<patch>` | checks the tag, waits for a passed run of `ci.yml` on the commit, makes the packages anew and drafts the release |
+| `.github/workflows/release.yml` | a tag `v<major>.<minor>.<patch>` | checks the tag, waits for a passed run of `ci.yml` on the commit that includes the macOS tests, makes the packages anew and drafts the release |
 
 On a push to `develop` or `main`, CI makes a package for each system whose tests passed. A pull
 request is only built and tested: the update check on the Nightly channel reads the newest 100
@@ -330,6 +330,10 @@ GitHub controls how long a job waits for a hosted runner. The retry workflow on 
 branch checks for GitHub's runner allocation error before requesting another attempt of
 the missed macOS job and its dependants. It stops after three attempts in total. Only this
 workflow needs Actions write access. It reads job metadata and never checks out the code.
+
+A missing macOS runner alone does not fail a run: the job Result of macOS then gives a warning, and
+there is no package for macOS. It fails the run if a macOS job started and did not pass. A release
+still needs a run in which the macOS tests passed.
 
 Linux first. Windows and macOS are built and tested in continuous integration, and macOS is built
 CPU-only. The tests there build RelWithDebInfo (the `ci` preset) with warnings as errors; a
