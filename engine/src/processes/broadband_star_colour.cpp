@@ -339,7 +339,7 @@ ProcessDeclaration star_colour_declaration() {
             .help = "On: an image without an astrometric solution is plate solved first, from "
                     "the position and scale in its header, and the solution is written into its "
                     "header keywords. Off: such an image takes its stars' colours from their own "
-                    "light.",
+                    "light, or with Sources Catalogue from Other stars.",
             .kind = BooleanParameter{.default_value = false},
             .used_when = when("colour_sources", {"catalogue_and_measured", "catalogue"}),
             .group = "Colour Sources"},

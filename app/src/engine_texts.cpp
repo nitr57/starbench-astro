@@ -312,7 +312,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::broadband_star_colour", "The faintest stars asked for, in Gaia's G magnitude. Used with Catalogue stars: Magnitude limit."),
     QT_TRANSLATE_NOOP("starbench::app::processes::broadband_star_colour", "mag"),
     QT_TRANSLATE_NOOP("starbench::app::processes::broadband_star_colour", "Solve first if the image has no solution"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::broadband_star_colour", "On: an image without an astrometric solution is plate solved first, from the position and scale in its header, and the solution is written into its header keywords. Off: such an image takes its stars' colours from their own light."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::broadband_star_colour", "On: an image without an astrometric solution is plate solved first, from the position and scale in its header, and the solution is written into its header keywords. Off: such an image takes its stars' colours from their own light, or with Sources Catalogue from Other stars."),
     QT_TRANSLATE_NOOP("starbench::app::processes::broadband_star_colour", "Typical star"),
     QT_TRANSLATE_NOOP("starbench::app::processes::broadband_star_colour", "The temperature of the median star of the image, for measured colours when neither the catalogue nor the image's colour calibration gives the balance of the channels."),
     QT_TRANSLATE_NOOP("starbench::app::processes::broadband_star_colour", "K"),

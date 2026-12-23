@@ -28597,10 +28597,6 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Zuerst lösen, wenn das Bild keine Lösung hat</translation>
     </message>
     <message>
-        <source>On: an image without an astrometric solution is plate solved first, from the position and scale in its header, and the solution is written into its header keywords. Off: such an image takes its stars&apos; colours from their own light.</source>
-        <translation>Ein: Ein Bild ohne astrometrische Lösung wird zuerst per Plate Solving gelöst, aus Position und Maßstab in seinem Header, und die Lösung wird in seine Header-Schlüsselwörter geschrieben. Aus: Ein solches Bild nimmt die Farben seiner Sterne aus ihrem eigenen Licht.</translation>
-    </message>
-    <message>
         <source>Typical star</source>
         <translation>Typischer Stern</translation>
     </message>
@@ -28731,6 +28727,10 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
     <message>
         <source>Down to the faintest star found, G 19 at most, or as deep as the catalogue goes where it ends sooner.</source>
         <translation>Bis zum schwächsten gefundenen Stern, höchstens G 19, oder so tief, wie der Katalog reicht, wo er früher endet.</translation>
+    </message>
+    <message>
+        <source>On: an image without an astrometric solution is plate solved first, from the position and scale in its header, and the solution is written into its header keywords. Off: such an image takes its stars&apos; colours from their own light, or with Sources Catalogue from Other stars.</source>
+        <translation>Ein: Ein Bild ohne astrometrische Lösung wird zuerst per Plate Solving gelöst, aus Position und Maßstab in seinem Header, und die Lösung wird in seine Header-Schlüsselwörter geschrieben. Aus: Ein solches Bild nimmt die Farben seiner Sterne aus ihrem eigenen Licht, oder bei Quellen Katalog aus Andere Sterne.</translation>
     </message>
     <message>
         <source>The curves of the image&apos;s own channels, for the colours measured in the image: those of the image&apos;s colour calibration (else the narrowband lines below), a colour camera by its sensor (behind a dual-band filter, say), a mono camera&apos;s filter curves, or narrowband lines by their centre and width.</source>
