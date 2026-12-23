@@ -98,8 +98,9 @@ class CameraTableError : public std::invalid_argument {
 [[nodiscard]] std::filesystem::path user_camera_table(const std::filesystem::path& folder = {});
 
 /// The user's cameras (user_camera_table of folder, if it exists) and then those that come with
-/// Starbench, read anew. A file that cannot be read is left out, with its problem added to
-/// problems.
+/// Starbench, read anew. A camera of the user's replaces the one of the same maker and camera
+/// (normalised_camera_name) that comes with Starbench. A file that cannot be read is left out, with
+/// its problem added to problems.
 [[nodiscard]] std::vector<CameraTableEntry>
 camera_table(std::vector<std::string>* problems = nullptr,
              const std::filesystem::path& folder = {});

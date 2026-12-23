@@ -591,6 +591,11 @@ std::filesystem::path user_camera_table(const std::filesystem::path& folder) {
 std::vector<CameraTableEntry> camera_table(std::vector<std::string>* problems,
                                            const std::filesystem::path& folder) {
     std::vector<CameraTableEntry> entries;
+    // The cameras of the user's own table, as header names are compared.
+    std::set<std::pair<std::string, std::string>> own;
+    const auto name_of = [](const CameraTableEntry& entry) {
+        return std::pair{normalised_camera_name(entry.maker), normalised_camera_name(entry.camera)};
+    };
     for (const std::filesystem::path& file : {user_camera_table(folder), shipped_camera_table()}) {
         std::error_code error;
         if (file.empty() || !std::filesystem::is_regular_file(file, error)) {
@@ -607,6 +612,9 @@ std::vector<CameraTableEntry> camera_table(std::vector<std::string>* problems,
         }
         try {
             std::vector<CameraTableEntry> read = read_camera_table(text, path_text(file));
+            std::erase_if(
+                read, [&](const CameraTableEntry& entry) { return own.contains(name_of(entry)); });
+            std::transform(read.begin(), read.end(), std::inserter(own, own.end()), name_of);
             entries.insert(entries.end(), std::make_move_iterator(read.begin()),
                            std::make_move_iterator(read.end()));
         } catch (const CameraTableError& problem) {

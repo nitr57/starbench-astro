@@ -39,7 +39,7 @@
     "sensor": {
       "licence": "CC-BY-4.0",
       "origin": "Alarcon et al. (2023), arXiv:2302.03700v2, Fig. 10. Digitised QHY600M Pro QE and mono approximations, see collection README",
-      "sha256": "3f2a5ea11b6f09d4a8545c84cda08eff952b8024cc2a033a5c2ec51b3f5a221e",
+      "sha256": "7c4e1cad9391d9dc973ff13c1527572f72a25fed1dca1cd08c2cf804fbdfc045",
       "files": [
         "data/curves/starbench/README.md",
         "data/curves/starbench/Sony_IMX455_mono.json"

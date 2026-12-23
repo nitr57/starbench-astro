@@ -113,6 +113,7 @@ Help › What's New.
 - Star Selection follows the halos of stars a little farther: selections can be slightly larger.
 - Flux Calibration leaves out stars without a spectrum whose colour no star with one has.
 - Flux Calibration can refuse a field with few spectra that it measured before.
+- An entry in your own `cameras.tsv` replaces Starbench's entry for the same maker and camera.
 
 ### Fixed
 

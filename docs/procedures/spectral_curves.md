@@ -257,8 +257,9 @@ names exactly is found (the DSLRs and smart telescopes of the Siril database: "C
 "Seestar S50").
 
 **A table of your own.** You can put a `cameras.tsv` with the same five columns into the folder of your
-imported curves. Both tables are used, and yours comes first. If they give one camera different
-sensors, none is suggested. A table with a broken line is left out as a whole; the windows, a warning of
+imported curves. Both tables are used, and yours comes first: an entry of yours replaces the one of
+Starbench's table with the same maker and camera, however the two are written (upper or lower case,
+spaces, hyphens). If the entries that remain give one camera different sensors, none is suggested. A table with a broken line is left out as a whole; the windows, a warning of
 `starbench.camera_suggestions()` and `starbench-cli curves --suggest` name the line.
 
 Code: `engine/src/processes/camera_suggestions.cpp`, functions `header_readings`, `match_camera`,

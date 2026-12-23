@@ -2848,7 +2848,7 @@ file(WRITE "${_curve_dir}/own/cameras.tsv"
     "ZWO\tASI2600MC Pro\tSony IMX585\tcolour\tmy own\n")
 starbench_cli_test(curves_suggest_own_table EXIT_CODE 0
     ARGS curves --suggest "${_curve_dir}/named.fits" --folder "${_curve_dir}/own"
-    OPTIONS "-DSTDOUT_MATCHES=sensor: ambiguous: INSTRUME 'ZWO CCD ASI2600MC Pro' fits cameras")
+    OPTIONS "-DSTDOUT_MATCHES=ZWO ASI2600MC Pro, a colour camera with the sensor Sony IMX585")
 set_tests_properties(cli.curves_suggest_own_table PROPERTIES FIXTURES_REQUIRED cli_suggest)
 starbench_cli_test(curves_suggest_with_search EXIT_CODE 2
     ARGS curves --suggest "${_curve_dir}/named.fits" --search red
