@@ -12,6 +12,7 @@
 
 #include "external/exchange.h"
 #include "external/sha256.h"
+#include "preprocessing/preprocessing_json.h"
 #include "scripts/script_internal.h"
 #include "scripts/toml_subset.h"
 
@@ -1477,7 +1478,8 @@ TEST_CASE("modules of the script folder keep what they could do", "[scripts][mod
 
 TEST_CASE("an allowance of a script without modules of its folder stays valid",
           "[scripts][modules]") {
-    const ScriptRun run("script_modules_old_allowance");
+    // Exercise JSON escaping even on systems where a backslash is part of the folder name.
+    const ScriptRun run("script_modules\\old_allowance");
     // Files the script only speaks of, and one that no statement imports.
     write_file(run.scripts() / "helper.py", "factor = 3\n");
     write_file(run.scripts() / "numbers_of_mine.py", "factor = 3\n");
@@ -1486,9 +1488,9 @@ TEST_CASE("an allowance of a script without modules of its folder stays valid",
     const Process& process = run.load("importing.py", text);
     CHECK_FALSE(starbench::script_approved(process));
     // As the versions before wrote it: the file and the SHA-256 of its text.
+    const auto file = starbench::preprocessing::detail::json_string(process.declaration().script);
     write_file(starbench::script_approval_file(),
-               "{\"format\": 1, \"approvals\": [{\"file\": \"" +
-                   (run.scripts() / "importing.py").string() + "\", \"sha256\": \"" +
+               "{\"format\": 1, \"approvals\": [{\"file\": " + file + ", \"sha256\": \"" +
                    starbench::detail::sha256_hex(text) + "\", \"date\": \"2026-12-01\"}]}");
     CHECK(starbench::script_approved(process));
 }
