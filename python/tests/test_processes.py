@@ -85,6 +85,29 @@ def test_no_parameter_collides_with_an_argument_of_the_functions(declaration):
     assert all(name.isidentifier() for name in names)
 
 
+def check_condition(declaration, condition):
+    """A condition of use names a choice with some of its options or a boolean."""
+    governing = declaration.parameter(condition["parameter"])
+    if governing.type == "choice":
+        assert condition["options"]
+        assert set(condition["options"]) <= {option.identifier for option in governing.choices}
+    else:
+        assert governing.type == "boolean" and type(condition["on"]) is bool
+    assert set(condition) <= {"parameter", "options", "on", "all", "any"}
+    for each in condition.get("all", ()) + condition.get("any", ()):
+        check_condition(declaration, each)
+
+
+def test_the_condition_of_use_of_a_parameter():
+    convolution = starbench.process("convolution")
+    assert convolution.parameter("matrix").used_when == {"parameter": "kernel",
+                                                         "options": ("matrix",)}
+    assert convolution.parameter("kernel").used_when is None
+    borders = starbench.process("annotate").parameter("constellations").used_when
+    assert borders == {"parameter": "constellation_borders", "on": True,
+                       "any": ({"parameter": "constellation_names", "on": True},)}
+
+
 @pytest.mark.parametrize("declaration", PROCESSES, ids=IDENTIFIERS)
 def test_declaration_fields(declaration):
     assert declaration.label and declaration.summary and declaration.description
@@ -119,6 +142,8 @@ def test_declaration_fields(declaration):
             for point in parameter.default:
                 assert type(point) is tuple and len(point) == 2
                 assert all(type(coordinate) is float for coordinate in point)
+        if parameter.used_when is not None:
+            check_condition(declaration, parameter.used_when)
         assert type(parameter.group) is str
         assert parameter.group == parameter.group.strip()
         assert repr(parameter).startswith(f"<starbench.ParameterDeclaration "

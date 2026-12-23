@@ -204,7 +204,8 @@ starbench-cli describe calibration|cosmetic_correction|debayer|star_alignment|lo
 can run on a GPU device with the reference accuracy and with `+` those that run an external program.
 `describe` prints a process's label, description, credits, whether it keeps the size, linearity,
 selection, the GPU tolerance and fast variant, whether its external tool is found, and each
-parameter with its option, type, allowed values, default and help. An unknown name ends with
+parameter with its option, type, allowed values, default, help and, if it is used only with some
+values of other parameters, those values. An unknown name ends with
 "unknown process 'X'; 'starbench-cli processes' lists them" (exit 2). A [script](scripts.md) you
 allowed is named `script_...`; `processes` does not list it.
 
@@ -236,7 +237,7 @@ such as a stretch, drops the display function. Without `--samples` the output ho
 |---|---|---|
 | `--samples` | `u8`, `u16`, `u32`, `f32` | `f32` |
 | `--checksums` | Adds [checksums](formats/image-files.md#xisf) to the data blocks of an XISF output; a usage error for other formats | off |
-| `--device` | A GPU device for processes that have a GPU implementation; others run on the CPU with a note. A failure of the device is an error, with no output | `cpu` |
+| `--device` | A GPU device for processes that have a GPU implementation; others run on the CPU with a note. A failure of the device is an error, with no output; only if the device runs out of memory does the CPU compute the result, with a warning | `cpu` |
 | `--gpu-accuracy` | `reference` or `fast` (the fast variant in 32-bit floats; needs a GPU device) | `reference` |
 | `--external-tool` | `<tool>=<program>`; repeatable, one per tool | found by `tools` |
 | `--external-time-limit` | Seconds a program may run, 0 for no limit | 3600 |

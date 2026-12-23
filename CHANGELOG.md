@@ -131,6 +131,7 @@ Help › What's New.
 - Join Fields with seam lines names for each overlap how many of its stars lie in a band.
 - Help texts say what Rejection counts in, what a saturation level of 0 does and what Few labels.
 - The table of header keywords names more of the keywords that Starbench reads.
+- `starbench-cli describe` and Python (`used_when`) say when a parameter is used.
 
 ### Fixed
 
@@ -224,6 +225,7 @@ Help › What's New.
 - Star Alignment adapts a flux calibration in the header to the pixel scale of the reference.
 - Plate Solve without a scale searches up to 30 arcsec/pixel, as it says; it stopped at 28.6.
 - An export that is too large names the right format in its message.
+- The help of `starbench-cli apply` and `aberration` names every option they take.
 
 ## [0.2.1] - 2026-12-22
 

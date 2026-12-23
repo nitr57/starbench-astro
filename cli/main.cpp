@@ -292,7 +292,8 @@ constexpr std::array commands{
             "On a GPU device the result agrees with the CPU result within the tolerance that\n"
             "'starbench-cli describe <process>' states. A process that has no GPU implementation\n"
             "runs on the CPU, with a note. If the device fails, the command fails and writes no\n"
-            "output; it does not switch to the CPU by itself.\n"
+            "output; only where the device runs out of memory does the CPU compute the result,\n"
+            "with a warning.\n"
             "--gpu-accuracy fast runs the fast variant of a process that has one (see\n"
             "'starbench-cli describe <process>'), in 32-bit floating point within the tolerance\n"
             "stated there, as the program's previews do; the default, reference, gives the\n"
@@ -313,8 +314,10 @@ constexpr std::array commands{
             "--offline); what it finds, such as the fitted factors, goes to the error stream.\n"
             "\n"
             "A process that reads another image, such as linear_fit, reads it from the file\n"
-            "that its option names (--reference <file>), which must have the size of the input;\n"
-            "what it finds, such as the fitted lines, goes to the error stream.\n"
+            "that its option names (--reference <file>). It must have the size of the input,\n"
+            "except for a process that takes images of any size, such as\n"
+            "reference_gradient_removal, convolution or field_match. What the process finds,\n"
+            "such as the fitted lines, goes to the error stream.\n"
             "\n"
             "What a process warns about, such as a background model of gradient_removal that\n"
             "may hold light of an object, samples outside 0 to 1 that a bridge limited before\n"
@@ -909,7 +912,7 @@ constexpr std::array commands{
         "aberration <file> [--faintest <sigma>] [--largest <pixels>] "
         "[--profile gaussian|moffat] [--beta <beta>] [--grid <count>] [--mosaic <output>] "
         "[--crop-size <pixels>] [--magnify <factor>] [--reduce <factor>] [--linear] "
-        "[--threads <count>] [--quiet]",
+        "[--separation <pixels>] [--threads <count>] [--quiet]",
         "Measure the stars of an image and tell what they say about the optics: the stars\n"
         "found, used and left out (saturated, faint, crowded, at the edge, poor fits); the\n"
         "median, mean and spread of FWHM, eccentricity, axis ratio and half flux diameter\n"
@@ -925,9 +928,10 @@ constexpr std::array commands{
         "\n"
         "--mosaic writes a mosaic of crops from a grid over the image (the corners, the\n"
         "middles of the edges and the centre for 3), --crop-size pixels square (256), magnified\n"
-        "(--magnify) or reduced (--reduce) by 1 to 8, with the display stretch that makes a\n"
-        "linear image visible (as the image windows apply it) unless --linear. Stars are\n"
-        "found and fitted as by the command stars.",
+        "(--magnify) or reduced (--reduce) by 1 to 8, --separation pixels apart (4, from 0 to\n"
+        "64), with the display stretch that makes a linear image visible (as the image\n"
+        "windows apply it) unless --linear. Stars are found and fitted as by the command\n"
+        "stars.",
         &run_aberration},
     Command{
         "illumination",
@@ -2398,6 +2402,36 @@ std::string parameter_values_text(const starbench::ParameterDeclaration& paramet
         parameter.kind);
 }
 
+/// When a parameter is used, in words: "algorithm is gaussian or moffat, and refine is true". A
+/// condition's own test and those of its any joined by "or", then all of its all
+/// (ParameterCondition).
+std::string condition_text(const starbench::ParameterCondition& condition) {
+    std::string text = condition.parameter + " is ";
+    if (condition.options.empty()) {
+        text += condition.when_on ? "true" : "false";
+    }
+    for (std::size_t i = 0; i < condition.options.size(); ++i) {
+        text += (i == 0                              ? ""
+                 : i + 1 == condition.options.size() ? " or "
+                                                     : ", ") +
+                condition.options[i];
+    }
+    const auto part = [](const starbench::ParameterCondition& each) {
+        const bool joined = !each.any.empty() || !each.all.empty();
+        return joined ? "(" + condition_text(each) + ")" : condition_text(each);
+    };
+    for (const auto& each : condition.any) {
+        text += ", or " + part(each);
+    }
+    if (!condition.any.empty() && !condition.all.empty()) {
+        text = "(" + text + ")";
+    }
+    for (const auto& each : condition.all) {
+        text += ", and " + part(each);
+    }
+    return text;
+}
+
 /// The parameters of a declaration with their values, defaults and help, under their groups:
 /// each named by its option (--black-point) or by its identifier (black_point).
 void write_parameter_list(std::ostream& out, const starbench::ProcessDeclaration& declaration,
@@ -2429,6 +2463,10 @@ void write_parameter_list(std::ostream& out, const starbench::ProcessDeclaration
                           parameter_values_text(parameter),
                       "      ", "      ");
         write_wrapped(out, parameter.help, "      ", "      ");
+        if (parameter.used_when) {
+            write_wrapped(out, "Used when " + condition_text(*parameter.used_when) + ".", "      ",
+                          "      ");
+        }
         if (const auto* choice = std::get_if<starbench::ChoiceParameter>(&parameter.kind)) {
             for (const auto& option : choice_options(*choice)) {
                 if (!starbench::option_offered(option)) {
@@ -2588,6 +2626,10 @@ std::string apply_synopsis(const starbench::ProcessDeclaration& declaration) {
         synopsis += " [--gpu-accuracy reference|fast]";
     }
     synopsis += " [--as-stored]";
+    if (declaration.identifier == "crop") {
+        synopsis += " [--common-area]";
+    }
+    synopsis += " [--image <index or id>]";
     if (!declaration.external_tool.empty()) {
         synopsis += " [--external-tool " + declaration.external_tool +
                     "=<program>] [--external-time-limit <seconds>]";
@@ -8456,7 +8498,7 @@ int run_solve(Arguments arguments) {
     }
     if (!hint.centre && blind == starbench::BlindSolveMode::off) {
         throw UsageError("the image's header gives no centre (RA and DEC or OBJCTRA and "
-                         "OBJCTDEC); give one with --centre, or leave --blind on");
+                         "OBJCTDEC); give one with --centre, or do not give --blind off");
     }
 
     starbench::PlateSolveLimits limits;

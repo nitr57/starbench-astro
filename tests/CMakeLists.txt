@@ -766,6 +766,15 @@ starbench_cli_test(describe_linearity_with_settings EXIT_CODE 0
     ARGS describe convolution
     OPTIONS "-DSTDOUT_MATCHES=\nA linear image stays linear, except with the")
 
+# When a parameter is used, by the values of the others: a choice, and a boolean with another that
+# is enough in its place.
+starbench_cli_test(describe_used_when_choice EXIT_CODE 0
+    ARGS describe convolution
+    OPTIONS "-DSTDOUT_MATCHES=  --matrix <text>[^$]*Used when kernel is matrix\\.")
+starbench_cli_test(describe_used_when_boolean EXIT_CODE 0
+    ARGS describe annotate
+    OPTIONS "-DSTDOUT_MATCHES=Used when constellation_borders is true, or[ \n]+constellation_names is[ \n]+true\\.")
+
 # A script of the user's script folder (docs/scripts/local_contrast.py, the example of
 # docs/scripts.md) is found by its identifier and described; nothing of it runs. The folder is that
 # of the data folder given by XDG_DATA_HOME, so the test is for Linux and the other systems that
@@ -815,6 +824,14 @@ starbench_cli_test(describe_without_process EXIT_CODE 2
 starbench_cli_test(apply_help EXIT_CODE 0
     ARGS apply midtone_stretch --help
     OPTIONS "-DSTDOUT_MATCHES=^Usage: starbench-cli apply midtone_stretch <input> <output> \\[--black-point <real>\\] \\[--midtone <real>\\] \\[--white-point <real>\\]")
+
+# Every option apply takes is named; --common-area belongs to crop alone.
+starbench_cli_test(apply_help_crop EXIT_CODE 0
+    ARGS apply crop --help
+    OPTIONS "-DSTDOUT_MATCHES=\\[--as-stored\\] \\[--common-area\\] \\[--image <index or id>\\]")
+starbench_cli_test(apply_help_image EXIT_CODE 0
+    ARGS apply invert --help
+    OPTIONS "-DSTDOUT_MATCHES=\\[--as-stored\\] \\[--image <index or id>\\]")
 
 starbench_cli_test(apply EXIT_CODE 0
     ARGS apply midtone_stretch "${_cli_dir}/input.fits" "${_cli_dir}/stretched.fits"
@@ -1083,7 +1100,7 @@ starbench_cli_test(solve_bad_blind EXIT_CODE 2
     OPTIONS "-DSTDERR_MATCHES=--blind takes when_needed, always or off")
 starbench_cli_test(solve_blind_off_without_centre EXIT_CODE 2
     ARGS solve "${_cli_dir}/input.fits" --blind off --offline
-    OPTIONS "-DSTDERR_MATCHES=give one with --centre, or leave --blind on")
+    OPTIONS "-DSTDERR_MATCHES=give one with --centre, or do not give --blind off")
 set_tests_properties(cli.solve_bad_blind cli.solve_blind_off_without_centre
     PROPERTIES FIXTURES_REQUIRED cli_input)
 
@@ -2189,6 +2206,10 @@ starbench_cli_test(aberration_uniform EXIT_CODE 0
     ARGS aberration "${_star_dir}/uniform.fits" --profile moffat --quiet
     OPTIONS "-DSTDOUT_MATCHES=${_aberration_uniform}")
 set_tests_properties(cli.aberration_uniform PROPERTIES FIXTURES_REQUIRED cli_star_fields)
+
+starbench_cli_test(aberration_help EXIT_CODE 0
+    ARGS aberration --help
+    OPTIONS "-DSTDOUT_MATCHES=\\[--separation <pixels>\\]")
 
 starbench_cli_test(aberration_tilted EXIT_CODE 0
     ARGS aberration "${_star_dir}/tilted.fits" --profile moffat --mosaic

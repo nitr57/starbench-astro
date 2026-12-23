@@ -363,7 +363,9 @@ def calibrate_colour(image, *, local=None, cache=None, online=True, transport=No
     stars come as for query_catalogue (local, cache, online, transport); progress, if given,
     receives messages as str. With apply=True the factors are applied to the image in place,
     as starbench.spectrophotometric_colour_calibration(image, **result["parameters"]) does
-    without a catalogue; apply=False only fits.
+    without a catalogue; apply=False only fits. Applied, the calibration
+    is also recorded in the image's header keywords: the white reference and the curves
+    (CALWHITE, CALSENS, CALFRONT, CALGLASS, CALRED, CALGREEN and CALBLUE).
 
     Returns a dict: factors (red, green, blue; green is 1 unless normalisation="largest"),
     factor_errors (relative, to green), parameters (the process's parameters with

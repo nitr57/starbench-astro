@@ -93,7 +93,7 @@ arguments with their defaults, and `help(starbench.auto_stretch)` shows them.
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `device` | `None` | A `GpuDevice`; `None` is the CPU. A failure of the device raises `GpuError`, and the CPU is not tried instead |
+| `device` | `None` | A `GpuDevice`; `None` is the CPU. A failure of the device raises `GpuError`; only if the device runs out of memory does the CPU compute the result, with a `UserWarning` |
 | `threads` | `0` | CPU threads, 0 for one per core; the result does not depend on it |
 | `progress` | `None` | A callable that receives the fraction done: 0 first, values at most every 0.1 s, and 1 once the image holds the result |
 | `max_tile_pixels` | `0` | On a device, the most pixels at once; 0 chooses from its memory |
@@ -124,8 +124,9 @@ Its `credits` are `Credit` objects (`kind`, `work`, `program`, `author`, `licenc
 `fast_gpu_tolerance`, `parameters` and `folded_groups`. A `ParameterDeclaration` has
 `identifier`, `label`, `help`, `type`, `default`, the limits (`minimum`, `minimum_positive`,
 `maximum`, `maximum_length`, `minimum_count`, `maximum_count`, `x_range`, `y_range`), `step`,
-`scale`, `unit`, `decimals`, `examples`, `choices` (`ChoiceOption` objects), `advanced` and
-`group`.
+`scale`, `unit`, `decimals`, `examples`, `choices` (`ChoiceOption` objects), `advanced`,
+`group` and `used_when`, a `dict` that says with which values of other parameters it is used, or
+`None` for one that is always used.
 
 ## Errors
 
