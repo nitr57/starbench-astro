@@ -195,6 +195,7 @@ Help › What's New.
 - Resample keeps PIXSCALE and SCALE when only rounding to whole pixels makes the sides differ.
 - Preprocessing shows the names of Integration's weights instead of their identifiers.
 - Dynamic Range Compression: grey pixels with **Preserve hue** come out alike on CPU and GPU.
+- A very dense part of the sky is fetched in several requests, down to the magnitude asked for.
 
 ## [0.2.1] - 2026-12-22
 

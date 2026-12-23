@@ -136,6 +136,13 @@ std::string vizier_url(std::string_view host) {
 HttpRequest vizier_tile_request(std::string_view host, std::int64_t tile, double limit,
                                 std::size_t rows) {
     const int order = catalogue_tile_order;
+    return vizier_part_request(
+        host, tile, {first_source_id(order, tile), last_source_id(order, tile)}, limit, rows);
+}
+
+HttpRequest vizier_part_request(std::string_view host, std::int64_t tile, const SourceRange& part,
+                                double limit, std::size_t rows) {
+    const int order = catalogue_tile_order;
     std::string out;
     for (const std::string_view column : source_columns) {
         out += (out.empty() ? "" : ",") + std::string(column);
@@ -147,8 +154,7 @@ HttpRequest vizier_tile_request(std::string_view host, std::int64_t tile, double
         {"-out", out},
         {"-c", centre_text(healpix_centre(order, tile))},
         {"-c.rd", fixed_text(healpix_radius(order, tile) + source_id_margin, 6)},
-        {"Source", integer_text(first_source_id(order, tile)) + ".." +
-                       integer_text(last_source_id(order, tile))},
+        {"Source", integer_text(part.first) + ".." + integer_text(part.last)},
         {"Gmag", "<=" + limit_text(limit)},
         {"-sort", "Gmag"},
         {"-out.max", std::to_string(rows)},

@@ -425,8 +425,8 @@ the CPU, the number of threads does not change the result.
 - If the header has no date, the stars are taken at their places of 2016.0.
 - If the catalogue gives the stars but not their spectra, all stars count through their colour
   index, with a warning. With **Use stars without a spectrum** off, the process refuses.
-- In a very dense field the archive's limit of rows can cut the answer short. The window then names
-  the magnitude down to which the stars came. If they are fewer than `most_stars`, a warning says so.
+- In a very dense field a single request does not bring all the stars. The program then asks for the
+  part of the sky concerned in several requests, which takes longer.
 - Header: a fit writes the white reference and the curves it used as `CALWHITE`, `CALSENS`,
   `CALFRONT`, `CALGLASS`, `CALRED`, `CALGREEN` and `CALBLUE`. [Broadband Star
   Colour](broadband_star_colour.md) reads them, and so does the window of [Dual-Band

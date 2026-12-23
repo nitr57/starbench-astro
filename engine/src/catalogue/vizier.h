@@ -34,13 +34,16 @@
 //
 // A tile is asked for with a cone that holds it (its centre, its bounding radius and the two
 // arcminutes by which a source may lie outside the tile of its source_id) and the range of its
-// source_ids, so that the cone's sources of neighbouring tiles are left out by VizieR. A spectrum
+// source_ids, so that the cone's sources of neighbouring tiles are left out by VizieR; a part of a
+// tile with the same cone and the narrower range of the part's source_ids. A spectrum
 // is asked for by its source_id alone, one source per request: the table of spectra has 343 rows
 // for each of 220 million sources, and VizieR works through every row of a cone before it
 // answers, so that a list of source_ids within a cone as wide as a tile takes far longer than
 // the requests for each of them by the equality, which it finds at once.
 
 #pragma once
+
+#include "catalogue/gaia_archive.h"
 
 #include <starbench/star_catalogue.h>
 
@@ -64,6 +67,12 @@ inline constexpr std::string_view vizier_spectrum_table = "I/355/xpsample";
 [[nodiscard]] HttpRequest vizier_tile_request(std::string_view host, std::int64_t tile,
                                               double limit, std::size_t rows);
 
+/// The same for a part of the tile: the sources whose source_id lies in the range, which lies
+/// within the tile's.
+[[nodiscard]] HttpRequest vizier_part_request(std::string_view host, std::int64_t tile,
+                                              const SourceRange& part, double limit,
+                                              std::size_t rows);
+
 /// The request for the sampled spectrum of a source.
 [[nodiscard]] HttpRequest vizier_spectrum_request(std::string_view host, std::int64_t source_id);
 
@@ -82,8 +91,9 @@ struct AsuTable {
 /// answer of another form.
 [[nodiscard]] AsuTable parse_asu_tsv(const HttpResponse& response, std::string_view what);
 
-/// Reads the answer to vizier_tile_request: the sources of the tile with G up to the limit.
-/// Throws as parse_asu_tsv, and CatalogueError when the answer does not keep to the request.
+/// Reads the answer to vizier_tile_request or vizier_part_request: the sources of the tile with G
+/// up to the limit. Throws as parse_asu_tsv, and CatalogueError when the answer does not keep to
+/// the request.
 [[nodiscard]] std::vector<CatalogueSource>
 parse_vizier_tile_response(const HttpResponse& response, std::int64_t tile, double limit);
 

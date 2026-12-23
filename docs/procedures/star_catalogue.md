@@ -252,6 +252,16 @@ $$
 Code: `engine/src/catalogue/star_catalogue.cpp`, function `split_request`.
 Starbench's choice: the code gives no reason for taking the larger of the two numbers.
 
+A single tile that reaches the limit is asked for again in parts: ranges of its `source_id` made of
+whole pixels of order 12, of which it has 4096. The pixels share a request by the same rule, with
+$c$ the stars of the pixel in the answer times the factor that is larger, $n(G) / n(G')$ or the stars
+expected in the tile over those of the answer, but at least 1. A part that reaches the limit is split
+again. When all parts are there, the tile is complete down to $G$. If a single pixel of order 12
+reaches the limit, the tile stays complete only down to the $G'$ of that pixel.
+
+Code: `engine/src/catalogue/star_catalogue.cpp`, functions `split_range` and `fetch_in_parts`.
+Starbench's choice: 12 is the finest order that `source_id` holds.
+
 ### What a plan estimates
 
 The plan of a download adds up the stars expected in the missing tiles, $S = \sum_t e_t$, and shows

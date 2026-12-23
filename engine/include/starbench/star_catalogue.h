@@ -161,9 +161,10 @@ struct ConeResult {
     /// source_id), at most max_sources.
     std::vector<CatalogueStar> stars;
     /// Every source of the cone with G up to this magnitude is among stars or fainter than the
-    /// last of them. It is the magnitude limit of the query unless the archive limits the rows of
-    /// a request in a dense field (see docs/architecture.md, "Star catalogue") or a query of
-    /// ConeQuery::stored_only finds the stored tiles shallower.
+    /// last of them. It is the magnitude limit of the query unless the answer was determined by
+    /// brighter stars in a dense field, whose tiles are then stored less far, or 1/4096 of a sky
+    /// tile alone holds more sources than the archive returns rows (see docs/architecture.md,
+    /// "Star catalogue"), or a query of ConeQuery::stored_only finds the stored tiles shallower.
     double complete_through = 0.0;
     /// Tiles taken from the local catalogue, from the cache, and fetched online.
     std::size_t local_tiles = 0;
@@ -558,7 +559,7 @@ struct CatalogueBuildReport {
     std::size_t spectra = 0;
     std::size_t requests = 0;
     /// The faintest magnitude to which every tile of the region is complete (below the limit
-    /// only where the archive limited the rows of a dense tile).
+    /// only where 1/4096 of a tile holds more sources than the archive returns rows).
     double complete_through = 0.0;
 };
 
@@ -632,7 +633,7 @@ struct CatalogueDownloadPlan {
     /// The requests for the missing tiles, grouped as they will be sent first, each expected to
     /// bring at most four fifths of the archive's row limit (gaia_archive_row_limit). A request
     /// whose answer reaches the limit, in a field denser than estimated, is split and its tiles
-    /// are asked for again, so this is the least number of requests.
+    /// are asked for again, a single tile in parts, so this is the least number of requests.
     std::size_t requests = 0;
     /// Estimated: the stars of the missing tiles, and of the whole region.
     double missing_stars = 0.0;
@@ -702,7 +703,7 @@ struct CatalogueDownloadReport {
     std::uint64_t bytes = 0;
     std::size_t service_errors = 0;
     /// The faintest magnitude to which every tile of the region is complete (below the limit only
-    /// where the archive limited the rows of a dense tile).
+    /// where 1/4096 of a tile holds more sources than the archive returns rows).
     double complete_through = 0.0;
 };
 

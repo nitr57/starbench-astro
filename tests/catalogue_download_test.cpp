@@ -399,6 +399,25 @@ TEST_CASE("A download splits a request whose answer reaches the row limit",
           starbench::test::expected_ids(fake->sky(), query));
 }
 
+TEST_CASE("A download asks for a tile in parts when it holds more stars than the row limit",
+          "[catalogue][download]") {
+    const auto folder = starbench::test::fresh_directory("download_parts");
+    const auto fake = archive();
+    fake->set_row_limit(40);
+    Waits waits;
+    const CatalogueDownloadRequest request = region(16.0, 1.0);
+    const auto tiles = region_tiles(request);
+    const auto report = starbench::download_catalogue(folder, request, *fake, {}, waits.control());
+    CHECK(report.fetched_tiles == tiles.size());
+    CHECK(report.complete_through == 16.0);
+    // More requests than tiles, each after its pause.
+    CHECK(report.requests > 2 * tiles.size());
+    CHECK(waits.pauses.size() == report.requests - 1);
+    const ConeQuery query = cone(field_centre, 1.0, 16.0);
+    CHECK(ids_of(starbench::open_local_catalogue(folder)->query(query)) ==
+          starbench::test::expected_ids(fake->sky(), query));
+}
+
 TEST_CASE("The cache's limit never deletes what was downloaded", "[catalogue][download]") {
     const auto folder = starbench::test::fresh_directory("download_kept");
     const auto fake = archive();

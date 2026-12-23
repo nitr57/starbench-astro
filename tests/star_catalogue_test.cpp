@@ -771,42 +771,173 @@ TEST_CASE("A request whose answer reaches the row limit is split and asked again
     CHECK(fake->requests() == 0);
 }
 
-TEST_CASE("Where the archive limits the rows of a tile, the answer says how complete it is",
-          "[catalogue]") {
-    // One tile with more sources than one request returns, inside a field of ordinary tiles.
-    const SkyPosition dense{150.0, 30.0};
-    auto sky = starbench::test::random_cone(dense, 1.5, 3000, 5, 0);
-    const std::int64_t tile = detail::healpix_pixel(6, dense);
-    const SkyPosition tile_centre = detail::healpix_centre(6, tile);
-    constexpr std::size_t row_limit = 2000;
-    constexpr std::size_t cluster = row_limit + 500;
-    for (std::size_t i = 0; i < cluster; ++i) {
-        // A small cluster around the tile's centre, G from 10 to 17.
-        const SkyPosition position = starbench::offset_position(
-            tile_centre, static_cast<double>(i % 360), 0.05 * static_cast<double>(i % 97) / 97.0);
-        sky.push_back(starbench::test::make_source(
-            position, 10.0F + 7.0F * static_cast<float>(i) / static_cast<float>(cluster),
-            100'000 + static_cast<std::int64_t>(i)));
+/// Ordinary stars around a sky tile (order 6) that holds 2500 more than the archive returns rows
+/// (2000): within spread degrees of the tile's centre, G from 10 to 17.
+struct DenseTile {
+    static constexpr std::size_t row_limit = 2000;
+    std::vector<CatalogueSource> sky;
+    SkyPosition centre;
+
+    explicit DenseTile(double spread) {
+        const SkyPosition dense{150.0, 30.0};
+        sky = starbench::test::random_cone(dense, 1.5, 3000, 5, 0);
+        centre = detail::healpix_centre(6, detail::healpix_pixel(6, dense));
+        constexpr std::size_t cluster = row_limit + 500;
+        for (std::size_t i = 0; i < cluster; ++i) {
+            const SkyPosition position = starbench::offset_position(
+                centre, static_cast<double>(i % 360), spread * static_cast<double>(i % 97) / 97.0);
+            sky.push_back(starbench::test::make_source(
+                position, 10.0F + 7.0F * static_cast<float>(i) / static_cast<float>(cluster),
+                100'000 + static_cast<std::int64_t>(i)));
+        }
     }
-    const auto fake = std::make_shared<FakeArchive>(sky);
-    fake->set_row_limit(row_limit);
+
+    [[nodiscard]] std::shared_ptr<FakeArchive> archive() const {
+        auto fake = std::make_shared<FakeArchive>(sky);
+        fake->set_row_limit(row_limit);
+        return fake;
+    }
+};
+
+TEST_CASE("A tile with more stars than the archive returns rows is asked for in parts",
+          "[catalogue]") {
+    const DenseTile dense(0.05);
+    const auto fake = dense.archive();
+    const auto cache = starbench::test::fresh_directory("catalogue_parts");
+    const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+
+    // The brightest 100 are in the first answer: nothing more is asked for.
+    const ConeQuery brightest = cone(dense.centre, 0.3, 18.0, 100);
+    const ConeResult top = catalogue->query(brightest);
+    CHECK(ids_of(top) == starbench::test::expected_ids(dense.sky, brightest));
+    CHECK(top.complete_through < 18.0);
+    CHECK(top.complete_through > 14.0);
+    CHECK(fake->ranges().size() == fake->requested_tiles().size());
+
+    // Every star down to the limit, although no answer holds more than 2000.
+    fake->reset_counts();
+    const ConeQuery all = cone(dense.centre, 0.3, 18.0);
+    const ConeResult result = catalogue->query(all);
+    CHECK(result.complete_through == 18.0);
+    CHECK(ids_of(result) == starbench::test::expected_ids(dense.sky, all));
+    CHECK(result.requests == fake->requests());
+    // The tile once as a whole, and then in ranges that follow each other and make it up, each
+    // of whole pixels of order 12.
+    const auto ranges = fake->ranges();
+    REQUIRE(ranges.size() >= 3);
+    const std::int64_t tile = detail::healpix_pixel(6, dense.centre);
+    CHECK(ranges[0] ==
+          std::pair{detail::first_source_id(6, tile), detail::last_source_id(6, tile)});
+    std::int64_t next = detail::first_source_id(6, tile);
+    for (std::size_t i = 1; i < ranges.size(); ++i) {
+        CAPTURE(i);
+        CHECK(ranges[i].first == next);
+        next = ranges[i].second + 1;
+        CHECK(next % (std::int64_t{1} << 35) == 0);
+    }
+    CHECK(next == detail::last_source_id(6, tile) + 1);
+
+    // Asked again, the cache has it all.
+    fake->reset_counts();
+    CHECK(ids_of(catalogue->query(all)) == ids_of(result));
+    CHECK(fake->requests() == 0);
+}
+
+TEST_CASE("The parts of a dense tile come from the other services too", "[catalogue]") {
+    const DenseTile dense(0.05);
+    const ConeQuery all = cone(dense.centre, 0.3, 18.0);
+    // Answered from the first requests; the tiles around the dense one are then stored.
+    const ConeQuery brightest = cone(dense.centre, 0.3, 18.0, 100);
+    const auto expected = starbench::test::expected_ids(dense.sky, all);
+
+    SECTION("VizieR gives them all") {
+        const auto fake = dense.archive();
+        fake->set_host_mode("gea.esac.esa.int", FakeArchive::Mode::unreachable);
+        const auto cache = starbench::test::fresh_directory("catalogue_parts_vizier");
+        const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+        const ConeResult result = catalogue->query(all);
+        CHECK(result.complete_through == 18.0);
+        CHECK(ids_of(result) == expected);
+        CHECK(fake->vizier_tile_requests() >= 3);
+        fake->reset_counts();
+        CHECK(ids_of(catalogue->query(all)) == expected);
+        CHECK(fake->requests() == 0);
+    }
+    SECTION("VizieR gives those that the archive did not answer") {
+        const auto fake = dense.archive();
+        const auto cache = starbench::test::fresh_directory("catalogue_parts_both");
+        const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+        (void)catalogue->query(brightest);
+        // The archive answers for the tile and for its first part.
+        fake->reset_counts();
+        fake->time_out(3, 1);
+        const ConeResult result = catalogue->query(all);
+        CHECK(result.complete_through == 18.0);
+        CHECK(ids_of(result) == expected);
+        CHECK(fake->tile_requests() == 3);
+        CHECK(fake->vizier_tile_requests() >= 1);
+    }
+    SECTION("the files of Gaia DR3 give the whole tile") {
+        const auto fake = dense.archive();
+        fake->serve_files(true);
+        const auto cache = starbench::test::fresh_directory("catalogue_parts_files");
+        const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+        (void)catalogue->query(brightest);
+        fake->reset_counts();
+        fake->time_out(3, 1);
+        const ConeResult result = catalogue->query(all);
+        CHECK(result.complete_through == 18.0);
+        CHECK(ids_of(result) == expected);
+        CHECK(fake->tile_requests() == 3);
+        CHECK(fake->vizier_tile_requests() == 0);
+        CHECK(fake->part_requests_for("GaiaSource_") > 0);
+    }
+}
+
+TEST_CASE("A dense tile keeps its brighter stars when a part of it fails", "[catalogue]") {
+    const DenseTile dense(0.05);
+    const auto fake = dense.archive();
+    const auto cache = starbench::test::fresh_directory("catalogue_parts_failed");
+    const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+    const ConeQuery all = cone(dense.centre, 0.3, 18.0);
+    // The tiles around the dense one are stored first.
+    (void)catalogue->query(cone(dense.centre, 0.3, 18.0, 100));
+    fake->reset_counts();
+    fake->set_mode_from(3, FakeArchive::Mode::unreachable);
+    CHECK_THROWS_WITH(catalogue->query(all),
+                      ContainsSubstring("of a dense sky tile") &&
+                          ContainsSubstring("(1 sky tile) is kept in the cache"));
+    fake->set_mode_from(0, FakeArchive::Mode::normal);
+    fake->reset_counts();
+    // What was stored answers without a request, as deep as the archive's first answer went.
+    ConeQuery stored = all;
+    stored.stored_only = true;
+    const ConeResult kept = catalogue->query(stored);
+    CHECK(fake->requests() == 0);
+    CHECK(kept.complete_through > 14.0);
+    CHECK(kept.complete_through < 18.0);
+    ConeQuery complete = all;
+    complete.magnitude_limit = kept.complete_through;
+    CHECK(ids_of(kept) == starbench::test::expected_ids(dense.sky, complete));
+}
+
+TEST_CASE("Where the archive limits the rows of the smallest part, the answer says how complete "
+          "it is",
+          "[catalogue]") {
+    // All the stars of the cluster at one point: no range of source_id parts them.
+    const DenseTile dense(0.0);
+    const auto fake = dense.archive();
     const auto cache = starbench::test::fresh_directory("catalogue_capped");
     const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
 
-    const ConeQuery all = cone(tile_centre, 0.3, 18.0);
+    const ConeQuery all = cone(dense.centre, 0.3, 18.0);
     const ConeResult result = catalogue->query(all);
     CHECK(result.complete_through < 18.0);
     CHECK(result.complete_through > 14.0);
     // Every source up to the completeness, and none fainter.
     ConeQuery complete = all;
     complete.magnitude_limit = result.complete_through;
-    CHECK(ids_of(result) == starbench::test::expected_ids(sky, complete));
-
-    // Asking for the brightest 100 is answered exactly.
-    const ConeQuery brightest = cone(tile_centre, 0.3, 18.0, 100);
-    const ConeResult top = catalogue->query(brightest);
-    CHECK(ids_of(top) == starbench::test::expected_ids(sky, brightest));
-    CHECK(top.complete_through < 18.0);
+    CHECK(ids_of(result) == starbench::test::expected_ids(dense.sky, complete));
 }
 
 TEST_CASE("Local data wins over online", "[catalogue]") {

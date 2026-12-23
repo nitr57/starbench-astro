@@ -354,8 +354,8 @@ that much.
 The median goes over the matched stars whose fit finds no flat top, and $\Phi_{\text{min}}$ is the
 light of the faintest star found. The limit is rounded up to a tenth. With fewer than 3 stars for
 $Z$ it is the first limit plus 2, again at most 19. The second limit is used only if it lies deeper
-than the first. In a very dense field the archive's limit of rows can cut the answer short; a
-warning then says down to which magnitude the stars came.
+than the first. In a very dense field a single request does not bring all the stars; the program
+then asks for the part of the sky concerned in several requests.
 
 A star of the catalogue belongs to the nearest star of the image that is still free, within
 `search_radius`, the brightest first. If its $M$ differs from $Z - 2.5 \log_{10} \Phi$ by more than

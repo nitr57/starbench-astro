@@ -255,7 +255,7 @@ def plan_catalogue_download(limit, *, whole_sky=False, centre=None, radius=None,
     requests at least). The counts of stars and bytes
     are estimates from a rough model of the sky's density; requests is the least number of
     requests: a request whose answer reaches the archive's limit of 50000 rows, in a field
-    denser than estimated, is split and asked again."""
+    denser than estimated, is split and asked again, a single tile in parts."""
     return _engine._plan_catalogue_download(
         _local(folder),
         *_download_arguments(whole_sky, centre, radius, limit, spectra, spectra_limit,
