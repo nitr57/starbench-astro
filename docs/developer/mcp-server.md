@@ -153,11 +153,13 @@ the reference in both cases. What the two paths promise is on the page
 
 A tool writes what it does to the console, with the client as it names itself (`who`) and the image.
 `McpTools::refuse` writes a warning with the tool and the reason, and answers with the same reason.
-Four tools differ: `run_result`, `cancel_run` and `preprocessing_check` write a line only when they
-refuse, `preprocessing_arrangement` also when it writes a file. `combine_frames` writes one line,
-when it has ended, without the client. The lines of the reports of `integrate_frames`,
-`register_frames` and `drizzle_frames` come without the client too. `McpTools::call` answers an
-unknown tool and a wrong `background` of a file tool before the tool runs, and writes no line.
+Every call has a line, with one exception: `run_result` writes the first question of a client for a
+run and each question that brings the answer, not those that repeat while the run goes on. A tool that
+works on files writes a second line when it has ended, with the client; the lines of the reports of
+`integrate_frames`, `register_frames` and `drizzle_frames` follow that line without it. A wrong
+`background` of a file tool and an unknown tool are written as refusals. `McpProtocol` answers an
+unknown tool itself and tells the tools of it (`McpToolbox::unknown_tool`). A request that is no
+well-formed call of a tool has no line.
 
 `McpServer` adds lines when the server starts, stops or cannot start, when an assistant connects,
 and when the transport refuses a request. The label in the status bar shows the port, or the names

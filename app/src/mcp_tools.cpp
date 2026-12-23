@@ -6524,6 +6524,7 @@ std::function<void()> McpTools::call(const QString& name, const QJsonObject& arg
                                      std::function<void(McpToolResult)> done) {
     const auto found = tools_.find(name);
     if (found == tools_.end()) {
+        unknown_tool(name, client);
         done(McpToolResult::failure(QStringLiteral("Unknown tool: %1").arg(name)));
         return {};
     }
@@ -6533,6 +6534,7 @@ std::function<void()> McpTools::call(const QString& name, const QJsonObject& arg
         Arguments options(arguments);
         file_run = options.boolean("background", false);
         if (!options.ok()) {
+            log_refusal(client, name, options.error);
             done(McpToolResult::failure(options.error));
             return {};
         }
@@ -6569,6 +6571,18 @@ std::function<void()> McpTools::call(const QString& name, const QJsonObject& arg
             guarded->on_cancel();
         }
     };
+}
+
+void McpTools::unknown_tool(const QString& name, const McpClient& client) {
+    // The name is the client's text: one line of bounded length.
+    constexpr qsizetype longest_name = 80;
+    log_refusal(client, name.simplified().left(longest_name),
+                QStringLiteral("there is no tool of this name."));
+}
+
+void McpTools::log_refusal(const McpClient& client, const QString& tool, const QString& reason) {
+    workspace_.log().warning(
+        tr("%1 called %2, which was refused: %3").arg(who(client), tool, reason));
 }
 
 McpToolResult McpTools::FileRun::status() const {
@@ -6633,13 +6647,31 @@ void McpTools::run_result(Call& call) {
         return;
     }
     const auto run = found->second;
-    if (stop && run->cancel && !run->stopping) {
-        run->stopping = true;
-        run->cancel();
+    if (stop) {
+        const bool stops = run->cancel && !run->stopping;
+        workspace_.log().info((stops ? tr("%1 stops %2 (run %3).")
+                                     : tr("%1 asks to stop %2 (run %3), which has ended or is "
+                                          "stopping already."))
+                                  .arg(who(call.client), run->tool, run->id));
+        if (stops) {
+            run->stopping = true;
+            run->cancel();
+        }
+    } else if (!run->answer && run->asked.insert(call.client.name).second) {
+        // An assistant can ask every second for hours.
+        workspace_.log().info(tr("%1 asks for the answer of %2 (run %3). Further questions while "
+                                 "it runs are not written here.")
+                                  .arg(who(call.client), run->tool, run->id));
     }
-    const auto reply = [&call, run] {
-        if (!call.finished())
-            call.finish(run->answer ? *run->answer : run->status());
+    const auto reply = [this, &call, run, stop] {
+        if (call.finished()) {
+            return;
+        }
+        if (run->answer && !stop) {
+            workspace_.log().info(
+                tr("%1 gets the answer of %2 (run %3).").arg(who(call.client), run->tool, run->id));
+        }
+        call.finish(run->answer ? *run->answer : run->status());
     };
     if (stop || run->answer || wait == 0) {
         reply();
@@ -6684,8 +6716,7 @@ void McpTools::contain(Call& call, const std::function<void()>& work) {
 }
 
 void McpTools::refuse(Call& call, const QString& reason) {
-    workspace_.log().warning(
-        tr("%1 called %2, which was refused: %3").arg(who(call.client), call.name, reason));
+    log_refusal(call.client, call.name, reason);
     call.finish(McpToolResult::failure(reason));
 }
 
@@ -12127,7 +12158,7 @@ void McpTools::integrate_frames(Call& call) {
     const QPointer<Call> guarded(&call);
     workspace_.integrate(
         std::move(frames), options, cancel,
-        [this, self = QPointer<McpTools>(this), guarded](McpIntegrated done) {
+        [this, self = QPointer<McpTools>(this), guarded, client = call.client](McpIntegrated done) {
             // The tools (and their workspace) may be gone before the integration ends.
             if (self == nullptr) {
                 return;
@@ -12138,14 +12169,14 @@ void McpTools::integrate_frames(Call& call) {
                     done.failure->kind == Failure::Kind::cancelled
                         ? QStringLiteral("The integration was cancelled; nothing was opened.")
                         : QStringLiteral("The integration failed: %1").arg(done.failure->message);
-                workspace_.log().warning(text);
+                workspace_.log().warning(tr("Integration for %1: %2").arg(who(client), text));
                 if (guarded != nullptr && !guarded->finished()) {
                     guarded->finish(McpToolResult::failure(text));
                 }
                 return;
             }
             const QString summary = integration_summary(*done.report, done.seconds);
-            workspace_.log().info(summary);
+            workspace_.log().info(tr("Integration for %1: %2").arg(who(client), summary));
             for (const QString& line : integration_report_lines(*done.report)) {
                 workspace_.log().info(line);
             }
@@ -12690,6 +12721,9 @@ void McpTools::combine_frames(Call& call) {
         return;
     }
     IntegrationDevice device{workspace_.devices().current(), workspace_.devices().pool()};
+    workspace_.log().info(
+        tr("%1 combines %n frame(s) into %2.", nullptr, static_cast<int>(inputs.size()))
+            .arg(who(call.client), QDir::toNativeSeparators(output)));
     auto cancel = std::make_shared<std::atomic<bool>>(false);
     call.on_cancel = [cancel] { cancel->store(true); };
     run_in_background<FrameCombinationReport>(
@@ -12718,14 +12752,16 @@ void McpTools::combine_frames(Call& call) {
                 const auto message = failure->kind == Failure::Kind::cancelled
                                          ? QStringLiteral("The frame combination was cancelled.")
                                          : failure->message;
-                workspace_.log().warning(message);
+                workspace_.log().warning(
+                    tr("Frame combination for %1: %2").arg(who(call.client), message));
                 call.finish(McpToolResult::failure(message));
                 return;
             }
             const auto& report = std::get<FrameCombinationReport>(outcome);
             const auto summary =
                 QStringLiteral("Combined %1 frames into %2.").arg(report.frames.size()).arg(output);
-            workspace_.log().info(summary);
+            workspace_.log().info(
+                tr("Frame combination for %1: %2").arg(who(call.client), summary));
             call.finish(McpToolResult::data(
                 summary, {{QStringLiteral("output"), output},
                           {QStringLiteral("combined"), static_cast<qint64>(report.frames.size())},
@@ -13643,6 +13679,10 @@ void McpTools::preprocessing_arrangement(Call& call) {
         }
         workspace_.log().info(tr("%1 wrote an arrangement of Preprocessing to %2.")
                                   .arg(who(call.client), QDir::toNativeSeparators(file)));
+    } else {
+        workspace_.log().info(tr("%1 plans an arrangement of Preprocessing with %n frame(s).",
+                                 nullptr, static_cast<int>(arrangement.frames.size()))
+                                  .arg(who(call.client)));
     }
     run_in_background<pre::Plan>(
         workspace_.pool(), &call,
@@ -13693,6 +13733,9 @@ void McpTools::preprocessing_check(Call& call) {
         refuse(call, *why);
         return;
     }
+    workspace_.log().info(tr("%1 checks an arrangement of Preprocessing with %n frame(s).", nullptr,
+                             static_cast<int>(arrangement.frames.size()))
+                              .arg(who(call.client)));
     run_in_background<pre::Plan>(
         workspace_.pool(), &call,
         [arrangement](const std::function<void(double)>& /*progress*/) {

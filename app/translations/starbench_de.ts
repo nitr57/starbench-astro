@@ -17646,6 +17646,22 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>%1 lässt den Schritt auf %2 im Hintergrund laufen: %3.</translation>
     </message>
     <message>
+        <source>%1 stops %2 (run %3).</source>
+        <translation>%1 bricht %2 ab (Lauf %3).</translation>
+    </message>
+    <message>
+        <source>%1 asks to stop %2 (run %3), which has ended or is stopping already.</source>
+        <translation>%1 will %2 abbrechen (Lauf %3), was schon beendet ist oder gerade abbricht.</translation>
+    </message>
+    <message>
+        <source>%1 asks for the answer of %2 (run %3). Further questions while it runs are not written here.</source>
+        <translation>%1 fragt nach der Antwort von %2 (Lauf %3). Weitere Fragen, solange es läuft, stehen hier nicht.</translation>
+    </message>
+    <message>
+        <source>%1 gets the answer of %2 (run %3).</source>
+        <translation>%1 erhält die Antwort von %2 (Lauf %3).</translation>
+    </message>
+    <message>
         <source>%1 renames %2 to %3.</source>
         <translation>%1 benennt %2 in %3 um.</translation>
     </message>
@@ -17868,6 +17884,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
             <numerusform>%1 bittet um die Integration von %n Aufnahmen.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Integration for %1: %2</source>
+        <translation>Integration für %1: %2</translation>
+    </message>
     <message numerus="yes">
         <source>%1 drizzles %n frame(s) into %2.</source>
         <translation>
@@ -17893,6 +17913,17 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Star Alignment for %1: %2</source>
         <translation>Sternausrichtung für %1: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 combines %n frame(s) into %2.</source>
+        <translation>
+            <numerusform>%1 kombiniert %n Aufnahme zu %2.</numerusform>
+            <numerusform>%1 kombiniert %n Aufnahmen zu %2.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Frame combination for %1: %2</source>
+        <translation>Kombination der Aufnahmen für %1: %2</translation>
     </message>
     <message>
         <source>%1 makes the superbias %2.</source>
@@ -17949,6 +17980,20 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>%1 wrote an arrangement of Preprocessing to %2.</source>
         <translation>%1 schrieb eine Anordnung der Vorverarbeitung nach %2.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 plans an arrangement of Preprocessing with %n frame(s).</source>
+        <translation>
+            <numerusform>%1 plant eine Anordnung der Vorverarbeitung mit %n Aufnahme.</numerusform>
+            <numerusform>%1 plant eine Anordnung der Vorverarbeitung mit %n Aufnahmen.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 checks an arrangement of Preprocessing with %n frame(s).</source>
+        <translation>
+            <numerusform>%1 prüft eine Anordnung der Vorverarbeitung mit %n Aufnahme.</numerusform>
+            <numerusform>%1 prüft eine Anordnung der Vorverarbeitung mit %n Aufnahmen.</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%1 runs Preprocessing of %n frame(s) into %2.</source>

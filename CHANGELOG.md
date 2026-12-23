@@ -124,6 +124,7 @@ Help › What's New.
 - The question before a script runs also shows the modules it imports from the script folder.
 - A script that imports such modules is asked for once more, and again when one of them changes.
 - Compiled Python modules in the script folder no longer run, since they cannot be shown.
+- The console shows every call of an assistant, also checks, questions for a run and unknown tools.
 
 ### Fixed
 

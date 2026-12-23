@@ -5407,6 +5407,85 @@ TEST_CASE("mcp tools: combine_frames makes a master and protects source files",
     CHECK(fixture.success(tool, arguments).value(QStringLiteral("combined")).toInt() == 2);
 }
 
+TEST_CASE("mcp tools: the console has every call, with who makes it", "[app][mcp][console]") {
+    Fixture fixture("console");
+    const auto entries = [&] { return fixture.window.log().entries().size(); };
+    const auto last = [&] { return fixture.window.log().entries().back().text; };
+    // Every tool of the list, called without arguments.
+    for (const QJsonValue& definition : fixture.tools.definitions()) {
+        const QString tool = definition.toObject().value(QStringLiteral("name")).toString();
+        INFO(tool.toStdString());
+        const auto before = entries();
+        fixture.call(tool);
+        CHECK(entries() > before);
+        CHECK(last().contains(fixture.client.name));
+    }
+    // An unknown tool, whose name is text of the client, and a wrong background.
+    fixture.failure(QStringLiteral("no_such\ntool"));
+    CHECK(last() == QStringLiteral("Assistant %1 called no_such tool, which was refused: there is "
+                                   "no tool of this name.")
+                        .arg(fixture.client.name));
+    fixture.failure(QStringLiteral("integrate_frames"), {{QStringLiteral("background"), 2}});
+    CHECK(last().contains(QStringLiteral("called integrate_frames, which was refused: ")));
+
+    // Preprocessing planned and checked, without a file written.
+    const QJsonArray frames{fixture.write(ramp_image(16, 8, 0.1, 0.01), "a.fits"),
+                            fixture.write(ramp_image(16, 8, 0.3, 0.01), "b.fits")};
+    const QJsonObject planned = fixture.success(QStringLiteral("preprocessing_arrangement"),
+                                                {{QStringLiteral("frames"), frames}});
+    CHECK(last().contains(QStringLiteral("plans an arrangement of Preprocessing with 2")));
+    fixture.call(QStringLiteral("preprocessing_check"),
+                 {{QStringLiteral("arrangement"), planned.value(QStringLiteral("arrangement"))}});
+    CHECK(last().contains(QStringLiteral("checks an arrangement of Preprocessing with 2")));
+
+    // A master: its start and its end.
+    const QJsonObject combination{{QStringLiteral("frames"), frames},
+                                  {QStringLiteral("output"), text_of(fixture.directory / "m.fits")},
+                                  {QStringLiteral("rejection"), QStringLiteral("none")}};
+    fixture.success(QStringLiteral("combine_frames"), combination);
+    CHECK(fixture.logged(QStringLiteral("Assistant %1 combines 2").arg(fixture.client.name)));
+    CHECK(last().startsWith(
+        QStringLiteral("Frame combination for Assistant %1: ").arg(fixture.client.name)));
+}
+
+TEST_CASE("mcp tools: the console shows who asks for and stops a file run, once while it runs",
+          "[app][mcp][console][background]") {
+    Fixture fixture("console_runs");
+    const QJsonArray frames{fixture.write(ramp_image(16, 8, 0.1, 0.01), "a.fits"),
+                            fixture.write(ramp_image(16, 8, 0.3, 0.01), "b.fits")};
+    PoolGate gate(fixture.pool);
+    const auto key = QStringLiteral("run_id");
+    const auto id = fixture
+                        .success(QStringLiteral("combine_frames"),
+                                 {{QStringLiteral("frames"), frames},
+                                  {QStringLiteral("output"), text_of(fixture.directory / "m.fits")},
+                                  {QStringLiteral("background"), true}})
+                        .value(key)
+                        .toString();
+    const auto count = [&](const QString& part) {
+        const auto& entries = fixture.window.log().entries();
+        return std::count_if(entries.begin(), entries.end(), [&](const auto& entry) {
+            return entry.text.startsWith(QStringLiteral("Assistant %1 ").arg(fixture.client.name) +
+                                         part);
+        });
+    };
+    const QString run = QStringLiteral("combine_frames (run %1)").arg(id);
+    const QJsonObject ask{{key, id}, {QStringLiteral("wait_seconds"), 0}};
+    for (int i = 0; i < 5; ++i) {
+        fixture.success(QStringLiteral("run_result"), ask);
+    }
+    CHECK(count(QStringLiteral("asks for the answer of ") + run) == 1);
+    CHECK(count(QStringLiteral("gets the answer of ") + run) == 0);
+    fixture.success(QStringLiteral("cancel_run"), {{key, id}});
+    CHECK(count(QStringLiteral("stops ") + run) == 1);
+    fixture.success(QStringLiteral("cancel_run"), {{key, id}});
+    CHECK(count(QStringLiteral("asks to stop ") + run) == 1);
+    gate.release();
+    fixture.failure(QStringLiteral("run_result"), {{key, id}});
+    CHECK(count(QStringLiteral("asks for the answer of ") + run) == 1);
+    CHECK(count(QStringLiteral("gets the answer of ") + run) == 1);
+}
+
 TEST_CASE("mcp tools: background file runs keep independent results and cancellation",
           "[app][mcp][background]") {
     Fixture fixture("file_runs");
