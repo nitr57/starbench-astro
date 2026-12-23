@@ -65,6 +65,11 @@ The triangles in the Histogram panel and in [Curves](../processes/curves.md) swi
 for an image. Blue marks shadows at or below 0, red highlights at or above 1, magenta both.
 Choose RGB or one channel for the percentages and the overlay (colour images only).
 
+Both places show the same switches. A warning lasts as long as the place where you switched it on
+shows this image: closing or hiding Curves clears the warnings switched on there and keeps those of
+the Histogram panel. The panel's own go when you fold or hide it, put it behind a tab or change to
+another image.
+
 New only counts just what the preview adds: each channel is compared with the same pixel before
 the preview. It is available while a preview of the same size and channels is shown. A reduced
 preview compares blocks, so a small bright star may appear only in the full preview. The

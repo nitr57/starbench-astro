@@ -19,6 +19,7 @@ class QToolButton;
 
 namespace starbench::app {
 
+class ClippingBar;
 class ImageSession;
 struct ViewArea;
 struct ComparisonGrid;
@@ -38,7 +39,6 @@ class LiveHistogram : public QObject {
 
   public:
     static LiveHistogram& of(ImageSession& session);
-    void watch(bool visible);
     void draw(QImage& frame, const ViewArea& area) const;
     [[nodiscard]] const LiveResult& result() const { return result_; }
     [[nodiscard]] ImageSession& session() const { return session_; }
@@ -50,6 +50,8 @@ class LiveHistogram : public QObject {
   private:
     friend class ClippingBar;
     explicit LiveHistogram(ImageSession& session);
+    void watch();
+    void unwatch(const ClippingBar& bar);
     void schedule();
     void start();
     void reset();
@@ -61,8 +63,9 @@ class LiveHistogram : public QObject {
     int watchers_ = 0;
     int channel_ = 0;
     bool only_new_ = false;
-    bool low_ = false;
-    bool high_ = false;
+    // Each warning lasts while the bar that switched it on watches this image.
+    const ClippingBar* low_ = nullptr;
+    const ClippingBar* high_ = nullptr;
     bool running_ = false;
     bool pending_ = false;
     std::uint64_t epoch_ = 0;

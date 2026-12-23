@@ -5,6 +5,14 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [Unreleased]
+
+### Fixed
+
+- Closing or hiding Curves clears the clipping warnings switched on there, which stayed on the image
+  before. Those switched on in the Histogram panel stay until it is folded or hidden, or shows
+  another image.
+
 ## [0.2.1] - 2026-12-22
 
 ### Added

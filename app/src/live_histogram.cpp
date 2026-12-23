@@ -111,16 +111,32 @@ LiveHistogram::LiveHistogram(ImageSession& session) : QObject(&session), session
     connect(&session_, &ImageSession::preview_owner_changed, this, &LiveHistogram::reset);
 }
 
-void LiveHistogram::watch(bool visible) {
-    watchers_ += visible ? 1 : -1;
-    if (visible && watchers_ == 1) {
+void LiveHistogram::watch() {
+    if (++watchers_ == 1) {
         schedule();
-    } else if (watchers_ == 0 && !low_ && !high_) {
+    }
+}
+
+void LiveHistogram::unwatch(const ClippingBar& bar) {
+    const bool clear = low_ == &bar || high_ == &bar;
+    if (low_ == &bar) {
+        low_ = nullptr;
+    }
+    if (high_ == &bar) {
+        high_ = nullptr;
+    }
+    if (--watchers_ == 0) {
         // The last bar may disappear during destruction of the session itself.
         ++epoch_;
         pending_ = false;
         timer_.stop();
         result_ = {};
+        mask_image_.reset();
+        if (clear) {
+            emit overlay_changed();
+        }
+    } else if (clear) {
+        reset();
     }
 }
 
@@ -279,11 +295,15 @@ ClippingBar::ClippingBar(QWidget* parent) : QWidget(parent) {
     layout->addStretch();
     layout->addWidget(high_);
     const auto change = [this] {
-        if (!live_) {
+        if (!live_ || !watching_) {
             return;
         }
-        live_->low_ = low_->isChecked();
-        live_->high_ = high_->isChecked();
+        if (low_->isChecked() != (live_->low_ != nullptr)) {
+            live_->low_ = low_->isChecked() ? this : nullptr;
+        }
+        if (high_->isChecked() != (live_->high_ != nullptr)) {
+            live_->high_ = high_->isChecked() ? this : nullptr;
+        }
         live_->only_new_ = only_new_->isEnabled() ? only_new_->isChecked() : live_->only_new_;
         live_->channel_ = channel_->currentIndex();
         live_->reset();
@@ -298,7 +318,7 @@ ClippingBar::ClippingBar(QWidget* parent) : QWidget(parent) {
 ClippingBar::~ClippingBar() {
     if (watching_ && live_) {
         disconnect(live_, nullptr, this, nullptr);
-        live_->watch(false);
+        live_->unwatch(*this);
     }
 }
 
@@ -306,7 +326,7 @@ void ClippingBar::follow(ImageSession* session) {
     if (live_) {
         disconnect(live_, nullptr, this, nullptr);
         if (watching_) {
-            live_->watch(false);
+            live_->unwatch(*this);
         }
     }
     live_ = session ? &LiveHistogram::of(*session) : nullptr;
@@ -317,7 +337,7 @@ void ClippingBar::follow(ImageSession* session) {
             refresh();
         });
         if (watching_) {
-            live_->watch(true);
+            live_->watch();
         }
     }
     refresh();
@@ -326,7 +346,7 @@ void ClippingBar::follow(ImageSession* session) {
 void ClippingBar::showEvent(QShowEvent* event) {
     QWidget::showEvent(event);
     if (!watching_ && live_) {
-        live_->watch(true);
+        live_->watch();
     }
     watching_ = true;
     refresh();
@@ -334,7 +354,7 @@ void ClippingBar::showEvent(QShowEvent* event) {
 
 void ClippingBar::hideEvent(QHideEvent* event) {
     if (watching_ && live_) {
-        live_->watch(false);
+        live_->unwatch(*this);
     }
     watching_ = false;
     QWidget::hideEvent(event);
