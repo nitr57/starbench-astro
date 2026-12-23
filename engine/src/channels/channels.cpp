@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Combining channels, replacing the lightness and taking colour images apart
-// (starbench/channels.h). docs/architecture.md, section "Channels", gives the formulas and the
-// literature; the lightness follows CIE L*a*b* (CIE 1976) as given in G. Wyszecki and W. S.
-// Stiles, "Color Science", 2nd edition (Wiley 1982), section 3.3.9, with the sRGB primaries, white
-// point and transfer function of IEC 61966-2-1 (1999). The colour spaces of the components and
-// their literature are in channels/colour_spaces.h.
+// (starbench/channels.h). docs/methods/colour-spaces.md gives the formulas and the literature; the
+// lightness follows CIE L*a*b* (CIE 1976) as given in G. Wyszecki and W. S. Stiles, "Color
+// Science", 2nd edition (Wiley 1982), section 3.3.9, with the sRGB primaries, white point and
+// transfer function of IEC 61966-2-1 (1999). The colour spaces of the components and their
+// literature are in channels/colour_spaces.h.
 
 #include <starbench/channels.h>
 #include <starbench/result_metadata.h>
@@ -165,8 +165,7 @@ std::string normalised_filter_name(std::string_view name) {
 /// One pixel of replace_lightness: a* and b* stay.
 std::array<float, 3> replaced_pixel(float red, float green, float blue, float luminance,
                                     double strength) noexcept {
-    return detail::lightness_replaced_pixel(red, green, blue, luminance, strength,
-                                            detail::ChromaRule::keep_chroma);
+    return detail::lightness_replaced_pixel(red, green, blue, luminance, strength);
 }
 
 std::string colour_image_problem(const Image& image, std::string_view name) {
