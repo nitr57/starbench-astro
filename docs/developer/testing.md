@@ -123,6 +123,9 @@ references have files of their own:
 
 - `tests/make_dynamic_range_compression_reference.py` is an implementation of the method in NumPy. It
   writes `tests/dynamic_range_compression_reference.h`.
+- `tests/make_noise_narrowing_reference.py` computes with NumPy the factors by which the
+  [noise estimate](../methods/noise-estimation.md) corrects for what it leaves out, and compares them with
+  those in the code. No test runs it.
 - `tests/multiscale_reference.h` has the wavelet decomposition and the convolution in their direct form.
 - `tests/export_reading.h` reads PNG and JPEG files with libpng and libjpeg, not through the engine.
 - `tests/raw_test_support.h` builds DNG files byte by byte, `FitsBuilder` in `tests/test_support.h` FITS

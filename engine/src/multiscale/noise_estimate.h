@@ -36,12 +36,13 @@
 //    E[z_1^2 | max_j |z_j| < k] for the correlated unit normals z_j = w_j / (sigma e_j) at one
 //    sample (their correlations follow from the filter): 0.9852885, 0.9852975 and 0.9852979 for
 //    J = 2, 3 and 4, computed by quadrature (z_1 by Gauss-Legendre, the box of the others by the
-//    multivariate normal integral of A. Genz) and confirmed by 10^9 Monte Carlo samples. (The
-//    paper divides by an experimental 0.974; that factor belongs to its variant, which takes the
-//    standard deviation of the plane minus its last smoothed plane rather than of w_1.) The
-//    standard deviation, unlike the MAD, measures any noise that is independent from sample to
-//    sample, also uniform or quantised noise; the support takes stars, nebulae, hot pixels and
-//    their surroundings out of the measurement.
+//    multivariate normal integral of A. Genz) and confirmed by 10^9 Monte Carlo samples;
+//    tests/make_noise_narrowing_reference.py computes them again. (The paper divides by an
+//    experimental 0.974; that factor belongs to its variant, which takes the standard deviation
+//    of the plane minus its last smoothed plane rather than of w_1.) The standard deviation,
+//    unlike the MAD, measures any noise that is independent from sample to sample, also uniform
+//    or quantised noise; the support takes stars, nebulae, hot pixels and their surroundings out
+//    of the measurement.
 //
 // 4. The estimate for J layers is the sigma at which f_J crosses the identity (f_J(sigma) =
 //    sigma), searched from the seed: the iteration sigma <- f_J(sigma) of the paper while it

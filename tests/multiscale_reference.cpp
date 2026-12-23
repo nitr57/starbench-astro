@@ -267,7 +267,8 @@ double reference_support_noise(const std::vector<double>& plane, Size size,
         return seed;
     }
     // The narrowing of the standard deviation of w_1 by the cut, for J = 2, 3, 4: computed
-    // separately (by quadrature of the correlated normal layers, confirmed by Monte Carlo).
+    // separately (by quadrature of the correlated normal layers, confirmed by Monte Carlo;
+    // tests/make_noise_narrowing_reference.py computes them again).
     const std::vector<double> narrowing{0.9852885, 0.9852975, 0.9852979};
     const std::size_t needed = std::max<std::size_t>(
         64, static_cast<std::size_t>(std::ceil(0.05 * static_cast<double>(count))));
