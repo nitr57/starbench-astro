@@ -1339,6 +1339,58 @@ TEST_CASE("reference_gradient_removal settles the map's model, which replays wit
     CHECK(access.fake->urls().size() == asked);
 }
 
+TEST_CASE("reference_gradient_removal settles the map's model for a correction layer too",
+          "[reference_gradient_removal][survey][document]") {
+    SurveyAccess access("survey_reference_layer");
+    Run run;
+    run.catalogue = access.catalogue.get();
+    const Image& image = survey_image();
+    const starbench::Settlement settled = removal().settle(image, against_survey(), run.context());
+    Image corrected = image;
+    removal().apply(corrected, settled.parameters);
+
+    // The history drops what it can compute again.
+    starbench::HistorySettings history;
+    history.memory_budget = 0;
+    history.recompute_limit = 1000.0;
+    starbench::HistoryStorage storage(history);
+    starbench::Document document(image, storage);
+    Run in_document;
+    in_document.catalogue = access.catalogue.get();
+    (void)document.apply_keeping_model(removal(), against_survey(), starbench::ModelKept::layer,
+                                       in_document.context());
+    REQUIRE(document.layer_count() == 2);
+    CHECK(document.layer_at(1).blend_mode() == starbench::BlendMode::subtract);
+    CHECK(same_samples(*document.render(), corrected));
+    const Image correction = *document.layer_at(1).pixels();
+
+    // The step holds the settled model and asks for the map no more.
+    const starbench::ProcessSequence sequence = document.process_sequence();
+    REQUIRE(sequence.steps.size() == 1);
+    const ParameterSet recorded = sequence.steps[0].parameter_set(removal());
+    CHECK(recorded.choice("model") == "given");
+    CHECK(recorded.text("given_model") == settled.parameters.text("given_model"));
+    CHECK_FALSE(removal().needs_catalogue(recorded));
+
+    // Undone, computed again and replayed with neither the network nor the cache.
+    std::filesystem::remove_all(access.cache);
+    const std::size_t asked = access.fake->urls().size();
+    const starbench::Process& invert = *starbench::find_process("invert");
+    document.apply(invert, invert.default_parameters(),
+                   starbench::Target{.layer = document.layer_at(1).id()});
+    storage.wait_until_idle();
+    CHECK(document.state_info(1).location == starbench::StateLocation::recomputed);
+    document.undo();
+    CHECK(same_samples(*document.layer_at(1).pixels(), correction));
+    CHECK(same_samples(*document.render(), corrected));
+    starbench::Document another(image);
+    another.replay(sequence);
+    REQUIRE(another.layer_count() == 2);
+    CHECK(same_samples(*another.layer_at(1).pixels(), correction));
+    CHECK(same_samples(*another.render(), corrected));
+    CHECK(access.fake->urls().size() == asked);
+}
+
 TEST_CASE("reference_gradient_removal refuses images and fields the H-alpha all-sky map is no "
           "reference for",
           "[reference_gradient_removal][survey]") {
