@@ -133,7 +133,7 @@
 # default = 0
 # minimum = -100
 # maximum = 100
-# help = "Local contrast of the middle tones; negative softens. Values above 1 are left alone."
+# help = "Local contrast of the middle tones; negative softens. Pixels with a luminance above 1 are left alone."
 #
 # [[tool.starbench.parameters]]
 # identifier = "clarity_radius"
