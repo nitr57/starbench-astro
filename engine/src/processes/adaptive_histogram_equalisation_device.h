@@ -103,11 +103,11 @@ equalisation_cpu_tables(const Image& input, std::size_t region, double limit, bo
 [[nodiscard]] std::vector<std::uint32_t>
 equalisation_cpu_constants(const Image& input, std::size_t region, double limit, bool brightness);
 
-/// The most samples one tile of the kernel equalises: 2^24 pixels of three channels. On an
-/// RX 7900 XT the kernel takes about 14 ms for them with native doubles (its share of a run over
-/// 1.5 * 10^8 pixels); with the emulation the kernel and the copies of such a tile together took
-/// 45 to 55 ms there. So a device many times slower still ends each submission long before a
-/// driver may reset it (seconds, convolution_gpu.cpp).
+/// The most samples one tile of the kernel equalises: 2^24 pixels of three channels. On a
+/// desktop graphics card the kernel takes about 14 ms for them with native doubles (its share of a
+/// run over 1.5 * 10^8 pixels); with the emulation the kernel and the copies of such a tile
+/// together took 45 to 55 ms there. So a device many times slower still ends each submission long
+/// before a driver may reset it (seconds, convolution_gpu.cpp).
 inline constexpr std::uint64_t adaptive_histogram_equalisation_tile_samples =
     std::uint64_t{3} << 24U;
 

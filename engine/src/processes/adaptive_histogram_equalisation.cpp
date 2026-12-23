@@ -97,9 +97,9 @@
 // device refuses an allocation, the CPU computes the result and the process reports why.
 // Neutral settings return the input on the CPU.
 //
-// Measured on an RX 7900 XT with the tables made on the device (native doubles) against a CPU of
-// 32 threads, on images of 61 and 150 megapixels with W from 64 to 1024 (S = 2, a = 0.5): mono
-// and Each channel take 28 to 41 % less time on the device than on the CPU with 32 threads and
+// Measured on a desktop graphics card with the tables made on the device (native doubles) against a
+// CPU of 32 threads, on images of 61 and 150 megapixels with W from 64 to 1024 (S = 2, a = 0.5):
+// mono and Each channel take 28 to 41 % less time on the device than on the CPU with 32 threads and
 // 67 to 72 % less with 8; Brightness takes between 6 % less and 9 % more with 32 threads and 49
 // to 54 % less with 8, as brightness_noise stays on the CPU. Besides that, the CPU checks the
 // image and the settings, plans the device memory and the submissions, and copies the image and
