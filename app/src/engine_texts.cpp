@@ -489,7 +489,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::continuum_subtraction", "Given weights"),
     QT_TRANSLATE_NOOP("starbench::app::processes::continuum_subtraction", "One weight per candidate, at least 0, separated by semicolons: per continuum image in order, one for a grey image and one per channel switched on for a colour image. A single grey continuum image takes one number, the scale."),
     QT_TRANSLATE_NOOP("starbench::app::processes::continuum_subtraction", "Given blur"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::continuum_subtraction", "With Match star sizes: the standard deviation in pixels of the Gaussian that blurs the narrowband image, then each continuum image, separated by semicolons (0 for none); empty for no blur."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::continuum_subtraction", "With Match star sizes: the standard deviation in pixels of the Gaussian that blurs the narrowband image, then each continuum image, separated by semicolons; empty for no blur. A value below 0.3 blurs nothing, and the largest is 100."),
     QT_TRANSLATE_NOOP("starbench::app::processes::continuum_subtraction", "Faintest star (S/N)"),
     QT_TRANSLATE_NOOP("starbench::app::processes::continuum_subtraction", "A star takes part when its signal to noise ratio reaches this in the narrowband image and in a continuum image. Lower it for a field with few bright stars; 20 by default."),
     QT_TRANSLATE_NOOP("starbench::app::processes::continuum_subtraction", "Most stars"),

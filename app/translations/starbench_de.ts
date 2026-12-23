@@ -30060,8 +30060,8 @@ Das Protokoll speichert die gemessenen Gewichte, die Weichzeichnung und den Ante
         <translation>Gegebene Weichzeichnung</translation>
     </message>
     <message>
-        <source>With Match star sizes: the standard deviation in pixels of the Gaussian that blurs the narrowband image, then each continuum image, separated by semicolons (0 for none); empty for no blur.</source>
-        <translation>Bei Sterngrößen angleichen: die Standardabweichung in Pixeln der Gaußkurve, die das Schmalbandbild weichzeichnet, dann die für jedes Kontinuumbild, durch Semikolons getrennt (0 für keine); leer für keine Weichzeichnung.</translation>
+        <source>With Match star sizes: the standard deviation in pixels of the Gaussian that blurs the narrowband image, then each continuum image, separated by semicolons; empty for no blur. A value below 0.3 blurs nothing, and the largest is 100.</source>
+        <translation>Bei Sterngrößen angleichen: die Standardabweichung in Pixeln der Gaußkurve, die das Schmalbandbild weichzeichnet, dann die für jedes Kontinuumbild, durch Semikolons getrennt; leer für keine Weichzeichnung. Ein Wert unter 0.3 zeichnet nichts weich, und der größte ist 100.</translation>
     </message>
     <message>
         <source>Faintest star (S/N)</source>

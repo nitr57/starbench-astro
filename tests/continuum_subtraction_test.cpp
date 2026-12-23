@@ -617,6 +617,44 @@ TEST_CASE("continuum_subtraction needs a colour channel only for a colour contin
     }
 }
 
+TEST_CASE("continuum_subtraction takes a given blur as a measured one", "[continuum_subtraction]") {
+    const std::vector<FieldStar> stars = stars_of(60, 27);
+    const Image broadband = starbench::test::render_frame(stars, settings_of(0.05, 1, 3.6));
+    const Image narrowband = narrowband_of(scaled(stars, {0.3}), settings_of(0.02, 2, 3.0));
+    const std::map<std::string, Image> images{{"R", broadband}};
+    const auto with_blur = [](const std::string& blur) {
+        ParameterSet parameters = subtract_with("R");
+        parameters.set("weights", std::string("given"));
+        parameters.set("given_weights", std::string("0.3"));
+        parameters.set("given_blur", blur);
+        return parameters;
+    };
+    const auto subtracted = [&](const std::string& blur) {
+        Image result = narrowband;
+        continuum().apply(result, with_blur(blur), with_images(images));
+        return result;
+    };
+    // Below 0.3 pixels nothing is blurred, as where the sizes are measured; from 0.3 on it is.
+    const Image unblurred = subtracted("");
+    CHECK(identical(subtracted("0; 0"), unblurred));
+    CHECK(identical(subtracted("0.29; 0.1"), unblurred));
+    CHECK_FALSE(identical(subtracted("0.3; 0"), unblurred));
+    CHECK_FALSE(identical(subtracted("0; 0.3"), unblurred));
+    CHECK_FALSE(continuum().check(with_blur("100; 0")));
+
+    // Above 100 the value is refused at its place in the text.
+    const auto problem = continuum().check_problem(with_blur("0; 100.5"));
+    REQUIRE(problem);
+    CHECK_THAT(problem->message, ContainsSubstring("Given blur: \"100.5\" is above 100"));
+    REQUIRE(problem->position);
+    CHECK(problem->position->parameter == "given_blur");
+    CHECK(problem->position->offset == 2);
+    Image refused = narrowband;
+    CHECK_THROWS_AS(continuum().apply(refused, with_blur("0; 100.5"), with_images(images)),
+                    std::exception);
+    CHECK(identical(refused, narrowband));
+}
+
 TEST_CASE("continuum_subtraction settles to given weights that give the same result",
           "[continuum_subtraction][document]") {
     const std::vector<FieldStar> stars = stars_of(200, 23);
