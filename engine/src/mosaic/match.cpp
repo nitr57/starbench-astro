@@ -5,8 +5,11 @@
 //
 // The measurements. Every pair of fields whose boxes meet is an overlap where both have data on
 // enough pixels. With gains on, the stars of the first field are found and fitted (measure_stars).
-// Both fields are measured at those positions (measure_star_fluxes: the same aperture of twice
-// the median FWHM in every star, less the background of an annulus). Both fields lie on one grid,
+// Both fields are measured at those positions (measure_star_fluxes) with one aperture and one
+// annulus, those of the field with the wider stars: twice its median FWHM, less the background of
+// the annulus. Around a star on a nebula the background is then wrong by the same light in both
+// fields, and the ratio of the two keeps little of it. The price: where the seeing differs, the
+// circle holds a little more of the wide wings of the narrower stars. Both fields lie on one grid,
 // so a star is at the same place in both: no matching by pattern. A pair counts when the star is
 // usable in both (found, measured in every channel, neither saturated, blended nor at an edge),
 // no pixel of its annulus lacks data in either field, and the two centres lie within max(1 px,
@@ -86,6 +89,7 @@
 #include "mosaic/least_squares.h"
 #include "mosaic/overlap_step.h"
 #include "process/parallel.h"
+#include "spectra/star_photometry_detail.h"
 #include "text/number_text.h"
 
 #include <algorithm>
@@ -371,6 +375,21 @@ bool disc_lacks_data(const Overlap& overlap, double x, double y, double radius) 
     return false;
 }
 
+/// The most by which the radii of the field with the narrower stars are widened: beyond it
+/// the photometry takes no aperture.
+constexpr double widest_common_radii = 2.5;
+
+/// The options that give a field whose stars have the FWHM own the aperture and annulus of one
+/// whose stars have the greater FWHM wider.
+StarPhotometryOptions common_radii(double own, double wider) {
+    const double factor = std::min(wider / own, widest_common_radii);
+    StarPhotometryOptions options;
+    options.aperture *= factor;
+    options.annulus_inner *= factor;
+    options.annulus_outer *= factor;
+    return options;
+}
+
 /// The stars and the mask of an overlap.
 void measure_overlap(Overlap& overlap, const std::vector<Field>& fields, bool with_stars,
                      const ExecutionContext& context) {
@@ -394,10 +413,24 @@ void measure_overlap(Overlap& overlap, const std::vector<Field>& fields, bool wi
     if (positions.empty()) {
         return;
     }
-    const StarPhotometryResult in_a =
-        measure_star_fluxes(crop_a, positions, {}, context.part(0.4, 0.7));
-    const StarPhotometryResult in_b =
-        measure_star_fluxes(crop_b, positions, {}, context.part(0.7, 1.0));
+    // Each field with its own radii, then the one with the narrower stars with those of the other.
+    const detail::PhotometryStars stars_a =
+        detail::find_photometry_stars(crop_a, {}, context.part(0.4, 0.65));
+    const detail::PhotometryStars stars_b =
+        detail::find_photometry_stars(crop_b, {}, context.part(0.65, 0.9));
+    StarPhotometryResult in_a =
+        detail::measure_fluxes_at(crop_a, stars_a, positions, {}, context.part(0.9, 0.93));
+    StarPhotometryResult in_b =
+        detail::measure_fluxes_at(crop_b, stars_b, positions, {}, context.part(0.93, 0.96));
+    if (in_a.fwhm > 0.0 && in_a.fwhm < in_b.fwhm) {
+        in_a =
+            detail::measure_fluxes_at(crop_a, stars_a, positions,
+                                      common_radii(in_a.fwhm, in_b.fwhm), context.part(0.96, 1.0));
+    } else if (in_b.fwhm > 0.0 && in_b.fwhm < in_a.fwhm) {
+        in_b =
+            detail::measure_fluxes_at(crop_b, stars_b, positions,
+                                      common_radii(in_b.fwhm, in_a.fwhm), context.part(0.96, 1.0));
+    }
     const double fwhm = std::max(in_a.fwhm, in_b.fwhm);
     const double limit = std::max(1.0, fwhm / 2.0);
     const double reach = std::max(in_a.annulus_outer, in_b.annulus_outer);

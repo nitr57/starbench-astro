@@ -64,6 +64,7 @@ By default $k = 2$, and the ring goes from $k_1 = 3$ to $k_2 = 5$. Some steps ta
 |---|---|---|---|
 | Spectrophotometric Colour Calibration, Flux Calibration | `aperture`, default 2 | $\max(3, k)$ | $\max(5, k_1 + 2)$ |
 | Reproject to Sky Grid, which needs positions only | 1.5 | 2 | 3 |
+| Match Fields, the field of an overlap with the narrower stars | as wide as in the other field, at most 5 | $1.5 \thinspace k$ | $2.5 \thinspace k$ |
 | Local Normalisation, brightness of the stars | 0.911 times `growth` | $\max(3, k + 1)$ | $k_1 + 2$ |
 | Local Normalisation, light outside that circle | 2.5, or 0.5 more than the line above if that is larger | $k + 1$ | $k_1 + 2$ |
 

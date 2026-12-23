@@ -138,6 +138,10 @@ Help › What's New.
 - The import of a curve says if it would replace one of another kind, such as a filter by a sensor.
 - If the stored file of an imported curve is damaged, the import asks whether to replace it.
 - Star Alignment adapts pixel size and scale in the header where the scale differs by 0.5 % or more.
+- Match Fields measures the stars of an overlap with the same circle in both fields. Over a bright
+  nebula the gains of fields of unequal seeing were several percent off. Where the seeing differs,
+  the gains can now be 1 % to 4 % off with star widths of 3 and 4 pixels, more where they differ
+  more, also without a nebula.
 
 ### Fixed
 

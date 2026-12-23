@@ -163,10 +163,14 @@ whose overlaps surround them.
 ### Star pairs
 
 The stars of an overlap are [found](../methods/star-detection.md) in the first field and measured in
-both fields at the same places. A star counts if it is usable in both (not saturated, not blended,
-not at an edge), if both measured centres lie within half a star width (FWHM) or 1 pixel of each
-other, whichever is more, and if its surroundings have data in both fields. In each channel its
-light must be more than three times its uncertainty in both. It then gives
+both fields at the same places, with the same circle and the same ring for the background. Both
+follow the star width (FWHM) of the field with the wider stars, up to 2.5 times what the narrower
+ones would ask for. On a nebula the background from the ring is not quite right; with the same ring
+the error is nearly the same in both fields and drops out of the ratio. A star counts if it is
+usable in both (not saturated, not blended, not at an edge), if both measured centres lie within
+half a star width (FWHM) or 1 pixel of each other, whichever is more, and if its surroundings have
+data in both fields. In each channel its light must be more than three times its uncertainty in
+both. It then gives
 
 $$
 r_i = \ln F_{p,i} - \ln F_{q,i}, \qquad
@@ -351,10 +355,18 @@ of the grid. If it is large, refine the placement in
 
 ### Accuracy
 
+Where the seeing of the fields differs, the common circle holds a little more of the light of the
+narrower stars, because real stars have wide wings. The gains between such fields are then off by
+1 % to 4 % with widths of 3 and 4 pixels, also without a nebula. This is a calculation for Moffat
+profiles with exponents from 4 (1 %) down to 2.5 (4 %); where the widths differ more, so do the
+gains. Fields of equal star width have no such error.
+
 Tests on made-up fields, on the CPU:
 
 - `tests/field_match_test.cpp`: in a mosaic of nine fields every gain is found to better than 1 %,
   and the steps that are left are below 0.1 times the noise.
+- The same file: over a bright nebula of narrow knots, with Gaussian stars of 3 and of 4 pixels, the
+  gains are found to better than 2 %.
 - The same file: in a row of eight fields the error of the last one is less than a quarter of what it
   is when each field is matched to the one before it.
 - `tests/field_anchor_test.cpp`: groups without a common overlap, tied by made-up catalogue stars,

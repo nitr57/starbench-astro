@@ -9,12 +9,12 @@
 // and no star near them counts. The stars are found in the first crop (measure_stars) and
 // measured at their places in both (measure_star_fluxes), as Match Fields pairs them, but within
 // other limits, since only the positions count: an aperture of 1.5 FWHM and an annulus of 2 to 3
-// instead of 2 and 3 to 5, so that stars near the edges of a narrow overlap are measured too; a
-// search radius of placement_search_radius in the second crop instead of 3 pixels; and no limit of
-// Match Fields' kind on the distance of a pair. So the distances before the refinement are close to
-// those Match Fields reports for the same overlap, but rest on other pairs. Within each overlap the
-// differences of the pairs are fitted by an affine map with Huber's and then Tukey's weights;
-// pairs that the fit rejects (a star taken for another) are dropped.
+// instead of at least 2 and 3 to 5, so that stars near the edges of a narrow overlap are measured
+// too; a search radius of placement_search_radius in the second crop instead of 3 pixels; and no
+// limit of Match Fields' kind on the distance of a pair. So the distances before the refinement are
+// close to those Match Fields reports for the same overlap, but rest on other pairs. Within each
+// overlap the differences of the pairs are fitted by an affine map with Huber's and then Tukey's
+// weights; pairs that the fit rejects (a star taken for another) are dropped.
 //
 // The solution. Every pair gives along each axis D_a(P_a) - D_b(P_b) = P_b - P_a, with D the
 // field's correction in the coordinates of its box (as field_background's); one weighted least

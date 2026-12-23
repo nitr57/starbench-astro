@@ -30,6 +30,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <random>
 #include <span>
 #include <string>
 #include <utility>
@@ -328,6 +329,50 @@ TEST_CASE(
             CHECK_THAT(joined.report.overlaps[o].step[c],
                        WithinAbs(report.overlaps[o].step_after[c], 0.01));
         }
+    }
+}
+
+TEST_CASE("match fields: over a bright nebula fields of unequal seeing get the right gains",
+          "[field_match]") {
+    // Two fields of the 2 x 2 show stars of 3 pixels, two of 4, all of the same light, on a nebula
+    // of narrow knots that is as bright as the stars.
+    // The stars stand far enough apart for the wider ones to be measured alone.
+    TruthSky sharp = starbench::test::truth_sky(sky_centre, 0.2, 2500, 8.0, 3);
+    sharp.fwhm = 6.0;
+    std::mt19937 generator(17);
+    const auto uniform = [&] { return static_cast<double>(generator()) / 4294967296.0; };
+    for (int k = 0; k < 60; ++k) {
+        const double dec = sky_centre.dec + 0.36 * (uniform() - 0.5);
+        const double ra = sky_centre.ra + 0.48 * (uniform() - 0.5);
+        const double peak = 0.02 + 0.11 * uniform();
+        sharp.blobs.push_back(TruthSky::Blob{{ra, dec}, peak, 30.0 + 30.0 * uniform()});
+    }
+    TruthSky wide = sharp;
+    wide.fwhm = 8.0;
+    for (auto& star : wide.stars) {
+        star.peak *= (sharp.fwhm * sharp.fwhm) / (wide.fwhm * wide.fwhm);
+    }
+    std::vector<GridField> layout = starbench::test::grid_layout(2, 2, 300, 250, 120);
+    const std::array<double, 4> gains{1.0, 0.9, 1.1, 0.95};
+    Scene scene;
+    for (std::size_t k = 0; k < 4; ++k) {
+        layout[k].noise = 0.002;
+        layout[k].gain = {gains[k]};
+        scene.fields.push_back(starbench::test::render_grid_field(k == 0 || k == 3 ? sharp : wide,
+                                                                  sky_grid, layout[k], 1));
+    }
+    scene.layout = layout;
+    MatchOptions options;
+    options.reference = layout[0].name;
+    const auto& report = starbench::match_fields(field_images(scene), options).report;
+    for (const std::string& line : starbench::match_report_lines(report)) {
+        UNSCOPED_INFO(line);
+    }
+    REQUIRE(report.fields.size() == 4);
+    for (std::size_t k = 0; k < 4; ++k) {
+        CAPTURE(k, report.fields[k].gain[0]);
+        CHECK_FALSE(report.fields[k].gain_held[0]);
+        CHECK_THAT(report.fields[k].gain[0] * gains[k], WithinAbs(1.0, 0.02));
     }
 }
 
