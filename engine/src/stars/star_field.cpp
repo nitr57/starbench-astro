@@ -43,6 +43,7 @@
 #include <limits>
 #include <locale>
 #include <numbers>
+#include <span>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -150,7 +151,7 @@ template <std::size_t N> struct RobustFit {
 
 template <std::size_t N>
 std::optional<std::array<double, N>> weighted_solve(const std::vector<Observation<N>>& data,
-                                                    const std::vector<double>& weights,
+                                                    std::span<const double> weights,
                                                     std::array<double, N * N>& normal) {
     normal.fill(0.0);
     std::array<double, N> right{};
@@ -194,9 +195,10 @@ std::vector<double> star_residuals(const std::vector<Observation<N>>& data,
 }
 
 template <std::size_t N>
-RobustFit<N> robust_fit(const std::vector<Observation<N>>& data, std::size_t stars) {
+RobustFit<N> robust_fit(const std::vector<Observation<N>>& data, std::span<double> weights) {
     RobustFit<N> fit;
-    std::vector<double> weights(stars, 1.0);
+    const std::size_t stars = weights.size();
+    std::fill(weights.begin(), weights.end(), 1.0);
     std::array<double, N * N> normal{};
     std::optional<std::array<double, N>> solution = weighted_solve(data, weights, normal);
     if (!solution) {
@@ -721,8 +723,10 @@ StarFieldEvaluation evaluate_star_field(const StarMeasurement& measurement,
         shapes.push_back({{1.0, 0.0, plus, -cross}, e * std::cos(twice), k});
         shapes.push_back({{0.0, 1.0, cross, plus}, e * std::sin(twice), k});
     }
-    const RobustFit<6> surface = robust_fit(sizes, used.size());
-    const RobustFit<4> pattern = robust_fit(shapes, used.size());
+    // Both fits use the same stars, but each starts with equal weights.
+    std::vector<double> weights(used.size());
+    const RobustFit<6> surface = robust_fit(sizes, weights);
+    const RobustFit<4> pattern = robust_fit(shapes, weights);
     if (!surface.ok || !pattern.ok) {
         evaluation.problem = "The stars do not allow a fit over the field.";
         evaluation.verdict = evaluation.problem;

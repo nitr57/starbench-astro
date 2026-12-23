@@ -1177,7 +1177,6 @@ constexpr std::string_view debayer = "Debayer";
 constexpr std::string_view cosmetic = "Cosmetic Correction";
 constexpr std::string_view drizzle = "Drizzle Integration";
 constexpr std::string_view frame_review = "Frame Review, Preprocessing";
-constexpr std::string_view star_colour = "Broadband Star Colour";
 constexpr std::string_view calibrated_colour = "Broadband Star Colour, Dual-Band Separation";
 constexpr std::string_view suggestions =
     "Spectrophotometric Colour Calibration, Dual-Band Separation";
