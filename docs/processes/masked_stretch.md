@@ -248,7 +248,8 @@ The process leaves the image as it is, with a message, if the image looks stretc
 
 - the sky after the black point is at or above the target; or
 - no sample of the area lies between Floor and Ceiling, but the median of those above Floor, as the
-  mean of the channels, is at or above the target.
+  mean of the channels, is at or above the target. For an even number of samples this median is the
+  upper of the two middle values.
 
 It stops with a message, and changes nothing, in these cases:
 
