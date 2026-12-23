@@ -109,31 +109,6 @@ void disk_extreme_rows(std::span<const float> source, std::span<float> target, P
     });
 }
 
-std::size_t find_root(std::vector<std::uint32_t>& parent, std::size_t label) {
-    std::size_t root = label;
-    while (parent[root] != root) {
-        root = parent[root];
-    }
-    // Path compression.
-    while (parent[label] != root) {
-        const std::size_t next = parent[label];
-        parent[label] = static_cast<std::uint32_t>(root);
-        label = next;
-    }
-    return root;
-}
-
-void unite(std::vector<std::uint32_t>& parent, std::size_t a, std::size_t b) {
-    const std::size_t root_a = find_root(parent, a);
-    const std::size_t root_b = find_root(parent, b);
-    // The smaller label stays the root: the label of the part's first pixel.
-    if (root_a < root_b) {
-        parent[root_b] = static_cast<std::uint32_t>(root_a);
-    } else if (root_b < root_a) {
-        parent[root_a] = static_cast<std::uint32_t>(root_b);
-    }
-}
-
 void check_index_range(PlaneSize size) {
     if (size.count() >= no_distance) {
         throw ProcessError("The image has more than 4294967294 pixels per channel, more than "
@@ -163,72 +138,6 @@ void disk_extreme(std::span<const float> source, std::span<float> target, PlaneS
     } else {
         disk_extreme_rows<false>(source, target, size, half_widths, usable, context);
     }
-}
-
-std::size_t connected_parts(std::span<const std::uint8_t> set, PlaneSize size,
-                            std::vector<std::uint32_t>& labels, const ExecutionContext& context) {
-    check_index_range(size);
-    const std::size_t width = size.width;
-    const std::size_t height = size.height;
-    labels.assign(size.count(), 0);
-    // parent[0] is unused; provisional labels start at 1.
-    std::vector<std::uint32_t> parent{0};
-    for (std::size_t y = 0; y < height; ++y) {
-        if (context.cancel_requested()) {
-            throw ProcessCancelled();
-        }
-        const std::size_t offset = y * width;
-        for (std::size_t x = 0; x < width; ++x) {
-            if (set[offset + x] == 0) {
-                continue;
-            }
-            // The neighbours already visited: left, and the three above.
-            std::uint32_t label = 0;
-            const auto join = [&](std::uint32_t neighbour) {
-                if (neighbour == 0) {
-                    return;
-                }
-                if (label == 0) {
-                    label = neighbour;
-                } else if (neighbour != label) {
-                    unite(parent, label, neighbour);
-                }
-            };
-            if (x > 0) {
-                join(labels[offset + x - 1]);
-            }
-            if (y > 0) {
-                const std::size_t above = offset - width;
-                if (x > 0) {
-                    join(labels[above + x - 1]);
-                }
-                join(labels[above + x]);
-                if (x + 1 < width) {
-                    join(labels[above + x + 1]);
-                }
-            }
-            if (label == 0) {
-                label = static_cast<std::uint32_t>(parent.size());
-                parent.push_back(label);
-            }
-            labels[offset + x] = label;
-        }
-    }
-    // The roots in the order of their first pixel get the numbers 1, 2, ...
-    std::vector<std::uint32_t> number(parent.size(), 0);
-    std::uint32_t parts = 0;
-    for (std::size_t i = 0; i < labels.size(); ++i) {
-        if (labels[i] == 0) {
-            continue;
-        }
-        const std::size_t root = find_root(parent, labels[i]);
-        if (number[root] == 0) {
-            number[root] = ++parts;
-        }
-        labels[i] = number[root];
-    }
-    context.report_progress(1.0);
-    return parts;
 }
 
 NearestPixels nearest_set_pixels(std::span<const std::uint8_t> set, PlaneSize size,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Morphology on one plane (multiscale/morphology.h) against brute force: the maximum and
-// minimum over a disk, connected parts against a flood fill, the nearest pixels of a set; and
+// minimum over a disk, the nearest pixels of a set; and
 // the process morphological_filter, built on them, against the same brute force.
 
 #include "multiscale/morphology.h"
@@ -16,7 +16,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <limits>
 #include <random>
 #include <span>
@@ -97,44 +96,6 @@ std::vector<float> brute_disk_extreme(std::span<const float> source, PlaneSize s
     return target;
 }
 
-/// Connected parts by a flood fill from each unlabelled pixel of the set, in rows from the top.
-std::pair<std::vector<std::uint32_t>, std::size_t>
-flood_fill_parts(std::span<const std::uint8_t> set, PlaneSize size) {
-    std::vector<std::uint32_t> labels(set.size(), 0);
-    std::uint32_t count = 0;
-    const auto width = static_cast<std::ptrdiff_t>(size.width);
-    const auto height = static_cast<std::ptrdiff_t>(size.height);
-    for (std::size_t start = 0; start < set.size(); ++start) {
-        if (set[start] == 0 || labels[start] != 0) {
-            continue;
-        }
-        ++count;
-        std::deque<std::size_t> queue{start};
-        labels[start] = count;
-        while (!queue.empty()) {
-            const std::size_t at = queue.front();
-            queue.pop_front();
-            const auto x = static_cast<std::ptrdiff_t>(at % size.width);
-            const auto y = static_cast<std::ptrdiff_t>(at / size.width);
-            for (std::ptrdiff_t dy = -1; dy <= 1; ++dy) {
-                for (std::ptrdiff_t dx = -1; dx <= 1; ++dx) {
-                    const std::ptrdiff_t nx = x + dx;
-                    const std::ptrdiff_t ny = y + dy;
-                    if (nx < 0 || ny < 0 || nx >= width || ny >= height) {
-                        continue;
-                    }
-                    const auto next = static_cast<std::size_t>(ny * width + nx);
-                    if (set[next] != 0 && labels[next] == 0) {
-                        labels[next] = count;
-                        queue.push_back(next);
-                    }
-                }
-            }
-        }
-    }
-    return {labels, count};
-}
-
 double squared_distance(std::size_t a, std::size_t b, std::size_t width) {
     const double dx = static_cast<double>(a % width) - static_cast<double>(b % width);
     const double dy = static_cast<double>(a / width) - static_cast<double>(b / width);
@@ -195,61 +156,6 @@ TEST_CASE("the maximum and minimum over a disk equal brute force", "[morphology]
             }
         }
     }
-}
-
-TEST_CASE("connected parts equal a flood fill and are numbered in rows", "[morphology]") {
-    struct Case {
-        std::size_t width;
-        std::size_t height;
-        double probability;
-    };
-    unsigned seed = 10;
-    for (const Case c :
-         {Case{41, 33, 0.0}, Case{41, 33, 0.2}, Case{41, 33, 0.45}, Case{41, 33, 0.6},
-          Case{41, 33, 1.0}, Case{1, 50, 0.5}, Case{50, 1, 0.5}, Case{200, 150, 0.4}}) {
-        CAPTURE(c.width, c.height, c.probability);
-        const PlaneSize size{.width = c.width, .height = c.height};
-        const std::vector<std::uint8_t> set = random_set(size.count(), c.probability, ++seed);
-        const auto [expected, expected_count] = flood_fill_parts(set, size);
-        std::vector<std::uint32_t> labels;
-        const std::size_t count =
-            starbench::detail::connected_parts(set, size, labels, ExecutionContext{});
-        CHECK(count == expected_count);
-        CHECK(labels == expected);
-    }
-
-    // Shapes whose pixels are joined only in rows further down (a U, a cup, a spiral) and shapes
-    // connected only through corners (a V and a zigzag).
-    const std::vector<std::string> rows{
-        "#...#.#.....#", //
-        "#...#..#...#.", //
-        "#...#...#.#..", //
-        "#####....#...", //
-        ".............", //
-        "##.##.#######", //
-        ".#.#..#.....#", //
-        ".###..#.###.#", //
-        "......#.#.#.#", //
-        "......#...#.#", //
-        "......#####.#", //
-        ".#..........#", //
-        "#.#.#########", //
-    };
-    const PlaneSize size{.width = rows[0].size(), .height = rows.size()};
-    std::vector<std::uint8_t> set;
-    for (const std::string& row : rows) {
-        for (const char cell : row) {
-            set.push_back(cell == '#' ? 1 : 0);
-        }
-    }
-    const auto [expected, expected_count] = flood_fill_parts(set, size);
-    std::vector<std::uint32_t> labels;
-    CHECK(starbench::detail::connected_parts(set, size, labels, ExecutionContext{}) ==
-          expected_count);
-    CHECK(labels == expected);
-    // The U, the V of diagonal steps, the cup below the U, the spiral with the line below it,
-    // and the zigzag at the bottom left.
-    CHECK(expected_count == 5);
 }
 
 TEST_CASE("the nearest pixels of a set equal brute force", "[morphology]") {

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The colours of stars without a measured spectrum: black bodies through a camera's curves, the
-// temperature that a star's Gaia colour index BP - RP gives, the temperature that a measured
-// ratio of two channels gives, the check of Gaia's BP and RP photometry against G, and a relation
-// between BP - RP and the expected colours calibrated on the stars of a field that have spectra.
+// temperature that a star's Gaia colour index BP - RP gives, the check of Gaia's BP and RP
+// photometry against G, and a relation between BP - RP and the expected colours calibrated on the
+// stars of a field that have spectra.
 //
 // Black bodies. The signal of a black body of temperature T in a channel whose filters multiply
 // to F(lambda), on a sensor of quantum efficiency Q(lambda), is the integral of Planck's law
@@ -23,12 +23,6 @@
 // See docs/methods/star-colour-temperature.md for the valid range and extensions. The observed
 // colour includes reddening, so this is a colour temperature, not an extinction-corrected stellar
 // parameter.
-//
-// Temperature from a ratio. The ratio S_i / S_j of the signals of a black body in two channels
-// changes monotonically with its temperature for channels that see different parts of the
-// spectrum; the temperature whose black body gives a measured ratio is found by bisection in the
-// logarithm of the temperature, bracketed by a table of the ratio from 1000 to 100000 K, and its
-// variance follows from the slope of the ratio there.
 //
 // BP and RP against G. The fluxes of BP and RP of Gaia are those of a window around the source
 // and take up light of neighbours and of bright nebulae, which G, from a fit of the image's
@@ -52,8 +46,6 @@
 //     const starbench::BlackBodyPhotometry black_body({red, green, blue}, sensor);
 //     const starbench::ColourTemperature t = starbench::temperature_from_bp_rp(bp - rp);
 //     const std::vector<double> signals = black_body.signals(t.temperature);
-//     const starbench::RatioTemperature scale(black_body, 0, 1);
-//     const starbench::TemperatureEstimate star = scale.temperature(red / green, variance);
 
 #pragma once
 
@@ -202,71 +194,6 @@ void reset_temperature_table();
 /// above hottest_bp_rp_temperature gives bluest_bp_rp). Throws ParameterError for a temperature
 /// that is not above 0.
 [[nodiscard]] double bp_rp_from_temperature(double temperature);
-
-// --- Temperature from a measured ratio ---------------------------------------------------------
-
-/// Which signals a ratio relates.
-enum class SignalScale {
-    /// The signals as BlackBodyPhotometry::signals gives them: the ratio a camera measures that
-    /// the curves describe.
-    absolute,
-    /// Relative to the white reference (BlackBodyPhotometry::relative_signals): the ratio in an
-    /// image whose colours make the white reference neutral.
-    relative_to_white,
-};
-
-/// What a ratio says about the temperature.
-struct TemperatureEstimate {
-    /// In K, from lowest_ratio_temperature to highest_ratio_temperature.
-    double temperature = 0.0;
-    /// Its variance from that of the ratio, in K^2 (infinite where the ratio does not change).
-    double variance = 0.0;
-    /// d ln(ratio) / d ln(T) at the temperature.
-    double log_slope = 0.0;
-    /// The ratio lies beyond what black bodies within the range give: the temperature is held at
-    /// the end it lies beyond (bluer: the hot end).
-    ColourRange range = ColourRange::inside;
-};
-
-/// The temperatures between which RatioTemperature searches.
-inline constexpr double lowest_ratio_temperature = 1000.0;
-inline constexpr double highest_ratio_temperature = 100000.0;
-
-/// The temperature of the black body whose signals in two channels have a given ratio.
-class RatioTemperature {
-  public:
-    /// The ratio is that of the channel numerator over the channel denominator of the
-    /// photometry. Throws ParameterError for channels out of range or equal, CurveError without
-    /// a white reference for SignalScale::relative_to_white, and CurveError when the ratio does
-    /// not change monotonically with the temperature from lowest_ratio_temperature to
-    /// highest_ratio_temperature (channels that see the same light).
-    RatioTemperature(BlackBodyPhotometry photometry, std::size_t numerator, std::size_t denominator,
-                     SignalScale scale = SignalScale::absolute);
-
-    /// The ratio of a black body of the temperature.
-    [[nodiscard]] double ratio(double temperature) const;
-
-    /// The temperature for a measured ratio (above 0, else ParameterError) whose variance is
-    /// given (0 or more), within 1e-10 of itself relative.
-    [[nodiscard]] TemperatureEstimate temperature(double ratio, double ratio_variance = 0.0) const;
-
-    /// The ratios at the cool and hot ends of the range.
-    [[nodiscard]] double cool_ratio() const noexcept { return cool_ratio_; }
-    [[nodiscard]] double hot_ratio() const noexcept { return hot_ratio_; }
-
-  private:
-    [[nodiscard]] double log_ratio(double log_temperature) const;
-
-    BlackBodyPhotometry photometry_;
-    std::size_t numerator_ = 0;
-    std::size_t denominator_ = 1;
-    SignalScale scale_ = SignalScale::absolute;
-    /// ln T and ln(ratio) on a grid, monotonic.
-    std::vector<double> log_temperatures_;
-    std::vector<double> log_ratios_;
-    double cool_ratio_ = 0.0;
-    double hot_ratio_ = 0.0;
-};
 
 // --- BP and RP against G -----------------------------------------------------------------------
 

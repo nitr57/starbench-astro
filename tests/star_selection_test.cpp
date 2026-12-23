@@ -5,7 +5,6 @@
 // noise of one pixel). The detection limit, false detections on pure noise, extended objects
 // left out, the parameters, special values, and linear against stretched fields.
 
-#include "multiscale/morphology.h"
 #include "test_support.h"
 
 #include <starbench/image.h>
@@ -114,15 +113,37 @@ float weight_at(std::span<const float> weights, std::size_t width, double x, dou
                    static_cast<std::size_t>(std::lround(x))];
 }
 
-/// Number of connected parts of the pixels with weight 1.
+/// Number of connected parts of the pixels with weight 1, neighbours over a corner included: by a
+/// flood fill from each pixel not reached yet.
 std::size_t selected_parts(std::span<const float> weights, std::size_t width, std::size_t height) {
-    std::vector<std::uint8_t> set(weights.size());
+    std::vector<bool> open(weights.size());
     for (std::size_t i = 0; i < weights.size(); ++i) {
-        set[i] = weights[i] == 1.0F ? 1U : 0U;
+        open[i] = weights[i] == 1.0F;
     }
-    std::vector<std::uint32_t> labels;
-    return starbench::detail::connected_parts(set, {.width = width, .height = height}, labels,
-                                              ExecutionContext{});
+    std::size_t parts = 0;
+    std::vector<std::size_t> found;
+    const auto take = [&](std::size_t i) {
+        if (open[i]) {
+            open[i] = false;
+            found.push_back(i);
+        }
+    };
+    for (std::size_t start = 0; start < weights.size(); ++start) {
+        parts += open[start] ? 1U : 0U;
+        take(start);
+        while (!found.empty()) {
+            const std::size_t x = found.back() % width;
+            const std::size_t y = found.back() / width;
+            found.pop_back();
+            for (std::size_t v = y - std::min<std::size_t>(y, 1); v <= y + 1 && v < height; ++v) {
+                for (std::size_t u = x - std::min<std::size_t>(x, 1); u <= x + 1 && u < width;
+                     ++u) {
+                    take(v * width + u);
+                }
+            }
+        }
+    }
+    return parts;
 }
 
 } // namespace
