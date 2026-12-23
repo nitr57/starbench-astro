@@ -46,9 +46,11 @@ The program adds `app/src/catalogue_transport.cpp` (its transport), `app/src/cat
 4. Each request goes through `ask_chain`. It tries the services in order until one gives a good answer. A
    service that failed in this query is left out. One that failed lately in the running program comes
    last.
-5. What an answer brought is stored before the next request goes out: from VizieR each tile and each
-   spectrum, from the files each tile once the file that completes it is checked. If the service then
-   fails, the next one is asked only for the rest.
+5. What an answer brought is stored before the next request goes out: from VizieR each tile, from the
+   files each tile once the file that completes it is checked. The spectra of VizieR are stored a batch at
+   a time, and after a failure or a cancel those that came before it. If the service fails, the next one is
+   asked only for the rest. A tile that is asked for in parts, since one answer cannot hold it, is stored when
+   all its parts are there; until then the brighter tile of the first answer stays.
 
 A download uses the same functions with a `Pacer`, which adds the pauses and repeats a request that no
 service could answer.

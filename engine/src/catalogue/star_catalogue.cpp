@@ -1322,9 +1322,10 @@ bulk_spectra(HttpTransport& transport, const std::vector<std::int64_t>& ids,
 
 /// Asks the chain for the spectra of the sources (ascending): the archive in one request,
 /// VizieR in one per source (vizier.h), the files of Gaia DR3 in those that hold them (pending
-/// are the sources still wanted, which they answer for as well). Each of VizieR's answers goes to
-/// taken as it comes, which takes its source out of ids, so that after a failure the next service
-/// is asked for the rest; what the others answer is returned.
+/// are the sources still wanted, which they answer for as well). What VizieR answered goes
+/// to taken together, after a failure too, since storing a spectrum writes the file of its tile
+/// anew; taken takes the sources out of ids, so that after a failure the next service is asked for
+/// the rest. What the others answer is returned.
 SpectraAnswer
 ask_for_spectra(HttpTransport& transport, const std::vector<std::int64_t>& ids,
                 const std::vector<std::int64_t>& pending, Figures& figures, const std::string& what,
@@ -1346,15 +1347,26 @@ ask_for_spectra(HttpTransport& transport, const std::vector<std::int64_t>& ids,
             if (service.protocol == CatalogueService::Protocol::gaia_bulk) {
                 return bulk_spectra(transport, ids, pending, figures, all);
             }
-            for (const std::int64_t id : std::exchange(answer.answered, {})) {
-                HttpRequest request = detail::vizier_spectrum_request(service.host, id);
-                detail::set_request_limits(request, kilobytes_per_spectrum, service.protocol);
-                store_from_chain(
-                    taken, SpectraAnswer{.spectra = send(transport, request, figures,
-                                                         detail::parse_vizier_spectrum_response),
-                                         .origin = service.origin(),
-                                         .answered = {id}});
+            SpectraAnswer arrived{.spectra = {}, .origin = service.origin(), .answered = {}};
+            const auto store_arrived = [&] {
+                if (!arrived.answered.empty()) {
+                    store_from_chain(taken, std::move(arrived));
+                }
+            };
+            try {
+                for (const std::int64_t id : std::exchange(answer.answered, {})) {
+                    HttpRequest request = detail::vizier_spectrum_request(service.host, id);
+                    detail::set_request_limits(request, kilobytes_per_spectrum, service.protocol);
+                    arrived.spectra.merge(
+                        send(transport, request, figures, detail::parse_vizier_spectrum_response));
+                    arrived.answered.push_back(id);
+                    ++figures.now.spectra_fetched;
+                }
+            } catch (...) {
+                store_arrived();
+                throw;
             }
+            store_arrived();
             return answer;
         });
 }
