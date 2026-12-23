@@ -547,7 +547,7 @@ const std::map<std::string, QString>& own_words() {
             }
         };
         add_options(pre::ProcessId::integration, "rejection");
-        add_options(pre::ProcessId::integration, "weighting");
+        add_options(pre::ProcessId::integration, "weights");
         add_options(pre::ProcessId::debayer, "method");
     }
     return words;

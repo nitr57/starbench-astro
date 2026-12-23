@@ -171,6 +171,7 @@ Help › What's New.
 - Colour from the star catalogue gives the depth reached where the archive cuts a dense field short.
 - Curve files: units are read from a header whose columns are separated in another way.
 - Resample keeps PIXSCALE and SCALE when only rounding to whole pixels makes the sides differ.
+- Preprocessing shows the names of Integration's weights instead of their identifiers.
 
 ## [0.2.1] - 2026-12-22
 
