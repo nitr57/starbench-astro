@@ -2584,6 +2584,39 @@ TEST_CASE("The noise reduction of a stack against its reference frame", "[integr
     CHECK_THAT(result.report.noise_reduction[0], WithinRel(4.0, 0.08));
 }
 
+TEST_CASE("The noise reduction counts every frame alike where the weights are not used",
+          "[integration]") {
+    const auto directory = starbench::test::fresh_directory("integration_reduction_unweighted");
+    // Frames of full and of half the light, those of half the light noisier against it.
+    std::mt19937 random(43);
+    std::normal_distribution<double> noise(0.0, 0.01);
+    std::vector<Image> images;
+    for (std::size_t k = 0; k < 8; ++k) {
+        const double light = k % 2 == 0 ? 1.0 : 0.5;
+        images.push_back(frame_of(160, 140, 1, [&](std::size_t, std::size_t x, std::size_t y) {
+            const double star = (x % 8 < 2 && y % 8 < 2) ? 0.3 : 0.0;
+            return 0.2 + light * star + (k % 2 == 0 ? 1.0 : 1.5) * noise(random);
+        }));
+    }
+    const Paths paths = save_all(directory, images);
+    IntegrationOptions options = plain_options(IntegrationRejection::none);
+    options.output_normalisation = IntegrationNormalisation::additive;
+    const auto reduction = [&](IntegrationCombination combination, IntegrationWeighting weighting) {
+        options.combination = combination;
+        options.weighting = weighting;
+        return starbench::integrate_frames(paths, options).report.noise_reduction[0];
+    };
+    for (const auto combination : {IntegrationCombination::median, IntegrationCombination::minimum,
+                                   IntegrationCombination::maximum}) {
+        INFO(starbench::identifier(combination));
+        CHECK(reduction(combination, IntegrationWeighting::noise) ==
+              reduction(combination, IntegrationWeighting::none));
+    }
+    // The average uses its weights.
+    CHECK(reduction(IntegrationCombination::average, IntegrationWeighting::noise) !=
+          reduction(IntegrationCombination::average, IntegrationWeighting::none));
+}
+
 TEST_CASE("The memory of a run", "[integration]") {
     IntegrationOptions options;
     // A 60-megapixel monochrome result and its two maps, and the working memory of one thread.

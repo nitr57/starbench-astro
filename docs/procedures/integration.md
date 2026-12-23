@@ -354,14 +354,14 @@ $$
 $$
 
 Code: `engine/src/frames/integration.cpp`, function `integrate_frames`.
-Source: [S4] for the ratio at the level of the reference; the scale of the result as the weighted mean
-of the scales of the frames is Starbench's choice: measured on the result, it would shrink with the
+Source: [S4] for the ratio at the level of the reference; the scale of the result as the mean of the
+scales of the frames is Starbench's choice: measured on the result, it would shrink with the
 noise and hide the reduction where the noise dominates it.
 
 $K$ brings the noise of the result to the scale of the reference, so that both numbers belong to the
-same signal. The $w_i$ here are always the weights of the frames, also with `median`, `minimum` and
-`maximum`. Equal frames give about $\sqrt{N}$ for an average and
-$\sqrt{2N/\pi}$ for a median, if few samples are rejected.
+same signal. The $w_i$ here are the weights of the frames with `average`. With `median`, `minimum` and
+`maximum`, which use no weights, every $w_i$ is 1. Equal frames give about $\sqrt{N}$ for an average
+and $\sqrt{2N/\pi}$ for a median, if few samples are rejected.
 
 ### How close it comes
 

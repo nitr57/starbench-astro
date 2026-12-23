@@ -442,9 +442,10 @@ struct IntegrationReport {
     std::vector<double> measured_noise;
     /// The effective noise reduction against the reference frame, sigma_ref / (k sigma), with
     /// sigma the propagated noise, k = s_ref / s the ratio of the scales of the reference frame
-    /// and of the result's signal, s the weighted mean of the frames' scales after the output
-    /// normalisation (1 for normalisations that scale; with a local k that changes across the
-    /// frame, k at the middle of the region). Empty without evaluate_noise.
+    /// and of the result's signal, s the mean of the frames' scales after the output
+    /// normalisation, weighted for the average and with equal weights otherwise (1 for
+    /// normalisations that scale; with a local k that changes across the frame, k at the middle of
+    /// the region). Empty without evaluate_noise.
     std::vector<double> noise_reduction;
     /// Rows per strip, strips, and the bytes of the strip buffer, as in FrameCombinationReport:
     /// the strips are read in two buffers of half as many rows, each while the other is combined.

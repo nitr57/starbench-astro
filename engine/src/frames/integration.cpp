@@ -3531,15 +3531,18 @@ Integration integrate(std::span<const std::filesystem::path> paths,
                 }
             }
             report.noise.push_back(propagated);
-            // The scale of the result's signal: the weighted mean of the frames' scales after the
-            // output normalisation. Measured on the result, the scale would shrink with its noise
-            // and hide the reduction where the noise dominates it.
+            // The scale of the result's signal: the mean of the frames' scales after the output
+            // normalisation, weighted for the average; the other combinations use no weights and
+            // count every frame alike. Measured on the result, the scale would shrink with its
+            // noise and hide the reduction where the noise dominates it.
             double scales = 0.0;
             double total = 0.0;
             for (const std::size_t frame : used) {
                 const IntegratedFrame& f = report.frames[frame];
-                scales += f.weight[c] * f.scale[c] * region_scale(frame).mean;
-                total += f.weight[c];
+                const double weight =
+                    options.combination == IntegrationCombination::average ? f.weight[c] : 1.0;
+                scales += weight * f.scale[c] * region_scale(frame).mean;
+                total += weight;
             }
             const double k = ref.scale[c] / (scales / total);
             const double reduction = ref.noise[c] / (k * propagated);
