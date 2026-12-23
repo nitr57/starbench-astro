@@ -128,7 +128,8 @@ threads, each with a handle of its own; what they hold at once is at most an eig
 decoded in parallel. Every way gives the same samples; the tests compare them.
 
 Each thread checks the size of the file when it opens it, and for compressed TIFF the layout too. If the
-file has changed, the reading fails with `ImageIoError`.
+file has changed, the reading fails with `ImageIoError`. A change that keeps the size (and that layout)
+is not noticed: the samples can then come partly from the old file and partly from the new one.
 
 ### Rows
 
