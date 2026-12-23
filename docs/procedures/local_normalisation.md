@@ -87,7 +87,8 @@ read, and be at least twice the scale wide and high.
 **Data files.** `input.xisf` gives `input.sbnorm` in the output folder. The file holds the brightness scale and
 the offsets, not the image; [Local normalisation files](../formats/local-normalisation.md) describes it. Each
 file also names its reference by a digest of its samples. Integration refuses frames that were normalised to
-different references.
+different references. A second digest, of samples of the frame itself, lets Integration warn if the frame was
+registered or calibrated again since.
 
 **Normalised frames.** With `normalised_frames` each frame that was normalised is also written with the map
 applied: `input_n.xisf`. A camera raw file gives a FITS file. A HISTORY entry names the scale and the

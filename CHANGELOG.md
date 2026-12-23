@@ -29,6 +29,7 @@ Help › What's New.
 - Preprocessing warns of settings of Calibration and Debayer that have no effect in a run.
 - Take Suggestions sets the camera from the header in Flux Calibration too.
 - The windows, Python and the MCP server name curve files and camera tables that were left out.
+- Local normalisation data hold a fingerprint of their frame, and Integration warns if it changed.
 
 ### Changed
 

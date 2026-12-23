@@ -211,7 +211,8 @@ struct PixelWork {
 };
 
 /// The rows on which the statistics of a frame are measured: all rows, or evenly spaced ones with
-/// at most statistics_samples samples per channel.
+/// at most statistics_samples samples per channel. The fingerprints in the local normalisation data
+/// are of these rows (local_frame_fingerprint), so they are part of that file format.
 std::vector<std::size_t> statistics_rows(std::size_t width, std::size_t height) {
     const std::size_t count =
         std::clamp<std::size_t>(statistics_samples / std::max<std::size_t>(width, 1), 1, height);
@@ -775,6 +776,10 @@ struct LocalPlan {
     detail::CellGrid grid;
 
     [[nodiscard]] bool active() const noexcept { return rejection || output; }
+    /// Whether the data of a frame count for the run: their map, or their mark alone.
+    [[nodiscard]] bool uses(std::size_t frame) const {
+        return active() || (!invalid.empty() && invalid[frame] != 0);
+    }
 };
 
 /// Checks the local normalisation data of the options against the frames. Throws ParameterError
@@ -883,6 +888,26 @@ LocalPlan local_plan(const IntegrationOptions& options,
         throw ProcessError("the local normalisation data of every frame are marked invalid");
     }
     return plan;
+}
+
+/// The warning that the local normalisation data of the frames marked in other_samples were made
+/// from other samples than the frames hold; none where no frame is marked.
+std::optional<std::string> other_samples_warning(std::span<const std::uint8_t> other_samples,
+                                                 std::span<const std::filesystem::path> paths) {
+    const auto first = std::find(other_samples.begin(), other_samples.end(), 1);
+    if (first == other_samples.end()) {
+        return std::nullopt;
+    }
+    const auto marked = std::count(other_samples.begin(), other_samples.end(), 1);
+    std::string names =
+        detail::path_text(paths[static_cast<std::size_t>(first - other_samples.begin())]);
+    if (marked > 1) {
+        names += " and " + std::to_string(marked - 1) + " more";
+    }
+    return "the local normalisation data of " + names + " were made from other samples than the " +
+           (marked > 1 ? "frames hold" : "frame holds") +
+           " now, as after another registration under the same name; they are used all the same: "
+           "normalise the frames locally again";
 }
 
 /// Replaces one normalisation of every frame with valid data by the local map's k (v - C), to
@@ -1303,10 +1328,12 @@ std::vector<std::string> history(const IntegrationReport& report) {
 }
 
 /// Measures the location and scale of every channel of every frame, and with pixel_noise the
-/// noise of one pixel (frame_spread).
+/// noise of one pixel (frame_spread). Of the rows it reads it also takes the fingerprint of each
+/// frame whose data in local hold one, and sets other_samples where the two differ.
 void measure_frames(const detail::FrameSet& frames, const SampleRange& range,
                     ScaleEstimator estimator, bool pixel_noise, std::size_t memory_budget,
-                    std::vector<IntegratedFrame>& results, const ExecutionContext& context) {
+                    std::vector<IntegratedFrame>& results, const LocalPlan& local,
+                    std::vector<std::uint8_t>& other_samples, const ExecutionContext& context) {
     const std::size_t width = frames.width();
     const std::size_t channels = frames.channels();
     const std::vector<std::size_t> rows = statistics_rows(width, frames.height());
@@ -1367,6 +1394,15 @@ void measure_frames(const detail::FrameSet& frames, const SampleRange& range,
                             }
                         }
                     });
+                if (local.uses(frame) && !local.data[frame]->frame_fingerprint.empty()) {
+                    const std::string fingerprint = detail::local_frame_fingerprint(
+                        width, frames.height(), channels, [&](std::size_t c, std::size_t k) {
+                            return std::span<const float>(samples + (c * rows.size() + k) * width,
+                                                          width);
+                        });
+                    other_samples[frame] =
+                        fingerprint != local.data[frame]->frame_fingerprint ? 1 : 0;
+                }
                 IntegratedFrame& result = results[frame];
                 if (pixel_noise) {
                     result.pixel_noise.assign(channels, 0.0);
@@ -2371,10 +2407,14 @@ Integration integrate(std::span<const std::filesystem::path> paths,
         (local_everywhere || (options.rejection_normalisation == IntegrationNormalisation::none &&
                               options.output_normalisation == IntegrationNormalisation::none));
     if (measure_statistics || !statistics_unused) {
+        std::vector<std::uint8_t> other_samples(count, 0);
         measure_frames(frames, range, options.scale_estimator,
                        options.rejection == IntegrationRejection::sensor_noise_clipping,
-                       options.memory_budget, report.frames,
+                       options.memory_budget, report.frames, local_maps, other_samples,
                        context.part(decoding_end, statistics_end));
+        if (auto warning = other_samples_warning(other_samples, paths)) {
+            report.warnings.push_back(std::move(*warning));
+        }
     }
     clock.mark(&detail::FrameStackTimes::statistics);
     if (options.rejection == IntegrationRejection::sensor_noise_clipping) {

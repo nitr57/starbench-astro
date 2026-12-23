@@ -31,6 +31,7 @@
 #include "external/json.h"
 #include "external/sha256.h"
 #include "frames/acquisition.h"
+#include "frames/integration_frames.h"
 #include "frames/normalisation_model.h"
 #include "process/parallel.h"
 #include "spectra/star_photometry_detail.h"
@@ -74,10 +75,11 @@ constexpr double pairing_radius = 4.0;
 constexpr std::size_t star_signal_background_scale = 256;
 
 /// The format of the data files: 2.0 adds the slopes of the brightness scale, which a reader of
-/// 1.x would leave out; it reads 1.x as a constant scale.
+/// 1.x would leave out; it reads 1.x as a constant scale. 2.1 adds the fingerprint of the frame,
+/// which a reader of 2.0 leaves out and a file may lack.
 constexpr std::string_view data_format_name = "starbench-local-normalisation";
 constexpr int format_major = 2;
-constexpr int format_minor = 0;
+constexpr int format_minor = 1;
 constexpr int oldest_major = 1;
 /// What a file may hold: the most pixels each way, channels, pixels of the scale, nodes per
 /// scale and stars.
@@ -319,16 +321,32 @@ struct ReferenceModel {
     std::vector<double> nearest;
 };
 
+/// The size of an image as its digests begin with it.
+std::string size_prefix(std::size_t width, std::size_t height, std::size_t channels) {
+    return std::to_string(width) + "x" + std::to_string(height) + "x" + std::to_string(channels) +
+           ":";
+}
+
+std::string_view sample_bytes(std::span<const float> samples) {
+    return {reinterpret_cast<const char*>(samples.data()), samples.size_bytes()};
+}
+
 /// The digest of an image's size and samples that identifies a reference.
 std::string image_identity(const Image& image) {
     detail::Sha256 digest;
-    const std::string size = std::to_string(image.width()) + "x" + std::to_string(image.height()) +
-                             "x" + std::to_string(image.channels()) + ":";
-    digest.add(size);
-    const std::span<const float> samples = image.samples();
-    digest.add(
-        std::string_view(reinterpret_cast<const char*>(samples.data()), samples.size_bytes()));
+    digest.add(size_prefix(image.width(), image.height(), image.channels()));
+    digest.add(sample_bytes(image.samples()));
     return digest.hex_digest().substr(0, 32);
+}
+
+/// The digest of the frame that its data hold (LocalNormalisationData::frame_fingerprint).
+std::string frame_fingerprint(const Image& frame) {
+    const std::vector<std::size_t> rows =
+        detail::integration_statistics_rows(frame.width(), frame.height());
+    return detail::local_frame_fingerprint(
+        frame.width(), frame.height(), frame.channels(), [&](std::size_t c, std::size_t k) {
+            return frame.plane(c).subspan(rows[k] * frame.width(), frame.width());
+        });
 }
 
 // --- The data file ----------------------------------------------------------------------------
@@ -381,7 +399,11 @@ std::string data_text(const LocalNormalisationData& data) {
     text += "    \"frame\": {\"name\": " + json_string(data.frame) +
             ", \"width\": " + std::to_string(data.width) +
             ", \"height\": " + std::to_string(data.height) +
-            ", \"channels\": " + std::to_string(data.channels) + "},\n";
+            ", \"channels\": " + std::to_string(data.channels);
+    if (!data.frame_fingerprint.empty()) {
+        text += ", \"fingerprint\": " + json_string(data.frame_fingerprint);
+    }
+    text += "},\n";
     text += "    \"reference\": {\"description\": " + json_string(data.reference) +
             ", \"identity\": " + json_string(data.reference_identity) + "},\n";
     text += "    \"scale\": " + std::to_string(data.scale) + ",\n";
@@ -1018,6 +1040,20 @@ std::string local_data_problem(const LocalNormalisationData& data) {
     return {};
 }
 
+std::string local_frame_fingerprint(
+    std::size_t width, std::size_t height, std::size_t channels,
+    const std::function<std::span<const float>(std::size_t c, std::size_t k)>& row) {
+    Sha256 digest;
+    digest.add(size_prefix(width, height, channels));
+    const std::size_t rows = integration_statistics_rows(width, height).size();
+    for (std::size_t c = 0; c < channels; ++c) {
+        for (std::size_t k = 0; k < rows; ++k) {
+            digest.add(sample_bytes(row(c, k)));
+        }
+    }
+    return digest.hex_digest().substr(0, 32);
+}
+
 } // namespace detail
 
 StarSignal measure_star_signal(const Image& frame, const StarSignalOptions& options,
@@ -1136,6 +1172,9 @@ LocalNormalisationData load_local_normalisation(const std::filesystem::path& pat
     data.channels = read.count(frame, "channels", most_file_channels);
     if (data.width == 0 || data.height == 0 || data.channels == 0) {
         bad_file(path, "names a frame without pixels");
+    }
+    if (frame.member("fingerprint") != nullptr) {
+        data.frame_fingerprint = read.text(frame, "fingerprint");
     }
     const detail::JsonValue& reference = read.member(root, "reference");
     data.reference = read.text(reference, "description");
@@ -1736,6 +1775,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                 data->width = width;
                 data->height = height;
                 data->channels = channels;
+                data->frame_fingerprint = frame_fingerprint(frame);
                 data->reference = report.reference;
                 data->reference_identity = report.reference_identity;
                 data->scale = report.scale;

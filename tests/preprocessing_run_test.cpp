@@ -1127,8 +1127,13 @@ TEST_CASE("Each process of preprocessing after the integration runs alone and wi
             CHECK(count_files(".sbnorm") == (is("local_normalisation") ? 12 : 0));
             if (is("local_normalisation")) {
                 CHECK(files_below(out / "normalised" / "M_31" / "M_31_L").size() == 3);
-                CHECK_THAT(report_of(plan, report, StepKind::integration, "· L").summary,
-                           ContainsSubstring("Normalised locally"));
+                const auto& integrated = report_of(plan, report, StepKind::integration, "· L");
+                CHECK_THAT(integrated.summary, ContainsSubstring("Normalised locally"));
+                // The data are of the lights as the integration reads them.
+                CHECK(std::none_of(integrated.warnings.begin(), integrated.warnings.end(),
+                                   [](const std::string& warning) {
+                                       return warning.find("other samples") != std::string::npos;
+                                   }));
             }
             // A drizzle per stack, larger than the lights.
             if (is("drizzle_integration")) {

@@ -3,6 +3,8 @@
 """Local normalisation of registered frames: the data files, their reading and application, the
 star signal, and integration with the data."""
 
+import hashlib
+
 import numpy as np
 import pytest
 
@@ -170,6 +172,18 @@ def test_integrate_frames_with_local_normalisation(tmp_path):
 
     assert abs(tilt(image.samples[0]) - tilt(skies[0])) < 0.0005
     assert abs(tilt(skies[3]) - tilt(skies[0])) > 0.01
+
+    # A frame written again with other samples under its name: a warning names it.
+    data = starbench.load_local_normalisation(starbench.local_normalisation_path(paths[2]))
+    size = f"{WIDTH}x{HEIGHT}x1:".encode()
+    samples = np.asarray(starbench.load_image(paths[2]).samples, dtype="<f4")
+    assert data["frame_fingerprint"] == hashlib.sha256(size + samples.tobytes()).hexdigest()[:32]
+    assert not any("other samples" in warning for warning in report["warnings"])
+    starbench.save_image(starbench.Image(np.asarray(samples)[:, ::-1].copy()), paths[2])
+    _, report = starbench.integrate_frames(paths, local_normalisation=True)
+    assert report["included"] == len(paths)
+    assert sum("light_2.fits were made from other samples" in warning
+               for warning in report["warnings"]) == 1
 
     with pytest.raises(starbench.ProcessError, match="no local normalisation data"):
         starbench.integrate_frames(paths, local_normalisation=tmp_path / "missing")

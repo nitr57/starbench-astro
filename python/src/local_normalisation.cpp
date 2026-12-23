@@ -105,6 +105,7 @@ py::dict data_dict(const LocalNormalisationData& data) {
     entries["frame"] = data.frame;
     entries["width"] = data.width;
     entries["height"] = data.height;
+    entries["frame_fingerprint"] = data.frame_fingerprint;
     entries["reference"] = data.reference;
     entries["reference_identity"] = data.reference_identity;
     entries["scale"] = data.scale;
@@ -444,7 +445,9 @@ void register_local_normalisation(py::module_& m) {
           "'stars'. Releases the GIL.");
     m.def("load_local_normalisation", &load_data, py::arg("path"),
           "Reads a file of local normalisation data (.sbnorm). Returns a dict: 'frame', "
-          "'width', 'height', 'reference', 'reference_identity', 'scale', "
+          "'width', 'height', 'frame_fingerprint' (a digest of samples of the frame, by which "
+          "integrate_frames warns of a frame whose samples have changed; empty in files of a "
+          "format before 2.1), 'reference', 'reference_identity', 'scale', "
           "'samples_per_scale', 'valid', 'invalid_reason', 'program_version' and 'channels' "
           "(per channel 'brightness' (k at the middle of the frame), 'brightness_slope' (its "
           "change per pixel along x and y, (0, 0) in files of format 1), 'brightness_change' (the "

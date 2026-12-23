@@ -105,6 +105,11 @@ struct LocalNormalisationData {
     std::size_t width = 0;
     std::size_t height = 0;
     std::size_t channels = 0;
+    /// A digest of the frame's size and of the samples of the rows that integrate_frames reads
+    /// for its statistics (docs/formats/local-normalisation.md), by which integrate_frames
+    /// notices a frame whose samples have changed since. Empty where it is not known, as in
+    /// files of a format before 2.1.
+    std::string frame_fingerprint;
     /// The reference: what it is, in words, and its identity, a digest of its samples that all
     /// frames normalised to it share.
     std::string reference;

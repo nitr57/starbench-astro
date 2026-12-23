@@ -39,6 +39,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <span>
 #include <string>
@@ -428,6 +429,15 @@ struct MeasuredScale {
 /// local_normalisation.cpp; save_local_normalisation, apply_local_normalisation and
 /// integrate_frames refuse data that fail it.
 [[nodiscard]] std::string local_data_problem(const LocalNormalisationData& data);
+
+/// The digest of a frame that LocalNormalisationData::frame_fingerprint holds: of its size and of
+/// the samples of the rows integration_statistics_rows gives, the k-th of them of channel c being
+/// row(c, k). The format of the data files fixes both (docs/formats/local-normalisation.md), so
+/// other rows for the statistics would need another way to these. Defined in
+/// local_normalisation.cpp.
+[[nodiscard]] std::string local_frame_fingerprint(
+    std::size_t width, std::size_t height, std::size_t channels,
+    const std::function<std::span<const float>(std::size_t c, std::size_t k)>& row);
 
 // --- The background of the PSF signal ----------------------------------------------------------
 

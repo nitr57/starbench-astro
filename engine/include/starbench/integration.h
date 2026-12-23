@@ -316,7 +316,9 @@ struct IntegrationOptions {
     /// normalisation. All data must be for frames of this size and name and be normalised to
     /// the same reference on the same grid, and hold what a file could (one value per channel,
     /// finite numbers, k above 0 everywhere in the frame); otherwise ProcessError names the
-    /// frame. A frame whose data are marked invalid is left out.
+    /// frame. A frame whose data are marked invalid is left out. Data that hold a fingerprint of
+    /// the samples they were made from (LocalNormalisationData::frame_fingerprint) are used also
+    /// where the frame now holds other samples; a warning of the report then names the frame.
     /// A frame without data, or a normalisation local without any data, is an error, or with
     /// local_fallback the whole run is normalised globally, additive_with_scaling in place of
     /// local (the report says so); frames whose data are marked invalid are left out all the same.
