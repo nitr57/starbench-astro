@@ -502,6 +502,51 @@ TEST_CASE("a script that fails says why and where", "[scripts]") {
                        ContainsSubstring("The script declares these packages: opencv-python.")));
 }
 
+TEST_CASE("what a script that succeeds wrote to its error output comes as one message",
+          "[scripts]") {
+    if (!python_available()) {
+        return;
+    }
+    const ScriptRun run("script_error_output");
+    const std::string head = with_table("# api = 1\n# label = \"Chatty\"\n# summary = \"C\"\n");
+    std::vector<std::string> messages;
+    ExecutionContext context;
+    context.messages = [&](std::string_view text) { messages.emplace_back(text); };
+    const auto messages_of = [&](const std::string& body) {
+        const Process& process =
+            run.load("chatty.py", head +
+                                      "import sys, warnings\n"
+                                      "def process(image, parameters, context):\n" +
+                                      body + "    return image\n");
+        starbench::approve_script(process);
+        messages.clear();
+        Image image = ramp(4, 4, 1);
+        process.apply(image, process.default_parameters(), context);
+        return messages;
+    };
+
+    // After what it printed, in the order of the lines; empty lines are left out.
+    CHECK(messages_of("    print('first', file=sys.stderr)\n"
+                      "    print('', file=sys.stderr)\n"
+                      "    print('  second', file=sys.stderr)\n"
+                      "    print('printed')\n") ==
+          std::vector<std::string>{"Chatty: printed", "Chatty: error output:\nfirst\n  second"});
+    CHECK(messages_of("    warnings.warn('old habit')\n").size() == 1);
+    CHECK_THAT(messages.front(), StartsWith("Chatty: error output:\n") &&
+                                     ContainsSubstring("UserWarning: old habit"));
+
+    // Of a long one the last 20 lines.
+    std::string last = "Chatty: the last 20 lines of the error output:";
+    for (int line = 11; line <= 30; ++line) {
+        last += "\nline " + std::to_string(line);
+    }
+    CHECK(messages_of("    for i in range(1, 31):\n"
+                      "        print('line', i, file=sys.stderr)\n") ==
+          std::vector<std::string>{last});
+
+    CHECK(messages_of("").empty());
+}
+
 TEST_CASE("a script can be cancelled", "[scripts]") {
     if (!python_available()) {
         return;

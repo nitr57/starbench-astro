@@ -51,8 +51,9 @@ parts:
    - `parameters` is a dict from the identifiers of the parameters to their values.
    - `context.progress(fraction)` reports progress from 0 to 1, `context.message(text)` writes a
      line in the console, and `context.keywords` is a dict of the header keywords, name to value.
-     What the script prints on its standard output appears in the console too; its standard error is
-     not shown.
+     What the script prints on its standard output appears in the console too. Of its standard
+     error, where Python's warnings go, the last lines (at most 20) appear as one message after a
+     run that succeeds.
    - It returns an array of the same shape (an image of one channel may also come back as
      (height, width)).
 

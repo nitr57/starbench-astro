@@ -152,6 +152,32 @@ std::string duration_text(double seconds) {
     return plural(whole, "second");
 }
 
+/// The last lines of a script's error output as one message, or nothing if it wrote none; empty
+/// lines are left out.
+std::string error_output_message(const std::vector<std::string>& lines) {
+    constexpr std::size_t most_lines = 20;
+    std::vector<std::string_view> written;
+    for (const std::string& line : lines) {
+        if (!trimmed(line).empty()) {
+            written.emplace_back(line);
+        }
+    }
+    if (written.empty()) {
+        return {};
+    }
+    std::string text = "error output:";
+    std::size_t first = 0;
+    if (written.size() > most_lines) {
+        text = "the last " + std::to_string(most_lines) + " lines of the error output:";
+        first = written.size() - most_lines;
+    }
+    for (std::size_t i = first; i < written.size(); ++i) {
+        text += "\n";
+        text += written[i];
+    }
+    return text;
+}
+
 /// What the runner said while the script ran.
 struct RunnerState {
     std::optional<double> progress;
@@ -232,6 +258,8 @@ class ScriptProcess final : public Process {
         run.cancel = context.cancel;
         run.on_line = [&](OutputStream stream, std::string_view line) {
             if (stream == OutputStream::standard_error) {
+                // Told once the script has ended: many write a progress bar there, of which every
+                // redrawing is a line.
                 return;
             }
             constexpr std::string_view protocol = "starbench:";
@@ -305,7 +333,11 @@ class ScriptProcess final : public Process {
         if (context.cancel_requested()) {
             throw ProcessCancelled();
         }
-        return read_npy(folder.file("output.npy"), input, label + " (" + file_name() + ")");
+        Image output = read_npy(folder.file("output.npy"), input, label + " (" + file_name() + ")");
+        if (const std::string text = error_output_message(result.error_lines); !text.empty()) {
+            context.report_message(label + ": " + text);
+        }
+        return output;
     }
 
   private:

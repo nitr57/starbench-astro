@@ -83,7 +83,10 @@ working directory. The files of the folder:
 | `output.npy` | the result, written by the runner |
 
 The runner talks to Starbench in lines on standard output that begin with `starbench:`. Any other line
-is something the script printed and becomes a message.
+is something the script printed and becomes a message. Standard error is not followed while the script
+runs, since a progress bar there makes a line each time it is drawn. After a run that succeeds, its last
+lines (at most 20, without empty ones) become one message, marked as error output; after a run that
+fails without a message of the runner, `last_messages` puts them in the error.
 
 | Line | Meaning |
 |---|---|
