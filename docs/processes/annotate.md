@@ -120,7 +120,9 @@ appear only when switched on, and a photographer's name only when typed in.
 - Choosing a style also sets Legend, Constellation borders, Constellation names and Constellation
   lines: Chart switches them on, Quiet and Poster off. In the window you can change them afterwards.
   On the command line and in Python, a value you give yourself is kept.
-- Poster does not use `colour_by_type`, `legend` and `constellation_names`.
+- Poster does not use `colour_by_type`, `legend` and `constellation_names`. For the names alone it
+  needs no boundaries and does not credit them. A picture too small for its margins is drawn as in
+  Quiet, with the names only if the borders are on too.
 - `objects`, `constellations` and `figures` are filled in by the program when it applies the step,
   makes a layer or changes the settings of a layer. Empty Objects to read the objects from the
   catalogues again.

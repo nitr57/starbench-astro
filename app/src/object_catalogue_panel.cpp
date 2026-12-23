@@ -121,8 +121,10 @@ ParameterSet with_field_objects(const Process& process, const ParameterSet& para
     const std::vector<std::string> sets = object_catalogue_set_list(parameters.text("catalogues"));
     const std::string& objects = parameters.text("objects");
     const bool objects_settled = !objects.empty() && object_list_sets(objects) == sets;
+    // Poster draws no names of constellations, as annotate declares.
     const bool constellations_wanted =
-        parameters.boolean("constellation_borders") || parameters.boolean("constellation_names");
+        parameters.boolean("constellation_borders") ||
+        (parameters.boolean("constellation_names") && parameters.choice("style") != "poster");
     const bool constellations_settled =
         !constellations_wanted || !parameters.text("constellations").empty();
     const bool figures_settled =

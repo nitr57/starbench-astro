@@ -254,6 +254,9 @@ Help › What's New.
 - Importing a curve whose identifier now comes with Starbench is refused at once. A window asked
   first whether to replace the imported one.
 - Python's `calibrate_colour` warns when it removes a flux calibration from the header.
+- Annotation in the style Poster no longer asks for the boundaries of the constellations, nor
+  credits them, for names that it does not draw. A picture too small for Poster, drawn as in Quiet,
+  has the names only if the borders are on too.
 
 ## [0.2.1] - 2026-12-22
 

@@ -286,6 +286,14 @@ TEST_CASE("object catalogue panel: further catalogues are asked for one by one",
     parameters.set("constellation_borders", true);
     CHECK_THROWS_AS(starbench::app::with_field_objects(annotate, parameters, metadata, 200, 100),
                     starbench::CatalogueError);
+    // Poster draws no names, so that the names alone need none.
+    starbench::ParameterSet names = parameters;
+    names.set("constellation_borders", false);
+    names.set("constellation_names", true);
+    CHECK_THROWS_AS(starbench::app::with_field_objects(annotate, names, metadata, 200, 100),
+                    starbench::CatalogueError);
+    names.set("style", std::string("poster"));
+    CHECK(starbench::app::with_field_objects(annotate, names, metadata, 200, 100) == names);
     // Given, the boundaries stay as they are.
     parameters.set("constellations", std::string("ORI 5 10, 6 10, 6 -10, 5 -10"));
     CHECK(starbench::app::with_field_objects(annotate, parameters, metadata, 200, 100) ==

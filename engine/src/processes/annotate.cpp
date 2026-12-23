@@ -591,7 +591,11 @@ detail::annotation::Settings settings_of(const ParameterSet& parameters) {
     settings.legend = parameters.boolean("legend");
     settings.other_designations = parameters.boolean("other_designations");
     settings.constellation_borders = parameters.boolean("constellation_borders");
-    settings.constellation_names = parameters.boolean("constellation_names");
+    // Poster keeps the picture free of names, so that it needs no boundaries for them alone. With
+    // the borders on it has them, for a picture too small for its margins, drawn as Quiet.
+    settings.constellation_names =
+        parameters.boolean("constellation_names") &&
+        (settings.style != Style::poster || settings.constellation_borders);
     settings.constellation_lines = parameters.boolean("constellation_lines");
     settings.grid_spacing = parameters.real("grid_spacing");
     settings.compass = parameters.boolean("compass");
