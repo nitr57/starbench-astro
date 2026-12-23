@@ -333,10 +333,10 @@ TEST_CASE("dark_structure_enhancement leaves no dark ring around a star but deep
         // (measured: 1e-5), a two-hundredth of a noise width of 0.01.
         CHECK(ring <= (std::string_view(layers) == "median" ? 1e-6 : 5e-5));
         // The lane lies 0.2 below its surroundings of 0.5 at its middle; at the default Amount
-        // of 1.5 more than half its depth is added (measured: 0.74 with medians, 0.69 with
+        // of 1 more than half its depth is added (measured: 0.55 with medians, 0.51 with
         // median-wavelet layers), less than the Amount itself.
         CHECK(added > 0.5 * depth);
-        CHECK(added < 1.5 * depth);
+        CHECK(added < 1.0 * depth);
     }
 }
 
@@ -1002,7 +1002,6 @@ TEST_CASE("dark structure: study", "[.][dark_structure_study]") {
             return out;
         };
     };
-    const std::string env = starbench::test::environment("DSE_METHODS");
     const char* mw = "median_wavelet";
     std::vector<Method> methods{
         {"starlet plain 2..64",

@@ -762,6 +762,66 @@ TEST_CASE("arcsinh_stretch finds the black point a few noise widths below the sk
               .black_point == 0.0);
 }
 
+TEST_CASE("arcsinh_stretch counts a gradient of the sky as noise when it finds the black point",
+          "[arcsinh_stretch]") {
+    // A sky without stars, with noise of sigma = 0.0005 and a rise of g from the left edge to the
+    // right. A sample less the middle of the sky is then a uniform deviate of the width g plus a
+    // normal one, whose share below t is
+    //     F(t) = s (P((t + g / 2) / s) - P((t - g / 2) / s)) / g,  P(z) = z Phi(z) + phi(z),
+    // with s = sigma. The median is the middle, and the median of the darker half the point t with
+    // F(t) = 1/4: -0.6745 s without a gradient, near -g / 4 for a steep one.
+    constexpr double sigma = 0.0005;
+    constexpr double middle = 0.02;
+    constexpr std::size_t width = 320;
+    constexpr std::size_t height = 200;
+    const auto integral_of_normal = [](double z) {
+        return z * 0.5 * std::erfc(-z / std::sqrt(2.0)) +
+               std::exp(-0.5 * z * z) / std::sqrt(2.0 * std::acos(-1.0));
+    };
+    std::vector<double> found;
+    for (const double gradient : {0.0, 0.002, 0.006}) {
+        CAPTURE(gradient);
+        double quarter = -0.674489750196 * sigma;
+        if (gradient > 0.0) {
+            double low = -gradient - 10.0 * sigma;
+            double high = 0.0;
+            for (int i = 0; i < 100; ++i) {
+                const double t = (low + high) / 2.0;
+                const double share = sigma *
+                                     (integral_of_normal((t + gradient / 2.0) / sigma) -
+                                      integral_of_normal((t - gradient / 2.0) / sigma)) /
+                                     gradient;
+                (share < 0.25 ? low : high) = t;
+            }
+            quarter = high;
+        }
+        Image image = synthetic_sky(width, height, Sky{.pedestals = {middle}, .stars = 0}, 11);
+        for (std::size_t y = 0; y < height; ++y) {
+            for (std::size_t x = 0; x < width; ++x) {
+                const double across = (static_cast<double>(x) + 0.5) / width - 0.5;
+                image.at(x, y) += static_cast<float>(gradient * across);
+            }
+        }
+        for (const double clipping : {1.0, 2.8}) {
+            CAPTURE(clipping);
+            const ParameterSet set = options(
+                {{"black_point_from", text("sky")}, {"shadow_clipping", ParameterValue{clipping}}});
+            const double black = starbench::arcsinh_stretch_settings(image, set).black_point;
+            // The two medians of 64000 samples scatter by about sqrt(p (1 - p) / 64000) over the
+            // density there, 1e-5 each for the steepest gradient, and the second counts 1.4826 x
+            // 2.8 times: four times the 4e-5 that makes.
+            CHECK_THAT(black, WithinAbs(middle + clipping * 1.4826 * quarter, 1.6e-4));
+            if (clipping == 2.8) {
+                found.push_back(black);
+            }
+        }
+    }
+    // The steeper the gradient, the lower the black point: by more than nine times the noise here.
+    REQUIRE(found.size() == 3);
+    CHECK(found[1] < found[0]);
+    CHECK(found[2] < found[0] - 9.0 * sigma);
+}
+
 TEST_CASE("arcsinh_stretch takes black for the black point where the sky has no noise",
           "[arcsinh_stretch]") {
     const ParameterSet automatic =

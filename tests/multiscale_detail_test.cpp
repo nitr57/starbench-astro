@@ -1586,7 +1586,7 @@ TEST_CASE("multiscale detail: boosting larger scales and the dark lanes beside s
     }
 }
 
-TEST_CASE("multiscale detail: correlated noise is held nearly like white noise",
+TEST_CASE("multiscale detail: how much more is kept of correlated noise than of white noise",
           "[multiscale_detail]") {
     // Threshold 3 and full reduction on every scale of empty sky. The noise of each scale comes
     // from differences of neighbours and so follows correlated noise. Reached: white 0.0046 and
@@ -1594,6 +1594,7 @@ TEST_CASE("multiscale detail: correlated noise is held nearly like white noise",
     // target of the method, at most twice the power of white noise (Z8), is missed here by the
     // noise that the model of compact sources keeps (ratios 2.3 and 3.0; 2.4 and 3.1 while the
     // model reckoned in sigma_0 / e_0, a part of the sample noise where the noise is correlated).
+    // The test holds what is reached, not the target.
     const Scene white = empty_scene(4000, 0.0);
     const Scene correlated = empty_scene(4100, 0.6);
     for (const bool median_wavelet : {true, false}) {

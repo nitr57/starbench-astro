@@ -32,8 +32,9 @@ below: the mean of the medians over the discs dx^2 + dy^2 <= r^2 and <= r^2 + r,
 window), at every scale, none being too wide; the rest is the same.
 
 Iterations repeat the pass, every second one on 1 - x with the result inverted back when
-inverted_iterations is on; the lightness mask mixes the pass's input and its balanced result
-weighted by the input. Then the two ringing corrections (fine_correction and broad_correction
+inverted_iterations is on; the lightness mask mixes the pass's input and its balanced result,
+weighted by L* / 100 of the input's pixel where the pass has red, green and blue, else by the input
+itself. Then the two ringing corrections (fine_correction and broad_correction
 below), and the amount mixes the result with the input. Colour: the three channels
 together, the CIE L* of CIE L*a*b* (sRGB decoded, the sRGB matrix adapted to D50, D50 white), or
 the HSL lightness (max + min) / 2; with preserve_hue the channels together and then the hue

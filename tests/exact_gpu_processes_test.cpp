@@ -3,15 +3,16 @@
 // The GPU implementations that repeat the CPU's double-precision operations exactly
 // (colour_balance, neutral_background and invert through processes/channel_scale.comp, curves
 // through curves.comp, saturation, colour_ranges, green_cast_removal and masked_stretch through
-// their own kernels, gaussian_blur and unsharp_mask through gaussian_smoothing.comp), against the
-// CPU reference. Their declared tolerance is 0: every sample of the GPU result must have the CPU's
-// bits (any NaN for NaN). The tests try to break this with samples of every size and kind (random
-// bits, the special values, subnormal numbers, the largest floats, results that overflow, samples
-// next to the control points of curves and at the ends of 0..1), extreme parameters, images
-// smaller than the reach of the Gaussian, channels with and without NaN and infinities, and every
-// tiling down to tiles with one-pixel cores, where the borders of the image are mirrored and the
-// edges of the tiles must not be. They run on every usable device with validation (see
-// test_support.h).
+// their own kernels, gaussian_blur and the plain unsharp_mask through gaussian_smoothing.comp,
+// unsharp_mask with deringing, star protection or Brightness only through unsharp_mask.comp),
+// against the CPU reference. Their declared tolerance is 0: every sample of the GPU result must
+// have the CPU's bits (any NaN for NaN). The tests try to break this with samples of every size and
+// kind (random bits, the special values, subnormal numbers, the largest floats, results that
+// overflow, samples next to the control points of curves and at the ends of 0..1), extreme
+// parameters, images smaller than the reach of the Gaussian, channels with and without NaN and
+// infinities, and every tiling down to tiles with one-pixel cores, where the borders of the image
+// are mirrored and the edges of the tiles must not be. They run on every usable device with
+// validation (see test_support.h).
 //
 // convolution computes through convolution.comp, and its separable Gaussian through
 // gaussian_smoothing.comp, where the CPU sums directly, and the tests check that it leaves the

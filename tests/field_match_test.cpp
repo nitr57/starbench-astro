@@ -977,6 +977,46 @@ TEST_CASE("match fields, the process: settled solution, Apply to All, process ic
     CHECK(broken_problem->position->offset == 13);
 }
 
+TEST_CASE("match fields, the process: a layer mask is refused, solved or given",
+          "[field_match][document]") {
+    const TruthSky sky = starbench::test::truth_sky(sky_centre, 0.12, 900, 6.0, 13);
+    std::vector<GridField> layout = starbench::test::grid_layout(2, 1, 140, 110, 60);
+    layout[1].background = {plane(0.01, 0.0, 0.0)};
+    const Scene scene = render(sky, layout);
+    ParameterSet parameters = matching().default_parameters();
+    parameters.set(std::string(starbench::fields_parameter), names_of(scene));
+    ExecutionContext context = with_images(scene);
+    context.target_name = "Field 2";
+    const ParameterSet given = matching().settle(scene.fields[1], parameters, context).parameters;
+
+    Image mask(scene.fields[1].width(), scene.fields[1].height(), 1);
+    for (std::size_t i = 0; i < mask.sample_count(); ++i) {
+        mask.samples()[i] = static_cast<float>(i % 5) / 4.0F;
+    }
+    starbench::Document document(scene.fields[1]);
+    const starbench::LayerId layer = document.active_layer();
+    document.set_layer_mask(layer, mask);
+    const std::size_t steps = document.history().size();
+    // The mask has the size of the field, but no place on the sky grid.
+    document.set_active_layer(layer, true);
+    REQUIRE(document.mask_selected());
+    for (const ParameterSet& set : {parameters, given}) {
+        CAPTURE(set.choice("solution"));
+        CHECK_THROWS_WITH(document.apply(matching(), set, context),
+                          ContainsSubstring("Match Fields corrects a field on a sky grid, and this "
+                                            "image lies on none"));
+        CHECK(document.history().size() == steps);
+        CHECK(same_samples(*document.layer_at(0).mask(), mask));
+        CHECK(same_samples(*document.layer_at(0).pixels(), scene.fields[1]));
+    }
+    // The same step on the pixels of the layer goes through and leaves the mask.
+    document.set_active_layer(layer, false);
+    document.apply(matching(), given);
+    CHECK(document.history().size() == steps + 1);
+    CHECK_FALSE(same_samples(*document.layer_at(0).pixels(), scene.fields[1]));
+    CHECK(same_samples(*document.layer_at(0).mask(), mask));
+}
+
 // The generic tests of every process (process_test.cpp) run on images without a solution, which
 // this process refuses (test_support.h, builtin_processes); the same checks on fields of a grid.
 TEST_CASE("match fields, the process: threads, progress and cancelling", "[field_match]") {

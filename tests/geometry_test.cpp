@@ -438,17 +438,27 @@ TEST_CASE("reducing a zone plate does not alias", "[geometry]") {
         }
         return std::sqrt(sum / static_cast<double>(count));
     };
-    for (const char* interpolation :
-         {"auto", "lanczos3", "lanczos4", "bicubic", "mitchell", "bspline", "bilinear"}) {
+    // What each kernel, widened to the footprint of four pixels, leaves of the rings, computed
+    // outside the program with NumPy (the plate times the matrices of its weights along rows and
+    // columns, without the clamp): 1.1 % of the amplitude of 0.5 for the bilinear filter, 1 % for
+    // the bicubic one, less for the others and least for the B-spline. Automatic is Mitchell-
+    // Netravali here.
+    struct Kernel {
+        const char* interpolation;
+        double left;
+    };
+    for (const auto& [interpolation, left] :
+         {Kernel{"auto", 0.002847}, Kernel{"lanczos3", 0.002146}, Kernel{"lanczos4", 0.001798},
+          Kernel{"bicubic", 0.004831}, Kernel{"mitchell", 0.002847}, Kernel{"bspline", 0.000385},
+          Kernel{"bilinear", 0.005737}}) {
         CAPTURE(interpolation);
         const Image small = applied(scaled(25.0, interpolation), plate);
         REQUIRE(small.width() == 128);
         const double aliased = deviation(small, 100.0, 250.0);
         CAPTURE(aliased);
-        // Without filtering it would be about 0.35 (the RMS of the plate itself); each kernel,
-        // widened to the footprint, leaves less than 4 % of the amplitude, the cubic filters
-        // and the B-spline much less.
-        CHECK(aliased < 0.02);
+        // Without filtering it would be about 0.35 (the RMS of the plate itself). Within 5 %: the
+        // clamp of the kernels with negative lobes changes a little.
+        CHECK(aliased == Catch::Approx(left).epsilon(0.05));
         // The rings below the new limit pass: their contrast stays.
         CHECK(deviation(small, 0.0, 30.0) > 0.25);
     }

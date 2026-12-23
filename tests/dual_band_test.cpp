@@ -159,6 +159,45 @@ std::array<std::array<double, 2>, 3> matrix_by_hand(bool weak_oiii, bool h_beta,
     return raw;
 }
 
+/// The integral of l x channel(l) over a band, by Simpson's rule between the points of the curve
+/// and the ends of the band: exact, as the curve is straight between its points.
+double band_by_hand(const Shape& shape, double low, double high) {
+    double sum = 0.0;
+    for (double from = low; from < high;) {
+        const double to = std::min(high, 2.0 * std::floor(from / 2.0) + 2.0);
+        const double middle = 0.5 * (from + to);
+        sum += (to - from) / 6.0 *
+               (from * shape.by_hand(from) + 4.0 * middle * shape.by_hand(middle) +
+                to * shape.by_hand(to));
+        from = to;
+    }
+    return sum;
+}
+
+/// How much noisier a flat continuum solved for as a third unknown is than it would be alone, for
+/// the camera of the tests with its 12 nm O III band: 1 / sqrt(1 - R^2), with R^2 the share of the
+/// continuum's column that a weighted mixture of the two lines' columns explains.
+double continuum_cost_by_hand(const std::array<double, 3>& weights) {
+    const auto lines = matrix_by_hand(true, false);
+    std::array<double, 3> h{};
+    std::array<double, 3> o{};
+    std::array<double, 3> k{};
+    for (std::size_t c = 0; c < 3; ++c) {
+        const double root = std::sqrt(weights[c]);
+        h[c] = root * lines[c][0];
+        o[c] = root * lines[c][1];
+        k[c] = root * (band_by_hand(shapes[c], 500.68 - 6.0, 500.68 + 6.0) +
+                       band_by_hand(shapes[c], 656.28 - 3.5, 656.28 + 3.5));
+    }
+    // Three channels: what is left of the continuum's column is its part along the normal of the
+    // plane of the other two.
+    const std::array<double, 3> normal{h[1] * o[2] - h[2] * o[1], h[2] * o[0] - h[0] * o[2],
+                                       h[0] * o[1] - h[1] * o[0]};
+    const double along = normal[0] * k[0] + normal[1] * k[1] + normal[2] * k[2];
+    return std::hypot(normal[0], normal[1], normal[2]) * std::hypot(k[0], k[1], k[2]) /
+           std::abs(along);
+}
+
 /// A bump of height 1 at the centre falling to 0 at radius, cos^2.
 double bump(double distance, double radius) {
     if (distance >= radius) {
@@ -464,9 +503,14 @@ TEST_CASE("dual band: the lines come back to the predicted noise, without traces
     CHECK(solution.amplification[0] >= 1.0);
     CHECK(solution.amplification[0] < 1.2);
     CHECK(solution.amplification[1] < 1.2);
-    // A flat continuum cannot be told from the lines: its noise would grow many times over.
+    // A flat continuum cannot be told from the lines: its noise would grow many times over. By
+    // hand with the weights the solution measured, to the rounding of an inverse whose terms
+    // cancel to about 1 / 57^2; with the true noise of the channels it is 57.3, and the weights
+    // may be off by 25 % (above), which moves it by up to about a tenth.
     REQUIRE(solution.continuum_amplification.has_value());
-    CHECK(*solution.continuum_amplification > 20.0);
+    CHECK(*solution.continuum_amplification ==
+          Catch::Approx(continuum_cost_by_hand(solution.weights)).epsilon(1e-8));
+    CHECK(*solution.continuum_amplification == Catch::Approx(57.3).epsilon(0.1));
     CHECK(solution.pedestal ==
           Catch::Approx(5.0 * std::max(solution.result_noise[0], solution.result_noise[1])));
 
