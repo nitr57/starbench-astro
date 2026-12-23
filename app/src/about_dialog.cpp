@@ -470,8 +470,8 @@ QString credits_html() {
            QStringLiteral("</h3><p>") +
            AboutDialog::tr("These processes take up a method, an idea, default settings or code "
                            "of another free program, or work with data they fetch. Their windows "
-                           "say so in a line above the settings; ported code keeps its notice "
-                           "and licence on the Licences tab.")
+                           "name a method, code or data in a line above the settings; ported code "
+                           "keeps its notice and licence on the Licences tab.")
                .toHtmlEscaped() +
            QStringLiteral("</p><ul>") + items.join(QString()) + QStringLiteral("</ul>");
 }

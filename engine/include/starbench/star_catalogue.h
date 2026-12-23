@@ -594,8 +594,8 @@ CatalogueBuildReport build_local_catalogue(const std::filesystem::path& folder,
 /// would not lighten the archive's load, which one request at a time bounds already, and would
 /// slow the hundreds of requests for the spectra of a region.
 inline constexpr std::chrono::milliseconds catalogue_download_pause{1000};
-/// The pause after an answer that reports a fault of the archive's own service (or a request that
-/// got no answer in time, twice), before the same request is sent again.
+/// The pause after a request that no service answered, for a fault of its own or in time, before
+/// the same request is sent again.
 inline constexpr std::chrono::milliseconds catalogue_download_error_pause{60'000};
 /// A download stops after this many such failures in a row.
 inline constexpr int catalogue_download_error_limit = 3;

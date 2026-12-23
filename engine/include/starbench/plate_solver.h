@@ -234,7 +234,7 @@ struct PlateFitStars {
 };
 
 /// Where the stars of the last fit came from, in words: "the local catalogue", "the cache", "the
-/// Gaia archive", or two or three of them joined ("the local catalogue and the cache"); "the
+/// online services", or two or three of them joined ("the local catalogue and the cache"); "the
 /// catalogue" for one without tiles.
 [[nodiscard]] std::string plate_fit_source_text(const PlateFitStars& stars);
 

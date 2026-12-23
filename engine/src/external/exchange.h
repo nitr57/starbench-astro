@@ -15,10 +15,11 @@
 
 namespace starbench::detail {
 
-/// A new, empty folder in the system's temporary directory, readable by the user only, named
-/// "starbench-<purpose>-<random part>". It is removed with everything in it when the object is
-/// destroyed, also after a failure or a cancellation; a file that cannot be removed then (still
-/// open in a program that did not end) is left behind.
+/// A new, empty folder in the system's temporary directory, named
+/// "starbench-<purpose>-<random part>". On Linux and macOS only the user can read it; on Windows
+/// it has the rights of the temporary directory, which is the user's own. It is removed with
+/// everything in it when the object is destroyed, also after a failure or a cancellation; a file
+/// that cannot be removed then (still open in a program that did not end) is left behind.
 class ExchangeFolder {
   public:
     /// Throws ProcessError if the folder cannot be created.

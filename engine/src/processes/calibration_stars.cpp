@@ -32,9 +32,10 @@ namespace {
 // at most most_stars of them. The first query therefore goes down to where the image is expected
 // to hold twice most_stars where the sky is as dense as in the Milky Way's plane (three times the
 // mean density of catalogue/sky_density.h), and a query that gives too few stars with a spectrum
-// is followed by one further down by as much as the shortfall needs (half again, at least half a
-// magnitude), up to the limit of the settings. Tiles fetched to a limit stay in the cache, so the
-// queries further down ask only for the fainter stars of tiles not yet complete.
+// (or with a colour index, where those count too) is followed by one further down by as much as the
+// shortfall needs (half again, at least half a magnitude), up to the limit of the settings. Tiles
+// fetched to a limit stay in the cache, so the queries further down ask only for the fainter stars
+// of tiles not yet complete.
 constexpr double brightest_colour_limit = 6.0;
 constexpr double dense_share = 3.0;
 constexpr double expected_share = 2.0;
@@ -47,8 +48,9 @@ double first_colour_limit(double area, std::size_t wanted, double faintest) {
                            brightest_colour_limit, faintest);
 }
 
-/// The limit after a query down to limit that listed found stars with a spectrum in the image:
-/// limit itself when that is enough or it is the faintest.
+/// The limit after a query down to limit that listed found usable stars in the image (with a
+/// spectrum, or with a colour index where those count too): limit itself when that is enough or it
+/// is the faintest.
 double next_colour_limit(double limit, std::size_t found, std::size_t wanted, double faintest) {
     if (found >= wanted || limit >= faintest) {
         return limit;

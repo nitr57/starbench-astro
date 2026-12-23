@@ -2089,8 +2089,8 @@
         <translation>Methoden und Code aus anderen Projekten</translation>
     </message>
     <message>
-        <source>These processes take up a method, an idea, default settings or code of another free program, or work with data they fetch. Their windows say so in a line above the settings; ported code keeps its notice and licence on the Licences tab.</source>
-        <translation>Diese Prozesse übernehmen eine Methode, eine Idee, Standardeinstellungen oder Code eines anderen freien Programms oder arbeiten mit Daten, die sie holen. Ihre Fenster sagen es in einer Zeile über den Einstellungen; portierter Code behält seinen Hinweis und seine Lizenz im Reiter Lizenzen.</translation>
+        <source>These processes take up a method, an idea, default settings or code of another free program, or work with data they fetch. Their windows name a method, code or data in a line above the settings; ported code keeps its notice and licence on the Licences tab.</source>
+        <translation>Diese Prozesse übernehmen eine Methode, eine Idee, Standardeinstellungen oder Code eines anderen freien Programms oder arbeiten mit Daten, die sie holen. Ihre Fenster nennen eine Methode, Code oder Daten in einer Zeile über den Einstellungen; portierter Code behält seinen Hinweis und seine Lizenz im Reiter Lizenzen.</translation>
     </message>
     <message>
         <source>Starbench</source>
@@ -23062,8 +23062,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Protokollordner öffnen</translation>
     </message>
     <message>
-        <source>Shows the folder of the log files in the File Browser: %1. The newest is starbench.log; the last %2 runs are kept.</source>
-        <translation>Zeigt den Ordner der Protokolldateien im Dateibrowser: %1. Die neueste ist starbench.log; die letzten %2 Läufe werden behalten.</translation>
+        <source>Shows the folder of the log files in the File Browser: %1. The newest is starbench.log; the last %2 files are kept. A long run can fill more than one.</source>
+        <translation>Zeigt den Ordner der Protokolldateien im Dateibrowser: %1. Die neueste ist starbench.log; die letzten %2 Dateien werden behalten. Ein langer Lauf kann mehr als eine füllen.</translation>
     </message>
     <message>
         <source>Clear</source>
