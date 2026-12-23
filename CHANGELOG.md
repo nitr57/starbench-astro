@@ -237,6 +237,7 @@ Help › What's New.
 - Broadband Star Colour states the error of the light it measures in a star in full. It was 1.3
   times too small, for saturated stars 2.1 times, so a few faint stars no longer take their own
   colour.
+- A parallel build no longer loses the German texts of the program now and then.
 
 ## [0.2.1] - 2026-12-22
 
