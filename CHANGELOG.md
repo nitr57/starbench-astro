@@ -11,6 +11,9 @@ Help › What's New.
 
 - The update check on the Nightly channel reports a new package for your system as soon as it is
   ready, even if the CI run is still going or failed on another system.
+- Gradient Removal by Reference with the H-alpha all-sky map as the reference and the background
+  kept as a layer now writes the fitted surface into its step, as it does without the layer.
+  Repeating the step needs neither the network nor the cached map any more.
 
 ## [0.2.2] - 2026-12-23
 
