@@ -14,9 +14,6 @@ on:
       fetch:
         type: string
         required: true
-      keep-log:
-        type: boolean
-        required: true
 
 permissions:
   contents: read
@@ -106,14 +103,14 @@ jobs:
           STARBENCH_REQUIRE_VALIDATION: ${{ runner.os == 'Linux' && '1' || '0' }}
 
       # After a failure: the failed tests run once more, so that their output stands on its own
-      # at the end of the log. Only version changes also keep it as a download.
+      # at the end of the log, and the log of that run is kept as a download.
       - name: Show the failed tests again
         if: ${{ failure() && steps.test.conclusion == 'failure' }}
         run: ctest --preset ci --build-config RelWithDebInfo --rerun-failed --output-on-failure
         env: *test-environment
 
       - name: Keep the log of the failed tests
-        if: ${{ failure() && steps.test.conclusion == 'failure' && inputs.keep-log }}
+        if: ${{ failure() && steps.test.conclusion == 'failure' }}
         uses: actions/upload-artifact@v7
         with:
           name: failed-tests-${{ inputs.system }}

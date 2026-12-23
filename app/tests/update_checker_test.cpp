@@ -270,7 +270,7 @@ TEST_CASE_METHOD(Fixture, "updates: ignore older releases, prereleases and error
     CHECK(menu.actions().first()->isEnabled());
 }
 
-TEST_CASE_METHOD(Fixture, "updates: only successful develop pushes with live Nightly packages",
+TEST_CASE_METHOD(Fixture, "updates: only develop pushes with live Nightly packages",
                  "[app][updates]") {
     enable(true);
     UpdateChecker checker(window, menu, settings.store, &github);
@@ -280,7 +280,7 @@ TEST_CASE_METHOD(Fixture, "updates: only successful develop pushes with live Nig
     CHECK(github.latest->url().path().endsWith(QStringLiteral("/actions/artifacts")));
     SECTION("expired") { github.latest->answer(packages().replace("false", "true")); }
     SECTION("another branch") { github.latest->answer(packages().replace("develop", "main")); }
-    SECTION("a live package still needs a successful CI push") {
+    SECTION("a live package still needs a CI push") {
         github.latest->answer(packages());
         REQUIRE(github.requests == 2);
         CHECK(github.latest->url().path().endsWith(QStringLiteral("/actions/runs/12345678901")));
@@ -295,7 +295,12 @@ TEST_CASE_METHOD(Fixture, "updates: only successful develop pushes with live Nig
             github.latest->answer(QByteArray(run).replace("12345678901", "12345678902"));
         }
         SECTION("same version, later build") {
-            github.latest->answer(run);
+            QByteArray response = run;
+            SECTION("successful run") {}
+            SECTION("cancelled on another system") { response.replace("success", "cancelled"); }
+            SECTION("failed on another system") { response.replace("success", "failure"); }
+            SECTION("still running") { response.replace(R"("success")", "null"); }
+            github.latest->answer(response);
             auto* popup = window.findChild<QMessageBox*>();
             REQUIRE(popup);
             CHECK(popup->text().contains(QStringLiteral("#314")));
@@ -308,7 +313,7 @@ TEST_CASE_METHOD(Fixture, "updates: only successful develop pushes with live Nig
     CHECK(menu.actions().first()->isEnabled());
 }
 
-TEST_CASE_METHOD(Fixture, "updates: skip a failed run and find the previous packaged Nightly",
+TEST_CASE_METHOD(Fixture, "updates: skip a pull request and find the previous packaged Nightly",
                  "[app][updates]") {
     enable(true);
     UpdateChecker checker(window, menu, settings.store, &github);
@@ -316,7 +321,7 @@ TEST_CASE_METHOD(Fixture, "updates: skip a failed run and find the previous pack
     github.latest->answer(packages(2));
     REQUIRE(github.latest->url().path().endsWith(QStringLiteral("/actions/runs/12345678902")));
     github.latest->answer(QByteArray(run).replace("12345678901", "12345678902")
-                              .replace("success", "failure"));
+                              .replace("push", "pull_request"));
     CHECK_FALSE(window.findChild<QMessageBox*>());
     REQUIRE(github.latest->url().path().endsWith(QStringLiteral("/actions/runs/12345678901")));
     github.latest->answer(run);
@@ -332,7 +337,7 @@ TEST_CASE_METHOD(Fixture, "updates: limit the Nightly search to five runs", "[ap
         const auto id = QByteArray::number(12345678900LL + i);
         REQUIRE(github.latest->url().path().endsWith(QString::fromLatin1(id)));
         github.latest->answer(QByteArray(run).replace("12345678901", id)
-                                  .replace("success", "failure"));
+                                  .replace("push", "pull_request"));
     }
     CHECK(github.requests == 6);
     CHECK(menu.actions().first()->isEnabled());
