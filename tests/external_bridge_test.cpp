@@ -664,6 +664,33 @@ TEST_CASE("external tools: a bridge says what it limited to 0 to 1, and nothing 
     CHECK(said.findings == nullptr);
 }
 
+TEST_CASE("external tools: a bridge says when a result lost values", "[external][range]") {
+    FakeTool fake("graxpert", "lost-values", "invalid");
+    const Process& extraction = process("graxpert_background_extraction");
+    std::vector<std::string> cautions;
+    ExecutionContext context;
+    context.cautions = [&](std::string_view caution) { cautions.emplace_back(caution); };
+    const Image input = test_image(3);
+    REQUIRE(std::isfinite(input.at(2, 3, 0)));
+    REQUIRE(std::isfinite(input.at(4, 3, 0)));
+    Image image = input;
+    extraction.apply(image, extraction.default_parameters(), context);
+    CHECK(cautions == std::vector<std::string>{
+                          extraction.source_declaration().label +
+                          ": the result of GraXpert has 2 samples without a finite value where "
+                          "the image had one. The result keeps them as they are, and later steps "
+                          "can spread them."});
+    CHECK(std::isnan(image.at(2, 3, 0)));
+
+    // Where the image had none either, nothing is lost.
+    cautions.clear();
+    image = input;
+    image.at(2, 3, 0) = std::numeric_limits<float>::quiet_NaN();
+    image.at(4, 3, 0) = std::numeric_limits<float>::infinity();
+    extraction.apply(image, extraction.default_parameters(), context);
+    CHECK(cautions.empty());
+}
+
 TEST_CASE("external tools: GraXpert background extraction and denoising", "[external]") {
     FakeTool fake("graxpert", "graxpert");
     fake.set_options(notes_options(fake));

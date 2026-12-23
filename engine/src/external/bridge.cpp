@@ -334,6 +334,7 @@ Image Bridge::compute(const Image& input, const ParameterSet& parameters,
     }
     // What the limiting to 0 to 1 changed, once the run has given its result.
     report_limited_range(source_declaration().label, name, limited, context);
+    report_lost_values(source_declaration().label, name, input, output, context);
     return output;
 }
 

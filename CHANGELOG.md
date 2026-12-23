@@ -51,6 +51,7 @@ Help › What's New.
 - After a script that succeeds, the console shows the last lines of its error output.
 - Gradient Removal shows and edits its sampling grid for an adjustment layer too.
 - The command line's `describe` also shows the settings of the commands for frame files.
+- A caution says when the result of an external program has samples without a finite value.
 
 ### Changed
 

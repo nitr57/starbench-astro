@@ -29,6 +29,11 @@ namespace starbench::detail {
 void report_limited_range(std::string_view label, std::string_view tool,
                           const SampleRangeCount& limited, const ExecutionContext& context);
 
+/// Reports the samples of a bridge's result without a finite value where the image had one: one
+/// caution, named by the process's label; nothing where there are none or nobody hears it.
+void report_lost_values(std::string_view label, std::string_view tool, const Image& input,
+                        const Image& result, const ExecutionContext& context);
+
 /// Reports what the result of Pixel Math holds outside 0 to 1 (SampleRangeFindings::Kind::
 /// computed): a caution for the finite samples outside 0 to 1 and another for the infinite
 /// samples and those without a value that the expression made, each only where there are any,

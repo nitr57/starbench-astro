@@ -33,6 +33,7 @@
 //     crash             end by a signal (abort)
 //     garbage           write bytes that are no image as the result
 //     wrong_size        write a result one pixel narrower than the input
+//     invalid           write a result with one sample without a value and one infinite
 //     no_output         exit with 0 without writing a result
 //     ignore_term       ignore SIGTERM (Linux, macOS)
 //     grandchild=<file> start a grandchild that sleeps for a minute; write its process id to the
@@ -69,6 +70,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <optional>
 #include <sstream>
@@ -257,6 +259,10 @@ void write_result(const std::filesystem::path& input, const std::filesystem::pat
                 result.at(x, y, c) = 0.5F * image.at(x, y, c) + offset;
             }
         }
+    }
+    if (options.contains("invalid")) {
+        result.at(2, 3, 0) = std::numeric_limits<float>::quiet_NaN();
+        result.at(4, 3, 0) = std::numeric_limits<float>::infinity();
     }
     starbench::save_image(result, output);
 }
