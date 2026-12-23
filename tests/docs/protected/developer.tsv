@@ -27,7 +27,7 @@ P-A64	A	docs/developer/bridges.md	words	1	220	897d0ca0edda79835a451af8a485f7f8e9
 P-A68	A	docs/developer/script-host.md	words	1	125	fdc952d9a9d187141d6a8bb25d97d0e1f4d222019657c571d7043d9337836a05	-	-	Starbench installs nothing and reaches no network for	shipped
 P-A69	A	docs/developer/script-host.md	words	1	376	306451c9b7d5ad2f27abdd53914ae76286cba0d8beb7aef0cd28c30416770af9	-	-	- **Siril's Python module.** A file that imports	code origin
 P-A77	A	docs/developer/mcp-server.md	words	1	831	fe496e924df26b81e43f2e6d2b2a3386b41c4c0a0b43309d885e5d42f7ab2194	-	-	**Security.** The server listens on the loopback interface	privacy
-P-A78	A	docs/developer/packaging.md	words	1	450	a44a664735b8f9b6aed8bc5dbead7ce94b2c81da0814bb23a351d7b4d68e4f4e	-	-	With `STARBENCH_PACKAGE=ON` the install rules and CPack make	shipped
+P-A78	A	docs/developer/packaging.md	words	1	446	46adb890b48ec2ce6186698a6ddb2c3f3699c33caed4203816372e4daf231d8a	-	-	With `STARBENCH_PACKAGE=ON` the install rules and CPack make	shipped
 P-A79	A	docs/developer/packaging.md	words	1	911	7b02aba490fdbb2cc1d04560cdd22474740664c11a9441f8e7433cf9e7f5797d	-	-	With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`)	shipped
 P-A80	A	docs/developer/packaging.md	words	1	92	b77cb63efe00ddd7a9963d07f6d2ea4e78b28f7ddb4c3ec309c04e3bef302cbd	-	-	Every package holds `LICENSE.txt`, `AUTHORS.txt`, `THIRD-PARTY-NOTICES.txt` and `licenses/`.	shipped
 P-A81	A	docs/developer/packaging.md	words	1	1695	79086930347d4960c76aef6e4dbb3f61c48d1a6751677a4e3de58da0a66e1102	-	-	- **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of	licence
