@@ -420,7 +420,9 @@ After these three the samples are clipped to 0 to 1.
   stretch.
 - **Grey and white pixels with Preserve hue**: they have no hue angle and stay without colour, also
   where the treatment would give them one because their channels have different surroundings. Leave
-  the switch off if a core that the stretch made white should get its colour back.
+  the switch off if a core that the stretch made white should get its colour back. A core that is
+  only nearly grey has a hue, and where its small colour is noise, so is the hue: single pixels of
+  the core can then come out in different colours.
 - **A flat image** has the same $J$ everywhere, so $N$ is 0 and one pass makes it black, unless
   **Lightness mask** or **Amount** keeps a part of it. The median of $z$ is then 0, so the automatic
   balance is left out.
