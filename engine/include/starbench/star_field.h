@@ -239,7 +239,8 @@ struct StarFieldEvaluation {
     double tilt = 0.0;
     double tilt_error = 0.0;
     double tilt_direction = 0.0;
-    /// The radial term: the corners less the centre, and its standard error.
+    /// The radial term: how much wider the stars are at the corners than at the centre, without
+    /// the tilt and the difference of two sides, and its standard error.
     double curvature = 0.0;
     double curvature_error = 0.0;
     /// The term of two opposite sides: their difference to the other two at the corners'

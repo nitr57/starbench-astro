@@ -1934,8 +1934,8 @@
         <translation>Die an die FWHM angepasste Ebene: der Unterschied zwischen der besten und der schlechtesten Ecke, sein Standardfehler, sein Anteil an der mittleren FWHM und wohin die Sterne größer werden.</translation>
     </message>
     <message>
-        <source>The term that grows with the distance from the centre: the corners less the centre. Positive when the corners are worse.</source>
-        <translation>Der Term, der mit dem Abstand von der Mitte wächst: die Ecken abzüglich der Mitte. Positiv, wenn die Ecken schlechter sind.</translation>
+        <source>How much wider the stars are at the corners than at the centre, without the tilt and the difference of two sides. Positive when the corners are worse.</source>
+        <translation>Wie viel breiter die Sterne an den Ecken sind als in der Mitte, ohne die Verkippung und den Unterschied zweier Seiten. Positiv, wenn die Ecken schlechter sind.</translation>
     </message>
     <message>
         <source>How much wider the stars are on two opposite sides than on the other two, and the axis of the worse sides.</source>
