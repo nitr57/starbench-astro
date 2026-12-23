@@ -37,7 +37,8 @@ weighted by the input. Then the two ringing corrections (fine_correction and bro
 below), and the amount mixes the result with the input. Colour: the three channels
 together, the CIE L* of CIE L*a*b* (sRGB decoded, the sRGB matrix adapted to D50, D50 white), or
 the HSL lightness (max + min) / 2; with preserve_hue the channels together and then the hue
-angle of CIE LCh taken from the input.
+angle of CIE LCh taken from the input, and no colour where the input is grey (its samples within
+2^-20 of each other).
 """
 
 import argparse
@@ -283,7 +284,8 @@ def compress_image(image, colour="rgb", preserve_hue=False, **settings):
         out = compress(image, **settings)
         if image.shape[0] == 3 and preserve_hue:
             before, after = to_lab(image), to_lab(out)
-            chroma = np.hypot(after[1], after[2])
+            chroma = np.where(image.max(0) - image.min(0) <= 2.0 ** -20, 0.0,
+                              np.hypot(after[1], after[2]))
             hue = np.arctan2(before[2], before[1])
             out = np.clip(from_lab(np.stack([after[0], chroma * np.cos(hue),
                                              chroma * np.sin(hue)])), 0.0, 1.0)

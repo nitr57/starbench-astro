@@ -64,7 +64,8 @@
 // arguments), so the two differ by such a unit now and then. The chroma's square root is
 // corrected in double-double as well. The hue of preserve hue is kept by scaling a* and b* of
 // the input to the new chroma, cos h = a* / C* and sin h = b* / C*, where the CPU takes cosine
-// and sine of the angle: the same up to a few units in the last place of a double. How far such
+// and sine of the angle: the same up to a few units in the last place of a double. Whether a
+// pixel has a hue at all follows from its samples, exactly as on the CPU. How far such
 // differences reach the result after the rounding to float, the paragraph on the GPU in
 // dynamic_range_compression.cpp says.
 
@@ -557,10 +558,19 @@ dvec3 with_hsl_lightness(dvec3 rgb, double lightness) {
     return result;
 }
 
-// result with the hue of before in CIE LCh: a* and b* of before scaled to the chroma of result.
+// hueless_range in dynamic_range_compression.cpp, 2^-20: a pixel whose samples lie within it has
+// no hue.
+const double hueless_range = 9.5367431640625e-7lf;
+
+// result with the hue of before in CIE LCh: a* and b* of before scaled to the chroma of result;
+// without colour if before has no hue.
 dvec3 with_hue_of(dvec3 before, dvec3 result) {
-    dvec3 from = to_lab(before);
     dvec3 to = to_lab(result);
+    precise double range = brightest(before) - darkest(before);
+    if (range <= hueless_range) {
+        return from_lab(dvec3(to.x, 0.0lf, 0.0lf));
+    }
+    dvec3 from = to_lab(before);
     double chroma = hypotenuse(to.y, to.z);
     double from_chroma = hypotenuse(from.y, from.z);
     double cosine = 1.0lf;

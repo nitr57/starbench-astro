@@ -134,6 +134,39 @@ Image random_image(std::size_t width, std::size_t height, unsigned seed) {
     return image;
 }
 
+/// Coloured blobs on a dark sky, 96 x 80 pixels, with grey pixels among them: every fourth pixel
+/// of every fourth row is grey, one in seven of these pure white. The pixels two further on are
+/// grey but for red, which is one step of a 16-bit image brighter.
+Image greys_in_colour() {
+    Image image(96, 80, 3);
+    std::mt19937 generator(21);
+    std::uniform_real_distribution<float> level(0.02F, 0.98F);
+    const auto blob = [](double x, double y, double cx, double cy, double s) {
+        return std::exp(-0.5 * ((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (s * s));
+    };
+    std::size_t greys = 0;
+    for (std::size_t y = 0; y < image.height(); ++y) {
+        for (std::size_t x = 0; x < image.width(); ++x) {
+            const auto fx = static_cast<double>(x);
+            const auto fy = static_cast<double>(y);
+            image.at(x, y, 0) = static_cast<float>(0.1 + 0.8 * blob(fx, fy, 25.0, 30.0, 12.0));
+            image.at(x, y, 1) = static_cast<float>(0.1 + 0.7 * blob(fx, fy, 60.0, 25.0, 10.0));
+            image.at(x, y, 2) = static_cast<float>(0.1 + 0.8 * blob(fx, fy, 50.0, 58.0, 14.0));
+            const bool grey = x % 4 == 0 && y % 4 == 0;
+            if (grey || (x % 4 == 2 && y % 4 == 2)) {
+                const float value = grey && ++greys % 7 == 0 ? 1.0F : level(generator);
+                for (std::size_t c = 0; c < 3; ++c) {
+                    image.at(x, y, c) = value;
+                }
+                if (!grey) {
+                    image.at(x, y, 0) += 1.0F / 65535.0F;
+                }
+            }
+        }
+    }
+    return image;
+}
+
 } // namespace
 
 TEST_CASE("dynamic_range_compression declares its parameters", "[dynamic_range_compression]") {
@@ -392,6 +425,51 @@ TEST_CASE("dynamic_range_compression treats mono images and other channel counts
     CHECK(difference(both_masked.plane(0), one_masked.samples()).largest < 1e-6);
     CHECK(std::equal(both_masked.plane(0).begin(), both_masked.plane(0).end(),
                      both_masked.plane(1).begin()));
+}
+
+TEST_CASE("dynamic_range_compression keeps greys grey with preserve_hue",
+          "[dynamic_range_compression]") {
+    const Image input = greys_in_colour();
+    const Image plain = applied(input, compression().default_parameters());
+    const Image kept = applied(input, parameters_with({{"preserve_hue", "true"}}));
+    const auto pixel = [](const Image& image, std::size_t x, std::size_t y) {
+        return std::array<float, 3>{image.at(x, y, 0), image.at(x, y, 1), image.at(x, y, 2)};
+    };
+    const auto spread = [](const std::array<float, 3>& rgb) {
+        return std::max({rgb[0], rgb[1], rgb[2]}) - std::min({rgb[0], rgb[1], rgb[2]});
+    };
+    // The luminance Y with the D50 white, which L* is made of.
+    const auto luminance = [](const std::array<float, 3>& rgb) {
+        const auto linear = [](float v) {
+            const auto value = static_cast<double>(v);
+            return value <= 0.04045 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
+        };
+        return 0.2225045 * linear(rgb[0]) + 0.7168786 * linear(rgb[1]) + 0.0606169 * linear(rgb[2]);
+    };
+    std::size_t coloured = 0;
+    std::size_t reddish = 0;
+    for (std::size_t y = 0; y < input.height(); y += 2) {
+        for (std::size_t x = y % 4; x < input.width(); x += 4) {
+            CAPTURE(x, y, input.at(x, y, 0));
+            const auto treated = pixel(plain, x, y);
+            const auto result = pixel(kept, x, y);
+            if (y % 4 == 0) {
+                // A grey or white pixel: no colour, whatever its surroundings gave it, and the
+                // lightness of the treatment.
+                CHECK(spread(result) <= 1.2e-7F);
+                CHECK(std::abs(luminance(result) - luminance(treated)) <= 1e-6);
+                coloured += spread(treated) > 0.02F ? 1U : 0U;
+            } else if (spread(treated) > 0.02F) {
+                // A pixel with the least colour of a 16-bit image has a hue: red is brightest.
+                CHECK(result[0] > result[1] + 0.005F);
+                CHECK(result[0] > result[2] + 0.005F);
+                ++reddish;
+            }
+        }
+    }
+    // The treatment does give such pixels colour.
+    CHECK(coloured > 100);
+    CHECK(reddish > 100);
 }
 
 TEST_CASE("dynamic_range_compression clips to 0..1 and keeps special values",

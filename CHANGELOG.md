@@ -100,6 +100,8 @@ Help › What's New.
   pixels.
 - Drizzle Integration of raw colour frames rejects star cores in red and blue less readily, as it
   already did in green. Drizzled results of such frames change slightly.
+- Dynamic Range Compression: with **Preserve hue** a grey or white pixel stays without colour. It
+  got a random hue before, often red.
 
 ### Fixed
 
@@ -178,6 +180,7 @@ Help › What's New.
 - Curve files: units are read from a header whose columns are separated in another way.
 - Resample keeps PIXSCALE and SCALE when only rounding to whole pixels makes the sides differ.
 - Preprocessing shows the names of Integration's weights instead of their identifiers.
+- Dynamic Range Compression: grey pixels with **Preserve hue** come out alike on CPU and GPU.
 
 ## [0.2.1] - 2026-12-22
 

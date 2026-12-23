@@ -246,6 +246,39 @@ double gaussian(double x, double y, double cx, double cy, double sx, double sy) 
     return std::exp(-0.5 * (dx * dx + dy * dy));
 }
 
+/// Coloured blobs on a dark sky, 96 x 80 pixels, with grey pixels among them: every fourth pixel
+/// of every fourth row is grey, one in seven of these pure white. The pixels two further on are
+/// grey but for red, which is one step of a 16-bit image brighter.
+Image greys_in_colour() {
+    Image image(96, 80, 3);
+    std::mt19937 generator(21);
+    std::uniform_real_distribution<float> level(0.02F, 0.98F);
+    const auto blob = [](double x, double y, double cx, double cy, double s) {
+        return std::exp(-0.5 * ((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (s * s));
+    };
+    std::size_t greys = 0;
+    for (std::size_t y = 0; y < image.height(); ++y) {
+        for (std::size_t x = 0; x < image.width(); ++x) {
+            const auto fx = static_cast<double>(x);
+            const auto fy = static_cast<double>(y);
+            image.at(x, y, 0) = static_cast<float>(0.1 + 0.8 * blob(fx, fy, 25.0, 30.0, 12.0));
+            image.at(x, y, 1) = static_cast<float>(0.1 + 0.7 * blob(fx, fy, 60.0, 25.0, 10.0));
+            image.at(x, y, 2) = static_cast<float>(0.1 + 0.8 * blob(fx, fy, 50.0, 58.0, 14.0));
+            const bool grey = x % 4 == 0 && y % 4 == 0;
+            if (grey || (x % 4 == 2 && y % 4 == 2)) {
+                const float value = grey && ++greys % 7 == 0 ? 1.0F : level(generator);
+                for (std::size_t c = 0; c < 3; ++c) {
+                    image.at(x, y, c) = value;
+                }
+                if (!grey) {
+                    image.at(x, y, 0) += 1.0F / 65535.0F;
+                }
+            }
+        }
+    }
+    return image;
+}
+
 /// A large galaxy core close to white, flat at 0.9995 with little noise where it is brightest,
 /// with a pure white nucleus, on a faint gradient with little noise, with steep stars, one of
 /// them clipped to white. Colour: the channels differ a little.
@@ -410,6 +443,22 @@ TEST_CASE("dynamic_range_compression on the GPU matches the CPU on hard images",
             CAPTURE(set.to_text("colour"), set.to_text("preserve_hue"), set.to_text("layers"),
                     set.to_text("iterations"), set.to_text("overdrive"));
             check(colour, set, device);
+        }
+    });
+}
+
+TEST_CASE("dynamic_range_compression on the GPU keeps greys grey as the CPU does",
+          "[dynamic_range_compression][gpu]") {
+    // Grey, white and next to grey pixels, whose hue is nothing but rounding or little more.
+    const Image image = greys_in_colour();
+    on_each_float64_way([&](GpuDevice& device) {
+        for (const auto& values : std::vector<std::vector<std::pair<std::string, std::string>>>{
+                 {{"preserve_hue", "true"}},
+                 {{"preserve_hue", "true"}, {"layers", "4"}, {"iterations", "2"}},
+                 {{"preserve_hue", "true"}, {"overdrive", "0.3"}, {"amount", "0.7"}}}) {
+            const ParameterSet set = parameters_with(values);
+            CAPTURE(set.to_text("layers"), set.to_text("overdrive"));
+            check(image, set, device);
         }
     });
 }

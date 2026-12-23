@@ -32721,8 +32721,8 @@ Farbbilder werden standardmäßig über Rot, Grün und Blau gemeinsam behandelt,
         <translation>Farbton erhalten</translation>
     </message>
     <message>
-        <source>Used with Red, green and blue: every pixel gets back the hue it had (the hue angle of CIE LCh) with its new lightness and chroma, so that colours do not shift. Off by default.</source>
-        <translation>Bei Rot, Grün und Blau verwendet: Jedes Pixel erhält den Farbton zurück, den es hatte (den Farbtonwinkel von CIE LCh), mit seiner neuen Helligkeit und Buntheit, sodass sich Farben nicht verschieben. Standardmäßig aus.</translation>
+        <source>Used with Red, green and blue: every pixel gets back the hue it had (the hue angle of CIE LCh) with its new lightness and chroma, so that colours do not shift. A grey or white pixel has no hue and stays without colour. Off by default.</source>
+        <translation>Bei Rot, Grün und Blau verwendet: Jedes Pixel erhält den Farbton zurück, den es hatte (den Farbtonwinkel von CIE LCh), mit seiner neuen Helligkeit und Buntheit, sodass sich Farben nicht verschieben. Ein graues oder weißes Pixel hat keinen Farbton und bleibt ohne Farbe. Standardmäßig aus.</translation>
     </message>
 </context>
 <context>
