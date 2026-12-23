@@ -48,8 +48,10 @@ a text file with wavelengths and values; [Curve files](../formats/spectral-curve
 describes its form. The curve is among the choices at once. If the file cannot be read, a message
 names the line and the reason. If a curve that you imported before has the same identifier, a
 question asks whether to replace it: **Replace** takes the new curve, **Cancel** keeps the old one.
-For a colour sensor import three curves with Filter or Channel Response..., from files whose names
-differ only in their ends `_red`, `_green` and `_blue`; the list then shows them as one sensor.
+The question names both kinds if the old curve is of another kind than the new one, such as a filter
+where you import a sensor, and it says so if the stored file of the old curve is damaged. For a
+colour sensor import three curves with Filter or Channel Response..., from files whose names differ
+only in their ends `_red`, `_green` and `_blue`; the list then shows them as one sensor.
 
 **The camera from the header.** If the header of the image names the camera or its filters, the
 windows of Spectrophotometric Colour Calibration, Dual-Band Separation and Flux Calibration say so, and

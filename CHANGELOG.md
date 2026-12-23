@@ -135,6 +135,8 @@ Help › What's New.
 - Many help texts of processes and windows say more exactly what a setting does.
 - A Python program that a script starts itself finds no modules beside it (`PYTHONSAFEPATH`).
 - The credits of eleven processes name more exactly whose ideas and methods they take up.
+- The import of a curve says if it would replace one of another kind, such as a filter by a sensor.
+- If the stored file of an imported curve is damaged, the import asks whether to replace it.
 
 ### Fixed
 

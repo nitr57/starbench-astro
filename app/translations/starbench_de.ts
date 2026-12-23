@@ -5552,6 +5552,26 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
         <translation>Kurven (*.csv *.txt *.dat *.tsv);;Alle Dateien (*)</translation>
     </message>
     <message>
+        <source>Filter or Channel Response</source>
+        <translation>Filter- oder Kanalempfindlichkeit</translation>
+    </message>
+    <message>
+        <source>Sensor Quantum Efficiency</source>
+        <translation>Quanteneffizienz des Sensors</translation>
+    </message>
+    <message>
+        <source>White Reference</source>
+        <translation>Weißreferenz</translation>
+    </message>
+    <message>
+        <source>The stored file of the imported curve %1 is damaged and cannot be used. The curve in %2 has the same identifier. Replace the damaged one?</source>
+        <translation>Die gespeicherte Datei der importierten Kurve %1 ist beschädigt und nicht verwendbar. Die Kurve in %2 hat dieselbe Kennung. Soll die beschädigte ersetzt werden?</translation>
+    </message>
+    <message>
+        <source>The imported curve &quot;%1&quot; (%2) has the identifier of the curve in %3, but is of another kind: &quot;%4&quot; would be replaced by &quot;%5&quot;. Replace it?</source>
+        <translation>Die importierte Kurve „%1“ (%2) hat die Kennung der Kurve in %3, ist aber von anderer Art: „%4“ würde durch „%5“ ersetzt. Soll sie ersetzt werden?</translation>
+    </message>
+    <message>
         <source>The imported curve &quot;%1&quot; (%2) has the identifier of the curve in %3. Replace it?</source>
         <translation>Die importierte Kurve „%1“ (%2) hat die Kennung der Kurve in %3. Soll sie ersetzt werden?</translation>
     </message>

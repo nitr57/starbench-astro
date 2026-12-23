@@ -577,6 +577,43 @@ TEST_CASE("colour calibration: an imported curve is a choice at once, and a vani
     const auto replaced = starbench::find_curve("my_red");
     REQUIRE(replaced);
     CHECK(replaced->value_at(660.0) > before->value_at(660.0));
+    // A curve of another kind: the question says what would be replaced by what.
+    {
+        starbench::app::test::QuestionAnswerer keep(QStringLiteral("Cancel"));
+        CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::sensor));
+        REQUIRE(keep.texts().size() == 1);
+        CHECK(keep.texts().front().contains(
+            QStringLiteral("\"Filter or Channel Response\" would be replaced by \"Sensor "
+                           "Quantum Efficiency\"")));
+        CHECK(keep.defaults().front() == QStringLiteral("Cancel"));
+    }
+    CHECK(starbench::find_curve("my_red") == replaced);
+    {
+        starbench::app::test::QuestionAnswerer same(QStringLiteral("Cancel"));
+        CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+        REQUIRE(same.texts().size() == 1);
+        CHECK_FALSE(same.texts().front().contains(QStringLiteral("another kind")));
+    }
+    // A stored curve that cannot be read is no reason to refuse the file: the window asks.
+    const auto stored = starbench::curve_folder() / "my_red.csv";
+    REQUIRE(std::filesystem::exists(stored));
+    std::ofstream(stored) << "# identifier: my_red\n400,x\n";
+    REQUIRE_FALSE(starbench::find_curve("my_red"));
+    {
+        starbench::app::test::QuestionAnswerer keep(QStringLiteral("Cancel"));
+        CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+        REQUIRE(keep.texts().size() == 1);
+        CHECK(keep.texts().front().contains(QStringLiteral("cannot be used")));
+        CHECK(keep.defaults().front() == QStringLiteral("Cancel"));
+    }
+    CHECK(colour.note()->text().contains(QStringLiteral("not imported")));
+    CHECK_FALSE(starbench::find_curve("my_red"));
+    {
+        starbench::app::test::QuestionAnswerer replace(QStringLiteral("Replace"));
+        CHECK(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+        CHECK(replace.texts().size() == 1);
+    }
+    CHECK(starbench::find_curve("my_red") == replaced);
     // The identifier of a curve that comes with Starbench is refused without a question.
     {
         starbench::app::test::QuestionAnswerer none(QStringLiteral("Replace"));

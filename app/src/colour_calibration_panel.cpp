@@ -39,6 +39,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 namespace starbench::app {
@@ -831,6 +832,26 @@ void ColourCalibrationPanel::choose_file(CurveKind kind) {
     }
 }
 
+namespace {
+
+/// The kind of a curve, as the menu of Import Curve names it.
+QString curve_kind_label(CurveKind kind) {
+    switch (kind) {
+    case CurveKind::filter:
+        return QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                           "Filter or Channel Response");
+    case CurveKind::sensor:
+        return QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                           "Sensor Quantum Efficiency");
+    case CurveKind::white_reference:
+        return QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                           "White Reference");
+    }
+    return {};
+}
+
+} // namespace
+
 std::optional<Curve> import_curve_or_ask(QWidget* parent, const QString& file, CurveKind kind) {
     CurveImportOptions options;
     options.kind = kind;
@@ -840,19 +861,44 @@ std::optional<Curve> import_curve_or_ask(QWidget* parent, const QString& file, C
     const auto old = std::find_if(imported.begin(), imported.end(), [&](const Curve& curve) {
         return curve.identifier() == read.identifier();
     });
+    const QString file_name = QFileInfo(file).fileName();
+    QString question;
     if (old == imported.end()) {
-        return import_curve_file(path, options);
+        // A file of the identifier that is not listed holds no curve that can be used. The
+        // identifier of a curve that comes with Starbench is refused below, without a question.
+        const std::filesystem::path folder = curve_folder();
+        std::error_code error;
+        if (folder.empty() || find_curve(read.identifier()) ||
+            !std::filesystem::exists(folder / (read.identifier() + ".csv"), error)) {
+            return import_curve_file(path, options);
+        }
+        question =
+            QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                        "The stored file of the imported curve %1 is damaged and "
+                                        "cannot be used. The curve in %2 has the same "
+                                        "identifier. Replace the damaged one?")
+                .arg(to_qstring(read.identifier()), file_name);
+    } else if (old->kind() != kind) {
+        question =
+            QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                        "The imported curve \"%1\" (%2) has the identifier of "
+                                        "the curve in %3, but is of another kind: \"%4\" would "
+                                        "be replaced by \"%5\". Replace it?")
+                .arg(to_qstring(old->name()), to_qstring(old->identifier()), file_name,
+                     curve_kind_label(old->kind()), curve_kind_label(kind));
+    } else {
+        question =
+            QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                        "The imported curve \"%1\" (%2) has the identifier of "
+                                        "the curve in %3. Replace it?")
+                .arg(to_qstring(old->name()), to_qstring(old->identifier()), file_name);
     }
     QMessageBox box(parent);
     box.setObjectName(QStringLiteral("replace_curve_question"));
     box.setIcon(QMessageBox::Question);
     box.setWindowTitle(
         QCoreApplication::translate("starbench::app::ColourCalibrationPanel", "Import Curve"));
-    box.setText(QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
-                                            "The imported curve \"%1\" (%2) has the identifier of "
-                                            "the curve in %3. Replace it?")
-                    .arg(to_qstring(old->name()), to_qstring(old->identifier()),
-                         QFileInfo(file).fileName()));
+    box.setText(question);
     QPushButton* replace = box.addButton(
         QCoreApplication::translate("starbench::app::ColourCalibrationPanel", "Replace"),
         QMessageBox::AcceptRole);
