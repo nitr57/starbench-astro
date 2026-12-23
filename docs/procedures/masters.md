@@ -86,7 +86,8 @@ subtracted. An astrometric solution follows the rule for
 correction the fields SBOVCNT, SBOV00, SBOV01 and so on record it, and PEDESTAL is removed.
 
 A superbias has the keywords of its master without the noise keywords, and also `BIASMODL` with the
-value `superbias`, `BIASSRC` with the name of the master, and HISTORY.
+value `superbias`, `BIASSRC` with the name of the master, and HISTORY. In Python `BIASSRC` is there
+only if you give `bias_name`.
 
 ## Parameters
 
