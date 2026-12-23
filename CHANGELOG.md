@@ -248,6 +248,7 @@ Help › What's New.
 - Preprocessing reports the warnings that Local Normalisation gives for single lights.
 - Image Header changes PHOTZP_G and other keywords whose comment is too long for a FITS record.
 - In the packages, standard buttons such as Cancel and Save are German when the program is.
+- Preprocessing reports the warnings of Debayer, each with the name of its light.
 
 ## [0.2.1] - 2026-12-22
 

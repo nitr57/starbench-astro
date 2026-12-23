@@ -1355,6 +1355,9 @@ class Runner {
                 }
                 report.details.push_back(name + ": debayered into " +
                                          name_of(frame.outputs.front()));
+                for (const std::string& warning : frame.debayering.warnings) {
+                    report.warnings.push_back(name + ": " + warning);
+                }
             } else if (frame.status == DebayeredFrame::Status::failed) {
                 report.failures.push_back(name + ": " + frame.error);
             }

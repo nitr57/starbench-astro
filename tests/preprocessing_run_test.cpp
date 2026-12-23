@@ -2567,3 +2567,38 @@ TEST_CASE("A run of preprocessing reports the warnings of the local normalisatio
                             }) == 1);
     }
 }
+
+TEST_CASE("A run of preprocessing reports the warnings of Debayer with the name of each light",
+          "[preprocessing][preprocessing_run]") {
+    const fs::path folder = starbench::test::fresh_directory("preprocessing_debayer_warnings");
+    SyntheticNights nights = small_nights({""}, 4);
+    nights.bayer = "RGGB";
+    starbench::test::write_synthetic_nights(folder / "frames", nights);
+    // Lights with an astrometric solution, which does not fit the superpixels.
+    const auto solution =
+        starbench::WorldCoordinates::from_pointing({150.0, 30.0}, starbench::test::nights_width,
+                                                   starbench::test::nights_height, 2.0, 0.0, false);
+    for (const std::string& name : files_below(folder / "frames" / "lights")) {
+        const fs::path light = folder / "frames" / "lights" / name;
+        Image image = starbench::load_image(light);
+        starbench::write_world_coordinates(image.metadata(), solution);
+        starbench::save_image(image, light);
+    }
+    Arrangement arrangement = arrangement_of(folder / "frames", folder / "out");
+    arrangement.settings.of(ProcessId::debayer).all.set_from_text("method", "superpixel");
+    const Plan plan = plan_of(arrangement);
+    INFO(findings_of(plan));
+    const RunReport report = run(plan);
+    const auto& debayered = report_of(plan, report, StepKind::debayer, "Debayer");
+    INFO(::Catch::Detail::stringify(debayered.warnings));
+    CHECK(debayered.frames_done == 4);
+    CHECK(debayered.warnings.size() == 4);
+    for (const std::string number : {"0", "1", "2", "3"}) {
+        CHECK(std::count_if(debayered.warnings.begin(), debayered.warnings.end(),
+                            [&](const std::string& warning) {
+                                return warning.starts_with("M31_colour_0_" + number) &&
+                                       warning.find("the astrometric solution was removed") !=
+                                           std::string::npos;
+                            }) == 1);
+    }
+}
