@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Platform CI
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        type: string
+        required: true
+      system:
+        type: string
+        required: true
+      fetch:
+        type: string
+        required: true
+      keep-log:
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  # Missing numpy or pytest must fail both configuration and testing.
+  STARBENCH_REQUIRE_PYTHON_TESTS: "1"
+
+jobs:
+  build:
+    name: Build
+    runs-on: ${{ inputs.os }}
+    outputs:
+      python-version: ${{ steps.python.outputs.python-version }}
+      attempt: ${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: python
+        uses: ./.github/actions/ci-setup
+
+      - &python-packages
+        name: Install Python packages for the tests
+        run: python -m pip install numpy pytest
+
+      # The ci preset leaves the generator to the platform default: Unix Makefiles on Linux and
+      # macOS, the multi-config Visual Studio generator on Windows. The latter needs the
+      # configuration at build and test time, so it is passed explicitly below.
+      - name: Configure
+        shell: bash
+        env:
+          FETCH: ${{ inputs.fetch }}
+          PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          read -ra options <<< "$FETCH"
+          cmake --preset ci "${options[@]}" -DPython_EXECUTABLE="$PYTHON"
+
+      # A fixed number of jobs: --parallel without a number lets make start every compilation at
+      # once, which uses more memory than a runner has.
+      - name: Build
+        run: cmake --build --preset ci --config RelWithDebInfo --parallel 4
+
+      # Transfer the test tree without publishing binaries as workflow artifacts.
+      # Keep generated fixtures, executable permissions and Catch2's PRE_TEST discovery.
+      - name: Save the test files for this build
+        uses: actions/cache/save@v6
+        with:
+          key: ci-${{ github.run_id }}-${{ inputs.system }}-${{ github.run_attempt }}
+          path: &test-files |
+            build/ci/CTestTestfile.cmake
+            build/ci/_deps/catch2-src/extras
+            build/ci/notices
+            build/ci/cli
+            build/ci/tests
+            build/ci/python
+            build/ci/app
+            !build/ci/**/CMakeFiles
+            !build/ci/**/*.dir
+            !build/ci/**/*.pdb
+            !build/ci/**/*.a
+            !build/ci/**/*.dSYM
+
+  test:
+    name: Test
+    needs: build
+    runs-on: ${{ inputs.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ci-setup
+        with:
+          python-version: ${{ needs.build.outputs.python-version }}
+
+      - *python-packages
+
+      # A rerun of Test alone still needs the attempt that actually built the files.
+      - name: Restore this build's test files
+        uses: actions/cache/restore@v6
+        with:
+          key: ci-${{ github.run_id }}-${{ inputs.system }}-${{ needs.build.outputs.attempt }}
+          path: *test-files
+          fail-on-cache-miss: true
+
+      - name: Test
+        id: test
+        run: ctest --preset ci --build-config RelWithDebInfo --output-on-failure --no-tests=error
+        env: &test-environment
+          STARBENCH_REQUIRE_GPU: ${{ runner.os == 'Linux' && '1' || '0' }}
+          STARBENCH_REQUIRE_VALIDATION: ${{ runner.os == 'Linux' && '1' || '0' }}
+
+      # After a failure: the failed tests run once more, so that their output stands on its own
+      # at the end of the log. Only version changes also keep it as a download.
+      - name: Show the failed tests again
+        if: ${{ failure() && steps.test.conclusion == 'failure' }}
+        run: ctest --preset ci --build-config RelWithDebInfo --rerun-failed --output-on-failure
+        env: *test-environment
+
+      - name: Keep the log of the failed tests
+        if: ${{ failure() && steps.test.conclusion == 'failure' && inputs.keep-log }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed-tests-${{ inputs.system }}
+          path: build/ci/Testing/Temporary/LastTest.log
+          retention-days: 7
+          if-no-files-found: warn

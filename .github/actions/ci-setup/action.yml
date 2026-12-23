@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: CI dependencies
+description: Install Python and the system libraries used by the build and test jobs.
+inputs:
+  python-version:
+    description: Python version used by CMake and the Python extension
+    default: "3.14"
+outputs:
+  python-path:
+    description: Interpreter for CMake
+    value: ${{ steps.python.outputs.python-path }}
+  python-version:
+    description: Exact version to install on the test runner
+    value: ${{ steps.python.outputs.python-version }}
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      id: python
+      uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install libraries
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes --no-install-recommends libtiff-dev zlib1g-dev libzstd-dev \
+          libpng-dev libjpeg-turbo8-dev libraw-dev pkg-config \
+          mesa-vulkan-drivers vulkan-validationlayers qt6-base-dev qt6-tools-dev \
+          qt6-l10n-tools qt6-translations-l10n

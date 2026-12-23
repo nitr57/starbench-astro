@@ -312,7 +312,9 @@ is installed.
 | Workflow | When it runs | What it does |
 |---|---|---|
 | `.github/workflows/ci.yml` | a push to `develop` or `main`, a pull request | builds and tests on Ubuntu 24.04, Windows and macOS, then calls the package workflow if the project version has changed; builds everything as Release |
-| `.github/workflows/package.yml` | called by the other two | gathers the sources, then makes and smoke-tests one package for each system, and the AppImage |
+| `.github/workflows/ci-platform.yml` | called by CI for each system | builds the test binaries and runs them in a separate job on the same platform |
+| `.github/workflows/retry-macos.yml` | after CI finishes | retries a macOS job if GitHub could not assign a runner |
+| `.github/workflows/package.yml` | called by CI and Release | gathers the sources, then makes and smoke-tests one package for each system, and the AppImage |
 | `.github/workflows/release.yml` | a tag `v<major>.<minor>.<patch>` | checks the tag, waits for a passed run of `ci.yml` on the commit, makes the packages anew and drafts the release |
 
 CI creates artifacts only when the project version in `CMakeLists.txt` changes. A job of its own
@@ -320,6 +322,15 @@ compares the version before and after the push; for a new pull request it compar
 the branch left its base with the last commit of the branch. A reopened pull request and a new
 branch count as unchanged. If the version has changed, a package is made for each system whose tests
 passed, and the log of failed tests is kept for 7 days. Otherwise a run only builds and tests.
+
+Each Test job starts after its own Build job. The Actions cache transfers the binaries and
+generated test files for that run, platform and build attempt. A retry of Test reuses the
+same build. If the cache entry has expired or been evicted, rerun Build and its dependent jobs.
+
+GitHub controls how long a job waits for a hosted runner. The retry workflow on the default
+branch checks for GitHub's runner allocation error before requesting another attempt of
+the missed macOS job and its dependants. It stops after three attempts in total. Only this
+workflow needs Actions write access. It reads job metadata and never checks out the code.
 
 Linux first. Windows and macOS are built and tested in continuous integration, and macOS is built
 CPU-only. The tests there build RelWithDebInfo (the `ci` preset) with warnings as errors; a
