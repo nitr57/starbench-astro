@@ -12,6 +12,7 @@
 
 #include <starbench/calibration.h>
 #include <starbench/colour_filter_array.h>
+#include <starbench/frame_combination.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
 #include <starbench/process.h>
@@ -1320,6 +1321,71 @@ TEST_CASE("Every remark and failure of a calibration has a published form", "[ca
     }
     // A message of another form is not taken for one.
     CHECK_FALSE(has_form("light.fits: something else entirely", "light.fits"));
+}
+
+TEST_CASE("A master flat that still holds its bias by its HISTORY gives a warning",
+          "[calibration]") {
+    const auto directory = starbench::test::fresh_directory("calibration_flat_with_bias");
+    const Scene scene;
+    const Masters paths = write_masters(scene, directory);
+    // Two flat frames with bias and dark signal, combined as they are and less the flat-dark.
+    const Image frame = starbench::load_image(paths.flat_raw);
+    const std::vector<std::filesystem::path> frames{
+        starbench::test::save_frame(frame, directory / "flat_1.fits"),
+        starbench::test::save_frame(frame, directory / "flat_2.fits")};
+    starbench::FrameCombinationOptions combination;
+    combination.normalisation = starbench::FrameNormalisation::multiplicative;
+    const Image with_bias = starbench::combine_frames(frames, combination).image;
+    combination.subtract = paths.flat_dark;
+    const Image without_bias = starbench::combine_frames(frames, combination).image;
+
+    CalibrationOptions options;
+    options.measure_noise = false;
+    options.master_bias = paths.bias;
+    const auto warned = [&](const Image& flat) {
+        options.master_flat = starbench::test::save_frame(flat, directory / "master_flat.fits");
+        const CalibrationMasters masters(options);
+        for (const std::string& warning : masters.warnings()) {
+            INFO(warning);
+            CHECK(has_form(warning));
+        }
+        return any_contains(masters.warnings(), "nothing was subtracted from its frames");
+    };
+    CHECK(warned(with_bias));
+    CHECK_FALSE(warned(without_bias));
+    // A flat that does not say how it was made.
+    CHECK_FALSE(warned(frame));
+    // Frames from which calibration took a bias or a dark before they were combined.
+    for (const char* entry :
+         {"subtracted master bias bias.fits", "subtracted master dark d.fits"}) {
+        Image calibrated = with_bias;
+        add_keyword(calibrated, "HISTORY", std::monostate{}, entry);
+        CHECK_FALSE(warned(calibrated));
+    }
+    // Frames corrected by their overscan.
+    Image corrected = with_bias;
+    add_keyword(corrected, "HISTORY", std::monostate{},
+                "overscan correction before combination (SBOV fields)");
+    CHECK_FALSE(warned(corrected));
+    // With a flat-dark the bias leaves the flat.
+    options.master_flat_dark = paths.flat_dark;
+    CHECK_FALSE(warned(with_bias));
+    options.master_flat_dark.reset();
+    // A pedestal given for every input is taken off the flat as well.
+    options.input_pedestal = InputPedestal::literal;
+    options.input_pedestal_value = 100.0;
+    CHECK_FALSE(warned(with_bias));
+    options.input_pedestal = InputPedestal::keyword;
+    options.input_pedestal_value = 0.0;
+    // A dark that holds the bias takes it off the lights too.
+    options.master_bias.reset();
+    options.master_dark = paths.dark;
+    CHECK(warned(with_bias));
+    // Where the bias stays in the lights, the warnings about that say what is wrong.
+    options.dark_includes_bias = false;
+    CHECK_FALSE(warned(with_bias));
+    options.master_dark.reset();
+    CHECK_FALSE(warned(with_bias));
 }
 
 TEST_CASE("Calibration says once of a master or a light whose samples cannot be what its file "

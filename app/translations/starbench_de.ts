@@ -2772,6 +2772,10 @@
         <translation>Vignettierung bleibt zum Teil: Ohne Master-Bias oder Master-Dark teilt das Flat den Bias mit dem Licht.</translation>
     </message>
     <message>
+        <source>Vignetting stays in part: the master flat still holds its bias. Its HISTORY says that nothing was subtracted from its frames. Give a master flat-dark, or make the flat again with a bias or dark subtracted.</source>
+        <translation>Vignettierung bleibt zum Teil: Das Master-Flat enthält noch seinen Bias. Laut seiner HISTORY wurde von seinen Aufnahmen nichts abgezogen. Geben Sie ein Master-Flat-Dark an, oder erstellen Sie das Flat neu und ziehen Sie dabei einen Bias oder ein Dark ab.</translation>
+    </message>
+    <message>
         <source>Part of the bias stays in the results: the master dark seems to hold no bias (median {1}, the master bias {2}), but is taken as containing it.</source>
         <translation>Ein Teil des Bias bleibt in den Ergebnissen: Das Master-Dark scheint keinen Bias zu enthalten (Median {1}, das Master-Bias {2}), wird aber als Dark mit Bias genommen.</translation>
     </message>

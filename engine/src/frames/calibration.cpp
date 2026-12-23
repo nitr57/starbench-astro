@@ -397,6 +397,16 @@ bool history_contains(const ImageMetadata& metadata, std::string_view text) {
         });
 }
 
+/// Whether the HISTORY of a master flat says that combine_frames made it from frames of which
+/// nothing was subtracted, then or in a calibration before, so that it holds their bias.
+bool combined_with_bias(const ImageMetadata& flat) {
+    return history_contains(flat, "Starbench combine_frames:") &&
+           !history_contains(flat, "subtracted from every frame") &&
+           !history_contains(flat, "subtracted master bias") &&
+           !history_contains(flat, "subtracted master dark") &&
+           !history_contains(flat, "overscan correction before combination");
+}
+
 bool is_noise_keyword(std::string_view name) {
     return name.size() == 7 && name.starts_with("NOISE") &&
            std::isdigit(static_cast<unsigned char>(name[5])) != 0 &&
@@ -1562,6 +1572,18 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
         warnings_.emplace_back("there is neither a master bias nor a master dark: the flat "
                                "divides the bias with the light, which leaves the vignetting "
                                "partly in the results");
+    }
+    // Only where the lights lose their bias: where it stays in them, the warnings above say so. A
+    // pedestal given for every input and an overscan correction here take a level off the flat.
+    const bool flat_level_taken =
+        flat_dark || options_.overscan ||
+        (options_.input_pedestal == InputPedestal::literal && options_.input_pedestal_value > 0.0);
+    if (flat_ && !flat_level_taken && (bias_ || (dark_ && options_.dark_includes_bias)) &&
+        combined_with_bias(flat_->metadata())) {
+        warnings_.emplace_back("the HISTORY of the master flat says that nothing was subtracted "
+                               "from its frames when it was made, and there is no master "
+                               "flat-dark: the flat still holds its bias and corrects the "
+                               "vignetting too little");
     }
 
     // The bias subtracted twice: a dark that lost its bias already but is taken as containing
@@ -3517,6 +3539,9 @@ constexpr auto message_forms = std::to_array<std::string_view>({
     "the results",
     "there is neither a master bias nor a master dark: the flat divides the bias with the light, "
     "which leaves the vignetting partly in the results",
+    "the HISTORY of the master flat says that nothing was subtracted from its frames when it was "
+    "made, and there is no master flat-dark: the flat still holds its bias and corrects the "
+    "vignetting too little",
     "the master dark seems to hold no bias (median {1} against {2} of the master bias): taken as "
     "containing it, part of the bias stays in the results",
     "the master dark seems to hold no bias (median {1} against {2} of the master bias): taken as "

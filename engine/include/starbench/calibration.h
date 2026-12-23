@@ -236,7 +236,8 @@ struct CalibrationOptions {
     std::optional<std::filesystem::path> master_dark;
     /// A master flat. Without master_flat_dark it must be free of bias and dark signal: made from
     /// flat frames from which a master bias or a master flat-dark was subtracted (see
-    /// FrameCombinationOptions::subtract).
+    /// FrameCombinationOptions::subtract). One whose HISTORY says that combine_frames made it
+    /// with nothing subtracted gives a warning.
     std::optional<std::filesystem::path> master_flat;
     /// A master dark of the flats' exposure (a flat-dark), subtracted from the master flat before
     /// it is scaled. Needs a master flat.

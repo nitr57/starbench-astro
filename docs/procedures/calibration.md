@@ -406,9 +406,11 @@ and a nebula (`tests/dark_optimisation_test.cpp`).
   Never without Scale by dark time.
 - **A flat with neither a master bias nor a master dark** gives a warning: it then divides the bias of the
   lights too, and part of the vignetting stays.
-- **A flat that still holds its own bias** is not noticed. The bias makes it look more even than the light
-  path is, so it corrects too little. Only the opposite gives a warning: a flat-dark for a flat whose HISTORY
-  says that a master was subtracted from its frames.
+- **A flat that still holds its own bias** looks more even than the light path is, so it corrects too
+  little. A warning comes where the HISTORY of the flat says that Starbench combined it and names nothing
+  that was subtracted, you give no flat-dark, and the bias is taken off the lights. A flat that another
+  program made is not noticed.
+- **A flat-dark for a flat that had a master subtracted**, by its HISTORY, gives a warning.
 - **Colour.** Raw colour frames are not interpolated. Channels are calibrated each by itself, with one
   factor of the dark for all.
 
