@@ -428,6 +428,28 @@ class ComplianceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Changed Qt"):
                 check.check_binaries(root, system, build, text)
 
+    def test_german_qt_translation_is_accounted_for(self):
+        file = self.root / "translations/qtbase_de.qm"
+        core = self.root / "lib/libQt6Core.so.6"
+        for path in (file, core):
+            path.parent.mkdir()
+            path.write_bytes(b"test")
+        (self.root / "package").mkdir()
+        (self.root / "package/qt-files.txt").write_text("".join(
+            f"{module}|{check.sha256(path)}|{path.relative_to(self.root).as_posix()}\n"
+            for module, path in (("qttranslations", file), ("qtbase", core))))
+        (self.root / "packaging").mkdir()
+        (self.root / "packaging/qt-sources.sha256").write_text(
+            f"{'0' * 64}  qtbase-everywhere-src-1.tar.xz\n"
+            f"{'0' * 64}  qttranslations-everywhere-src-1.tar.xz\n")
+        text = "qtbase-everywhere-src-1.tar.xz and qttranslations-everywhere-src-1.tar.xz"
+        with patch.object(check, "ROOT", self.root):
+            rows = check.check_binaries(self.root, "linux", self.root, text)
+            self.assertTrue(any("qtbase_de.qm" in row and "BSD-3-Clause" in row for row in rows))
+            self.assertTrue(any("libQt6Core" in row and "LGPL-3.0" in row for row in rows))
+            with self.assertRaisesRegex(ValueError, "source reference: qttranslations"):
+                check.check_binaries(self.root, "linux", self.root, text.split()[0])
+
     def test_windows_uses_system_runtime(self):
         qt = self.root / "Qt6Core.dll"
         qt.write_bytes(b"test")
@@ -503,6 +525,15 @@ class ComplianceTests(unittest.TestCase):
         notices.write_text(text.replace("Apache-2.0 for the C headers", "MIT"), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "attribution"):
             check.check_notices(self.root, "linux", set())
+        # Qt's German translation brings its own licence text.
+        german = text + " qttranslations-everywhere-src-1 licenses/qt/BSD-3-Clause.txt"
+        notices.write_text(german, encoding="utf-8")
+        licence = self.root / "licenses/qt/BSD-3-Clause.txt"
+        licence.write_text("another text", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Wrong qt/BSD-3-Clause"):
+            check.check_notices(self.root, "linux", set())
+        licence.write_bytes((check.LICENCES / "qt/BSD-3-Clause.txt").read_bytes())
+        check.check_notices(self.root, "linux", set())
         notices.write_text(text, encoding="utf-8")
         guide = self.root / "README-WINDOWS.txt"
         guide.write_bytes((check.ROOT / "packaging" / guide.name).read_bytes())

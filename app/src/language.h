@@ -19,6 +19,7 @@
 #include <string_view>
 
 class QCoreApplication;
+class QTranslator;
 
 namespace starbench::app {
 
@@ -51,8 +52,15 @@ inline constexpr Language default_language = Language::system;
 /// the translations.
 [[nodiscard]] Language language_in_use(Language language, const QStringList& system_languages);
 
-/// Installs the translations for the choice on the application, the program's own and, where Qt
-/// has them installed, Qt's (the buttons of standard dialogs). Call it once, before the first
+/// Installs Qt's own translation for a language code ("de"), the texts of the standard buttons and
+/// of Qt's dialogs, from its file qtbase_<code>.qm in folder. The packages carry the German one
+/// (cmake/StarbenchDeployQt.cmake). Returns the translator, which the application owns, or null
+/// when the file is not there; Qt's texts then stay English.
+QTranslator* install_qt_translation(QCoreApplication& application, const QString& code,
+                                    const QString& folder);
+
+/// Installs the translations for the choice on the application, the program's own and, where its
+/// file is found, Qt's (install_qt_translation). Call it once, before the first
 /// window is made and before the first process of the engine is asked for, whose declaration
 /// texts it translates as well (starbench::set_declaration_translator). Returns whether the
 /// program's translation was found and installed; nothing is installed for English.

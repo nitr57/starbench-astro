@@ -383,6 +383,18 @@ if(_starbench_qt_version OR (STARBENCH_WITH_APP AND _starbench_qt_built))
         list(APPEND _starbench_qt_texts installed
             "Qt: code of third parties in Qt: qt/THIRD-PARTY-CODE-IN-QT.txt"
             "${STARBENCH_QT_LICENCE_FILE}")
+        # Qt's German translation, a file of qttranslations, has a licence of its own. Qt's bill
+        # of materials of the module names it ("BSD-3-Clause" beside Qt's commercial licence).
+        if("qttranslations" IN_LIST _starbench_qt_modules)
+            _starbench_notices_wrap(_starbench_text "  " "  "
+                "The German translation of Qt's own texts, the file qtbase_de.qm of the module "
+                "qttranslations, unchanged, is under another licence, BSD-3-Clause: "
+                "licenses/qt/BSD-3-Clause.txt.")
+            string(APPEND _starbench_qt_text "${_starbench_text}")
+            list(APPEND _starbench_qt_texts installed
+                "Qt: German translation of Qt's texts: qt/BSD-3-Clause.txt"
+                "${_starbench_notices_licences}/qt/BSD-3-Clause.txt")
+        endif()
     else()
         string(CONCAT _starbench_qt_text
             "Qt ${_starbench_qt_version}\n"

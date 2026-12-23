@@ -2,8 +2,9 @@
 
 // The language of the program's texts (language.h): the stored keys, which language a choice
 // comes to on a system, the setting in Edit › Settings › Appearance, the German translation in
-// the program's resources, that every translation keeps the placeholders of its source text, and
-// that lupdate found every text in the context the program asks for it.
+// the program's resources, Qt's own German texts on the standard buttons, that every translation
+// keeps the placeholders of its source text, and that lupdate found every text in the context the
+// program asks for it.
 
 #include "app_test_support.h"
 #include "appearance_panel.h"
@@ -12,10 +13,15 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QApplication>
 #include <QComboBox>
+#include <QDialogButtonBox>
 #include <QFile>
+#include <QLibraryInfo>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QTranslator>
 #include <QXmlStreamReader>
 
@@ -23,6 +29,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -149,6 +156,37 @@ TEST_CASE("language: the setting in Edit › Settings › Appearance", "[app][la
     // A new panel shows what is stored.
     const AppearancePanel again(settings.settings);
     CHECK(again.language_choice() == Language::german);
+}
+
+namespace {
+
+/// The text of a standard button as a dialog made now shows it, without the mark of its key.
+QString standard_button_text(QDialogButtonBox::StandardButton button) {
+    const QDialogButtonBox box(button);
+    return box.button(button)->text().remove(QLatin1Char('&'));
+}
+
+} // namespace
+
+TEST_CASE("language: without Qt's own translation the standard buttons stay English",
+          "[app][language]") {
+    const QTemporaryDir empty;
+    REQUIRE(empty.isValid());
+    CHECK(install_qt_translation(*qApp, QStringLiteral("de"), empty.path()) == nullptr);
+    CHECK(standard_button_text(QDialogButtonBox::Cancel) == QStringLiteral("Cancel"));
+}
+
+TEST_CASE("language: the standard buttons are German with Qt's own translation",
+          "[app][language]") {
+    const QString folder = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+    if (!QFile::exists(folder + QStringLiteral("/qtbase_de.qm"))) {
+        SKIP("this Qt has no German translation (on Debian and Ubuntu qt6-translations-l10n)");
+    }
+    const std::unique_ptr<QTranslator> german(
+        install_qt_translation(*qApp, QStringLiteral("de"), folder));
+    REQUIRE(german != nullptr);
+    CHECK(standard_button_text(QDialogButtonBox::Cancel) == QStringLiteral("Abbrechen"));
+    CHECK(standard_button_text(QDialogButtonBox::Save) == QStringLiteral("Speichern"));
 }
 
 #ifdef STARBENCH_WITH_TRANSLATIONS

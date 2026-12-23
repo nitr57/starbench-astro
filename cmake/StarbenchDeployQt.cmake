@@ -27,8 +27,14 @@
 #   the frameworks through its run path @executable_path/../Frameworks. It does not deploy
 #   the offscreen platform plugin, which is copied in afterwards; the bundle is signed by
 #   cmake/StarbenchPackageFinish.cmake once everything is in place.
-# Qt's translations are not copied: in a package the texts of Qt's own dialogs stay English, also
-# where the program shows its German ones (app/src/language.cpp).
+# Of Qt's translations every package carries one file, qtbase_de.qm of the module qttranslations,
+# as Qt ships it: the German texts of Qt's own buttons and dialogs, which the program loads with
+# its own German ones (install_translations in app/src/language.cpp). It goes to translations/,
+# on macOS to Contents/Resources/translations, where qt.conf leads Qt. Without the file those
+# texts stay English and nothing else changes. Qt's deployment is told to copy no translations,
+# since it would merge the catalogues of every language into new files. The file goes into a
+# package only when packaging/qt-sources.sha256 lists the source archive of qttranslations, so
+# that a release never carries it without its source.
 
 include_guard(GLOBAL)
 
@@ -83,7 +89,7 @@ elseif(NOT Qt6_VERSION VERSION_EQUAL _starbench_qt_licence_version)
         "configure with -DSTARBENCH_PACKAGE_ANY_QT=ON; such a package is not for publishing.")
 endif()
 file(STRINGS "${PROJECT_SOURCE_DIR}/packaging/qt-sources.sha256" _starbench_lines
-    REGEX "-everywhere-src-")
+    REGEX "^[0-9a-f]+  .*-everywhere-src-")
 foreach(_starbench_line IN LISTS _starbench_lines)
     if(NOT STARBENCH_PACKAGE_ANY_QT
         AND NOT _starbench_line MATCHES "-everywhere-src-${Qt6_VERSION}\\.tar\\.xz$")
@@ -92,6 +98,30 @@ foreach(_starbench_line IN LISTS _starbench_lines)
             "SHA-256 sums Qt publishes for that release (see docs/licensing.md, \"Releases\").")
     endif()
 endforeach()
+# Qt's German translation (see the top).
+set(_starbench_qt_german "")
+if(STARBENCH_WITH_TRANSLATIONS)
+    if(_starbench_lines MATCHES "qttranslations-everywhere-src-")
+        set(_starbench_qt_german
+            "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_de.qm")
+        if(NOT EXISTS "${_starbench_qt_german}" AND STARBENCH_PACKAGE_ANY_QT)
+            message(WARNING "STARBENCH_PACKAGE: ${_starbench_qt_german}, Qt's German "
+                "translation, is missing; the standard buttons of the German program stay "
+                "English in this package.")
+            set(_starbench_qt_german "")
+        elseif(NOT EXISTS "${_starbench_qt_german}")
+            message(FATAL_ERROR "STARBENCH_PACKAGE: ${_starbench_qt_german}, Qt's German "
+                "translation, is missing. Install the module qttranslations of Qt "
+                "${Qt6_VERSION}, which Qt's own binaries hold, or configure with "
+                "-DSTARBENCH_WITH_TRANSLATIONS=OFF for a program that shows English only.")
+        endif()
+    else()
+        message(WARNING "STARBENCH_PACKAGE: packaging/qt-sources.sha256 does not list "
+            "qttranslations-everywhere-src-${Qt6_VERSION}.tar.xz, so the package leaves out "
+            "Qt's German translation and the standard buttons of the German program stay "
+            "English. Add the line with the SHA-256 sum that Qt publishes beside the archive.")
+    endif()
+endif()
 unset(_starbench_line)
 unset(_starbench_lines)
 unset(_starbench_qt_licence_file)
@@ -168,6 +198,22 @@ if(NOT EXISTS "${_platforms}/libqoffscreen.dylib")
     endif()
 endif()
 ]=])
+    if(_starbench_qt_german)
+        # Where Qt looks for its translations: a bundle keeps such files in Resources, which the
+        # qt.conf that macdeployqt writes there does not say.
+        string(APPEND _starbench_deploy [=[
+
+set(_qt_conf "${QT_DEPLOY_PREFIX}/@STARBENCH_MACOS_BUNDLE_NAME@.app/Contents/Resources/qt.conf")
+file(READ "${_qt_conf}" _paths)
+if(NOT _paths MATCHES "Translations *=")
+    string(REPLACE "[Paths]" "[Paths]\nTranslations = Resources/translations" _paths "${_paths}")
+    if(NOT _paths MATCHES "Translations *=")
+        message(FATAL_ERROR "${_qt_conf} has no section [Paths]")
+    endif()
+    file(WRITE "${_qt_conf}" "${_paths}")
+endif()
+]=])
+    endif()
     # The Qt frameworks are in Contents/Frameworks of the bundle. Installing takes the run paths
     # of the build out of the program, and macdeployqt adds the one to the frameworks only when
     # it finds one to Qt to replace, so the program is given it here.
@@ -218,18 +264,34 @@ if(_starbench_deploy)
     install(SCRIPT "${_starbench_deploy_script}")
 endif()
 
+# Qt's German translation, unchanged.
+if(_starbench_qt_german)
+    if(APPLE)
+        set(_starbench_qt_translations
+            "${STARBENCH_MACOS_BUNDLE_NAME}.app/Contents/Resources/translations")
+    else()
+        set(_starbench_qt_translations translations)
+    endif()
+    install(FILES "${_starbench_qt_german}" DESTINATION "${_starbench_qt_translations}")
+    unset(_starbench_qt_translations)
+endif()
+
 # The Qt modules whose libraries and plugins the deployment above copies, whose source archives
 # the notices name: qtbase everywhere; Qt SVG, whose library comes with the SVG image and icon
 # plugins, except in the package made with MinGW, which leaves them out; on Linux also qtwayland,
 # whose decoration and shell plugins (the rest of Qt's Wayland support is in qtbase since Qt
-# 6.10) Qt's generic deployment copies. cmake/StarbenchPackageFinish.cmake checks this list
-# against what was copied.
+# 6.10) Qt's generic deployment copies; and qttranslations for the German translation. That
+# module holds no code of third parties, so licenses/qt/THIRD-PARTY-CODE-IN-QT.txt has nothing on
+# it. cmake/StarbenchPackageFinish.cmake checks this list against what was copied.
 if(WIN32 AND CMAKE_CROSSCOMPILING)
     set(_starbench_qt_modules qtbase)
 elseif(APPLE OR WIN32)
     set(_starbench_qt_modules qtbase qtsvg)
 else()
     set(_starbench_qt_modules qtbase qtsvg qtwayland)
+endif()
+if(_starbench_qt_german)
+    list(APPEND _starbench_qt_modules qttranslations)
 endif()
 
 # For the notices of cmake/StarbenchPackaging.cmake, which is processed in the top directory,
@@ -248,6 +310,7 @@ set_property(GLOBAL PROPERTY STARBENCH_PACKAGE_QT_MODULES "${_starbench_qt_modul
 set_property(GLOBAL PROPERTY STARBENCH_PACKAGE_QT_SBOM "${_starbench_qt_sbom}")
 unset(_file)
 unset(_module)
+unset(_starbench_qt_german)
 unset(_starbench_qt_modules)
 unset(_starbench_qt_sbom)
 unset(_starbench_qt_plugins)

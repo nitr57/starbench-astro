@@ -6,8 +6,8 @@
 #
 #   STARBENCH_NOTICES_FILES  the folders, relative to the installation, that hold
 #                            THIRD-PARTY-NOTICES.txt
-#   STARBENCH_QT_MODULES     the Qt modules whose libraries and plugins the notices say the
-#                            package holds (cmake/StarbenchDeployQt.cmake); empty without Qt
+#   STARBENCH_QT_MODULES     the Qt modules whose files the notices say the package holds
+#                            (cmake/StarbenchDeployQt.cmake); empty without Qt
 #   STARBENCH_ICU_MARKER     the line of the notices that is replaced by the notice on ICU
 #   STARBENCH_SIGN_BUNDLE    on macOS, the application bundle to sign; empty elsewhere
 #   STARBENCH_PACKAGE_WORK_DIR  a folder of the build for files fetched here
@@ -15,9 +15,9 @@
 #
 # Qt: the notices name the source archives of the Qt modules the package holds, and licenses/qt
 # holds the notices of the code of third parties in them. Both were written before Qt was
-# copied in, so they are checked against what was copied: a package whose Qt libraries and
-# plugins come from other modules than the notices name, or from a module this file does not
-# know, or whose licenses/qt is empty, is not made.
+# copied in, so they are checked against what was copied: a package whose Qt libraries, plugins
+# and translation come from other modules than the notices name, or from a module this file does
+# not know, or whose licenses/qt is empty, is not made.
 #
 # ICU: Qt's binaries for Linux ship ICU next to the Qt libraries, and the deployment copies it
 # into lib/ when Qt's libraries use it. Whether it did is known only now, as is its version. Its
@@ -87,7 +87,9 @@ if(STARBENCH_QT_MODULES)
     # a program can load, Qt SVG's libraries and its SVG plugins, the plugins that Qt 6.10 still
     # builds in qtwayland (the other Wayland parts are in qtbase), and the image format plugins
     # of Qt Image Formats, which Qt's deployment copies where that module is installed (as in a
-    # distribution's Qt), but which no package is meant to hold.
+    # distribution's Qt), but which no package is meant to hold. A message file (.qm) is known
+    # only if it is Qt's German translation, in the folder where cmake/StarbenchDeployQt.cmake
+    # puts it.
     set(_qtbase_libraries Concurrent Core DBus EglFSDeviceIntegration EglFsKmsGbmSupport
         EglFsKmsSupport Gui Network OpenGL OpenGLWidgets PrintSupport Sql Test
         WaylandClient WaylandEglClientHwIntegration WlShellIntegration Widgets XcbQpa Xml)
@@ -112,6 +114,8 @@ if(STARBENCH_QT_MODULES)
             set(_kind plugin)
         elseif(_file MATCHES "^()()([^/]+)/([^/]+)\\.dll$")
             set(_kind plugin)
+        elseif(_file MATCHES "\\.qm$")
+            set(_kind translation)
         endif()
         set(_module "")
         if(_kind STREQUAL "library")
@@ -159,6 +163,12 @@ if(STARBENCH_QT_MODULES)
             else()
                 set(_module "?")
             endif()
+        elseif(_kind STREQUAL "translation")
+            if(_file MATCHES "^([^/]+\\.app/Contents/Resources/)?translations/qtbase_de\\.qm$")
+                set(_module qttranslations)
+            else()
+                set(_module "?")
+            endif()
         endif()
         if(_module STREQUAL "?")
             list(APPEND _unknown "${_file}")
@@ -169,8 +179,8 @@ if(STARBENCH_QT_MODULES)
     endforeach()
     if(_unknown)
         list(JOIN _unknown ", " _unknown)
-        message(FATAL_ERROR "STARBENCH_PACKAGE: the package holds Qt libraries or plugins of a "
-            "module that cmake/StarbenchPackageFinish.cmake does not know: ${_unknown}. Find "
+        message(FATAL_ERROR "STARBENCH_PACKAGE: the package holds Qt files of a module "
+            "that cmake/StarbenchPackageFinish.cmake does not know: ${_unknown}. Find "
             "their module, add it to the lists there and to the modules of this system in "
             "cmake/StarbenchDeployQt.cmake (STARBENCH_PACKAGE_QT_MODULES), and check that "
             "packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt covers it.")
@@ -181,9 +191,9 @@ if(STARBENCH_QT_MODULES)
     list(SORT _named)
     if(NOT _found STREQUAL _named)
         message(FATAL_ERROR "STARBENCH_PACKAGE: the notices name the Qt modules '${_named}', "
-            "but the package holds libraries or plugins of '${_found}'. Correct the modules of "
-            "this system in cmake/StarbenchDeployQt.cmake (STARBENCH_PACKAGE_QT_MODULES) and "
-            "check that packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt covers them.")
+            "but the package holds files of '${_found}'. Correct the modules of this system in "
+            "cmake/StarbenchDeployQt.cmake (STARBENCH_PACKAGE_QT_MODULES) and check that "
+            "packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt covers them.")
     endif()
 endif()
 

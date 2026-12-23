@@ -471,6 +471,10 @@ def check_notices(folder, system, used):
                 f"Wrong {path}")
     text = (folder / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
     words = " ".join(text.split())
+    if "qttranslations-everywhere-src-" in words:
+        path = "qt/BSD-3-Clause.txt"
+        require("licenses/" + path in words and
+                contents(LICENCES / path) == contents(folder / "licenses" / path), f"Wrong {path}")
     credits = [] if system == "macos" else [*KHRONOS, "Apache-2.0 for the C headers"]
     for phrase in ["Copyright (C) The Qt Company Ltd.", "LGPL-3.0", "licenses/LGPL-3.0.txt",
                    "LICENSE.txt", "CC-BY-SA-4.0", "10.25039/CIE.DS.etgmuqt5",
@@ -588,7 +592,9 @@ def check_binaries(root, system, build, text):
                 require(relative.lower() in {"starbench.exe", "starbench-cli.exe"},
                         f"Unexpected Windows executable or installer: {relative}")
         if path in qt:
-            licence = f"{qt[path]} (LGPL-3.0, licenses/qt)"
+            terms = ("BSD-3-Clause, licenses/qt/BSD-3-Clause.txt" if qt[path] == "qttranslations"
+                     else "LGPL-3.0, licenses/qt")
+            licence = f"{qt[path]} ({terms})"
         elif system == "linux" and ICU.fullmatch(relative):
             terms = root / "licenses/ICU-LICENSE.txt"
             require("ICU-LICENSE.txt" in text and name in text and "ICU 73.2 (" in text and

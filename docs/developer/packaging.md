@@ -94,6 +94,11 @@ What a package holds:
   desktop and the offscreen platform, which `--self-test` uses in the smoke test, but no
   translations of Qt. Which modules of Qt a package holds is described in
   [Licensing](../licensing.md#packages).
+- **Qt's German texts.** For the standard buttons of the German program a package carries one file of
+  Qt's module qttranslations, `qtbase_de.qm`, unchanged: in `translations/`, on macOS in
+  `Contents/Resources/translations/` of the bundle. It is copied only when
+  `packaging/qt-sources.sha256` lists the source archive of the module. Without that line the
+  configuration warns, the package leaves the file out and the buttons stay English.
 - **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of the software and data of other
   authors in a build, made at configure time from what the build used: among others Qt's version and
   where its source is, the font, every library with its version (and commit, where the build
@@ -125,6 +130,8 @@ The configuration stops, among other cases, when
 - Qt is another release than the one in `packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt`, or
   `packaging/qt-sources.sha256` names another one. With `STARBENCH_PACKAGE_ANY_QT=ON` the first
   is a warning and the second is not checked;
+- `packaging/qt-sources.sha256` lists the source archive of qttranslations and the Qt has no
+  `qtbase_de.qm`; with `STARBENCH_PACKAGE_ANY_QT=ON` this is a warning too;
 - a licence text that the notices name is missing;
 - a run-time library of MinGW that the package needs is not found.
 
@@ -135,8 +142,8 @@ The last install step (`cmake/StarbenchPackageFinish.cmake`) runs after every fi
 package is made when
 
 - the folder with the notices of the code in Qt is missing or empty;
-- a Qt library or plugin belongs to a module the step does not know, or the modules found are not the
-  ones the notices name;
+- a Qt library, a plugin or a translation belongs to a module the step does not know, or the modules
+  found are not the ones the notices name;
 - a package made with MSVC holds a DLL whose name does not begin with `q`, or an installer, or a
   program other than the two of Starbench. An `icuuc.dll` beside the programs that is the same file
   as the one in the System32 folder of the build machine is removed before this check, since
@@ -155,6 +162,7 @@ on all three systems. Its checks, beside those named under [Packages](#packages)
 - `starbench-cli processes` runs.
 - On Linux, `ldd` and the dynamic loader's own report show that no Qt or ICU library comes from
   outside the package.
+- The program finds Qt's German translation in the package, if the package has one.
 - A copy of the package starts with its Qt Core replaced. On Linux the replacement is the file in
   `STARBENCH_TEST_CORE`, if that is set; `packaging/build-qt-core.sh` builds one. Without it, and on
   the other systems, the replacement is the same library with other metadata.
