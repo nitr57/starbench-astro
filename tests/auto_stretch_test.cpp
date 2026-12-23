@@ -7,6 +7,7 @@
 #include "processes/midtone_transfer.h"
 #include "test_support.h"
 
+#include <starbench/gpu.h>
 #include <starbench/image.h>
 #include <starbench/process.h>
 #include <starbench/statistics.h>
@@ -352,6 +353,52 @@ TEST_CASE("auto_stretch stops when the background is at or below 0", "[auto_stre
     CHECK_THAT(error_of(rgb, parameters(0.25, 2.8, false)),
                ContainsSubstring("the background of the blue channel (median 0) is at or below 0"));
     CHECK(error_of(rgb, parameters(0.25, 2.8, true)).empty());
+}
+
+TEST_CASE("auto_stretch leaves a composite whose background is at white as it is",
+          "[auto_stretch][composite]") {
+    // The sky of the green channel at 1.25, as a layer below that adds light can bring it there.
+    Image bright = sky(3, {0.004F, 1.25F, 0.003F}, 0.0002F, 9, 101, 51);
+    bright.at(5, 5, 0) = -0.25F;
+    bright.at(6, 5, 0) = std::numeric_limits<float>::quiet_NaN();
+    for (const bool linked : {true, false}) {
+        CAPTURE(linked);
+        const ParameterSet set = parameters(0.25, 2.8, linked);
+        CHECK_THAT(error_of(bright, set), ContainsSubstring("is at or above 1"));
+
+        std::vector<std::string> cautions;
+        std::any measured;
+        ExecutionContext context;
+        context.composite = true;
+        context.cautions = [&](std::string_view text) { cautions.emplace_back(text); };
+        context.measurements = [&](const std::any& found) { measured = found; };
+        Image layer = bright;
+        auto_stretch().apply(layer, set, context);
+        CHECK(identical(layer, bright));
+        CHECK(cautions == std::vector<std::string>{"Auto Stretch: the sky is at or above white, "
+                                                   "so the image is left as it is."});
+
+        // A preview of a part, with what was measured on the whole.
+        REQUIRE(auto_stretch().runs_measured(set, measured));
+        ExecutionContext preview;
+        preview.composite = true;
+        preview.measured = measured;
+        Image pixel(1, 1, 3);
+        pixel.at(0, 0, 0) = 0.004F;
+        pixel.at(0, 0, 1) = 1.5F;
+        pixel.at(0, 0, 2) = 0.003F;
+        const Image before = pixel;
+        auto_stretch().apply(pixel, set, preview);
+        CHECK(identical(pixel, before));
+    }
+    starbench::test::on_each_device([&](starbench::GpuDevice& device) {
+        ExecutionContext context;
+        context.composite = true;
+        context.gpu.device = &device;
+        Image layer = bright;
+        auto_stretch().apply(layer, parameters(), context);
+        CHECK(identical(layer, bright));
+    });
 }
 
 TEST_CASE("auto_stretch does not darken a background above the target", "[auto_stretch]") {

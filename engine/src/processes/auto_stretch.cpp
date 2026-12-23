@@ -77,7 +77,9 @@ ProcessDeclaration auto_stretch_declaration() {
         "curve, values below 0 and above 1 are clipped all the same. Pixels without a value stay "
         "without a value. The process stops with a message, and leaves the image unchanged, if the "
         "background is at or below 0, if it is at or above 1 (the image is not scaled to the range "
-        "0 to 1), or if the measured channels have no pixel value at all.";
+        "0 to 1), or if the measured channels have no pixel value at all. As an adjustment layer "
+        "it leaves the picture below as it is where that picture's background is at or above 1, "
+        "and says so.";
     declaration.credits = {detail::siril_credit(CreditKind::defaults, "autostretch")};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): it measures the whole image.
@@ -250,6 +252,9 @@ class AutoStretch final : public Process {
                                 const ExecutionContext& context) const override {
         const std::vector<detail::MidtoneTransfer> transfers =
             transfers_for(input, parameters, context.part(0.0, statistics_share));
+        if (transfers.empty()) {
+            return input;
+        }
         // Every sample is written by apply_transfers.
         Image output = Image::uninitialized(input.width(), input.height(), input.channels());
         output.metadata() = input.metadata();
@@ -261,13 +266,17 @@ class AutoStretch final : public Process {
                                        const ExecutionContext& context) const override {
         const std::vector<detail::MidtoneTransfer> transfers =
             transfers_for(input, parameters, context.part(0.0, statistics_share));
+        if (transfers.empty()) {
+            return input;
+        }
         return detail::apply_transfers_on_gpu(input, transfers,
                                               context.part(statistics_share, 1.0));
     }
 
   private:
-    /// Measures the image and returns the transfer of each channel. Throws ProcessError for the
-    /// images described in the declaration.
+    /// Measures the image and returns the transfer of each channel; none for a composite below an
+    /// adjustment layer whose background is at or above white, which stays as it is. Throws
+    /// ProcessError for the images described in the declaration.
     static std::vector<detail::MidtoneTransfer> transfers_for(const Image& input,
                                                               const ParameterSet& parameters,
                                                               const ExecutionContext& context) {
@@ -298,6 +307,11 @@ class AutoStretch final : public Process {
                 continue;
             }
             any_finite = true;
+            if (channel.median >= 1.0 && context.composite) {
+                context.report_caution("Auto Stretch: the sky is at or above white, so the image "
+                                       "is left as it is.");
+                return {};
+            }
             if (channel.median >= 1.0) {
                 throw ProcessError(detail::unit_range_refusal(
                     "Auto Stretch", background_name(c, shown), channel.median));

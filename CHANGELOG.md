@@ -327,6 +327,9 @@ Help › What's New.
 - Gradient Removal by Reference took a scale for certain that the noise of the reference alone had
   given. A large nebula could then be taken for a gradient. It now takes the scale from the
   headers there, or stops and says what helps. An even reference needs no scale, as before.
+- As an adjustment layer Auto Stretch, Balanced Stretch and Statistical Stretch no longer stop when
+  the sky of the picture below lies at or above white. They leave the picture as it is and say so, as
+  Detail-Preserving Stretch does.
 
 ## [0.2.0] - 2026-12-21
 

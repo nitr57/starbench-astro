@@ -159,8 +159,9 @@ struct BlackPointClipping {
 /// it before the process is applied.
 ///
 /// Throws ParameterError if the set belongs to another process, and ProcessError with the
-/// process's message where it refuses the image (no sample above 0, a sky at or above 1);
-/// ProcessCancelled when the context's flag is set.
+/// process's message where it refuses the image (no sample above 0, a sky at or above 1; in a
+/// composite below an adjustment layer such a sky gives no black points instead, since the image
+/// stays as it is); ProcessCancelled when the context's flag is set.
 [[nodiscard]] BlackPointClipping statistical_stretch_clipping(const Image& image,
                                                               const ParameterSet& parameters,
                                                               const ExecutionContext& context = {});

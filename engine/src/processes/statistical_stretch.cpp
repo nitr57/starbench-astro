@@ -118,6 +118,7 @@
 #include <span>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -158,7 +159,8 @@ ProcessDeclaration statistical_stretch_declaration() {
         "Shadow clipping. Values above 1 become white, and pixels without a value stay without "
         "a value. It stops with a message, and leaves the image "
         "unchanged, if no sample is above 0 or if the sky is at or above 1 (the image is not "
-        "scaled to the range 0 to 1).\n"
+        "scaled to the range 0 to 1). As an adjustment layer it leaves the picture below as it is "
+        "where that picture's sky is at or above 1, and says so.\n"
         "\n"
         "The method follows Statistical Stretch of Seti Astro Suite Pro by Franklin Marek "
         "(GPL-3.0).";
@@ -322,6 +324,9 @@ struct Plan {
     BlackPointClipping clipping;
     /// What was measured.
     Skies skies;
+    /// Whether the image stays as it is: a composite below an adjustment layer whose sky is at or
+    /// above white. There are no transfers then.
+    bool unchanged = false;
 };
 
 /// The transfer that brings median, after the black point black, to the target: the one
@@ -413,7 +418,15 @@ detail::MidtoneTransfer transfer_for(double median, const BlackPointClip& clip, 
     return transfer;
 }
 
-/// The skies of the channels, each checked to lie below 1.
+/// Whether the sky of a channel, or with luminance that of the luminance, is at or above white.
+bool sky_at_white(const Skies& skies, bool luminance) {
+    const auto at_white = [](const std::optional<Sky>& sky) { return sky && sky->median >= 1.0; };
+    return std::any_of(skies.channels.begin(), skies.channels.end(), at_white) ||
+           (luminance && at_white(skies.luminance));
+}
+
+/// The skies of the channels, each checked to lie below 1, except in a composite below an
+/// adjustment layer.
 std::vector<std::optional<Sky>> channel_skies(const Image& input, const ExecutionContext& context) {
     const std::size_t channels = input.channels();
     std::vector<std::optional<Sky>> skies;
@@ -422,7 +435,7 @@ std::vector<std::optional<Sky>> channel_skies(const Image& input, const Executio
         skies.push_back(
             measure_sky(input.plane(c), context.part(static_cast<double>(c) / share,
                                                      static_cast<double>(c + 1) / share)));
-        if (skies.back() && skies.back()->median >= 1.0) {
+        if (skies.back() && skies.back()->median >= 1.0 && !context.composite) {
             throw ProcessError(detail::unit_range_refusal(
                 label, "the sky of " + channel_name(c, channels), skies.back()->median));
         }
@@ -477,6 +490,28 @@ Plan plan_for(const Image& input, const ParameterSet& parameters, const Executio
     const std::vector<std::optional<Sky>> skies = channel_skies(input, own.part(0.0, 0.9));
     plan.skies.channels = skies;
     plan.skies.luminance_measured = luminance;
+    const auto left_as_it_is = [&] {
+        context.report_caution(std::string(label) + ": the sky is at or above white, so the image "
+                                                    "is left as it is.");
+        context.report_progress(1.0);
+        Plan none;
+        none.skies = plan.skies;
+        none.unchanged = true;
+        return none;
+    };
+    if (sky_at_white(plan.skies, false)) {
+        return left_as_it_is();
+    }
+    // The luminance is measured last, and its sky can leave a composite as it is. What the linked
+    // stretch reports waits until then.
+    std::vector<std::pair<bool, std::string>> held; // whether a caution, and the text
+    ExecutionContext linked_context = context;
+    if (luminance && context.composite) {
+        linked_context.messages = [&held](std::string_view text) {
+            held.emplace_back(false, text);
+        };
+        linked_context.cautions = [&held](std::string_view text) { held.emplace_back(true, text); };
+    }
     if (mode == "each" && channels > 1) {
         const auto share = static_cast<double>(channels);
         for (std::size_t c = 0; c < channels; ++c) {
@@ -499,7 +534,7 @@ Plan plan_for(const Image& input, const ParameterSet& parameters, const Executio
         }
     } else {
         plan.transfers.assign(channels, linked_transfer(input, skies, clipping, target,
-                                                        plan.clipping, counting, context));
+                                                        plan.clipping, counting, linked_context));
     }
     if (luminance) {
         const std::vector<float> plane = detail::brightness_plane(input, context.part(0.5, 0.6));
@@ -508,6 +543,17 @@ Plan plan_for(const Image& input, const ParameterSet& parameters, const Executio
             throw ProcessError(std::string(label) +
                                ": no pixel has a luminance above 0, so there is no sky to "
                                "measure. Choose Linked or Each on its own for this image.");
+        }
+        plan.skies.luminance = sky;
+        if (sky_at_white(plan.skies, true) && context.composite) {
+            return left_as_it_is();
+        }
+        for (const auto& [caution, text] : held) {
+            if (caution) {
+                context.report_caution(text);
+            } else {
+                context.report_message(text);
+            }
         }
         if (sky->median >= 1.0) {
             throw ProcessError(
@@ -521,7 +567,6 @@ Plan plan_for(const Image& input, const ParameterSet& parameters, const Executio
         plan.clipping.black_points.push_back(clip);
         plan.luminance = transfer_for(sky->median, clip, target, "the luminance", context);
         plan.colour_keeping = parameters.real("colour_keeping");
-        plan.skies.luminance = sky;
     }
     context.report_progress(1.0);
     return plan;
@@ -540,12 +585,15 @@ const Skies* given_skies(const ExecutionContext& context, const ParameterSet& pa
     if (luminance && !skies.luminance_measured) {
         return nullptr;
     }
+    if (!context.composite && sky_at_white(skies, luminance)) {
+        return nullptr; // measured in a composite; elsewhere such an image is refused
+    }
     return &skies;
 }
 
 /// The plan of plan_for from what it measured, computed as plan_for computes it, so that the
 /// transfers are the same, bit for bit; without the count of what the black points clip and
-/// without messages.
+/// without messages or cautions.
 Plan plan_measured(const Skies& skies, const ParameterSet& parameters) {
     const double target = parameters.real("background_target");
     const double clipping = parameters.real("shadow_clipping");
@@ -553,6 +601,10 @@ Plan plan_measured(const Skies& skies, const ParameterSet& parameters) {
     const std::size_t channels = skies.channels.size();
     Plan plan;
     plan.skies = skies;
+    if (sky_at_white(skies, mode == "luminance" && channels >= 3)) {
+        plan.unchanged = true;
+        return plan;
+    }
     if (mode == "each" && channels > 1) {
         for (const std::optional<Sky>& sky : skies.channels) {
             plan.transfers.push_back(
@@ -655,6 +707,9 @@ class StatisticalStretch final : public Process {
     [[nodiscard]] Image compute(const Image& input, const ParameterSet& parameters,
                                 const ExecutionContext& context) const override {
         const Plan plan = plan_of(input, parameters, context);
+        if (plan.unchanged) {
+            return input;
+        }
         // Every sample is written by apply_transfers or stretch_keeping_colour.
         Image output = Image::uninitialized(input.width(), input.height(), input.channels());
         output.metadata() = input.metadata();
@@ -675,6 +730,9 @@ class StatisticalStretch final : public Process {
             return compute(input, parameters, context);
         }
         const Plan plan = plan_of(input, parameters, context);
+        if (plan.unchanged) {
+            return input;
+        }
         return detail::apply_transfers_on_gpu(input, plan.transfers,
                                               context.part(statistics_share, 1.0));
     }

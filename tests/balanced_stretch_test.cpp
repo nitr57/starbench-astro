@@ -3,6 +3,7 @@
 #include "test_support.h"
 
 #include <starbench/balanced_stretch.h>
+#include <starbench/gpu.h>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -12,6 +13,9 @@
 #include <atomic>
 #include <cmath>
 #include <limits>
+#include <string>
+#include <string_view>
+#include <vector>
 
 using Catch::Matchers::WithinAbs;
 using starbench::ExecutionContext;
@@ -128,6 +132,56 @@ TEST_CASE("Balanced Stretch reuses its measurement on reduced previews", "[balan
     for (std::size_t i = 0; i < small.width(); ++i) {
         CHECK(small.at(i, 0) == full.samples()[i * 193]);
     }
+}
+
+TEST_CASE("Balanced Stretch leaves a composite whose sky is at white as it is",
+          "[balanced_stretch][composite]") {
+    // One channel at white is enough, although the mean of the three lies below it.
+    Image bright(101, 21, 3);
+    std::fill(bright.plane(0).begin(), bright.plane(0).end(), 0.1F);
+    std::fill(bright.plane(1).begin(), bright.plane(1).end(), 1.25F);
+    std::fill(bright.plane(2).begin(), bright.plane(2).end(), 0.2F);
+    bright.at(5, 5, 0) = -0.25F;
+    bright.at(6, 5, 0) = std::numeric_limits<float>::quiet_NaN();
+    const auto set = balanced().default_parameters();
+    Image refused = bright;
+    CHECK_THROWS_AS(balanced().apply(refused, set), starbench::ProcessError);
+    CHECK_THROWS_AS(starbench::measure_balanced_stretch(bright), starbench::ProcessError);
+
+    std::vector<std::string> cautions;
+    std::any measured;
+    ExecutionContext run;
+    run.composite = true;
+    run.cautions = [&](std::string_view text) { cautions.emplace_back(text); };
+    run.measurements = [&](const std::any& found) { measured = found; };
+    Image layer = bright;
+    balanced().apply(layer, set, run);
+    CHECK(identical(layer, bright));
+    CHECK(cautions == std::vector<std::string>{"Balanced Stretch: the sky is at or above white, "
+                                               "so the image is left as it is."});
+
+    // A preview of a part, with what was measured on the whole; without the composite below a
+    // layer the same measurement refuses the image.
+    REQUIRE(balanced().runs_measured(set, measured));
+    ExecutionContext preview;
+    preview.composite = true;
+    preview.measured = measured;
+    Image pixel(1, 1, 3);
+    std::fill(pixel.samples().begin(), pixel.samples().end(), 0.3F);
+    const Image before = pixel;
+    balanced().apply(pixel, set, preview);
+    CHECK(identical(pixel, before));
+    preview.composite = false;
+    CHECK_THROWS_AS(balanced().apply(pixel, set, preview), starbench::ProcessError);
+
+    starbench::test::on_each_device([&](starbench::GpuDevice& device) {
+        ExecutionContext context;
+        context.composite = true;
+        context.gpu.device = &device;
+        Image computed = bright;
+        balanced().apply(computed, set, context);
+        CHECK(identical(computed, bright));
+    });
 }
 
 TEST_CASE("Balanced Stretch handles a flat sky and refuses unusable data", "[balanced_stretch]") {
