@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Protected texts in the documents directly in docs/ and at the top; README.md here explains the
+# columns. Class A is enforced. Class B is a list for reading, which no test enforces.
+id	class	file	compare	times	length	sha256	links	references	first words	kind
+P-R01	A	README.md	bytes	1	192	dae562efd13b4d21cd4f119f3edc20e3c97b6714ad4af488acc8fbbd3915583f	-	-	<picture>	byte for byte: logo
+P-R03	A	docs/getting-started.md	words	1	795	84b11fd25b1e3ccfeb2623b35e738bda71a8fcb5418d1f965ef25c80946a7d0c	docs/licensing.md#sources	-	## Downloads There are no releases yet. A	shipped
+P-R04	A	docs/getting-started.md	words	1	840	547555c66fe364b015e5d631dfa7010e55c514269835d4f15a9856971f4df47a	docs/privacy.md#update-checks	-	Use **Help › Check for Updates** for a	service
+P-R05	A	docs/getting-started.md	words	1	681	aad81c8eee5088b48c46ad984854d974fdd2d55e1e40941fd5df4e3d0af8c36d	-	-	A package holds the programs, the Qt libraries	shipped
+P-R20	A	README.md	words	1	2014	b0d6262d4e53af252478b422708652baeccdceaf20b2c75a17733332e97b6ea5	docs/user/star-catalogue.md#downloading-the-catalogue	-	Plate solving and colour calibration use stars of	data terms
+P-R21	A	README.md	words	1	986	549009ba98bad40530ec2efc634e4b1367d827ee535bd8370b4748cfc2c23842	-	-	What is sent, and when: a request goes	service
+P-R22	A	README.md	words	1	331	8b36e4d8184f0a4d99b5617beef3eff8e6bd5a1653949b9dbb43ac24fcdbaae8	-	-	The same access fetches the H-alpha all-sky map	service
+P-R25	A	README.md	words	1	239	e7ff8040d26d44b421cb6c71edc96ebb37f8ff873463893e25e1b01902e68735	-	-	The Gaia data you download stay on your	data terms
+P-R26	A	docs/cli.md	words	1	352	2ee556dad56232e91175283613632f2a12f1d96db50a9dab965e22a0273dc56d	-	-	`starbench-cli --version` prints the version. `starbench-cli licences` lists	licence
+P-R27	A	docs/cli.md	words	1	777	2b4c66db0f00b08a9de03af6ce6370b252384131ad202eb80aef59ea56d66d7c	-	-	Five white references are measured spectra: the Sun	data terms
+P-R28	A	docs/cli.md	words	1	1080	287ea9130ef261a1a0b934c711ac3a94b6fb901925b779043dbefd802a2935ea	docs/procedures/star_catalogue.md	-	`starbench-cli catalogue` gives stars of the Gaia catalogue	service
+P-R29	A	docs/cli.md	words	1	508	3f19568b17106d9e81d739fe7afdadb45888104728420cbfecdabd6f3e2d3f40	-	-	`starbench-cli objects status` shows whether the object catalogue	service
+P-R30	A	docs/python.md	words	1	905	877524c05b2f139b53bc577e1dd874adde7380c7607be08460f259adfc243c11	-	-	`starbench.read_world_coordinates(image)` gives the astrometric solution in an image's	service
+P-R31	A	docs/python.md	words	1	830	7c0e54d7573548e6e346cb39e970f398d7c0a8f8fa67f0193e6eedff82ead188	docs/processes/annotate.md	-	`starbench.download_object_catalogue()` fetches the object catalogue of Annotation (see	service
+P-R32	A	README.md	bytes	1	1465	b275dd90b9ab166fa0412ff38ceae6a2fc1d89716af2605db4b1925b8c33d769	-	-	## Licence	byte for byte: licence
+P-R33	A	README.md	bytes	1	1509	cc51cead9fb12b5561d4b01b6fe297e1db0e72f73b621b6ebc376f6964297438	-	-	### Gaia data	byte for byte: Gaia data
+P-R34	A	README.md	bytes	1	140	8190bfd46fce2c7cf4149bb9a421095672c6a2220a7edd5a7b1108216edb64ea	-	-	## About the name	byte for byte: about the name
+P-R35	A	README.md	words	1	110	d83d7228458d0674cc69676d6ca7162ff7fa45bb53fd5ff5248537fb7642a8cf	docs/privacy.md	-	See [Privacy and support]() for what Starbench stores,	privacy
+P-R36	A	docs/getting-started.md	words	1	1024	b57a7d3912b7197a648b88a61c2efcaea2569984cd3ccba29053896e30debecc	-	-	- `starbench-<version>-linux-x86_64.AppImage` is a single executable file. Make	shipped
+P-R37	A	docs/getting-started.md	words	1	67	306cf42a12545056017fa6377f51ec7365c45abc9380a008a7741e335b1f5a4a	-	-	The two Linux downloads contain the same programs	shipped
+P-R38	A	docs/getting-started.md	words	1	359	3977e98cae50af84b1a7a33af54abfc54f11e01369ded41d838a02dc9057ded7	-	vc-runtime=https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist	- **Windows**: 64-bit Windows 10 or 11 on	shipped
+P-R57	B	docs/cli.md	words	1	668	9c940c3742f24fa1767ef0b545472d3e5de5ed36203333871f43927ae12e96c8	-	-	Mosaics on the command line: put every field	catalogue mention
+P-R58	A	docs/cli.md	words	1	516	f9aafe1fb8956bb52bbdef1fdc14741cd5f52635804c76c2b8d7b7c2d11f1acc	-	-	`starbench-cli curves` lists the curves over wavelength that	data origin
+P-R59	A	docs/cli.md	words	1	857	2fc5e60d247354525141fb11efcc82cecd62de0d04a869618ebf389b6d2daf7d	docs/procedures/plate_solve.md#blind-solving	-	`starbench-cli solve <file> [<output>]` plate solves an image	service
+P-R60	B	docs/cli.md	words	1	517	ce7b127d0dae14af9049f48b77a319afcada1e10c706c1fa46ad8b2db85642d8	docs/processes/spectrophotometric_colour_calibration.md	-	`starbench-cli apply spectrophotometric_colour_calibration` calibrates the colour of an	catalogue mention
+P-R61	A	docs/python.md	words	1	198	d383c4526aad499ebb747672f6a9455a6907d5e7d126a2bff77f924945fe7ffe	-	-	The build directory contains the package `starbench`, ready	shipped
+P-R62	A	docs/python.md	words	1	613	8024c1933cbc87fc21e264bb79be4015e3c6c100eb8b455ea9a623b19ab0a225	-	-	`starbench.solve(image, centre=..., scale=..., radius=2.0, order=2)` plate solves an	catalogue mention
+P-R63	B	docs/python.md	words	1	420	53dd2ca5098002020c6f52fa7621a170ca370856e22321698845630f6af4fc2c	-	-	`starbench.calibrate_colour(image, **parameters)` runs Spectrophotometric Colour Calibration with the	catalogue mention
+P-P03	B	docs/cli.md	words	1	128	58d13e1e43a7d7d2e3bf1fd1664f5c9e257d2d683b738b997a19d0772f41ba4c	-	-	Plate Solve takes the catalogue options of `solve`:	catalogue mention
+P-P04	B	docs/python.md	words	1	487	ba00e34d18430e5f553c3a444b9f374d2a6f2d69d142c92862ed8d3bb7803d68	-	-	`preprocess` takes an arrangement or the path of	catalogue mention
+P-A63	A	docs/roadmap.md	words	1	390	c9f76584af87b31f5b90130f80db07112fe64cfa244b3520e93b5b7c72d75df0	-	-	## AI inference - One ONNX Runtime core	shipped
+P-A121	A	docs/architecture.md	words	1	197	57fdf5dae089d5028884f59f4360b80d12f53c68b07c876ad353aea7fe4fac3c	docs/developer/mcp-server.md	-	| MCP server | Lets an AI assistant	shipped
+P-A170	A	docs/scripts.md	words	1	1186	97bf6b836dddcfcead9074ea894ea48cd6494dfc13494c554ac611dc19440254	-	-	- **Trust.** A script runs only after the	consent
+P-L01	A	docs/licensing.md	file	1	51894	6afdea38b8a871a94d0b22dde490d5466f90cdfbf159263b8434ae0c2a09b797	-	-	# Licensing Starbench is licensed under the GNU	legal document
+P-L02	A	docs/data-licences.md	file	1	12571	da0c2c5f28615664c474497037dedcbf8bef30552462149e7c54d5ece7d66c33	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Distribution review of	legal document
+P-L03	A	docs/provenance.md	file	1	80682	8cb6e2ba5be2d54dfcca752738b6f76cf48b6c13969e9e999bf4d4ef7220119e	-	-	# Provenance Starbench is written from scratch. Everything	legal document
+P-L04	A	docs/privacy.md	file	1	9961	fea84d1e5c484010e15955a1e73dae4ca5a499c0c2a6d448dc91ee34d645aabf	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Privacy and support	legal document

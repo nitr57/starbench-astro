@@ -345,7 +345,8 @@ void PipelineWindow::build_frames_page() {
         frames_page_.review = new FrameReviewButtons(std::move(hooks), page);
     }
     // What adds frames stands above the list; the count, Remove and Clear below it, so that the row
-    // above does not set the window's width (docs/ui-principles.md, "Windows and panels").
+    // above does not set the window's width (docs/developer/ui-principles.md, "Windows and
+    // panels").
     frames_page_.count = new ElidedLabel(page);
     frames_page_.count->setObjectName(QStringLiteral("frame_count"));
     auto* buttons = new_row();

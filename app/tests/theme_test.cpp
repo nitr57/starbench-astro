@@ -3,10 +3,10 @@
 // The themes of the look (style.h): dark is the default and light the other; every named colour
 // has a value in both; the workspace is a neutral grey darker than every surface, near black in
 // the dark theme and a mid grey in the light one, and what lies on it keeps its contrast there;
-// the steps of brightness go the way docs/ui-principles.md says; the contrast rules hold in both
-// themes and both accent schemes; the controls drawn in the light theme have the fills and lines
-// of its tokens; the theme is stored and read at the start; a new theme restyles open windows at
-// once, palettes of their own, read-only texts, the workspace and the grey around images
+// the steps of brightness go the way docs/developer/ui-principles.md says; the contrast rules hold
+// in both themes and both accent schemes; the controls drawn in the light theme have the fills and
+// lines of its tokens; the theme is stored and read at the start; a new theme restyles open windows
+// at once, palettes of their own, read-only texts, the workspace and the grey around images
 // included; symbols keep their contrast in both; and the settings page offers the choice. The
 // probes look at fills and lines away from text, so that they hold with any font; nothing waits for
 // time or reaches the network.

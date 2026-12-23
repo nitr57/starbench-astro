@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What the checks let pass in the pages in docs/methods/; README.md here says how.
+kind	check	file	text	until	reason
+allow	checker	docs/methods/blend-modes.md	1, as the {{Adobe}} Supplement to ISO	-	citation of the specification of the blend modes, which names its publisher; kept as one entry by the project owner's word
+allow	checker	docs/methods/blend-modes.md	documentation of {{other implementations}} describes them, with the burn half	-	names who else describes the compositions, as a source; compares no results
+allow	checker	docs/methods/blend-modes.md	in the copy {{Adobe}} publishes, https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf, and	-	citation of the specification of the blend modes, which names its publisher; kept as one entry by the project owner's word
+allow	checker	docs/methods/blend-modes.md	copy Adobe publishes, https://opensource.{{adobe}}.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf, and Adobe, "Adobe	-	citation of the specification of the blend modes, which names its publisher; kept as one entry by the project owner's word
+allow	checker	docs/methods/blend-modes.md	publishes, https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf, and {{Adobe}}, "Adobe Supplement to	-	citation of the specification of the blend modes, which names its publisher; kept as one entry by the project owner's word
+allow	checker	docs/methods/blend-modes.md	https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf, and Adobe, "{{Adobe}} Supplement to ISO	-	citation of the specification of the blend modes, which names its publisher; kept as one entry by the project owner's word
+allow	checker	docs/methods/blend-modes.md	2009, section 3.1, https://www.{{adobe}}.com/content/dam/cc1/en/devnet/pdf/pdfs/adobe_supplement_iso32000_1.pdf.	-	citation of the specification of the blend modes, which names its publisher; kept as one entry by the project owner's word
+allow	checker	docs/methods/channel-alignment.md	as the target, {{as Seti Astro Suite Pro does}}.	-	statement of origin inside a reading record (decision paper 11b, case 2): says what was taken from whom; the project owner saw the passage
+allow	checker	docs/methods/flux-scale.md	the bridges to {{other programs}} for these tasks	-	the bridges
+allow	checker	docs/methods/frame-weights.md	a double precision `{{PCL}}:ImageWeight` vector.	-	the identifier of a property in XISF files, which Starbench writes and reads

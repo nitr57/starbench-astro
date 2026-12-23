@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Protected texts in the pages in docs/developer/; README.md here explains the
+# columns. Class A is enforced. Class B is a list for reading, which no test enforces.
+id	class	file	compare	times	length	sha256	links	references	first words	kind
+P-R06	A	docs/developer/packaging.md	words	1	238	ae7c18db4105b5314ca22969d5647c9da34bf1be0320cba51ec43e8b3a93bb65	-	-	The libraries it uses are listed at the	shipped
+P-R07	A	docs/developer/packaging.md	words	1	317	a94dccac5095d1ef13b8390b76ad80ae12b280108de247c90633f17c3a3020fd	docs/licensing.md#code-of-third-parties-in-qt	-	A package carries the Qt release its notices	shipped
+P-R39	A	docs/developer/packaging.md	words	1	460	85a9f11bf1bb7109709fe87e88fd4f11a7182e2469f363cd9766dd2b78b6a146	-	-	A package like the downloads is made with	shipped
+P-R40	A	docs/developer/packaging.md	words	1	615	94da7a00497e0d1db1644a8720dda860d93928907185239133de837a026016be	-	-	The smoke test unpacks the package into the	shipped
+P-R41	A	docs/developer/packaging.md	words	1	337	be5a72375b41b8bfd300e1e5636e48d0446fb0f33874b1f7a368a17f6d9998be	-	-	A Debian package for Ubuntu 26.04 or newer	shipped
+P-U01	A	docs/developer/ui-principles.md	words	1	928	1e28e89ba5ec4f18ffcaea8ab2f3198a63499e4f3baa0fd8a23165fe0d5996af	-	-	- A program of another author whose licence	consent
+P-U02	A	docs/developer/ui-principles.md	words	1	343	85bf87ab398c672c7b638f54e050c659d58610362e59a1dcd57db941d4f8af49	-	-	- Text that informs rather than controls, such	privacy
+P-U03	B	docs/developer/ui-principles.md	words	1	474	a87a78caf499dd5c9679fd6696ae9bb0d0cf4f64e0739ffebaaaeea60fd1f3f4	-	-	"Label" never means a text of the user	catalogue mention
+P-U04	A	docs/developer/ui-principles.md	words	1	862	88bcdf3e326f5cc28e14859965366a5b1b5c656c208dd45dfc4e15dd2729221e	-	-	Its setting **Reference** (German: "Referenz") chooses between **Image**	service
+P-A45	A	docs/developer/annotation-data.md	words	1	710	92b68f737a78ab53a2ab49b38fb906fda8cf2e6ec0315a231508f0e59e68bea0	-	-	The catalogue is read from four files that	shipped
+P-A46	A	docs/developer/annotation-data.md	words	1	702	0f73b8184d9366fe4f561007d26f971562075da7d34deb51e70776a3693b2c7a	-	-	- **Optional sets** (`catalogue_sets.*`, `sky_frames.*`). Further catalogues, each	data terms
+P-A47	A	docs/developer/annotation-data.md	words	1	1059	3b97e9d8637d2bf199641a09269c8898ab205b288dc6d2623182799a4c908858	-	-	- **Figure lines** (`constellations.*`, the set `constellation_lines` of	data terms
+P-A48	A	docs/developer/annotation-data.md	words	1	313	ebd3af1ecd4203f22d570d96d5e7452fdb0b7f40fd9e4ba13170171293bdaa9f	-	-	- **Letters** (`glyph_table.cpp`, `text.*`). The outlines, advances and	licence
+P-A49	A	docs/developer/annotation-data.md	words	1	1165	ae17f71737dd34d4852203307d51c73e2a785992266ad900a10929b0d6fb9c93	-	-	- **Tests of the figure lines** (`tests/annotation_figures_test.cpp`, all	data terms
+P-A51	A	docs/developer/annotation-data.md	words	1	755	297c20b0d885bec2f2965a6a4d95db923e8d31ed2ed32e5033cc2325bca941b4	-	-	Sources of the figure lines. The data: O.	code origin
+P-A52	A	docs/developer/annotation-data.md	words	1	97	abd33caf21fe5b9724b5716caef3642be8d990ec2b442913f5f72ef9b01ab597	-	-	Starbench takes d3-celestial's lines because their origin and	code origin
+P-A53	A	docs/developer/star-catalogue-services.md	words	1	823	48dfff44c84018d321b78fe33be78915420bb5f32876c9d72cc0cb0a2b4340bc	-	-	**The chain of services.** The archive's two services	service
+P-A54	A	docs/developer/star-catalogue-services.md	words	1	995	32532daa55347c349cfb14c928c2e1209ec1ea79c9142cfb7d107dd146403ec4	-	-	The engine form is the same from either	data terms
+P-A55	A	docs/developer/star-catalogue-services.md	words	1	1645	bc6307057c91f7cd220f1ba9451ded58606fd16831b1550112ee082871f56e1f	-	-	**HTTPS.** The engine has no TLS of its	service
+P-A58	A	docs/developer/star-catalogue-services.md	words	1	560	ab03e5d71be01cd5b558488ab1534f357e9b780cf2693f53dec0030a9523b124	-	-	The archive is played by a stand-in (`tests/catalogue_test_support.h`)	data terms
+P-A59	A	docs/developer/star-catalogue-services.md	words	1	221	b7f58f1a0f1328df513323974b338e0fe120b806d1bf47a12dcb2d4b2f60867b	-	-	One of the two asks the archive and	service
+P-A64	A	docs/developer/bridges.md	words	1	220	897d0ca0edda79835a451af8a485f7f8e9617d504f9cb2cbee3782a795cb51c2	-	-	Other tools (GraXpert, StarNet, DeepSNR, Siril, RC-Astro) are	shipped
+P-A68	A	docs/developer/script-host.md	words	1	125	fdc952d9a9d187141d6a8bb25d97d0e1f4d222019657c571d7043d9337836a05	-	-	Starbench installs nothing and reaches no network for	shipped
+P-A69	A	docs/developer/script-host.md	words	1	376	306451c9b7d5ad2f27abdd53914ae76286cba0d8beb7aef0cd28c30416770af9	-	-	- **Siril's Python module.** A file that imports	code origin
+P-A77	A	docs/developer/mcp-server.md	words	1	831	fe496e924df26b81e43f2e6d2b2a3386b41c4c0a0b43309d885e5d42f7ab2194	-	-	**Security.** The server listens on the loopback interface	privacy
+P-A78	A	docs/developer/packaging.md	words	1	450	a44a664735b8f9b6aed8bc5dbead7ce94b2c81da0814bb23a351d7b4d68e4f4e	-	-	With `STARBENCH_PACKAGE=ON` the install rules and CPack make	shipped
+P-A79	A	docs/developer/packaging.md	words	1	892	58a17f63e718b9c81140366e8988d9f6b544c6f4ff39cc151646457e7cc91dd6	-	-	With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`)	shipped
+P-A80	A	docs/developer/packaging.md	words	1	92	b77cb63efe00ddd7a9963d07f6d2ea4e78b28f7ddb4c3ec309c04e3bef302cbd	-	-	Every package holds `LICENSE.txt`, `AUTHORS.txt`, `THIRD-PARTY-NOTICES.txt` and `licenses/`.	shipped
+P-A81	A	docs/developer/packaging.md	words	1	1695	79086930347d4960c76aef6e4dbb3f61c48d1a6751677a4e3de58da0a66e1102	-	-	- **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of	licence
+P-A82	A	docs/developer/packaging.md	words	1	132	2d3227c83a2d212efbf6d4dde92588ee2c29668e01d485a17be11724c1028c2b	-	-	- **Not in a package.** The Python interface,	shipped
+P-A85	A	docs/developer/bridges.md	words	1	838	fdbee02cea2c20b6dd3774a0b311a7f51fd10c245c8dc24f0b25159dac72f9c9	-	-	**RC-Astro.** The three bridges share the model version	licence
+P-A87	A	docs/developer/bridges.md	words	1	276	b16d9cf82281ea340ffc4ca582d5646cf7026a1e32dfaf7ddc83b26c9838f207	-	-	After the wait the program and the acceptance	consent
+P-A113	A	docs/developer/star-catalogue-services.md	words	1	79	0d6337ccd4b7ed9b363941ecdfd91a3c2651d82316d24fb29911256a85b94307	-	-	**Tests.** No test uses the network, except two	service
+P-A114	A	docs/developer/star-catalogue-services.md	words	1	412	793df052eece40fc025bb92feb104896dbd7764f20697566c3bdcabff4a3f954	-	-	VizieR's reader is checked against answers in the	data origin
+P-A119	A	docs/developer/star-catalogue-services.md	words	1	512	c2ab4e9c387015e3ebfdd903e453e6585f836c137938b363e2451f762028336a	-	-	The tests read made-up files in the exact	data origin
+P-A120	A	docs/developer/annotation-data.md	words	1	86	c6d25fe81d2c8f8d64c05e97b0ec8f353520316ba1895a8b9b982c6f3356d4f1	-	sky-lines=https://github.com/ofrohn/d3-celestial/blob/master/readme.md	The [d3-celestial data inventory][sky-lines] lists the constellation lines	data origin
+P-A122	A	docs/developer/process-declarations.md	words	1	1493	593dcd400cb028cc235f506eab93c29d33d1a682f86ec8b1145292c3c4f0d53f	-	-	- **Credits.** `ProcessDeclaration::credits` (`starbench/credit.h`) names what a process	code origin
+P-A123	A	docs/developer/process-declarations.md	words	1	1554	8c8aacda65f3285ea2600127f0dc067103d752212263ebcdc8d743e1a205b05a	-	-	- **Processes that ask the star catalogue.** `ProcessDeclaration::uses_catalogue`	consent
+P-A124	A	docs/developer/process-declarations.md	words	1	644	89081d2b7865d14f7a73fc6dc1fc242b1cee6728d9d4fbaf491167a259f721c7	-	-	Dual-Band Separation and Broadband Star Colour are such	shipped
+P-A150	A	docs/developer/annotation-data.md	words	1	436	04e407d3fdf448d1b41d3ac9256a669454a3b473ee789353b04f1033d41067de	-	-	Each file is pinned by length and SHA-256	service
+P-A152	A	docs/developer/annotation-data.md	words	1	574	396240bb0513fc78e136989aafac5d610d1905a4e2cf4e7e52dc09ef39fd03cc	-	-	`field_object_list` writes the sets it used in a	data terms
+P-A156	A	docs/developer/star-catalogue-services.md	words	1	3372	33b23bd85c043d4ac44f0e4d9de29938ec51e141a983b1f47c8a69980772cde8	-	-	**The archive.** The Gaia archive of ESA at	service
+P-A157	A	docs/developer/star-catalogue-services.md	words	1	9779	4a1e016d2ced5efb908d92d3364b4c743f3f4ee2bded3ab666ae59291cb4280b	-	-	The order follows from the sizes: for the	service
+P-A159	A	docs/developer/star-catalogue-services.md	words	1	734	623b6361c66e2f1abe39ae0e15b56bbecd02ffac45b6589b9a0e685d7fd804c5	-	-	**Progress.** `QueryControl::progress` receives a sentence per request (as	service
+P-A166	A	docs/developer/gpu.md	words	1	775	ae19465a9ccc91b5ab1044d2eaad49818c46aa1611bd1c5c7f3d1fd7d326b5be	-	-	- **Kernel files.** Each kernel is a `.comp`	shipped
+P-A169	A	docs/developer/script-host.md	words	1	672	131a7f8bf6de7b2a8174bf788b8d1ba72c10ea67d516a870f9af0d7a96bcce51	-	-	- **Run.** The process writes the image as	privacy
+P-A171	A	docs/developer/script-host.md	words	1	258	e8ddb61cd83cdb2e7eb757c585892e477a9132330321c2476c0f67c950180a11	-	-	`ensure_installed` installs nothing; a missing package is named	shipped
+P-A172	A	docs/developer/gui.md	words	1	209	ff554db4b0fc924dd99d5fea3e8bb9e147a298e152dd5741628e41c0cfc145ee	-	-	The interface font is carried with the program	shipped
+P-A173	A	docs/developer/translations.md	words	1	767	e5322830b4d093288f3e8235494053931139c6bbec8dcec9322bca58c5425d89	-	-	A translation is a Qt message file, `app/translations/starbench_<code>.ts`;	shipped
+P-A174	A	docs/developer/gui.md	words	1	259	269e7aff772e6365e97f01deade9dc1ba990790a9a50fb840f6883e1ec4ad8e1	-	-	Cancel is the window's. The command line and	code origin
+P-A176	A	docs/developer/documentation.md	words	1	330	ba2a85917b4bf22b51fd50eee5d373062a40c587b0b3138d28350173a23a99bd	-	-	The file is a resource of the program;	shipped
+P-A178	A	docs/developer/mcp-server.md	words	1	225	8112659da49e00e7d20b36b4d2b91d49e608219362b11145925ce2944bcf8341	-	-	Every answer to a request is one JSON object;	service
+P-A179	A	docs/developer/mcp-server.md	words	1	1471	edfd2366ffa46176adbed9befd295027def4af5ad6df4c51adc116c530ec57b1	-	-	| Layer | Files | What it does	privacy
+P-A180	A	docs/developer/mcp-server.md	words	1	437	69a2d6050ec2b0e211e46e4667832d3d8bd702c3ae8c714490cd0e47579ea0ed	-	-	| `plate_solve` | Finds the astrometric solution of	service
+P-A181	A	docs/developer/packaging.md	words	1	741	aac65e9ce9860dfd84471479c45a7eb6a9c1118e6f54b17824d1ecacd4f2de83	-	-	- **Layout.** Linux: a `.tar.gz` with `bin/` (the	shipped
+P-A182	A	docs/developer/packaging.md	words	1	542	77cae368b4c9306d180430d1ed1f78dbef35ced71c6f7ff4f72da9c4dd8ca150	-	-	- **Qt.** `cmake/StarbenchDeployQt.cmake` uses Qt's deployment support (`qt_generate_deploy_script`):	shipped
+P-A183	A	docs/developer/packaging.md	words	1	749	f719d616a8e0cf13dac8806577bcb399fae5229655ea9c4c99ad2cb250e6274d	-	-	The program carries the PNGs as a resource	shipped
+P-A65	A	docs/developer/bridges.md	words	1	1325	b63c3c1c74098da075e63b7d46a7e82b6c869aebd14f0ed7e46e40a5d8785637	-	-	**Licence acceptance** (`starbench/external_tool_licences.h`, `engine/src/external/licences.cpp`). A tool whose description	consent
+P-A66	A	docs/developer/bridges.md	words	1	1110	806d2bbcdae898f9943d9272bf25d66a82ddefda55ac4b25aa34a05cf770a99b	-	-	An acceptance is the tool, the fingerprint, the	consent
+P-A74	A	docs/developer/gui.md	words	1	1383	986e3332cf0c84b3ffafbe2d3d848ea4b59e54fb87c05d65181724bce4434fe7	docs/developer/packaging.md#packages	-	- **Help.** The last menu opens one dialog	licence
+P-A75	A	docs/developer/gui.md	words	1	873	f3b34dcf9ae70e6e16cf69899e26026f1451c251708b6be1233c75609da729df	-	-	`Log::add_entry` masks common credentials before storing a message	privacy
+P-A86	A	docs/developer/bridges.md	words	1	334	3e4ca327de3d88f30f5479fb9a616b38fbdb1bd0c75946958cf785b8cc0b031c	-	-	`external_tool_licence` gives the state (no acceptance needed, no	consent
+P-A167	A	docs/developer/bridges.md	words	1	438	770d4ef5226d6a5d4b4c978c0f31e7057a1d8f5e153d80d6cc97b90461e16912	-	-	**Unavailable.** A bridge whose program is not found	shipped
+P-A168	A	docs/developer/bridges.md	words	1	701	4d29377ae99604aa2e32b26e03c045c3ee65edb23adeffad5ee5409174c30d60	-	-	A bridge without acceptance is unavailable (`Process::unavailable_reason`, checked	consent
+P-A175	A	docs/developer/gui.md	words	1	1561	2c2e6977783c917a46b153b17ea50a4af4664415e506e9609625e017022a71da	-	-	- **Credit line and help view** (`app/src/process_help.{h,cpp}`). A	licence
+P-A50	A	docs/developer/annotation-data.md	words	1	514	d3e686909233a7a60d05509e2673ac47c5abd86ae229cf1fc51d6200508c416d	-	-	Its window has a panel that shows the	consent
+P-A128	A	docs/developer/star-catalogue-services.md	words	1	771	ab2eb0fbd6af56dc41d03e587af33672701ecf668826d1aec837dc935b830821	-	-	It has two forms, chosen by its parameter	service
+P-A129	A	docs/developer/star-catalogue-services.md	words	1	3620	46078a7dc6ade0d925f6dc8d6441e42899501eb00de53576bf8db139728b07ab	-	-	The result holds the counts of the cone,	service
+P-A130	A	docs/developer/star-catalogue-services.md	words	1	902	e68b801d3d0c6694e2baf5eb2fac90ef373a41f885a3d29a67912e16bfb1000c	-	-	The graphical program gives a step the catalogue	stored
+P-A141	A	docs/developer/star-catalogue-services.md	words	1	906	be6d6e5bea1e3abbb49285efdf8b83d4d021724d5e63bf18afb3310d54579113	-	-	**Tests** (`tests/sky_survey_test.cpp`, the cases tagged `[survey]` in `tests/reference_gradient_removal_test.cpp`,	stored
+P-A154	A	docs/developer/annotation-data.md	words	1	1069	69b7e6e260a905eb4b385042c5b87ab654b0491f922607adade737d7df264580	-	-	`compute` reads the solution from the header; without	data origin
+P-A57	A	docs/developer/star-catalogue-services.md	words	1	499	ba126bb8c94c4f9ab82d95b64b796b782c0459988a625e5053befc96b10eb62d	-	-	The download uses the synchronous TAP interface, as	service
+P-A118	A	docs/developer/testing.md	words	1	733	6b65d65e6cac9950508e74a516105a621500db86e8908d4fe0cf58fcea5aa523	-	-	**Tests.** `tests/camera_suggestions_test.cpp` checks the normalisation, the spellings of	shipped
+P-A164	A	docs/developer/star-catalogue-services.md	words	1	1624	1b079c41529484fd701e50c252cf45c585b017f820d7c85beae96cbeed7f9ee3	-	-	- **Politeness.** One request at a time in	service
+P-A165	A	docs/developer/star-catalogue-services.md	words	1	715	3e1b3c7c28a3337c436205a29e7a065ecdafeccccaa0c6c55e0df58bdd106fda	-	-	- **Program.** `app/src/catalogue_download.cpp`: a downloader that the main	consent
+P-A29b	A	docs/developer/star-catalogue-services.md	words	1	1298	2a48f8629a6c2bbfffced6cea5f5943984d461b5f372fd217745ff8c0cf53536	-	-	**The request.** hips2fits, the CDS's cutout service, cuts a HiPS	service
+P-A31b	A	docs/developer/star-catalogue-services.md	words	1	103	80990692f16885ceadb06087af4e0003c38d0a01532e53586738bc77747dfaf2	-	-	Another HiPS survey is another entry of `sky_surveys()`: its HiPS,	service

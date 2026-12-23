@@ -7,7 +7,7 @@
 // and, for every frame, its file, its size, what happened to it and its transformation from the
 // reference to the frame: the matrix and, if one was fitted, the distortion model with its
 // nodes and weights, and where the colour channels were aligned each by itself, the shift and
-// scale of each channel. docs/registration-record-format.md describes the file.
+// scale of each channel. docs/formats/registration-record.md describes the file.
 
 #pragma once
 

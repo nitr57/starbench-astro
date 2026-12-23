@@ -1,0 +1,49 @@
+allowances/documents.tsv:4: exempts docs/gone.md, which does not exist
+allowances/methods.tsv:3: belongs into documents.tsv: that is the table for docs/old.md
+docs/README.md:10: the index names docs/gone.md, which does not exist
+docs/alone.md:1: is not linked from docs/README.md
+docs/formats/README.md:15: the index names docs/formats/not-there.md, which does not exist
+docs/formats/empty.md:1: has no text and does not say "This page is not written yet."
+docs/formats/first-line.md:1: the first line is not <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+docs/formats/formulas.md:15: the formula has \,, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:15: the formula has \{, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:15: the formula has \}, which Markdown can change; use a command made of letters
+docs/formats/formulas.md:18: the formula has \\, which Markdown can change; use a command made of letters
+docs/formats/late.md:5: the title does not follow the first line
+docs/formats/lonely.md:1: is not linked from docs/formats/README.md
+docs/formats/mark.md:11: <!-- a mark --> is neither an origin mark (<!-- MOVED FROM <file> <lines> -->) nor a marker of a generated block
+docs/formats/marked.md:7: the markers of the generated blocks are not allowed on this page
+docs/formats/place.md:7: "This page is not written yet." stands once, directly under the title
+docs/formats/titles.md:7: 2 headings of the first level instead of one
+docs/formats/written.md:5: has text and still says "This page is not written yet."
+docs/methods/README.md:11: the entry "Another name" is called "Written, but not by whom it is used" on its page
+docs/methods/headless.md:1: the line "Used by: ..." is missing
+docs/methods/headless.md:1: the section "Sources" of the template stands here 0 times instead of once
+docs/methods/headless.md:1: the section "Symbols" of the template stands here 0 times instead of once
+docs/methods/malformed.md:1: has origin marks and does not say "This page holds text moved from the former documentation and is not rewritten yet."
+docs/methods/malformed.md:9: <!-- MOVED FORM docs/architecture.md 12-14 --> is neither an origin mark (<!-- MOVED FROM <file> <lines> -->) nor a marker of a generated block
+docs/methods/moved-both.md:7: has text and still says "This page is not written yet."
+docs/methods/moved-done.md:5: has no origin mark and still says "This page holds text moved from the former documentation and is not rewritten yet."
+docs/methods/moved-silent.md:1: has origin marks and does not say "This page holds text moved from the former documentation and is not rewritten yet."
+docs/methods/protected.md:10: <file> is left from the template
+docs/methods/unfilled.md:5: "not written yet" is left in this line
+docs/methods/unfilled.md:13: <!-- a mark over two lines --> is neither an origin mark (<!-- MOVED FROM <file> <lines> -->) nor a marker of a generated block
+docs/moving.md:1: is not linked from docs/README.md
+docs/procedures/calibration.md:11: the markers of the generated blocks are not one pair for PARAMETERS with the identifier calibration
+docs/procedures/former_command.md:11: the markers of the generated blocks are not allowed on this page
+docs/processes/README.md:17: the entry "In another group" stands under "Tone", its page says "Menu: Nowhere"
+docs/processes/bridge.md:1: docs/developer/templates/bridge.md has no block for this page
+docs/processes/header.md:1: the header line "`header` · Menu: ..." is missing
+docs/processes/markers.md:11: the markers of the generated blocks are not one pair for PARAMETERS and one for GPU with the identifier markers
+docs/processes/one_line.md:5: "not written yet" is left in this line
+docs/processes/order.md:9: the section "Method" stands in another place than in the template
+docs/processes/outside.md:14: the markers for GPU stand outside the section "GPU"
+docs/processes/outside.md:15: the markers for GPU stand outside the section "GPU"
+docs/processes/sections.md:1: the section "Method" of the template stands here 0 times instead of once
+docs/processes/sections.md:16: the section "GPU" of the template stands here 2 times instead of once
+docs/processes/skeleton.md:5: "not written yet" is left in this line
+docs/processes/skeleton.md:7: <A part> is left from the template
+docs/processes/skeleton.md:8: <A part> is left from the template
+docs/processes/skeleton.md:18: the section "A step" has no text
+docs/user/page.md:1: has no index: there is no docs/user/README.md
+docs/user/page.md:7: <What it is for, and where it is.> is left from the template

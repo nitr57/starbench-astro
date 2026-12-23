@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+id	class	file	compare	times	length	sha256	links	references	first words	kind
+X-1	A	docs/page.md	words	1	100	a79cfff17bdbdec987bac04bdbfce2936b34db4a631216145bce2eab7b7d9e3f	docs/notes.md	-	The data are under the	right
+X-2	A	docs/page.md	words	1	58	7d13001f1ab3f593900a54805b246ff886d42920cff32f0a249d7394c90c798d	-	-	The service gets the centre	words changed
+X-3	A	docs/page.md	words	1	41	fdaedb93db8286104baa3cc7dcdea0e2386a759434955502fdc773231c881ac3	docs/notes.md	-	This statement leads to [another	link changed
+X-4	A	docs/page.md	words	1	28	4b66262d86ae88cb7fce5f3c582facc031376edce37d00f524adc9ae67fab226	-	-	This statement stands twice.	stands twice
+X-5	A	docs/page.md	bytes	1	30	983769b20b69455000f7f0ac7eef3f92211457f6bf25781f0386d1d72af3e4f3	-	-	  This one stands	right
+X-6	A	docs/page.md	bytes	1	28	7fba09b669b706f37b8898beb552bb6b259dd7d8915670a86d77a7ce8592b5ad	-	-	  This one stands	line break changed
+X-7	A	docs/page.md	words	1	25	2b253477ae1ffc382a702ece9fcd5069c77edac30ad03ac4dd0f87c87ee60e73	-	-	A statement that is gone.	gone
+X-8	A	docs/notes.md	file	1	17	a49b25faccf547715002223b84048f9589ffa834ff7a46ed2229bd1c581a3a91	-	-	A legal document.	legal document
+X-9	A	docs/gone.md	words	1	35	809956dff22685d4148d75acac5f2359264a6f3d1b4dbcddafb54a54b223a6c4	-	-	A statement on a page	page gone
+X-10	B	docs/page.md	words	1	40	1d97132ab080a7e9388d1673b9a6112e65b88e100da00993bb687d59d7a3edc8	-	-	A process may use the	class B, not a problem
+X-11	A	docs/page.md	words	1	33	d13fff816e9a5b1a76fa292441dbc077257367f67dd1b302c73a28f417313d27	-	-	Nobody reads what a comment	in a comment
+X-12	A	docs/page.md	words	1	36	11df527c8649eee16d0232d57106950c61bf955d308215826d813c03afb8cc8f	-	-	Nobody reads what a code	in a code block
+X-13	A	docs/page.md	words	1	36	a4225068d07e66827fb69e17149cd81a4cf4510a0adc10d6616a759c92cdc6a9	-	-	no keyword is written into	words put before it
+X-14	A	docs/page.md	words	1	16	6451808747f564a09c22a3af3b157c7148280819e9594ce55e48087d72e05eee	-	-	No data are sent	words put behind it
+X-15	A	docs/page.md	words	1	55	ba1e3f41bfec34bd78b420426a12637c0ead502c0c5d81ddea4cc003b072131c	-	rights=https://example.org/rights; the terms=https://example.org/terms	The rights are said [there][rights]	target of a reference changed
+X-16	A	docs/page.md	words	1	19	ee4999535f6b6f4c170276a93bc6783ca762fa7b48ef283563101c0a87c2b656	-	-	Read: a book (free)	right, together with the next
+X-17	A	docs/page.md	words	1	19	83d02e724deef18df127477012fc7304691dd3f794584b9f752e975433a1e5ef	-	-	another book (free)	right, together with the one before
+X-19	A	docs/page.md	words	1	25	cecbc8d0f9063d628108932c6ef354a60c2b8f7a79f838f14bb5f269393e5e7a	-	-	the quoted text is right.	words before it in a quotation
+X-1	C	docs/page.md	words	1	41	fdaedb93db8286104baa3cc7dcdea0e2386a759434955502fdc773231c881ac3	docs/other.md	-	This statement leads to [another	an id twice, a class that is none

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+kind	check	file	text	until	reason
+allow	checker	docs/user/allowed.md	masters of {{other programs}} carry	-	says what files hold
+allow	checker	docs/user/allowed.md	the curve {{of Example	-	braces left open
+allow	checker	docs/user/allowed.md	for the saturation of {{other programs}}.	-	one cell of a table

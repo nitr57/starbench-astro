@@ -17,7 +17,9 @@ in a public issue or pull request, anyone can read what you post and download it
    times, GPS and other metadata, including FITS keywords, XISF properties and EXIF tags.
    A project can contain additional layers, catalogue information, earlier pictures in named
    snapshots, comments, process parameters and workflow settings. Review paths, expressions and
-   notes in workflow templates before sharing them.
+   notes in workflow templates before sharing them. Process icons of the preprocessing windows,
+   and files that hold them, contain the paths of the frames, masters and output folders they
+   were set up with; review them before sharing.
 4. If a picture is enough, use **Export** to make a PNG or JPEG. Starbench omits source header
    keywords from these exports. Check the visible image too. Cropped screenshots, annotations
    and captions can still identify people or places. Only share material you may publish.
@@ -57,6 +59,8 @@ The maintainer should handle the request as follows.
 - The desktop application keeps settings, recent paths, caches and, when enabled, undo data
   on disk. A catalogue cache can reveal which parts of the sky you worked on. Preprocessing
   output folders can include file lists, reports and logs. Review them before sharing a folder.
+- A workspace file (`.sbworkspace`) holds paths, settings and preview pictures of the open
+  images. Review it before sharing.
 - The program log keeps up to four files of up to 1 MiB each. Use **Open Log Folder** to find
   them. Clearing the log window leaves the files and the console intact. The log omits local
   paths from the system information at startup. It abbreviates the home folder and masks some
@@ -77,8 +81,9 @@ The maintainer should handle the request as follows.
 The desktop application asks before the first online star catalogue or survey query by default.
 Choose **Never** under **Edit › Settings › Star Catalogue** to limit these queries to local
 data. Use `--offline` or `online=False` for the corresponding CLI or Python operations.
-The desktop setting does not control separately requested downloads, other programs or
-custom transports. A connected assistant can start processing that uses your catalogue settings.
+Under **Never** the catalogue download window downloads nothing either. The desktop setting
+does not control the annotation catalogue downloads, the Siril SPCC database download, other
+programs or custom transports. A connected assistant can start processing that uses your catalogue settings.
 
 ### Update checks
 
@@ -106,6 +111,7 @@ for how GitHub handles requests and international transfers.
 
 These requests use HTTPS. Providers can see the network address, request time and requested
 data. The built-in catalogue and survey requests do not send image pixels.
+Star catalogue and survey requests also name the Starbench version.
 
 - [Gaia searches and spectra](../README.md#star-catalogue) send sky regions, magnitude
   limits or star identifiers to `gea.esac.esa.int`. File and range requests to
@@ -134,6 +140,8 @@ as sensitive. Rejected host, origin and key checks log only the reason. Successf
 can record the assistant name and actions. Review log excerpts before sharing them.
 
 Only run software you trust. Scripts and external tools can read local data, produce their
-own logs and make network requests, for example to fetch a model. The same applies to a
+own logs and make network requests, for example to fetch a model. GraXpert contacts a server
+of its project whenever it starts, also when Starbench only asks for its version, and downloads
+a model that is missing without asking. The same applies to a
 program you choose to open a file externally. Network shares and synchronised folders can
 also transfer data independently of Starbench.

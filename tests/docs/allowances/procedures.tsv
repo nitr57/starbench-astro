@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What the checks let pass in the pages in docs/procedures/; README.md here says how.
+kind	check	file	text	until	reason
+allow	checker	docs/procedures/field_illumination.md	keyword list of {{another implementation}}), IMAGETYP naming a	-	where a keyword of a file comes from; vergleiche-nachtrag.md, L7
+allow	checker	docs/procedures/field_illumination.md	keyword list of {{another implementation}} (SNAPSHOT, CALSTAT).	-	a source of the keywords, under Sources
+allow	checker	docs/procedures/masters.md	a whole sample, {{as in [SciPy}}'s trimmed mean][trim-mean].	-	says after which source the fraction is rounded
+allow	checker	docs/procedures/spectral_curves.md	("ASI Camera (1)"), {{other programs}} the model with	-	header keywords of capture programs
+allow	checker	docs/procedures/spectral_curves.md	the keywords of {{other programs}} as headers show	-	the sources of the keywords: the headers of capture programs
+allow	code_references	docs/procedures/plate_solve.md	docs/CLI.md	-	a document of skyshot-solver, not of this repository
+allow	checker	docs/procedures/drizzle_integration.md	their mosaic. {{As in Seti Astro Suite Pro}}, an ordinary integration	-	statement of origin under Sources: says what the method shares with which program; wording approved by the project owner (2026-12-22, follow-up 3.22)

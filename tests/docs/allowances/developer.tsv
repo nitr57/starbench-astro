@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What the checks let pass in the pages in docs/developer/; README.md here says how.
+kind	check	file	text	until	reason
+allow	checker	docs/developer/bridges.md	Runs of {{other programs}} on the computer	-	programs that use the graphics card at the same time
+allow	checker	docs/developer/bridges.md	close {{other programs}} that use the	-	programs that use the graphics card at the same time
+allow	checker	docs/developer/gui.md	are never above {{other programs}}.	-	the windows of the desktop
+allow	checker	docs/developer/ui-principles.md	never kept above {{other programs}}' windows.	-	the windows of the desktop, above which the start picture does not stay; no comparison
+allow	checker	docs/developer/ui-principles.md	the headers of {{other programs}}.	-	says in which files the words "master light" occur; no comparison and no name
+allow	checker	docs/developer/ui-principles.md	but never above {{other programs}}, has no entry	-	the windows of the desktop, above which a process window does not stay; no comparison
+allow	code_references	docs/developer/annotation-data.md	data/constellations.lines.json	-	a file of d3-celestial, not of this repository
+allow	code_references	docs/developer/annotation-data.md	data/readme.md	-	a file of d3-celestial, not of this repository

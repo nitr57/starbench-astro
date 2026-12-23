@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Protected texts in the pages in docs/procedures/; README.md here explains the
+# columns. Class A is enforced. Class B is a list for reading, which no test enforces.
+id	class	file	compare	times	length	sha256	links	references	first words	kind
+P-R13	A	docs/procedures/plate_solve.md	words	1	1124	93b6c5cb24dc50917f448ecc50d072c7e5edc43f41fa3a34852a86de7cf08f53	-	-	**Blind solving.** Starbench's solver needs a centre to	service
+P-R16	A	docs/procedures/spectral_curves.md	words	1	1113	f47034a7bae7306685281cf210e596b4296c6b8e42e059d4bb1bec876291aa54	-	-	To get the full set of 412 collection	data terms
+P-R43	B	docs/procedures/plate_solve.md	words	1	129	5e5b3c9ea2959081c1273ffded3cf041455983525ef4466cb937708998501f3f	-	-	Process › Astrometry › Plate Solve finds where	catalogue mention
+P-R44	A	docs/procedures/plate_solve.md	words	1	1108	11ed66cb66cbd90c729991f9f89b78a1a64c353000fcce4c118be3974ed3cc07	-	-	Run searches around the centre with Cancel. Below	service
+P-P01	B	docs/procedures/preprocess.md	words	1	183	1c378b5ba682bc3884b7d6d09f96995ec11f2725c87c6d1525b701cd19e05165	-	-	Plate Solve solves the results against the star	catalogue mention
+P-P02	A	docs/procedures/preprocess.md	words	1	504	cfa1cce5091b30f1c8e6147ddd479bf2dc467d2e524618e321c584fd2ed90d5b	-	-	The record of a run (`logs/journal.json`) holds, for	stored
+P-A09	A	docs/procedures/cosmetic_correction.md	words	1	208	5e18bbc45133bbe1a19783ccaa5cea9b3d42baed7d962f8554939c1bdeab85c4	-	-	Judging a candidate by its neighbours of the	code origin
+P-A12	A	docs/procedures/debayer.md	words	1	996	59af4a18cf6a0c704d29e70924240668edf1cc4cbb2806ef713aeeb357657ee8	-	-	- `rcd`, the default: ratio corrected demosaicing by	code origin
+P-A13	A	docs/procedures/debayer.md	words	1	75	986487a879246d86759773b090615428308020882c8a03f646df90cc9ba01f48	-	-	The ports of RCD and VNG were checked	code origin
+P-A16	A	docs/procedures/drizzle_integration.md	words	1	376	924430d663c811e3dad0a89173777e01ec334bea05f2eb826df13efc4d770f85	-	-	No code of either is used here. As	code origin
+P-A17	A	docs/procedures/common_area.md	words	1	186	055f0587568b197d69684b3bedf0684f66d58b89e8257ffe98f2a6d661fb124a	-	-	Used for: a share of the frames in place	code origin
+P-A19	A	docs/procedures/field_illumination.md	words	1	1065	30b58940dc27bef7373d1bc0614236720f1ee237ce77c3f2b3cee284cb504b54	-	-	**Sources.** D. B. Goldman and J.-H. Chen, "Vignette	code origin
+P-A20	A	docs/procedures/spectral_curves.md	words	1	131	c648f606f3e2959c7bf0f9992f75816e5710d0f519e71eea9453775741e964d6	-	-	**Built-in curves.** The built-in curves are computed from	data terms
+P-A21	A	docs/procedures/spectral_curves.md	words	1	1683	ca5728e9962eaaf211a1fdd26b2d9c0206eca689b998526fdadd581783e75c74	-	-	*Measured white references.* The solar spectrum and the	data terms
+P-A22	A	docs/procedures/spectral_curves.md	words	1	349	58438224d11cb2cf6500b8af231689007110a31d034b2f9c959c99652d77aa99	-	-	Other tabulated curves are not bundled. The passbands	shipped
+P-A23	A	docs/procedures/spectral_curves.md	words	1	1356	78ac50dc2862cf4aa765740b8f6ac456138d8c404eb6164c97e9571ffd506547	-	-	**Collections of curves.** The two collections in `data/curves/`	data terms
+P-A24	A	docs/procedures/spectral_curves.md	words	1	477	f9f6afcd1ea7bc7d35e031bb18bc9e00480d3534f9e0063700a38634ac0d16cc	-	-	The folder is found once: first relative to	shipped
+P-A25	A	docs/procedures/spectral_curves.md	words	1	252	c3dd685489e152a0927e4e1d24501af343eda7d2e54977a17b5f7b9a384a17e5	-	-	**The camera table.** `data/curves/starbench/cameras.tsv` names, per camera, its	data terms
+P-A34	A	docs/procedures/channels.md	words	1	107	ab9b6f056de05700520ffd8c3aa74309e06feb272690fb4d40bee45d44843912	-	-	Starbench names its own choices (hue in degrees,	code origin
+P-A43	A	docs/procedures/plate_solve.md	words	1	197	218cb214dffc8d6a94a78e73dff9dcaa07c4815c0a27adf283ce1bbd612480fb	-	-	That question goes to the stored sky tiles	service
+P-A44	A	docs/procedures/plate_solve.md	words	1	1121	5575661d4016c6a7895cb93839170c9d142d0733f4c2232066549cf633bfcbd8	-	-	**Blind solving** (`starbench/blind_solver.h`, `engine/src/external/skyshot.cpp`; `PlateSolveLimits::blind`). Skyshot (A. Jesionkiewicz,	licence
+P-A83	A	docs/procedures/star_catalogue.md	words	1	85	b74a07e81202dd8ada43f0e2d70e503231f6f1e9b78ca161cbabc33fdb1da74e	-	-	- **Plan.** `plan_catalogue_download` runs before anything is sent	service
+P-A84	A	docs/procedures/star_catalogue.md	words	1	163	dd5eea40be48bbbca0a0d9d9a3a76046fc63898caef65061385a0ad0c8a5f20a	-	-	Spectra of the whole sky are refused before	service
+P-A90	A	docs/procedures/drizzle_integration.md	words	1	166	39ac0d0b5bd89ce42015f4bc5b5ab9ac09740926207b7569db231f1ee0f38317	-	-	Siril (team free-astro, GPL-3.0-or-later, https://siril.org; its drizzle files	code origin
+P-A91	A	docs/procedures/drizzle_integration.md	words	1	104	d12b983f9a4ab9f68e3132d391e7c41fbdbda4b16ea24f27612126be59dc204d	-	-	Seti Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro)	code origin
+P-A95	A	docs/procedures/spectral_curves.md	words	1	476	2a508379b29479a8d3e17750410305e33b0657d123c6d827128ea2ca311570e7	-	-	**Sources.** The capture programs' keywords: the FITS Standard	code origin
+P-A125	A	docs/procedures/spectral_curves.md	words	1	1520	eef14e763305440faf0044224b9c16ff053399a1db2d8615e015c78615b114a0	-	-	| Identifier | What it is | |---|---|	data origin
+P-A126	A	docs/procedures/spectral_curves.md	words	1	370	450948332fd879a4c7c3c27b97eaff48aecc5b5b00c6900f1944f7d82f6af745	-	-	Each curve keeps a `CollectionEntry` in its `CurveInfo`:	data origin
+P-A144	A	docs/procedures/plate_solve.md	words	1	247	ae179c2a878be9fc9c659cd47898a1a60b16ea2f3e5e57229864c840812986b4	-	-	The catalogue is asked once per scale and	service
+P-A145	A	docs/procedures/plate_solve.md	words	1	706	7d1249a3e76ec19762d3963c2e003167a81b79186792466e7cade4429673edcc	-	-	A `PlateSolution` has the coordinates, the pairs with	service
+P-A146	A	docs/procedures/plate_solve.md	words	1	314	2da89a62c562e888e303b24b378711cda739a258a15d610955b15a8d148c9a2d	-	-	Of its answer only `solution.status` and, when "solved",	service
+P-A147	A	docs/procedures/plate_solve.md	words	1	443	18f280433cac5baf27bbe50fbde7f1afc69f2d7eb2422d56188a2b59532c2fc1	-	-	Distortion beyond SIP order 5, fewer than 8	service
+P-A148	A	docs/procedures/plate_solve.md	words	1	827	fc9e52563392e88b37548c80d82a3825abe0e23df127885466f7d96e55ef3603	-	-	Process › Astrometry › Plate Solve opens a	data terms
+P-A149	A	docs/procedures/plate_solve.md	words	1	192	d7d598ad3fd2e1f5a8ca22b49b9d93c61e01cccca7765929f8a22c91c9ab5c35	-	-	`starbench-cli solve`, `starbench.solve` and the MCP tool `plate_solve`	data terms
+P-A155	A	docs/procedures/star_catalogue.md	words	1	3346	3b7b18de917a316f349127983c3ca8aa7bbd8c8cc78d7300addc3f421aed670d	-	-	`starbench/star_catalogue.h` (`engine/src/catalogue/`) gives the stars of Gaia DR3	service
+P-A158	A	docs/procedures/star_catalogue.md	words	1	3057	b06b31d92794bf0a2886966f5b71f69fb7b21e0534a1dd89bb4e4cf4c85442c2	-	-	Requests are sequential: one at a time in	service
+P-A162	A	docs/procedures/star_catalogue.md	words	1	994	96e7d43ef053e100ae05daffabfe1391c1acdbcaa39803a402976bcd1940dec1	-	-	**The downloaded catalogue.** The user can fetch the	service
+P-A163	A	docs/procedures/star_catalogue.md	words	1	3156	a829224bf4cf30e9a17277726e909ddd5a9e24df9ae929b42c4552511ef122dd	-	-	It lists the tiles of the request (all	service
+P-A186	A	docs/procedures/calibration.md	words	1	235	6a2aecccb3dcbf5e2db4055841a6f0ccd59e6f7a06a0e9c30d6c5f1b2b58b237	-	-	For overscan see E. L. Radice, ImageCalibration (Pleiades	code origin
+P-A187	A	docs/procedures/local_normalisation.md	words	1	803	b39d92d7be10848142a0e7d5583a8ac1d56ae269827f21f39b4df6845bec3976	-	-	The method follows the published description of the kind	code origin

@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Protected texts in the pages in docs/processes/; README.md here explains the
+# columns. Class A is enforced. Class B is a list for reading, which no test enforces.
+id	class	file	compare	times	length	sha256	links	references	first words	kind
+P-R12	A	docs/processes/reference_gradient_removal.md	words	1	1842	9488057385aa0c63fb4f98300de66137e9524e905f662385d2e7ccf3fb2584ee	docs/licensing.md#sharing-a-result	-	For an H-alpha image without a reference image	data terms
+P-R14	A	docs/processes/annotate.md	words	1	923	2c5df455d40ec65b960474b4b613835e6b585dc573df3166792018968903f9c7	docs/licensing.md#sharing-a-result	-	The objects come from catalogues that Starbench does	data terms
+P-R15	A	docs/processes/annotate.md	words	1	1809	4434ee3df42bd1c952467e72a4948f7e91a33f91541d3f56700413896f2f0f81	docs/licensing.md#sharing-a-result	-	Further catalogues are optional, each ticked in the	data terms
+P-R17	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	849	2dddd2a2f6c6a361866306b1a3ccbab28baaee2f7a57df9918a804cc1de8fb48	-	-	The window reads the image's header and says	service
+P-R45	A	docs/processes/annotate.md	words	1	1009	730290f658ee521b3e8ecb1b7664331b60bf90914357cf7cc1c8dffea2a8abd0	-	-	Process › Astrometry › Annotation draws into a	data terms
+P-R46	A	docs/processes/annotate.md	words	1	171	50055c3edc9bf386a88f5b5d7e36c4c372398595bca13b9db9f8126236b30db0	-	-	The caption never says where a picture was	privacy
+P-R47	B	docs/processes/field_match.md	words	1	929	f90299216f2ced0bd030e7807c392ef38986d4882d9562f6689d891ccdeb03e4	-	-	Reference names the field that keeps its values	catalogue mention
+P-R48	B	docs/processes/spectrophotometric_colour_calibration.md	words	1	486	4d8bf3ca81b5f393d62b9442636221ca7076a9b6f858b458b1f5ae96df8fe419	-	-	Process › Colour › Spectrophotometric Colour Calibration (search	catalogue mention
+P-R49	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	428	05689a1a578ad73b9476bf38cd15f2af170206655b1b94283746ccbcf67c6f0e	data/curves/starbench/README.md	-	Starbench offers 14 collection profiles alongside its built-in	shipped
+P-R50	B	docs/processes/spectrophotometric_colour_calibration.md	words	1	518	30b72df3dec7e4f84e9226f2cd3d8fd9737abb4feb5fafa62c755046d24620b5	-	-	Stars without a spectrum take part too ("Use	catalogue mention
+P-R51	A	docs/processes/spectrophotometric_colour_calibration.md	words	1	1744	56f785e6c43125cf70b253688b099320bba4c57ae96011f2cc93ddb7be87e6af	-	-	It asks the catalogue for no more than	service
+P-R52	A	docs/processes/broadband_star_colour.md	words	1	533	98e31bc17033e58309154371490f209cdddd7c1f99a8c6f1af681a5f93874d38	-	-	Each star takes its colour from its Gaia	catalogue mention
+P-R53	A	docs/processes/broadband_star_colour.md	words	1	229	36152c16890dfd79f3a5c3358c418253166465a91e369f83e32015df36679811	-	-	The window shows how many stars took their	service
+P-R54	A	docs/processes/flux_calibration.md	words	1	757	3320034676aed6ff6e073a29fe97cf5f7dbe44e2460db4f4f4c03f53307d1d3d	-	-	It takes the same stars as Spectrophotometric Colour	catalogue mention
+P-A01	A	docs/processes/arcsinh_stretch.md	words	1	270	4fe48759448ff0a46c80dee84564e6b5f9c72f6bed5d5d666e30a491858c4934	-	-	The solver, the histogram black point that was	code origin
+P-A02	A	docs/processes/balanced_stretch.md	words	1	65	cf21cc878e001df3b72c770d82e4ff3128b5287c370571fbd1b572c69b66d2c9	docs/provenance.md	-	See [Provenance]() for the idea from S. Dimant's	code origin
+P-A03	A	docs/processes/statistical_stretch.md	words	1	310	0febe4e9c84262098e7e7856d30a9eb9d879aa4da3024e17f6025ec63c9f028f	-	-	`statistical_stretch`: a first stretch of a linear image	code origin
+P-A04	A	docs/processes/star_stretch.md	words	1	471	8960ef225b002aa87f9a3a546b3668bd9520fb9f6ee286259711402327f544ee	-	-	- `star_stretch`: the stretch for an image of	code origin
+P-A05	A	docs/processes/star_stretch.md	words	1	209	9c0c7e9da10655280392c3e7b3de8fa845d2a075dee3adcc81f6355331c70e8d	-	-	The mix and its weakening in the dark	code origin
+P-A07	A	docs/processes/curves.md	words	1	149	29eba3303951d2561c5227d1250bdf2cce339064eb0373f0dadfde1302cbdbd0	-	-	Source of the idea: the VeraLux scripts for	code origin
+P-A10	A	docs/processes/line_pattern_removal.md	words	1	328	a5905857c140bdf6169cb92279f42a1579995d9afc04383b0283d104f3c34c65	-	-	**Sources.** L. Shao et al., Research in Astronomy	code origin
+P-A26	A	docs/processes/broadband_star_colour.md	words	1	170	40c1450b5b01e947528281bf1523079d7cea601d4529c2b92170ceced0971bc3	-	-	The idea of mapping narrowband star colours through	code origin
+P-A28	A	docs/processes/reference_gradient_removal.md	words	1	105	f022175ad3e6f44c022b8bcaee31166fd518c6f2cd5187b5f0aaa2bbaa6b5cbc	docs/processes/reference_gradient_removal.md#sources	-	None stops with "does not overlap the image",	code origin
+P-A29	A	docs/processes/reference_gradient_removal.md	words	1	1673	039b96d233fa236efec818ebf2af58a7f227ed2e0ff6d835406fd3e7ff1bd2f5	-	-	Reference: H-alpha all-sky map takes, in place of an open	data terms
+P-A30	A	docs/processes/reference_gradient_removal.md	words	1	420	c9fe46218efe1a801433308fd2bf15cbea03d1e0dea5b1eb7b6d2dc7157e3549	-	-	**What the step does with it.** The access	service
+P-A31	A	docs/processes/reference_gradient_removal.md	words	1	714	b1a6cf76c439d46300441e9e2b4498c5439313acf25edafca5c9d257c9d2732f	-	-	The step settles like any other: the history, undo, redo,	service
+P-A32	A	docs/processes/reference_gradient_removal.md	words	1	992	1d3c35ba2218f8249a8e1cb0e9e956971dca9ee73c635c10adc06363825dc934	-	-	**Sources.** The idea of comparing an image with a	code origin
+P-A36	A	docs/processes/lrgb_combination.md	words	1	288	d6029e9fa81281b977038e07b69d4b3082ff2a9697a87f2215db8a3776768b58	-	-	[S7] Seti Astro Suite Pro (Franklin Marek, GPL-3.0,	code origin
+P-A37	A	docs/processes/add_narrowband.md	words	1	759	7b330b23b7946a4c8e1f0165eaf0a1541e61ca08b21000040b17c500ca837169	-	-	- [S3] JoLo, PixInsight Forum (Pleiades Astrophoto), thread	code origin
+P-A38	A	docs/processes/pixel_math.md	words	1	51	9679ebc77ace20bdb0cffcba14962d7aed9b2c4838617c0a42e9750ae2397c74	-	-	The syntax and the rules above are Starbench's	code origin
+P-A102	A	docs/processes/dual_band_separation.md	words	1	535	87f301123659c50ff2deae0db72891b670ebb206cab68f189567cba69f96d729	-	-	[S6] VeraLux Alchemy (R. Paterniti, GPL-3.0-or-later, https://gitlab.com/free-astro/siril-scripts, folder	code origin
+P-A131	A	docs/processes/broadband_star_colour.md	words	1	1165	6ea5a0e57ee96576e1dc891701141f013e6af9a5b2147ad6c4eeb6eaae1ab9c6	-	-	It finds the stars with `measure_stars` and takes	data origin
+P-A132	A	docs/processes/broadband_star_colour.md	words	1	746	4dc53017f1e4bfef8e54b8d4f57b1d17502022a464f64fb2d5e03fafe7115f54	docs/developer/process-declarations.md#curves-kept-with-a-step	-	The declaration sets `settles_catalogue` false: `Document::apply` runs the	service
+P-A133	A	docs/processes/broadband_star_colour.md	words	1	312	7596a7b833b25beb4d2488de3ef6d80d97d8426777289e178bcbcc106e94f08f	-	-	The luminance holds within 1e-6, nothing outside the	service
+P-A134	A	docs/processes/flux_calibration.md	words	1	318	aedb35665ef1aaef838f6c6bf578599d55997e721ae3becbdff3cc44f7480b7f	-	-	On the grid of the Gaia spectra (336	data terms
+P-A135	A	docs/processes/flux_calibration.md	words	1	238	d638bca1ea240d54c10713a24f94ec0a7b0dab856620403ea2d5c255d3ce763e	-	-	A star whose BP and RP disagree with G	data terms
+P-A136	A	docs/processes/flux_calibration.md	words	1	156	dd40f5dc1cf3ab6369d037e68e5fd08b35cbafdb16c371b37f63bcfcf6180650	-	-	The Gaia DR3 catalogue as Starbench stores it	data terms
+P-A137	A	docs/processes/flux_calibration.md	words	1	329	c11efefe2586337097ca7100908de5382a91a894175da027e84a16da2a7f805a	-	-	**The process.** As SPCC, it settles: with Measurement at Fit	service
+P-A138	A	docs/processes/flux_calibration.md	words	1	485	29d3ec8fc1f493e8fee01f4fd1a0e78ebee97e0d801e34adbf5c15b47b1fb1e6	-	-	**Limits.** Gaia's XP spectra hold their absolute flux	data terms
+P-A139	A	docs/processes/flux_calibration.md	words	1	432	7d00c9de57991c134e60d91ebadef7793d8572218b82635ad6a205ea301d86b6	-	-	- P. Montegriffo et al., "Gaia Data Release	data terms
+P-A140	A	docs/processes/reference_gradient_removal.md	words	1	139	73d130ab9f1f90dea576dfb4e14987aa838a48e5c6a1cb20eed83efa159822d4	-	-	- Offline, with nothing in the cache, the	service
+P-A142	A	docs/processes/reference_gradient_removal.md	words	1	494	b31b2478d1b2807262e4e1b7216d14b24ba115b68457b89b0f4b44b6c6a10332	-	-	For the survey: D. P. Finkbeiner, "A Full-Sky	data origin
+P-A143	A	docs/processes/field_match.md	words	1	431	59c4ad63ffe2fca18a6c8264a1e8d5cd65c568b3f8e8c64b309d85e7a1408f6c	-	-	With Reference "catalogue" the stars of the star	data origin
+P-A188	A	docs/processes/graxpert_background_extraction.md	words	1	149	9d4570c6a60b27d4536e3d432812360acc31ffe5cb93a0c4ebc9d886d71e4946	-	-	A tool that downloads models on its first run does so	service
+P-A189	A	docs/processes/graxpert_denoising.md	words	1	149	9d4570c6a60b27d4536e3d432812360acc31ffe5cb93a0c4ebc9d886d71e4946	-	-	A tool that downloads models on its first run does so	service

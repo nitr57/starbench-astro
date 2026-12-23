@@ -999,7 +999,7 @@ constexpr std::array commands{
             "elongation above --maximum-elongation, or a residual of the pairs (RMS) above\n"
             "--maximum-rms pixels; none of these limits is set by default. --record writes the\n"
             "transformations of all frames into a registration record (JSON, described in\n"
-            "docs/registration-record-format.md; a relative name is taken in the output\n"
+            "docs/formats/registration-record.md; a relative name is taken in the output\n"
             "folder); with --transforms-only no image is written, only the record, which\n"
             "--record must then name.\n"
             "\n"

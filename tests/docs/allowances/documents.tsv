@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What the checks let pass in the documents directly in docs/ and at the top of the repository; README.md here says how.
+kind	check	file	text	until	reason
+exempt	links	CHANGELOG.md	-	-	old entries are not edited when a file moves
+exempt	anchors	CHANGELOG.md	-	-	old entries are not edited when a file moves
+exempt	code_references	CHANGELOG.md	-	-	old entries are not edited when a file moves
+allow	checker	CHANGELOG.md	middle of the {{Pleiades}} as an emission	-	the star cluster, not the company
+allow	checker	README.md	The names of {{other programs}}, products and their	-	the sentence on the names of other programs, which packaging.names_notice asks for word for word
+allow	checker	docs/licensing.md	pieces of the {{Adobe}} DNG SDK `MIT`	-	the name of a licensed work whose code is in LibRaw
+allow	checker	docs/provenance.md	32000-1 with the {{Adobe}} Supplement of 2009.	-	the title of the published supplement to the PDF specification
+allow	code_references	docs/licensing.md	docs/CLI.md	-	a document of skyshot-solver, not of this repository
+allow	code_references	docs/provenance.md	docs/CLI.md	-	a document of skyshot-solver, not of this repository
+allow	code_references	docs/licensing.md	data/constellations.lines.json	-	a file of d3-celestial, not of this repository
+allow	code_references	docs/provenance.md	docs/mosaic_master.html	-	a document of Seti Astro Suite Pro, not of this repository
+allow	code_references	docs/provenance.md	docs/blink.html	-	a document of Seti Astro Suite Pro, not of this repository
+allow	code_references	docs/provenance.md	data/constellations.lines.json	-	a file of d3-celestial, not of this repository
+allow	code_references	docs/provenance.md	data/constellations.csv	-	a file of Siril, not of this repository

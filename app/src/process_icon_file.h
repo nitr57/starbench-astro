@@ -3,7 +3,7 @@
 // Process icons as data, and the file format in which they are kept, shared and dragged.
 //
 // A process icon is a process with a full set of its parameters, a name the user gives it and a
-// place on the workspace. The file format (docs/process-icon-format.md) is JSON text: a format
+// place on the workspace. The file format (docs/formats/process-icon.md) is JSON text: a format
 // tag and version, the version of the program that wrote it, and per icon the process
 // identifier, each reusable parameter by identifier with its value in the engine's text form
 // (ParameterSet::to_text, read back with ParameterSet::set_from_text), the name and the

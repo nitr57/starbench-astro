@@ -450,7 +450,7 @@ void register_registration(py::module_& m) {
           "minimum_stars, a median FWHM above maximum_fwhm_ratio times the reference's, a "
           "median elongation above maximum_elongation or a residual (RMS, pixels) above "
           "maximum_rms; 0 sets no limit. record names a registration record (JSON, "
-          "docs/registration-record-format.md; relative to output_directory) that keeps the "
+          "docs/formats/registration-record.md; relative to output_directory) that keeps the "
           "transformations; with transforms_only no image is written and record is needed.\n\n"
           "Returns a dict: 'reference' (a path), 'reference_index' (None if it is not one of the "
           "frames), 'reference_reason', 'reference_stars' (its 'stars', 'median_fwhm', ...), "

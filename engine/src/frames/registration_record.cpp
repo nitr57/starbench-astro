@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The registration record (starbench/registration_record.h): JSON (RFC 8259) in the format of
-// docs/registration-record-format.md, written with the shortest decimal text of every number that
+// docs/formats/registration-record.md, written with the shortest decimal text of every number that
 // reads back as the same double (std::to_chars), independently of the locale.
 
 #include <starbench/registration_record.h>

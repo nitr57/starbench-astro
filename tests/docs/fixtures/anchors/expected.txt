@@ -1,0 +1,7 @@
+README.md:8: #the-third-part: README.md has no heading or anchor "the-third-part"
+README.md:8: docs/page.md#another-page: docs/page.md has no heading or anchor "another-page"
+README.md:9: docs/data.txt#first: docs/data.txt has no heading or anchor "first"
+README.md:9: docs/page.md#A-Page: docs/page.md has no heading or anchor "A-Page"
+README.md:9: docs/page.md#uses-2: docs/page.md has no heading or anchor "uses-2"
+README.md:10: docs/page.md#in-a-comment: docs/page.md has no heading or anchor "in-a-comment"
+allowances/documents.tsv:4: allows "docs/page.md#never" in README.md, which is not there

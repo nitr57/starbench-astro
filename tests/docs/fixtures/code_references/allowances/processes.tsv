@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+kind	check	file	text	until	reason
+allow	code_references	docs/processes/paths.md	data/elsewhere.json	-	a file of another program
+allow	code_references	docs/processes/paths.md	data/never.json	-	no longer there

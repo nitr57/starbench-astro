@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // XXH64, the 64-bit hash of the xxHash project, for the composite hash of project files
-// (docs/project-format.md). Written after the "xxHash fast digest algorithm" specification
+// (docs/formats/project.md). Written after the "xxHash fast digest algorithm" specification
 // (Yann Collet, BSD-2-Clause, https://github.com/Cyan4973/xxHash/blob/dev/doc/xxhash_spec.md).
 // Internal.
 

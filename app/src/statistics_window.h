@@ -5,7 +5,7 @@
 // as Extract Luminance makes it). It is an information tool: it changes nothing in the image and
 // makes no step of the history. The tool panel and the Process menu list it in the group
 // Information (process_catalogue.cpp); it is a command, not a process, and cannot be kept as an
-// icon (docs/ui-principles.md, "Commands among the processes").
+// icon (docs/developer/ui-principles.md, "Commands among the processes").
 //
 // What is measured. "The image" is what every process works on: the document's render, its
 // visible layers flattened with the adjustment layers applied (ImageSession::image), not a

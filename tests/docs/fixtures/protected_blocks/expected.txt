@@ -1,0 +1,17 @@
+docs/gone.md:1: X-9: the file of this protected text does not exist
+docs/notes.md:1: X-8: this document may change only with the project owner's word, and with its sha256 in protected/documents.tsv
+docs/page.md:1: X-11 (in a comment): the protected text "Nobody reads what a comment ..." is changed, gone, or in a comment or code block
+docs/page.md:1: X-12 (in a code block): the protected text "Nobody reads what a code ..." is changed, gone, or in a comment or code block
+docs/page.md:1: X-7 (gone): the protected text "A statement that is gone. ..." is changed, gone, or in a comment or code block
+docs/page.md:10: X-2 (words changed): the protected text "The service gets the centre ..." is changed, gone, or in a comment or code block
+docs/page.md:12: X-3: its links lead to docs/other.md instead of docs/notes.md
+docs/page.md:14: X-4 (stands twice): the protected text "This statement stands twice. ..." stands here 2 times instead of 1
+docs/page.md:16: X-6 (line break changed): the protected text "  This one stands ..." is changed, gone, or in a comment or code block
+docs/page.md:27: X-13 (words put before it): the protected text "no keyword is written into ..." is only a part of a sentence here, and what stands around it can turn it round
+docs/page.md:29: X-14 (words put behind it): the protected text "No data are sent ..." is only a part of a sentence here, and what stands around it can turn it round
+docs/page.md:31: X-15: its reference links are rights=https://example.org/elsewhere; the terms=https://example.org/terms instead of rights=https://example.org/rights; the terms=https://example.org/terms
+docs/page.md:37: X-19 (words before it in a quotation): the protected text "the quoted text is right. ..." is only a part of a sentence here, and what stands around it can turn it round
+protected/documents.tsv:3: the id X-1 stands 2 times
+protected/documents.tsv:21: the class is A or B
+protected/documents.tsv:21: the id X-1 stands 2 times
+protected/user.tsv:3: belongs into documents.tsv: that is the table for docs/page.md
