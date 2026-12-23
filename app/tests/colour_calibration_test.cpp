@@ -620,6 +620,23 @@ TEST_CASE("colour calibration: an imported curve is a choice at once, and a vani
         const auto taken = write_band(fixture.directory / "downloads", "ideal_red", 640.0);
         CHECK_FALSE(colour.import_curve(text_of(taken), starbench::CurveKind::filter));
         CHECK(none.texts().isEmpty());
+        // Nor is there a question where a curve of that identifier was imported before it came with
+        // Starbench.
+        const auto earlier = starbench::curve_folder() / "ideal_red.csv";
+        std::filesystem::copy_file(stored, earlier);
+        std::string text;
+        {
+            std::ifstream in(earlier);
+            text.assign(std::istreambuf_iterator<char>(in), {});
+        }
+        const auto at = text.find("my_red");
+        REQUIRE(at != std::string::npos);
+        text.replace(at, 6, "ideal_red");
+        std::ofstream(earlier, std::ios::trunc) << text;
+        CHECK_FALSE(colour.import_curve(text_of(taken), starbench::CurveKind::filter));
+        CHECK(none.texts().isEmpty());
+        CHECK(colour.note()->text().contains(QStringLiteral("comes with Starbench")));
+        std::filesystem::remove(earlier);
     }
     CHECK(colour.note()->text().contains(QStringLiteral("not imported")));
 

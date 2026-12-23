@@ -857,18 +857,22 @@ std::optional<Curve> import_curve_or_ask(QWidget* parent, const QString& file, C
     options.kind = kind;
     const std::filesystem::path path = to_path(file);
     const Curve read = read_curve_file(path, options);
+    // The identifier of a curve that comes with Starbench is refused without a question, also where
+    // a curve of it was imported before.
+    const auto same = [&](const Curve& curve) { return curve.identifier() == read.identifier(); };
+    if (std::ranges::any_of(builtin_curves(), same) ||
+        std::ranges::any_of(collection_curves(), same)) {
+        return import_curve_file(path, options);
+    }
     const std::vector<Curve> imported = imported_curves();
-    const auto old = std::find_if(imported.begin(), imported.end(), [&](const Curve& curve) {
-        return curve.identifier() == read.identifier();
-    });
+    const auto old = std::find_if(imported.begin(), imported.end(), same);
     const QString file_name = QFileInfo(file).fileName();
     QString question;
     if (old == imported.end()) {
-        // A file of the identifier that is not listed holds no curve that can be used. The
-        // identifier of a curve that comes with Starbench is refused below, without a question.
+        // A file of the identifier that is not listed holds no curve that can be used.
         const std::filesystem::path folder = curve_folder();
         std::error_code error;
-        if (folder.empty() || find_curve(read.identifier()) ||
+        if (folder.empty() ||
             !std::filesystem::exists(folder / (read.identifier() + ".csv"), error)) {
             return import_curve_file(path, options);
         }

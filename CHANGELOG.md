@@ -251,6 +251,8 @@ Help › What's New.
 - Preprocessing reports the warnings of Debayer, each with the name of its light.
 - Drizzle Integration gives the pixel size and pixel scale of the reference where the reference
   itself is not combined, and not those of the frame whose header it takes.
+- Importing a curve whose identifier now comes with Starbench is refused at once. A window asked
+  first whether to replace the imported one.
 
 ## [0.2.1] - 2026-12-22
 
