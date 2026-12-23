@@ -78,8 +78,8 @@
 // most 400 000 pixels, which for normally distributed noise is 0.59 of the standard deviation
 // (by simulation), so that its default of 5 lies about 2.96 standard deviations below the median:
 // here the noise width is the standard deviation, and the default 5 lies further below the sky
-// and clips less (its value times 0.59 gives the value here); it counts every sample,
-// including 0 and below, and lets the black point go below 0 with the darkest sample, where
+// and clips less; it counts every sample, including 0 and below, and lets the black point go
+// below 0 with the darkest sample, where
 // here only samples above 0 count; it links the channels by the statistics of all their samples
 // together, and here by auto_stretch's rule; its luminance mode measures the luminance with a
 // choice of weights, here those of BT.709. Its options to divide the result by its maximum, to
