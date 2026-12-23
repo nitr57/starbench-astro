@@ -8,7 +8,7 @@
 // 2. Scales. The hint's scale, then its other readings (scale_factors), each from scale / (1 +
 //    tolerance) to scale * (1 + tolerance); without a scale, a ladder from unknown_scale_low to
 //    unknown_scale_high in steps of 1.4 with a tolerance of 0.2, so that neighbouring ranges
-//    overlap.
+//    overlap, and a last one whose range ends at unknown_scale_high.
 // 3. Trial fields. For each scale, the field's cone has the radius of the image's half diagonal
 //    at the largest scale of the range. The first trial centre is the hint's; when it gives no
 //    match, centres follow on rings around the hint, 0.8 cone radii from ring to ring and at
@@ -45,9 +45,9 @@
 //    centre. The catalogue stars around its field are paired with the image stars (each once,
 //    the nearest pairs first) and the solution fitted (plate_fit.h): three rounds of the linear
 //    solution at the match radius, then with the distortion of the order asked for and a radius
-//    of five times the RMS of the residuals (at least 2 pixels), until the pairs no longer
-//    change. The final pairs must pass the test against chance again, and the scale must lie in
-//    the range tried.
+//    of five times the RMS of the residuals (at least 2 pixels, at most the match radius), until
+//    the pairs no longer change. The final pairs must pass the test against chance again, and the
+//    scale must lie in the range tried.
 // 7. Last fit. The brightest few hundred pairs leave the corners loose; the solution that stands
 //    is fitted once more to every star of the image (the 20000 brightest round ones at most) and
 //    of the catalogue that it brings together. The search's answer is only as deep as the search
@@ -55,9 +55,9 @@
 //    stars as the image has stars: the count the search's answer puts into the image, scaled by
 //    the counts of the whole sky by magnitude (catalogue/sky_density.h). That query asks the
 //    stored sky tiles alone (ConeQuery::stored_only: the local catalogue and the cache, never the
-//    archive), which answer as deep as they go; their answer replaces the search's where it goes
-//    deeper. Up to four rounds pair (nearest pairs first, at five times the RMS, at least 2
-//    pixels) and fit, until the pairs no longer change; the fit is taken when it holds more pairs
+//    services), which answer as deep as they go; their answer replaces the search's where it goes
+//    deeper. Up to four rounds pair (nearest pairs first, at five times the RMS, 2 pixels to the
+//    match radius) and fit, until the pairs no longer change; it is taken when it holds more pairs
 //    than the search's, passes the test against chance among all stars at the radius of its last
 //    pairing, and keeps the scale in range. The pairs are not weighted by the signal to noise of
 //    their image stars: on synthetic fields with realistic noise the faint stars' positions were
@@ -486,6 +486,10 @@ std::vector<ScaleTrial> Solver::make_trials() const {
         for (double scale = unknown_scale_low; scale <= unknown_scale_high * 1.0001;
              scale *= ladder_step) {
             scales.push_back(scale);
+        }
+        // The last step can end below the top of the range.
+        if (const double last = unknown_scale_high / (1.0 + tolerance); scales.back() < last) {
+            scales.push_back(last);
         }
     }
     const double wanted = 2.0 * static_cast<double>(options_.reference_stars);

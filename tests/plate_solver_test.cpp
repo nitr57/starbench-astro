@@ -369,6 +369,23 @@ TEST_CASE("Wrong hints are corrected within the search", "[plate_solver]") {
     }
 }
 
+TEST_CASE("Without a scale the search reaches the top of the range it names", "[plate_solver]") {
+    FieldSpec spec;
+    spec.seed = 35;
+    spec.scale = 0.985 * starbench::unknown_scale_high;
+    const auto field = make_field(spec);
+    const MemoryCatalogue catalogue(field.sky);
+    PlateSolveHint hint;
+    hint.centre = spec.centre;
+    PlateSolveLimits limits;
+    limits.search_radius = 0.0;
+    const PlateSolveResult result =
+        starbench::solve_plate(field.image, hint, catalogue, limits, options_for(spec));
+    INFO(result.message);
+    REQUIRE(result.solved());
+    check_solution(*result.solution, field, spec);
+}
+
 TEST_CASE("Failures say why", "[plate_solver]") {
     FieldSpec spec;
     spec.seed = 34;

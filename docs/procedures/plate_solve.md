@@ -276,6 +276,9 @@ $$
 s_j = 0.3 \cdot 1.4^{j}, \qquad j = 0, 1, 2, \ldots, \qquad s_j \le 30
 $$
 
+The last step, 23.8, reaches up to 28.6. A last scale of $30 / (1 + \tau) = 25$ follows it, so that
+the ladder covers 0.3 to 30 arcseconds per pixel.
+
 Code: `engine/src/astrometry/plate_solver.cpp`, function `make_trials`.
 Starbench's choice: steps of 1.4 with a tolerance of 0.2 make neighbouring ranges overlap.
 

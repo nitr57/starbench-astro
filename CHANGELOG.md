@@ -219,6 +219,7 @@ Help › What's New.
 - The log window says that the last files are kept, not the last runs.
 - The File Browser's preview divides data numbers by 65535, as opening the file does.
 - Star Alignment adapts a flux calibration in the header to the pixel scale of the reference.
+- Plate Solve without a scale searches up to 30 arcsec/pixel, as it says; it stopped at 28.6.
 
 ## [0.2.1] - 2026-12-22
 
