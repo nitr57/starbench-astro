@@ -561,7 +561,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "Remove background"),
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "Subtracts from each channel of the kernel image the median of its outermost ring of pixels, the sky around a star, so that it does not widen the kernel. Only for Kernel Image."),
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "Keep brightness"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "Divides the weights by their sum, so that the image keeps its brightness. A kernel whose weights add up to about 0, such as an edge filter, is used as it is. Off, the weights are used as they are: a shape brightens the image by the sum of its weights."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "Divides the weights by their sum, so that the image keeps its brightness. A matrix whose weights add up to about 0, such as an edge filter, is used as it is; a kernel image with such a sum is refused. Off, the weights are used as they are: a shape brightens the image by the sum of its weights."),
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "Result"),
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "As computed, also below 0; Absolute, its magnitude; Rescaled, the smallest and largest value over all channels mapped to 0 and 1. Only for Kernel Matrix and Image."),
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "As computed"),

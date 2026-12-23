@@ -366,8 +366,9 @@ ProcessDeclaration convolution_declaration() {
             .identifier = "keep_brightness",
             .label = "Keep brightness",
             .help = "Divides the weights by their sum, so that the image keeps its brightness. A "
-                    "kernel whose weights add up to about 0, such as an edge filter, is used as "
-                    "it is. Off, the weights are used as they are: a shape brightens the image by "
+                    "matrix whose weights add up to about 0, such as an edge filter, is used as "
+                    "it is; a kernel image with such a sum is refused. Off, the weights are used "
+                    "as they are: a shape brightens the image by "
                     "the sum of its weights.",
             .kind = BooleanParameter{.default_value = true},
         },

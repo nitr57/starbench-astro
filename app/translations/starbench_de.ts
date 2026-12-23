@@ -30375,8 +30375,8 @@ Kleine Kerne werden direkt summiert, auf der Grafikkarte, wenn eine gewählt ist
         <translation>Helligkeit erhalten</translation>
     </message>
     <message>
-        <source>Divides the weights by their sum, so that the image keeps its brightness. A kernel whose weights add up to about 0, such as an edge filter, is used as it is. Off, the weights are used as they are: a shape brightens the image by the sum of its weights.</source>
-        <translation>Teilt die Gewichte durch ihre Summe, damit das Bild seine Helligkeit behält. Ein Kern, dessen Gewichte sich zu etwa 0 addieren, etwa ein Kantenfilter, wird so verwendet, wie er ist. Ausgeschaltet werden die Gewichte verwendet, wie sie sind: Eine Form hellt das Bild um die Summe ihrer Gewichte auf.</translation>
+        <source>Divides the weights by their sum, so that the image keeps its brightness. A matrix whose weights add up to about 0, such as an edge filter, is used as it is; a kernel image with such a sum is refused. Off, the weights are used as they are: a shape brightens the image by the sum of its weights.</source>
+        <translation>Teilt die Gewichte durch ihre Summe, damit das Bild seine Helligkeit behält. Eine Matrix, deren Gewichte sich zu etwa 0 addieren, etwa ein Kantenfilter, wird so verwendet, wie sie ist; ein Kernbild mit einer solchen Summe wird abgelehnt. Ausgeschaltet werden die Gewichte verwendet, wie sie sind: Eine Form hellt das Bild um die Summe ihrer Gewichte auf.</translation>
     </message>
     <message>
         <source>Result</source>
