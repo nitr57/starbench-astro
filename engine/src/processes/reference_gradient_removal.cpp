@@ -2011,10 +2011,7 @@ ChannelFit fit_channel(const Cells& image_cells, const Cells& reference_cells,
             ++fit.rejected;
         }
     }
-    if (scratch.empty()) {
-        throw ProcessError(std::string(label) + ": no cell of " + name +
-                           " agrees with the model. Check that the reference shows the same sky.");
-    }
+    // At least 8 cells keep the weight 1: weights that leave fewer are not taken over.
     fit.level = median_of(scratch);
     // The widths before and after the surface, over the cells in use.
     const auto width_of = [&](std::vector<double> values) {

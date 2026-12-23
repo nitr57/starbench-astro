@@ -412,7 +412,7 @@ step. With fewer than 30 pixels the median takes the place of the plane.
   flexible surface was taken for an object, $L$ is the median of all cells with a level.
 - Gradient Removal by Reference needs at least 8 cells with a value in both images, 12 when it fits
   the vignetting part, and they must not lie on one line. With fewer, also for a channel without any
-  finite sample, it stops with a message. It also stops if no cell keeps the weight 1.
+  finite sample, it stops with a message.
 - Field Illumination does not stop: where fewer than three cells have a level, or all of them lie on
   one line, it has no smooth background to show.
 - Halo Removal needs at least 3 pixels of sky in the ring. With fewer, it subtracts nothing for this
