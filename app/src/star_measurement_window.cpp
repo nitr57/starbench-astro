@@ -416,7 +416,7 @@ class StarMapView : public QWidget {
 class StarProfileView : public QWidget {
   public:
     explicit StarProfileView(QWidget* parent) : QWidget(parent) {
-        setObjectName(QStringLiteral("star_measurement_profile"));
+        setObjectName(QStringLiteral("star_measurement_profile_view"));
         setMinimumSize(220, 160);
         setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     }

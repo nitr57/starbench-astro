@@ -394,8 +394,7 @@ TEST_CASE("star measurement window: the profile of a colour image shows its lumi
     Shown shown("measurement_colour");
     shown.open(directory / "grey.fits");
     StarMeasurementWindow& window = shown.measurement();
-    // The choice of the profile above the pages has the same name.
-    auto* profile = window.pages()->findChild<QWidget*>(QStringLiteral("star_measurement_profile"));
+    auto* profile = window.findChild<QWidget*>(QStringLiteral("star_measurement_profile_view"));
     REQUIRE(profile != nullptr);
     window.pages()->setCurrentIndex(1);
     const auto drawn = [&] {
