@@ -189,7 +189,9 @@ If the header has no AIRMASS of 1 or more, the altitude from CENTALT or else OBJ
 
 $$X = \frac{1}{\sin\left(a + \dfrac{244}{165 + 47 a^{1.1}}\right)}, \qquad 0 < a \le 90$$
 
-with the angle in degrees. The altitude is taken as the header gives it.
+with the angle in degrees. The formula holds for the apparent altitude, that is with refraction. The
+header does not say whether it gives the apparent or the true altitude, so $a$ is taken as it is. From a
+true altitude the airmass comes out a little too large: by 0.2 % at 20°, 0.8 % at 10° and 2.7 % at 5°.
 
 Code: `engine/src/preprocessing/frame_review_rules.cpp`, function `airmass_of`.
 Source: [S1].

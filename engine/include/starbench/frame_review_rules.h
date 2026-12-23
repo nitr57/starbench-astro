@@ -76,7 +76,9 @@ using MeasureTable = std::array<std::vector<double>, measure_count>;
 
 /// The airmass of the header: AIRMASS, else from the altitude in degrees (CENTALT, else
 /// OBJCTALT) by the formula of G. G. Pickering, "The Southern Limits of the Ancient Star
-/// Catalogues", DIO 12 (2002), 3-27; NaN without either.
+/// Catalogues", DIO 12 (2002), 3-27; NaN without either. The formula holds for the apparent
+/// altitude, with refraction, and the header does not say which altitude it gives: from a true
+/// altitude the airmass comes out too large, by 0.2 % at 20 degrees, 0.8 % at 10 and 2.7 % at 5.
 [[nodiscard]] double airmass_of(const ImageMetadata& metadata);
 
 /// The exposure in seconds that a weight formula takes, as Integration does: the one the data of
