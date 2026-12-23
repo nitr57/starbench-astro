@@ -205,7 +205,8 @@ ProcessDeclaration green_cast_removal_declaration() {
         ParameterDeclaration{
             .identifier = "colour",
             .label = "Colour to remove",
-            .help = "The colour that is lowered; the other two set how far and stay as they are.",
+            .help = "The colour that is lowered; the other two set how far. With Preserve "
+                    "lightness off they stay as they are.",
             .kind =
                 ChoiceParameter{
                     .options =

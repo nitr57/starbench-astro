@@ -34394,8 +34394,8 @@ Werte werden nicht beschnitten; nur die Masken werden wie beschrieben begrenzt. 
         <translation>Zu entfernende Farbe</translation>
     </message>
     <message>
-        <source>The colour that is lowered; the other two set how far and stay as they are.</source>
-        <translation>Die Farbe, die abgesenkt wird; die anderen beiden legen fest, wie weit, und bleiben, wie sie sind.</translation>
+        <source>The colour that is lowered; the other two set how far. With Preserve lightness off they stay as they are.</source>
+        <translation>Die Farbe, die abgesenkt wird; die anderen beiden legen fest, wie weit. Ist Helligkeit erhalten ausgeschaltet, bleiben sie, wie sie sind.</translation>
     </message>
     <message>
         <source>Green</source>
