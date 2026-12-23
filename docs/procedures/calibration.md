@@ -425,8 +425,8 @@ memory budget (`tests/calibration_test.cpp`, `tests/calibration_cosmetic_test.cp
   `input_calibrated.xisf` into the folder `calibrated`; see [Command line](../cli.md). The exit code is 3
   if some lights were not calibrated. Skipped lights and results that were kept do not count.
 - `starbench.calibrate_frames(["input.xisf"], "calibrated", master_dark="dark.xisf", master_flat="flat.xisf")`
-  does the same and returns a report; see [Python](../python.md). Its output pedestal is 0 unless you give
-  `pedestal="automatic"`.
+  does the same and returns a report; see [Python](../python.md). Its output pedestal too is automatic, and 0
+  with `clip=False`, unless you give `pedestal`.
 
 The MCP server has the tool `calibrate_frames`; see [Assistants](../user/assistants.md).
 

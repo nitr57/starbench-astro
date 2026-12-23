@@ -77,6 +77,8 @@ Help › What's New.
 - Integration's noise reduction counts frames alike with median, minimum and maximum.
 - A frame with a date but no time belongs to the night of that date at western longitudes too.
 - Calibration turns infinite samples into NaN, no longer into 0 or 1 or left infinite.
+- Python's `calibrate_frames` adds an automatic output pedestal by default, as the command line
+  does. Results change where samples would fall below 0; `pedestal=0.0` gives the former ones.
 
 ### Fixed
 

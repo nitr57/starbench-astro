@@ -363,7 +363,8 @@ def test_calibrate_frames_pedestals_formats_and_empty_frames(tmp_path):
     assert result.samples.min() >= 0
 
     report = starbench.calibrate_frames([light], tmp_path / "u16", master_bias=bias,
-                                        sample_format="uint16", measure_noise=False)
+                                        sample_format="uint16", measure_noise=False,
+                                        pedestal=0.0)
     frame = report["frames"][0]
     assert frame["noise"] == []
     header = frame["output"].read_bytes()[:2880].decode("ascii")
@@ -371,6 +372,19 @@ def test_calibrate_frames_pedestals_formats_and_empty_frames(tmp_path):
              for i in range(0, len(header), 80)}
     assert cards["BITPIX"] == "16"
     assert starbench.load_image(frame["output"]).samples.min() == 0
+
+    # Without pedestal it is automatic, as on the command line, and 0 where nothing is cut.
+    def pedestal(name, **options):
+        done = starbench.calibrate_frames([light], tmp_path / name, master_bias=bias, **options)
+        return done["frames"][0]["output_pedestal"]
+
+    automatic = pedestal("automatic", pedestal="automatic")
+    assert automatic > 0
+    assert pedestal("default") == automatic
+    assert pedestal("none", pedestal=None) == automatic
+    assert pedestal("unclipped", clip=False) == 0
+    assert pedestal("unclipped_automatic", clip=False, pedestal="automatic") == automatic
+    assert pedestal("fixed", pedestal=0) == 0
 
     with pytest.raises(starbench.ParameterError, match="sample_format"):
         starbench.calibrate_frames([light], tmp_path / "x", master_bias=bias,

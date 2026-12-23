@@ -545,7 +545,11 @@ py::dict calibrate(const std::vector<std::filesystem::path>& frames,
                                                             "'none', 'keyword' or 'literal'");
     options.input_pedestal_keyword = input_pedestal_keyword;
     options.input_pedestal_value = input_pedestal_value;
-    if (py::isinstance<py::str>(pedestal)) {
+    if (pedestal.is_none()) {
+        // As the command line: where results are cut at 0, a pedestal of 0 would cut the lower
+        // half of the noise of a dark background.
+        options.output_pedestal_mode = clip ? OutputPedestal::automatic : OutputPedestal::literal;
+    } else if (py::isinstance<py::str>(pedestal)) {
         if (pedestal.cast<std::string>() != "automatic") {
             throw ParameterError("pedestal", "a pedestal is a number of data numbers or "
                                              "'automatic'");
@@ -1135,7 +1139,7 @@ void register_frames(py::module_& m) {
         py::arg("flat_normalisation") = "automatic", py::arg("flat_trim") = 0.05,
         py::arg("minimum_flat") = 0.005, py::arg("input_pedestal") = "keyword",
         py::arg("input_pedestal_keyword") = "PEDESTAL", py::arg("input_pedestal_value") = 0.0,
-        py::arg("pedestal") = 0.0, py::arg("pedestal_limit") = 1e-4, py::arg("clip") = true,
+        py::arg("pedestal") = py::none(), py::arg("pedestal_limit") = 1e-4, py::arg("clip") = true,
         py::arg("detect_data_numbers") = true, py::arg("skip_empty_frames") = true,
         py::arg("measure_noise") = true, py::arg("defect_map") = py::none(),
         py::arg("detect_defects") = false, py::arg("series_defects") = false,

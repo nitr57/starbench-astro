@@ -278,7 +278,8 @@ bytes and frames are counted from 0. The long ones take `threads` and `progress`
 
 The functions that read many frames take `memory_budget` in bytes (by default a quarter of the
 installed memory, 2 to 32 GiB). The `pedestal` of `calibrate_frames` is a number of data numbers
-or `"automatic"` (with `pedestal_limit`). `integrate_frames` returns its two rejection maps as
+or `"automatic"` (with `pedestal_limit`). Without it the pedestal is automatic, and 0 with
+`clip=False`, as on the command line. `integrate_frames` returns its two rejection maps as
 images in `report["low_rejection_map"]` and `report["high_rejection_map"]`. The record of
 `register_frames` is relative to `output_directory`, and `transforms_only` needs one.
 `combine_frames` and `integrate_frames` can use a `device`, with the same result bit for bit; where
@@ -396,7 +397,8 @@ print(solved["centre"], solved["pixel_scale"], solved["rotation"], solved["rms_a
 
 The other arguments of `solve` are `focal_length`, `pixel_size`, `timeout=120.0`, `local`,
 `cache`, `online=True`, `transport`, `progress`, `apply=True` and `threads=0`. `order` is 2 to 5,
-or 0 for none. See [Plate Solve](procedures/plate_solve.md).
+or 0 for none. An earlier solution of the image gives the centre and the scale before the other
+keywords of the header do. See [Plate Solve](procedures/plate_solve.md).
 
 ## Calibration and annotation
 
@@ -581,6 +583,5 @@ exception of `progress` cancels the run.
 | There is no line profile; take a row or column of `samples` | [Line profile](procedures/line_profile.md) |
 | Statistics are given as measured, without the display factors of the window | [Statistics](procedures/statistics.md) |
 | Preprocessing never stops for the review of the lights | [Frame Review](procedures/frame_review.md) |
-| `calibrate_frames` has `pedestal=0.0`, the command line `--pedestal automatic`; this changes the results | [Calibration](procedures/calibration.md) |
 | `integrate_frames` has `rejection_maps=True`, the command line writes maps only with `--maps` | [Integration](procedures/integration.md) |
 | The brush of a document starts with 20 pixels and hardness 0.8, not as in the program | [Retouching](procedures/retouching.md) |
