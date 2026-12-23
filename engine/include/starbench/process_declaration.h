@@ -798,8 +798,9 @@ struct ProcessDeclaration {
     bool header_only = false;
     /// Whether the defaults lack a value that only the user can give, such as the position of
     /// the star whose halo Halo Removal removes: Process::check refuses them, saying what to
-    /// give, until it is given. Such a process cannot be an adjustment layer, which is made with
-    /// the defaults before its window opens.
+    /// give, until it is given. The program and its MCP server do not offer such a process as an
+    /// adjustment layer, which they make with the defaults before its window opens;
+    /// Document::add_adjustment_layer does not check it.
     bool defaults_incomplete = false;
     /// Whether the samples of the result may depend on the image's metadata (its header
     /// keywords, ICC profile and display function), refusals included: the world coordinates

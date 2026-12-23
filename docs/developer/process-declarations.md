@@ -68,7 +68,7 @@ struct.
 | `uses_images`, `settles_images`, `layer_without_images`, `images_of_any_size`, `applies_to_named_images`, `needs_solution` | see [Other images](#other-images) |
 | `settle_files` | see [Curves kept with a step](#curves-kept-with-a-step) |
 | `external_tool`, `script`, `repeatable` | the outside program or the script that computes the result. `repeatable` is false for both |
-| `defaults_incomplete` | the defaults alone do not say what to do, so the process cannot be added as an adjustment layer |
+| `defaults_incomplete` | the defaults alone do not say what to do, so the program does not offer the process as an adjustment layer. The engine does not check it |
 
 **Where the process runs**
 
