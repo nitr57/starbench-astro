@@ -641,6 +641,136 @@ TEST_CASE("Broadband white and stars stop at the same wavelengths", "[star_colou
     }
 }
 
+TEST_CASE("the error of a star's light is the scatter of repeated measurements", "[star_colour]") {
+    // The same star measured in many images that differ in their noise only. The variance that the
+    // background adds is 8.1 times that of a mean of the ring's pixels for a normal star, 14.5
+    // times for the wide circle of a saturated one, 8.2 times where the image cuts the ring off,
+    // and 1.0 times for the plane of a small ring (computed apart, in NumPy).
+    struct Case {
+        const char* what;
+        starbench::detail::ApertureRadii radii;
+        std::size_t size;
+        double x;
+        double y;
+        double fwhm;
+        bool saturated;
+        /// How far the stated error may be from the scatter, as a share of it.
+        double tolerance;
+    };
+    const std::array<Case, 4> cases{{
+        {"normal star",
+         {.aperture = 4.5, .inner = 7.5, .outer = 15.0},
+         34,
+         17.2,
+         16.9,
+         3.0,
+         false,
+         0.04},
+        {"saturated star",
+         {.aperture = 9.0, .inner = 12.0, .outer = 18.0},
+         40,
+         20.2,
+         19.9,
+         3.0,
+         true,
+         0.04},
+        {"normal star at the edge",
+         {.aperture = 4.5, .inner = 7.5, .outer = 15.0},
+         34,
+         5.2,
+         16.9,
+         3.0,
+         false,
+         0.04},
+        // 20 pixels give the noise itself too small, by about 6 %.
+        {"plane", {.aperture = 1.5, .inner = 2.5, .outer = 3.6}, 12, 6.2, 5.9, 1.0, false, 0.12},
+    }};
+    constexpr double noise = 0.001;
+    constexpr double core = 2.5;
+    constexpr double clip = 0.9;
+    constexpr std::size_t trials = 2000;
+    std::mt19937_64 random(20261223);
+    std::normal_distribution<double> normal(0.0, noise);
+    for (const Case& scene : cases) {
+        CAPTURE(scene.what);
+        const double sigma = scene.fwhm / 2.3548200450309493;
+        const bool curved = scene.fwhm > 1.0;
+        // The star on a sloping, curved sky; a saturated one has a core that reaches the clip.
+        std::vector<double> clean(scene.size * scene.size);
+        double truth = 0.0;
+        for (std::size_t row = 0; row < scene.size; ++row) {
+            for (std::size_t column = 0; column < scene.size; ++column) {
+                const double dx = static_cast<double>(column) + 0.5 - scene.x;
+                const double dy = static_cast<double>(row) + 0.5 - scene.y;
+                const double d = std::hypot(dx, dy);
+                const double star = 0.2 * gauss(d, 0.0, sigma);
+                const bool clipped = scene.saturated && d <= core;
+                // The plane has no terms for the curvature.
+                const double bend = curved ? 1e-5 * (dx * dx - 0.5 * dx * dy) : 0.0;
+                clean[row * scene.size + column] =
+                    clipped ? 1.0 : 0.1 + 1e-4 * dx - 2e-4 * dy + bend + star;
+                truth += d <= scene.radii.aperture && !clipped ? star : 0.0;
+            }
+        }
+        double sum = 0.0;
+        double squares = 0.0;
+        double stated = 0.0;
+        Image image(scene.size, scene.size, 3);
+        for (std::size_t trial = 0; trial < trials; ++trial) {
+            for (std::size_t c = 0; c < 3; ++c) {
+                const std::span<float> plane = image.plane(c);
+                for (std::size_t i = 0; i < clean.size(); ++i) {
+                    plane[i] = static_cast<float>(clean[i] + normal(random));
+                }
+            }
+            const starbench::detail::ChannelFluxes got = starbench::detail::measure_channels(
+                image, scene.x, scene.y, scene.radii, scene.saturated ? clip : 0.0);
+            REQUIRE(got.measured);
+            for (std::size_t c = 0; c < 3; ++c) {
+                const double error = got.flux[c] - truth;
+                sum += error;
+                squares += error * error;
+                stated += got.variance[c];
+            }
+        }
+        constexpr double count = 3.0 * trials;
+        const double mean = sum / count;
+        const double scatter = std::sqrt(squares / count - mean * mean);
+        const double ratio = std::sqrt(stated / count) / scatter;
+        CAPTURE(mean, scatter, ratio);
+        CHECK(std::abs(ratio - 1.0) <= scene.tolerance);
+        CHECK(std::abs(mean) <= 4.0 * scatter / std::sqrt(count));
+    }
+}
+
+TEST_CASE("a background that no surface fits is the median with its error", "[star_colour]") {
+    // Only one row of the ring has values, so nothing gives the slope across it.
+    std::mt19937_64 random(20261223);
+    std::normal_distribution<double> normal(0.1, 0.001);
+    Image image(16, 16, 3);
+    constexpr double centre = 8.5;
+    for (std::size_t c = 0; c < 3; ++c) {
+        for (std::size_t i = 0; i < 256; ++i) {
+            const double dx = static_cast<double>(i % 16) + 0.5 - centre;
+            const double dy = static_cast<double>(i / 16) + 0.5 - centre;
+            const bool gone = dy != 0.0 && std::hypot(dx, dy) > 2.0;
+            image.plane(c)[i] =
+                gone ? std::numeric_limits<float>::quiet_NaN() : static_cast<float>(normal(random));
+        }
+    }
+    const starbench::detail::ChannelFluxes got = starbench::detail::measure_channels(
+        image, centre, centre, {.aperture = 1.5, .inner = 2.5, .outer = 7.0}, 0.0);
+    REQUIRE(got.measured);
+    // 9 pixels in the circle, 5 on each side of it in the ring.
+    for (std::size_t c = 0; c < 3; ++c) {
+        CHECK(got.background[c].at(3.0, 3.0) == got.background[c].at(0.0, 0.0));
+        const double expected =
+            got.noise[c] * got.noise[c] * (9.0 + 0.5 * std::numbers::pi * 81.0 / 10.0);
+        CHECK(std::abs(got.variance[c] - expected) <= 1e-9 * expected);
+        CHECK(expected > 0.0);
+    }
+}
+
 TEST_CASE("the stars take the colours of their spectra and colour indices", "[star_colour]") {
     SceneSpec spec;
     spec.noise = 1e-5;

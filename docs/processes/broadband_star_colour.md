@@ -272,8 +272,11 @@ $$
 Code: `engine/src/processes/broadband_star_colour.cpp`, function `measured_colours`.
 Starbench's derivation: with the logarithm, a gain of a channel becomes an offset.
 
-Only stars with a signal to noise ratio of at least `lowest_signal_to_noise` in every channel are
-used.
+Only stars with a signal to noise ratio $F_j / \sqrt{\mathrm{var} F_j}$ of at least
+`lowest_signal_to_noise` in every channel are used. The variance holds the noise of the pixels in the
+circle and the [error of the curved
+background](../methods/aperture-photometry.md#the-form-in-broadband-star-colour). The second is about
+as large as the first, and for a saturated star about six times as large.
 
 The channels of the image may have been multiplied, so $m_j$ is off by a constant $g_j$, the gain.
 Three ways give it, tried in this order:

@@ -149,10 +149,6 @@ B(x, y) = b_0 + b_1 x + b_2 y + b_3 x^2 + b_4 x y + b_5 y^2, \qquad
 F = \sum_{j} \left(v_j - B(x_j, y_j)\right)
 $$
 
-$$
-\operatorname{var} F = n \sigma^2 + \frac{\pi}{2} \cdot \frac{n^2 \sigma^2}{M}
-$$
-
 Code: `engine/src/spectra/broadband_colours.cpp`, functions `measure_channels` and `clipped_surface`.
 Starbench's choice: a surface follows the slope and the curvature of a nebula across the ring, which a
 median cannot.
@@ -162,6 +158,32 @@ fit](least-squares.md) in four rounds, each without the pixels further than thre
 from the surface before; with fewer than 24 pixels in the ring it is a plane, with fewer than 8 the
 star is not measured. Neighbouring stars in the ring are not left out beforehand; only the clipping
 removes them. A pixel counts whole if its centre lies in the circle, and $n$ is their number.
+
+The uncertainty follows from the fit itself:
+
+$$
+\operatorname{var} F = n \sigma^2 + \mathbf s^T \mathbf A^{-1} \mathbf s \thinspace \sigma^2, \qquad
+\mathbf s = \sum_{\text{circle}} \mathbf t_j, \qquad
+\mathbf A = \sum_{\text{ring}} \mathbf t_j \mathbf t_j^T
+$$
+
+Code: `engine/src/spectra/broadband_colours.cpp`, type `FittedSurface`, function `variance_of_sum`;
+function `measure_channels`.
+Starbench's derivation: the $b_k$ have the covariance $\mathbf A^{-1} \sigma^2$ (see [Errors of the
+result](least-squares.md#errors-of-the-result)), and the light taken off the star is their sum with
+the factors $\mathbf s$.
+
+$\mathbf t_j = (1, x_j, y_j, x_j^2, x_j y_j, y_j^2)^T$ holds the terms of the surface at pixel $j$,
+for a plane only the first three. $\mathbf A$ is the matrix of the [normal
+equations](least-squares.md#normal-equations) of the last round, over the pixels of the ring that
+were kept. $\sigma$ is 1.4826 times the median distance of all pixels of the ring from the surface.
+
+A curved surface is less certain under the star than a level, because the ring has to tell it what
+lies inside. With a whole ring the second term is about 8 times $n^2 \sigma^2 / M$, which a mean of
+the ring would give, and about 14.5 times for the wider circle of a saturated star (below). For a
+plane around the star it is that of the mean. If no surface can be fitted, the background is the
+median of the ring, and the second term is that of a median, as above. The photon noise of the star
+is not counted here.
 
 The circle is smaller here, $1.5 W$ with a ring from $2.5 W$ to $5 W$. Saturated stars are not left
 out: only their clipped pixels are. Their light is taken from the wings, in a circle of 3 with a
@@ -187,6 +209,11 @@ channel, 98 % of the largest sample among the 3 by 3 pixels at its centre.
 On made-up stars with noise the positions come out within 0.1 pixels, the background within 1 % and
 the light within four times its stated uncertainty, plus one thousandth. The result does not depend
 on the number of threads (`tests/spectral_calibration_test.cpp`).
+
+For the form in Broadband Star Colour, a simulation measures the same star 6000 times with new noise
+(`tests/broadband_star_colour_test.cpp`). The stated uncertainty agrees with the scatter of the
+results within 4 %, for a normal star, for one at the edge of the image and for a saturated one. With
+only 20 pixels in the ring it is about 6 % too small, because $\sigma$ is.
 
 The computation runs on the CPU only, in 64-bit numbers.
 

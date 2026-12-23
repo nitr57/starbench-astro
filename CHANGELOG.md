@@ -234,6 +234,9 @@ Help › What's New.
   value.
 - Help texts of the frame processes say what the settings do: limits, sizes, weights and Cancel.
 - Star Alignment names an open reference image without stars by its name, not by an invented path.
+- Broadband Star Colour states the error of the light it measures in a star in full. It was 1.3
+  times too small, for saturated stars 2.1 times, so a few faint stars no longer take their own
+  colour.
 
 ## [0.2.1] - 2026-12-22
 
