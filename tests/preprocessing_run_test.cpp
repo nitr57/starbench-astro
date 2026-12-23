@@ -773,6 +773,57 @@ TEST_CASE("The checks of preprocessing find each problem and warning once",
                    "image {2} needs stacks of one size.",
                    Severity::warning);
     }
+    SECTION("a stack and its drizzled stack of different weights") {
+        // Once for all stacks where the settings are those for all, and at the stack where one of
+        // the two processes has settings of its own there; none where both weigh alike.
+        const char* const form = "{1} weights the lights by {2}, {3} by {4}: a stack and its "
+                                 "drizzled stack are weighted differently.";
+        Arrangement arrangement = base;
+        arrangement.settings.of(ProcessId::integration).all.set_from_text("weights", "psf_signal");
+        CHECK(count_form(plan_of(arrangement).findings, form) == 0);
+        arrangement.settings.of(ProcessId::drizzle_integration).on = true;
+        const Plan plan = plan_of(arrangement);
+        REQUIRE(count_kind(plan, StepKind::drizzle) == 2);
+        check_once(plan, form, Severity::note);
+        known(plan);
+        const auto found = [&](const Plan& planned) {
+            return *std::find_if(planned.findings.begin(), planned.findings.end(),
+                                 [&](const Finding& finding) { return finding.form == form; });
+        };
+        CHECK(found(plan).values == std::vector<std::string>{"Integration", "psf_signal",
+                                                             "Drizzle Integration", "noise"});
+        CHECK(found(plan).place.process == ProcessId::drizzle_integration);
+        CHECK(found(plan).place.scope.kind == ScopeKind::all);
+        Arrangement alike = arrangement;
+        alike.settings.of(ProcessId::drizzle_integration)
+            .all.set_from_text("weights", "psf_signal");
+        CHECK(count_form(plan_of(alike).findings, form) == 0);
+        // A median takes no weights: there is nothing to compare.
+        Arrangement median = arrangement;
+        median.settings.of(ProcessId::integration).all.set_from_text("combination", "median");
+        CHECK(count_form(plan_of(median).findings, form) == 0);
+        // Two formulas are named as they are.
+        Arrangement formulas = arrangement;
+        for (const auto& [process, formula] :
+             {std::pair{ProcessId::integration, "exposure"},
+              std::pair{ProcessId::drizzle_integration, "1 / noise"}}) {
+            formulas.settings.of(process).all.set_from_text("weights", "formula");
+            formulas.settings.of(process).all.set_from_text("weight_formula", formula);
+        }
+        CHECK(found(plan_of(formulas)).values == std::vector<std::string>{"Integration", "exposure",
+                                                                          "Drizzle Integration",
+                                                                          "1 / noise"});
+        // One stack's own weights.
+        const Scope scope = step_of(plan, StepKind::drizzle, "· L").scope;
+        Arrangement own = alike;
+        own.settings.of(ProcessId::drizzle_integration).own_settings(scope).values["weights"] =
+            "exposure_time";
+        const Plan own_plan = plan_of(own);
+        check_once(own_plan, form, Severity::note);
+        CHECK(found(own_plan).place.scope == scope);
+        CHECK_THAT(found(own_plan).values[0], ContainsSubstring("Integration of M 31"));
+        CHECK(found(own_plan).values[3] == "exposure_time");
+    }
     SECTION("local normalisation of small lights and of lights of one name") {
         const fs::path tiny = folder / "tiny";
         Arrangement arrangement = base;

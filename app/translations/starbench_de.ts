@@ -20553,6 +20553,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>{1}: die Lights von {2} x {3} px sind kleiner als das Doppelte des kleinsten Maßstabs der Lokalen Normalisierung; der Stack wird ohne sie integriert.</translation>
     </message>
     <message>
+        <source>{1} weights the lights by {2}, {3} by {4}: a stack and its drizzled stack are weighted differently.</source>
+        <translation>{1} gewichtet die Lights nach {2}, {3} nach {4}: Ein Stack und sein gedrizzelter Stack sind verschieden gewichtet.</translation>
+    </message>
+    <message>
         <source>{1} has several stacks of {2}; the colour images take the one whose integration holds the most exposure, by the plan {3}.</source>
         <translation>{1} hat mehrere Stacks von {2}; die Farbbilder nehmen den, dessen Integration die meiste Belichtung enthält, nach dem Plan {3}.</translation>
     </message>

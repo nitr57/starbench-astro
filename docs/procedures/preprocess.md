@@ -192,6 +192,8 @@ The steps are the same commands that you can run alone. These points differ:
   table of the weights, `weighted_copies` copies of the lights that carry their weight.
 - **Drizzle Integration.** It takes the lights that Integration took. For a colour camera it starts from the
   calibrated frames before Debayer, unless the method is `superpixel` or the weights need the PSF signal.
+  It has weights of its own, `noise` in every preset, while Integration has `psf_signal`. If the two weight
+  the lights differently, a note among the findings says so.
 - **Plate Solve.** The search starts from the header of each result. A result that cannot be solved stays
   as it is, and the step counts as failed.
 - **All steps.** Output folder, file format, existing results, memory, threads and GPU device are those of

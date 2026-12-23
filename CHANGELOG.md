@@ -35,6 +35,7 @@ Help › What's New.
 - A superbias warns of columns and rows without any value, which stay NaN in calibrated frames.
 - Reproject to Sky Grid: **Weigh star pairs by** chooses how strictly star pairs that lie off are
   weighed.
+- Preprocessing notes that a stack and its drizzled stack are weighted differently.
 
 ### Changed
 

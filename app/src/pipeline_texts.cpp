@@ -162,6 +162,9 @@ const char* const finding_forms[] = {
                       "{1}: the lights of {2} x {3} px are smaller than twice the least scale of "
                       "Local Normalisation; the stack is integrated without it."),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
+                      "{1} weights the lights by {2}, {3} by {4}: a stack and its drizzled stack "
+                      "are weighted differently."),
+    QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
                       "{1} has several stacks of {2}; the colour images take the one whose "
                       "integration holds the most exposure, by the plan {3}."),
     QT_TRANSLATE_NOOP("starbench::app::PreprocessingFindings",
