@@ -728,6 +728,8 @@ class MainWindow : public QMainWindow {
     QPointer<ImageWindow> saved_to_close_;
     /// While wait_for_writes shows what failed itself.
     bool waiting_for_writes_ = false;
+    /// How often wait_for_writes was left with Keep Open: a quit that waits for a save is then off.
+    int kept_open_ = 0;
 
     QMenu* edit_menu_ = nullptr;
     QMenu* device_menu_ = nullptr;

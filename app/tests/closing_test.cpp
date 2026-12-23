@@ -590,6 +590,21 @@ TEST_CASE("closing: Save in the question saves the image and then closes it", "[
         CHECK(answers.texts().size() == 1);
         CHECK(std::filesystem::exists(fixture.settings.directory / "whole.xisf"));
     }
+    SECTION("not when quitting again is answered with Keep Open") {
+        choose("whole.xisf", true);
+        HeldPool held(fixture.pool);
+        CHECK_FALSE(fixture.window.close());
+        answers.set_answer(QStringLiteral("Keep Open"));
+        CHECK_FALSE(fixture.window.close());
+        CHECK(answers.texts().size() == 2);
+        held.release();
+        CHECK(wait_until([&] { return !session.busy(); }));
+        QTest::qWait(30);
+        CHECK(image != nullptr);
+        CHECK(fixture.window.isVisible());
+        CHECK(std::filesystem::exists(fixture.settings.directory / "whole.xisf"));
+        CHECK(answers.texts().size() == 2);
+    }
     SECTION("so do minimised windows") {
         QPointer<ImageWindow> other = &fixture.open("b.fits");
         choose("whole.xisf", true);

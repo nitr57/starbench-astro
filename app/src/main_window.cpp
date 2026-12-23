@@ -3961,6 +3961,9 @@ bool MainWindow::wait_for_writes() {
     waiting_for_writes_ = true;
     box.exec();
     waiting_for_writes_ = false;
+    if (!written) {
+        ++kept_open_;
+    }
     if (problems.isEmpty() || !confirm_discard_) {
         return written;
     }
@@ -3979,7 +3982,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
         return;
     }
     if (catalogue_downloader_->running()) {
-        // Asked once, before the images; the download stops only once the program closes.
+        // Asked before the images; the download stops only once the program closes.
         QMessageBox box(this);
         box.setObjectName(QStringLiteral("catalogue_download_running"));
         box.setIcon(QMessageBox::Question);
@@ -3998,8 +4001,14 @@ void MainWindow::closeEvent(QCloseEvent* event) {
             return;
         }
     }
+    // Once the image is saved, unless the user chose Keep Open meanwhile.
+    const auto close_again = [this, kept_open = kept_open_] {
+        if (kept_open == kept_open_) {
+            close();
+        }
+    };
     if (!confirm_workspace_icons() ||
-        !confirm_discard(image_windows(), tool_windows(), [this] { close(); })) {
+        !confirm_discard(image_windows(), tool_windows(), close_again)) {
         event->ignore();
         return;
     }
