@@ -320,6 +320,7 @@ Help › What's New.
   be written over the master they subtract or the file their reference is read from.
 - Generalised Hyperbolic Stretch with **Inverse** and a very strong stretch keeps pixels without a
   value. They became the value of Shadow protection, black by default.
+- A superbias no longer keeps the measured noise (`MNOISE00` and so on) of the master it is made from.
 
 ## [0.2.0] - 2026-12-21
 

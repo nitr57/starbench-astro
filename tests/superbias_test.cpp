@@ -425,6 +425,20 @@ TEST_CASE("A superbias does not depend on the threads", "[superbias]") {
     }
 }
 
+TEST_CASE("A superbias leaves out the noise keywords of its master", "[superbias]") {
+    Image master = bias_frame(Pattern(16), false, 0.001, 17);
+    // As Integration writes them: the propagated and the measured noise.
+    for (const char* name : {"NOISE00", "NOISE01", "MNOISE00", "MNOISE01"}) {
+        master.metadata().keywords.push_back({name, 0.001, "noise"});
+    }
+    const Image model = starbench::make_superbias(master, {}).image;
+    for (const char* name : {"NOISE00", "NOISE01", "MNOISE00", "MNOISE01"}) {
+        CAPTURE(name);
+        CHECK(keyword(model, name) == nullptr);
+    }
+    CHECK(keyword(model, "IMAGETYP") != nullptr);
+}
+
 TEST_CASE("The options of a superbias are checked", "[superbias]") {
     const Image master = bias_frame(Pattern(14), false, 0.001, 15);
     SuperbiasOptions options;
