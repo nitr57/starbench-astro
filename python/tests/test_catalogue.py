@@ -296,6 +296,35 @@ def test_a_transport_gets_the_time_limits_and_a_time_out_passes_to_the_next_serv
                for message in messages)
 
 
+def test_a_callable_gets_the_limits_only_if_it_takes_both(tmp_path):
+    asked = []
+
+    def refuse(*arguments, **limits):
+        asked.append((arguments, limits))
+        raise OSError("refused")
+
+    def only_one(url, body, content_type, timeout=None):
+        refuse(url, body, content_type, timeout)
+
+    def both(url, body, content_type, *, timeout, time_limit):
+        refuse(url, body, content_type, timeout=timeout, time_limit=time_limit)
+
+    def ask(transport, folder):
+        asked.clear()
+        with pytest.raises(starbench.CatalogueError, match="refused"):
+            starbench.query_catalogue(ORION, 0.5, cache=tmp_path / folder, transport=transport)
+        return asked[0]
+
+    # With one of the two it is called with the three arguments and keeps its own limit.
+    arguments, limits = ask(only_one, "one")
+    assert len(arguments) == 4 and arguments[3] is None and limits == {}
+    # The longer of the limits for the connection (10 s) and for silence, and that of the whole.
+    for transport in (both, refuse):
+        _, limits = ask(transport, transport.__name__)
+        assert set(limits) == {"timeout", "time_limit"}
+        assert 10 < limits["timeout"] <= limits["time_limit"]
+
+
 def test_the_downloaded_catalogue_folder_is_the_programs():
     folder = pathlib.Path(starbench.local_catalogue_folder())
     assert folder.name == "catalogue"

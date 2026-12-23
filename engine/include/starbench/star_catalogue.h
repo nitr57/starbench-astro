@@ -266,7 +266,10 @@ inline constexpr std::size_t gaia_archive_row_limit = 50000;
 /// Sends requests. Implementations must send the user agent catalogue_user_agent() and nothing
 /// that identifies the user or the computer, must follow no redirection to another host, and
 /// must give up after a time limit of their own, or after the limits of the request where it
-/// sets them (HttpRequest::connect_limit, silence_limit and time_limit).
+/// sets them (HttpRequest::connect_limit, silence_limit and time_limit). A transport that hands
+/// the request to a function of the user, as Python's does, can do less: the function gets the
+/// longer of connect_limit and silence_limit as one limit, or no limits if it takes none, and
+/// cancel is seen once it has returned or raised.
 class HttpTransport {
   public:
     virtual ~HttpTransport() = default;
