@@ -11,12 +11,12 @@
 #include <starbench/external_tools.h>
 
 #include <algorithm>
-#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <fstream>
 #include <iterator>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace starbench::detail {
@@ -262,7 +262,8 @@ Image Bridge::compute(const Image& input, const ParameterSet& parameters,
     std::string output_text =
         state.error.empty() ? (messages.empty() ? std::string() : " Its last output: " + messages)
                             : " " + name + " says: " + state.error;
-    if (!output_text.empty() && std::isalnum(static_cast<unsigned char>(output_text.back())) != 0) {
+    if (!output_text.empty() &&
+        std::string_view(".!?:").find(output_text.back()) == std::string_view::npos) {
         output_text += '.';
     }
     // A run that failed for want of graphics memory says so first, in plain words, with what
