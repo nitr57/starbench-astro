@@ -754,7 +754,8 @@ starbench-cli solve <input> [<output>] [--centre <ra,dec>] [--scale <arcsec/pixe
 ```
 
 `starbench-cli solve <file> [<output>]` plate solves an image with the same stars, searching
-around the pointing of its header unless `--centre` gives one; `--scale` (arcsec/pixel) or
+around the centre of an earlier solution, else the pointing of its header, unless `--centre` gives
+one; `--scale` (arcsec/pixel) or
 `--focal-length` (mm) with `--pixel-size` (µm) give the scale, `--radius` the search radius in
 degrees (2), `--order` the SIP order (2, 0 for none), `--timeout` the most seconds (120, 0 for no
 limit). It prints the solution, the stars matched, down to which G the catalogue's stars of the

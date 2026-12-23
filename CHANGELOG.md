@@ -208,7 +208,6 @@ Help › What's New.
 - Continuum Subtraction no longer warns of badly registered images at a scatter below 0.5 pixels.
 - Continuum Subtraction takes a grey continuum image with all colour channels switched off.
 - Python: `calibrate_colour` writes the curves and the white reference into the header.
-- Colour from the star catalogue gives the depth reached where the archive cuts a dense field short.
 - Curve files: units are read from a header whose columns are separated in another way.
 - Resample keeps PIXSCALE and SCALE when only rounding to whole pixels makes the sides differ.
 - Preprocessing shows the names of Integration's weights instead of their identifiers.

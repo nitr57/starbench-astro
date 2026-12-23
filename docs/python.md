@@ -388,8 +388,8 @@ A `WorldCoordinates` has `reference`, `reference_pixel`, `matrix`, `a`, `b`, `ap
 `remove_world_coordinates(image)` takes a solution out of the header.
 
 `starbench.solve(image, centre=..., scale=..., radius=2.0, order=2)` plate solves an image as
-`starbench-cli solve` does (the centre and scale default to the header's; `blind="when_needed"`
-asks Skyshot without a centre, or without a match around it, with
+`starbench-cli solve` does (the centre and scale default to those of an earlier solution, else to
+the header's; `blind="when_needed"` asks Skyshot without a centre, or without a match around it, with
 `starbench.set_skyshot_index(folder)`), writes the solution
 into its keywords unless `apply=False`, and returns it with the stars matched, the residual, the
 blind solver if it gave the position (`blind_solver`) and

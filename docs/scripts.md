@@ -240,13 +240,16 @@ authors of Siril, who are not connected with Starbench.
 
 ## Trust, history and samples
 
-- **Trust.** A script runs only after the user has seen its whole text and allowed that file with
-  that text (SHA-256), in a dialog whose default is Cancel; a changed file is asked for again.
+- **Trust.** A script runs only after the user was shown its whole text and that of the modules it
+  imports from the script folder, and allowed them (SHA-256 over all), in a dialog whose default is
+  Cancel; a change of one is asked for again. Any other file of the script folder is refused when
+  the script imports it.
   The allowances are a small JSON file beside the script folder. The command line, Python and the
   MCP server apply only scripts that the user allowed in the program.
 - **History.** A script's process is not repeatable: the document keeps its result. The step's
   description names the script's file and version (the first eight hexadecimal digits of the
-  SHA-256). Each version that was loaded lives as long as the program, so that a window or a step
+  SHA-256 of the text and its modules). Each version that was loaded lives as long as the program, so
+  that a window or a step
   of an earlier version stays valid. The window previews a script once it is allowed, running it
   again at each change.
 - **Samples.** The sample scripts are files of `scripts/samples` in the repository, embedded in

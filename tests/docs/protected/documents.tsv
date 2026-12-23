@@ -25,16 +25,16 @@ P-R37	A	docs/getting-started.md	words	1	67	306cf42a12545056017fa6377f51ec7365c45
 P-R38	A	docs/getting-started.md	words	1	359	3977e98cae50af84b1a7a33af54abfc54f11e01369ded41d838a02dc9057ded7	-	vc-runtime=https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist	- **Windows**: 64-bit Windows 10 or 11 on	shipped
 P-R57	B	docs/cli.md	words	1	668	9c940c3742f24fa1767ef0b545472d3e5de5ed36203333871f43927ae12e96c8	-	-	Mosaics on the command line: put every field	catalogue mention
 P-R58	A	docs/cli.md	words	1	516	f9aafe1fb8956bb52bbdef1fdc14741cd5f52635804c76c2b8d7b7c2d11f1acc	-	-	`starbench-cli curves` lists the curves over wavelength that	data origin
-P-R59	A	docs/cli.md	words	1	857	2fc5e60d247354525141fb11efcc82cecd62de0d04a869618ebf389b6d2daf7d	docs/procedures/plate_solve.md#blind-solving	-	`starbench-cli solve <file> [<output>]` plate solves an image	service
+P-R59	A	docs/cli.md	words	1	898	8c9c5e3adb932786f3e73ad9565c66082d39a141b1148a267b870f2a3bfcfd64	docs/procedures/plate_solve.md#blind-solving	-	`starbench-cli solve <file> [<output>]` plate solves an image	service
 P-R60	B	docs/cli.md	words	1	517	ce7b127d0dae14af9049f48b77a319afcada1e10c706c1fa46ad8b2db85642d8	docs/processes/spectrophotometric_colour_calibration.md	-	`starbench-cli apply spectrophotometric_colour_calibration` calibrates the colour of an	catalogue mention
 P-R61	A	docs/python.md	words	1	198	d383c4526aad499ebb747672f6a9455a6907d5e7d126a2bff77f924945fe7ffe	-	-	The build directory contains the package `starbench`, ready	shipped
-P-R62	A	docs/python.md	words	1	613	8024c1933cbc87fc21e264bb79be4015e3c6c100eb8b455ea9a623b19ab0a225	-	-	`starbench.solve(image, centre=..., scale=..., radius=2.0, order=2)` plate solves an	catalogue mention
+P-R62	A	docs/python.md	words	1	651	1dc79ee32f10f52abb899c875741bed6645b3c4c8e45fe3ce7d68d27f57821b3	-	-	`starbench.solve(image, centre=..., scale=..., radius=2.0, order=2)` plate solves an	catalogue mention
 P-R63	B	docs/python.md	words	1	420	53dd2ca5098002020c6f52fa7621a170ca370856e22321698845630f6af4fc2c	-	-	`starbench.calibrate_colour(image, **parameters)` runs Spectrophotometric Colour Calibration with the	catalogue mention
 P-P03	B	docs/cli.md	words	1	128	58d13e1e43a7d7d2e3bf1fd1664f5c9e257d2d683b738b997a19d0772f41ba4c	-	-	Plate Solve takes the catalogue options of `solve`:	catalogue mention
 P-P04	B	docs/python.md	words	1	487	ba00e34d18430e5f553c3a444b9f374d2a6f2d69d142c92862ed8d3bb7803d68	-	-	`preprocess` takes an arrangement or the path of	catalogue mention
 P-A63	A	docs/roadmap.md	words	1	390	c9f76584af87b31f5b90130f80db07112fe64cfa244b3520e93b5b7c72d75df0	-	-	## AI inference - One ONNX Runtime core	shipped
 P-A121	A	docs/architecture.md	words	1	197	57fdf5dae089d5028884f59f4360b80d12f53c68b07c876ad353aea7fe4fac3c	docs/developer/mcp-server.md	-	| MCP server | Lets an AI assistant	shipped
-P-A170	A	docs/scripts.md	words	1	1186	97bf6b836dddcfcead9074ea894ea48cd6494dfc13494c554ac611dc19440254	-	-	- **Trust.** A script runs only after the	consent
+P-A170	A	docs/scripts.md	words	1	1339	744894cf277eaa620b26ae76649e287540ab0df334216a729da87334d75712b6	-	-	- **Trust.** A script runs only after the	consent
 P-L01	A	docs/licensing.md	file	1	51894	6afdea38b8a871a94d0b22dde490d5466f90cdfbf159263b8434ae0c2a09b797	-	-	# Licensing Starbench is licensed under the GNU	legal document
 P-L02	A	docs/data-licences.md	file	1	12571	da0c2c5f28615664c474497037dedcbf8bef30552462149e7c54d5ece7d66c33	-	-	<!-- SPDX-License-Identifier: GPL-3.0-or-later --> # Distribution review of	legal document
 P-L03	A	docs/provenance.md	file	1	80682	8cb6e2ba5be2d54dfcca752738b6f76cf48b6c13969e9e999bf4d4ef7220119e	-	-	# Provenance Starbench is written from scratch. Everything	legal document
