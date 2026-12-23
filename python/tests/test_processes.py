@@ -1171,6 +1171,66 @@ def test_convolution_with_a_matrix_matches_numpy():
                               matrix="1 0,5 1")
 
 
+def test_convolution_with_a_kernel_given_as_an_image(tmp_path, gpu_devices_under_test):
+    samples = make_image(channels=3, seed=43)
+    weights = np.array([[1.0, 2.0, 0.5], [0.0, 3.0, 0.0], [0.25, 1.0, 2.0]], dtype=np.float32)
+    # The weights as they are, the middle pixel the centre: the matrix with the same numbers.
+    image = starbench.Image(samples.copy())
+    assert starbench.convolve_with_image(image, starbench.Image(weights[np.newaxis]),
+                                         kernel_centre="image_centre", remove_background=False,
+                                         keep_brightness=False) is None
+    for c in range(3):
+        expected = numpy_convolution(samples[c], weights.astype(np.float64), (1, 1))
+        np.testing.assert_allclose(image.samples[c], expected, rtol=1e-6, atol=1e-6)
+    # An array serves as well, and a view of the samples shows the result.
+    again = starbench.Image(samples.copy())
+    view = again.samples
+    starbench.convolve_with_image(again, weights, kernel_centre="image_centre",
+                                  remove_background=False, keep_brightness=False, threads=1)
+    assert view.tobytes() == image.samples.tobytes()
+    # The image as its own kernel is read before it changes.
+    itself = starbench.Image(weights[np.newaxis].copy())
+    starbench.convolve_with_image(itself, itself)
+    # The defaults are those of the process: the same bits as the command line, on every device.
+    star = np.full((9, 11), 0.1, dtype=np.float32)
+    star[3:6, 4:8] += np.array([[0.1, 0.4, 0.3, 0.1], [0.3, 1.0, 0.6, 0.1],
+                                [0.1, 0.4, 0.2, 0.0]], dtype=np.float32)
+    starbench.save_image(starbench.Image(samples), tmp_path / "in.fits")
+    starbench.save_image(starbench.Image(star[np.newaxis]), tmp_path / "star.fits")
+    run_cli("apply", "convolution", tmp_path / "in.fits", tmp_path / "out.fits",
+            "--kernel", "image", "--kernel-image", tmp_path / "star.fits")
+    expected = starbench.load_image(tmp_path / "out.fits").samples
+    for device in (None, *gpu_devices_under_test):
+        blurred = starbench.Image(samples.copy())
+        starbench.convolve_with_image(blurred, star, device=device)
+        assert blurred.samples.tobytes() == expected.tobytes()
+
+
+def test_convolution_names_the_function_that_takes_a_kernel_image():
+    samples = make_image(channels=3, seed=44)
+    image = starbench.Image(samples.copy())
+    with pytest.raises(starbench.ProcessError, match="starbench.convolve_with_image"):
+        starbench.convolution(image, kernel="image", kernel_image="star")
+    help_text = next(p.help for p in starbench.process("convolution").parameters
+                     if p.identifier == "kernel_image")
+    assert "starbench.convolve_with_image" in help_text
+    # What does not fit is refused with the messages of the process, and the image stays.
+    with pytest.raises(starbench.ProcessError, match="channels"):
+        starbench.convolve_with_image(image, np.ones((2, 3, 3), dtype=np.float32))
+    with pytest.raises(starbench.ParameterError, match="kernel_centre"):
+        starbench.convolve_with_image(image, np.ones((3, 3), dtype=np.float32),
+                                      kernel_centre="corner")
+    with pytest.raises(TypeError):
+        starbench.convolve_with_image(image, "star.fits")
+    assert image.samples.tobytes() == samples.tobytes()
+    # A result that counts another way takes the flux calibration out and says so.
+    image.keywords = [starbench.Keyword("PHOTZP", 21.0, "made up")]
+    with pytest.warns(UserWarning, match="flux calibration"):
+        starbench.convolve_with_image(image, make_image(channels=1, height=5, width=5),
+                                      result="absolute")
+    assert image.keywords == []
+
+
 def test_convolution_with_shape_2_is_gaussian_blur():
     samples = make_image(channels=3, seed=42)
     blurred = starbench.Image(samples.copy())

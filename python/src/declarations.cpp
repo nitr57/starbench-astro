@@ -424,10 +424,11 @@ void register_declarations(py::module_& m) {
             [](const ProcessDeclaration& declaration) { return declaration.uses_images; },
             "Whether the process can read another image besides the one it changes (linear_fit, "
             "whose reference is another image; lrgb_combination, whose luminance, red, green and "
-            "blue are; pixel_math, whose expression names them with image(\"name\")). Applied "
+            "blue are; pixel_math, whose expression names them with image(\"name\"); "
+            "convolution, whose kernel can be one). Applied "
             "with starbench.apply or its function it has no other images and refuses such "
-            "settings; fit_to_reference, lrgb_combine and pixel_math_images run them with the "
-            "images given as images.")
+            "settings; fit_to_reference, lrgb_combine, pixel_math_images and "
+            "convolve_with_image run them with the images given as images.")
         .def_property_readonly(
             "makes_selection",
             [](const ProcessDeclaration& declaration) { return declaration.makes_selection; },

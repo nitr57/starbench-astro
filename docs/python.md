@@ -338,6 +338,11 @@ transport=None, **parameters)`
 ([Gradient Removal by Reference](processes/reference_gradient_removal.md)), whose `reference` is
 an image with a solution or the name of a survey.
 
+`convolve_with_image(image, kernel, kernel_centre="centroid", remove_background=True,
+keep_brightness=True, result="as_computed")` convolves the image in place with another one as the
+kernel ([Convolution](processes/convolution.md)). It takes `device` and the other options of a
+process and returns nothing.
+
 ## Astrometry and the catalogue
 
 `starbench.read_world_coordinates(image)` gives the astrometric solution in an image's header
@@ -576,7 +581,7 @@ exception of `progress` cancels the run.
 | In Python | See |
 |---|---|
 | Processes, `combine_frames`, `integrate_frames` and `preprocess` take `device=None` for the CPU; nothing picks a GPU by itself. Statistics and the other frame runs have no `device` | |
-| No kernel image can be handed to Convolution | [Convolution](processes/convolution.md) |
+| `convolution` refuses `kernel="image"`; use `convolve_with_image` | [Convolution](processes/convolution.md) |
 | Broadband Star Colour has no catalogue, so it takes measured colours only | [Broadband Star Colour](processes/broadband_star_colour.md) |
 | `pixel_math` refuses a formula that names other images; use `pixel_math_images` | [Pixel Math](processes/pixel_math.md) |
 | `drizzle_frames` has no `local` normalisation and no `open_result` or `overwrite` | [Drizzle Integration](procedures/drizzle_integration.md) |

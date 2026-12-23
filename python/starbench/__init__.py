@@ -359,6 +359,11 @@ line it fitted to each channel:
     result = starbench.fit_to_reference(oiii, ha, high_limit=0.9)
     print([(c["offset"], c["scale"]) for c in result["channels"]])
 
+convolve_with_image(image, kernel) convolves an image with another one, such as a star cut out of an
+exposure (the process convolution with kernel="image"):
+
+    starbench.convolve_with_image(image, star, kernel_centre="centroid")
+
 remove_halo(image, x=..., y=..., more_stars=...) removes the halos of one or more bright stars (the
 process halo_removal) and returns what it found per star; propose_halo_stars(image) proposes the
 bright stars whose halo is worth removing:
@@ -467,6 +472,8 @@ from ._processes import EXECUTION_OPTIONS, apply, process, processes
 
 # Matching the levels of an image to a reference image (the process linear_fit).
 from ._engine import fit_to_reference
+# Convolution with a kernel given as an image (the process convolution).
+from ._engine import convolve_with_image
 # Gradient removal against a reference image of the same sky, or a survey's map fetched for the
 # field (the process reference_gradient_removal).
 from ._catalogue import remove_gradient_by_reference
@@ -573,6 +580,7 @@ __all__ = [
     "blend_modes",
     "calibrate_frames",
     "combine_frames",
+    "convolve_with_image",
     "detail_preserving_stretch_settings",
     "display_stretch_settings",
     "external_time_limit",

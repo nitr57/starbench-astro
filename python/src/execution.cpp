@@ -7,6 +7,7 @@
 #include "binding.h"
 
 #include <starbench/background_model_check.h>
+#include <starbench/convolution_kernel.h>
 #include <starbench/display.h>
 #include <starbench/document.h>
 #include <starbench/flux_scale.h>
@@ -465,16 +466,14 @@ void put_result(PyImage& image, Image&& result) {
     }
 }
 
-void apply(const py::handle& image_object, const std::string& identifier,
-           const py::dict& parameters, const py::handle& device_object, long long threads,
-           const py::object& progress, long long max_tile_pixels, const std::string& gpu_accuracy) {
-    PyImage& image = image_argument(image_object, "apply");
-    const Process* process = find_process(identifier);
-    if (process == nullptr) {
-        throw py::key_error("no process '" + identifier + "'; starbench.processes() lists them");
-    }
-    const ParameterSet set = parameter_set(*process, parameters);
-    if (const auto problem = process->check(set)) {
+/// Runs a process on the image in place; other is the image that its settings name, if they
+/// name one.
+void run_process(PyImage& image, const Process& process, const py::dict& parameters,
+                 const std::shared_ptr<const Image>& other, const py::handle& device_object,
+                 long long threads, const py::object& progress, long long max_tile_pixels,
+                 const std::string& gpu_accuracy) {
+    const ParameterSet set = parameter_set(process, parameters);
+    if (const auto problem = process.check(set)) {
         throw ParameterError(*problem);
     }
     const CallOptions options = call_options(threads, progress);
@@ -496,27 +495,64 @@ void apply(const py::handle& image_object, const std::string& identifier,
     context.gpu.device = device.get();
     context.gpu.max_tile_pixels = static_cast<std::size_t>(max_tile_pixels);
     context.gpu.accuracy = gpu_accuracy == "fast" ? GpuAccuracy::fast : GpuAccuracy::reference;
+    if (other) {
+        context.images = [other](std::string_view /*name*/) { return other; };
+    }
     // The warnings of a check of a background model (Gradient Removal), the cautions of Halo
-    // Removal, those about samples outside 0 to 1 and that of a flux calibration removed, kept
-    // until the GIL is held again.
+    // Removal, those about samples outside 0 to 1 and that of a flux calibration removed, kept until the GIL is held again.
     std::vector<std::string> warnings;
     collect_warnings(context, warnings);
     // Decided under the lock: no view can be made while it is held.
     run_on_image(image, bridge, [&] {
         const bool flux_calibrated = holds_flux_scale(image.storage->metadata());
+        const std::string& label = process.declaration().label;
         if (image.storage.use_count() == 1) {
-            process->apply(*image.storage, set, context);
+            process.apply(*image.storage, set, context);
         } else {
             Image work = *image.storage;
-            process->apply(work, set, context);
+            process.apply(work, set, context);
             put_result(image, std::move(work));
         }
         if (flux_calibrated && !holds_flux_scale(image.storage->metadata())) {
-            warnings.push_back(flux_scale_removed_message(process->declaration().label));
+            warnings.push_back(flux_scale_removed_message(label));
         }
     });
     // Each as a UserWarning, once the image holds the result.
     raise_warnings(warnings);
+}
+
+void apply(const py::handle& image_object, const std::string& identifier,
+           const py::dict& parameters, const py::handle& device_object, long long threads,
+           const py::object& progress, long long max_tile_pixels, const std::string& gpu_accuracy) {
+    PyImage& image = image_argument(image_object, "apply");
+    const Process* process = find_process(identifier);
+    if (process == nullptr) {
+        throw py::key_error("no process '" + identifier + "'; starbench.processes() lists them");
+    }
+    run_process(image, *process, parameters, nullptr, device_object, threads, progress,
+                max_tile_pixels, gpu_accuracy);
+}
+
+/// The process convolution with the kernel given as an image; see the docstring of
+/// convolve_with_image.
+void convolve_with_image(const py::handle& image_object, const py::handle& kernel_object,
+                         const std::string& kernel_centre, bool remove_background,
+                         bool keep_brightness, const std::string& result,
+                         const py::handle& device_object, long long threads,
+                         const py::object& progress, long long max_tile_pixels,
+                         const std::string& gpu_accuracy) {
+    PyImage& image = image_argument(image_object, "convolve_with_image");
+    py::dict values;
+    values["kernel"] = "image";
+    // The name the messages give the kernel.
+    values["kernel_image"] = "kernel";
+    values["kernel_centre"] = kernel_centre;
+    values["remove_background"] = remove_background;
+    values["keep_brightness"] = keep_brightness;
+    values["result"] = result;
+    const auto kernel = std::make_shared<const Image>(image_value(kernel_object));
+    run_process(image, *find_process(convolution_process_identifier), values, kernel, device_object,
+                threads, progress, max_tile_pixels, gpu_accuracy);
 }
 
 /// The options of image_statistics and luminance_statistics; the mask's samples live in mask.
@@ -1173,6 +1209,20 @@ void register_execution(py::module_& m) {
           "for images of other sizes or channels, fewer than three pairs within the limits, and "
           "the like; ParameterError for limits that are not allowed. threads and progress work "
           "as for processes.");
+    m.def("convolve_with_image", &convolve_with_image, py::arg("image"), py::arg("kernel"),
+          py::kw_only(), py::arg("kernel_centre") = "centroid", py::arg("remove_background") = true,
+          py::arg("keep_brightness") = true, py::arg("result") = "as_computed",
+          py::arg("device") = py::none(), py::arg("threads") = 0, py::arg("progress") = py::none(),
+          py::arg("max_tile_pixels") = 0, py::arg("gpu_accuracy") = "reference",
+          "Convolves the image in place with a kernel that is an image, such as a star cut out of "
+          "an exposure: the process convolution with kernel='image'. kernel is a starbench.Image "
+          "(or an array-like) with one channel, or with as many as the image, of at most 2049 x "
+          "2049 pixels; it is read before the image changes. kernel_centre ('centroid' or "
+          "'image_centre'), remove_background, keep_brightness and result ('as_computed', "
+          "'absolute' or 'rescaled') are the parameters of convolution, with its defaults "
+          "(process('convolution') describes them); device, threads, progress, max_tile_pixels "
+          "and gpu_accuracy work as for processes. Raises ProcessError for a kernel that does not "
+          "fit and ParameterError for parameters that are not allowed.");
     m.def("remove_halo", &remove_halo, py::arg("image"), py::kw_only(), py::arg("apply") = true,
           py::arg("threads") = 0, py::arg("progress") = py::none(),
           "Removes the halos of one or more bright stars with the process halo_removal, as "

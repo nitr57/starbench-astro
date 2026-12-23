@@ -505,7 +505,8 @@ void Process::check_before_compute(const Image& image, const ParameterSet& param
                 "), and no images were given to read. Run it where they are "
                 "given: in the program, which reads the open images, with "
                 "'starbench-cli apply', which reads files, or in Python with the "
-                "function that takes the images, such as starbench.fit_to_reference.");
+                "function that takes the images, such as starbench.fit_to_reference, or "
+                "starbench.convolve_with_image for the kernel of Convolution.");
         }
     }
     if (const auto problem =

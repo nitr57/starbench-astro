@@ -551,7 +551,7 @@ namespace {
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "°"),
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "The weights, one row per line or with a semicolon between rows, the numbers separated by spaces, such as 1 2 1; 2 4 2; 1 2 1. An odd number of rows and of columns, each up to 15; decimals with a point. Only for Kernel Matrix."),
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "Kernel image"),
-    QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "The image that is the kernel: in the program the name of an open image, on the command line the path of a file. One channel, or as many as the image; at most 2049 x 2049 pixels. Only for Kernel Image."),
+    QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "The image that is the kernel: in the program the name of an open image, on the command line the path of a file; in Python, starbench.convolve_with_image takes the image itself. One channel, or as many as the image; at most 2049 x 2049 pixels. Only for Kernel Image."),
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "Centre"),
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "Which pixel of the kernel image stands for the pixel being computed. Only for Kernel Image."),
     QT_TRANSLATE_NOOP("starbench::app::processes::convolution", "Image centre"),

@@ -326,8 +326,9 @@ ProcessDeclaration convolution_declaration() {
             .identifier = "kernel_image",
             .label = "Kernel image",
             .help = "The image that is the kernel: in the program the name of an open image, on "
-                    "the command line the path of a file. One channel, or as many as the image; "
-                    "at most 2049 x 2049 pixels. Only for Kernel Image.",
+                    "the command line the path of a file; in Python, "
+                    "starbench.convolve_with_image takes the image itself. One channel, or as "
+                    "many as the image; at most 2049 x 2049 pixels. Only for Kernel Image.",
             .kind = TextParameter{.default_value = "",
                                   .maximum_length = 1024,
                                   .examples = {"PSF"},

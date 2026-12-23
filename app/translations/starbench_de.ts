@@ -30219,8 +30219,8 @@ Kleine Kerne werden direkt summiert, auf der Grafikkarte, wenn eine gewählt ist
         <translation>Kernbild</translation>
     </message>
     <message>
-        <source>The image that is the kernel: in the program the name of an open image, on the command line the path of a file. One channel, or as many as the image; at most 2049 x 2049 pixels. Only for Kernel Image.</source>
-        <translation>Das Bild, das der Kern ist: im Programm der Name eines geöffneten Bildes, auf der Kommandozeile der Pfad einer Datei. Ein Kanal oder so viele wie das Bild; höchstens 2049 x 2049 Pixel. Nur für Kern Bild.</translation>
+        <source>The image that is the kernel: in the program the name of an open image, on the command line the path of a file; in Python, starbench.convolve_with_image takes the image itself. One channel, or as many as the image; at most 2049 x 2049 pixels. Only for Kernel Image.</source>
+        <translation>Das Bild, das der Kern ist: im Programm der Name eines geöffneten Bildes, auf der Kommandozeile der Pfad einer Datei; in Python nimmt starbench.convolve_with_image das Bild selbst. Ein Kanal oder so viele wie das Bild; höchstens 2049 x 2049 Pixel. Nur für Kern Bild.</translation>
     </message>
     <message>
         <source>Centre</source>
