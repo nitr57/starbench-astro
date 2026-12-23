@@ -449,7 +449,19 @@ least-squares fit and is an estimate; with one scale only, it is $\tau / \sqrt{A
 
 An uncertain scale does no harm where the reference is even, since any scale of an even picture is
 even. The error counts only if $\delta$ times the spread of the $R_i$ from their 10th to their 90th
-percentile is larger than $\tau$. Then
+percentile is larger than $\tau$.
+
+The noise of the reference is taken off $A$. Where the reference shows little besides this noise,
+$A$ is not positive definite, and $\delta$ has no value; the console says "without a measurable
+error". The scale then counts if the same spread is larger than 4 times the noise of the $R_i$, and
+always with the vignetting part.
+
+Code: `engine/src/processes/reference_gradient_removal.cpp`, functions `positive_definite` and
+`fitted_model_of`.
+Starbench's choice: normal noise alone spreads over 2.56 times its width. In test scenes an even sky
+gave at most 3.2 and a large nebula at least 13.7.
+
+If the error counts,
 
 - the process stops if $\bar{B} + 3 \delta < 0$: the two images run against each other and do not
   show the same sky;

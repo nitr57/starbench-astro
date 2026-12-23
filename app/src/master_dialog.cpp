@@ -757,6 +757,15 @@ bool MakeMasterDialog::make() {
             show_message(tr("The master file is one of the frames."), true);
             return false;
         }
+        // An open image is read from memory, not from its file.
+        const QString subtract = subtract_->currentData().toString();
+        std::error_code error;
+        if (!subtract.isEmpty() && workspace_->choice(subtract) == nullptr &&
+            (file == QDir::cleanPath(subtract) ||
+             std::filesystem::equivalent(to_path(file), to_path(subtract), error))) {
+            show_message(tr("The master file is the master under Subtract."), true);
+            return false;
+        }
     }
     std::optional<SuperbiasOptions> superbias;
     QString superbias_file;

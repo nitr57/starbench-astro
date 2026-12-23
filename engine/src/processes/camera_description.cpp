@@ -57,8 +57,8 @@ std::pair<double, double> covered(const std::array<const Curve*, 3>& curves) {
     return {first, last};
 }
 
-/// The model of an imported curve: its identifier without "_red" (or with '.' or '-'), and the
-/// channel; nothing for another identifier.
+} // namespace
+
 std::optional<std::pair<std::string, std::size_t>> imported_channel(std::string_view identifier) {
     for (std::size_t c = 0; c < 3; ++c) {
         const std::string_view name = channel_names[c];
@@ -72,8 +72,6 @@ std::optional<std::pair<std::string, std::size_t>> imported_channel(std::string_
     }
     return std::nullopt;
 }
-
-} // namespace
 
 ChoiceOption not_known_camera_option() {
     return ChoiceOption{.identifier = camera_not_known,
@@ -145,7 +143,8 @@ std::vector<ColourSensorModel> colour_sensor_models() {
                 std::any_of(builtin_curves().begin(), builtin_curves().end(),
                             [&](const Curve& b) { return b.identifier() == curve.identifier(); });
             const auto parts = imported_channel(curve.identifier());
-            if (is_built_in || !parts) {
+            // A curve imported as a filter lacks the sensor's efficiency.
+            if (is_built_in || !parts || curve.info().response == CurveResponse::filter) {
                 return;
             }
             model = parts->first;
@@ -239,7 +238,8 @@ ChoiceParameter colour_sensor_choice() {
     };
     choice.unavailable_help =
         "The sensor's curves may have been removed or imported on another computer: import "
-        "its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For "
+        "its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and "
+        "NAME_blue), or choose another. For "
         "spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli "
         "curves --download-spcc --allow-download.";
     return choice;

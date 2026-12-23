@@ -122,7 +122,8 @@ ProcessDeclaration star_colour_declaration() {
         "\n"
         "The catalogue stars need an astrometric solution: solve the image first (Process > "
         "Astrometry > Plate Solve), or turn on Solve first. Without one, the stars take their "
-        "colours from their own light. The catalogue is asked for the stars inside the image "
+        "colours from their own light, or follow Other stars where Sources is Catalogue. The "
+        "catalogue is asked for the stars inside the image "
         "down to the faintest star found (G 19 at most), from a local catalogue, the cache, or "
         "the Gaia archive of ESA over the network, which the program asks about first. Apply "
         "takes seconds to minutes, so there is no live preview; the history keeps the result, "
@@ -339,7 +340,7 @@ ProcessDeclaration star_colour_declaration() {
             .help = "On: an image without an astrometric solution is plate solved first, from "
                     "the position and scale in its header, and the solution is written into its "
                     "header keywords. Off: such an image takes its stars' colours from their own "
-                    "light.",
+                    "light, or with Sources Catalogue from Other stars.",
             .kind = BooleanParameter{.default_value = false},
             .used_when = when("colour_sources", {"catalogue_and_measured", "catalogue"}),
             .group = "Colour Sources"},

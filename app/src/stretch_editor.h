@@ -142,8 +142,10 @@ class StretchEditor : public QWidget {
     void show_parameters(const ParameterSet& parameters);
     [[nodiscard]] const ParameterSet& parameters() const noexcept { return parameters_; }
 
-    /// The image whose histogram is shown, or null; computed on a worker thread.
-    void set_image(std::shared_ptr<const Image> image);
+    /// The image whose histogram is shown, or null; computed on a worker thread. composite: it is
+    /// what an adjustment layer receives (ExecutionContext::composite), of which Balanced Stretch
+    /// leaves one with a sky at or above white as it is.
+    void set_image(std::shared_ptr<const Image> image, bool composite = false);
     [[nodiscard]] bool histogram_pending() const noexcept {
         return measuring_ || deriving_ || worker_->pending();
     }
@@ -318,6 +320,10 @@ class StretchEditor : public QWidget {
     const Binding& binding_;
     ParameterSet parameters_;
     std::optional<BalancedStretchMeasurement> balance_;
+    /// See set_image.
+    bool composite_ = false;
+    /// Whether the image stays as it is; there is no balance_ then.
+    bool left_as_it_is_ = false;
     std::shared_ptr<std::atomic<bool>> balance_cancel_;
     std::function<std::vector<double>(std::span<const double>)> curve_;
     std::optional<ClipPoints> points_;

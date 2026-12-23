@@ -474,3 +474,57 @@ TEST_CASE("Statistical Stretch bound to an adjustment layer measures what the la
     check_same(*line.clipping(), expected());
     CHECK(line.toolTip() == BlackPointLine::help_text());
 }
+
+TEST_CASE("Statistical Stretch says why a layer leaves a sky at white as it is",
+          "[app][statistical_stretch_window]") {
+    Fixture fixture("sky_at_white");
+    BlackPointLine& line = *fixture.line;
+    auto bright = std::make_shared<Image>(17, 3, 1);
+    for (float& sample : bright->samples()) {
+        sample = 1.5F;
+    }
+    const auto settled = [&] {
+        return wait_until([&] { return !line.measuring() && line.text() == QStringLiteral("–"); });
+    };
+
+    // The process refuses the image: its words.
+    line.set_image(bright);
+    REQUIRE(settled());
+    CHECK_FALSE(line.clipping().has_value());
+    const QString refusal = line.toolTip();
+    CHECK(refusal.contains(QStringLiteral("Statistical Stretch")));
+
+    // As what a layer receives it stays as it is.
+    line.set_image(bright, true);
+    REQUIRE(settled());
+    CHECK_FALSE(line.clipping().has_value());
+    CHECK(line.toolTip() ==
+          QStringLiteral("The sky is at or above white, so the image stays as it is."));
+
+    // The window of a layer passes on that its input is one.
+    ImageSession& session = fixture.colour->session();
+    QObject owner;
+    const auto run = [&](const std::function<bool()>& change) {
+        REQUIRE(change());
+        REQUIRE(wait_until([&] { return !session.busy(); }));
+    };
+    auto above = std::make_shared<Image>(session.image()->width(), session.image()->height(),
+                                         session.image()->channels());
+    for (float& sample : above->samples()) {
+        sample = 1.5F;
+    }
+    run([&] {
+        return session.add_layer_from_image(&owner, above, starbench::ImageMetadata{},
+                                            QStringLiteral("above"));
+    });
+    run([&] {
+        return session.add_adjustment_layer(&owner, stretch(), stretch().default_parameters());
+    });
+    ProcessWindow* bound =
+        fixture.window.open_adjustment_window(session, session.document().active_layer());
+    REQUIRE(bound != nullptr);
+    const BlackPointLine& own = *bound->black_point_line();
+    REQUIRE(wait_until([&] { return !own.measuring() && own.text() == QStringLiteral("–"); }));
+    CHECK(own.toolTip() ==
+          QStringLiteral("The sky is at or above white, so the image stays as it is."));
+}

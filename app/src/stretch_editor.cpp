@@ -809,9 +809,10 @@ void StretchEditor::update_handles() {
     plot_->set_handles(std::move(handles));
 }
 
-void StretchEditor::set_image(std::shared_ptr<const Image> image) {
+void StretchEditor::set_image(std::shared_ptr<const Image> image, bool composite) {
     if (binding_.values == nullptr) {
-        const bool other = image != image_;
+        const bool other = image != image_ || composite != composite_;
+        composite_ = composite;
         image_ = image;
         if (has_targets()) {
             if (other) {
@@ -851,6 +852,7 @@ void StretchEditor::measure_balance() {
         balance_cancel_->store(true);
     }
     balance_.reset();
+    left_as_it_is_ = false;
     measuring_ = image_ != nullptr;
     show_parameters(parameters_);
     if (!image_) {
@@ -859,9 +861,11 @@ void StretchEditor::measure_balance() {
     balance_cancel_ = std::make_shared<std::atomic<bool>>(false);
     run_in_background<BalancedStretchMeasurement>(
         *QThreadPool::globalInstance(), this,
-        [image = image_, cancel = balance_cancel_](const std::function<void(double)>&) {
+        [image = image_, cancel = balance_cancel_,
+         composite = composite_](const std::function<void(double)>&) {
             ExecutionContext run;
             run.cancel = cancel.get();
+            run.composite = composite;
             return measure_balanced_stretch(*image, run);
         },
         [this, cancel = balance_cancel_](Outcome<BalancedStretchMeasurement> result) {
@@ -870,7 +874,11 @@ void StretchEditor::measure_balance() {
             }
             measuring_ = false;
             if (const auto* measured = std::get_if<BalancedStretchMeasurement>(&result)) {
-                balance_ = *measured;
+                // Only a composite gives such a median; there is no curve for it.
+                left_as_it_is_ = measured->median >= 1.0;
+                if (!left_as_it_is_) {
+                    balance_ = *measured;
+                }
             }
             show_parameters(parameters_);
         });
@@ -1252,7 +1260,9 @@ void StretchEditor::update_texts() {
     range_->setText(
         tr("Shown: %1 to %2").arg(number_text(plot_->view_low()), number_text(plot_->view_high())));
     if (&binding_ == &balanced_binding && image_ && !measuring_ && !balance_) {
-        clipping_label_->setText(tr("Cannot measure the sky. Check the image range."));
+        clipping_label_->setText(
+            left_as_it_is_ ? tr("The sky is at or above white, so the image stays as it is.")
+                           : tr("Cannot measure the sky. Check the image range."));
         return;
     }
     if (!points_ && &binding_ != &balanced_binding) {

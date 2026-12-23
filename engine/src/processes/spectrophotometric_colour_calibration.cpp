@@ -483,16 +483,50 @@ std::optional<std::string> channel_problem(const ParameterSet& parameters) {
         for (const char* name : names) {
             const std::optional<Curve> curve =
                 find_curve(parameters.choice(std::string(name) + "_filter"));
-            if (curve && curve->info().collection &&
-                curve->info().collection->type == CollectionCurveType::colour_sensor) {
+            if (curve && colour_sensor_channel(*curve)) {
                 return "The curves of a colour sensor's channels already include the sensor's "
                        "efficiency, which a curve under Sensor would count a second time: "
                        "choose Kind of camera: Colour camera and the sensor there, which "
-                       "stands for its three channels.";
+                       "stands for its three channels, or set Sensor to Not known. Three "
+                       "imported channels are one sensor there when their identifiers differ "
+                       "only in the ends _red, _green and _blue.";
             }
         }
     }
     return std::nullopt;
+}
+
+/// A caution for a fit where channel_problem finds nothing: three imported curves under the
+/// filters of a mono camera whose import did not say whose response they are, but which are named
+/// as the channels of a colour sensor are (camera_description.h), with a curve under Sensor. They
+/// can be a set of filters as well.
+std::optional<std::string> channel_caution(const ParameterSet& parameters) {
+    if (parameters.choice("camera") != camera_mono ||
+        parameters.choice("filters") == "narrowband" || parameters.choice("sensor") == "flat_qe") {
+        return std::nullopt;
+    }
+    constexpr std::array<const char*, 3> names{"red", "green", "blue"};
+    std::string model;
+    for (std::size_t c = 0; c < 3; ++c) {
+        const std::string& identifier = parameters.choice(std::string(names[c]) + "_filter");
+        const auto parts = detail::imported_channel(identifier);
+        if (!parts || parts->second != c || (c > 0 && parts->first != model) ||
+            detail::shipped_curve(identifier)) {
+            return std::nullopt;
+        }
+        const std::optional<Curve> curve = find_curve(identifier);
+        if (!curve || curve->info().response) {
+            return std::nullopt;
+        }
+        model = parts->first;
+    }
+    return "The imported curves of " + model +
+           " may be those of a colour sensor's channels, which already include the sensor's "
+           "efficiency; the curve under Sensor would then count it a second time. If they are, "
+           "choose Kind of camera: Colour camera and " +
+           model +
+           " as its sensor. If they are filters, import them again as filters, and this note no "
+           "longer appears.";
 }
 
 class SpectrophotometricColourCalibration final : public Process {
@@ -725,6 +759,9 @@ CatalogueColourCalibration fit_colour_to_catalogue(const Image& image,
             "No star in the image has a spectrum in the catalogue, so every star was calibrated "
             "as a black body of the temperature its colour index BP - RP gives. The factors are "
             "less exact than with spectra.");
+    }
+    if (auto caution = channel_caution(parameters)) {
+        result.warnings.push_back(std::move(*caution));
     }
     // A line far from slope 1 is what a stretched image gives: the brighter colour grows
     // slower than the light.

@@ -349,6 +349,10 @@ Curve read_curve_text(std::string_view text, const CurveImportOptions& options,
         throw CurveError("the column of the values must be 2 or more (column 1 holds the "
                          "wavelengths)");
     }
+    if (options.response && options.kind != CurveKind::filter) {
+        throw CurveError("only a curve of the kind filter is the response of a filter or of a "
+                         "colour sensor's channel");
+    }
     const std::size_t value_index = options.column - 1;
     const std::vector<std::string_view> lines = lines_of(text);
 
@@ -484,6 +488,7 @@ Curve read_curve_text(std::string_view text, const CurveImportOptions& options,
 
     CurveInfo info;
     info.kind = options.kind;
+    info.response = options.response;
     info.identifier = options.identifier.empty() ? identifier_from(file_name) : options.identifier;
     info.name = options.name.empty() ? stem_of(file_name) : options.name;
     info.source =
@@ -510,6 +515,12 @@ std::string curve_text(const Curve& curve) {
     text += "# identifier: " + curve.identifier() + "\n";
     text += "# name: " + one_line(curve.name()) + "\n";
     text += "# kind: " + std::string(curve_kind_identifier(curve.kind())) + "\n";
+    // The line that says whose response it is; earlier versions skip it.
+    const std::optional<CurveResponse> response =
+        colour_sensor_channel(curve) ? CurveResponse::colour_sensor : curve.info().response;
+    if (response) {
+        text += "# response: " + std::string(curve_response_identifier(*response)) + "\n";
+    }
     text += "# source: " + one_line(curve.source()) + "\n";
     text += "wavelength_nm,value\n";
     for (const CurvePoint& point : curve.points()) {
@@ -552,7 +563,12 @@ Curve read_stored_curve(std::string_view text, std::string_view file_name) {
             }
             options.kind = *kind;
             has_kind = true;
+        } else if (key == "response") {
+            options.response = curve_response_from_identifier(value);
         }
+    }
+    if (options.kind != CurveKind::filter) {
+        options.response.reset();
     }
     if (!has_kind || options.identifier.empty()) {
         throw CurveError(file_name_of(file_name) +

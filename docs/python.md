@@ -460,7 +460,8 @@ See [Annotate](processes/annotate.md).
 ## Spectral curves and colour from spectra
 
 The colour calibration from star spectra can be tried with arrays: `starbench.spectral_curves()`
-lists the curves as dicts with numpy arrays (`import_spectral_curve` imports a file),
+lists the curves as dicts with numpy arrays (`import_spectral_curve` imports a file; with
+`response="colour_sensor"` as a channel of a colour sensor, with `response="filter"` as a filter),
 `starbench.synthetic_signals(wavelength, fluxes, channels, sensor=...)` gives the photon counts of
 spectra in a camera's channels (the integral of F T Q lambda / (h c), with the flux F, the
 transmission T of the channel, the quantum efficiency Q of the sensor and the wavelength lambda, see
@@ -491,7 +492,7 @@ The result also holds the fitted lines, the residual of every star and why stars
 (not found, saturated, blended, at the edge, too faint).
 
 Further calls: `spectral_curve(identifier)`, `read_spectral_curve(path, kind, identifier="",
-name="", column=2)`, `import_spectral_curve(..., replace=False, folder=None)`,
+name="", column=2, response=None)`, `import_spectral_curve(..., replace=False, folder=None)`,
 `curve_signals(spectrum, channels, sensor=None)`, `camera_suggestions(image_or_path)`,
 `measure_star_fluxes(image, positions, ...)`, `spectral_curve_folder()` and
 `set_spectral_curve_folder(folder)`. The optional collection of curves is fetched with

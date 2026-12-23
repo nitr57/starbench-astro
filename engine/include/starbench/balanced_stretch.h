@@ -19,7 +19,9 @@ struct BalancedStretchMeasurement {
     std::size_t at_peak; // Number of samples exactly there, for the clipping display.
 };
 
-/// Throws ProcessError without a positive sample or with a channel median at or above white.
+/// Throws ProcessError without a positive sample or with a channel median at or above white. With
+/// a composite below an adjustment layer (ExecutionContext::composite) such a median is returned
+/// as the median instead, without the rest: the stretch leaves that image as it is.
 [[nodiscard]] BalancedStretchMeasurement
 measure_balanced_stretch(const Image& image, const ExecutionContext& context = {});
 

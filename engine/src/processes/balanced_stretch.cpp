@@ -202,6 +202,10 @@ BalancedStretchMeasurement measure_balanced_stretch(const Image& image,
             part.report_progress(1.0);
             continue;
         }
+        if (stats.median >= 1.0 && context.composite) {
+            context.report_progress(1.0);
+            return {stats.median, 1.0, 0.0, 0};
+        }
         if (stats.median >= 1.0) {
             throw ProcessError(detail::unit_range_refusal(label, "the sky", stats.median));
         }
@@ -266,6 +270,9 @@ class BalancedStretch final : public Process {
     Image compute(const Image& input, const ParameterSet& parameters,
                   const ExecutionContext& context) const override {
         const auto transfers = plan(input, parameters, context.part(0.0, 0.7));
+        if (transfers.empty()) {
+            return input;
+        }
         Image output = Image::uninitialized(input.width(), input.height(), input.channels());
         output.metadata() = input.metadata();
         detail::apply_transfers(input, transfers, output, context.part(0.7, 1.0));
@@ -275,16 +282,29 @@ class BalancedStretch final : public Process {
     Image compute_on_gpu(const Image& input, const ParameterSet& parameters,
                          const ExecutionContext& context) const override {
         const auto transfers = plan(input, parameters, context.part(0.0, 0.7));
+        if (transfers.empty()) {
+            return input;
+        }
         return detail::apply_transfers_on_gpu(input, transfers, context.part(0.7, 1.0));
     }
 
   private:
+    /// The transfer of each channel; none for a composite below an adjustment layer whose sky is
+    /// at or above white, which stays as it is.
     static std::vector<detail::MidtoneTransfer>
     plan(const Image& input, const ParameterSet& parameters, const ExecutionContext& context) {
         const auto* given = std::any_cast<BalancedStretchMeasurement>(&context.measured);
         const auto sky = given ? *given : measure_balanced_stretch(input, context);
         if (!given) {
             context.report_measurement(sky);
+        }
+        if (sky.median >= 1.0) {
+            if (!context.composite) {
+                throw ProcessError(detail::unit_range_refusal(label, "the sky", sky.median));
+            }
+            context.report_caution(std::string(label) + ": the sky is at or above white, so the "
+                                                        "image is left as it is.");
+            return {};
         }
         const auto curve = balanced_stretch_curve(sky, parameters);
         return std::vector<detail::MidtoneTransfer>(

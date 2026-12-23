@@ -99,7 +99,10 @@
 //    below the residual width; otherwise a scale with a relative error above 20 % or at or below
 //    0 is replaced by the ratio of the header's flux factors (header_flux_factor), or the
 //    process stops and asks for a given scale. A scale that lies more than three errors below 0
-//    means the two images disagree.
+//    means the two images disagree. With the noise of the reference taken off, A need not be
+//    positive definite; the error has no value then. Such a scale matters with the vignetting
+//    part, and where the spread of R is above 4 times the noise of its cells: below, the
+//    reference is even, and so is any multiple of it.
 //
 // 6. Same sky. On the working grid the removed parts of step 4 hold the stars of both images. A
 //    pixel more than 5 noise widths above 0 is a star pixel; where both have at least 20, at least
@@ -234,6 +237,9 @@ constexpr int most_rounds = 20;
 constexpr double rejected_weight = 0.001;
 /// Largest relative error of a fitted scale that counts as pinned (step 5).
 constexpr double pinned_error = 0.2;
+/// The largest spread of the reference's cells (the 10th to the 90th percentile), in widths of
+/// their noise, that counts as an even reference (step 5). Normal noise alone gives 2.56.
+constexpr double even_widths = 4.0;
 /// The least residual width, as a share of the spread of the image's cells (step 5).
 constexpr double least_width_share = 0.002;
 /// Star pixels: noise widths, the least number, and the least share that coincides (step 6).
@@ -1605,7 +1611,8 @@ std::optional<Coincidence> star_coincidence(const StarLayers& layers, const Work
 }
 
 /// Solves the small symmetric system a x = b (n x n, row after row) by elimination with
-/// partial pivoting; nothing where a pivot is not clearly above 0 against the largest entry.
+/// partial pivoting; nothing where the size of a pivot is not clearly above 0 against the
+/// largest entry. A matrix that is not positive definite is solved too.
 std::optional<std::vector<double>> solve_small(std::vector<double> a, std::vector<double> b) {
     const std::size_t n = b.size();
     double largest = 0.0;
@@ -1650,10 +1657,32 @@ std::optional<std::vector<double>> solve_small(std::vector<double> a, std::vecto
     return x;
 }
 
+/// Whether the small symmetric matrix a (n x n, row after row) is positive definite: whether it
+/// has a Cholesky factor, each pivot clearly above 0 against the largest entry.
+bool positive_definite(std::vector<double> a, std::size_t n) {
+    double largest = 0.0;
+    for (const double value : a) {
+        largest = std::max(largest, std::abs(value));
+    }
+    for (std::size_t k = 0; k < n; ++k) {
+        const double pivot = a[k * n + k];
+        if (!(pivot > 1e-12 * largest)) {
+            return false;
+        }
+        for (std::size_t r = k + 1; r < n; ++r) {
+            const double factor = a[r * n + k] / pivot;
+            for (std::size_t c = k; c < n; ++c) {
+                a[r * n + c] -= factor * a[k * n + c];
+            }
+        }
+    }
+    return true;
+}
+
 /// The fit of one channel (step 5).
 struct ChannelFit {
-    /// The mean scale B over the cells in use, its standard error (0 where given) and where it
-    /// comes from.
+    /// The mean scale B over the cells in use, its standard error (0 where given, infinite where
+    /// the cells do not fix the scale) and where it comes from.
     double scale = 1.0;
     double scale_error = 0.0;
     std::string scale_from;
@@ -1816,6 +1845,7 @@ ChannelFit fit_channel(const Cells& image_cells, const Cells& reference_cells,
     std::vector<double> scratch;
     std::vector<double> inverse_means;
     double fall_variance = 0.0;
+    bool fixed = false;
     double sigma = floor;
     for (int round = 0; round < most_rounds; ++round) {
         if (context.cancel_requested()) {
@@ -1889,6 +1919,7 @@ ChannelFit fit_channel(const Cells& image_cells, const Cells& reference_cells,
                                    " raise Gradient scale.");
             }
             beta = *solved;
+            fixed = positive_definite(a, terms);
             const auto inverse = solve_small(a, means);
             inverse_means = inverse ? *inverse : std::vector<double>(terms, 0.0);
             if (terms == gain_terms) {
@@ -1943,7 +1974,10 @@ ChannelFit fit_channel(const Cells& image_cells, const Cells& reference_cells,
                 variance += means[k] * inverse_means[k];
             }
             fit.scale = mean_scale;
-            fit.scale_error = sigma * std::sqrt(std::max(variance, 0.0));
+            // With the noise of the reference taken off, the matrix need not be positive definite.
+            // The variance has no meaning then: the cells do not fix the scale.
+            fit.scale_error = fixed ? sigma * std::sqrt(std::max(variance, 0.0))
+                                    : std::numeric_limits<double>::infinity();
             fit.scale_from = "the structures both images show";
         } else {
             fit.scale = *given_scale;
@@ -1977,10 +2011,7 @@ ChannelFit fit_channel(const Cells& image_cells, const Cells& reference_cells,
             ++fit.rejected;
         }
     }
-    if (scratch.empty()) {
-        throw ProcessError(std::string(label) + ": no cell of " + name +
-                           " agrees with the model. Check that the reference shows the same sky.");
-    }
+    // At least 8 cells keep the weight 1: weights that leave fewer are not taken over.
     fit.level = median_of(scratch);
     // The widths before and after the surface, over the cells in use.
     const auto width_of = [&](std::vector<double> values) {
@@ -2005,6 +2036,13 @@ ChannelFit fit_channel(const Cells& image_cells, const Cells& reference_cells,
         fit.fall_error = sigma * std::sqrt(fall_variance) / std::abs(mean);
     }
     return fit;
+}
+
+/// The fitted scale of a channel with its error, for a message.
+std::string scale_text(const ChannelFit& fit) {
+    return number_text(fit.scale) + (std::isfinite(fit.scale_error)
+                                         ? " +- " + number_text(fit.scale_error, 2)
+                                         : std::string(", without a measurable error"));
 }
 
 /// The spread of the reference's cells in use (the 10th to the 90th percentile).
@@ -2684,7 +2722,12 @@ class ReferenceGradientRemoval final : public Process {
                 // Whether the structures pin the scale, and what replaces it where they do not.
                 const double spread =
                     reference_spread(image_cells[c].means, reference_cells[c].means);
-                const bool matters = fit.scale_error * spread > fit.after;
+                // Without an error the scale matters unless the reference shows no more than its
+                // noise: any scale of an even picture is even. The vignetting part divides by it.
+                const bool matters =
+                    std::isfinite(fit.scale_error)
+                        ? fit.scale_error * spread > fit.after
+                        : options.vignetting || spread > even_widths * reference_cells[c].noise;
                 const bool against = fit.scale + 3.0 * fit.scale_error < 0.0;
                 const auto header_ratio = [&]() -> std::optional<double> {
                     const auto theirs_factor = header_flux_factor(
@@ -2719,13 +2762,12 @@ class ReferenceGradientRemoval final : public Process {
                         throw ProcessError(
                             std::string(label) +
                             ": the structures that both images show do not fix the scale of " +
-                            channel + " (" + number_text(fit.scale) + " +- " +
-                            number_text(fit.scale_error, 2) + "), and " + help);
+                            channel + " (" + scale_text(fit) + "), and " + help);
                     }
-                    context.report_message(
-                        capitalised(channel) + ": the structures do not fix the scale (" +
-                        number_text(fit.scale) + " +- " + number_text(fit.scale_error, 2) +
-                        "); the headers' flux factors give " + number_text(*header_ratio) + ".");
+                    context.report_message(capitalised(channel) +
+                                           ": the structures do not fix the scale (" +
+                                           scale_text(fit) + "); the headers' flux factors give " +
+                                           number_text(*header_ratio) + ".");
                     fit = fit_channel(image_cells[c], reference_cells[c], layout, options,
                                       *header_ratio, channel, context);
                     fit.scale_from = "the flux factors of the headers";
@@ -2749,7 +2791,9 @@ class ReferenceGradientRemoval final : public Process {
                 largest = std::max(largest, std::abs(value));
             }
             std::string line = capitalised(channel) + ": scale " + number_text(fit.scale);
-            if (fit.scale_error > 0.0) {
+            if (!std::isfinite(fit.scale_error)) {
+                line += " without a measurable error";
+            } else if (fit.scale_error > 0.0) {
                 line += " +- " + number_text(fit.scale_error, 2);
             }
             line += " from " + fit.scale_from + "; level " + number_text(fit.level) +

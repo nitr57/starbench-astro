@@ -31,7 +31,8 @@ samples the black point turns black, as a count and a percentage. It is measured
   with **Linked** one for all together, and with **Luminance** one for the linked stretch and one
   for the luminance.
 - "nothing" means that no sample is clipped.
-- A dash means that the image cannot be measured. The tooltip says why.
+- A dash means that the image cannot be measured, or that an adjustment layer leaves it as it is
+  because its sky is at or above white. The tooltip says why.
 - In the window of an adjustment layer, the row measures what the layer receives from the layers
   below it.
 
@@ -175,11 +176,12 @@ stretch counts, at 1 only the luminance.
 - NaN: is left out of the measurement and stays NaN. Infinite samples are left out as well; minus
   infinity becomes 0 and plus infinity 1.
 - Values outside 0 to 1: are clipped. An image kept in data numbers (more than half of the finite
-  samples of a channel above 1) is refused with a message. An adjustment layer takes what lies below
-  it as it is, but stops as well if the sky lies at or above 1.
+  samples of a channel above 1) is refused with a message, but an adjustment layer takes what lies
+  below it as it is.
 - No finite sample above 0 in the whole image, or a sky at or above 1 in any channel: the process stops
   with a message, and the image stays as it was. With **Luminance** it stops too if no pixel has a
-  luminance above 0, or if the sky of the luminance lies at or above 1.
+  luminance above 0, or if the sky of the luminance lies at or above 1. As an adjustment layer it does
+  not stop for a sky at or above 1: it leaves the picture below it as it is, and says so.
 - A single channel without a sample above 0: is only clipped to 0 to 1 when the channels are stretched
   each on their own. Linked channels leave it out of the measurement.
 - A sky without measurable noise, as in a constant image: the black point is 0.

@@ -88,7 +88,7 @@ also keeps the result. The process cannot be an adjustment layer.
 | Blue channel | `blue_channel` | Colour Continuum | `true` or `false` | `true` | | On: the blue channel of a colour continuum image is a candidate. It passes H-beta, whose shape follows H-alpha: switch it off for an O III image of a nebula bright in H-alpha. |
 | Weights | `weights` | Recorded Weights | one of `measure`, `given` | `measure` | | Measure takes the weights from the stars. Given takes them from Given weights; the history stores every measurement in this form.<br>`measure` (Measure): Measures the weights from the stars.<br>`given` (Given): Uses Given weights and Given blur; nothing is measured. |
 | Given weights | `given_weights` | Recorded Weights | text of at most 400 bytes | `0` | `weights` is `given` | One weight per candidate, at least 0, separated by semicolons: per continuum image in order, one for a grey image and one per channel switched on for a colour image. A single grey continuum image takes one number, the scale.<br>Examples: `0.085`; `0.05; 0.02` |
-| Given blur | `given_blur` | Recorded Weights | text of at most 200 bytes | empty | `weights` is `given`, and `match_star_sizes` is `true` | With Match star sizes: the standard deviation in pixels of the Gaussian that blurs the narrowband image, then each continuum image, separated by semicolons (0 for none); empty for no blur.<br>Examples: `0; 0.8` |
+| Given blur | `given_blur` | Recorded Weights | text of at most 200 bytes | empty | `weights` is `given`, and `match_star_sizes` is `true` | With Match star sizes: the standard deviation in pixels of the Gaussian that blurs the narrowband image, then each continuum image, separated by semicolons; empty for no blur. A value below 0.3 blurs nothing, and the largest is 100.<br>Examples: `0; 0.8` |
 | Faintest star (S/N) | `faintest_snr` | Fine tuning | real number from 1 to 1000 | `20` | `weights` is `measure` | A star takes part when its signal to noise ratio reaches this in the narrowband image and in a continuum image. Lower it for a field with few bright stars; 20 by default. |
 | Most stars | `most_stars` | Fine tuning | whole number from 10 to 100000 | `500` | `weights` is `measure` | The brightest stars of the narrowband image that are measured, at most. |
 | Rejection | `rejection` | Fine tuning | real number from 2 to 10 | `4.685` | `weights` is `measure` | How far from the fit a star is rejected (Tukey's biweight), in units of its own uncertainty: its measurement error and the scatter of the stars together; 4.685 by default. Lower rejects more. |
@@ -229,7 +229,7 @@ Starbench's choice: the code gives no reason.
 ### The subtraction
 
 The images are blurred as [PSF matching](../methods/psf-matching.md#the-blur) describes. A width
-above 0 in `given_blur` counts as at least 0.3 and at most 100 pixels. The sky
+below 0.3 pixels in `given_blur` blurs nothing, and one above 100 is refused with a message. The sky
 levels are [clipped medians](../methods/sky-background.md#the-clipped-median) with $k = 3$ and no
 ceiling, measured after the blur. Then:
 

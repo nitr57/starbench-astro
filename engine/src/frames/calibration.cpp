@@ -2445,9 +2445,11 @@ FrameCalibration CalibrationMasters::calibrate_frame(
     // image of their own, so that the light is left as it was if anything fails.
     Image result = in_place ? Image() : Image::uninitialized(width, height, channels);
     Image& target = in_place ? source : result;
-    // With defect correction or an automatic pedestal the results are clipped at the end, so that
-    // a replacement is the median of the values its neighbours had and the pedestal sees them.
-    const bool clip_here = options_.clip && !correct_defects_too && !automatic_pedestal;
+    // With defect correction, an automatic pedestal or the noise measured the results are clipped
+    // at the end, so that a replacement is the median of the values its neighbours had, and the
+    // pedestal and the noise see them.
+    const bool clip_here =
+        options_.clip && !correct_defects_too && !automatic_pedestal && !options_.measure_noise;
     // The limits of the counts of the results: below 0, and below half the level of the bias
     // under the pedestal when a bias was subtracted (a median there says the bias was subtracted
     // twice).

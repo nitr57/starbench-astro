@@ -594,6 +594,33 @@ TEST_CASE("colour calibration: an imported curve is a choice at once, and a vani
         REQUIRE(same.texts().size() == 1);
         CHECK_FALSE(same.texts().front().contains(QStringLiteral("another kind")));
     }
+    // The import of before did not say whether it is a filter or a colour sensor's channel, so
+    // nothing speaks of another kind; replaced, the curve has the mark, and a filter would replace
+    // a channel.
+    {
+        using starbench::CurveResponse;
+        starbench::app::test::QuestionAnswerer replace(QStringLiteral("Replace"));
+        CHECK(colour.import_curve(text_of(file), starbench::CurveKind::filter,
+                                  CurveResponse::colour_sensor));
+        REQUIRE(replace.texts().size() == 1);
+        CHECK_FALSE(replace.texts().front().contains(QStringLiteral("another kind")));
+    }
+    {
+        const auto marked = starbench::find_curve("my_red");
+        REQUIRE(marked);
+        CHECK(starbench::colour_sensor_channel(*marked));
+        starbench::app::test::QuestionAnswerer keep(QStringLiteral("Cancel"));
+        CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::filter,
+                                        starbench::CurveResponse::filter));
+        REQUIRE(keep.texts().size() == 1);
+        CHECK(keep.texts().front().contains(
+            QStringLiteral("\"Colour Sensor Channel\" would be replaced by \"Filter\"")));
+    }
+    {
+        starbench::app::test::QuestionAnswerer replace(QStringLiteral("Replace"));
+        CHECK(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+    }
+    CHECK(starbench::find_curve("my_red") == replaced);
     // A stored curve that cannot be read is no reason to refuse the file: the window asks.
     const auto stored = starbench::curve_folder() / "my_red.csv";
     REQUIRE(std::filesystem::exists(stored));

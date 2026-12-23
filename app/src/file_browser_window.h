@@ -144,9 +144,13 @@ class FileBrowserWindow : public QWidget {
     ~FileBrowserWindow() override;
 
     /// What the main window does with the files of a use when browsing: it gets the files and,
-    /// for a curve, the kind chosen (a starbench::CurveKind as a number), and gives back what the
-    /// browser says about it in its footer. Without a handler the browser says it cannot.
+    /// for a curve, the kind chosen (a starbench::CurveKind as a number, or colour_sensor_kind),
+    /// and gives back what the browser says about it in its footer. Without a handler the browser
+    /// says it cannot.
     using UseHandler = std::function<QString(const QStringList& files, int option)>;
+    /// Beside the numbers of CurveKind: a curve of the kind filter that is the response of a
+    /// colour sensor's channel (CurveResponse::colour_sensor).
+    static constexpr int colour_sensor_kind = 3;
     void set_use_handler(browser::FileUse use, UseHandler handler);
     /// Hands a file to the system's program for it; QDesktopServices::openUrl unless a test
     /// replaces it. An empty function restores that; the one replaced is given back.
@@ -278,7 +282,8 @@ class FileBrowserWindow : public QWidget {
     [[nodiscard]] FileBrowserPreview* preview() const noexcept { return preview_; }
     /// What a file that is no image holds, in the place of the preview when browsing.
     [[nodiscard]] QPlainTextEdit* contents_view() const noexcept { return contents_view_; }
-    /// The buttons of the question of a curve's kind, by CurveKind as a number.
+    /// The buttons of the question of a curve's kind, by CurveKind as a number and
+    /// colour_sensor_kind.
     [[nodiscard]] QPushButton* curve_kind_button(int kind) const;
     [[nodiscard]] QToolButton* back_button() const noexcept { return back_button_; }
     [[nodiscard]] QToolButton* forward_button() const noexcept { return forward_button_; }

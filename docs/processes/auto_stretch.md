@@ -152,7 +152,8 @@ The defaults of 2.8 noise widths and a background of 0.25 are those of [S2].
   message, and the image stays as it was. With linked channels the mean of the medians decides, with
   separate channels each median.
 - A background at or above 1 in any of the channels measured: the process stops with a message,
-  because the image is not scaled to 0 to 1.
+  because the image is not scaled to 0 to 1. As an adjustment layer it leaves the picture below it
+  as it is instead, and says so.
 - A background without measurable noise, as in a constant image: the black point is 0. With linked
   channels one such channel sets the black point of all to 0.
 - Colour, alpha and further channels: only the channels the program shows are measured, the first

@@ -432,8 +432,9 @@ std::vector<ParameterDeclaration> calibration_camera_parameters() {
             .help = std::string("The colour camera's sensor, by maker and model: one choice for "
                                 "the curves of its red, green and blue pixels. ") +
                     colour_sensor_curves_note +
-                    " Your own camera's three curves, imported as NAME_red, NAME_green and "
-                    "NAME_blue, are listed as NAME under Imported. Used with Kind of camera: "
+                    " Your own camera's three curves, imported as channels of a colour sensor and "
+                    "named NAME_red, NAME_green and NAME_blue, are listed as NAME under Imported. "
+                    "Used with Kind of camera: "
                     "Colour camera.",
             .kind = keepable_colour_sensor_choice(),
             .used_when = shown_with("camera", {camera_colour}),

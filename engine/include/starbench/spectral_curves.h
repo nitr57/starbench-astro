@@ -44,6 +44,21 @@ enum class CurveKind {
 /// The kind of one of those identifiers; nothing for any other text.
 [[nodiscard]] std::optional<CurveKind> curve_kind_from_identifier(std::string_view identifier);
 
+/// Whose response a curve of the kind filter is. A channel of a colour sensor has the sensor's
+/// efficiency in it already, so that a curve of the sensor must not be added.
+enum class CurveResponse {
+    /// The transmission of a filter.
+    filter,
+    /// The response of one channel of a colour sensor.
+    colour_sensor,
+};
+
+/// "filter" and "colour_sensor".
+[[nodiscard]] std::string_view curve_response_identifier(CurveResponse response);
+/// The response of one of those identifiers; nothing for any other text.
+[[nodiscard]] std::optional<CurveResponse>
+curve_response_from_identifier(std::string_view identifier);
+
 /// One point of a curve.
 struct CurvePoint {
     /// Nanometres.
@@ -135,6 +150,10 @@ struct CurveInfo {
     /// For a curve of a collection that comes with Starbench (collection_curves): its maker,
     /// model, channel, quality and data source. Nothing for the built-in and imported curves.
     std::optional<CollectionEntry> collection = std::nullopt;
+    /// For an imported curve of the kind filter: whose response it is, as its import said it;
+    /// nothing where the import did not say it, as before version 0.2.1. For a curve of a
+    /// collection its entry says it (colour_sensor_channel).
+    std::optional<CurveResponse> response = std::nullopt;
 
     friend bool operator==(const CurveInfo&, const CurveInfo&) = default;
 };
@@ -191,6 +210,10 @@ class Curve {
     CurveInfo info_;
     std::vector<CurvePoint> points_;
 };
+
+/// Whether the curve is known to be the response of a colour sensor's channel: an imported curve
+/// by its response, a curve of a collection by its type.
+[[nodiscard]] bool colour_sensor_channel(const Curve& curve);
 
 /// The product of curves as one curve, for showing the combined response of a channel: the exact
 /// product at every point of the curves and, between them, at most step nanometres apart, so that
@@ -336,6 +359,8 @@ struct CurveImportOptions {
     std::string source;
     /// The column of the values, counted from 1; the wavelengths are always column 1.
     std::size_t column = 2;
+    /// CurveInfo::response; for the kind filter only.
+    std::optional<CurveResponse> response = std::nullopt;
 };
 
 /// Reads a curve from text: one point per line, the wavelength in column 1 and the value in
@@ -353,7 +378,8 @@ struct CurveImportOptions {
 /// (ångström). Values of filters and sensors are fractions unless the header of the value column
 /// has "%" or "percent" or, without a header saying so, a value is above 1: then they are percent.
 /// Throws CurveError with the line number for a line that cannot be read, and for a curve that
-/// breaks the rules of Curve. file_name is used for the defaults of options and in messages.
+/// breaks the rules of Curve, and for options.response with a kind other than filter. file_name is
+/// used for the defaults of options and in messages.
 [[nodiscard]] Curve read_curve_text(std::string_view text, const CurveImportOptions& options,
                                     std::string_view file_name = "curve");
 
@@ -370,7 +396,8 @@ Curve import_curve_file(const std::filesystem::path& file, const CurveImportOpti
                         bool replace = false, const std::filesystem::path& folder = {});
 
 /// Writes a curve in the format of stored curves: comment lines "# identifier: ...", "# name: ...",
-/// "# kind: ...", "# source: ..." and then "wavelength_nm,value" and one line per point, numbers
+/// "# kind: ...", "# response: ..." (where it is known, see CurveInfo::response), "# source: ..."
+/// and then "wavelength_nm,value" and one line per point, numbers
 /// in the C locale, written so that they read back as the same doubles.
 [[nodiscard]] std::string curve_text(const Curve& curve);
 

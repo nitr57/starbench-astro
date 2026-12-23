@@ -77,6 +77,9 @@ constexpr double fwhm_per_sigma = 2.3548200450309493;
 /// gaussian_blur's smallest radius: smaller differences of star size are left.
 constexpr double least_blur = 0.3;
 
+/// The largest blur: a larger given one is refused, a larger measured one is limited to it.
+constexpr double largest_blur = 100.0;
+
 /// The clipped background: tolerance in noises, as neutral_background clips.
 constexpr double background_tolerance = 3.0;
 
@@ -128,10 +131,11 @@ std::string trimmed(std::string_view text) {
     return std::string(text.substr(first, last - first + 1));
 }
 
-/// Numbers separated by semicolons, each at least 0; an empty text gives none. The problem and
-/// the byte offset where it lies are set for a text that is not such a list.
+/// Numbers separated by semicolons, each at least 0 and at most largest; an empty text gives none.
+/// The problem and the byte offset where it lies are set for a text that is not such a list.
 std::vector<double> parse_numbers(std::string_view text, std::string_view what,
-                                  std::string& problem, std::size_t* where = nullptr) {
+                                  std::string& problem, std::size_t* where = nullptr,
+                                  double largest = std::numeric_limits<double>::max()) {
     std::vector<double> numbers;
     if (trimmed(text).empty()) {
         return numbers;
@@ -148,6 +152,14 @@ std::vector<double> parse_numbers(std::string_view text, std::string_view what,
             problem = std::string(what) + ": \"" + piece +
                       "\" is not a number of at least 0. Write the numbers with a semicolon "
                       "between them, such as 0.08; 0; 0.02.";
+            return {};
+        }
+        if (*value > largest) {
+            if (where != nullptr) {
+                *where = start;
+            }
+            problem = std::string(what) + ": \"" + piece + "\" is above " +
+                      detail::shortest_real_text(largest) + ", the largest value.";
             return {};
         }
         numbers.push_back(*value);
@@ -495,7 +507,8 @@ ProcessDeclaration continuum_subtraction_declaration() {
             .label = "Given blur",
             .help = "With Match star sizes: the standard deviation in pixels of the Gaussian that "
                     "blurs the narrowband image, then each continuum image, separated by "
-                    "semicolons (0 for none); empty for no blur.",
+                    "semicolons; empty for no blur. A value below 0.3 blurs nothing, and the "
+                    "largest is 100.",
             .kind =
                 TextParameter{.default_value = "", .maximum_length = 200, .examples = {"0; 0.8"}},
             .advanced = true,
@@ -696,16 +709,16 @@ class ContinuumSubtractionProcess final : public Process {
         for (const char* parameter : {"given_weights", "given_blur"}) {
             std::string problem;
             std::size_t where = 0;
+            const bool weights = std::string_view(parameter) == "given_weights";
             const std::vector<double> numbers = parse_numbers(
-                parameters.text(parameter),
-                std::string_view(parameter) == "given_weights" ? "Given weights" : "Given blur",
-                problem, &where);
+                parameters.text(parameter), weights ? "Given weights" : "Given blur", problem,
+                &where, weights ? std::numeric_limits<double>::max() : largest_blur);
             if (!problem.empty()) {
                 return ParameterProblem{.message = std::move(problem),
                                         .position = ParameterProblem::TextPosition{
                                             .parameter = parameter, .offset = where}};
             }
-            if (given && std::string_view(parameter) == "given_weights" && numbers.empty()) {
+            if (given && weights && numbers.empty()) {
                 return ParameterProblem{
                     .message = "Given weights: write one weight per candidate, such as 0.085.",
                     .position =
@@ -1074,7 +1087,7 @@ class ContinuumSubtractionProcess final : public Process {
                 }
                 const double sigma =
                     std::sqrt(std::max(0.0, broadest * broadest - fwhm * fwhm)) / fwhm_per_sigma;
-                return sigma >= least_blur ? sigma : 0.0;
+                return sigma >= least_blur ? std::min(sigma, largest_blur) : 0.0;
             };
             plan.narrowband_blur = blur_for(report.narrowband_fwhm);
             for (std::size_t r = 0; r < report.alignment.size(); ++r) {
@@ -1134,9 +1147,11 @@ class ContinuumSubtractionProcess final : public Process {
                                        "for each continuum image, " +
                                        std::to_string(images.size() + 1) + " in all.");
                 }
-                plan.narrowband_blur = blur[0];
+                // As where the sizes are measured: below the smallest blur, none.
+                const auto taken = [](double sigma) { return sigma >= least_blur ? sigma : 0.0; };
+                plan.narrowband_blur = taken(blur[0]);
                 for (std::size_t r = 0; r < images.size(); ++r) {
-                    plan.blur[r] = blur[r + 1];
+                    plan.blur[r] = taken(blur[r + 1]);
                 }
             }
         }
@@ -1217,7 +1232,7 @@ class ContinuumSubtractionProcess final : public Process {
         }
         const Process* blur = find_process("gaussian_blur");
         ParameterSet parameters = blur->default_parameters();
-        parameters.set("radius", std::clamp(sigma, least_blur, 100.0));
+        parameters.set("radius", sigma);
         Image result = image;
         ExecutionContext quiet = context;
         quiet.gpu = {};

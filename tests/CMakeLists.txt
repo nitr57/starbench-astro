@@ -1601,6 +1601,15 @@ starbench_cli_test(combine_output_is_a_frame EXIT_CODE 2
     OPTIONS "-DSTDERR_MATCHES=input\\.fits is one of the frames" -DSTDOUT_EMPTY=ON)
 set_tests_properties(cli.combine_output_is_a_frame PROPERTIES FIXTURES_REQUIRED cli_input)
 
+# Nor is it the master that is subtracted.
+starbench_cli_test(combine_output_is_subtracted EXIT_CODE 2
+    ARGS combine "${_cli_dir}/master.fits" ${_cli_frames} --subtract "${_cli_dir}/master.fits"
+        --overwrite --quiet
+    OPTIONS "-DSTDERR_MATCHES=master\\.fits would be written over the input .*master\\.fits"
+        -DSTDOUT_EMPTY=ON)
+set_tests_properties(cli.combine_output_is_subtracted PROPERTIES
+    FIXTURES_REQUIRED "cli_input;cli_converted_float;cli_master")
+
 starbench_cli_test(combine_different_sizes EXIT_CODE 1
     ARGS combine "${_cli_dir}/never.fits" "${_cli_dir}/input.fits" "${_cli_dir}/cropped.fits"
         --quiet
@@ -2858,6 +2867,22 @@ starbench_cli_test(curves_imported EXIT_CODE 0
     ARGS curves --folder "${_curve_dir}/store"
     OPTIONS "-DSTDOUT_MATCHES=night_red +filter +580-720 nm +imported +Night Red")
 set_tests_properties(cli.curves_imported PROPERTIES FIXTURES_REQUIRED cli_curves)
+
+starbench_cli_test(curves_import_channel EXIT_CODE 0
+    ARGS curves --import "${_curve_dir}/Night Red.txt" --kind filter --response colour_sensor
+        --replace --folder "${_curve_dir}/channel_store"
+    OPTIONS "-DSTDOUT_MATCHES=^imported night_red \\(filter, 4 points, 580-720 nm\\): Night Red")
+set_tests_properties(cli.curves_import_channel PROPERTIES FIXTURES_SETUP cli_curves_channel)
+
+starbench_cli_test(curves_imported_channel EXIT_CODE 0
+    ARGS curves --folder "${_curve_dir}/channel_store"
+    OPTIONS "-DSTDOUT_MATCHES=night_red +filter +580-720 nm +imported, colour sensor +Night Red")
+set_tests_properties(cli.curves_imported_channel PROPERTIES FIXTURES_REQUIRED cli_curves_channel)
+
+starbench_cli_test(curves_import_response_of_sensor EXIT_CODE 2
+    ARGS curves --import "${_curve_dir}/Night Red.txt" --kind sensor --response filter
+        --folder "${_curve_dir}/channel_store"
+    OPTIONS "-DSTDERR_MATCHES=--response goes with --kind filter" -DSTDOUT_EMPTY=ON)
 
 starbench_cli_test(curves_import_error EXIT_CODE 1
     ARGS curves --import "${_curve_dir}/broken.csv" --kind sensor --folder "${_curve_dir}/store"

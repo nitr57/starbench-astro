@@ -6,6 +6,7 @@
 
 #include "test_support.h"
 
+#include <starbench/document.h>
 #include <starbench/gpu.h>
 #include <starbench/image.h>
 #include <starbench/process.h>
@@ -913,4 +914,125 @@ TEST_CASE("statistical_stretch runs with what it measured as a pointwise process
     reports = 0;
     stretch().apply(measured_mono, settings("each"), context);
     CHECK(reports == 1);
+}
+
+TEST_CASE("statistical_stretch leaves a composite whose sky is at white as it is",
+          "[statistical_stretch][composite][document]") {
+    // The sky of one channel at 1.25; and three channels below 1 of which every pixel has two
+    // bright ones, so that the luminance alone is at white.
+    Image channel = linear_sky(101, 61, 3, 5);
+    std::fill(channel.plane(1).begin(), channel.plane(1).end(), 1.25F);
+    channel.at(5, 5, 0) = -0.25F;
+    channel.at(6, 5, 0) = std::numeric_limits<float>::quiet_NaN();
+    Image luminance(99, 60, 3);
+    for (std::size_t y = 0; y < luminance.height(); ++y) {
+        for (std::size_t x = 0; x < luminance.width(); ++x) {
+            for (std::size_t c = 0; c < 3; ++c) {
+                luminance.at(x, y, c) = x % 3 == c ? 8.0F : 0.5F;
+            }
+        }
+    }
+    const std::vector<std::string> said{"Statistical Stretch: the sky is at or above white, so "
+                                        "the image is left as it is."};
+    struct Case {
+        const Image* image;
+        const char* mode;
+    };
+    for (const Case& each : {Case{&channel, "each"}, Case{&channel, "linked"},
+                             Case{&channel, "luminance"}, Case{&luminance, "luminance"}}) {
+        CAPTURE(each.mode, each.image == &luminance);
+        const ParameterSet set = settings(each.mode);
+        CHECK_THAT(message_from(*each.image, set), ContainsSubstring("is at or above 1"));
+
+        std::vector<std::string> cautions;
+        std::vector<std::string> messages;
+        std::any measured;
+        ExecutionContext context;
+        context.composite = true;
+        context.cautions = [&](std::string_view text) { cautions.emplace_back(text); };
+        context.messages = [&](std::string_view text) { messages.emplace_back(text); };
+        context.measurements = [&](const std::any& found) { measured = found; };
+        Image layer = *each.image;
+        stretch().apply(layer, set, context);
+        CHECK(identical(layer, *each.image));
+        CHECK(cautions == said);
+        CHECK(messages.empty());
+
+        // With what was measured, on a part of the image, and in every mode it serves.
+        for (const char* mode : {"each", "linked", "luminance"}) {
+            const ParameterSet other = settings(mode);
+            if (each.image == &luminance && std::string(mode) != "luminance") {
+                continue; // the channels alone have a sky below white
+            }
+            if (!stretch().runs_measured(other, measured)) {
+                continue;
+            }
+            CAPTURE(mode);
+            ExecutionContext preview;
+            preview.composite = true;
+            preview.measured = measured;
+            Image part = every_kth(*each.image, 3);
+            const Image before = part;
+            stretch().apply(part, other, preview);
+            CHECK(identical(part, before));
+            // Without the composite below a layer the same measurement refuses the image.
+            preview.composite = false;
+            Image refused = *each.image;
+            CHECK_THROWS_AS(stretch().apply(refused, other, preview), ProcessError);
+        }
+        starbench::test::on_each_device([&](GpuDevice& device) {
+            ExecutionContext on_device;
+            on_device.composite = true;
+            on_device.gpu.device = &device;
+            Image computed = *each.image;
+            stretch().apply(computed, set, on_device);
+            CHECK(identical(computed, *each.image));
+        });
+    }
+}
+
+TEST_CASE("statistical_stretch reports the same for a composite with a sky below white",
+          "[statistical_stretch][composite]") {
+    const Image input = linear_sky(97, 61, 3, 21);
+    for (const char* mode : {"each", "linked", "luminance"}) {
+        CAPTURE(mode);
+        // A target below the sky, so that there are cautions too.
+        const ParameterSet set = settings(mode, 0.01, 0.5);
+        const auto reports = [&](bool composite) {
+            std::vector<std::string> texts;
+            ExecutionContext context;
+            context.composite = composite;
+            context.cautions = [&](std::string_view text) {
+                texts.push_back("!" + std::string(text));
+            };
+            context.messages = [&](std::string_view text) { texts.emplace_back(text); };
+            Image image = input;
+            stretch().apply(image, set, context);
+            return texts;
+        };
+        const std::vector<std::string> plain = reports(false);
+        CHECK_FALSE(plain.empty());
+        CHECK(reports(true) == plain);
+    }
+}
+
+TEST_CASE("The stretches render as a layer over a composite above white",
+          "[statistical_stretch][auto_stretch][balanced_stretch][composite][document]") {
+    // Two layers of 0.7 added give 1.4: every stretch as a layer above them leaves that.
+    Image half(40, 30, 1);
+    std::fill(half.samples().begin(), half.samples().end(), 0.7F);
+    for (const char* identifier :
+         {"auto_stretch", "balanced_stretch", "statistical_stretch", "detail_preserving_stretch"}) {
+        CAPTURE(identifier);
+        const Process* process = starbench::find_process(identifier);
+        REQUIRE(process != nullptr);
+        starbench::Document document(half);
+        starbench::NewPixelLayer adding;
+        adding.blend_mode = starbench::BlendMode::add;
+        document.add_pixel_layer(half, "Light", 1, adding);
+        const auto below = document.render();
+        REQUIRE(below->at(0, 0) > 1.0F);
+        document.add_adjustment_layer(*process, process->default_parameters(), "Stretch", 2);
+        CHECK(identical(*document.render(), *below));
+    }
 }

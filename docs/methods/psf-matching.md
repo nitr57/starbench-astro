@@ -64,8 +64,8 @@ Each of the three measures the widths in its own way:
 | Astro Detective | the median width over the matched star pairs of the two images; the width in the comparison image is divided by the scale between the images | the image with the narrower stars |
 
 In Continuum Subtraction the step is switched by **Match star sizes** (`match_star_sizes`). With
-given weights, the standard deviations are read from `given_blur` and not measured. A given value of
-0 means no blur, and one between 0 and 0.3 counts as 0.3.
+given weights, the standard deviations are read from `given_blur` and not measured. As with measured
+widths, a value below 0.3 means no blur. A value above 100 is refused with a message.
 
 ## The height of a star after the blur
 
@@ -145,7 +145,7 @@ if $\sigma_k$ is not above 0.25 pixels of the working grid.
 
 - PSF Matching stops with a message if a channel has fewer than three clean, unsaturated stars.
 - Continuum Subtraction does not blur an image for which no width above 0 was measured, and limits
-  the radius to 100 pixels.
+  a measured radius to 100 pixels.
 - Astro Detective needs at least five isolated, unsaturated pairs of stars.
 - Gradient Removal by Reference compares the two as they are if fewer than five single stars are
   found in either of them.

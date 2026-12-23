@@ -7,7 +7,7 @@
 // The calibration's panel shows what the target's header suggests for the camera, sensor and
 // filters, with a button that takes it into the form (camera_suggestion_box.h).
 //
-// Import Curve offers the three kinds of curves (a filter or channel response, the quantum
+// Import Curve offers the kinds of curves (a filter, a channel of a colour sensor, the quantum
 // efficiency of a sensor, a white reference); a file chosen is read and stored among the
 // imported curves (starbench/spectral_curves.h), and the form lists the choices again
 // (ParameterForm::refresh_choices), so that the new curve can be chosen at once.
@@ -112,7 +112,8 @@ class ColourCalibrationPanel : public QWidget {
     /// Imports the curve file as a curve of the kind, as the button does after its file dialog
     /// (import_curve_or_ask); says how it went in the panel's note and returns whether it was
     /// imported.
-    bool import_curve(const QString& file, CurveKind kind);
+    bool import_curve(const QString& file, CurveKind kind,
+                      std::optional<CurveResponse> response = std::nullopt);
 
     /// The process window's target, whose header the suggestions read; null for none.
     void set_target(ImageSession* target);
@@ -131,7 +132,7 @@ class ColourCalibrationPanel : public QWidget {
     void size_changed();
 
   private:
-    void choose_file(CurveKind kind);
+    void choose_file(CurveKind kind, std::optional<CurveResponse> response = std::nullopt);
     void show_note(const QString& text, bool problem);
     /// Shows or takes away the note of infrared_note after the form changed.
     void update_infrared_note();
@@ -166,11 +167,13 @@ struct ColourCameraParameters {
 /// The parameters of Broadband Star Colour's image channels.
 [[nodiscard]] ColourCameraParameters star_colour_channel_parameters();
 
-/// Imports the curve file as a curve of the kind (import_curve_file). When an imported curve has
+/// Imports the curve file as a curve of the kind and, for a filter, with the response
+/// (import_curve_file). When an imported curve has
 /// its identifier, asks over parent whether to replace that one, and returns nothing when the user
 /// keeps it. Throws CurveError as import_curve_file does.
-[[nodiscard]] std::optional<Curve> import_curve_or_ask(QWidget* parent, const QString& file,
-                                                       CurveKind kind);
+[[nodiscard]] std::optional<Curve>
+import_curve_or_ask(QWidget* parent, const QString& file, CurveKind kind,
+                    std::optional<CurveResponse> response = std::nullopt);
 
 /// The note on a file that import_curve_or_ask did not import, as the user chose.
 [[nodiscard]] QString curve_kept_note(const QString& file);

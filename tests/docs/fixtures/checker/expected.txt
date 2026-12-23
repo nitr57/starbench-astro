@@ -1,13 +1,15 @@
-README.md:5: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+CHANGELOG.md:9: "faster than Siril" (than <program>) may compare with another program
+CHANGELOG.md:11: "other programs" may compare with another program
+README.md:5: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, docs/provenance.md, docs/licensing.md or docs/data-licences.md)
 README.md:7: "other programs" may compare with another program
 allowances/documents.tsv:6: allows "A {{line}} that is gone." in docs/old.md, which is not there
 allowances/documents.tsv:7: allows "A {{line}} that is gone." in README.md, which is not there
 allowances/documents.tsv:8: the text of an entry has the wording it allows in {{ }}
 allowances/user.tsv:4: the text of an entry has the wording it allows in {{ }}
-docs/processes/README.md:7: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
-docs/processes/example.md:5: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/processes/README.md:7: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, docs/provenance.md, docs/licensing.md or docs/data-licences.md)
+docs/processes/example.md:5: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, docs/provenance.md, docs/licensing.md or docs/data-licences.md)
 docs/processes/example.md:13: "deep sky colors" is not named in the documentation
-docs/processes/example.md:18: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/processes/example.md:18: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, docs/provenance.md, docs/licensing.md or docs/data-licences.md)
 docs/processes/places.md:7: "Montage" is an outside program: it is named under "Sources" only, and never on a page for users
 docs/processes/places.md:7: "SExtractor" is an outside program: it is named under "Sources" only, and never on a page for users
 docs/processes/places.md:7: "Star Removal (StarNet)" is the page of a bridge: it is linked under "See also" and in "Used by:" only
@@ -18,8 +20,8 @@ docs/processes/places.md:25: the link to a bridge is not its title, "Star Remova
 docs/provenance.md:5: "startools" is not named in the documentation
 docs/user/allowed.md:7: "other programs" may compare with another program
 docs/user/names.md:5: "astro pixel processor" is not named in the documentation
-docs/user/names.md:5: "pcl::" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
-docs/user/names.md:5: "pixinsight" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/user/names.md:5: "pcl::" stands in citations only (a section "Sources" of a process, procedure, method or developer page, docs/provenance.md, docs/licensing.md or docs/data-licences.md)
+docs/user/names.md:5: "pixinsight" stands in citations only (a section "Sources" of a process, procedure, method or developer page, docs/provenance.md, docs/licensing.md or docs/data-licences.md)
 docs/user/names.md:5: "startools" is not named in the documentation
 docs/user/names.md:7: "astro pixel processor" is not named in the documentation
 docs/user/names.md:8: "deep sky colors" is not named in the documentation
@@ -43,6 +45,6 @@ docs/user/page.md:9: "better than other tools" (than <program>) may compare with
 docs/user/page.md:9: "like another program" (like <program>) may compare with another program
 docs/user/page.md:11: "another implementation" may compare with another program
 docs/user/page.md:11: "other software" may compare with another program
-docs/user/page.md:22: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/user/page.md:22: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, docs/provenance.md, docs/licensing.md or docs/data-licences.md)
 docs/user/places.md:5: "SExtractor" is an outside program: it is named under "Sources" only, and never on a page for users
 docs/user/places.md:9: "SExtractor" is an outside program: it is named under "Sources" only, and never on a page for users

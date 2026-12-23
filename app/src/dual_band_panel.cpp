@@ -172,8 +172,10 @@ DualBandPanel::DualBandPanel(ParameterForm& form, QWidget* parent) : QWidget(par
                            "quantum efficiency of a sensor."));
     auto* menu = new QMenu(import_);
     menu->setObjectName(QStringLiteral("import_curve_menu"));
-    menu->addAction(tr("Filter or Channel Response..."), this,
-                    [this] { choose_file(CurveKind::filter); });
+    menu->addAction(tr("Filter..."), this,
+                    [this] { choose_file(CurveKind::filter, CurveResponse::filter); });
+    menu->addAction(tr("Colour Sensor Channel..."), this,
+                    [this] { choose_file(CurveKind::filter, CurveResponse::colour_sensor); });
     menu->addAction(tr("Sensor Quantum Efficiency..."), this,
                     [this] { choose_file(CurveKind::sensor); });
     menu->addSeparator();
@@ -415,17 +417,18 @@ void DualBandPanel::show_note(const QString& text, bool problem) {
     set_text_colour(*note_, problem ? problem_colour() : secondary_text_colour());
 }
 
-void DualBandPanel::choose_file(CurveKind kind) {
+void DualBandPanel::choose_file(CurveKind kind, std::optional<CurveResponse> response) {
     const QString file = file_dialogs::open_file(
         this, tr("Import Curve"), QString(), tr("Curves (*.csv *.txt *.dat *.tsv);;All Files (*)"));
     if (!file.isEmpty()) {
-        import_curve(file, kind);
+        import_curve(file, kind, response);
     }
 }
 
-bool DualBandPanel::import_curve(const QString& file, CurveKind kind) {
+bool DualBandPanel::import_curve(const QString& file, CurveKind kind,
+                                 std::optional<CurveResponse> response) {
     try {
-        const std::optional<Curve> curve = import_curve_or_ask(this, file, kind);
+        const std::optional<Curve> curve = import_curve_or_ask(this, file, kind, response);
         if (!curve) {
             show_note(curve_kept_note(file), false);
             return false;

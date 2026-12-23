@@ -266,7 +266,7 @@ Help › What's New.
   covered.
 - Field Illumination calls corners that are brighter than the centre brighter, with the right sign.
 - Field Illumination shows no figures of the falloff where it says that it cannot judge it.
-- Assistants (MCP): the tools that can ask online services or start other programs say so.
+- Assistants (MCP): the tools that can ask online services or start another program say so.
 - The Process menu shows why Invert is greyed.
 - Annotation, Poster: where leaders cross, one of those objects is left out, not another one.
 - Annotation: the name of a constellation lies wholly inside it.
@@ -316,6 +316,30 @@ Help › What's New.
 - Annotation in the style Poster no longer asks for the boundaries of the constellations, nor
   credits them, for names that it does not draw. A picture too small for Poster, drawn as in Quiet,
   has the names only if the borders are on too.
+- `starbench-cli combine --subtract`, Make Master and Local Normalisation refuse a result that would
+  be written over the master they subtract or the file their reference is read from.
+- Generalised Hyperbolic Stretch with **Inverse** and a very strong stretch keeps pixels without a
+  value. They became the value of Shadow protection, black by default.
+- A superbias no longer keeps the measured noise (`MNOISE00` and so on) of the master it is made
+  from.
+- Calibration measures the noise and the PSF signal before the limit to 0 to 1 with a fixed pedestal
+  too. For a background near 0 the noise came out too small, by up to half. The `NOISE` and PSF
+  signal keywords change, and results weighted by them.
+- Gradient Removal by Reference took a scale for certain that the noise of the reference alone had
+  given. A large nebula could then be taken for a gradient. It now takes the scale from the
+  headers there, or stops and says what helps. An even reference needs no scale, as before.
+- As an adjustment layer Auto Stretch, Balanced Stretch and Statistical Stretch no longer stop when
+  the sky of the picture below lies at or above white. They leave the picture as it is and say so,
+  as Detail-Preserving Stretch does. The windows of Balanced Stretch and Statistical Stretch say it
+  too.
+- Given blur of Continuum Subtraction: a value above 0 and below 0.3 blurs nothing now, as a
+  measured one; it counted as 0.3 before, so results with such values change. A value above 100 is
+  refused; it counted as 100 without a word.
+- Import Curve asks whether a curve is a filter or a channel of a colour sensor, also on the command
+  line (--response) and in Python. Spectrophotometric Colour Calibration then refuses imported
+  channels together with a curve under Sensor, which would count the sensor twice. Curves imported
+  as filters do not stand in the list of colour sensors. For three curves imported before and named
+  like channels it gives a warning; import them again to say what they are.
 
 ## [0.2.0] - 2026-12-21
 

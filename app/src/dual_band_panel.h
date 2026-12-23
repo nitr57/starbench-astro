@@ -7,9 +7,9 @@
 // (camera_suggestion_box.h): of a colour camera its kind and sensor, and the filter in front as
 // the dual-band filter's curve.
 //
-// Import Curve offers the curves the separation uses (a filter or channel response, the quantum
-// efficiency of a sensor); a file chosen is read and stored among the imported curves, and the
-// form lists the choices again, as in the colour calibration's panel
+// Import Curve offers the curves the separation uses (a filter, a channel of a colour sensor, the
+// quantum efficiency of a sensor); a file chosen is read and stored among the imported curves, and
+// the form lists the choices again, as in the colour calibration's panel
 // (colour_calibration_panel.h). The note warns of a colour sensor whose curves end before the
 // near infrared behind clear glass, as there (infrared_note).
 //
@@ -103,7 +103,8 @@ class DualBandPanel : public QWidget {
 
     /// Imports the curve file as a curve of the kind, as the button does after its file dialog;
     /// says how it went in the note and returns whether it was imported.
-    bool import_curve(const QString& file, CurveKind kind);
+    bool import_curve(const QString& file, CurveKind kind,
+                      std::optional<CurveResponse> response = std::nullopt);
     /// Sets the curves of the target's colour calibration, as the button does; false if there
     /// are none.
     bool use_calibration_curves();
@@ -126,7 +127,7 @@ class DualBandPanel : public QWidget {
     void showEvent(QShowEvent* event) override;
 
   private:
-    void choose_file(CurveKind kind);
+    void choose_file(CurveKind kind, std::optional<CurveResponse> response = std::nullopt);
     void show_note(const QString& text, bool problem);
     void update_calibration();
     void update_infrared_note();

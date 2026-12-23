@@ -11,10 +11,11 @@
 // corners take the fill. cos and sin are exactly 0 and +-1 at multiples of 90 degrees, so quarter
 // turns, half turns and the mirror images map pixel centres to pixel centres and copy the samples
 // bit for bit, whether they are chosen as an operation or as an angle; on a canvas that keeps an
-// image of odd W - H for a quarter turn, the result is moved by half a pixel up and left so that
-// it still copies (the pivot rule of starbench/layer_transform.h). Any other angle is resampled by
-// the core of geometry.cpp with the chosen interpolation, which also moves the astrometric
-// solution, the pixel size keywords and the pattern of a colour filter array.
+// image of odd W - H for a quarter turn, the place that is read is moved by half a pixel up and
+// left so that it still copies: the result moves by half a pixel right and up (anticlockwise) or
+// left and down (clockwise; the pivot rule of starbench/layer_transform.h). Any other angle is
+// resampled by the core of geometry.cpp with the chosen interpolation, which also moves the
+// astrometric solution, the pixel size keywords and the pattern of a colour filter array.
 
 #include "processes/geometry_core.h"
 
@@ -201,8 +202,9 @@ std::variant<GeometryPlan, std::string> rotate_plan(const ParameterSet& paramete
     const bool quarter = (a[0] == 0.0 && a[3] == 0.0) || (a[1] == 0.0 && a[2] == 0.0);
     if (plan.method == GeometryMethod::interpolate && quarter && plan.reduction_x == 1.0 &&
         plan.reduction_y == 1.0) {
-        // A quarter turn on a kept canvas of odd W - H: half a pixel up and left, so that pixel
-        // centres land on pixel centres.
+        // A quarter turn on a kept canvas of odd W - H: the place that is read moves by half a
+        // pixel up and left, so that pixel centres land on pixel centres. The result moves right
+        // and up (anticlockwise) or left and down (clockwise).
         const PixelPosition first = plan.to_source({0.5, 0.5});
         const PixelPosition shift{std::floor(first.x - 0.5) - (first.x - 0.5),
                                   std::floor(first.y - 0.5) - (first.y - 0.5)};

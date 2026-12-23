@@ -103,8 +103,9 @@ ProcessDeclaration field_join_declaration() {
                     "faded in from the edges of their data. Seam lines takes each pixel from one "
                     "field, with lines through the overlaps where the fields agree and round "
                     "every star, mixed only over a band of 8 pixels across each line: sharper "
-                    "stars where the fields differ, at a cost in signal to noise ratio of up to "
-                    "1.41 times where two fields overlap and 2 times where four meet.",
+                    "stars where the fields differ, at a cost in signal to noise ratio of "
+                    "1.41 times where two equally noisy fields overlap and 2 times where four "
+                    "meet.",
             .kind =
                 ChoiceParameter{
                     .options = {{.identifier = "mean",

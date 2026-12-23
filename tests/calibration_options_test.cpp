@@ -16,6 +16,7 @@
 #include <starbench/image.h>
 #include <starbench/image_io.h>
 #include <starbench/process.h>
+#include <starbench/psf_signal.h>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
@@ -841,6 +842,87 @@ TEST_CASE("The noise of each channel is written as NOISEnn", "[calibration]") {
     Image quiet = scene.raw(120.0, 0.0, 0.002, 13);
     CHECK(CalibrationMasters(options).calibrate(quiet, "light").noise.empty());
     CHECK(find_keyword(quiet, "NOISE00") == nullptr);
+}
+
+TEST_CASE("The noise is measured before the limit to 0 to 1", "[calibration]") {
+    const auto directory = starbench::test::fresh_directory("calibration_noise_limit");
+    const Scene scene;
+    CalibrationOptions options;
+    options.master_dark = write_masters(scene, directory).dark;
+    // A background at 0: the limit cuts half of its noise. With a fixed pedestal, an automatic
+    // one and defects corrected.
+    const Image light = scene.raw(120.0, 0.0, 0.002, 13);
+    for (const int kind : {0, 1, 2}) {
+        CAPTURE(kind);
+        options.output_pedestal_mode =
+            kind == 1 ? OutputPedestal::automatic : OutputPedestal::literal;
+        options.detect_defects = kind == 2;
+        options.clip = false;
+        Image kept = light;
+        const auto whole = CalibrationMasters(options).calibrate(kept, "light");
+        options.clip = true;
+        Image limited = light;
+        const auto report = CalibrationMasters(options).calibrate(limited, "light");
+        REQUIRE(report.noise.size() == 1);
+        CHECK(report.noise == whole.noise);
+        CHECK(report.samples_below_zero == whole.samples_below_zero);
+        const auto* noise = find_keyword(limited, "NOISE00");
+        REQUIRE(noise != nullptr);
+        CHECK(noise->value == starbench::HeaderValue{whole.noise[0]});
+        // The samples are limited all the same, and as without the measurement.
+        for (float& sample : kept.samples()) {
+            sample = std::clamp(sample, 0.0F, 1.0F);
+        }
+        CHECK(largest_difference(limited, kept) == 0.0);
+        options.measure_noise = false;
+        Image quiet = light;
+        static_cast<void>(CalibrationMasters(options).calibrate(quiet, "light"));
+        CHECK(largest_difference(limited, quiet) == 0.0);
+        options.measure_noise = true;
+    }
+}
+
+TEST_CASE("The PSF signal is measured before the limit to 0 to 1", "[calibration]") {
+    const auto directory = starbench::test::fresh_directory("calibration_psf_signal_limit");
+    constexpr std::size_t size = 256;
+    constexpr double level = 0.03;
+    Image bias(size, size, 1);
+    std::fill(bias.samples().begin(), bias.samples().end(), static_cast<float>(level));
+    // Stars on a background at 0, whose noise the limit cuts in half.
+    std::mt19937 random(19);
+    std::normal_distribution<double> gauss(0.0, 0.002);
+    Image light(size, size, 1);
+    for (std::size_t y = 0; y < size; ++y) {
+        for (std::size_t x = 0; x < size; ++x) {
+            double value = level + gauss(random);
+            for (std::size_t star = 0; star < 49; ++star) {
+                const double dx =
+                    static_cast<double>(x) - (20.3 + 36.0 * static_cast<double>(star % 7));
+                const double dy =
+                    static_cast<double>(y) - (20.6 + 36.0 * static_cast<double>(star / 7));
+                value += (0.05 + 0.01 * static_cast<double>(star)) *
+                         std::exp(-0.5 * (dx * dx + dy * dy) / (1.7 * 1.7));
+            }
+            light.at(x, y) = static_cast<float>(value);
+        }
+    }
+    CalibrationOptions options;
+    options.master_bias = starbench::test::save_frame(bias, directory / "bias.fits");
+    const auto signal = [&](bool clip) {
+        options.clip = clip;
+        Image image = light;
+        static_cast<void>(CalibrationMasters(options).calibrate(image, "light"));
+        std::vector<std::pair<std::string, starbench::HeaderValue>> found;
+        for (const HeaderKeyword& keyword : image.metadata().keywords) {
+            if (starbench::is_psf_signal_keyword(keyword.name)) {
+                found.emplace_back(keyword.name, keyword.value);
+            }
+        }
+        return found;
+    };
+    const auto limited = signal(true);
+    REQUIRE_FALSE(limited.empty());
+    CHECK((limited == signal(false)));
 }
 
 TEST_CASE("Integer outputs cut what floating point keeps", "[calibration]") {

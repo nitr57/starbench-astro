@@ -15,8 +15,8 @@
 // window bound to an adjustment layer measures what the layer's process receives
 // (Document::adjustment_input, obtained by LayerInput), not the image, which holds the layer's
 // own stretch. "no image" without a target, and a dash where the process would refuse the image
-// (no sample above 0, a sky at or above 1) or the layer receives nothing, with the reason in the
-// tooltip.
+// (no sample above 0, a sky at or above 1), where a layer receives nothing, or where it leaves
+// what it receives as it is (a sky at or above 1), with the reason in the tooltip.
 //
 // Threads. The measurement runs on a thread of the global pool, one at a time. The line measures
 // again when the image changes (another target, a step, undo or redo; for a bound window another
@@ -75,8 +75,9 @@ class BlackPointLine : public SteadyText {
     BlackPointLine(BlackPointLine&&) = delete;
     BlackPointLine& operator=(BlackPointLine&&) = delete;
 
-    /// The image to measure; null for none.
-    void set_image(std::shared_ptr<const Image> image);
+    /// The image to measure; null for none. composite: it is what an adjustment layer receives
+    /// (ExecutionContext::composite).
+    void set_image(std::shared_ptr<const Image> image, bool composite = false);
     /// Measures nothing and shows a dash, with the reason in the tooltip (for a window bound to
     /// an adjustment layer that receives nothing); set_image ends it.
     void set_unmeasured(const QString& reason);
@@ -88,7 +89,8 @@ class BlackPointLine : public SteadyText {
 
     /// Whether a measurement runs.
     [[nodiscard]] bool measuring() const noexcept { return running_; }
-    /// What the figures shown say; nothing while none are shown (no image, a refusal).
+    /// What the figures shown say; nothing while none are shown (no image, a refusal, a picture
+    /// that a layer leaves as it is).
     [[nodiscard]] const std::optional<BlackPointClipping>& clipping() const noexcept {
         return shown_;
     }
@@ -124,6 +126,8 @@ class BlackPointLine : public SteadyText {
 
     ParameterForm& form_;
     std::shared_ptr<const Image> image_;
+    /// See set_image.
+    bool composite_ = false;
     /// See set_unmeasured; empty otherwise.
     QString unmeasured_;
     Computation computation_;

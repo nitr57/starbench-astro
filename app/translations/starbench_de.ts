@@ -1934,8 +1934,8 @@
         <translation>Die an die FWHM angepasste Ebene: der Unterschied zwischen der besten und der schlechtesten Ecke, sein Standardfehler, sein Anteil an der mittleren FWHM und wohin die Sterne größer werden.</translation>
     </message>
     <message>
-        <source>The term that grows with the distance from the centre: the corners less the centre. Positive when the corners are worse.</source>
-        <translation>Der Term, der mit dem Abstand von der Mitte wächst: die Ecken abzüglich der Mitte. Positiv, wenn die Ecken schlechter sind.</translation>
+        <source>How much wider the stars are at the corners than at the centre, without the tilt and the difference of two sides. Positive when the corners are worse.</source>
+        <translation>Wie viel breiter die Sterne an den Ecken sind als in der Mitte, ohne die Verkippung und den Unterschied zweier Seiten. Positiv, wenn die Ecken schlechter sind.</translation>
     </message>
     <message>
         <source>How much wider the stars are on two opposite sides than on the other two, and the axis of the worse sides.</source>
@@ -2620,6 +2620,10 @@
     <message>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>The sky is at or above white, so the image stays as it is.</source>
+        <translation>Der Himmel liegt bei oder über Weiß, das Bild bleibt, wie es ist.</translation>
     </message>
 </context>
 <context>
@@ -5528,8 +5532,12 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
         <translation>Liest eine Kurve aus einer Textdatei mit Wellenlängen und Werten (CSV oder Spalten) und behält sie unter den wählbaren Kurven: die Transmission eines Filters oder die Empfindlichkeit eines Kanals, die Quanteneffizienz eines Sensors oder eine Weißreferenz.</translation>
     </message>
     <message>
-        <source>Filter or Channel Response...</source>
-        <translation>Filter- oder Kanalempfindlichkeit...</translation>
+        <source>Filter...</source>
+        <translation>Filter...</translation>
+    </message>
+    <message>
+        <source>Colour Sensor Channel...</source>
+        <translation>Kanal eines Farbsensors...</translation>
     </message>
     <message>
         <source>Sensor Quantum Efficiency...</source>
@@ -5550,6 +5558,14 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
     <message>
         <source>Curves (*.csv *.txt *.dat *.tsv);;All Files (*)</source>
         <translation>Kurven (*.csv *.txt *.dat *.tsv);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Filter</source>
+        <translation>Filter</translation>
+    </message>
+    <message>
+        <source>Colour Sensor Channel</source>
+        <translation>Kanal eines Farbsensors</translation>
     </message>
     <message>
         <source>Filter or Channel Response</source>
@@ -7167,8 +7183,12 @@ Optionen:
         <translation>Liest eine Kurve aus einer Textdatei mit Wellenlängen und Werten (CSV oder Spalten) und behält sie unter den wählbaren Kurven: die Transmission eines Filters oder die Empfindlichkeit eines Kanals, oder die Quanteneffizienz eines Sensors.</translation>
     </message>
     <message>
-        <source>Filter or Channel Response...</source>
-        <translation>Filter- oder Kanalempfindlichkeit...</translation>
+        <source>Filter...</source>
+        <translation>Filter...</translation>
+    </message>
+    <message>
+        <source>Colour Sensor Channel...</source>
+        <translation>Kanal eines Farbsensors...</translation>
     </message>
     <message>
         <source>Sensor Quantum Efficiency...</source>
@@ -8700,20 +8720,12 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Lässt die vorhandene Datei, wie sie ist (Esc).</translation>
     </message>
     <message>
-        <source>Filter or Channel Response</source>
-        <translation>Filter- oder Kanalempfindlichkeit</translation>
-    </message>
-    <message>
         <source>Sensor Quantum Efficiency</source>
         <translation>Quanteneffizienz des Sensors</translation>
     </message>
     <message>
         <source>White Reference</source>
         <translation>Weißreferenz</translation>
-    </message>
-    <message>
-        <source>Imports the curve as the transmission of a filter or the response of a channel.</source>
-        <translation>Importiert die Kurve als Transmission eines Filters oder Empfindlichkeit eines Kanals.</translation>
     </message>
     <message>
         <source>Imports the curve as the quantum efficiency of a sensor.</source>
@@ -8997,6 +9009,18 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
             <numerusform>%n Bilddatei geöffnet.</numerusform>
             <numerusform>%n Bilddateien geöffnet.</numerusform>
         </translation>
+    </message>
+    <message>
+        <source>Colour Sensor Channel</source>
+        <translation>Kanal eines Farbsensors</translation>
+    </message>
+    <message>
+        <source>Imports the curve as the transmission of a filter.</source>
+        <translation>Importiert die Kurve als Transmission eines Filters.</translation>
+    </message>
+    <message>
+        <source>Imports the curve as the response of one channel of a colour sensor, which has the sensor&apos;s efficiency in it.</source>
+        <translation>Importiert die Kurve als Empfindlichkeit eines Kanals eines Farbsensors, in der die Effizienz des Sensors schon steckt.</translation>
     </message>
     <message numerus="yes">
         <source>%n file(s) left out: no image files; open them alone.</source>
@@ -17158,6 +17182,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>The master file is one of the frames.</source>
         <translation>Die Master-Datei ist eine der Aufnahmen.</translation>
+    </message>
+    <message>
+        <source>The master file is the master under Subtract.</source>
+        <translation>Die Master-Datei ist der Master unter Abziehen.</translation>
     </message>
     <message>
         <source>Add Folder...: adds the image files of a folder and its subfolders; several folders can be chosen at once.</source>
@@ -26057,6 +26085,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Gezeigt: %1 bis %2</translation>
     </message>
     <message>
+        <source>The sky is at or above white, so the image stays as it is.</source>
+        <translation>Der Himmel liegt bei oder über Weiß, das Bild bleibt, wie es ist.</translation>
+    </message>
+    <message>
         <source>Cannot measure the sky. Check the image range.</source>
         <translation>Der Himmel lässt sich nicht messen. Prüfe den Wertebereich des Bildes.</translation>
     </message>
@@ -28146,14 +28178,14 @@ The black point lies a few noise widths below the background (Shadow clipping), 
 
 With Link channels on, all colour channels get the same black point and midtone, so the colour balance of the image is kept, including a colour cast of the background. The black point is then the lowest of the channels&apos; own black points, so that no channel loses more of its background than Shadow clipping allows, and the average of the channels&apos; backgrounds is brought to the target. With Link channels off, each channel gets its own black point and midtone and its background is brought to the target, which makes the background neutral grey. A mono image gives the same result either way.
 
-Special cases. A background that is already at or above the target, as in an image that was stretched before, is not darkened: the image (or the channel, when the channels are not linked) gets no curve. If the background has no measurable noise, as in a constant image, the black point is 0. A channel without any finite value is not measured. Channels after the third, or after the first of a grey image, such as an alpha channel, are not measured: linked, they get the common curve, otherwise none. As in Histogram Stretch, values below the black point become black and values above 1 white; where there is no curve, values below 0 and above 1 are clipped all the same. Pixels without a value stay without a value. The process stops with a message, and leaves the image unchanged, if the background is at or below 0, if it is at or above 1 (the image is not scaled to the range 0 to 1), or if the measured channels have no pixel value at all.</source>
+Special cases. A background that is already at or above the target, as in an image that was stretched before, is not darkened: the image (or the channel, when the channels are not linked) gets no curve. If the background has no measurable noise, as in a constant image, the black point is 0. A channel without any finite value is not measured. Channels after the third, or after the first of a grey image, such as an alpha channel, are not measured: linked, they get the common curve, otherwise none. As in Histogram Stretch, values below the black point become black and values above 1 white; where there is no curve, values below 0 and above 1 are clipped all the same. Pixels without a value stay without a value. The process stops with a message, and leaves the image unchanged, if the background is at or below 0, if it is at or above 1 (the image is not scaled to the range 0 to 1), or if the measured channels have no pixel value at all. As an adjustment layer it leaves the picture below as it is where that picture&apos;s background is at or above 1, and says so.</source>
         <translation>Hellt ein lineares Bild, wie es aus dem Stacking kommt, auf, ohne nach Zahlen zu fragen. Er misst den Himmelshintergrund jedes Farbkanals: seine typische Helligkeit (den Median) und wie stark er schwankt (die mittlere absolute Abweichung, ein Maß für das Rauschen, das Sterne kaum beeinflussen). Daraus wählt er einen Schwarzpunkt und einen Mittelton und wendet dieselbe Kurve wie Histogramm-Stretch an, mit dem Weißpunkt bei 1.
 
 Der Schwarzpunkt liegt einige Rauschbreiten unter dem Hintergrund (Schattenbeschnitt), sodass der Hintergrund dunkel wird, ohne sein schwaches Detail zu verlieren. Der Mittelton wird so gewählt, dass der Hintergrund genau so hell wird wie Hintergrundziel.
 
 Mit Kanäle koppeln ein erhalten alle Farbkanäle denselben Schwarzpunkt und Mittelton, sodass die Farbbalance des Bildes erhalten bleibt, einschließlich eines Farbstichs des Hintergrunds. Der Schwarzpunkt ist dann der niedrigste der eigenen Schwarzpunkte der Kanäle, sodass kein Kanal mehr von seinem Hintergrund verliert, als Schattenbeschnitt erlaubt, und der Mittelwert der Hintergründe der Kanäle wird auf das Ziel gebracht. Mit Kanäle koppeln aus erhält jeder Kanal seinen eigenen Schwarzpunkt und Mittelton, und sein Hintergrund wird auf das Ziel gebracht, was den Hintergrund neutral grau macht. Ein Monobild gibt in beiden Fällen dasselbe Ergebnis.
 
-Sonderfälle. Ein Hintergrund, der bereits bei oder über dem Ziel liegt, wie in einem zuvor gestretchten Bild, wird nicht abgedunkelt: Das Bild (oder der Kanal, wenn die Kanäle nicht gekoppelt sind) erhält keine Kurve. Hat der Hintergrund kein messbares Rauschen, wie in einem konstanten Bild, ist der Schwarzpunkt 0. Ein Kanal ohne jeden endlichen Wert wird nicht gemessen. Kanäle nach dem dritten, oder nach dem ersten eines Graubilds, etwa ein Alphakanal, werden nicht gemessen: Gekoppelt erhalten sie die gemeinsame Kurve, sonst keine. Wie bei Histogramm-Stretch werden Werte unter dem Schwarzpunkt schwarz und Werte über 1 weiß; wo es keine Kurve gibt, werden Werte unter 0 und über 1 trotzdem abgeschnitten. Pixel ohne Wert bleiben ohne Wert. Der Prozess hält mit einer Meldung an und lässt das Bild unverändert, wenn der Hintergrund bei oder unter 0 liegt, bei oder über 1 (das Bild ist nicht auf den Bereich 0 bis 1 skaliert), oder wenn die gemessenen Kanäle überhaupt keinen Pixelwert haben.</translation>
+Sonderfälle. Ein Hintergrund, der bereits bei oder über dem Ziel liegt, wie in einem zuvor gestretchten Bild, wird nicht abgedunkelt: Das Bild (oder der Kanal, wenn die Kanäle nicht gekoppelt sind) erhält keine Kurve. Hat der Hintergrund kein messbares Rauschen, wie in einem konstanten Bild, ist der Schwarzpunkt 0. Ein Kanal ohne jeden endlichen Wert wird nicht gemessen. Kanäle nach dem dritten, oder nach dem ersten eines Graubilds, etwa ein Alphakanal, werden nicht gemessen: Gekoppelt erhalten sie die gemeinsame Kurve, sonst keine. Wie bei Histogramm-Stretch werden Werte unter dem Schwarzpunkt schwarz und Werte über 1 weiß; wo es keine Kurve gibt, werden Werte unter 0 und über 1 trotzdem abgeschnitten. Pixel ohne Wert bleiben ohne Wert. Der Prozess hält mit einer Meldung an und lässt das Bild unverändert, wenn der Hintergrund bei oder unter 0 liegt, bei oder über 1 (das Bild ist nicht auf den Bereich 0 bis 1 skaliert), oder wenn die gemessenen Kanäle überhaupt keinen Pixelwert haben. Als Einstellungsebene lässt er das Bild darunter, wie es ist, wo dessen Hintergrund bei oder über 1 liegt, und sagt es.</translation>
     </message>
     <message>
         <source>Background target</source>
@@ -28425,22 +28457,6 @@ Nach Wert skalieren multipliziert die Auswahl mit dem Wert, sodass innerhalb des
         <translation>Schätzt die Breitbandfarben der Sterne aus Gaia-Daten oder dem gemessenen Sternlicht. Überträgt sie auf ein Schmalband-Farbbild und erhält dabei die Helligkeit der Sterne.</translation>
     </message>
     <message>
-        <source>In a narrowband image (H-alpha, O III, S II, or a colour camera behind a dual-band filter) the stars take the colours of the lines, not their own: most look pink, teal or white. The selected broadband filters determine the target RGB ratios for each star. The correction preserves stellar brightness. Pixels between stars remain bit-for-bit unchanged.
-
-Each star&apos;s colour comes from the first of these that applies: its Gaia spectrum through the broadband curves; its Gaia colour BP - RP through the relation the field&apos;s stars with a spectrum show; that colour as a black body of the temperature it gives; or its own light in the image&apos;s channels, turned into the temperature of the black body that gives the same colour through the channels&apos; curves. For that last one the channels&apos; balance is taken from the catalogue stars of the same image, or from the image&apos;s colour calibration, or from a typical star of the temperature chosen. Stars whose BP and RP disagree with G (a neighbour or nebula in Gaia&apos;s window) take no colour from BP - RP. Saturated stars take their colour from the catalogue or from their wings, never from their flat core, which stays white where all its channels are at 1. Stars that get no colour are left as they are, or take the median colour of the others, or white (Other stars).
-
-The light of each star above its local background takes the new colour at the luminance it has; overlapping stars share it by their fitted profiles, and the colour fades out at the edge of each star (Reach). It works on a linear image with its background and on an image of the stars alone, such as a star removal leaves.
-
-The catalogue stars need an astrometric solution: solve the image first (Process &gt; Astrometry &gt; Plate Solve), or turn on Solve first. Without one, the stars take their colours from their own light. The catalogue is asked for the stars inside the image down to the faintest star found (G 19 at most), from a local catalogue, the cache, or the Gaia archive of ESA over the network, which the program asks about first. Apply takes seconds to minutes, so there is no live preview; the history keeps the result, so undo and redo need neither the catalogue nor the network. A step keeps the imported curves it read as they were, so a curve imported again or removed afterwards changes nothing of it.</source>
-        <translation>In einem Schmalbandbild (H-alpha, O III, S II oder eine Farbkamera hinter einem Dual-Band-Filter) nehmen die Sterne die Farben der Linien an, nicht ihre eigenen: Die meisten wirken rosa, petrolfarben oder weiß. Die gewählten Breitbandfilter bestimmen für jeden Stern das angestrebte Verhältnis von Rot, Grün und Blau. Die Korrektur erhält die Helligkeit der Sterne. Die Pixel zwischen den Sternen bleiben bitgenau unverändert.
-
-Die Farbe jedes Sterns kommt aus dem ersten Zutreffenden: seinem Gaia-Spektrum durch die Breitbandkurven; seiner Gaia-Farbe BP - RP über die Beziehung, die die Sterne des Feldes mit Spektrum zeigen; dieser Farbe als Schwarzkörper der Temperatur, die sie ergibt; oder seinem eigenen Licht in den Kanälen des Bildes, umgerechnet in die Temperatur des Schwarzkörpers, der durch die Kurven der Kanäle dieselbe Farbe ergibt. Für das Letzte wird die Balance der Kanäle aus den Katalogsternen desselben Bildes genommen, oder aus der Farbkalibrierung des Bildes, oder aus einem typischen Stern der gewählten Temperatur. Sterne, deren BP und RP nicht zu G passen (ein Nachbar oder Nebel im Fenster von Gaia), nehmen keine Farbe aus BP - RP. Gesättigte Sterne nehmen ihre Farbe aus dem Katalog oder aus ihren Flanken, nie aus ihrem flachen Kern, der weiß bleibt, wo alle seine Kanäle bei 1 liegen. Sterne, die keine Farbe erhalten, bleiben, wie sie sind, nehmen die mittlere Farbe der anderen an oder werden weiß (Andere Sterne).
-
-Das Licht jedes Sterns über seinem lokalen Hintergrund nimmt die neue Farbe bei der Luminanz an, die es hat; überlappende Sterne teilen es nach ihren angepassten Profilen auf, und die Farbe läuft am Rand jedes Sterns aus (Reichweite). Der Prozess arbeitet mit einem linearen Bild mit seinem Hintergrund und mit einem Bild nur der Sterne, wie es eine Sternentfernung hinterlässt.
-
-Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuerst (Prozess &gt; Astrometrie &gt; Plate Solving), oder schalten Sie Zuerst lösen ein. Ohne Lösung nehmen die Sterne ihre Farben aus ihrem eigenen Licht. Der Katalog wird nach den Sternen im Bild bis zum schwächsten gefundenen Stern (höchstens G 19) gefragt, aus einem lokalen Katalog, dem Cache oder dem Gaia-Archiv der ESA über das Netzwerk, wofür das Programm zuerst um Erlaubnis fragt. Anwenden dauert Sekunden bis Minuten, daher gibt es keine Live-Vorschau; das Protokoll behält das Ergebnis, sodass Rückgängig und Wiederherstellen weder den Katalog noch das Netzwerk brauchen. Ein Schritt behält die importierten Kurven, die er gelesen hat, so, wie sie waren, sodass eine danach erneut importierte oder entfernte Kurve nichts an ihm ändert.</translation>
-    </message>
-    <message>
         <source>Strength</source>
         <translation>Stärke</translation>
     </message>
@@ -28483,6 +28499,10 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
     <message>
         <source>Sensor</source>
         <translation>Sensor</translation>
+    </message>
+    <message>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
     <message>
         <source>Red</source>
@@ -28593,10 +28613,6 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Zuerst lösen, wenn das Bild keine Lösung hat</translation>
     </message>
     <message>
-        <source>On: an image without an astrometric solution is plate solved first, from the position and scale in its header, and the solution is written into its header keywords. Off: such an image takes its stars&apos; colours from their own light.</source>
-        <translation>Ein: Ein Bild ohne astrometrische Lösung wird zuerst per Plate Solving gelöst, aus Position und Maßstab in seinem Header, und die Lösung wird in seine Header-Schlüsselwörter geschrieben. Aus: Ein solches Bild nimmt die Farben seiner Sterne aus ihrem eigenen Licht.</translation>
-    </message>
-    <message>
         <source>Typical star</source>
         <translation>Typischer Stern</translation>
     </message>
@@ -28661,6 +28677,22 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Kamera</translation>
     </message>
     <message>
+        <source>In a narrowband image (H-alpha, O III, S II, or a colour camera behind a dual-band filter) the stars take the colours of the lines, not their own: most look pink, teal or white. The selected broadband filters determine the target RGB ratios for each star. The correction preserves stellar brightness. Pixels between stars remain bit-for-bit unchanged.
+
+Each star&apos;s colour comes from the first of these that applies: its Gaia spectrum through the broadband curves; its Gaia colour BP - RP through the relation the field&apos;s stars with a spectrum show; that colour as a black body of the temperature it gives; or its own light in the image&apos;s channels, turned into the temperature of the black body that gives the same colour through the channels&apos; curves. For that last one the channels&apos; balance is taken from the catalogue stars of the same image, or from the image&apos;s colour calibration, or from a typical star of the temperature chosen. Stars whose BP and RP disagree with G (a neighbour or nebula in Gaia&apos;s window) take no colour from BP - RP. Saturated stars take their colour from the catalogue or from their wings, never from their flat core, which stays white where all its channels are at 1. Stars that get no colour are left as they are, or take the median colour of the others, or white (Other stars).
+
+The light of each star above its local background takes the new colour at the luminance it has; overlapping stars share it by their fitted profiles, and the colour fades out at the edge of each star (Reach). It works on a linear image with its background and on an image of the stars alone, such as a star removal leaves.
+
+The catalogue stars need an astrometric solution: solve the image first (Process &gt; Astrometry &gt; Plate Solve), or turn on Solve first. Without one, the stars take their colours from their own light, or follow Other stars where Sources is Catalogue. The catalogue is asked for the stars inside the image down to the faintest star found (G 19 at most), from a local catalogue, the cache, or the Gaia archive of ESA over the network, which the program asks about first. Apply takes seconds to minutes, so there is no live preview; the history keeps the result, so undo and redo need neither the catalogue nor the network. A step keeps the imported curves it read as they were, so a curve imported again or removed afterwards changes nothing of it.</source>
+        <translation>In einem Schmalbandbild (H-alpha, O III, S II oder eine Farbkamera hinter einem Dual-Band-Filter) nehmen die Sterne die Farben der Linien an, nicht ihre eigenen: Die meisten wirken rosa, petrolfarben oder weiß. Die gewählten Breitbandfilter bestimmen für jeden Stern das angestrebte Verhältnis von Rot, Grün und Blau. Die Korrektur erhält die Helligkeit der Sterne. Die Pixel zwischen den Sternen bleiben bitgenau unverändert.
+
+Die Farbe jedes Sterns kommt aus dem ersten Zutreffenden: seinem Gaia-Spektrum durch die Breitbandkurven; seiner Gaia-Farbe BP - RP über die Beziehung, die die Sterne des Feldes mit Spektrum zeigen; dieser Farbe als Schwarzkörper der Temperatur, die sie ergibt; oder seinem eigenen Licht in den Kanälen des Bildes, umgerechnet in die Temperatur des Schwarzkörpers, der durch die Kurven der Kanäle dieselbe Farbe ergibt. Für das Letzte wird die Balance der Kanäle aus den Katalogsternen desselben Bildes genommen, oder aus der Farbkalibrierung des Bildes, oder aus einem typischen Stern der gewählten Temperatur. Sterne, deren BP und RP nicht zu G passen (ein Nachbar oder Nebel im Fenster von Gaia), nehmen keine Farbe aus BP - RP. Gesättigte Sterne nehmen ihre Farbe aus dem Katalog oder aus ihren Flanken, nie aus ihrem flachen Kern, der weiß bleibt, wo alle seine Kanäle bei 1 liegen. Sterne, die keine Farbe erhalten, bleiben, wie sie sind, nehmen die mittlere Farbe der anderen an oder werden weiß (Andere Sterne).
+
+Das Licht jedes Sterns über seinem lokalen Hintergrund nimmt die neue Farbe bei der Luminanz an, die es hat; überlappende Sterne teilen es nach ihren angepassten Profilen auf, und die Farbe läuft am Rand jedes Sterns aus (Reichweite). Der Prozess arbeitet mit einem linearen Bild mit seinem Hintergrund und mit einem Bild nur der Sterne, wie es eine Sternentfernung hinterlässt.
+
+Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuerst (Prozess &gt; Astrometrie &gt; Plate Solving), oder schalten Sie Zuerst lösen ein. Ohne Lösung nehmen die Sterne ihre Farben aus ihrem eigenen Licht, oder sie folgen Andere Sterne, wo Quellen auf Katalog steht. Der Katalog wird nach den Sternen im Bild bis zum schwächsten gefundenen Stern (höchstens G 19) gefragt, aus einem lokalen Katalog, dem Cache oder dem Gaia-Archiv der ESA über das Netzwerk, wofür das Programm zuerst um Erlaubnis fragt. Anwenden dauert Sekunden bis Minuten, daher gibt es keine Live-Vorschau; das Protokoll behält das Ergebnis, sodass Rückgängig und Wiederherstellen weder den Katalog noch das Netzwerk brauchen. Ein Schritt behält die importierten Kurven, die er gelesen hat, so, wie sie waren, sodass eine danach erneut importierte oder entfernte Kurve nichts an ihm ändert.</translation>
+    </message>
+    <message>
         <source>The camera the stars are to look as if taken with: not known (the ideal broad bands with a flat efficiency), a colour camera by its sensor, or a mono camera with red, green and blue filters.</source>
         <translation>Die Kamera, mit der die Sterne aufgenommen aussehen sollen: unbekannt (die idealen Breitbänder mit flacher Effizienz), eine Farbkamera nach ihrem Sensor oder eine Monokamera mit Rot-, Grün- und Blaufiltern.</translation>
     </message>
@@ -28693,10 +28725,6 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Der Farbsensor, mit dem die Sterne aufgenommen aussehen sollen, nach Hersteller und Modell. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas bei der Messung davor war; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als wäre ein UV/IR-Sperrfilter davor. Wird bei Kamera: Farbkamera verwendet.</translation>
     </message>
     <message>
-        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
-        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
-    </message>
-    <message>
         <source>The quantum efficiency of the mono sensor the stars are to look as if taken with; Not known for a flat efficiency. Used with Camera: Mono camera with filters.</source>
         <translation>Die Quanteneffizienz des Monosensors, mit dem die Sterne aufgenommen aussehen sollen; Unbekannt für eine flache Effizienz. Wird bei Kamera: Monokamera mit Filtern verwendet.</translation>
     </message>
@@ -28727,6 +28755,10 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
     <message>
         <source>Down to the faintest star found, G 19 at most, or as deep as the catalogue goes where it ends sooner.</source>
         <translation>Bis zum schwächsten gefundenen Stern, höchstens G 19, oder so tief, wie der Katalog reicht, wo er früher endet.</translation>
+    </message>
+    <message>
+        <source>On: an image without an astrometric solution is plate solved first, from the position and scale in its header, and the solution is written into its header keywords. Off: such an image takes its stars&apos; colours from their own light, or with Sources Catalogue from Other stars.</source>
+        <translation>Ein: Ein Bild ohne astrometrische Lösung wird zuerst per Plate Solving gelöst, aus Position und Maßstab in seinem Header, und die Lösung wird in seine Header-Schlüsselwörter geschrieben. Aus: Ein solches Bild nimmt die Farben seiner Sterne aus ihrem eigenen Licht, oder bei Quellen Katalog aus Andere Sterne.</translation>
     </message>
     <message>
         <source>The curves of the image&apos;s own channels, for the colours measured in the image: those of the image&apos;s colour calibration (else the narrowband lines below), a colour camera by its sensor (behind a dual-band filter, say), a mono camera&apos;s filter curves, or narrowband lines by their centre and width.</source>
@@ -30056,8 +30088,8 @@ Das Protokoll speichert die gemessenen Gewichte, die Weichzeichnung und den Ante
         <translation>Gegebene Weichzeichnung</translation>
     </message>
     <message>
-        <source>With Match star sizes: the standard deviation in pixels of the Gaussian that blurs the narrowband image, then each continuum image, separated by semicolons (0 for none); empty for no blur.</source>
-        <translation>Bei Sterngrößen angleichen: die Standardabweichung in Pixeln der Gaußkurve, die das Schmalbandbild weichzeichnet, dann die für jedes Kontinuumbild, durch Semikolons getrennt (0 für keine); leer für keine Weichzeichnung.</translation>
+        <source>With Match star sizes: the standard deviation in pixels of the Gaussian that blurs the narrowband image, then each continuum image, separated by semicolons; empty for no blur. A value below 0.3 blurs nothing, and the largest is 100.</source>
+        <translation>Bei Sterngrößen angleichen: die Standardabweichung in Pixeln der Gaußkurve, die das Schmalbandbild weichzeichnet, dann die für jedes Kontinuumbild, durch Semikolons getrennt; leer für keine Weichzeichnung. Ein Wert unter 0.3 zeichnet nichts weich, und der größte ist 100.</translation>
     </message>
     <message>
         <source>Faintest star (S/N)</source>
@@ -30200,8 +30232,8 @@ Das Protokoll speichert die gemessenen Gewichte, die Weichzeichnung und den Ante
         <translation>Der Sensor eines farbigen Kontinuumbildes, dessen Kurven die Empfindlichkeit seiner Kanäle für die Linie ergeben.</translation>
     </message>
     <message>
-        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
-        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
     <message>
         <source>Line share</source>
@@ -30371,8 +30403,8 @@ Kleine Kerne werden direkt summiert, auf der Grafikkarte, wenn eine gewählt ist
         <translation>Helligkeit erhalten</translation>
     </message>
     <message>
-        <source>Divides the weights by their sum, so that the image keeps its brightness. A kernel whose weights add up to about 0, such as an edge filter, is used as it is. Off, the weights are used as they are: a shape brightens the image by the sum of its weights.</source>
-        <translation>Teilt die Gewichte durch ihre Summe, damit das Bild seine Helligkeit behält. Ein Kern, dessen Gewichte sich zu etwa 0 addieren, etwa ein Kantenfilter, wird so verwendet, wie er ist. Ausgeschaltet werden die Gewichte verwendet, wie sie sind: Eine Form hellt das Bild um die Summe ihrer Gewichte auf.</translation>
+        <source>Divides the weights by their sum, so that the image keeps its brightness. A matrix whose weights add up to about 0, such as an edge filter, is used as it is; a kernel image with such a sum is refused. Off, the weights are used as they are: a shape brightens the image by the sum of its weights.</source>
+        <translation>Teilt die Gewichte durch ihre Summe, damit das Bild seine Helligkeit behält. Eine Matrix, deren Gewichte sich zu etwa 0 addieren, etwa ein Kantenfilter, wird so verwendet, wie sie ist; ein Kernbild mit einer solchen Summe wird abgelehnt. Ausgeschaltet werden die Gewichte verwendet, wie sie sind: Eine Form hellt das Bild um die Summe ihrer Gewichte auf.</translation>
     </message>
     <message>
         <source>Result</source>
@@ -32378,6 +32410,10 @@ Verwenden Sie ihn auf dem linearen Bild nach Gradientenentfernung und Farbkalibr
         <translation>Kamera</translation>
     </message>
     <message>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
+    </message>
+    <message>
         <source>The curve may have been removed or imported on another computer: import it again (Import Curve in the window, &apos;starbench-cli curves --import&apos; or starbench.import_spectral_curve), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
         <translation>Die Kurve wurde womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie sie erneut (Kurve importieren im Fenster, &apos;starbench-cli curves --import&apos; oder starbench.import_spectral_curve), oder wählen Sie eine andere. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
@@ -32492,10 +32528,6 @@ Koeffizienten gibt die sechs Empfindlichkeiten direkt an. Ihre Standardwerte neh
     <message>
         <source>The colour camera&apos;s sensor, by maker and model: one choice for the curves of its red, green and blue pixels. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Used with Kind of camera: Colour camera.</source>
         <translation>Der Sensor der Farbkamera, nach Hersteller und Modell: eine Wahl für die Kurven ihrer roten, grünen und blauen Pixel. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas bei der Messung davor war; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als wäre ein UV/IR-Sperrfilter davor. Wird bei Kameraart: Farbkamera verwendet.</translation>
-    </message>
-    <message>
-        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
-        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
     <message>
         <source>Protective glass</source>
@@ -32963,8 +32995,8 @@ Auf ein Bild angewendet, fügt der Prozess das Bild mit den genannten Feldern zu
         <translation>Naht</translation>
     </message>
     <message>
-        <source>Feathered mean (the default) averages the fields wherever they overlap, faded in from the edges of their data. Seam lines takes each pixel from one field, with lines through the overlaps where the fields agree and round every star, mixed only over a band of 8 pixels across each line: sharper stars where the fields differ, at a cost in signal to noise ratio of up to 1.41 times where two fields overlap and 2 times where four meet.</source>
-        <translation>Gewichtetes Mittel (Standard) mittelt die Felder überall, wo sie sich überlappen, von den Rändern ihrer Daten her eingeblendet. Nahtlinien nimmt jedes Pixel aus einem Feld, mit Linien durch die Überlappungen, wo die Felder übereinstimmen, und um jeden Stern herum, gemischt nur über ein Band von 8 Pixeln quer zu jeder Linie: schärfere Sterne, wo sich die Felder unterscheiden, auf Kosten eines bis zu 1.41-mal geringeren Signal-Rausch-Verhältnisses, wo sich zwei Felder überlappen, und eines 2-mal geringeren, wo sich vier treffen.</translation>
+        <source>Feathered mean (the default) averages the fields wherever they overlap, faded in from the edges of their data. Seam lines takes each pixel from one field, with lines through the overlaps where the fields agree and round every star, mixed only over a band of 8 pixels across each line: sharper stars where the fields differ, at a cost in signal to noise ratio of 1.41 times where two equally noisy fields overlap and 2 times where four meet.</source>
+        <translation>Gewichtetes Mittel (Standard) mittelt die Felder überall, wo sie sich überlappen, von den Rändern ihrer Daten her eingeblendet. Nahtlinien nimmt jedes Pixel aus einem Feld, mit Linien durch die Überlappungen, wo die Felder übereinstimmen, und um jeden Stern herum, gemischt nur über ein Band von 8 Pixeln quer zu jeder Linie: schärfere Sterne, wo sich die Felder unterscheiden, auf Kosten eines 1.41-mal geringeren Signal-Rausch-Verhältnisses, wo sich zwei gleich verrauschte Felder überlappen, und eines 2-mal geringeren, wo sich vier treffen.</translation>
     </message>
     <message>
         <source>Feathered mean</source>
@@ -33265,14 +33297,6 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Sensor</translation>
     </message>
     <message>
-        <source>The colour camera&apos;s sensor, by maker and model: one choice for the curves of its red, green and blue pixels. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Your own camera&apos;s three curves, imported as NAME_red, NAME_green and NAME_blue, are listed as NAME under Imported. Used with Kind of camera: Colour camera.</source>
-        <translation>Der Sensor der Farbkamera, nach Hersteller und Modell: eine Wahl für die Kurven seiner roten, grünen und blauen Pixel. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas beim Messen davor saß; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als säße ein UV/IR-Sperrfilter davor. Die drei Kurven Ihrer eigenen Kamera, importiert als NAME_red, NAME_green und NAME_blue, werden als NAME unter Imported aufgeführt. Wird bei Kameraart: Farbkamera verwendet.</translation>
-    </message>
-    <message>
-        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
-        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
-    </message>
-    <message>
         <source>The quantum efficiency of the mono camera&apos;s sensor, by maker and model; Not known for a flat efficiency. Used with Kind of camera: Mono camera with filters.</source>
         <translation>Die Quanteneffizienz des Sensors der Monokamera, nach Hersteller und Modell; Unbekannt für eine flache Effizienz. Wird bei Kameraart: Monokamera mit Filtern verwendet.</translation>
     </message>
@@ -33339,6 +33363,14 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
     <message>
         <source>The transmission of the red filter, by maker and model: the red filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves.</source>
         <translation>Die Transmission des Rotfilters, nach Hersteller und Modell: die Rotfilter von Filtersätzen und importierte Kurven, jeder andere Filter unter Weitere. Wird bei Filter: Filterkurven verwendet.</translation>
+    </message>
+    <message>
+        <source>The colour camera&apos;s sensor, by maker and model: one choice for the curves of its red, green and blue pixels. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Your own camera&apos;s three curves, imported as channels of a colour sensor and named NAME_red, NAME_green and NAME_blue, are listed as NAME under Imported. Used with Kind of camera: Colour camera.</source>
+        <translation>Der Sensor der Farbkamera, nach Hersteller und Modell: eine Wahl für die Kurven seiner roten, grünen und blauen Pixel. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas beim Messen davor saß; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als säße ein UV/IR-Sperrfilter davor. Die drei Kurven Ihrer eigenen Kamera, importiert als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue, werden als NAME unter Imported aufgeführt. Wird bei Kameraart: Farbkamera verwendet.</translation>
+    </message>
+    <message>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
     <message>
         <source>The transmission of the green filter, by maker and model: the green filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves.</source>
@@ -34358,6 +34390,10 @@ GraXpert verwaltet seine KI-Modelle selbst und lädt sie beim ersten Bedarf von 
         <translation>Subtraktive chromatische Rauschminderung: entfernt einen Grünstich, oder einen roten oder blauen, indem diese Farbe abgesenkt wird, wo die anderen beiden sie nicht stützen.</translation>
     </message>
     <message>
+        <source>Colour to remove</source>
+        <translation>Zu entfernende Farbe</translation>
+    </message>
+    <message>
         <source>SCNR (subtractive chromatic noise reduction) uses two colour channels to decide how much to reduce the third. Green is the default. Use Colour to remove to choose red or blue instead.
 
 Skyglow or an uneven colour balance can give the background a green cast. Green can also come from oxygen emission in a nebula or from the colours you assigned to narrowband channels. Check the preview for lost detail or colour. If only the background needs correction, select it before applying SCNR.
@@ -34366,7 +34402,7 @@ Use it after the colour balance, on the linear or the stretched image, when the 
 
 Protection method decides how much of the colour a pixel keeps. Average neutral lowers it to the mean of the other two colours where it is above that, and removes the given amount of the excess; it removes more, also the green of yellow and cyan tints. Maximum neutral lowers it only to the larger of the other two, so that yellow and cyan stay as they are; use it when an image of oxygen-rich nebulae or a narrowband blend should keep its cyan. With these two, a pixel with no more of the colour than that level is never changed. In a noisy background they change only the pixels whose noise gave them more of the colour, which tints the background a little towards the opposite colour (magenta, when green is removed); make the background neutral first, lower the amount, or leave the background out with a selection.
 
-The two mask methods lower the colour in every pixel, the more the darker the other two colours are: the colour is multiplied by 1 - amount x (1 - mask), with the mask the sum of the other two limited to 1 (Additive mask) or the larger of them (Maximum mask). Where the other two are bright the colour stays; where they are dark, 1 - amount of it remains. Use them for coloured noise in a dark background, which they remove strongly, while bright stars and nebulae keep most of their colour; the additive mask protects more than the maximum mask. They expect values from 0 to 1: a mask below 0 counts as 0 and one above 1 as 1, so that the colour is never raised and never lowered by more than the amount.
+The two mask methods lower the colour in every pixel, the more the darker the other two colours are: the colour is multiplied by 1 - amount x (1 - mask), with the mask the sum of the other two limited to 1 (Additive mask) or the larger of them (Maximum mask). Where the other two are bright the colour stays; where they are dark, 1 - amount of it remains. Use them for coloured noise in a dark background, which they remove strongly, while bright stars and nebulae keep most of their colour; the additive mask protects more than the maximum mask. They expect values from 0 to 1: a mask below 0 counts as 0 and one above 1 as 1, so that the colour never moves away from 0 and never loses more than the amount.
 
 Removing a colour makes a pixel darker. Preserve lightness gives the brightness back: the pixel gets back its CIE L* and keeps the colour it has after the removal (its a* and b*), with the samples taken as linear light in BT.709 primaries. In dark parts this adds the same grey to all three colours. How lightness is kept, under Fine tuning, offers two other ways that keep the luminance by the weights of ITU-R BT.709: adding the same grey to all three colours everywhere, which keeps a neutral result neutral and slightly lowers the saturation, or scaling the three together, which keeps the proportions of the corrected colour but can take the other two above 1. Turn Preserve lightness off to lower the colour alone.
 
@@ -34379,19 +34415,15 @@ Wenden Sie SCNR nach dem Farbabgleich auf das lineare oder gestretchte Bild an, 
 
 Schutzmethode bestimmt, wie viel der Farbe ein Pixel behält. Neutraler Mittelwert senkt sie auf den Mittelwert der anderen beiden Farben, wo sie darüber liegt, und entfernt die angegebene Menge des Überschusses; es entfernt mehr, auch das Grün gelber und türkiser Töne. Neutrales Maximum senkt sie nur auf die größere der anderen beiden, sodass Gelb und Türkis bleiben, wie sie sind; verwenden Sie es, wenn ein Bild sauerstoffreicher Nebel oder eine Schmalbandmischung ihr Türkis behalten soll. Mit diesen beiden wird ein Pixel, das nicht mehr von der Farbe als dieses Niveau hat, nie verändert. In einem verrauschten Hintergrund verändern sie nur die Pixel, deren Rauschen ihnen mehr von der Farbe gab, was den Hintergrund etwas zur Gegenfarbe hin tönt (Magenta, wenn Grün entfernt wird); machen Sie zuerst den Hintergrund neutral, senken Sie die Menge, oder lassen Sie den Hintergrund mit einer Auswahl aus.
 
-Die beiden Maskenmethoden senken die Farbe in jedem Pixel, umso mehr, je dunkler die anderen beiden Farben sind: Die Farbe wird mit 1 - Menge x (1 - Maske) multipliziert, wobei die Maske die Summe der anderen beiden begrenzt auf 1 (Additive Maske) oder die größere von ihnen (Maximum-Maske) ist. Wo die anderen beiden hell sind, bleibt die Farbe; wo sie dunkel sind, bleibt 1 - Menge davon. Verwenden Sie sie für farbiges Rauschen in einem dunklen Hintergrund, das sie stark entfernen, während helle Sterne und Nebel den Großteil ihrer Farbe behalten; die additive Maske schützt mehr als die Maximum-Maske. Sie erwarten Werte von 0 bis 1: Eine Maske unter 0 zählt als 0 und eine über 1 als 1, sodass die Farbe nie angehoben und nie um mehr als die Menge abgesenkt wird.
+Die beiden Maskenmethoden senken die Farbe in jedem Pixel, umso mehr, je dunkler die anderen beiden Farben sind: Die Farbe wird mit 1 - Menge x (1 - Maske) multipliziert, wobei die Maske die Summe der anderen beiden begrenzt auf 1 (Additive Maske) oder die größere von ihnen (Maximum-Maske) ist. Wo die anderen beiden hell sind, bleibt die Farbe; wo sie dunkel sind, bleibt 1 - Menge davon. Verwenden Sie sie für farbiges Rauschen in einem dunklen Hintergrund, das sie stark entfernen, während helle Sterne und Nebel den Großteil ihrer Farbe behalten; die additive Maske schützt mehr als die Maximum-Maske. Sie erwarten Werte von 0 bis 1: Eine Maske unter 0 zählt als 0 und eine über 1 als 1, sodass sich die Farbe nie von 0 entfernt und nie mehr als die Menge verliert.
 
 Das Entfernen einer Farbe macht ein Pixel dunkler. Helligkeit erhalten gibt die Helligkeit zurück: Das Pixel erhält sein CIE L* zurück und behält die Farbe, die es nach dem Entfernen hat (sein a* und b*), wobei die Werte als lineares Licht in BT.709-Primärfarben genommen werden. In dunklen Teilen fügt das allen drei Farben dasselbe Grau hinzu. Wie die Helligkeit erhalten wird, unter Feinabstimmung, bietet zwei andere Wege, die die Luminanz nach den Gewichten von ITU-R BT.709 erhalten: allen drei Farben überall dasselbe Grau hinzufügen, was ein neutrales Ergebnis neutral hält und die Sättigung etwas senkt, oder die drei gemeinsam skalieren, was die Verhältnisse der korrigierten Farbe erhält, aber die anderen beiden über 1 bringen kann. Schalten Sie Helligkeit erhalten aus, um nur die Farbe abzusenken.
 
 Werte werden nicht beschnitten; nur die Masken werden wie beschrieben begrenzt. Pixel ohne Wert oder mit unendlichen Werten bleiben, wie sie sind. Ein Monobild hat keine Farbe und bleibt, wie es ist; in einem Bild mit mehr als drei Kanälen bleiben die Kanäle nach dem dritten, wie sie sind.</translation>
     </message>
     <message>
-        <source>Colour to remove</source>
-        <translation>Zu entfernende Farbe</translation>
-    </message>
-    <message>
-        <source>The colour that is lowered; the other two set how far and stay as they are.</source>
-        <translation>Die Farbe, die abgesenkt wird; die anderen beiden legen fest, wie weit, und bleiben, wie sie sind.</translation>
+        <source>The colour that is lowered; the other two set how far. With Preserve lightness off they stay as they are.</source>
+        <translation>Die Farbe, die abgesenkt wird; die anderen beiden legen fest, wie weit. Ist Helligkeit erhalten ausgeschaltet, bleiben sie, wie sie sind.</translation>
     </message>
     <message>
         <source>Green</source>
@@ -39708,6 +39740,14 @@ Zuschneiden lässt ein Feld auf seinem Raster; Drehen und Neu abtasten nehmen es
         <translation>Sensor</translation>
     </message>
     <message>
+        <source>The colour camera&apos;s sensor, by maker and model: one choice for the curves of its red, green and blue pixels. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Your own camera&apos;s three curves, imported as channels of a colour sensor and named NAME_red, NAME_green and NAME_blue, are listed as NAME under Imported. Used with Kind of camera: Colour camera.</source>
+        <translation>Der Sensor der Farbkamera, nach Hersteller und Modell: eine Wahl für die Kurven seiner roten, grünen und blauen Pixel. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas beim Messen davor saß; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als säße ein UV/IR-Sperrfilter davor. Die drei Kurven Ihrer eigenen Kamera, importiert als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue, werden als NAME unter Imported aufgeführt. Wird bei Kameraart: Farbkamera verwendet.</translation>
+    </message>
+    <message>
+        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as channels of a colour sensor, named NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
+        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als Kanäle eines Farbsensors mit den Namen NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
+    </message>
+    <message>
         <source>Filter in front</source>
         <translation>Vorgesetzter Filter</translation>
     </message>
@@ -39938,14 +39978,6 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
     <message>
         <source>A mono camera that took red, green and blue through three filters: the sensor&apos;s efficiency and the filters&apos; curves, or narrowband lines.</source>
         <translation>Eine Monokamera, die Rot, Grün und Blau durch drei Filter aufgenommen hat: die Effizienz des Sensors und die Kurven der Filter, oder Schmalbandlinien.</translation>
-    </message>
-    <message>
-        <source>The colour camera&apos;s sensor, by maker and model: one choice for the curves of its red, green and blue pixels. The curves of a colour sensor are the response of its red, green and blue pixels as the makers of cameras with that sensor publish them: the colour filters of the pixels and the sensor&apos;s efficiency together, so no sensor curve is added. The collection does not say which glass was in front when they were measured; where a curve ends (many end at about 700 nm, where the published graph ends) it counts as 0 beyond, as if a UV/IR cut were in front. Your own camera&apos;s three curves, imported as NAME_red, NAME_green and NAME_blue, are listed as NAME under Imported. Used with Kind of camera: Colour camera.</source>
-        <translation>Der Sensor der Farbkamera, nach Hersteller und Modell: eine Wahl für die Kurven seiner roten, grünen und blauen Pixel. Die Kurven eines Farbsensors sind die Empfindlichkeit seiner roten, grünen und blauen Pixel, wie die Hersteller von Kameras mit diesem Sensor sie veröffentlichen: die Farbfilter der Pixel und die Effizienz des Sensors zusammen, daher wird keine Sensorkurve hinzugefügt. Die Sammlung sagt nicht, welches Glas beim Messen davor saß; wo eine Kurve endet (viele enden bei etwa 700 nm, wo die veröffentlichte Grafik endet), zählt sie darüber hinaus als 0, als säße ein UV/IR-Sperrfilter davor. Die drei Kurven Ihrer eigenen Kamera, importiert als NAME_red, NAME_green und NAME_blue, werden als NAME unter Imported aufgeführt. Wird bei Kameraart: Farbkamera verwendet.</translation>
-    </message>
-    <message>
-        <source>The sensor&apos;s curves may have been removed or imported on another computer: import its three curves again (as NAME_red, NAME_green and NAME_blue), or choose another. For spcc. identifiers, download the Siril SPCC database in Settings or use starbench-cli curves --download-spcc --allow-download.</source>
-        <translation>Die Kurven des Sensors wurden womöglich entfernt oder auf einem anderen Computer importiert: Importieren Sie seine drei Kurven erneut (als NAME_red, NAME_green und NAME_blue), oder wählen Sie einen anderen. Für Kennungen mit spcc. laden Sie die Siril-SPCC-Datenbank in den Einstellungen oder mit starbench-cli curves --download-spcc --allow-download herunter.</translation>
     </message>
     <message>
         <source>The quantum efficiency of the mono camera&apos;s sensor, by maker and model; Not known for a flat efficiency. Used with Kind of camera: Mono camera with filters.</source>
@@ -40759,6 +40791,22 @@ StarNet2 kommt mit einer eigenen Lizenzvereinbarung, die Sie einmal annehmen: Be
         <translation>Stretcht ein lineares Bild nach der Statistik seines Himmels: den Schwarzpunkt einige Rauschbreiten darunter und den Himmel auf eine gewählte Helligkeit gebracht.</translation>
     </message>
     <message>
+        <source>Makes a linear image, as it comes from stacking, visible in one step. It measures the sky of each colour channel: its typical brightness (the median of the samples above 0) and its noise, measured on the darker half of those samples, which stars and nebulae do not reach. The black point goes Shadow clipping noise widths below the sky, but never below the darkest sample; then the midtone curve of Histogram Stretch, with the white point at 1, brings the sky to exactly Background target.
+
+Channels says how colour images are stretched. Each on its own gives every channel its own black point and curve, which makes the background neutral grey. Linked stretches all channels alike and keeps the colour balance, including a colour cast. Luminance stretches the brightness of each pixel and multiplies its colour channels by one factor, which keeps the colours of the linear image and gives strong colour; Colour keeping mixes that with the linked stretch. A mono image gives the same result in every mode.
+
+Unlike Auto Stretch, which leaves an image whose background is already at the target or brighter as it is, this process always brings the sky to the target, darker as well as brighter, and says so when it darkens. It reports the black point and midtone it found, and how many samples above 0 lie at or below the black point: those become black, and what they held is lost. Its window shows that share before Apply, below Shadow clipping. Values above 1 become white, and pixels without a value stay without a value. It stops with a message, and leaves the image unchanged, if no sample is above 0 or if the sky is at or above 1 (the image is not scaled to the range 0 to 1). As an adjustment layer it leaves the picture below as it is where that picture&apos;s sky is at or above 1, and says so.
+
+The method follows Statistical Stretch of Seti Astro Suite Pro by Franklin Marek (GPL-3.0).</source>
+        <translation>Macht ein lineares Bild, wie es aus dem Stacking kommt, in einem Schritt sichtbar. Er misst den Himmel jedes Farbkanals: seine typische Helligkeit (den Median der Werte über 0) und sein Rauschen, gemessen an der dunkleren Hälfte dieser Werte, die Sterne und Nebel nicht erreichen. Der Schwarzpunkt kommt Schattenbeschnitt Rauschbreiten unter den Himmel, aber nie unter den dunkelsten Wert; dann bringt die Mitteltonkurve von Histogramm-Stretch, mit dem Weißpunkt bei 1, den Himmel genau auf Hintergrundziel.
+
+Kanäle sagt, wie Farbbilder gestretcht werden. Jeder für sich gibt jedem Kanal seinen eigenen Schwarzpunkt und seine eigene Kurve, was den Hintergrund neutral grau macht. Gekoppelt stretcht alle Kanäle gleich und erhält die Farbbalance, einschließlich eines Farbstichs. Luminanz stretcht die Helligkeit jedes Pixels und multipliziert seine Farbkanäle mit einem Faktor, was die Farben des linearen Bildes erhält und kräftige Farbe gibt; Farberhalt mischt das mit dem gekoppelten Stretch. Ein Monobild ergibt in jedem Modus dasselbe Ergebnis.
+
+Anders als Auto-Stretch, der ein Bild, dessen Hintergrund schon beim Ziel oder heller liegt, lässt, wie es ist, bringt dieser Prozess den Himmel immer auf das Ziel, dunkler wie heller, und sagt es, wenn er abdunkelt. Er meldet den gefundenen Schwarzpunkt und Mittelton und wie viele Werte über 0 bei oder unter dem Schwarzpunkt liegen: Diese werden schwarz, und was sie enthielten, geht verloren. Sein Fenster zeigt diesen Anteil vor Anwenden, unter Schattenbeschnitt. Werte über 1 werden weiß, und Pixel ohne Wert bleiben ohne Wert. Er hält mit einer Meldung an und lässt das Bild unverändert, wenn kein Wert über 0 liegt oder wenn der Himmel bei oder über 1 liegt (das Bild ist nicht auf den Bereich 0 bis 1 skaliert). Als Einstellungsebene lässt er das Bild darunter, wie es ist, wo dessen Himmel bei oder über 1 liegt, und sagt es.
+
+Die Methode folgt Statistical Stretch aus Seti Astro Suite Pro von Franklin Marek (GPL-3.0).</translation>
+    </message>
+    <message>
         <source>Background target</source>
         <translation>Hintergrundziel</translation>
     </message>
@@ -40769,22 +40817,6 @@ StarNet2 kommt mit einer eigenen Lizenzvereinbarung, die Sie einmal annehmen: Be
     <message>
         <source>Shadow clipping</source>
         <translation>Schattenbeschnitt</translation>
-    </message>
-    <message>
-        <source>Makes a linear image, as it comes from stacking, visible in one step. It measures the sky of each colour channel: its typical brightness (the median of the samples above 0) and its noise, measured on the darker half of those samples, which stars and nebulae do not reach. The black point goes Shadow clipping noise widths below the sky, but never below the darkest sample; then the midtone curve of Histogram Stretch, with the white point at 1, brings the sky to exactly Background target.
-
-Channels says how colour images are stretched. Each on its own gives every channel its own black point and curve, which makes the background neutral grey. Linked stretches all channels alike and keeps the colour balance, including a colour cast. Luminance stretches the brightness of each pixel and multiplies its colour channels by one factor, which keeps the colours of the linear image and gives strong colour; Colour keeping mixes that with the linked stretch. A mono image gives the same result in every mode.
-
-Unlike Auto Stretch, which leaves an image whose background is already at the target or brighter as it is, this process always brings the sky to the target, darker as well as brighter, and says so when it darkens. It reports the black point and midtone it found, and how many samples above 0 lie at or below the black point: those become black, and what they held is lost. Its window shows that share before Apply, below Shadow clipping. Values above 1 become white, and pixels without a value stay without a value. It stops with a message, and leaves the image unchanged, if no sample is above 0 or if the sky is at or above 1 (the image is not scaled to the range 0 to 1).
-
-The method follows Statistical Stretch of Seti Astro Suite Pro by Franklin Marek (GPL-3.0).</source>
-        <translation>Macht ein lineares Bild, wie es aus dem Stacking kommt, in einem Schritt sichtbar. Er misst den Himmel jedes Farbkanals: seine typische Helligkeit (den Median der Werte über 0) und sein Rauschen, gemessen an der dunkleren Hälfte dieser Werte, die Sterne und Nebel nicht erreichen. Der Schwarzpunkt kommt Schattenbeschnitt Rauschbreiten unter den Himmel, aber nie unter den dunkelsten Wert; dann bringt die Mitteltonkurve von Histogramm-Stretch, mit dem Weißpunkt bei 1, den Himmel genau auf Hintergrundziel.
-
-Kanäle sagt, wie Farbbilder gestretcht werden. Jeder für sich gibt jedem Kanal seinen eigenen Schwarzpunkt und seine eigene Kurve, was den Hintergrund neutral grau macht. Gekoppelt stretcht alle Kanäle gleich und erhält die Farbbalance, einschließlich eines Farbstichs. Luminanz stretcht die Helligkeit jedes Pixels und multipliziert seine Farbkanäle mit einem Faktor, was die Farben des linearen Bildes erhält und kräftige Farbe gibt; Farberhalt mischt das mit dem gekoppelten Stretch. Ein Monobild ergibt in jedem Modus dasselbe Ergebnis.
-
-Anders als Auto-Stretch, der ein Bild, dessen Hintergrund schon beim Ziel oder heller liegt, lässt, wie es ist, bringt dieser Prozess den Himmel immer auf das Ziel, dunkler wie heller, und sagt es, wenn er abdunkelt. Er meldet den gefundenen Schwarzpunkt und Mittelton und wie viele Werte über 0 bei oder unter dem Schwarzpunkt liegen: Diese werden schwarz, und was sie enthielten, geht verloren. Sein Fenster zeigt diesen Anteil vor Anwenden, unter Schattenbeschnitt. Werte über 1 werden weiß, und Pixel ohne Wert bleiben ohne Wert. Er hält mit einer Meldung an und lässt das Bild unverändert, wenn kein Wert über 0 liegt oder wenn der Himmel bei oder über 1 liegt (das Bild ist nicht auf den Bereich 0 bis 1 skaliert).
-
-Die Methode folgt Statistical Stretch aus Seti Astro Suite Pro von Franklin Marek (GPL-3.0).</translation>
     </message>
     <message>
         <source>How far below the sky the black point lies, in noise widths: standard deviations of the sky&apos;s noise, measured on the darker half of the samples above 0. Smaller values clip more of the noise to black and give a darker, harder background; larger values give a softer one. At 5 next to nothing of plain noise is clipped. The black point never goes below the darkest sample above 0.</source>
@@ -40951,14 +40983,14 @@ Use it on the linear image after gradient removal and colour calibration, before
 
 Strength is the threshold for the finest layer, in units of the noise: details weaker than this are taken for noise. Each larger layer uses Falloff times the threshold of the layer before, because large structures stand out from the noise more easily. Amount says how much of the noise found is removed: less than all of it keeps a natural look. For colour images, the default treats brightness and colour separately and reduces colour noise more strongly, which removes coloured speckles without blurring detail.
 
-The noise is assumed to be the same all over the image and independent from pixel to pixel, as in a stacked image; brighter areas carry more noise in a linear image and keep a little more of it. An image whose sky is clipped to black over more than half of the frame shows no noise to measure and stays unchanged. Values are not clipped. Pixels without a value (NaN) or with an infinite value keep their value and do not affect their neighbours.</source>
+The noise is assumed to be the same all over the image and independent from pixel to pixel, as in a stacked image; brighter areas carry more noise in a linear image and keep a little more of it. An image of which more than half is unbroken black shows no noise to measure and stays unchanged. Values are not clipped. Pixels without a value (NaN) or with an infinite value keep their value and do not affect their neighbours.</source>
         <translation>Senkt das Rauschen eines Bildes: das Korn einzelner Pixel und die größeren Rauschflecken, die das Stretchen im Hintergrund sichtbar macht. Das Bild wird in Ebenen von Details verschiedener Größe zerlegt (1 bis 2 Pixel, 2 bis 4, 4 bis 8 und so weiter). In jeder Ebene wird das Rauschen am Bild selbst gemessen, und Details, die nicht stärker als das Rauschen sind, werden gemindert, während Details, die sich deutlich abheben, etwa Sterne, die Kanten von Staubbändern und die Struktur von Galaxien, bleiben. Dicht um solche Details wird das Rauschen weniger gemindert, sodass Sterne ihre Form und Helligkeit behalten.
 
 Verwenden Sie sie auf dem linearen Bild nach Gradientenentfernung und Farbkalibrierung, vor dem Stretchen; sie arbeitet auch auf einem gestretchten Bild. Sie misst das Rauschen des Bildes selbst, daher bedeuten ihre Einstellungen auf beiden dasselbe. Betrachten Sie das Ergebnis gestretcht und bei 100 %: Wenn schwache Sterne oder feine schwache Strukturen verblassen, senken Sie Stärke oder Menge; wenn der Hintergrund verschmiert oder fleckig aussieht, verwenden Sie weniger Skalen.
 
 Stärke ist die Schwelle für die feinste Ebene, in Einheiten des Rauschens: Schwächere Details werden für Rauschen gehalten. Jede größere Ebene verwendet Abfall mal die Schwelle der vorigen Ebene, weil sich große Strukturen leichter vom Rauschen abheben. Menge sagt, wie viel des gefundenen Rauschens entfernt wird: weniger als alles hält das Aussehen natürlich. Bei Farbbildern behandelt der Standard Helligkeit und Farbe getrennt und mindert Farbrauschen stärker, was farbige Sprenkel entfernt, ohne Details zu verwischen.
 
-Das Rauschen wird als überall im Bild gleich und von Pixel zu Pixel unabhängig angenommen, wie in einem gestackten Bild; hellere Bereiche tragen in einem linearen Bild mehr Rauschen und behalten etwas mehr davon. Ein Bild, dessen Himmel über mehr als die Hälfte des Bildfeldes auf Schwarz beschnitten ist, zeigt kein messbares Rauschen und bleibt unverändert. Werte werden nicht beschnitten. Pixel ohne Wert (NaN) oder mit unendlichem Wert behalten ihren Wert und beeinflussen ihre Nachbarn nicht.</translation>
+Das Rauschen wird als überall im Bild gleich und von Pixel zu Pixel unabhängig angenommen, wie in einem gestackten Bild; hellere Bereiche tragen in einem linearen Bild mehr Rauschen und behalten etwas mehr davon. Ein Bild, von dem mehr als die Hälfte durchgehend schwarz ist, zeigt kein messbares Rauschen und bleibt unverändert. Werte werden nicht beschnitten. Pixel ohne Wert (NaN) oder mit unendlichem Wert behalten ihren Wert und beeinflussen ihre Nachbarn nicht.</translation>
     </message>
     <message>
         <source>Strength</source>
@@ -41033,8 +41065,8 @@ Das Rauschen wird als überall im Bild gleich und von Pixel zu Pixel unabhängig
         <translation>Schrumpfung</translation>
     </message>
     <message>
-        <source>How details at the threshold are treated. Soft (the default) gives smooth results; Hard keeps strong details at their full value, so stars keep their peaks exactly, but the remaining noise can look speckled.</source>
-        <translation>Wie Details an der Schwelle behandelt werden. Weich (der Standard) gibt glatte Ergebnisse; Hart hält starke Details bei vollem Wert, sodass Sterne ihre Spitzen genau behalten, aber das verbleibende Rauschen kann gesprenkelt aussehen.</translation>
+        <source>How details at the threshold are treated. Soft (the default) gives smooth results; Hard keeps strong details, such as the peaks of stars, at their full value, but the remaining noise can look speckled.</source>
+        <translation>Wie Details an der Schwelle behandelt werden. Weich (der Standard) gibt glatte Ergebnisse; Hart hält starke Details, etwa die Spitzen von Sternen, bei vollem Wert, aber das verbleibende Rauschen kann gesprenkelt aussehen.</translation>
     </message>
     <message>
         <source>Soft</source>

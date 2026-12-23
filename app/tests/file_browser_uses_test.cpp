@@ -349,10 +349,18 @@ TEST_CASE("file browser window: browsing shows and opens the program's own files
     REQUIRE(used.size() == 4);
     CHECK(used.back().first == browser::FileUse::curve);
     CHECK(curve_kind == static_cast<int>(starbench::CurveKind::sensor));
+    // A channel of a colour sensor beside the filters.
+    window.use_selected();
+    QPushButton* channel = window.curve_kind_button(FileBrowserWindow::colour_sensor_kind);
+    REQUIRE(channel != nullptr);
+    CHECK(channel->text() == QStringLiteral("Colour Sensor Channel"));
+    channel->click();
+    REQUIRE(used.size() == 5);
+    CHECK(curve_kind == FileBrowserWindow::colour_sensor_kind);
     // A table that is no curve is a text.
     select(window, folder, {"stars.csv"});
     window.use_selected();
-    CHECK(used.size() == 4);
+    CHECK(used.size() == 5);
     CHECK(system.handed.back() == text_of(folder / "stars.csv"));
 
     // Texts and logs go to the system's program; a script to the handler of scripts.
@@ -369,7 +377,7 @@ TEST_CASE("file browser window: browsing shows and opens the program's own files
     REQUIRE(wait_until([&] { return !window.reading(); }));
     select(window, folder, {"tool.py"});
     window.use_selected();
-    REQUIRE(used.size() == 5);
+    REQUIRE(used.size() == 6);
     CHECK(used.back().first == browser::FileUse::script);
 
     // All files: images and the others together, each column where it says something.
@@ -390,7 +398,7 @@ TEST_CASE("file browser window: browsing shows and opens the program's own files
     // Without an image, the files of process icons, and what was left out.
     select(window, folder, {"notes.txt", "kept.sbicons"});
     window.use_selected();
-    REQUIRE(used.size() == 6);
+    REQUIRE(used.size() == 7);
     CHECK(used.back().first == browser::FileUse::process_icons);
     CHECK(window.notice()->text() ==
           QStringLiteral("used 1 other file(s) left out: open them one kind at a time."));
@@ -460,7 +468,15 @@ TEST_CASE("file browser: the main window uses the files as its menus do", "[app]
     window->import_curve(text_of(folder / "red.csv"),
                          static_cast<int>(starbench::CurveKind::filter));
     CHECK(window->notice()->text().startsWith(QStringLiteral("Imported \"red\"")));
-    CHECK(starbench::find_curve("red", settings.directory / "curves").has_value());
+    auto imported = starbench::find_curve("red", settings.directory / "curves");
+    REQUIRE(imported);
+    CHECK(imported->info().response == starbench::CurveResponse::filter);
+    std::filesystem::copy_file(folder / "red.csv", settings.directory / "channel.csv");
+    window->import_curve(text_of(settings.directory / "channel.csv"),
+                         FileBrowserWindow::colour_sensor_kind);
+    imported = starbench::find_curve("channel", settings.directory / "curves");
+    REQUIRE(imported);
+    CHECK(starbench::colour_sensor_channel(*imported));
 
     // A script outside the script folder opens nothing and says why.
     select(*window, folder, {"tool.py"});

@@ -271,8 +271,8 @@ AberrationInspectorWindow::AberrationInspectorWindow(
         tr("The FWHM fitted at the corners: top left, top right / bottom left, bottom right."),
         tr("The plane fitted to FWHM: the difference between the best and the worst corner, "
            "its standard error, its share of the median FWHM and where the stars grow."),
-        tr("The term that grows with the distance from the centre: the corners less the "
-           "centre. Positive when the corners are worse."),
+        tr("How much wider the stars are at the corners than at the centre, without the tilt and "
+           "the difference of two sides. Positive when the corners are worse."),
         tr("How much wider the stars are on two opposite sides than on the other two, and the "
            "axis of the worse sides."),
         tr("The eccentricity every star shares, and its direction: tracking, wind, flexure."),

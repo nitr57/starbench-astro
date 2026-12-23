@@ -656,8 +656,8 @@ Grid](processes/sky_grid_reprojection.md).
 
 ```text
 starbench-cli curves [--folder <folder>] [--search <text>] [--show <identifier>]
-    [--import <file> --kind filter|sensor|white_reference [--identifier <id>] [--name <text>]
-     [--column <n>] [--replace]] [--remove <identifier>] [--suggest <image>]
+    [--import <file> --kind filter|sensor|white_reference [--response filter|colour_sensor]
+     [--identifier <id>] [--name <text>] [--column <n>] [--replace]] [--remove <identifier>] [--suggest <image>]
     [--spcc-status | --download-spcc --allow-download]
     [--temperature-status | --import-temperature <file> | --reset-temperature]
 ```
@@ -684,7 +684,9 @@ starbench-cli curves --import my_filter.csv --kind filter --identifier my_ha
 starbench-cli curves --suggest input.xisf
 ```
 
-`--column` is 2 or more (default 2). `--remove` removes an imported curve, `--show` prints one with
+`--column` is 2 or more (default 2). `--response`, for the kind `filter`, says whether the curve is
+the transmission of a filter or a channel of a colour sensor, which has the efficiency of the sensor
+in it; the list then says "imported, filter" or "imported, colour sensor". `--remove` removes an imported curve, `--show` prints one with
 its source, `--suggest` says what the header of an image suggests for the camera.
 `--spcc-status` and `--download-spcc --allow-download` check and fetch an optional collection of
 curves; its terms are on [Distribution review of bundled data](data-licences.md), see

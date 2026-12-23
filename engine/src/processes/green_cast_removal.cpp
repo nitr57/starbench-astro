@@ -173,8 +173,8 @@ ProcessDeclaration green_cast_removal_declaration() {
         "of it remains. Use them for coloured noise in a dark background, which they remove "
         "strongly, while bright stars and nebulae keep most of their colour; the additive mask "
         "protects more than the maximum mask. They expect values from 0 to 1: a mask below 0 "
-        "counts as 0 and one above 1 as 1, so that the colour is never raised and never lowered "
-        "by more than the amount.\n"
+        "counts as 0 and one above 1 as 1, so that the colour never moves away from 0 and never "
+        "loses more than the amount.\n"
         "\n"
         "Removing a colour makes a pixel darker. Preserve lightness gives the brightness back: "
         "the pixel gets back its CIE L* and keeps the colour it has after the removal (its a* "
@@ -205,7 +205,8 @@ ProcessDeclaration green_cast_removal_declaration() {
         ParameterDeclaration{
             .identifier = "colour",
             .label = "Colour to remove",
-            .help = "The colour that is lowered; the other two set how far and stay as they are.",
+            .help = "The colour that is lowered; the other two set how far. With Preserve "
+                    "lightness off they stay as they are.",
             .kind =
                 ChoiceParameter{
                     .options =

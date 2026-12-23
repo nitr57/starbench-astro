@@ -1041,6 +1041,72 @@ TEST_CASE("reference_gradient_removal names what helps where the structures do n
     }
 }
 
+TEST_CASE("reference_gradient_removal takes no scale for certain that noise alone gives",
+          "[reference_gradient_removal]") {
+    // With the noise of the reference taken off, the matrix of the fit is not positive definite
+    // where the structures lie below this noise, and the scale has no error.
+    const auto calibrated = [](Image target) {
+        starbench::FluxScale scale;
+        scale.channels.resize(1);
+        scale.channels[0].zero_point = 20.0;
+        scale.pixel_scale = read_world_coordinates(target.metadata()).solution->pixel_scale();
+        write_flux_scale(target.metadata(), scale);
+        return target;
+    };
+    View view = reference_view();
+    view.noise = 0.005;
+    ParameterSet set = against("Wide");
+    set.set("result", std::string("background"));
+    const auto apply = [&](Image& target, const Image& reference, Run& run) {
+        run.images.emplace("Wide", reference);
+        try {
+            removal().apply(target, set, run.context());
+        } catch (const ProcessError& error) {
+            return std::string(error.what());
+        }
+        return std::string();
+    };
+    SECTION("an even sky needs no scale") {
+        const Sky empty;
+        const Image image = render(empty, image_view());
+        for (view.seed = 1; view.seed < 5; ++view.seed) {
+            CAPTURE(view.seed);
+            const Image reference = render(empty, view);
+            set.set("vignetting", false);
+            Image model = image;
+            Run run;
+            CHECK(apply(model, reference, run).empty());
+            CAPTURE(run.messages);
+            CHECK(run.said("without a measurable error"));
+            CHECK(run.said("too faintly here for the scale to matter"));
+            CHECK(departure(model, image_view()).largest < 0.06);
+            // The image is divided by the vignetting part, so there it does.
+            set.set("vignetting", true);
+            Image target = image;
+            Run vignetting;
+            CHECK_FALSE(apply(target, reference, vignetting).empty());
+        }
+    }
+    SECTION("a smooth nebula does") {
+        const Sky sky = make_sky(5, true, 0);
+        const Image image = render(sky, image_view());
+        for (view.seed = 1; view.seed < 5; ++view.seed) {
+            CAPTURE(view.seed);
+            const Image reference = render(sky, view);
+            Image target = image;
+            Run run;
+            const std::string refusal = apply(target, reference, run);
+            CHECK_THAT(refusal, ContainsSubstring("do not fix the scale of the image"));
+            CHECK_THAT(refusal, ContainsSubstring("without a measurable error"));
+            // Flux factors in the headers take its place.
+            target = calibrated(image);
+            Run factors;
+            CHECK(apply(target, calibrated(reference), factors).empty());
+            CHECK(factors.said("from the flux factors of the headers"));
+        }
+    }
+}
+
 TEST_CASE("reference_gradient_removal settles its model, which corrects without the reference",
           "[reference_gradient_removal][document]") {
     Run run;

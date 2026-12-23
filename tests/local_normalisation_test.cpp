@@ -1921,6 +1921,44 @@ TEST_CASE("The reference of a local normalisation never replaces one of its fram
     CHECK_FALSE(std::filesystem::exists(directory / "data"));
 }
 
+TEST_CASE("Local normalisation never writes over the file its reference is read from",
+          "[local_normalisation]") {
+    const auto directory = starbench::test::fresh_directory("local_normalisation_reference_input");
+    const std::vector<FieldStar> stars = field(512, 512, 300);
+    FrameTruth truth;
+    truth.seed = 97;
+    const Paths paths{starbench::test::save_frame(render(stars, truth), directory / "frame.fits")};
+    truth.seed = 98;
+    std::filesystem::create_directory(directory / "data");
+    // Named as the normalised frame of a run with a folder of its own.
+    const auto file = directory / "data" / "frame_n.fits";
+    starbench::test::save_frame(render(stars, truth), file);
+    const std::string before = starbench::test::read_file(file);
+    LocalNormalisationOptions options;
+    options.scale = 128.0;
+    options.samples_per_scale = 4;
+    options.reference = NormalisationReference::file;
+    options.reference_file = file;
+    options.output_directory = directory / "data";
+    options.overwrite = true;
+    SECTION("as the file of the reference") { options.reference_output = file; }
+    SECTION("as the file of the reference, named in another way") {
+        options.reference_output = directory / "data" / ".." / "data" / "frame_n.fits";
+    }
+    SECTION("as the file of the reference, through a hard link") {
+        std::error_code failed;
+        std::filesystem::create_hard_link(file, directory / "linked.fits", failed);
+        if (failed) {
+            SKIP("links cannot be made here");
+        }
+        options.reference_output = directory / "linked.fits";
+    }
+    SECTION("as a normalised frame") { options.write_normalised_frames = true; }
+    CHECK_THROWS_WITH(starbench::compute_local_normalisation(paths, options),
+                      ContainsSubstring("would replace the file the reference is read from"));
+    CHECK((starbench::test::read_file(file) == before));
+}
+
 TEST_CASE("A normalised frame never replaces a frame reached through a linked folder",
           "[local_normalisation]") {
     const auto directory = starbench::test::fresh_directory("local_normalisation_linked");

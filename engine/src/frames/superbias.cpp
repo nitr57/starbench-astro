@@ -350,6 +350,7 @@ Superbias make_superbias(const Image& master_bias, const SuperbiasOptions& optio
     ImageMetadata metadata = master_bias.metadata();
     std::erase_if(metadata.keywords, [](const HeaderKeyword& keyword) {
         return (keyword.name.size() == 7 && keyword.name.starts_with("NOISE")) ||
+               (keyword.name.size() == 8 && keyword.name.starts_with("MNOISE")) ||
                keyword.name == "BIASMODL" || keyword.name == "BIASSRC";
     });
     metadata.keywords.push_back(
