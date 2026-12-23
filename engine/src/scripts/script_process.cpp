@@ -17,9 +17,12 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <string>
+#include <system_error>
 
 namespace starbench::detail {
 
@@ -185,6 +188,71 @@ struct RunnerState {
     std::string missing;
 };
 
+/// The value of an environment variable that lists folders; empty if it is not set.
+std::filesystem::path environment_paths(const char* name) {
+#if defined(_WIN32)
+    const std::wstring wide(name, name + std::char_traits<char>::length(name));
+#if defined(__MINGW32__)
+    const wchar_t* found = _wgetenv(wide.c_str());
+    return found != nullptr ? std::filesystem::path(found) : std::filesystem::path();
+#else
+    wchar_t* value = nullptr;
+    std::size_t size = 0;
+    if (_wdupenv_s(&value, &size, wide.c_str()) != 0 || value == nullptr) {
+        return {};
+    }
+    std::filesystem::path result(value);
+    std::free(value);
+    return result;
+#endif
+#else
+    const char* value = std::getenv(name);
+    return value != nullptr ? std::filesystem::path(value) : std::filesystem::path();
+#endif
+}
+
+/// The list of folders without the script folder and the folders in it: Python looks through this
+/// list for its own modules before the runner can refuse a file (script_runner.py).
+std::filesystem::path without_folder(const std::filesystem::path& list,
+                                     const std::filesystem::path& folder) {
+#if defined(_WIN32)
+    constexpr std::filesystem::path::value_type separator = L';';
+#else
+    constexpr std::filesystem::path::value_type separator = ':';
+#endif
+    const auto inside = [&folder](std::filesystem::path place) {
+        std::error_code error;
+        place = std::filesystem::weakly_canonical(std::filesystem::absolute(place, error), error);
+        while (!error) {
+            if (std::filesystem::equivalent(place, folder, error)) {
+                return true;
+            }
+            // A folder that is not there has a parent that may be.
+            error.clear();
+            if (place == place.parent_path()) {
+                break;
+            }
+            place = place.parent_path();
+        }
+        return false;
+    };
+    const std::filesystem::path::string_type& text = list.native();
+    std::filesystem::path::string_type kept;
+    std::size_t start = 0;
+    while (start <= text.size()) {
+        const std::size_t end = std::min(text.find(separator, start), text.size());
+        const std::filesystem::path::string_type part = text.substr(start, end - start);
+        if (!part.empty() && !inside(part)) {
+            if (!kept.empty()) {
+                kept += separator;
+            }
+            kept += part;
+        }
+        start = end + 1;
+    }
+    return {kept};
+}
+
 class ScriptProcess final : public Process {
   public:
     ScriptProcess(ScriptHeader header, ScriptSource source)
@@ -261,6 +329,11 @@ class ScriptProcess final : public Process {
                            {"PYTHONUTF8", "1"},
                            {"PYTHONDONTWRITEBYTECODE", "1"},
                            {"SIRIL_PYTHON_CLI", "1"}};
+        const std::filesystem::path modules = environment_paths("PYTHONPATH");
+        if (!modules.empty()) {
+            run.environment.emplace_back(
+                "PYTHONPATH", path_argument(without_folder(modules, source_.file.parent_path())));
+        }
         const double limit = external_time_limit();
         run.time_limit =
             std::chrono::milliseconds(std::llround(std::min(limit, 365.0 * 86400.0) * 1000.0));

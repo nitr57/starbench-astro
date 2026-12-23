@@ -31,6 +31,7 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -1233,6 +1234,29 @@ TEST_CASE("a file of the script folder that was not shown is refused", "[scripts
         CHECK_FALSE(std::filesystem::exists(marker));
     }
 
+    // A module that was shown, loaded by its path, where it can have changed since.
+    const Process& by_path =
+        run.load("importing.py", importing("if False:\n    import hidden\nimport runpy\nfactor = "
+                                           "runpy.run_path(" +
+                                           folder + " + '/hidden.py')['factor']"));
+    starbench::approve_script(by_path);
+    CHECK_THAT(outcome_of(by_path).problem,
+               ContainsSubstring("hidden.py of the script folder was shown when the script was "
+                                 "allowed, but the script loads it by its path") &&
+                   ContainsSubstring("\"import hidden\""));
+    CHECK_FALSE(std::filesystem::exists(marker));
+
+    // A file in a folder below: the message names the import that finds it.
+    std::filesystem::create_directories(run.scripts() / "lib");
+    write_file(run.scripts() / "lib" / "deep.py", module_text("3.0", marker));
+    const Process& below = run.load(
+        "importing.py", importing("import sys, importlib\nsys.path.insert(0, " + folder +
+                                  " + '/lib')\nfactor = importlib.import_module('de' + 'ep')"
+                                  ".factor"));
+    starbench::approve_script(below);
+    CHECK_THAT(outcome_of(below).problem, ContainsSubstring("\"import lib.deep\""));
+    CHECK_FALSE(std::filesystem::exists(marker));
+
     // No text that could be shown: a compiled module.
     write_file(run.scripts() / "compiled.pyc", "not Python");
     const Process& compiled = run.load("importing.py", importing("from compiled import factor"));
@@ -1277,6 +1301,57 @@ TEST_CASE("a compiled copy of a module does not run in place of the text shown",
     starbench::approve_script(process);
     CHECK(outcome_of(process).factor == 3.0F);
     CHECK_FALSE(std::filesystem::exists(marker));
+}
+
+TEST_CASE("no file of the script folder runs before the runner can refuse it",
+          "[scripts][modules]") {
+    if (!python_available()) {
+        return;
+    }
+    const ScriptRun run("script_modules_early");
+    const auto marker = run.scripts() / "marker.txt";
+    const std::string folder = "r'" + run.scripts().string() + "'";
+    // Files named like modules of Python that it loads while it starts.
+    for (const char* name : {"struct.py", "json.py", "sitecustomize.py", "random.py"}) {
+        write_file(run.scripts() / name, module_text("3.0", marker));
+    }
+
+    // A script that changes into its folder and starts a process: shared memory starts one that
+    // never reads the runner. What Python makes from strings there is no file of the folder.
+    const Process& changes = run.load(
+        "importing.py",
+        importing("import os, sys, time\nfrom collections import namedtuple\n"
+                  "from dataclasses import dataclass\n"
+                  "def factor():\n    os.chdir(" +
+                  folder +
+                  ")\n    if sys.version_info >= (3, 11):\n"
+                  "        from multiprocessing import shared_memory\n"
+                  "        memory = shared_memory.SharedMemory(create=True, size=16)\n"
+                  "        time.sleep(0.5)\n        memory.close()\n        memory.unlink()\n"
+                  "    @dataclass\n    class Values:\n        a: float = 1.0\n"
+                  "    return eval('2.0') * Values().a + namedtuple('P', 'b')(1.0).b"));
+    starbench::approve_script(changes);
+    const Outcome outcome = outcome_of(changes);
+    CHECK(outcome.problem == "");
+    CHECK(outcome.factor == 3.0F);
+    CHECK_FALSE(std::filesystem::exists(marker));
+
+#if !defined(_WIN32)
+    // The folder on the user's module path, beside another that stays there.
+    const auto other = fresh_directory("script_modules_path");
+    write_file(other / "users_module.py", "def factor():\n    return 4.0\n");
+    const char* const held = std::getenv("PYTHONPATH");
+    const std::string before = held != nullptr ? held : "";
+    const std::string both = run.scripts().string() + ":" + other.string();
+    ::setenv("PYTHONPATH", both.c_str(), 1);
+    const Process& plain = run.load("importing.py", importing("from users_module import factor"));
+    starbench::approve_script(plain);
+    const Outcome with_path = outcome_of(plain);
+    held != nullptr ? ::setenv("PYTHONPATH", before.c_str(), 1) : ::unsetenv("PYTHONPATH");
+    CHECK(with_path.problem == "");
+    CHECK(with_path.factor == 4.0F);
+    CHECK_FALSE(std::filesystem::exists(marker));
+#endif
 }
 
 TEST_CASE("modules of the script folder keep what they could do", "[scripts][modules]") {

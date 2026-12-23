@@ -104,6 +104,13 @@ class ScriptFolder:
         self.folder = request["script_folder"]
         self.script_name = request.get("script_name", "The script")
         self.places = self.forms(self.folder)
+        try:
+            self.identity = os.stat(self.folder)
+        except OSError:
+            # Removed since the script was allowed.
+            self.identity = None
+        # Whether a folder lies in the script folder, by the folder's path.
+        self.known = {}
         # An environment of Python that lies in the folder is the user's Python, no module.
         self.python = [form for prefix in (sys.prefix, sys.exec_prefix, sys.base_prefix,
                                            sys.base_exec_prefix)
@@ -126,15 +133,63 @@ class ScriptFolder:
         return any(form.startswith(folder.rstrip(os.sep) + os.sep) for folder in folders)
 
     def holds(self, path):
-        return any(self.below(form, self.places) and not self.below(form, self.python)
-                   for form in self.forms(path))
+        forms = self.forms(path)
+        if any(self.below(form, self.places) and not self.below(form, self.python)
+               for form in forms):
+            return True
+        return not any(self.below(form, self.python) for form in forms) and self.inside(path)
+
+    def inside(self, path):
+        """Whether a folder above the path is the script folder under another name, such as one
+        in other letters of a file system that does not tell them apart."""
+        if self.identity is None:
+            return False
+        folder = os.path.dirname(os.path.realpath(path))
+        if folder not in self.known:
+            here, found = folder, False
+            while not found:
+                try:
+                    found = os.path.samestat(os.stat(here), self.identity)
+                except OSError:
+                    pass
+                here, below = os.path.dirname(here), here
+                if here == below:
+                    break
+            self.known[folder] = found
+        return self.known[folder]
+
+    def entry(self, path):
+        """The module of the request that the file is; None for any other file."""
+        found = next((self.files[form] for form in self.forms(path) if form in self.files), None)
+        if found is None:
+            for entry in self.names.values():
+                try:
+                    if os.path.samefile(path, entry[0]):
+                        return entry
+                except OSError:
+                    pass
+        return found
+
+    def import_name(self, name, path):
+        """The name by which a plain import finds the file from the script folder."""
+        within = os.path.relpath(os.path.realpath(path), os.path.realpath(self.folder))
+        parts = os.path.splitext(within)[0].split(os.sep)
+        if parts[-1] == "__init__":
+            parts.pop()
+        return ".".join(parts) if parts and all(p.isidentifier() for p in parts) else name
 
     def refuse(self, name, path):
-        if path.endswith(".py"):
+        if self.entry(path) is not None:
+            text = ("%s: the file %s of the script folder was shown when the script was allowed, "
+                    "but the script loads it by its path, where it can have changed since. Load it "
+                    "with a plain statement instead: \"import %s\"."
+                    % (self.script_name, path, self.import_name(name, path)))
+        elif path.endswith(".py"):
             text = ("%s: the file %s of the script folder was not shown when the script was "
                     "allowed, so it does not run. Name it in the script in a plain statement, "
-                    "\"import %s\", and Starbench shows it and asks again; a file larger than 1 MiB "
-                    "is not taken." % (self.script_name, path, name))
+                    "\"import %s\", and Starbench shows it and asks again. A file larger than 1 MiB "
+                    "is not taken, nor what goes beyond 500 modules or 16 MiB for one script."
+                    % (self.script_name, path, self.import_name(name, path)))
         else:
             text = ("%s: %s in the script folder is no Python text that Starbench can show, so it "
                     "does not run. Install it as a package of your Python instead."
@@ -146,7 +201,7 @@ class ScriptFolder:
         raise ImportError(text, name=name, path=path)
 
     def shown(self, name, path):
-        entry = next((self.files[form] for form in self.forms(path) if form in self.files), None)
+        entry = self.entry(path)
         if entry is None:
             self.refuse(name, path)
         package = os.path.basename(path) == "__init__.py"
@@ -156,7 +211,7 @@ class ScriptFolder:
 
     def find_spec(self, name, path=None, target=None):
         # First in sys.meta_path, so that no other finder brings a file of the folder, whatever
-        # leads it there (PYTHONPATH, a change of sys.path, the path of a package).
+        # leads it there (a change of sys.path, the path of a package).
         bare_folder = None
         for finder in list(sys.meta_path):
             if finder is self or not hasattr(finder, "find_spec"):
@@ -187,6 +242,9 @@ class ScriptFolder:
         # (importlib.util.spec_from_file_location, runpy) ends here.
         if event == "exec":
             path = arguments[0].co_filename
+            if path.startswith("<") and path.endswith(">"):
+                # Made from a string (eval, a dataclass): no file, wherever the script stands.
+                return
             if any(arguments[0] is code for code in ShownModule.loaded):
                 return
         elif event == "import" and arguments[1]:
@@ -323,6 +381,9 @@ def main():
     script_file = os.path.join(folder, "script.py")
     script_name = request.get("script_name", "The script")
     guard_script_folder(folder, request)
+    # A Python that the script starts, as multiprocessing does, would put the current folder first
+    # on its module path, before anything guards it. Known to Python from 3.11 on.
+    os.environ["PYTHONSAFEPATH"] = "1"
     os.environ["STARBENCH_SCRIPT_FOLDER"] = folder
     try:
         import numpy as np
