@@ -5,6 +5,14 @@ one section per version, with what was added, changed and fixed, and at the top 
 yet in a published version. Every version gets its section. The program shows this list under
 Help › What's New.
 
+## [Unreleased]
+
+### Fixed
+
+- Gradient Removal by Reference with the H-alpha all-sky map as the reference and the background
+  kept as a layer now writes the fitted surface into its step, as it does without the layer.
+  Repeating the step needs neither the network nor the cached map any more.
+
 ## [0.2.2] - 2026-12-23
 
 ### Added

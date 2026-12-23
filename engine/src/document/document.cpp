@@ -106,6 +106,17 @@ bool repeatable(const Process& process, const ExecutionContext& context) {
            !context.measured.has_value();
 }
 
+/// Whether a step on one layer settles its parameters before it runs (Process::settle): what the
+/// star catalogue's access gives, or other images, with a context that gives them and a process
+/// that writes what it took from them into its parameters.
+bool settles_first(const Process& process, const ParameterSet& parameters,
+                   const ExecutionContext& context) {
+    const ProcessDeclaration& declaration = process.declaration();
+    return (context.catalogue != nullptr && declaration.settles_catalogue &&
+            process.needs_catalogue(parameters)) ||
+           (context.images && declaration.settles_images && process.needs_images(parameters));
+}
+
 /// Adjustment layers are computed again whenever the document is rendered, which only a
 /// repeatable process can do, without the star catalogue and without other images (a process
 /// that reads them can be one with parameters that read none where it says so,
@@ -1489,10 +1500,7 @@ HistoryStep Document::Implementation::apply_to_state(DocumentState& state, const
     std::optional<Settlement> settled;
     std::shared_ptr<const ImageMetadata> input_metadata = on_mask ? nullptr : state.metadata;
     ExecutionContext step_context = context;
-    if ((context.catalogue != nullptr && process.needs_catalogue(parameters) &&
-         process.declaration().settles_catalogue) ||
-        (context.images && process.declaration().settles_images &&
-         process.needs_images(parameters))) {
+    if (settles_first(process, parameters, context)) {
         Image asked = detail::copy_image(original, context);
         if (input_metadata) {
             asked.metadata() = *input_metadata;
@@ -2062,12 +2070,12 @@ HistoryStep Document::Implementation::apply_as_layer(DocumentState& state, const
     const Image& original = *layer.pixels();
     const std::shared_ptr<const ImageMetadata> metadata = state.metadata;
 
-    // A process that reads other images settles first, as in apply_to_state, so that the layer
-    // and the step hold what it settled and the step needs the other images no more.
+    // A process that reads other images or asks the star catalogue (a survey's map as the
+    // reference) settles first, as in apply_to_state, so that the layer and the step hold what it
+    // settled and the step needs neither any more.
     ParameterSet used = parameters;
     ExecutionContext step_context = context;
-    if (context.images && process.declaration().settles_images &&
-        process.needs_images(parameters)) {
+    if (settles_first(process, parameters, context)) {
         Image asked = detail::copy_image(original, context);
         if (metadata) {
             asked.metadata() = *metadata;
@@ -2075,6 +2083,7 @@ HistoryStep Document::Implementation::apply_as_layer(DocumentState& state, const
         used = process.settle(asked, parameters, context.part(0.0, settle_share)).parameters;
         fitted = process.fitted_model(used);
         step_context = context.part(settle_share, 1.0);
+        step_context.catalogue = nullptr;
         if (!process.needs_images(used)) {
             step_context.images = nullptr;
             step_context.headers = nullptr;
