@@ -6,8 +6,10 @@
 #pragma once
 
 #include <starbench/image.h>
+#include <starbench/registration.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 #include <variant>
@@ -36,5 +38,12 @@ inline void scale_pixel_keywords(ImageMetadata& metadata, double factor) {
         }
     }
 }
+
+/// Brings the header of a frame onto the pixels of the reference, of width x height pixels, to
+/// which the transformation maps: the flux calibration, and the keywords of the pixel size and
+/// pixel scale where the pixels have another size and one number tells it (registration.cpp says
+/// from which differences on).
+void follow_pixel_size(ImageMetadata& metadata, const FrameTransform& transform,
+                       const TransformSummary& summary, std::size_t width, std::size_t height);
 
 } // namespace starbench::detail

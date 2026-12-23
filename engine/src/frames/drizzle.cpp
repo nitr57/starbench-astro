@@ -42,6 +42,7 @@
 #include "frames/frame_set.h"
 #include "frames/integration_frames.h"
 #include "frames/integration_pixel.h"
+#include "header/pixel_keywords.h"
 #include "io/private_directory.h"
 #include "process/credits.h"
 #include "process/parallel.h"
@@ -2560,6 +2561,12 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
     } else {
         metadata = set.reader(weighing.reference).info().metadata;
         remove_world_coordinates(metadata);
+        // The output grid is that of the reference, whose pixels can have another size.
+        const FrameTransform& transform = record.frames[usable[weighing.reference].index].transform;
+        detail::follow_pixel_size(
+            metadata, transform,
+            summarise_transform(transform, record.reference_width, record.reference_height),
+            record.reference_width, record.reference_height);
         const std::string reference =
             record.reference_image.empty()
                 ? "frame " + detail::path_text(record.reference)

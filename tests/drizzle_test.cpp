@@ -2562,6 +2562,50 @@ TEST_CASE("the drizzle's header carries the solution scaled and the history", "[
     CHECK(result.weight_map->channels() == 3);
 }
 
+TEST_CASE("the drizzle's header has the pixel size of the reference where that is not drizzled",
+          "[drizzle]") {
+    // Frames of a finer sampling than the reference's, which the record rejects.
+    std::vector<Image> frames;
+    std::vector<FrameTransform> transforms;
+    std::mt19937 generator(3);
+    const double finer = GENERATE(1.0, 1.003, 1.25);
+    CAPTURE(finer);
+    for (std::size_t k = 0; k < 3; ++k) {
+        Image frame(width, height, 1);
+        for (float& value : frame.plane(0)) {
+            value = static_cast<float>(0.2 + 0.01 * starbench::test::gaussian(generator));
+        }
+        starbench::test::set_keyword(frame, "XPIXSZ", 4.0);
+        starbench::test::set_keyword(frame, "YPIXSZ", 4.0);
+        starbench::test::set_keyword(frame, "PIXSCALE", 1.0);
+        frames.push_back(std::move(frame));
+        FrameTransform transform;
+        transform.model = starbench::TransformModel::similarity;
+        transform.matrix =
+            starbench::test::similarity_matrix(width, height, 0.0, k == 0 ? 1.0 : finer, 0.0, 0.0);
+        transforms.push_back(transform);
+    }
+    const auto folder = starbench::test::fresh_directory("drizzle_other_reference");
+    const auto path = starbench::test::write_scene_record(folder, frames, transforms, 0);
+    starbench::RegistrationRecord record = starbench::read_registration_record(path);
+    record.frames[0].status = starbench::RegisteredFrame::Status::rejected;
+    record.frames[0].error = "too few stars";
+    DrizzleOptions options = plain_options();
+    options.scale = 2.0;
+    const starbench::Drizzle result = starbench::drizzle_frames(record, folder, options);
+    REQUIRE(result.report.included == 2);
+    // A pixel of the reference is finer times as large as one of the frames; Star Alignment's bound
+    // of 0.5 % holds here too.
+    const double factor = finer > 1.005 ? finer : 1.0;
+    for (const auto& [name, size] :
+         {std::pair<const char*, double>{"XPIXSZ", 4.0}, {"YPIXSZ", 4.0}, {"PIXSCALE", 1.0}}) {
+        CAPTURE(name);
+        const auto* value = keyword(result.image, name);
+        REQUIRE(value != nullptr);
+        CHECK(std::get<double>(value->value) == Catch::Approx(size * factor / options.scale));
+    }
+}
+
 TEST_CASE("every colour of a large mosaic is measured", "[drizzle]") {
     // Frames of 2048 x 2048: the statistics take every second row, which evenly spaced would
     // all be odd rows and hold no red sample. Each colour has a sky and a noise of its own.

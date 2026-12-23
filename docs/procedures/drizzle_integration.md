@@ -115,8 +115,10 @@ reference. The weight map has the same size and says how much reached each outpu
 - HISTORY names the grid, the drop, the methods and their limits.
 - If the reference could not be used, because it is missing, not registered, not ticked or does not
   fit, the header is that of the frame the others were normalised to, without an astrometric solution.
-  A reference left out only for its weight still gives its header and solution. If the reference was
-  an open image, it is the header the record keeps of it. A warning says so.
+  Its pixel size and pixel scale are first brought to the pixels of the reference, as
+  [Star Alignment](star_alignment.md#frames-and-files) does it. A reference left out only
+  for its weight still gives its header and solution. If the reference was an open image, it is the
+  header the record keeps of it. A warning says so.
 
 Code: `engine/src/frames/drizzle.cpp`, functions `find_recorded_frame`, `drizzle_frames` and `history`.
 

@@ -158,34 +158,6 @@ std::vector<std::string> match_history(const StarMatch& match, const TransformSu
     return history;
 }
 
-/// Brings the header of a frame onto the pixels of the reference: the flux calibration, and the
-/// keywords of the pixel size and pixel scale where the pixels have another size
-/// (same_pixel_size) and one number tells it (square_pixels).
-void follow_pixel_size(ImageMetadata& metadata, const FrameTransform& transform,
-                       const TransformSummary& summary, std::size_t width, std::size_t height) {
-    rescale_flux_scale(metadata, summary.scale);
-    if (!(std::abs(summary.scale - 1.0) >= same_pixel_size)) {
-        return;
-    }
-    // The principal scales are the singular values of the linear part at the centre: the sum of
-    // their squares is that of its elements, their product its determinant, scale^2.
-    const double cx = static_cast<double>(width) / 2.0;
-    const double cy = static_cast<double>(height) / 2.0;
-    const auto centre = transform.apply(cx, cy);
-    const auto along_x = transform.apply(cx + 1.0, cy);
-    const auto along_y = transform.apply(cx, cy + 1.0);
-    const double product = summary.scale * summary.scale;
-    const double half_sum =
-        (std::pow(along_x[0] - centre[0], 2) + std::pow(along_x[1] - centre[1], 2) +
-         std::pow(along_y[0] - centre[0], 2) + std::pow(along_y[1] - centre[1], 2)) /
-        2.0;
-    const double longest_squared =
-        half_sum + std::sqrt(std::max(half_sum * half_sum - product * product, 0.0));
-    if (longest_squared <= (1.0 + square_pixels) * product) {
-        detail::scale_pixel_keywords(metadata, summary.scale);
-    }
-}
-
 /// The remarks on a match of the frame called name.
 std::vector<std::string> match_warnings(const std::string& name, const StarMatch& match,
                                         const TransformSummary& summary) {
@@ -356,6 +328,32 @@ std::string channel_history(std::size_t channel, const ChannelAlignment& alignme
 }
 
 } // namespace
+
+void detail::follow_pixel_size(ImageMetadata& metadata, const FrameTransform& transform,
+                               const TransformSummary& summary, std::size_t width,
+                               std::size_t height) {
+    rescale_flux_scale(metadata, summary.scale);
+    if (!(std::abs(summary.scale - 1.0) >= same_pixel_size)) {
+        return;
+    }
+    // The principal scales are the singular values of the linear part at the centre: the sum of
+    // their squares is that of its elements, their product its determinant, scale^2.
+    const double cx = static_cast<double>(width) / 2.0;
+    const double cy = static_cast<double>(height) / 2.0;
+    const auto centre = transform.apply(cx, cy);
+    const auto along_x = transform.apply(cx + 1.0, cy);
+    const auto along_y = transform.apply(cx, cy + 1.0);
+    const double product = summary.scale * summary.scale;
+    const double half_sum =
+        (std::pow(along_x[0] - centre[0], 2) + std::pow(along_x[1] - centre[1], 2) +
+         std::pow(along_y[0] - centre[0], 2) + std::pow(along_y[1] - centre[1], 2)) /
+        2.0;
+    const double longest_squared =
+        half_sum + std::sqrt(std::max(half_sum * half_sum - product * product, 0.0));
+    if (longest_squared <= (1.0 + square_pixels) * product) {
+        detail::scale_pixel_keywords(metadata, summary.scale);
+    }
+}
 
 Image resample_frame(const Image& frame, const FrameTransform& transform, std::size_t width,
                      std::size_t height, Interpolation interpolation,
@@ -1188,8 +1186,8 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
             for (const HeaderKeyword& keyword : reference_coordinates) {
                 result.metadata().keywords.push_back(keyword);
             }
-            follow_pixel_size(result.metadata(), match.transform, frame.summary, reference_width,
-                              reference_height);
+            detail::follow_pixel_size(result.metadata(), match.transform, frame.summary,
+                                      reference_width, reference_height);
             for (std::string& warning : match_warnings(name, match, frame.summary)) {
                 frame.warnings.push_back(std::move(warning));
             }
@@ -1292,8 +1290,8 @@ ImageAlignment align_image(const Image& reference, const Image& image,
             keywords.push_back(keyword);
         }
     }
-    follow_pixel_size(alignment.image.metadata(), alignment.match.transform, alignment.summary,
-                      reference.width(), reference.height());
+    detail::follow_pixel_size(alignment.image.metadata(), alignment.match.transform,
+                              alignment.summary, reference.width(), reference.height());
     keywords.push_back({"HISTORY", std::monostate{}, "Starbench align: onto a reference image"});
     for (std::string& entry : match_history(alignment.match, alignment.summary, resampling)) {
         keywords.push_back({"HISTORY", std::monostate{}, std::move(entry)});
