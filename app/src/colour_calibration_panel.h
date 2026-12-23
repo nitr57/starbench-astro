@@ -7,7 +7,7 @@
 // The calibration's panel shows what the target's header suggests for the camera, sensor and
 // filters, with a button that takes it into the form (camera_suggestion_box.h).
 //
-// Import Curve offers the three kinds of curves (a filter or channel response, the quantum
+// Import Curve offers the kinds of curves (a filter, a channel of a colour sensor, the quantum
 // efficiency of a sensor, a white reference); a file chosen is read and stored among the
 // imported curves (starbench/spectral_curves.h), and the form lists the choices again
 // (ParameterForm::refresh_choices), so that the new curve can be chosen at once.

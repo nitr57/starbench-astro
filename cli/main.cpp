@@ -7728,6 +7728,7 @@ int run_curves(Arguments arguments) {
                             curve_range_text(curve),
                             built_in                                  ? "built-in"
                             : starbench::colour_sensor_channel(curve) ? "imported, colour sensor"
+                            : curve.info().response                   ? "imported, filter"
                                                                       : "imported",
                             curve.name()});
         },

@@ -7,9 +7,9 @@
 // (camera_suggestion_box.h): of a colour camera its kind and sensor, and the filter in front as
 // the dual-band filter's curve.
 //
-// Import Curve offers the curves the separation uses (a filter or channel response, the quantum
-// efficiency of a sensor); a file chosen is read and stored among the imported curves, and the
-// form lists the choices again, as in the colour calibration's panel
+// Import Curve offers the curves the separation uses (a filter, a channel of a colour sensor, the
+// quantum efficiency of a sensor); a file chosen is read and stored among the imported curves, and
+// the form lists the choices again, as in the colour calibration's panel
 // (colour_calibration_panel.h). The note warns of a colour sensor whose curves end before the
 // near infrared behind clear glass, as there (infrared_note).
 //

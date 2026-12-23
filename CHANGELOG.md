@@ -320,7 +320,8 @@ Help › What's New.
   be written over the master they subtract or the file their reference is read from.
 - Generalised Hyperbolic Stretch with **Inverse** and a very strong stretch keeps pixels without a
   value. They became the value of Shadow protection, black by default.
-- A superbias no longer keeps the measured noise (`MNOISE00` and so on) of the master it is made from.
+- A superbias no longer keeps the measured noise (`MNOISE00` and so on) of the master it is made
+  from.
 - Calibration measures the noise and the PSF signal before the limit to 0 to 1 with a fixed pedestal
   too. For a background near 0 the noise came out too small, by up to half. The `NOISE` and PSF
   signal keywords change, and results weighted by them.
@@ -328,15 +329,17 @@ Help › What's New.
   given. A large nebula could then be taken for a gradient. It now takes the scale from the
   headers there, or stops and says what helps. An even reference needs no scale, as before.
 - As an adjustment layer Auto Stretch, Balanced Stretch and Statistical Stretch no longer stop when
-  the sky of the picture below lies at or above white. They leave the picture as it is and say so, as
-  Detail-Preserving Stretch does. The windows of the latter two say it as well.
-- Given blur of Continuum Subtraction: a value above 0 and below 0.3 blurs nothing now, as a measured
-  one; it counted as 0.3 before, so results with such values change. A value above 100 is refused; it
-  counted as 100 without a word.
+  the sky of the picture below lies at or above white. They leave the picture as it is and say so,
+  as Detail-Preserving Stretch does. The windows of Balanced Stretch and Statistical Stretch say it
+  too.
+- Given blur of Continuum Subtraction: a value above 0 and below 0.3 blurs nothing now, as a
+  measured one; it counted as 0.3 before, so results with such values change. A value above 100 is
+  refused; it counted as 100 without a word.
 - Import Curve asks whether a curve is a filter or a channel of a colour sensor, also on the command
   line (--response) and in Python. Spectrophotometric Colour Calibration then refuses imported
   channels together with a curve under Sensor, which would count the sensor twice. For three curves
-  imported before and named like channels it gives a warning; import them again to say what they are.
+  imported before and named like channels it gives a warning; import them again to say what they
+  are.
 
 ## [0.2.0] - 2026-12-21
 

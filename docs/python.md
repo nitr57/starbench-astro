@@ -492,7 +492,7 @@ The result also holds the fitted lines, the residual of every star and why stars
 (not found, saturated, blended, at the edge, too faint).
 
 Further calls: `spectral_curve(identifier)`, `read_spectral_curve(path, kind, identifier="",
-name="", column=2)`, `import_spectral_curve(..., replace=False, folder=None)`,
+name="", column=2, response=None)`, `import_spectral_curve(..., replace=False, folder=None)`,
 `curve_signals(spectrum, channels, sensor=None)`, `camera_suggestions(image_or_path)`,
 `measure_star_fluxes(image, positions, ...)`, `spectral_curve_folder()` and
 `set_spectral_curve_folder(folder)`. The optional collection of curves is fetched with

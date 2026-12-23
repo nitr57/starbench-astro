@@ -487,7 +487,9 @@ std::optional<std::string> channel_problem(const ParameterSet& parameters) {
                 return "The curves of a colour sensor's channels already include the sensor's "
                        "efficiency, which a curve under Sensor would count a second time: "
                        "choose Kind of camera: Colour camera and the sensor there, which "
-                       "stands for its three channels.";
+                       "stands for its three channels, or set Sensor to Not known. Three "
+                       "imported channels are one sensor there when their identifiers differ "
+                       "only in the ends _red, _green and _blue.";
             }
         }
     }
