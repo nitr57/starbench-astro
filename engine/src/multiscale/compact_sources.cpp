@@ -62,7 +62,7 @@ CompactSourceModel compact_source_model(std::span<const float> plane, PlaneSize 
                                         std::span<const std::uint8_t> usable,
                                         std::span<const double> layer_noise, double sample_noise,
                                         std::span<const float> factor,
-                                        const ExecutionContext& context) {
+                                        const ExecutionContext& context, DeviceMedian* device) {
     const std::size_t count = size.count();
     if (plane.size() != count || (!usable.empty() && usable.size() != count) ||
         layer_noise.size() < support_estimate_layers || !(sample_noise >= 0.0) ||
@@ -134,7 +134,7 @@ CompactSourceModel compact_source_model(std::span<const float> plane, PlaneSize 
                 }
             });
         },
-        MedianDiscs::one);
+        MedianDiscs::one, device);
 
     // The radius of each source (step 4). The centres in row order, a block of rows at a time
     // between the checks for a cancellation.

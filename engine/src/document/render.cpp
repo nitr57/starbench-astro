@@ -6,6 +6,7 @@
 #include "document/document_implementation.h"
 #include "document/mixing.h"
 #include "gpu/tiled_kernel.h"
+#include "image_with_metadata.h"
 
 #include <algorithm>
 #include <any>
@@ -189,6 +190,26 @@ ExecutionContext adjustment_context(const Layer& layer, const ExecutionContext& 
     return composite;
 }
 
+/// What the process of an adjustment layer gives for below (null for black), which stays cached:
+/// the process reads its samples with the metadata of the document. The result keeps none.
+Image adjusted(const Layer& layer, const std::shared_ptr<const Image>& below,
+               const DocumentState& state, const ExecutionContext& context) {
+    if (context.cancel_requested()) {
+        throw ProcessCancelled();
+    }
+    Image work;
+    if (below) {
+        const detail::ImageWithMetadata input(*below, *state.metadata);
+        work = layer.process()->result_for(input.image(), *layer.parameters(), context);
+    } else {
+        work = Image(state.width, state.height, state.channels);
+        work.metadata() = *state.metadata;
+        layer.process()->apply(work, *layer.parameters(), context);
+    }
+    work.metadata() = {};
+    return work;
+}
+
 /// What a pixel or adjustment layer gives over below (null for black): every layer of a render
 /// is computed here, at the top of the stack and in a unit alike, so that the two agree bit for
 /// bit.
@@ -210,36 +231,25 @@ Image layer_result(const Layer& layer, const std::shared_ptr<const Image>& below
         }
         return mixed;
     }
-    // The process works on a copy of the composite below, which stays cached.
-    Image work =
-        below ? detail::copy_image(*below, part) : Image(state.width, state.height, state.channels);
-    work.metadata() = *state.metadata;
     const bool mixing = layer.blend_mode() != BlendMode::normal || layer.opacity() != 1.0 ||
                         detail::shown_mask(layer) != nullptr;
     // With the fast variant where the process allows it (layer_runs_fast), else the reference.
     const ExecutionContext process_part = mixing ? part.part(0.0, process_share) : part;
-    layer.process()->apply(work, *layer.parameters(),
-                           adjustment_context(layer, process_part, below));
+    Image work = adjusted(layer, below, state, adjustment_context(layer, process_part, below));
     if (mixing) {
         // Blended with the composite below and mixed in one pass, in place.
         detail::blend_images(samples_or_black(below), work.samples().data(), work.samples().data(),
                              plane, state.channels, layer.blend_mode(), weights,
                              part.part(process_share, 1.0));
     }
-    work.metadata() = {};
     return work;
 }
 
-/// The content an adjustment base gives its unit: its process on a copy of below (null for
-/// black), not mixed.
+/// The content an adjustment base gives its unit: its process on below (null for black), not
+/// mixed.
 Image base_content(const Layer& base, const std::shared_ptr<const Image>& below,
                    const DocumentState& state, const ExecutionContext& part) {
-    Image work =
-        below ? detail::copy_image(*below, part) : Image(state.width, state.height, state.channels);
-    work.metadata() = *state.metadata;
-    base.process()->apply(work, *base.parameters(), adjustment_context(base, part, below));
-    work.metadata() = {};
-    return work;
+    return adjusted(base, below, state, adjustment_context(base, part, below));
 }
 
 /// Mixes the content of a unit with below (null for black), in place, exactly as the base

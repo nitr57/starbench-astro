@@ -283,9 +283,10 @@ or `"automatic"` (with `pedestal_limit`). Without it the pedestal is automatic, 
 `clip=False`, as on the command line. `integrate_frames` returns its two rejection maps as
 images in `report["low_rejection_map"]` and `report["high_rejection_map"]`. The record of
 `register_frames` is relative to `output_directory`, and `transforms_only` needs one.
-`combine_frames`, `integrate_frames`, `normalise_frames_locally` (for the reference of `best_frames`)
-and `drizzle_frames` (for the first result) can use a `device`, with the same result bit for bit; where
-a device cannot, the CPU does the work and `report["device_note"]` says so.
+`combine_frames`, `register_frames` (for the resampling), `integrate_frames`,
+`normalise_frames_locally` (for the reference of `best_frames`) and `drizzle_frames` (for the first
+result) can use a `device`, with the same result bit for bit; where a device cannot, the CPU does the
+work and `report["device_note"]` says so.
 
 A frame that fails is treated as follows. `calibrate_frames`, `cosmetic_correct_frames`,
 `debayer_frames` and `register_frames` report it in its entry's `status` and `error` and go on,
@@ -582,7 +583,7 @@ exception of `progress` cancels the run.
 
 | In Python | See |
 |---|---|
-| Processes, `combine_frames`, `integrate_frames`, `normalise_frames_locally`, `drizzle_frames` and `preprocess` take `device=None` for the CPU; nothing picks a GPU by itself. Statistics and the other frame runs have no `device` | |
+| Processes, `combine_frames`, `register_frames`, `integrate_frames`, `normalise_frames_locally`, `drizzle_frames` and `preprocess` take `device=None` for the CPU; nothing picks a GPU by itself. Statistics and the other frame runs have no `device` | |
 | `convolution` refuses `kernel="image"`; use `convolve_with_image` | [Convolution](processes/convolution.md) |
 | Broadband Star Colour has no catalogue, so it takes measured colours only | [Broadband Star Colour](processes/broadband_star_colour.md) |
 | `pixel_math` refuses a formula that names other images; use `pixel_math_images` | [Pixel Math](processes/pixel_math.md) |

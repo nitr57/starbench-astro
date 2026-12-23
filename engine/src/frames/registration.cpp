@@ -13,10 +13,12 @@
 
 #include "frames/acquisition.h"
 #include "frames/drizzle_geometry.h"
+#include "frames/resampling_device.h"
+#include "frames/resampling_kernel.h"
+#include "frames/thread_shares.h"
 #include "header/pixel_keywords.h"
 #include "process/parallel.h"
 #include "sampling/clamped_light.h"
-#include "sampling/interpolation.h"
 
 #include <algorithm>
 #include <array>
@@ -71,10 +73,6 @@ constexpr double same_pixel_size = 0.005;
 /// no one number holds for its pixels on the reference's grid. The simulated matches of square
 /// pixels came to at most 0.0144.
 constexpr double square_pixels = 0.02;
-
-/// The spacing in pixels of the reference of the grid on which resample_frame evaluates a
-/// distortion model.
-constexpr std::size_t distortion_step = 16;
 
 /// A frame left out by the limits of FrameAcceptance.
 class FrameRejected : public std::runtime_error {
@@ -364,10 +362,13 @@ Image resample_frame(const Image& frame, const FrameTransform& transform, std::s
 
 namespace {
 
-/// resample_frame; with give_back, the light the clamp changes is given back.
+using detail::distortion_step;
+
+/// resample_frame; with give_back, the light the clamp changes is given back, and the first pass
+/// runs on on's device where it has one that takes it.
 Image resample(const Image& frame, const FrameTransform& transform, std::size_t width,
                std::size_t height, const ResamplingOptions& options, bool give_back,
-               const ExecutionContext& context) {
+               const ExecutionContext& context, detail::FrameOnDevice* on = nullptr) {
     const Interpolation interpolation = options.interpolation;
     if (interpolation_identifier(interpolation).empty()) {
         throw ParameterError("interpolation",
@@ -399,12 +400,11 @@ Image resample(const Image& frame, const FrameTransform& transform, std::size_t 
     const bool perspective = m[6] != 0.0 || m[7] != 0.0;
     const bool clamp =
         interpolation == Interpolation::bicubic || interpolation == Interpolation::lanczos3;
-    const auto widen = [&](double a, double b) {
-        return interpolation == Interpolation::nearest ? 1.0 : std::max(1.0, std::hypot(a, b));
-    };
-    // The derivative of the source point by the pixel; constant without perspective.
-    const double affine_widen_x = widen(m[0], m[1]);
-    const double affine_widen_y = widen(m[3], m[4]);
+    // From the derivative of the source point by the pixel. Without a perspective it is constant,
+    // and the device gets the widening from here; with one both compute it for every pixel.
+    const bool widened = interpolation != Interpolation::nearest;
+    const double affine_widen_x = widened ? detail::resampling_widening(m[0], m[1]) : 1.0;
+    const double affine_widen_y = widened ? detail::resampling_widening(m[3], m[4]) : 1.0;
     const auto width_d = static_cast<double>(frame_width);
     const auto height_d = static_cast<double>(frame_height);
     const double limit = options.ringing_limit;
@@ -479,8 +479,30 @@ Image resample(const Image& frame, const FrameTransform& transform, std::size_t 
     }
     const ExecutionContext first_pass = clamped ? context.part(0.0, 0.95) : context;
 
+    bool computed = false;
+    if (on != nullptr && on->device != nullptr && width > 0 && height > 0) {
+        ++on->passes;
+        if (clamped) {
+            computed = on->device->first_pass({.frame = &frame,
+                                               .interpolation = interpolation,
+                                               .ringing_limit = limit,
+                                               .matrix = m,
+                                               .perspective = perspective,
+                                               .widen_x = affine_widen_x,
+                                               .widen_y = affine_widen_y,
+                                               .grid = grid,
+                                               .grid_columns = grid_columns,
+                                               .result = &result,
+                                               .clamped = &*clamped},
+                                              first_pass);
+            if (!computed) {
+                clamped.emplace(width, height, channels);
+            }
+        }
+        on->left += computed ? 0U : 1U;
+    }
     detail::parallel_for(
-        height, rows_per_block, first_pass, [&](std::size_t begin, std::size_t end) {
+        computed ? 0 : height, rows_per_block, first_pass, [&](std::size_t begin, std::size_t end) {
             detail::Taps columns;
             detail::Taps rows;
             for (std::size_t j = begin; j < end; ++j) {
@@ -506,13 +528,15 @@ Image resample(const Image& frame, const FrameTransform& transform, std::size_t 
                     }
                     double widen_x = affine_widen_x;
                     double widen_y = affine_widen_y;
-                    if (perspective) {
+                    if (perspective && widened) {
                         // Only the matrix widens the kernel, before the distortion shifts it.
-                        widen_x = widen((m[0] - matrix_x * m[6]) / w, (m[1] - matrix_x * m[7]) / w);
-                        widen_y = widen((m[3] - matrix_y * m[6]) / w, (m[4] - matrix_y * m[7]) / w);
+                        widen_x = detail::resampling_widening((m[0] - matrix_x * m[6]) / w,
+                                                              (m[1] - matrix_x * m[7]) / w);
+                        widen_y = detail::resampling_widening((m[3] - matrix_y * m[6]) / w,
+                                                              (m[4] - matrix_y * m[7]) / w);
                     }
-                    detail::axis_taps(interpolation, qx, widen_x, frame_width, columns);
-                    detail::axis_taps(interpolation, qy, widen_y, frame_height, rows);
+                    detail::resampling_taps(interpolation, qx, widen_x, frame_width, columns);
+                    detail::resampling_taps(interpolation, qy, widen_y, frame_height, rows);
                     const auto nearest_column = static_cast<std::size_t>(qx);
                     const auto nearest_row = static_cast<std::size_t>(qy);
                     // The samples nearest the source point, for the ringing limit.
@@ -529,7 +553,7 @@ Image resample(const Image& frame, const FrameTransform& transform, std::size_t 
                             std::array<double, 2> range{};
                             const double raw = detail::interpolate_known<false, true>(
                                 source, frame_width, columns, rows, nearest_column, nearest_row,
-                                range.data());
+                                range.data(), detail::least_known_weight);
                             double lower = 0.0;
                             value = detail::ringing_limited(raw, range.data(), limit, source,
                                                             frame_width, box, lower);
@@ -538,7 +562,8 @@ Image resample(const Image& frame, const FrameTransform& transform, std::size_t 
                             }
                         } else {
                             value = detail::interpolate_known<false>(
-                                source, frame_width, columns, rows, nearest_column, nearest_row);
+                                source, frame_width, columns, rows, nearest_column, nearest_row,
+                                nullptr, detail::least_known_weight);
                         }
                         result.plane(c)[pixel] = static_cast<float>(value);
                     }
@@ -570,6 +595,12 @@ Image resample_frame_plain_clamp(const Image& frame, const FrameTransform& trans
                                  const ResamplingOptions& options,
                                  const ExecutionContext& context) {
     return resample(frame, transform, width, height, options, false, context);
+}
+
+Image resample_frame_shared(const Image& frame, const FrameTransform& transform, std::size_t width,
+                            std::size_t height, const ResamplingOptions& options,
+                            const ExecutionContext& context, FrameOnDevice& on) {
+    return resample(frame, transform, width, height, options, true, context, &on);
 }
 
 } // namespace detail
@@ -772,9 +803,13 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
     const unsigned threads = context.thread_count();
     const std::size_t at_once = std::clamp<std::size_t>(
         output.memory_budget / std::max<std::size_t>(frame_bytes, 1), 1, threads);
-    ExecutionContext inner;
-    inner.cancel = context.cancel;
-    inner.thread_limit = std::max(1U, threads / static_cast<unsigned>(at_once));
+    // The context of a step on one image, with that many of the threads.
+    const auto on_threads = [&](unsigned limit) {
+        ExecutionContext inner;
+        inner.cancel = context.cancel;
+        inner.thread_limit = limit;
+        return inner;
+    };
     std::atomic<bool> stop{false};
 
     // The measurement of each frame, with its list of stars cut to the brightest kept_stars, and
@@ -833,20 +868,22 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
         }
         return report;
     };
-    // Runs work on each frame that has not failed or been left out, several at once, with the
-    // failures of single frames recorded in their entries.
+    // Runs work on each frame that has not failed or been left out, several at once, each on its
+    // share of the threads, with the failures of single frames recorded in their entries.
     const auto for_each_frame = [&](const ExecutionContext& part, const auto& work) {
         ExecutionContext outer = part;
         outer.thread_limit = static_cast<unsigned>(at_once);
+        detail::ThreadShares shares(threads, frames.size(), at_once);
         detail::parallel_for(frames.size(), 1, outer, [&](std::size_t begin, std::size_t end) {
             for (std::size_t i = begin; i < end; ++i) {
                 RegisteredFrame& frame = report.frames[i];
+                detail::ThreadShares::Place place(shares);
                 if (stop.load() || frame.status == RegisteredFrame::Status::failed ||
                     frame.status == RegisteredFrame::Status::rejected) {
                     continue;
                 }
                 try {
-                    work(i, frame);
+                    work(i, frame, place);
                 } catch (const ProcessCancelled&) {
                     throw;
                 } catch (const FrameRejected& rejection) {
@@ -882,8 +919,7 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
         }
         report.reference_reason = "given";
         Image storage;
-        ExecutionContext all = inner;
-        all.thread_limit = threads;
+        const ExecutionContext all = on_threads(threads);
         const Image& image = io.read(*options.reference, storage, all);
         reference_stars = measure_stars(image, options.detection, all);
         report.reference_star_count = reference_stars.stars.size();
@@ -908,7 +944,9 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
         // Every frame is measured first, and the reference chosen from the measurements.
         registration_start = 0.4;
         for_each_frame(context.part(0.0, registration_start),
-                       [&](std::size_t i, RegisteredFrame& frame) {
+                       [&](std::size_t i, RegisteredFrame& frame,
+                           detail::ThreadShares::Place& place) {
+                           const ExecutionContext inner = on_threads(place.renew());
                            Image storage;
                            measure(i, io.read(frame.input, storage, inner), inner);
                        });
@@ -960,8 +998,7 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
     bool target_is_green = false;
     if (options.align_channels) {
         Image storage;
-        ExecutionContext all = inner;
-        all.thread_limit = threads;
+        const ExecutionContext all = on_threads(threads);
         const Image& image = io.read(report.reference, storage, all);
         const std::optional<CfaPattern> mosaic = mosaic_pattern(image, report.reference);
         target_is_green = image.channels() == colour_channels || mosaic.has_value();
@@ -975,7 +1012,8 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
     }
     // The channels of a colour frame or a colour mosaic against its transformation, measured
     // and fitted; the reference's green is the target itself.
-    const auto align_channels_of = [&](const Image& image, RegisteredFrame& frame) {
+    const auto align_channels_of = [&](const Image& image, RegisteredFrame& frame,
+                                       const ExecutionContext& inner) {
         if (!options.align_channels) {
             return;
         }
@@ -1055,12 +1093,37 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
     // Whether a frame was resampled, for the warning about undersampled stars.
     std::atomic<bool> resampled{false};
     std::atomic<bool> mosaics{false};
+    // The device, if the context names one, for the frames that are resampled: its memory is
+    // reserved for frames of the reference's size.
+    std::optional<detail::DeviceResampling> device;
+    std::atomic<std::size_t> device_frames{0};
+    if (context.gpu.device != nullptr && make_images) {
+        std::size_t channels = 1;
+        try {
+            channels = options.align_channels ? 1 : io.inspect(first).channels;
+        } catch (const ImageIoError&) {
+            // Reported with the frame.
+        }
+        device.emplace(context, options.interpolation, reference_width, reference_height, channels,
+                       std::min(at_once, frames.size()));
+    }
+    const auto on_device = [&](const auto& resample_on) {
+        detail::FrameOnDevice on{.device = device ? &*device : nullptr};
+        Image image = resample_on(on);
+        if (on.passes > 0 && on.left == 0) {
+            ++device_frames;
+        }
+        resampled.store(true);
+        return image;
+    };
     for_each_frame(context.part(registration_start, 1.0), [&](std::size_t i,
-                                                              RegisteredFrame& frame) {
+                                                              RegisteredFrame& frame,
+                                                              detail::ThreadShares::Place& place) {
         if (write && !output.overwrite && std::filesystem::exists(frame.output)) {
             throw ProcessError("the result " + detail::path_text(frame.output) +
                                " exists already; allow overwriting to replace it");
         }
+        ExecutionContext inner = on_threads(place.renew());
         // Without results to write, a frame measured already is not read again.
         Image storage;
         const Image& image = make_images || !frame.measured || options.align_channels
@@ -1078,7 +1141,8 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
             frame.transform = FrameTransform::identity(options.matching.model);
             frame.summary = summarise_transform(frame.transform, reference_width, reference_height);
             frame.pairs = frame.star_count;
-            align_channels_of(image, frame);
+            inner.thread_limit = place.renew();
+            align_channels_of(image, frame, inner);
             if (frame.channels.empty() || image.channels() != frame.channels.size()) {
                 // A colour mosaic keeps its channels' shifts and scales for drizzle only.
                 history.emplace_back("the reference itself, written as it is");
@@ -1095,10 +1159,11 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
                     history.push_back(channel_history(c, frame.channels[c]));
                 }
                 if (make_images) {
-                    result =
-                        resample_channels(image, channel_transforms(frame, image), reference_width,
-                                          reference_height, resampling, inner);
-                    resampled.store(true);
+                    result = on_device([&](detail::FrameOnDevice& on) {
+                        return detail::resample_channels_shared(
+                            image, channel_transforms(frame, image), reference_width,
+                            reference_height, resampling, inner, on);
+                    });
                 }
                 storage = Image();
             }
@@ -1147,17 +1212,21 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
                                     " px) is above the largest " +
                                     detail::number_text(acceptance.maximum_rms_residual) + " px");
             }
-            align_channels_of(image, frame);
+            // Threads may have become free since the measurement.
+            inner.thread_limit = place.renew();
+            align_channels_of(image, frame, inner);
             if (make_images) {
                 // A colour mosaic is resampled as a whole; its channels' shifts and scales are
                 // for drizzle, which drops each colour by itself.
-                result =
-                    frame.channels.empty() || image.channels() != frame.channels.size()
-                        ? resample_frame(image, match.transform, reference_width, reference_height,
-                                         resampling, inner)
-                        : resample_channels(image, channel_transforms(frame, image),
-                                            reference_width, reference_height, resampling, inner);
-                resampled.store(true);
+                result = on_device([&](detail::FrameOnDevice& on) {
+                    return frame.channels.empty() || image.channels() != frame.channels.size()
+                               ? detail::resample_frame_shared(image, match.transform,
+                                                               reference_width, reference_height,
+                                                               resampling, inner, on)
+                               : detail::resample_channels_shared(
+                                     image, channel_transforms(frame, image), reference_width,
+                                     reference_height, resampling, inner, on);
+                });
             }
             const bool mosaic = !frame.channels.empty() && image.channels() == 1;
             storage = Image();
@@ -1234,6 +1303,16 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
         }
         frame.status = RegisteredFrame::Status::registered;
     });
+    if (device) {
+        report.device_frames = device_frames.load();
+        if (report.device_frames > 0) {
+            report.device = context.gpu.device->info().name;
+        }
+        if (resampled.load()) {
+            report.device_note = device->note();
+        }
+        device.reset();
+    }
     if (resampled.load()) {
         if (auto warning = undersampled_warning(reference_stars.median_fwhm)) {
             report.warnings.push_back(std::move(*warning));

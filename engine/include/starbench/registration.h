@@ -431,6 +431,12 @@ struct RegistrationReport {
     /// resampled (not for a reference that is not resampled, nor when every other frame
     /// failed or was left out before it was resampled), and one about the colours for mosaics.
     std::vector<std::string> warnings;
+    /// The name of the GPU device that resampled frames (all their channels), empty if none did,
+    /// and the number of those frames.
+    std::string device;
+    std::size_t device_frames = 0;
+    /// Why the CPU resampled frames although the context names a device; empty otherwise.
+    std::string device_note;
 };
 
 /// Below this median FWHM of the reference's stars, in pixels, register_frames and align_image
@@ -468,6 +474,12 @@ choose_reference(std::span<const ReferenceCandidate> candidates);
 /// its red and blue are) and without the keywords of a colour filter array. Several frames are
 /// worked on at once within the memory budget, each on a share of the threads; the results are the
 /// same with any number of threads and any budget.
+///
+/// With a GPU device in the context the frames are resampled there with the bicubic and
+/// Lanczos-3 interpolations, the light of the clamp given back on the CPU; the results are the
+/// same bit for bit. Everything else runs on the CPU, and so does the resampling where the device
+/// cannot do it exactly, has too little memory or fails; the report says so
+/// (RegistrationReport::device_note). The device is never the reason for a frame to fail.
 ///
 /// Problems of single frames (a file that cannot be read, too few stars, no match, an existing
 /// result) are reported in the frame's entry and do not stop the others, unless

@@ -9,6 +9,7 @@
 // the paths the process takes. The tests run on every usable device with validation
 // (test_support.h).
 
+#include "gpu/gpu_common.h"
 #include "processes/masked_stretch.h"
 #include "test_support.h"
 
@@ -24,6 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <random>
 #include <string>
 #include <string_view>
@@ -350,6 +352,25 @@ TEST_CASE("the fast GPU masked stretch does not depend on the tiles, the passes 
                 }
             }
         }
+    });
+}
+
+TEST_CASE("the fast GPU masked stretch takes smaller tiles where little memory is free",
+          "[masked_stretch][gpu][fast]") {
+    on_each_device([](GpuDevice& device) {
+        const Image input = star_field(61, 47, 3, 7);
+        const MaskedChain chain = MaskedChain::make(0.01, 0.45, 40, StretchProtection::mean);
+        const Image whole =
+            starbench::detail::masked_steps_fast_on_device(input, chain, on_device(device)).result;
+        // The input, the output and two scratch planes of floats take 48 bytes per pixel.
+        auto allowance = starbench::detail::gpu_memory_allowance(device);
+        allowance.bytes = 48 * input.plane_size() / 5;
+        starbench::detail::fix_gpu_memory_allowance(device, allowance);
+        const Image tiled =
+            starbench::detail::masked_steps_fast_on_device(input, chain, on_device(device)).result;
+        starbench::detail::fix_gpu_memory_allowance(device, std::nullopt);
+        CHECK(std::equal(whole.samples().begin(), whole.samples().end(), tiled.samples().begin(),
+                         same_bits));
     });
 }
 

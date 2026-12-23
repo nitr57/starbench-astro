@@ -18,6 +18,30 @@ Help › What's New.
 
 ### Changed
 
+- Star Alignment registers short series faster on processors with many threads: threads that were
+  left idle now help. The registered frames are the same.
+- Star Alignment and Preprocessing resample the frames on the graphics card chosen in the Device
+  menu, with Lanczos-3 and bicubic and the same result as on the processor. The command line has
+  `register --device`, Python `register_frames(device=...)`. The sine of the Lanczos kernel and
+  the kernel's width are now computed the same way everywhere, so a registered frame can differ
+  from one of an earlier version in the last digit of single samples. Where a frame is shifted by
+  exactly half a pixel along both axes, a pixel at an outer corner of the area with values, where
+  three quarters of the samples it would use are missing, now always gets the mean of those it has,
+  not at times the nearest one.
+- Applying a process and computing adjustment layers take less time and memory on large images,
+  because the image is no longer copied first. The results are the same.
+- Gaussian Blur up to radius 100, Unsharp Mask and other smoothings take less time on images with
+  samples without a value, such as the empty borders of registered frames, on the processor and
+  with the exact results of the graphics card. The results are the same.
+- Curves with several curves in one step takes less time on the graphics card, which now computes
+  them together instead of one after another. The results are the same.
+- On the graphics card, Dynamic Range Compression takes less time on small images, and the fast
+  preview of Masked Stretch takes a little less time. The results are the same.
+- Image Integration with large-scale rejection takes less time, and the graphics card now helps
+  with it. The results are the same.
+- Dark Structure Enhancement, Multiscale Detail and Dynamic Range Compression with Medians take
+  less time on the graphics card, which now computes most of their medians. The results are the
+  same.
 - The slider of an integer parameter now moves on the steps of the parameter, so it no longer
   gives values between them, such as a Region Size that is not a multiple of 4, or a number of
   stars such as Most stars of Flux Calibration that is not a multiple of 10.

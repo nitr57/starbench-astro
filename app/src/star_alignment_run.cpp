@@ -13,6 +13,7 @@
 #include <QObject>
 #include <QThreadPool>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -103,16 +104,36 @@ void run_star_alignment(QThreadPool& pool, QObject* receiver,
                         std::vector<std::filesystem::path> frames, RegistrationOptions options,
                         RegistrationOutput output, std::shared_ptr<std::atomic<bool>> cancel,
                         std::function<void(StarAlignmentOutcome)> done,
-                        std::function<void(double)> progress) {
+                        std::function<void(double)> progress, IntegrationDevice device) {
     run_in_background<StarAlignmentResult>(
         pool, receiver,
         [frames = std::move(frames), options = std::move(options), output = std::move(output),
-         cancel = std::move(cancel)](const std::function<void(double)>& report) {
+         cancel = std::move(cancel),
+         device = std::move(device)](const std::function<void(double)>& report) {
             const auto start = std::chrono::steady_clock::now();
             ExecutionContext context;
             context.cancel = cancel.get();
             context.progress = report;
+            // Kept open by the pool; this reference keeps it for the run as well.
+            const OpenedIntegrationDevice opened = open_integration_device(device);
+            context.gpu.device = opened.gpu.get();
+            const bool makes_images = output.write_images || output.return_images;
             StarAlignmentResult result{register_frames(frames, options, output, context), 0.0};
+            // The reference is resampled only where its channels are aligned.
+            const bool resampled =
+                makes_images &&
+                std::any_of(result.report.frames.begin(), result.report.frames.end(),
+                            [](const RegisteredFrame& frame) {
+                                return frame.status == RegisteredFrame::Status::registered &&
+                                       (!frame.is_reference || !frame.channels.empty());
+                            });
+            if (!opened.reason.isEmpty() && resampled) {
+                result.report.device_note =
+                    Texts::tr("The frames were resampled on the CPU: the GPU device %1 could not "
+                              "be opened (%2).")
+                        .arg(device.choice.name, opened.reason)
+                        .toStdString();
+            }
             result.seconds =
                 std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
             return result;
@@ -254,6 +275,14 @@ QStringList star_alignment_report_lines(const RegistrationReport& report) {
         for (const std::string& warning : frame.warnings) {
             lines << to_qstring(warning);
         }
+    }
+    if (!report.device.empty()) {
+        lines << Texts::tr("Resampled on the GPU device %1: %2 frame(s).")
+                     .arg(to_qstring(report.device))
+                     .arg(report.device_frames);
+    }
+    if (!report.device_note.empty()) {
+        lines << to_qstring(report.device_note);
     }
     return lines;
 }

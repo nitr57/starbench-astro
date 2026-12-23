@@ -71,6 +71,20 @@ inline constexpr std::size_t largest_direct_taps = 400;
 /// beyond the centre.
 [[nodiscard]] bool smooths_directly(const SymmetricKernel& kernel) noexcept;
 
+/// The sums of the weights of normalised convolution where every sample within the reach is
+/// usable, bit for bit as the direct sums of smooth_plane give them: the same additions of the
+/// same numbers for every such sample, also where the mirror rule applies. They are close to 1,
+/// but need not be 1, so a result is still divided by the column's.
+struct FullWeights {
+    /// Of the row pass, rounded to float as it stores them.
+    float row = 0.0F;
+    /// Of the column pass over rows of that value.
+    double column = 0.0;
+};
+
+/// The full weights of a kernel of at least one weight.
+[[nodiscard]] FullWeights full_weights(const SymmetricKernel& kernel) noexcept;
+
 /// Whether every sample of the plane is finite.
 [[nodiscard]] bool all_finite(std::span<const float> plane) noexcept;
 
@@ -110,32 +124,34 @@ void fill_plane(std::span<float> target, float value, const ExecutionContext& co
 /// not overlap. Every sample of target is written. Where no usable sample lies within the reach of
 /// the kernel (only possible at an unusable sample) the result is 0. At an unusable sample with
 /// usable neighbours the result is their weighted mean: a filled-in value that callers may use or
-/// ignore. denominators is working memory for the sums of the weights; it is resized to the plane
-/// when the mask is not empty and left alone otherwise.
+/// ignore. denominators is working memory for the sums of the weights of a kernel that is not
+/// summed directly (see below); it is resized to the plane when the mask is not empty then, and
+/// left alone otherwise.
 ///
-/// Sums are taken in double precision; the row pass stores its result as float. A kernel of at
-/// most largest_direct_taps weights beyond the centre is summed directly, term by term in a fixed
-/// order. A wider one goes line by line through the wide sums of plane_filters.cpp (WideLines):
-/// folded direct sums for short lines where they cost less, else the Fourier transform
-/// (multiscale/fourier.h), each range of magnitudes on its own. Either way a pass's sum for a
-/// sample lies within 3e-8 M of the exact one before it is rounded, M the largest magnitude
-/// within the sample's reach, for extended lines of up to 2^20 samples, on every platform (the
-/// transform's bound grows with its length beyond; the direct sums are within (2 K + 3) 2^-53 M);
-/// a sum with no sample other than 0 within its reach is 0 exactly. Rounding the row sums to
+/// Sums are taken in double precision; the row pass stores its result as float. A kernel of at most
+/// largest_direct_taps weights beyond the centre is summed directly, term by term in a fixed order;
+/// with a mask, the sums of the weights are added up only around unusable samples and are
+/// full_weights elsewhere, the same bits. A wider one goes line by line through the wide sums of
+/// plane_filters.cpp (WideLines): folded direct sums for short lines where they cost less, else the
+/// Fourier transform (multiscale/fourier.h), each range of magnitudes on its own. Either way a
+/// pass's sum for a sample lies within 3e-8 M of the exact one before it is rounded, M the largest
+/// magnitude within the sample's reach, for extended lines of up to 2^20 samples, on every platform
+/// (the transform's bound grows with its length beyond; the direct sums are within (2 K + 3) 2^-53
+/// M); a sum with no sample other than 0 within its reach is 0 exactly. Rounding the row sums to
 /// float adds 2^-24 of them, and up to 2^-150 where they are below the smallest normal float
 /// (2^-126), in either way. With a mask, the sums of the weights of a line are exactly 0 where no
-/// usable sample lies within the reach; the error of a quotient is that of its sums (and of the
-/// sum of the weights) divided by the sum of the weights W, so it grows near a usable sample
-/// whose neighbourhood is nearly all unusable. For a kernel of weights of at least 0 (as those
-/// of gaussian_kernel are) the wide sums keep the sums of the weights at least the smallest
-/// weight (half its square in the column pass) where they are not 0, so the result is 0 exactly
-/// where it is 0 above, and keep every result within the range the exact one lies in: total
-/// weight times the range of the samples for a pass, the range of the usable samples for a
-/// weighted mean. Other kernels are left as the direct sums leave them. Infinite and NaN values
-/// that a pass meets (a sum beyond the largest float) are added term by term as the direct sums
-/// add them. Working memory of the wide sums: about 80 bytes per sample of the transform (the line
-/// plus 2 reach, rounded up to a power of two) for each line computed at once, which for a plane
-/// one sample wide and 2^24 long at a reach of 404 comes to 2.4 GiB, 38 times the plane.
+/// usable sample lies within the reach; the error of a quotient is that of its sums (and of the sum
+/// of the weights) divided by the sum of the weights W, so it grows near a usable sample whose
+/// neighbourhood is nearly all unusable. For a kernel of weights of at least 0 (as those of
+/// gaussian_kernel are) the wide sums keep the sums of the weights at least the smallest weight
+/// (half its square in the column pass) where they are not 0, so the result is 0 exactly where it
+/// is 0 above, and keep every result within the range the exact one lies in: total weight times the
+/// range of the samples for a pass, the range of the usable samples for a weighted mean. Other
+/// kernels are left as the direct sums leave them. Infinite and NaN values that a pass meets (a sum
+/// beyond the largest float) are added term by term as the direct sums add them. Working memory of
+/// the wide sums: about 80 bytes per sample of the transform (the line plus 2 reach, rounded up to
+/// a power of two) for each line computed at once, which for a plane one sample wide and 2^24 long
+/// at a reach of 404 comes to 2.4 GiB, 38 times the plane.
 ///
 /// Progress runs from 0 to 1 over both passes; cancellation throws ProcessCancelled.
 void smooth_plane(std::span<const float> source, std::span<float> target, PlaneSize size,

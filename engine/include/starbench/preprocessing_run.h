@@ -3,8 +3,9 @@
 // Carrying out a plan of preprocessing (preprocessing_plan.h): run_plan runs its steps one after
 // the other on the calling thread, each with the engine's function and the threads, memory budget
 // and GPU device of the context, as the single commands run (a step that uses a device, the
-// masters and the integrations, takes its reservation of the device's memory as they do). The
-// results are the same, bit for bit, with any number of threads and on the CPU and the GPU.
+// masters, the registrations and the integrations, takes its reservation of the device's memory as
+// they do). The results are the same, bit for bit, with any number of threads and on the CPU and
+// the GPU.
 //
 // A step runs when the steps it needs succeeded (a calibration or registration that failed for
 // some lights succeeded for the others); otherwise it is not run, with the reason. Each step works

@@ -73,6 +73,14 @@ rules apply to maintainers, contributors and to any tools used to write code.
   S. Perreault and P. Hebert, IEEE Transactions on Image Processing 16 (2007), 2389-2394 (counts
   in two levels); the blocks, the two discs sharing one traversal and the counts over runs of
   ranks for large radii are Starbench's own. No code was taken from any of them.
+- The same medians on a GPU device (`engine/src/multiscale/disc_median.comp`,
+  `median_device.cpp`) are found by a method of Starbench's own: a threshold from a sample of the
+  tile's surroundings, ranks counted against it with a bit mask, and the samples next to it
+  gathered, sorted and counted in rounds. Its parts are common knowledge: selection from a
+  random sample (R. W. Floyd and R. L. Rivest, Communications of the ACM 18 (1975), 165-172), the
+  bitonic sorting network (K. E. Batcher, AFIPS Spring Joint Computer Conference (1968), 307-314)
+  and counters in bit planes with carry-save adders. No implementation was read for it, and no
+  code was taken.
 - Dark Structure Enhancement (`engine/src/processes/dark_structure_enhancement.cpp`) is written
   from the idea of deepening the negative coefficients of middle scales and from the literature:
   the starlet and the multiscale median transform after J.-L. Starck, F. Murtagh and A. Bijaoui
@@ -527,6 +535,19 @@ rules apply to maintainers, contributors and to any tools used to write code.
   - Read as well, nothing taken: Pleiades Astrophoto, PixInsight forum, thread "Artifacts at
     bright stars", 2023-11-13 and 2023-11-14,
     https://pixinsight.com/forum/index.php?threads/artifacts-at-bright-stars.22082/.
+- The sine of the resampling kernels (`engine/src/frames/resampling_kernel.h`, `resampling.comp`)
+  is Starbench's own code for its Taylor series (M. Abramowitz and I. A. Stegun, "Handbook of
+  Mathematical Functions", 4.3.65).
+- The widening of the resampling kernels (`resampling_widening` in the same files) is the corrected
+  hypotenuse without a fused multiplication and addition of C. F. Borges, "An Improved Algorithm
+  for hypot(a,b)", arXiv:1904.09481 (2019), in the form the GNU C Library (`LGPL-2.1-or-later`,
+  https://www.gnu.org/software/libc/) uses for `hypot`: the same expressions in the same order, on
+  purpose, so that the results are the library's. They were written from knowledge of that form
+  and compared with the library's results; its source was not opened for it.
+  The square root on a device is Starbench's own code for Newton's method for the inverse square
+  root, common knowledge,
+  with a residual from exact products after T. J. Dekker, "A Floating-Point Technique for
+  Extending the Available Precision", Numerische Mathematik 18 (1971), 224-242.
 - The seam lines of Join Fields (`engine/src/mosaic/seam.cpp`) are written from F. Meyer and S.
   Beucher, Journal of Visual Communication and Image Representation 1 (1990), 21-46 (the
   watershed by flooding from markers) and P. Soille, IEEE Transactions on Pattern Analysis and

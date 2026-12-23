@@ -266,14 +266,17 @@ Winsorised sigma clipping has to reject the same samples as the slower form kept
 `tests/integration_large_scale_test.cpp` integrates eight frames. One has a trail with a faint halo,
 another a single hot pixel. Pixel rejection alone leaves more than 0.6 of an eighth of the halo in the
 result, large-scale rejection less than a quarter of an eighth. The hot pixel is not grown, and the maps
-agree with the counts. The number of threads and the memory budget do not change the result, and a run
-with a GPU device gives the CPU's result with a note.
+agree with the counts. The number of threads and the memory budget do not change the result. The areas are
+compared with those of the smoothing in floats, for every number of layers and growth, over empty, full,
+sparse and dense masks down to a single pixel.
 
 `tests/integration_gpu_test.cpp` compares the device with the CPU bit for bit. It covers
 
 - every rejection with every combination, every normalisation and weighting, grey and colour, random
   stacks of 3 to 40 frames, and stacks of 1, 2, 70 and 150 frames;
 - frames with NaN, infinities and zeros, and pixels with no, one or two finite samples;
+- large-scale rejection, for any width, chunk and share of the rows, with local normalisation, and with a
+  device that fails in either pass;
 - the split of the rows between the device and the CPU, in chunks smaller than a strip and with different
   numbers of threads;
 - a device without 64-bit arithmetic, one with too little memory, a slow one, which is given at most one
@@ -315,6 +318,10 @@ The same file checks local normalisation inside the integration:
 
 - `tests/registration_test.cpp` has shifts, turns by any angle, scales, mirror images, affine and
   projective maps, with noise, hot pixels, missing stars and other exposures, and the rules for files.
+- `tests/resampling_gpu_test.cpp` compares the resampling on a device with the CPU bit for bit: shifts,
+  turns, scales, perspectives and distortions, missing samples, ringing limits, strips and pieces of a frame,
+  both ways of the 64-bit arithmetic, little memory, a device that fails, several frames at once and whole
+  runs. It also holds the sine and the widening of the kernels to those of the library.
 - `tests/channel_alignment_test.cpp` shifts and scales the channels of colour frames by known amounts. The
   error of a channel and the distance between the colours stay below 0.04 pixels with many stars and below
   0.15 with few. With the option off the results equal hashes taken before the option existed. They

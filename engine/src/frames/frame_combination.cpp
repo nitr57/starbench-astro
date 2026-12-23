@@ -20,6 +20,7 @@
 #include "frames/frame_set.h"
 #include "frames/integration_device.h"
 #include "frames/integration_frames.h"
+#include "frames/large_scale_area.h"
 #include "frames/master_overscan.h"
 #include "frames/pixel_rejection.h"
 #include "io/format.h"
@@ -868,7 +869,6 @@ FrameCombination combine_frames(std::span<const std::filesystem::path> paths,
             context.part(statistics_end, 0.4), background, [] {}, combine, clock);
         non_finite = 0;
         marking = false;
-        std::vector<std::uint8_t> plane(width * height);
         const auto growing = context.part(0.4, 0.6);
         const double steps = 2.0 * static_cast<double>(masks.size());
         for (std::size_t k = 0; k < masks.size(); ++k) {
@@ -877,21 +877,27 @@ FrameCombination combine_frames(std::span<const std::filesystem::path> paths,
                 if (context.cancel_requested()) {
                     throw ProcessCancelled();
                 }
-                for (std::size_t i = 0; i < plane.size(); ++i) {
-                    const auto x = i % width;
-                    plane[i] = static_cast<std::uint8_t>(
-                        (mask[i / width * pitch + x / 4] >> (2 * (x % 4))) & bit);
-                }
-                const double step = static_cast<double>(2 * k + bit - 1);
-                const auto area = detail::large_scale_area(
-                    plane, {width, height}, 2, 2, growing.part(step / steps, (step + 1) / steps));
-                for (std::size_t i = 0; i < area.size(); ++i) {
-                    const auto x = i % width;
-                    if (area[i]) {
-                        mask[i / width * pitch + x / 4] |=
-                            static_cast<std::uint8_t>(bit << (2 * (x % 4)));
-                    }
-                }
+                // The area joins the marks of its side in a copy, as the rows of the mask are read
+                // while those of the area are written.
+                auto grown = mask;
+                detail::large_scale_area_rows(
+                    {.width = width, .height = height}, 2, 2,
+                    [&](std::size_t y, std::span<std::uint8_t> rejected) {
+                        const auto* marks = mask.data() + y * pitch;
+                        for (std::size_t x = 0; x < width; ++x) {
+                            rejected[x] = (marks[x / 4] >> (2 * (x % 4)) & bit) != 0 ? 1 : 0;
+                        }
+                    },
+                    [&](std::size_t y, std::span<const std::uint64_t> area) {
+                        auto* marks = grown.data() + y * pitch;
+                        for (std::size_t x = 0; x < width; ++x) {
+                            if ((area[x / 64] >> (x % 64) & 1U) != 0) {
+                                marks[x / 4] |= static_cast<std::uint8_t>(bit << (2 * (x % 4)));
+                            }
+                        }
+                    },
+                    context);
+                mask.swap(grown);
             }
             growing.report_progress(static_cast<double>(2 * (k + 1)) / steps);
         }

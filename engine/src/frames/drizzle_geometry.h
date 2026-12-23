@@ -236,11 +236,12 @@ class FrameToReference {
 /// evaluates sin(pi t) and sin(pi t / 3) at each of the six or more taps of an axis; here they
 /// are evaluated at the first tap and follow for the others by the addition theorem,
 /// sin(a + k d) = sin a cos k d + cos a sin k d, with cos k d and sin k d made once for the
-/// widening of the kernel. The weights then differ from its weights by rounding alone, a
-/// few units in the last place of a double, and the results at most by a unit in the last
-/// place of a float (tests/drizzle_test.cpp). transforms holds one transformation for every
-/// channel or one per channel, as resample_channels takes them, each channel then resampled as
-/// resample_frame_plain_clamp resamples it alone.
+/// widening of the kernel, which is the same number to the last bit (frames/
+/// resampling_kernel.h), as the taps are the same samples. The weights then differ from its
+/// weights by rounding alone, a few units in the last place of a double, and the results at most
+/// by a unit in the last place of a float (tests/drizzle_test.cpp). transforms holds one
+/// transformation for every channel or one per channel, as resample_channels takes them, each
+/// channel then resampled as resample_frame_plain_clamp resamples it alone.
 [[nodiscard]] Image resample_first_pass(const Image& frame,
                                         std::span<const FrameTransform> transforms,
                                         std::size_t width, std::size_t height, double ringing_limit,

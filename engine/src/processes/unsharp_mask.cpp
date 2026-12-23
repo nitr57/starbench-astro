@@ -673,7 +673,8 @@ class UnsharpMask final : public Process {
         for (std::size_t c = 0; c < input.channels(); ++c) {
             const auto plane = input.plane(c);
             const auto target = output.plane(c);
-            const std::vector<std::uint8_t> usable = detail::finite_mask(plane);
+            const std::vector<std::uint8_t> usable =
+                detail::finite_mask(std::span<const std::span<const float>>(&plane, 1), context);
             const ExecutionContext part =
                 context.part(weight_end + share * static_cast<double>(c),
                              weight_end + share * static_cast<double>(c + 1));

@@ -111,6 +111,7 @@ OpenedIntegrationDevice open_integration_device(const IntegrationDevice& device)
             opened.unopened = Texts::tr("The rejection and combination ran on the CPU: the GPU "
                                         "device %1 could not be opened (%2).")
                                   .arg(device.choice.name, reason);
+            opened.reason = reason;
         }
     }
     return opened;

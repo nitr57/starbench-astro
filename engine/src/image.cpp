@@ -52,6 +52,14 @@ Image::Image(std::size_t width, std::size_t height, std::size_t channels, Uninit
     : width_(width), height_(height), channels_(channels),
       samples_(checked_sample_count(width, height, channels)) {}
 
+Image::Image(const Image& source, const ImageMetadata& metadata, Borrowed /*tag*/)
+    : width_(source.width_), height_(source.height_), channels_(source.channels_),
+      borrowed_(source.samples().data()), metadata_(metadata) {}
+
+Image::Image(const Image& other)
+    : width_(other.width_), height_(other.height_), channels_(other.channels_),
+      samples_(other.samples().begin(), other.samples().end()), metadata_(other.metadata_) {}
+
 Image Image::uninitialized(std::size_t width, std::size_t height, std::size_t channels) {
     return Image(width, height, channels, Uninitialized{});
 }
@@ -67,7 +75,7 @@ Image& Image::operator=(const Image& other) {
 Image::Image(Image&& other) noexcept
     : width_(std::exchange(other.width_, 0)), height_(std::exchange(other.height_, 0)),
       channels_(std::exchange(other.channels_, 0)), samples_(std::move(other.samples_)),
-      metadata_(std::move(other.metadata_)) {
+      borrowed_(std::exchange(other.borrowed_, nullptr)), metadata_(std::move(other.metadata_)) {
     other.samples_.clear();
     other.metadata_ = {};
 }
@@ -78,6 +86,7 @@ Image& Image::operator=(Image&& other) noexcept {
         height_ = std::exchange(other.height_, 0);
         channels_ = std::exchange(other.channels_, 0);
         samples_ = std::move(other.samples_);
+        borrowed_ = std::exchange(other.borrowed_, nullptr);
         metadata_ = std::move(other.metadata_);
         other.samples_.clear();
         other.metadata_ = {};
@@ -96,7 +105,7 @@ std::span<const float> Image::plane(std::size_t channel) const {
     if (channel >= channels_) {
         throw std::out_of_range("image channel out of range");
     }
-    return std::span<const float>(samples_).subspan(channel * plane_size(), plane_size());
+    return samples().subspan(channel * plane_size(), plane_size());
 }
 
 std::size_t Image::index_of(std::size_t x, std::size_t y, std::size_t channel) const {
@@ -111,7 +120,7 @@ float& Image::at(std::size_t x, std::size_t y, std::size_t channel) {
 }
 
 float Image::at(std::size_t x, std::size_t y, std::size_t channel) const {
-    return samples_[index_of(x, y, channel)];
+    return samples()[index_of(x, y, channel)];
 }
 
 } // namespace starbench

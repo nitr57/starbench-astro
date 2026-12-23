@@ -34,6 +34,7 @@
 #include <starbench/convolution_kernel.h>
 #include <starbench/gpu.h>
 #include <starbench/image.h>
+#include <starbench/mask_brush.h>
 #include <starbench/process.h>
 
 #include <catch2/catch_test_macros.hpp>
@@ -439,7 +440,7 @@ TEST_CASE("the GPU curves give the CPU's bits for several curves in one step", "
         unsigned seed = 101;
         for (const char* interpolation : {"monotone", "akima", "spline", "linear"}) {
             for (std::size_t i = 0; i + 2 < shapes.size(); ++i) {
-                // The channels, RGB and the luminance run on the GPU, one pass per curve; a
+                // The channels, RGB and the luminance run on the GPU in one run; a
                 // curve of L*a*b* or HSV beside them sends the step to the CPU.
                 ParameterSet parameters = curves.default_parameters();
                 parameters.set("interpolation", std::string(interpolation));
@@ -456,6 +457,56 @@ TEST_CASE("the GPU curves give the CPU's bits for several curves in one step", "
                 parameters.set("points_relative_chroma", shapes[i + 1]);
                 check_exact(curves, colour_pixels(seed++), parameters, device);
             }
+        }
+    });
+}
+
+namespace {
+
+constexpr const char* range_sources[] = {"luminance", "lightness", "red",     "green",
+                                         "blue",      "maximum",   "minimum", "saturation"};
+
+} // namespace
+
+TEST_CASE("the GPU curves give the CPU's bits for every set of curves in one step",
+          "[curves][gpu]") {
+    const Process& curves = process("curves");
+    const std::vector<PointList> shapes = test_curves();
+    const char* const lists[] = {"points", "points_red", "points_green", "points_blue",
+                                 "points_luminance"};
+    on_each_float64_way([&](GpuDevice& device) {
+        unsigned seed = 501;
+        for (unsigned set = 0; set < 32; ++set) {
+            ParameterSet parameters = curves.default_parameters();
+            for (std::size_t i = 0; i < 5; ++i) {
+                if ((set >> i & 1U) != 0) {
+                    // Not the first shape, the straight line, which is no stage.
+                    parameters.set(lists[i], shapes[1 + (set + i) % (shapes.size() - 1)]);
+                }
+            }
+            for (const bool limited : {false, true}) {
+                if (limited) {
+                    parameters.set("range_lower", 0.2);
+                    parameters.set("range_upper", 0.7);
+                    parameters.set("range_source", std::string(range_sources[set % 8]));
+                    parameters.set("range_invert", set % 3 == 0);
+                }
+                CAPTURE(set, limited);
+                for (const std::size_t channels :
+                     {std::size_t{1}, std::size_t{2}, std::size_t{3}, std::size_t{4}}) {
+                    const Image image = adversarial_image(53, 41, channels, seed++);
+                    check_exact(curves, image, parameters, device);
+                    check_exact(curves, image, parameters, device, 211);
+                }
+                check_exact(curves, colour_pixels(seed++), parameters, device);
+            }
+            // A blurred range, and one with a painted stroke, which are mixed on the CPU.
+            const Image image = adversarial_image(53, 41, 3, seed++);
+            ParameterSet painted = parameters;
+            painted.set(starbench::mask_strokes_key, std::string("+ 3 1 1 1 2 4 5"));
+            check_exact(curves, image, painted, device);
+            parameters.set("range_blur", 1.5);
+            check_exact(curves, image, parameters, device);
         }
     });
 }
@@ -502,9 +553,6 @@ void set_range(ParameterSet& parameters, const TestRange& range, const char* sou
     parameters.set("range_source", std::string(source));
 }
 
-constexpr const char* range_sources[] = {"luminance", "lightness", "red",     "green",
-                                         "blue",      "maximum",   "minimum", "saturation"};
-
 } // namespace
 
 TEST_CASE("the GPU curves limited to a range give the CPU's bits", "[curves][gpu]") {
@@ -515,7 +563,7 @@ TEST_CASE("the GPU curves limited to a range give the CPU's bits", "[curves][gpu
         for (const TestRange& range : test_ranges) {
             for (const char* source : range_sources) {
                 for (const char* mode : {"each_channel", "red", "luminance", "lightness", "hue"}) {
-                    // One curve in one pass, mixed in the kernel (or after it, by lightness);
+                    // One curve, mixed in the kernel (or after it, by lightness);
                     // the curves of L*a*b* and HSV run on the CPU.
                     ParameterSet parameters = curves.default_parameters();
                     parameters.set("points", points);
@@ -529,7 +577,7 @@ TEST_CASE("the GPU curves limited to a range give the CPU's bits", "[curves][gpu
                     }
                     check_exact(curves, colour_pixels(seed++), parameters, device);
                 }
-                // Several curves, in several passes, mixed with the input after the last.
+                // Several curves in one run, mixed in the same way.
                 ParameterSet several = curves.default_parameters();
                 several.set("points", points);
                 several.set("points_green", PointList{{0.0, 0.0}, {0.5, 0.7}, {1.0, 1.0}});
@@ -1584,6 +1632,62 @@ TEST_CASE("the GPU Gaussian blur with a large radius gives the CPU's bits",
         // Strips and a grid of tiles whose margins are larger than their cores.
         check_exact(blur, image, parameters, device, 173 * 250);
         check_exact(blur, image, parameters, device, 250 * 250);
+    });
+}
+
+TEST_CASE("the GPU Gaussian blur and unsharp mask give the CPU's bits near and far from samples "
+          "without a value",
+          "[gaussian_blur][unsharp_mask][gpu]") {
+    // Large enough for blocks of 32 x 32 pixels with and without such a sample in their reach.
+    constexpr std::size_t width = 421;
+    constexpr std::size_t height = 331;
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    std::vector<Image> images;
+    // An empty border, straight and slanted, each in one channel only.
+    Image borders = smooth_image(width, height, 3, 21);
+    for (std::size_t y = 0; y < height; ++y) {
+        for (std::size_t x = 0; x < width; ++x) {
+            if (x < 2 || y + 1 == height) {
+                borders.at(x, y, 0) = nan;
+            }
+            if (x * 25 < y || y * 40 + x < 90) {
+                borders.at(x, y, 2) = nan;
+            }
+        }
+    }
+    images.push_back(borders);
+    // Single holes: inside, at the edges of blocks and in the last corner.
+    Image holes = smooth_image(width, height, 3, 22);
+    holes.at(200, 150, 0) = nan;
+    holes.at(224, 160, 1) = nan;
+    holes.at(255, 191, 1) = std::numeric_limits<float>::infinity();
+    holes.at(width - 1, height - 1, 2) = nan;
+    images.push_back(holes);
+    const Process& blur = process("gaussian_blur");
+    const Process& sharpen = process("unsharp_mask");
+    on_each_float64_way([&](GpuDevice& device) {
+        for (const Image& image : images) {
+            // Reaches of 4, 32 and 33 pixels, the last two at and beyond the side of a block.
+            for (const double radius : {1.0, 8.0, 8.1}) {
+                CAPTURE(radius);
+                ParameterSet parameters = blur.default_parameters();
+                parameters.set("radius", radius);
+                check_exact(blur, image, parameters, device);
+                check_exact(blur, image, parameters, device, 170 * 170);
+            }
+            ParameterSet parameters = sharpen.default_parameters();
+            parameters.set("radius", 5.0);
+            check_exact(sharpen, image, parameters, device, 170 * 170);
+        }
+        // A reach of several blocks, with whole blocks beyond it, and sums of huge samples there.
+        Image corner = smooth_image(width, height, 1, 23);
+        corner.at(3, 5, 0) = nan;
+        corner.at(300, 200, 0) = std::numeric_limits<float>::max();
+        corner.at(301, 200, 0) = std::numeric_limits<float>::max();
+        ParameterSet parameters = blur.default_parameters();
+        parameters.set("radius", 25.0);
+        check_exact(blur, corner, parameters, device);
+        check_exact(blur, corner, parameters, device, 290 * 290);
     });
 }
 

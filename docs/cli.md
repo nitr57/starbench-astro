@@ -429,7 +429,7 @@ starbench-cli register <output-folder> <frame>... [--list <file>] [--reference <
     [--scale-tolerance <q>] [--allow-mirrored] [--distortion] [--align-channels] [--ringing-limit <q>]
     [--minimum-stars <n>] [--maximum-fwhm-ratio <r>] [--maximum-elongation <r>] [--maximum-rms <pixels>]
     [--record <file>] [--transforms-only] [--format fits|xisf] [--suffix <text>] [--overwrite]
-    [--stop-on-error] [--memory <MiB>] [--threads <n>] [--quiet]
+    [--stop-on-error] [--memory <MiB>] [--threads <n>] [--device cpu|gpu|gpu:<index>] [--quiet]
 ```
 
 Aligns frames by their stars ([Star Alignment](procedures/star_alignment.md)). Defaults: the
@@ -437,6 +437,8 @@ reference is chosen by the command, `--model projective`, `--interpolation lancz
 `--faintest 5`, `--largest 16`, `--minimum-pairs 6`, `--match-radius 3`, `--scale-tolerance 0.1`, `--ringing-limit 0.3`,
 `--suffix _registered`. `--record <file>` writes the registration record that `drizzle` reads, a
 relative path inside the output folder; `--transforms-only` writes no frames and needs `--record`.
+`--device` resamples the frames with Lanczos-3 and bicubic on a GPU device, with the same results; the
+rest runs on the CPU.
 
 ```sh
 starbench-cli register registered/ calibrated/*.fits --record registration.json
@@ -852,7 +854,7 @@ what the steps do; the file of an arrangement is that of `--write`.
 | `--intermediate` | `remove`, `keep-calibrated` or `keep-all` | `remove` |
 | `--format` | `input`, `fits` or `xisf` | `input` |
 | `--memory` | 64 to 1048576 MiB per step | a quarter of the installed memory, 2 to 32 GiB |
-| `--device` | For masters, integrations, the reference of Local Normalisation and the first result of Drizzle Integration; the results are the same on a device | `cpu` |
+| `--device` | For masters, the resampling of the registered lights, integrations, the reference of Local Normalisation and the first result of Drizzle Integration; the results are the same on a device | `cpu` |
 | `--threads` | The threads of every step | one per core |
 | `--check` | Prints the findings and runs nothing | |
 | `--plan` | Also prints the steps and the keys of groups, targets and stacks | |

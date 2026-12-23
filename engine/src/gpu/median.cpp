@@ -54,8 +54,7 @@ class Selection {
     void clear() {
         MedianParameters parameters;
         parameters.operation = static_cast<std::uint32_t>(MedianOperation::clear);
-        kernel_.run({buffers_.front(), &state_}, gpu_parameter_bytes(parameters),
-                    GpuWorkGroups{.x = gpu_group_count(bin_count + 1, group_size), .y = 1, .z = 1});
+        submit({buffers_.front(), &state_}, parameters, gpu_group_count(bin_count + 1, group_size));
     }
 
     /// The counts of the keys with the bits of prefix above shift + 8, by their 8 bits from shift.
@@ -94,9 +93,15 @@ class Selection {
         const std::uint32_t groups = std::min(
             {gpu_group_count(count_, group_size), most_groups, device_.info().max_work_groups[0]});
         for (GpuBuffer* buffer : buffers_) {
-            kernel_.run({buffer, &state_}, gpu_parameter_bytes(parameters),
-                        GpuWorkGroups{.x = groups, .y = 1, .z = 1});
+            submit({buffer, &state_}, parameters, groups);
         }
+    }
+
+    /// Submits one run without waiting for it: reading state_ waits for the runs before.
+    void submit(const std::array<GpuBuffer*, 2>& buffers, const MedianParameters& parameters,
+                std::uint32_t groups) {
+        submit_kernel(kernel_, buffers, gpu_parameter_bytes(parameters),
+                      GpuWorkGroups{.x = groups, .y = 1, .z = 1});
     }
 
     GpuDevice& device_;

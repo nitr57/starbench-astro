@@ -49,8 +49,8 @@
 // weight in 32-bit floating point could fall on the other side of a hard edge, which would cost
 // the whole change of the curve there). The mixes on both sides then differ before their rounding
 // by w times the difference of the curve's values, at most the bound above, and their roundings
-// to float by at most u more: |GPU - CPU| < 8.1e-5 + 6e-8. A range limited by the lightness is
-// mixed on the CPU (curves.cpp).
+// to float by at most u more: |GPU - CPU| < 8.1e-5 + 6e-8. A range limited by the lightness,
+// blurred or painted is mixed on the CPU (curves.cpp).
 //
 // The declared tolerance is 1e-4. Other curves and the luminance mode are computed by
 // curves.comp.

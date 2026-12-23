@@ -12,6 +12,7 @@
 #pragma once
 
 #include "background.h"
+#include "integration_run.h"
 
 #include <starbench/frame_commands.h>
 #include <starbench/process_declaration.h>
@@ -76,11 +77,13 @@ using StarAlignmentOutcome = Outcome<StarAlignmentResult>;
 /// Registers the frames on a thread of pool. done(outcome) is called on the thread of receiver
 /// when it has ended, unless receiver is destroyed first; progress(fraction), if given, there
 /// too. Setting cancel stops it. Finished files stay. In-memory results are delivered together.
+/// The frames are resampled on the GPU device where it can do it exactly, with the same results;
+/// the report's device_note says why where the CPU did it instead.
 void run_star_alignment(QThreadPool& pool, QObject* receiver,
                         std::vector<std::filesystem::path> frames, RegistrationOptions options,
                         RegistrationOutput output, std::shared_ptr<std::atomic<bool>> cancel,
                         std::function<void(StarAlignmentOutcome)> done,
-                        std::function<void(double)> progress = {});
+                        std::function<void(double)> progress = {}, IntegrationDevice device = {});
 
 /// One line saying what was registered: the frames registered, failed and left out of those
 /// given, the reference, the folder or the record, and the time.
@@ -89,7 +92,8 @@ void run_star_alignment(QThreadPool& pool, QObject* receiver,
 /// The lines for the console after the summary: the reference and why it was chosen, one line
 /// per frame (its model, pairs, residual, shift, rotation and scale, the distortion model if one
 /// was fitted, the shift and scale of each channel if they were aligned each by itself, or why it
-/// failed or was left out), the engine's warnings, and undersampled_caution where the reference's
+/// failed or was left out), where the frames were resampled, the engine's warnings, and
+/// undersampled_caution where the reference's
 /// stars are undersampled and frames were resampled.
 [[nodiscard]] QStringList star_alignment_report_lines(const RegistrationReport& report);
 

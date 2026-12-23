@@ -18,6 +18,7 @@
 #include "main_window.h"
 #include "mcp_tools.h"
 #include "mcp_workspace.h"
+#include "multiscale/median_device.h"
 #include "test_support.h"
 
 #include <starbench/document.h>
@@ -461,13 +462,22 @@ TEST_CASE("layer render: adjustment layers run on the chosen device after every 
 
 TEST_CASE("layer render: Dynamic Range Compression with medians gives the CPU's result",
           "[app][session][gpu]") {
-    // The median smoothing has no device path: with a device chosen the adjustment layer is
-    // computed on the CPU, bit for bit, and the console says so.
+    // With a device chosen the adjustment layer computes the medians of its 4th layer there and
+    // the rest on the CPU, bit for bit; the console has a warning only if the device cannot.
     const std::size_t index = starbench::test::device_under_test();
     const starbench::test::ValidationMessages messages;
+    const Image image = starbench::app::test::linear_image(64, 48, 3, 23);
+    bool takes_medians = false;
+    {
+        starbench::GpuDevice device = starbench::open_gpu_device(index, messages.options());
+        starbench::ExecutionContext context;
+        context.gpu.device = &device;
+        const starbench::detail::DeviceMedian device_medians(
+            context, {.width = image.width(), .height = image.height()});
+        takes_medians = device_medians.refusal().empty();
+    }
     {
         SessionEnvironment environment(messages.options());
-        const Image image = starbench::app::test::linear_image(64, 48, 3, 23);
         auto session = environment.session(image, QStringLiteral("/images/m31.fits"));
         session->set_device_source(
             [index] { return ComputeChoice{index, QStringLiteral("device under test")}; });
@@ -484,8 +494,11 @@ TEST_CASE("layer render: Dynamic Range Compression with medians gives the CPU's 
         CHECK(identical(*session->image(), applied(image, compression, medians)));
         const std::vector<QString> warnings =
             entries_from(environment.log, first, LogLevel::warning);
-        REQUIRE(warnings.size() == 1);
-        CHECK(warnings.front().contains(QStringLiteral("median smoothing")));
+        for (const QString& warning : warnings) {
+            CHECK(warning.contains(
+                QStringLiteral("Dynamic Range Compression ran on the processor: ")));
+        }
+        CHECK(warnings.size() == (takes_medians ? 0U : 1U));
     }
     messages.check_none();
 }

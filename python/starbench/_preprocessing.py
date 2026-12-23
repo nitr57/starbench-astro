@@ -15,9 +15,9 @@ def preprocess(arrangement, *, device=None, threads=0, progress=None, local=None
     integration of each stack, drizzle integration, colour images and plate solving, as far as
     they are on, into its output folder (masters/, stacks/, registered/<target>/registration.json,
     logs/ with report.txt, report.json, run.log, the arrangement as run and the record of the run,
-    journal.json). device (a GpuDevice, or None for the CPU) runs the masters and the integrations
-    there, with the same results; threads limits the threads (0 for one per core); progress
-    receives the share of the whole run done.
+    journal.json). device (a GpuDevice, or None for the CPU) runs the masters, the resampling
+    of the registration and the integrations there, with the same results; threads limits the
+    threads (0 for one per core); progress receives the share of the whole run done.
 
     Plate Solve solves against the star catalogue as solve does: the local catalogue (local, by
     default the downloaded one), the cache (cache, by default the standard one) and, with online,

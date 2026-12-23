@@ -5,9 +5,11 @@
 //
 // Memory. The device holds chunks of rows of one channel: the samples of every frame used
 // (4 bytes per sample) and of the master subtracted from them, if any, and, with local
-// normalisation, the rows of spline coefficients and scales of every frame (8 bytes a value); and
-// once, for the chunk the kernel combines, the result and the two maps (12 bytes per pixel) and
-// the list of pixels left to the CPU (4 bytes per pixel). Where the host can write the device's
+// normalisation, the rows of spline coefficients and scales of every frame (8 bytes a value), and
+// with large-scale rejection its areas (a bit per sample and side); and once, for the chunk the
+// kernel combines, the result and the two maps (12 bytes per pixel; where they need more, the
+// marks of the samples a large-scale rejection finds first, a bit per sample and side) and the
+// list of pixels left to the CPU (4 bytes per pixel). Where the host can write the device's
 // memory directly (create_upload_buffer: resizable BAR on a discrete GPU, the shared memory of an
 // integrated or software device), there are two sets of samples and coefficients of chunks of at
 // most stream_chunk_pixels pixels, so that the host fills one while the kernel combines the
@@ -165,6 +167,9 @@ constexpr std::uint32_t map_range_flag = 64U;
 constexpr std::uint32_t keep_some_flag = 128U;
 constexpr std::uint32_t cfa_sites_flag = 256U;
 constexpr std::uint32_t odd_row_flag = 512U;
+constexpr std::uint32_t large_scale_low_flag = 1024U;
+constexpr std::uint32_t large_scale_high_flag = 2048U;
+constexpr std::uint32_t mark_rejected_flag = 4096U;
 
 /// The doubles at the start of the constants (see integration.comp), and the words per frame
 /// and per column tap.
@@ -226,6 +231,22 @@ std::size_t row_words_of(const DeviceIntegrationRun& run) { return measures_rows
 /// that of the number of kept samples and that of their mean's offset (see integration.comp).
 std::size_t result_planes(const DeviceIntegrationRun& run) { return run.spread ? 6 : 3; }
 
+/// The words of a row of a mask of the large-scale rejection, and of the masks of every frame, low
+/// and high, per row of a chunk (see integration.comp).
+std::size_t mask_row_words(const DeviceIntegrationRun& run) { return (run.width + 31) / 32; }
+std::size_t mask_words_of(const DeviceIntegrationRun& run) {
+    return run.large_scale ? 2 * run.frames * mask_row_words(run) : 0;
+}
+
+/// The words per row of a chunk of a set's samples (the frames', the master's and the large-scale
+/// areas) and of the results (the planes, or the marks of the samples rejected).
+std::size_t sample_words_of(const DeviceIntegrationRun& run) {
+    return (run.frames + (run.subtract ? 1 : 0)) * run.width + mask_words_of(run);
+}
+std::size_t result_words_of(const DeviceIntegrationRun& run) {
+    return std::max(result_planes(run) * run.width, mask_words_of(run));
+}
+
 /// The words of the critical values of generalised ESD: a double for 0 to n samples.
 std::size_t critical_words_of(const DeviceIntegrationRun& run) {
     return run.options->rejection == IntegrationRejection::generalised_esd ? 2 * (run.frames + 1)
@@ -246,12 +267,10 @@ ChunkLayout chunk_layout(const GpuDeviceInfo& device, const GpuMemoryAllowance& 
     const std::size_t width = std::max<std::size_t>(run.width, 1);
     layout.constant_words = constant_words_of(run);
     layout.coefficient_words_per_row = run.column_taps.empty() ? 0 : 2 * n * run.row_length;
-    // Planes of samples: the frames' and the master's.
-    const std::size_t planes = n + (run.subtract ? 1 : 0);
     // Words per row of a chunk: the samples, the result, the maps and the spread, the list of
     // pixels left to the CPU, the coefficients, the row's factor.
     const std::uint64_t row_words =
-        std::uint64_t{width} * (sets * planes + result_planes(run) + 1) +
+        std::uint64_t{sets} * sample_words_of(run) + result_words_of(run) + width +
         sets * layout.coefficient_words_per_row + row_words_of(run);
     // Besides the rows: the constants, the counters, and a word for each buffer that a run
     // without its contents still makes (a device buffer holds at least one): the coefficients'
@@ -262,18 +281,17 @@ ChunkLayout chunk_layout(const GpuDeviceInfo& device, const GpuMemoryAllowance& 
     layout.row_words = row_words;
     layout.fixed_words = fixed_words;
     // The largest buffer's words per row: the samples' of a set, the results' (as many planes as
-    // the run has), the coefficients' of a set or the counters' (the list of pixels left to the
-    // CPU, after the counters themselves).
-    const std::uint64_t largest_row_words =
-        std::max<std::uint64_t>({std::uint64_t{width} * std::max(planes, result_planes(run)),
-                                 layout.coefficient_words_per_row, width});
+    // the run has, or the marks of a large-scale rejection), the coefficients' of a set or the
+    // counters' (the list of pixels left to the CPU, after the counters themselves).
+    const std::uint64_t largest_row_words = std::max<std::uint64_t>(
+        {sample_words_of(run), result_words_of(run), layout.coefficient_words_per_row, width});
     const std::uint64_t buffer_words = device.max_buffer_size / 4;
     // Indices of samples and counts of a chunk are 32-bit numbers.
     std::uint64_t pixels = max_pixels != 0 ? max_pixels : preferred_device_chunk_pixels;
-    pixels = std::min<std::uint64_t>(pixels,
-                                     std::numeric_limits<std::uint32_t>::max() /
-                                         std::max<std::size_t>(planes + 1, result_planes(run) + 1));
     std::uint64_t rows = pixels / width;
+    rows = std::min<std::uint64_t>(
+        rows, std::numeric_limits<std::uint32_t>::max() /
+                  (std::max(sample_words_of(run), result_words_of(run)) + width));
     rows = std::min<std::uint64_t>(rows, buffer_words / largest_row_words);
     rows = buffer_words > counter_words(n)
                ? std::min<std::uint64_t>(rows, (buffer_words - counter_words(n)) / width)
@@ -294,7 +312,8 @@ std::string kernel_defines(const DeviceIntegrationRun& run) {
     return "#define METHOD " + std::to_string(static_cast<int>(run.options->rejection)) +
            "\n#define MOST_FRAMES " + std::to_string(most) + "\n#define LOCAL_NORMALISATION " +
            (run.column_taps.empty() ? "0" : "1") + "\n#define SUBTRACT " +
-           (run.subtract ? "1" : "0") + "\n#define SPREAD " + (run.spread ? "1" : "0") + "\n";
+           (run.subtract ? "1" : "0") + "\n#define SPREAD " + (run.spread ? "1" : "0") +
+           "\n#define LARGE_SCALE " + (run.large_scale ? "1" : "0") + "\n";
 }
 
 /// Words of a double, low word first.
@@ -411,10 +430,10 @@ DeviceIntegrationBuffers device_integration_buffers(const GpuDeviceInfo& device,
     DeviceIntegrationBuffers buffers;
     buffers.rows = layout.rows;
     buffers.sets = sets;
-    buffers.samples = 4 * (run.frames + (run.subtract ? 1 : 0)) * pixels;
+    buffers.samples = 4 * std::uint64_t{sample_words_of(run)} * layout.rows;
     buffers.coefficients =
         4 * std::max<std::uint64_t>(layout.coefficient_words_per_row * layout.rows, 1);
-    buffers.results = 4 * result_planes(run) * pixels;
+    buffers.results = 4 * std::uint64_t{result_words_of(run)} * layout.rows;
     buffers.counters = 4 * (counter_words(run.frames) + pixels);
     buffers.row_factors = 4 * std::max<std::uint64_t>(row_words_of(run) * layout.rows, 1);
     buffers.constants = 4 * std::uint64_t{layout.constant_words};
@@ -447,7 +466,7 @@ DeviceIntegration::DeviceIntegration(GpuDevice& device, const DeviceIntegrationR
         throw GpuMemoryError(device.info().name + ": too little memory for one row of the frames");
     }
     const std::size_t n = run.frames;
-    const std::size_t planes = n + (run.subtract ? 1 : 0);
+    const std::size_t sample_words = sample_words_of(run);
     const std::size_t width = run.width;
     // Two sets of smaller chunks where the host writes them into the device's memory directly,
     // so that one chunk's samples go to the device while the kernel combines the other's; one
@@ -456,14 +475,14 @@ DeviceIntegration::DeviceIntegration(GpuDevice& device, const DeviceIntegrationR
         max_pixels != 0 ? std::min(max_pixels, stream_chunk_pixels) : stream_chunk_pixels;
     const ChunkLayout streamed = chunk_layout(device.info(), allowance, run, stream_pixels, 2);
     if (streamed.rows > 0 && !one_set.load()) {
-        GpuBuffer samples = create_upload_buffer(device, planes * streamed.rows * width);
+        GpuBuffer samples = create_upload_buffer(device, sample_words * streamed.rows);
         if (host_writes_directly(samples)) {
             layout = streamed;
             const std::size_t coefficients =
                 std::max<std::size_t>(layout.coefficient_words_per_row * layout.rows, 1);
             sets_.push_back(
                 ChunkSet{std::move(samples), create_upload_buffer(device, coefficients)});
-            sets_.push_back(ChunkSet{create_upload_buffer(device, planes * layout.rows * width),
+            sets_.push_back(ChunkSet{create_upload_buffer(device, sample_words * layout.rows),
                                      create_upload_buffer(device, coefficients)});
         }
     }
@@ -473,7 +492,7 @@ DeviceIntegration::DeviceIntegration(GpuDevice& device, const DeviceIntegrationR
                       ? chunk_rows_
                       : std::clamp<std::size_t>(first_chunk_pixels / width, 1, chunk_rows_);
     if (sets_.empty()) {
-        sets_.push_back(ChunkSet{device.create_buffer(planes * chunk_pixels_),
+        sets_.push_back(ChunkSet{device.create_buffer(sample_words * chunk_rows_),
                                  device.create_buffer(std::max<std::size_t>(
                                      layout.coefficient_words_per_row * chunk_rows_, 1))});
     }
@@ -484,7 +503,7 @@ DeviceIntegration::DeviceIntegration(GpuDevice& device, const DeviceIntegrationR
             std::to_string(n) + '|' + std::to_string(run.width) + '|' +
             std::to_string(run.channels) + '|' + std::to_string(chunk_rows_) + '|' +
             std::to_string(sets_.size());
-    results_ = device.create_buffer(result_planes(run) * chunk_pixels_);
+    results_ = device.create_buffer(result_words_of(run) * chunk_rows_);
     counters_ = device.create_buffer(counter_words(n) + chunk_pixels_);
     rows_ = device.create_buffer(std::max<std::size_t>(row_words_of(run) * chunk_rows_, 1));
 
@@ -526,6 +545,17 @@ DeviceIntegration::DeviceIntegration(GpuDevice& device, const DeviceIntegrationR
     constants_.write(0, as_floats(words));
 }
 
+std::vector<bool> DeviceIntegration::large_scale_sides() const {
+    std::vector<bool> sides;
+    if (run_.large_scale && run_.options->large_scale_low) {
+        sides.push_back(false);
+    }
+    if (run_.large_scale && run_.options->large_scale_high) {
+        sides.push_back(true);
+    }
+    return sides;
+}
+
 void DeviceIntegration::upload(const FrameStrip& strip, Chunk& chunk,
                                const DeviceStripOutput& output) {
     const DeviceIntegrationRun& run = run_;
@@ -559,6 +589,37 @@ void DeviceIntegration::upload(const FrameStrip& strip, Chunk& chunk,
     });
     chunk.odd_row = (strip.first_row() + chunk.first_row) % 2 != 0;
     chunk.exact = true;
+    chunk.marks = output.rejected != nullptr;
+    if (output.area != nullptr) {
+        // The masks of a side, frame after frame, whose rows end in padding.
+        const std::size_t row_words = mask_row_words(run);
+        const std::size_t row_bytes = (width + 7) / 8;
+        const std::size_t side_words = n * chunk.rows * row_words;
+        for (const bool high : large_scale_sides()) {
+            write_buffer(
+                set.samples, planes * pixels + (high ? side_words : 0), side_words,
+                [&](std::size_t first, std::span<float> part) {
+                    for (std::size_t done = 0; done < part.size();) {
+                        const std::size_t row = (first + done) / row_words;
+                        const std::size_t word = (first + done) % row_words;
+                        const std::size_t length = std::min(row_words - word, part.size() - done);
+                        const std::size_t bytes = std::min(4 * length, row_bytes - 4 * word);
+                        std::array<std::byte, 4> last{};
+                        const std::uint8_t* source =
+                            output.area(row / chunk.rows, high, c,
+                                        chunk.first_row + row % chunk.rows) +
+                            4 * word;
+                        const std::size_t whole = bytes / 4 * 4;
+                        std::memcpy(part.data() + done, source, whole);
+                        if (whole < bytes) {
+                            std::memcpy(last.data(), source + whole, bytes - whole);
+                            std::memcpy(part.data() + done + whole / 4, last.data(), last.size());
+                        }
+                        done += length;
+                    }
+                });
+        }
+    }
     if (run.column_taps.empty()) {
         return;
     }
@@ -599,6 +660,10 @@ void DeviceIntegration::submit(const Chunk& chunk) {
     if (run.cfa_sites) {
         parameters.flags |= cfa_sites_flag | (chunk.odd_row ? odd_row_flag : 0U);
     }
+    for (const bool high : large_scale_sides()) {
+        parameters.flags |= high ? large_scale_high_flag : large_scale_low_flag;
+    }
+    parameters.flags |= chunk.marks ? mark_rejected_flag : 0U;
     parameters.combination = static_cast<std::uint32_t>(options.combination);
     // More than the frames is as many as the frames: nothing is rejected.
     parameters.min_max_low = static_cast<std::uint32_t>(std::min(options.min_max_low, n + 1));
@@ -621,27 +686,29 @@ void DeviceIntegration::submit(const Chunk& chunk) {
     const std::array<GpuBuffer*, 6> buffers{&set.samples, &constants_, &set.coefficients,
                                             &results_,    &counters_,  &rows_};
     const GpuWorkGroups pixel_groups{.x = columns, .y = (groups + columns - 1) / columns, .z = 1};
-    if (!measures_rows(run)) {
-        const std::array<GpuDispatch, 1> dispatch{
-            GpuDispatch{gpu_parameter_bytes(parameters), pixel_groups}};
-        submit_kernel_sequence(kernel_, buffers, dispatch);
-        return;
-    }
-    // Averaged sigma clipping: the pixels' terms, the rows' factors, then the pixels.
+    std::vector<GpuDispatch> dispatches;
     KernelParameters terms = parameters;
-    terms.pass = 1;
     KernelParameters rows = parameters;
-    rows.pass = 2;
-    const std::uint32_t row_groups = gpu_group_count(chunk.rows, 64);
-    rows.group_columns = std::min(row_groups, device_.info().max_work_groups[0]);
-    const std::array<GpuDispatch, 3> dispatch{
-        GpuDispatch{gpu_parameter_bytes(terms), pixel_groups},
-        GpuDispatch{gpu_parameter_bytes(rows),
-                    GpuWorkGroups{.x = rows.group_columns,
-                                  .y = (row_groups + rows.group_columns - 1) / rows.group_columns,
-                                  .z = 1}},
-        GpuDispatch{gpu_parameter_bytes(parameters), pixel_groups}};
-    submit_kernel_sequence(kernel_, buffers, dispatch);
+    if (measures_rows(run)) {
+        // Averaged sigma clipping: the pixels' terms, the rows' factors, then the pixels.
+        terms.pass = 1;
+        rows.pass = 2;
+        const std::uint32_t row_groups = gpu_group_count(chunk.rows, 64);
+        rows.group_columns = std::min(row_groups, device_.info().max_work_groups[0]);
+        dispatches.push_back({gpu_parameter_bytes(terms), pixel_groups});
+        dispatches.push_back(
+            {gpu_parameter_bytes(rows),
+             GpuWorkGroups{.x = rows.group_columns,
+                           .y = (row_groups + rows.group_columns - 1) / rows.group_columns,
+                           .z = 1}});
+    }
+    KernelParameters clearing = parameters;
+    if (chunk.marks) {
+        clearing.pass = 3;
+        dispatches.push_back({gpu_parameter_bytes(clearing), pixel_groups});
+    }
+    dispatches.push_back({gpu_parameter_bytes(parameters), pixel_groups});
+    submit_kernel_sequence(kernel_, buffers, dispatches);
 }
 
 void DeviceIntegration::finish(const Chunk& chunk, const DeviceStripOutput& output,
@@ -696,9 +763,45 @@ void DeviceIntegration::finish(const Chunk& chunk, const DeviceStripOutput& outp
                 }
             });
     };
-    read_planes(0, output.low_map != nullptr ? 3 : 1);
-    if (output.spread != nullptr) {
-        read_planes(3, 3);
+    // The samples rejected on a side, added to the masks of the host; the parts begin and end at
+    // whole words, so no two threads share a byte.
+    const auto read_marks = [&](bool high) {
+        const std::size_t row_words = mask_row_words(run_);
+        const std::size_t row_bytes = (width + 7) / 8;
+        const std::size_t side_words = n * chunk.rows * row_words;
+        read_buffer(results_, high ? side_words : 0, side_words,
+                    [&](std::size_t first, std::span<const float> part) {
+                        if (fails) {
+                            throw simulated_failure(device_);
+                        }
+                        for (std::size_t done = 0; done < part.size();) {
+                            const std::size_t row = (first + done) / row_words;
+                            const std::size_t word = (first + done) % row_words;
+                            const std::size_t length =
+                                std::min(row_words - word, part.size() - done);
+                            const std::size_t bytes = std::min(4 * length, row_bytes - 4 * word);
+                            const auto* source =
+                                reinterpret_cast<const std::uint8_t*>(part.data() + done);
+                            std::uint8_t* into = output.rejected(row / chunk.rows, high, c,
+                                                                 chunk.first_row +
+                                                                     row % chunk.rows) +
+                                                 4 * word;
+                            for (std::size_t i = 0; i < bytes; ++i) {
+                                into[i] |= source[i];
+                            }
+                            done += length;
+                        }
+                    });
+    };
+    if (!chunk.marks) {
+        read_planes(0, output.low_map != nullptr ? 3 : 1);
+        if (output.spread != nullptr) {
+            read_planes(3, 3);
+        }
+    } else if (chunk.exact) {
+        for (const bool high : large_scale_sides()) {
+            read_marks(high);
+        }
     }
     std::vector<float> counter_floats(counter_words(n));
     counters_.read(0, counter_floats);
@@ -878,15 +981,21 @@ SharedStrip DeviceIntegration::share(const FrameStrip& strip, const DeviceStripO
     };
     const unsigned threads = std::max(context.thread_count(), 1U);
     const unsigned workers = threads > device_thread_reserve ? threads - device_thread_reserve : 1U;
-    Sharing& sharing = *sharing_;
-    if (sharing.key.empty()) {
-        sharing.key = kind_ + '|' + std::to_string(workers);
+    // The two times a large-scale rejection shares every strip are work of two kinds.
+    std::string key = kind_ + '|' + std::to_string(workers);
+    if (output.rejected != nullptr) {
+        key += "|marks";
+    }
+    if (sharing_->key != key) {
+        sharing_ = std::make_unique<Sharing>();
+        sharing_->key = std::move(key);
         const std::lock_guard lock(remembered_mutex);
-        if (const auto found = remembered.find(sharing.key); found != remembered.end()) {
-            sharing.speeds = found->second;
-            sharing.remembered = true;
+        if (const auto found = remembered.find(sharing_->key); found != remembered.end()) {
+            sharing_->speeds = found->second;
+            sharing_->remembered = true;
         }
     }
+    Sharing& sharing = *sharing_;
     sharing.halve();
 
     SharedStrip result;

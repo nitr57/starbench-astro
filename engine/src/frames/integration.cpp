@@ -38,10 +38,10 @@
 #include "frames/integration_device.h"
 #include "frames/integration_frames.h"
 #include "frames/integration_pixel.h"
+#include "frames/large_scale_area.h"
 #include "frames/normalisation_model.h"
 #include "multiscale/noise_estimate.h"
 #include "multiscale/plane_filters.h"
-#include "multiscale/starlet.h"
 #include "process/parallel.h"
 #include "statistics_range.h"
 
@@ -2157,32 +2157,6 @@ void write_integration_observation(ImageMetadata& metadata,
     write_observation_keywords(metadata, frames);
 }
 
-std::vector<std::uint8_t> large_scale_area(std::span<const std::uint8_t> rejected, PlaneSize size,
-                                           std::size_t layers, std::size_t growth,
-                                           const ExecutionContext& context) {
-    std::vector<float> plane(size.count());
-    for (std::size_t i = 0; i < plane.size(); ++i) {
-        plane[i] = rejected[i] != 0 ? 1.0F : 0.0F;
-    }
-    std::vector<float> denominators;
-    for (std::size_t scale = 0; scale < layers; ++scale) {
-        smooth_plane(plane, plane, size, starlet_kernel(scale), {}, denominators, context);
-    }
-    // The large area as 0 and the rest as 1, so that a minimum over a square grows it.
-    for (float& value : plane) {
-        value = value >= 0.5F ? 0.0F : 1.0F;
-    }
-    const std::size_t radius = growth << (layers - 1);
-    if (radius > 0) {
-        local_minimum(plane, size, radius, {}, context);
-    }
-    std::vector<std::uint8_t> area(size.count());
-    for (std::size_t i = 0; i < area.size(); ++i) {
-        area[i] = plane[i] == 0.0F ? 1 : 0;
-    }
-    return area;
-}
-
 void prepare_formula_weights(const IntegrationOptions& options, const FrameSet& frames,
                              std::vector<IntegratedFrame>& results,
                              const ExecutionContext& context) {
@@ -2751,10 +2725,12 @@ Integration integrate(std::span<const std::filesystem::path> paths,
         for (std::size_t i = 0; i < fates.size(); ++i) {
             const std::size_t mask = sources[i] * channels + c;
             if (large_scale_pass == 1) {
+                // Pixels a device leaves to the CPU may share a byte across threads.
                 if (fates[i] == detail::SampleFate::rejected_low && !low_masks.empty()) {
-                    low_masks[mask][byte] |= bit;
+                    std::atomic_ref(low_masks[mask][byte]).fetch_or(bit, std::memory_order_relaxed);
                 } else if (fates[i] == detail::SampleFate::rejected_high && !high_masks.empty()) {
-                    high_masks[mask][byte] |= bit;
+                    std::atomic_ref(high_masks[mask][byte])
+                        .fetch_or(bit, std::memory_order_relaxed);
                 }
             } else if (fates[i] == detail::SampleFate::kept) {
                 if (!low_masks.empty() && (low_masks[mask][byte] & bit) != 0) {
@@ -2841,6 +2817,9 @@ Integration integrate(std::span<const std::filesystem::path> paths,
         work.rejector.reject(work.judged, work.fates, work.sensor);
         if (large_scale) {
             large_scale_pixel(c, pixel, work.sources, work.fates);
+            if (large_scale_pass == 1) {
+                return;
+            }
         }
         std::size_t low = 0;
         std::size_t high = 0;
@@ -2894,11 +2873,7 @@ Integration integrate(std::span<const std::filesystem::path> paths,
     // The device memory of the run, held while device exists and released with it.
     detail::GpuMemoryReservation reservation;
     std::optional<detail::DeviceIntegration> device;
-    if (context.gpu.device != nullptr && large_scale) {
-        report.device_note = "The rejection and combination ran on the CPU: the large-scale "
-                             "rejection needs the samples each frame loses over the whole image, "
-                             "which the GPU device does not keep.";
-    } else if (context.gpu.device != nullptr && averaged && region.width != width) {
+    if (context.gpu.device != nullptr && averaged && region.width != width) {
         report.device_note = "The rejection and combination ran on the CPU: averaged sigma "
                              "clipping measures its noise on whole rows of the frames, and the GPU "
                              "device holds only the columns of the region.";
@@ -2929,6 +2904,7 @@ Integration integrate(std::span<const std::filesystem::path> paths,
         device_run.column_positions = column_positions;
         device_run.row_length = local_row_length;
         device_run.spread = spread_map != nullptr;
+        device_run.large_scale = large_scale;
         // What a run may take of the device's memory with none of this program's other runs on
         // it decides whether the device takes part, as the run decides; the memory is then
         // reserved, waiting while other runs of this program hold it.
@@ -3245,6 +3221,9 @@ Integration integrate(std::span<const std::filesystem::path> paths,
     // With the device: the device and the CPU's threads share the rows of the strip
     // (DeviceIntegration::share); the device's counts count once all its rows are done. If it
     // fails, the CPU combines its rows of this strip it had not finished and every strip after it.
+    // The pixels the device left to the CPU in the first pass of a large-scale rejection, which the
+    // report does not count.
+    std::uint64_t marking_cpu_pixels = 0;
     const auto combine = [&](const detail::FrameStrip& strip, const ExecutionContext& part) {
         prepare_row_factors(strip);
         if (!device) {
@@ -3273,6 +3252,17 @@ Integration integrate(std::span<const std::filesystem::path> paths,
         output.coefficients = [&](std::size_t c, std::size_t r, std::span<double> into) {
             local_coefficient_rows(c, strip.first_row() + r, into);
         };
+        if (large_scale) {
+            const auto mask_row = [&](std::size_t k, bool high, std::size_t c, std::size_t r) {
+                return (high ? high_masks : low_masks)[k * channels + c].data() +
+                       (strip.first_row() + r - region.y) * mask_row_bytes;
+            };
+            if (large_scale_pass == 1) {
+                output.rejected = mask_row;
+            } else {
+                output.area = mask_row;
+            }
+        }
         ExecutionContext on_threads;
         on_threads.cancel = part.cancel;
         on_threads.thread_limit = part.thread_limit;
@@ -3295,23 +3285,26 @@ Integration integrate(std::span<const std::filesystem::path> paths,
             all_rejected[c] += shared.counts.all_rejected[c];
         }
         report.device_rows += shared.device_rows;
-        report.device_cpu_pixels = device->pixels_on_cpu();
+        report.device_cpu_pixels = device->pixels_on_cpu() - marking_cpu_pixels;
         if (device->failed()) {
             std::string reason = shared.failure;
             if (reason.ends_with('.')) {
                 reason.pop_back();
             }
+            // In the first pass of a large-scale rejection nothing is combined yet.
+            const std::size_t first_on_cpu =
+                large_scale_pass == 1 ? region.y : strip.first_row() + shared.failed_row;
             report.device_note = "The GPU device " + context.gpu.device->info().name + " failed (" +
                                  reason + "); the CPU combined the rows from " +
-                                 std::to_string(strip.first_row() + shared.failed_row + 1) + " on.";
+                                 std::to_string(first_on_cpu + 1) + " on.";
             device.reset();
             reservation.release();
         }
     };
     double strips_begin = noise_end;
     if (large_scale) {
-        // The first pass: the masks of the pixel rejection; its result, maps and counts are
-        // made again by the second.
+        // The first pass: the masks of the pixel rejection. The result, the maps and the counts
+        // are the second's.
         const double middle = 0.5 * (noise_end + strips_end);
         large_scale_pass = 1;
         detail::read_strips(
@@ -3320,6 +3313,9 @@ Integration integrate(std::span<const std::filesystem::path> paths,
         std::fill(counts.begin(), counts.end(), 0);
         std::fill(all_rejected.begin(), all_rejected.end(), 0);
         non_finite = 0;
+        report.device_rows = 0;
+        report.device_cpu_pixels = 0;
+        marking_cpu_pixels = device ? device->pixels_on_cpu() : 0;
         const detail::PlaneSize size{.width = region.width, .height = region.height};
         // The masks share the threads of the run; the passes around them report the progress.
         const auto grow = [&](std::vector<std::vector<std::uint8_t>>& masks, std::size_t layers,
@@ -3328,24 +3324,25 @@ Integration integrate(std::span<const std::filesystem::path> paths,
             threads.outer.progress = nullptr;
             detail::parallel_for(
                 masks.size(), 1, threads.outer, [&](std::size_t begin, std::size_t end) {
-                    std::vector<std::uint8_t> plane(size.count());
                     for (std::size_t m = begin; m < end; ++m) {
-                        std::vector<std::uint8_t>& mask = masks[m];
-                        for (std::size_t i = 0; i < size.count(); ++i) {
-                            const std::size_t x = i % size.width;
-                            plane[i] =
-                                (mask[(i / size.width) * mask_row_bytes + x / 8] >> (x % 8)) & 1U;
-                        }
-                        const std::vector<std::uint8_t> area =
-                            detail::large_scale_area(plane, size, layers, growth, threads.inner);
-                        std::fill(mask.begin(), mask.end(), 0);
-                        for (std::size_t i = 0; i < size.count(); ++i) {
-                            const std::size_t x = i % size.width;
-                            if (area[i] != 0) {
-                                mask[(i / size.width) * mask_row_bytes + x / 8] |=
-                                    static_cast<std::uint8_t>(1U << (x % 8));
-                            }
-                        }
+                        std::vector<std::uint8_t> area(masks[m].size());
+                        detail::large_scale_area_rows(
+                            size, layers, growth,
+                            [&](std::size_t y, std::span<std::uint8_t> rejected) {
+                                const std::uint8_t* bits = masks[m].data() + y * mask_row_bytes;
+                                for (std::size_t x = 0; x < rejected.size(); ++x) {
+                                    rejected[x] = (bits[x / 8] >> (x % 8)) & 1U;
+                                }
+                            },
+                            [&](std::size_t y, std::span<const std::uint64_t> grown) {
+                                std::uint8_t* bits = area.data() + y * mask_row_bytes;
+                                for (std::size_t i = 0; i < mask_row_bytes; ++i) {
+                                    bits[i] = static_cast<std::uint8_t>(grown[i / 8] >>
+                                                                        (8 * (i % 8)));
+                                }
+                            },
+                            threads.inner);
+                        masks[m].swap(area);
                     }
                 });
         };

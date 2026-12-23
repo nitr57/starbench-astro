@@ -2,7 +2,7 @@
 
 # Star Alignment
 
-`star_alignment` · Menu: Preprocessing · Command: `starbench-cli register` · GPU: CPU only
+`star_alignment` · Menu: Preprocessing · Command: `starbench-cli register` · GPU: the frames can be resampled on a device, bit-equal; the rest on the CPU
 
 Between two exposures the sky moves a little on the sensor, and after a meridian flip it stands upside
 down. Star Alignment finds the same stars in all frames, chooses one frame as the reference and lays the
@@ -357,9 +357,26 @@ without distortion the result is the same bit for bit as with the option off.
 
 ## GPU
 
-Star Alignment has no GPU path. Everything runs on the CPU, also inside Preprocessing. The result is the same
-bit for bit for any number of threads and any memory limit (`tests/registration_test.cpp`,
-`tests/star_alignment_test.cpp`).
+A device resamples the frames with Lanczos-3 and bicubic, with the same bits as the CPU
+(`tests/resampling_gpu_test.cpp`). Reading, finding and matching the stars, giving back the light that the
+clamp changed, and writing stay on the CPU. The window, the MCP tool and Preprocessing take the device of the
+Device menu, the command takes `--device`, and Python takes `device`.
+
+The CPU resamples, and the report says why, in these cases:
+
+- nearest neighbour and bilinear
+- a frame whose scale reduces it by 2 or more, or one with more than four channels
+- a device without fast 64-bit floating point, or with too little memory
+- the rest of the run if the device fails; no frame fails for that reason
+
+The report names the device and how many frames it resampled. See
+[GPU exactness](../methods/gpu-exactness.md#registering-frames).
+
+Code: `engine/src/frames/registration.cpp`, function `register_frames`;
+`engine/src/frames/resampling_device.h`, type `DeviceResampling`.
+
+The result is the same bit for bit for any number of threads and any memory limit
+(`tests/registration_test.cpp`, `tests/star_alignment_test.cpp`).
 
 ## From the command line and Python
 

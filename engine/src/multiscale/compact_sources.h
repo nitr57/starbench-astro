@@ -71,6 +71,8 @@
 
 namespace starbench::detail {
 
+class DeviceMedian;
+
 /// The constants of the model (the top of this file).
 inline constexpr std::size_t compact_source_median_layers = 4;
 inline constexpr double compact_source_detection = 3.5;
@@ -95,6 +97,8 @@ struct CompactSourceModel {
 /// sample; factor holds f for every sample, or is empty for 1.
 /// usable marks the samples that take part (plane_filters.h): empty if all do; every NaN and
 /// infinite sample must be marked unusable. An empty plane gives an empty model without sources.
+/// With device, prepared for planes of the size, the medians it takes are computed there, with
+/// the same result (median_device.h); a failure of the device throws GpuError.
 /// The context's thread limit and cancellation are honoured; progress runs to 1. Throws
 /// std::invalid_argument for spans of the wrong sizes and a sample noise below 0 or NaN.
 [[nodiscard]] CompactSourceModel compact_source_model(std::span<const float> plane, PlaneSize size,
@@ -102,6 +106,7 @@ struct CompactSourceModel {
                                                       std::span<const double> layer_noise,
                                                       double sample_noise,
                                                       std::span<const float> factor,
-                                                      const ExecutionContext& context);
+                                                      const ExecutionContext& context,
+                                                      DeviceMedian* device = nullptr);
 
 } // namespace starbench::detail

@@ -282,7 +282,7 @@ descriptions in the definitions say more, and they are what an assistant reads.
 | `calibrate_frames` | Calibrates light frames into a folder. The arguments are listed below. |
 | `cosmetic_correct_frames` | Replaces defective pixels of frames into a folder. The arguments are listed below. |
 | `debayer_frames` | Makes colour images of raw colour frames. `frames`, `folder`; optional `method`, `pattern`, `output`, `measure_noise`, `suffix`, `format`, `sample_format`, `overwrite`, `stop_on_error`, `background`. |
-| `register_frames` | Aligns frames by their stars. `frames`, `folder`; optional `reference`, `suffix`, `stop_on_error`, `background`, and the other parameters of `star_alignment_source_declaration` except `reference_image`. |
+| `register_frames` | Aligns frames by their stars; the device of the Device menu resamples them, and the result has `device`, `device_frames` and `device_note`. `frames`, `folder`; optional `reference`, `suffix`, `stop_on_error`, `background`, and the other parameters of `star_alignment_source_declaration` except `reference_image`. |
 | `normalise_frames` | Writes the local normalisation data of registered frames; the device of the Device menu combines the reference of `best_frames`. The arguments are listed below. |
 | `integrate_frames` | Integrates registered frames and opens the result with its rejection maps. The arguments are listed below. |
 | `drizzle_frames` | Drizzles the frames of a registration record; the device of the Device menu combines the first result. `record`, `output`; optional `weight_map_file`, `weight_keyword`, `background`, and the parameters of `drizzle_source_declaration` except `open_result`. |

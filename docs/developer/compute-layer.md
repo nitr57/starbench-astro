@@ -250,6 +250,11 @@ Each kernel of a kernel image with the image's channels takes its own way.
     plane at a large radius: on 1024 x 1024 pixels at radius 64 that took 35 times as long. A thread's block
     takes about 0.7 MB at radius 64, 2.4 MB at 128 and 8.3 MB at 256, as the header states. The bound
     changes the time and not the result.
+  - `median_scale_with` (`engine/src/multiscale/median_device.h`) gives a scale to a GPU device where it can
+    take it; see [Medians of discs](gpu.md#medians-of-discs).
+- **Area of a large-scale rejection.** `large_scale_area_rows` in `engine/src/frames/large_scale_area.h` works
+  in whole numbers up to three layers: a window of rows passes over blocks of 256 rows in parallel, and the
+  square grows in words of 64 pixels. From four layers on the floats round, and `smooth_plane` does the work.
 
 ## Parts of single processes
 

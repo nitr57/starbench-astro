@@ -10,6 +10,7 @@ Used by: [Adaptive Histogram Equalisation](../processes/adaptive_histogram_equal
 [Colour Ranges](../processes/colour_ranges.md),
 [Convolution](../processes/convolution.md),
 [Curves](../processes/curves.md),
+[Dark Structure Enhancement](../processes/dark_structure_enhancement.md),
 [Detail-Preserving Stretch](../processes/detail_preserving_stretch.md),
 [Dynamic Range Compression](../processes/dynamic_range_compression.md),
 [Gaussian Blur](../processes/gaussian_blur.md),
@@ -17,6 +18,7 @@ Used by: [Adaptive Histogram Equalisation](../processes/adaptive_histogram_equal
 [Invert](../processes/invert.md),
 [Linear Fit](../processes/linear_fit.md),
 [Masked Stretch](../processes/masked_stretch.md),
+[Multiscale Detail](../processes/multiscale_detail.md),
 [Neutral Background](../processes/neutral_background.md),
 [Saturation](../processes/saturation.md),
 [SCNR](../processes/green_cast_removal.md),
@@ -25,6 +27,7 @@ Used by: [Adaptive Histogram Equalisation](../processes/adaptive_histogram_equal
 [Unsharp Mask](../processes/unsharp_mask.md),
 [Wavelet Noise Reduction](../processes/wavelet_noise_reduction.md),
 [Wavelet Sharpening](../processes/wavelet_sharpening.md),
+[Star Alignment](../procedures/star_alignment.md),
 [Integration](../procedures/integration.md),
 [Masters](../procedures/masters.md),
 [Preprocessing](../procedures/preprocess.md),
@@ -64,7 +67,7 @@ A process can have both, one of them, or none:
 | Paths | Processes |
 |---|---|
 | Reference path and fast variant | Colour Balance, Convolution, Curves, Gaussian Blur, Masked Stretch, Neutral Background, Unsharp Mask |
-| Reference path only | Adaptive Histogram Equalisation, Arcsinh Stretch, Auto Stretch, Balanced Stretch, Colour Ranges, Detail-Preserving Stretch, Dynamic Range Compression, SCNR, Histogram Stretch, Invert, Linear Fit, Saturation, Star Stretch, Statistical Stretch |
+| Reference path only | Adaptive Histogram Equalisation, Arcsinh Stretch, Auto Stretch, Balanced Stretch, Colour Ranges, Dark Structure Enhancement, Detail-Preserving Stretch, Dynamic Range Compression, SCNR, Histogram Stretch, Invert, Linear Fit, Multiscale Detail, Saturation, Star Stretch, Statistical Stretch |
 | Fast variant only | Wavelet Noise Reduction, Wavelet Sharpening |
 | None | every other process; it runs on the CPU |
 
@@ -138,6 +141,18 @@ Code: `engine/src/frames/integration.cpp`, function `integrate_frames`;
 `engine/src/frames/frame_combination.cpp`, function `combine_frames`;
 `engine/src/preprocessing/preprocessing_run.cpp`, function `run_plan`.
 
+### Registering frames
+
+Star Alignment is no process of this kind either. A device resamples its frames, with Lanczos-3 and bicubic;
+everything else runs on the CPU. The window, the MCP server and Preprocessing use the device chosen in the
+Device menu, the commands `register` and `preprocess` and Python the one they are given.
+
+If the device fails, the CPU resamples the frames that were not finished, and the report says so. The
+result is the same, since both give the same bits.
+
+Code: `engine/src/frames/registration.cpp`, function `register_frames`;
+`engine/src/frames/resampling_device.cpp`, function `first_pass`.
+
 ## What the words mean
 
 The pages of the processes describe a result from a device with these words.
@@ -191,13 +206,15 @@ each for the whole process.
 | SCNR | `engine/src/processes/green_cast_removal.comp` | bit-equal |
 | Masked Stretch | `engine/src/processes/masked_stretch.comp` | bit-equal |
 | Saturation | `engine/src/processes/saturation.comp` | bit-equal |
+| Dark Structure Enhancement, Multiscale Detail, Dynamic Range Compression with Medians: the medians of radius 8 to 64, the rest on the CPU | `engine/src/multiscale/disc_median.comp` | bit-equal |
 | Unsharp Mask with Deringing, with Star protection, or with Brightness only on a colour image | `engine/src/processes/unsharp_mask.comp` | bit-equal |
 | Arcsinh Stretch | `engine/src/processes/arcsinh_stretch.comp` | within 1.2e-7 |
-| Dynamic Range Compression | `engine/src/processes/dynamic_range_compression.comp`, `engine/src/processes/dynamic_range_compression_image.comp` | within 2e-7 |
+| Dynamic Range Compression with Wavelets | `engine/src/processes/dynamic_range_compression.comp`, `engine/src/processes/dynamic_range_compression_image.comp` | within 2e-7 |
 | Histogram Stretch, Auto Stretch, Balanced Stretch, Statistical Stretch, Star Stretch without Profile hardness and Colour keeping | `engine/src/processes/midtone_transfer.comp` | within 5e-7 |
 | Star Stretch with Profile hardness or Colour keeping | `engine/src/processes/star_stretch.comp` | within 5e-7 |
 | Detail-Preserving Stretch | `engine/src/processes/detail_preserving_stretch.comp` | within 2e-5 |
 | Integration, Masters, the reference of Local Normalisation, the first result of Drizzle Integration, also in Preprocessing | `engine/src/frames/integration.comp` | bit-equal |
+| Star Alignment, also in Preprocessing: the resampling with Lanczos-3 and bicubic | `engine/src/frames/resampling.comp` | bit-equal |
 
 One more kernel, `engine/src/gpu/median.comp`, finds the median of samples on the device for Dynamic
 Range Compression. It gives exactly the median the CPU finds for the same samples.
@@ -270,6 +287,9 @@ Five kernels need 64-bit floating point of the device in any case: that of Arcsi
 Star Stretch with Profile hardness or Colour keeping, the two of Dynamic Range Compression, and that
 of combining frames. On a device without it the CPU computes.
 
+The medians of discs and the resampling of frames use the native form only. The emulation would take longer
+than the CPU, so the CPU computes where the device does not get the native form.
+
 ## Edge cases
 
 - **NaN** stays NaN on both sides. The bits inside a NaN can differ.
@@ -294,6 +314,8 @@ Starbench can use:
   Equalisation.
 - `tests/integration_gpu_test.cpp` and `tests/frame_combination_gpu_test.cpp` do the same for
   combining frames.
+- `tests/median_gpu_test.cpp` and `tests/resampling_gpu_test.cpp` do the same for the medians of discs and
+  for resampling.
 - `tests/midtone_transfer_gpu_test.cpp`, `tests/arcsinh_stretch_gpu_test.cpp`,
   `tests/dynamic_range_compression_gpu_test.cpp`, `tests/star_stretch_test.cpp` and
   `tests/detail_preserving_stretch_test.cpp` check bounds.

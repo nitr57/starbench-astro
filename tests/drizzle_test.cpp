@@ -20,6 +20,7 @@
 #include "frames/drizzle_vector.h"
 #include "frames/integration_device.h"
 #include "frames/integration_frames.h"
+#include "frames/resampling_kernel.h"
 #include "sampling/interpolation.h"
 
 #include <starbench/colour_filter_array.h>
@@ -58,6 +59,7 @@
 #include <numbers>
 #include <optional>
 #include <random>
+#include <span>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -543,6 +545,165 @@ TEST_CASE("the first result is resampled as resample_frame's plain clamp resampl
     CHECK(worst <= 2.4e-7);
 }
 
+TEST_CASE("a turned reduction keeps the samples of the kernel and the ringing limit",
+          "[registration][drizzle]") {
+    namespace detail = starbench::detail;
+    const starbench::ResamplingOptions options{starbench::Interpolation::lanczos3, 0.3};
+    // A last row that is not 0, 0, 1 but changes no number: every pixel gets its own widening.
+    constexpr double slightest = 1e-30;
+
+    // A hollow square of 4 x 4 samples about the source point of the pixel (16, 16). The kernel is
+    // widened by 2 along both axes: the ringing limit takes two samples on each side of the
+    // point, the square's rim among them. A widening one unit in the last place below 2 leaves
+    // it the hollow alone, and the pixel gets 0.269.
+    Image hollow(64, 64, 1);
+    for (std::size_t y = 31; y <= 34; ++y) {
+        for (std::size_t x = 31; x <= 34; ++x) {
+            if (x == 31 || x == 34 || y == 31 || y == 34) {
+                hollow.at(x, y, 0) = 1.0F;
+            }
+        }
+    }
+    // Twice the cosine and the sine of 8.15 degrees as numbers, the same with every library; the
+    // root of their squares is 2 within a fifth of a unit in the last place below it.
+    constexpr double a = 1.9798006424765029;
+    constexpr double b = 0.28353027360341293;
+    for (const double tilt : {0.0, slightest}) {
+        CAPTURE(tilt != 0.0);
+        starbench::FrameTransform transform;
+        transform.matrix = {a,   -b,  33.0 - (a - b) * 16.5, b, a, 33.0 - (a + b) * 16.5,
+                            tilt, 0.0, 1.0};
+        const Image plain =
+            detail::resample_frame_plain_clamp(hollow, transform, 32, 32, options);
+        const Image first = detail::resample_first_pass(hollow, std::span(&transform, 1), 32, 32,
+                                                        options.ringing_limit, {});
+        CHECK(std::abs(plain.at(16, 16, 0) - first.at(16, 16, 0)) <= 2.4e-7F);
+        const Image result = starbench::resample_frame(hollow, transform, 32, 32, options);
+        CHECK(std::abs(result.at(16, 16, 0) - 0.4636875689F) <= 2.4e-7F);
+    }
+
+    // Whole and simple fractional widenings, where taps enter the kernel, over many turns about
+    // the middle of a sample, which gives distances from it that are whole in the source.
+    Image noise(64, 64, 1);
+    std::mt19937 generator(31);
+    std::uniform_real_distribution<float> level(0.0F, 1.0F);
+    for (float& value : noise.plane(0)) {
+        value = level(generator);
+    }
+    double worst = 0.0;
+    for (const double scale : {1.0, 1.25, 4.0 / 3.0, 1.5, 1.75, 2.0, 2.5, 3.0}) {
+        for (int step = 0; step < 90; ++step) {
+            const double angle = 0.0698 * step;
+            const double c = scale * std::cos(angle);
+            const double s = scale * std::sin(angle);
+            for (const double tilt : {0.0, slightest}) {
+                starbench::FrameTransform transform;
+                transform.matrix = {c,   -s,  32.5 - (c - s) * 10.5, s, c, 32.5 - (c + s) * 10.5,
+                                    tilt, 0.0, 1.0};
+                const Image plain =
+                    detail::resample_frame_plain_clamp(noise, transform, 21, 21, options);
+                const Image first = detail::resample_first_pass(
+                    noise, std::span(&transform, 1), 21, 21, options.ringing_limit, {});
+                for (std::size_t i = 0; i < 21 * 21; ++i) {
+                    const float p = plain.plane(0)[i];
+                    const float q = first.plane(0)[i];
+                    REQUIRE(std::isnan(p) == std::isnan(q));
+                    if (!std::isnan(p)) {
+                        worst = std::max(worst, static_cast<double>(std::abs(p - q)));
+                    }
+                }
+            }
+        }
+    }
+    CHECK(worst <= 2.4e-7);
+}
+
+TEST_CASE("a quarter of the kernel is enough where the other samples are missing",
+          "[registration][drizzle]") {
+    // The frame begins at the column and the row 20; before them every sample is missing. The
+    // source point of the pixel (15, 15) lies on the corner of its first sample, so that the
+    // finite samples have a quarter of the weight but for the rounding: the pixel is their mean,
+    // for registration as for drizzle's first result, not the first sample alone.
+    namespace detail = starbench::detail;
+    Image frame(64, 64, 1);
+    for (std::size_t y = 0; y < 64; ++y) {
+        for (std::size_t x = 0; x < 64; ++x) {
+            frame.at(x, y, 0) = x < 20 || y < 20 ? std::numeric_limits<float>::quiet_NaN()
+                                : x + y == 40    ? 0.5F
+                                : x % 2 == 0     ? 4.0F
+                                                 : 0.0F;
+        }
+    }
+    for (const double scale : {1.0, 7.0 / 6.0, 1.25, 4.0 / 3.0, 1.5, 1.75, 2.0, 2.2}) {
+        for (const double tilt : {0.0, 1e-30}) {
+            CAPTURE(scale, tilt != 0.0);
+            FrameTransform transform;
+            transform.matrix = {scale, 0.0,  20.0 - 15.5 * scale, 0.0, scale, 20.0 - 15.5 * scale,
+                                tilt,  0.0, 1.0};
+            for (const double limit : {0.3, 1.0}) {
+                const Image plain = detail::resample_frame_plain_clamp(
+                    frame, transform, 24, 24, {starbench::Interpolation::lanczos3, limit});
+                const Image first =
+                    detail::resample_first_pass(frame, std::span(&transform, 1), 24, 24, limit, {});
+                CHECK(std::abs(plain.at(15, 15, 0) - first.at(15, 15, 0)) <= 2.4e-7F);
+                CHECK(std::abs(plain.at(15, 15, 0) - 0.5F) > 0.02F);
+            }
+        }
+    }
+}
+
+TEST_CASE("under a perspective registration and drizzle's first result use the same samples",
+          "[registration][drizzle]") {
+    namespace detail = starbench::detail;
+    const starbench::ResamplingOptions options{starbench::Interpolation::lanczos3, 0.3};
+
+    // The pixel (16, 16) shows the point (32.5, 32), with a widening of 1 along x: the columns
+    // at a distance of 3 do not belong to the kernel. A widening one unit in the last place
+    // above 1 gives them a weight of some 1e-17, and their value, 1, raises the clamp.
+    Image dark(64, 64, 1);
+    for (std::size_t y = 0; y < 64; ++y) {
+        for (std::size_t x = 0; x < 64; ++x) {
+            dark.at(x, y, 0) = x <= 29 || x >= 35 ? 1.0F : (y == 31 || y == 32 ? 0.5F : 0.0F);
+        }
+    }
+    FrameTransform tilted;
+    tilted.matrix = {1.0004729559363441,  -0.077723996492604489, 17.274642169178296,
+                     0.07767399649260448, 0.99402295593634404,   14.317000284922347,
+                     0.0001,              -0.0001,               1.0};
+    const Image plain = detail::resample_frame_plain_clamp(dark, tilted, 32, 32, options);
+    const Image first = detail::resample_first_pass(dark, std::span(&tilted, 1), 32, 32,
+                                                    options.ringing_limit, {});
+    CHECK(first.at(16, 16, 0) == 0.5F);
+    CHECK(std::abs(plain.at(16, 16, 0) - 0.5F) <= 2.4e-7F);
+    const Image result = starbench::resample_frame(dark, tilted, 32, 32, options);
+    CHECK(std::abs(result.at(16, 16, 0) - 0.4858086407F) <= 2.4e-7F);
+
+    // Random perspectives with samples at the thresholds of the kernel.
+    constexpr std::size_t side = starbench::test::threshold_side;
+    std::mt19937 generator(43);
+    std::size_t different = 0;
+    double worst = 0.0;
+    for (int k = 0; k < 20'000; ++k) {
+        const auto [frame, transform] = starbench::test::threshold_frame(generator, 3.0);
+        const Image a = detail::resample_frame_plain_clamp(frame, transform, side, side, options);
+        const Image b = detail::resample_first_pass(frame, std::span(&transform, 1), side, side,
+                                                    options.ringing_limit, {});
+        for (std::size_t i = 0; i < side * side; ++i) {
+            const float p = a.plane(0)[i];
+            const float q = b.plane(0)[i];
+            if (std::isnan(p) || std::isnan(q)) {
+                different += std::isnan(p) != std::isnan(q) ? 1U : 0U;
+                continue;
+            }
+            const double difference = std::abs(static_cast<double>(p) - static_cast<double>(q));
+            worst = std::max(worst, difference);
+            different += difference > 2.4e-7 ? 1U : 0U;
+        }
+    }
+    CAPTURE(worst);
+    CHECK(different == 0);
+}
+
 namespace {
 
 // The plain form of resample_first_pass (frames/drizzle_geometry.cpp) as it was before its
@@ -640,6 +801,9 @@ bool plain_lanczos3_taps(double q, double widen, std::size_t size, PlainTapAngle
             const double third =
                 sin_first_third * angles.cos_third[k] + cos_first_third * angles.sin_third[k];
             weight = scale * sine * third / (t * t);
+            if (weight == 0.0) {
+                weight = starbench::detail::resampling_lanczos3(t);
+            }
         }
         if (weight == 0.0) {
             continue;
@@ -700,7 +864,7 @@ double plain_interpolate_taps(const float* plane, std::size_t plane_width,
         weights += rows.weight[r] * row_weights;
     }
     if (missing) {
-        if (!(weights >= 0.25)) {
+        if (!(weights >= starbench::detail::least_known_weight)) {
             if constexpr (track) {
                 range[0] = -std::numeric_limits<double>::infinity();
                 range[1] = std::numeric_limits<double>::infinity();
@@ -725,7 +889,9 @@ Image plain_resample_first_pass(const Image& frame, const FrameTransform& transf
     const std::size_t frame_height = frame.height();
     const auto& m = transform.matrix;
     const bool perspective = m[6] != 0.0 || m[7] != 0.0;
-    const auto widen = [](double a, double b) { return std::max(1.0, std::hypot(a, b)); };
+    const auto widen = [](double a, double b) {
+        return starbench::detail::resampling_widening(a, b);
+    };
     const double affine_widen_x = widen(m[0], m[1]);
     const double affine_widen_y = widen(m[3], m[4]);
     const auto width_d = static_cast<double>(frame_width);

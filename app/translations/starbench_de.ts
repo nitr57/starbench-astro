@@ -1642,6 +1642,14 @@
 <context>
     <name>StarAlignment</name>
     <message>
+        <source>The frames were resampled on the CPU: the GPU device %1 could not be opened (%2).</source>
+        <translation>Die Aufnahmen wurden auf der CPU neu abgetastet: Das GPU-Gerät %1 konnte nicht geöffnet werden (%2).</translation>
+    </message>
+    <message>
+        <source>Resampled on the GPU device %1: %2 frame(s).</source>
+        <translation>Auf dem GPU-Gerät %1 neu abgetastet: %2 Aufnahme(n).</translation>
+    </message>
+    <message>
         <source>Open image</source>
         <translation>Geöffnetes Bild</translation>
     </message>
@@ -21069,6 +21077,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Kombiniert auf {1}.</translation>
     </message>
     <message>
+        <source>Resampled on {1}.</source>
+        <translation>Neu abgetastet auf {1}.</translation>
+    </message>
+    <message>
         <source>{1}: median {2}, noise {3}, scale {4}</source>
         <translation>{1}: Median {2}, Rauschen {3}, Skala {4}</translation>
     </message>
@@ -32848,8 +32860,8 @@ Farbbilder werden standardmäßig über Rot, Grün und Blau gemeinsam behandelt,
         <translation>Glättung</translation>
     </message>
     <message>
-        <source>How the surroundings of each pixel are found at each scale. Wavelets (the default) take a weighted mean, which is fast. Medians take the middle value of a disc around each pixel, which a small bright star cannot pull up: on the sky they leave shallower dark rings around stars, and they keep sharp edges. Medians take longer, the more so the more layers: about 3 times as long as Wavelets with 6 layers, 6 times with 8 and 30 times with 10. They run on the processor, also when a GPU device is chosen.</source>
-        <translation>Wie die Umgebung jedes Pixels auf jeder Skala gefunden wird. Wavelets (Standard) bilden einen gewichteten Mittelwert, was schnell ist. Mediane nehmen den mittleren Wert einer Scheibe um jedes Pixel, den ein kleiner heller Stern nicht hochziehen kann: Am Himmel hinterlassen sie flachere dunkle Ringe um Sterne, und sie erhalten scharfe Kanten. Mediane dauern länger, umso mehr, je mehr Ebenen: etwa 3-mal so lange wie Wavelets bei 6 Ebenen, 6-mal bei 8 und 30-mal bei 10. Sie laufen auf dem Prozessor, auch wenn ein GPU-Gerät gewählt ist.</translation>
+        <source>How the surroundings of each pixel are found at each scale. Wavelets (the default) take a weighted mean, which is fast. Medians take the middle value of a disc around each pixel, which a small bright star cannot pull up: on the sky they leave shallower dark rings around stars, and they keep sharp edges. Medians take longer, the more so the more layers: about 3 times as long as Wavelets with 6 layers, 6 times with 8 and 30 times with 10. A GPU device computes the medians of the 4th to the 7th layer, the processor the others.</source>
+        <translation>Wie die Umgebung jedes Pixels auf jeder Skala gefunden wird. Wavelets (Standard) bilden einen gewichteten Mittelwert, was schnell ist. Mediane nehmen den mittleren Wert einer Scheibe um jedes Pixel, den ein kleiner heller Stern nicht hochziehen kann: Am Himmel hinterlassen sie flachere dunkle Ringe um Sterne, und sie erhalten scharfe Kanten. Mediane dauern länger, umso mehr, je mehr Ebenen: etwa 3-mal so lange wie Wavelets bei 6 Ebenen, 6-mal bei 8 und 30-mal bei 10. Ein GPU-Gerät berechnet die Mediane der 4. bis 7. Ebene, der Prozessor die übrigen.</translation>
     </message>
     <message>
         <source>Wavelets</source>
@@ -35456,8 +35468,8 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Großflächige Verwerfung</translation>
     </message>
     <message>
-        <source>After the pixel rejection, where a frame lost a large area (a trail, a cloud), its samples around that area are left out too: the faint edges and halo the pixel rejection keeps. An isolated rejected pixel is not grown. The frames are read twice, and the run stays on the CPU.</source>
-        <translation>Nach der Pixelverwerfung werden dort, wo eine Aufnahme eine große Fläche verloren hat (eine Spur, eine Wolke), auch ihre Werte um diese Fläche herum ausgelassen: die schwachen Ränder und der Halo, die die Pixelverwerfung behält. Ein einzelnes verworfenes Pixel wird nicht ausgeweitet. Die Aufnahmen werden zweimal gelesen, und der Lauf bleibt auf der CPU.</translation>
+        <source>After the pixel rejection, where a frame lost a large area (a trail, a cloud), its samples around that area are left out too: the faint edges and halo the pixel rejection keeps. An isolated rejected pixel is not grown. The frames are read twice.</source>
+        <translation>Nach der Pixelverwerfung werden dort, wo eine Aufnahme eine große Fläche verloren hat (eine Spur, eine Wolke), auch ihre Werte um diese Fläche herum ausgelassen: die schwachen Ränder und der Halo, die die Pixelverwerfung behält. Ein einzelnes verworfenes Pixel wird nicht ausgeweitet. Die Aufnahmen werden zweimal gelesen.</translation>
     </message>
     <message>
         <source>the pixel rejection alone.</source>

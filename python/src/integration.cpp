@@ -647,7 +647,7 @@ void register_integration(py::module_& m) {
             "starlet layers, where it reaches 1/2 the area is large and grows by "
             "large_scale_growth (low, high; 2, 2) times 2^(layers - 1) pixels; an isolated "
             "rejected "
-            "pixel is not grown; the frames are then read twice and the run stays on the CPU. "
+            "pixel is not grown; the frames are then read twice. "
             "winsorised_sigma_clipping first leaves out samples more than "
             "winsorisation_cutoff deviations from the median (0 for none). clip_low and clip_high "
             "allow rejection below and above the centre. range_low and range_high (None for off) "

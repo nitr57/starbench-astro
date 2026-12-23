@@ -246,12 +246,28 @@ std::optional<FittedModel> Process::model_fitted(const ParameterSet& /*parameter
 
 Image Process::apply_keeping_model(Image& image, const ParameterSet& parameters,
                                    const ExecutionContext& context) const {
+    Image model;
+    image = finished_with_model(image, parameters, context, model);
+    context.report_progress(1.0);
+    return model;
+}
+
+Image Process::result_keeping_model(const Image& image, const ParameterSet& parameters,
+                                    const ExecutionContext& context, Image& model) const {
+    Image made;
+    Image result = finished_with_model(image, parameters, context, made);
+    context.report_progress(1.0);
+    model = std::move(made);
+    return result;
+}
+
+Image Process::finished_with_model(const Image& image, const ParameterSet& parameters,
+                                   const ExecutionContext& context, Image& model) const {
     if (!fitted_model(parameters)) {
         throw std::logic_error(declaration_.identifier +
                                ": apply_keeping_model is for parameters with a fitted model");
     }
     check_before_compute(image, parameters, context);
-    Image model;
     Image result = compute_with_model(image, parameters, context, model);
     const auto same_size = [&](const Image& other) {
         return other.width() == image.width() && other.height() == image.height() &&
@@ -264,10 +280,8 @@ Image Process::apply_keeping_model(Image& image, const ParameterSet& parameters,
     if (context.cancel_requested()) {
         throw ProcessCancelled();
     }
-    image = std::move(result);
-    remove_stale_flux_scale(image.metadata(), declaration_, parameters);
-    context.report_progress(1.0);
-    return model;
+    remove_stale_flux_scale(result.metadata(), declaration_, parameters);
+    return result;
 }
 
 Image Process::compute_with_model(const Image& input, const ParameterSet& parameters,
@@ -332,8 +346,8 @@ Settlement Process::settle_with_images(const Image& /*image*/, const ParameterSe
 
 void Process::apply(Image& image, const ParameterSet& parameters,
                     const ExecutionContext& context) const {
-    check_before_compute(image, parameters, context);
     if (declaration_.header_only) {
+        check_before_compute(image, parameters, context);
         // Only the header changes: the samples stay where they are, and none is copied. The
         // report before the work is the chance to cancel it.
         context.report_progress(0.0);
@@ -350,6 +364,25 @@ void Process::apply(Image& image, const ParameterSet& parameters,
         context.report_progress(1.0);
         return;
     }
+    image = finished(image, parameters, context);
+    context.report_progress(1.0);
+}
+
+Image Process::result_for(const Image& image, const ParameterSet& parameters,
+                          const ExecutionContext& context) const {
+    if (declaration_.header_only) {
+        Image result = image;
+        apply(result, parameters, context);
+        return result;
+    }
+    Image result = finished(image, parameters, context);
+    context.report_progress(1.0);
+    return result;
+}
+
+Image Process::finished(const Image& image, const ParameterSet& parameters,
+                        const ExecutionContext& context) const {
+    check_before_compute(image, parameters, context);
     const bool fast = context.gpu.device != nullptr && context.gpu.accuracy == GpuAccuracy::fast &&
                       declaration_.fast_gpu;
     // Where the work goes is seen through a record of this process's own, so that the caller's
@@ -429,10 +462,9 @@ void Process::apply(Image& image, const ParameterSet& parameters,
     if (context.cancel_requested()) {
         throw ProcessCancelled();
     }
-    image = std::move(result);
     // A flux calibration in the header holds only while a sample unit stands for the same light.
-    remove_stale_flux_scale(image.metadata(), declaration_, parameters);
-    context.report_progress(1.0);
+    remove_stale_flux_scale(result.metadata(), declaration_, parameters);
+    return result;
 }
 
 ImageMetadata Process::apply_to_metadata(const ImageMetadata& metadata,

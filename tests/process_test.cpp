@@ -10,6 +10,7 @@
 // not depend on the tile size, progress and cancellation work as on the CPU, and a failure leaves
 // the image untouched. Processes without one run on the CPU when a device is given.
 
+#include "image_with_metadata.h"
 #include "test_support.h"
 
 #include <starbench/background_model_check.h>
@@ -838,6 +839,39 @@ TEST_CASE("every process keeps the size and metadata as declared", "[process]") 
                     }
                     CHECK(kept == original.metadata());
                 }
+            }
+        }
+    }
+}
+
+TEST_CASE("every process gives the same for an image that lends its samples to another header",
+          "[process]") {
+    // What a document hands to a process: the samples of the target with the metadata of the
+    // document. The process must neither change them nor tell them from an image of its own.
+    for (const Process* process : starbench::test::builtin_processes()) {
+        CAPTURE(process->declaration().identifier);
+        for (const std::size_t channels : {std::size_t{1}, std::size_t{3}}) {
+            CAPTURE(channels);
+            const Image own = varied_image(31, 17, channels);
+            Image source = own;
+            source.metadata() = {};
+            const Image before = source;
+            const starbench::detail::ImageWithMetadata lent(source, own.metadata());
+            for (const auto& parameters : usable_parameter_sets(*process, own)) {
+                CAPTURE(describe(parameters));
+                Image applied = own;
+                process->apply(applied, parameters);
+                CHECK(identical(process->result_for(lent.image(), parameters), applied));
+                if (process->fitted_model(parameters)) {
+                    Image kept = own;
+                    const Image model = process->apply_keeping_model(kept, parameters);
+                    Image other_model;
+                    CHECK(identical(process->result_keeping_model(lent.image(), parameters, {},
+                                                                  other_model),
+                                    kept));
+                    CHECK(identical(other_model, model));
+                }
+                CHECK(identical(source, before));
             }
         }
     }

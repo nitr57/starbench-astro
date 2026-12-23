@@ -354,8 +354,9 @@ Starbench's choice: the bounds are those of Masters, says the comment of the cod
   share a stack with colour lights. Lights with a Bayer pattern and lights that are in colour already can
   share one.
 - **NaN and samples without a value** are treated as each step treats them.
-- **Threads and GPU.** Masters, Integration, the reference of Local Normalisation and the first result of
-  Drizzle Integration can use a GPU device; the other steps run on the CPU. A test finds the same bits
+- **Threads and GPU.** Masters, the resampling of Star Alignment, Integration, the reference of Local
+  Normalisation and the first result of Drizzle Integration can use a GPU device; the other steps run on
+  the CPU. A test finds the same bits
   with one thread, four threads and a device (`tests/preprocessing_run_test.cpp`); see
   [GPU exactness](../methods/gpu-exactness.md).
 - **Memory.** The budget of the run limits how much of the frames a step holds at a time: by default

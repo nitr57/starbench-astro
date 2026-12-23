@@ -1,0 +1,523 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The first pass of resampling a frame onto a reference on the GPU: one invocation per pixel of
+// the result, all channels at once, one work group per 64 pixels of a row. The CPU reference is
+// resample in frames/registration.cpp with the kernels of frames/resampling_kernel.h, the taps
+// and the ringing limit of sampling/interpolation.h; the host side is
+// frames/resampling_device.cpp, which inserts the settings below as #define lines (the defaults
+// here only let the file compile on its own). Every operation on doubles is the CPU's, in its
+// order, with the 64-bit arithmetic of the prelude; samples are compared by their bits.
+//
+// Buffers, all read and written as 32-bit words:
+//   0 samples     the rows p.source_first to p.source_first + p.source_rows - 1 of the frame,
+//                 channel after channel (the bits of floats)
+//   1 constants   doubles, two words each, low word first: the matrix (9), the ringing limit, the
+//                 widening along x and y of a map without perspective
+//   2 grid        the correction of the distortion at every 16th pixel of the result, x and y,
+//                 row by row (doubles); a single word without a distortion
+//   3 results     the rows p.first_row to p.first_row + p.rows - 1 of the result, channel after
+//                 channel (the bits of floats)
+//   4 notes       where the clamp changed a value (ClampedLight::note), four words each: the
+//                 column, the lower bound as a float and the light as a double. The notes of a
+//                 channel in one work group lie one after the other in the order of the columns.
+//   5 segments    per channel, row and work group of the row the first of its notes and their
+//                 number
+//   6 counters    the notes in all, counted on beyond p.capacity, where they are not written; and
+//                 not 0 where a pixel needs what the kernel does not do (a kernel widened by 2 or
+//                 more, or samples outside the rows of the frame that were given): the host then
+//                 leaves the frame to the CPU
+#version 450
+layout(local_size_x = 64) in;
+
+// The constants of frames/resampling_kernel.h are inserted as the words of their doubles.
+#ifndef CHANNELS
+#define CHANNELS 3
+#define LANCZOS 1
+#define SINE_COEFFICIENTS 1
+#define SINE_COEFFICIENT_LIST uvec2(0u, 0u)
+#define PI uvec2(0u, 0u)
+#define THIRD uvec2(0u, 0u)
+#define LEAST_KNOWN_WEIGHT uvec2(0u, 0u)
+#endif
+
+layout(std430, set = 0, binding = 0) readonly buffer Samples { uint samples[]; };
+layout(std430, set = 0, binding = 1) readonly buffer Constants { uint constants[]; };
+layout(std430, set = 0, binding = 2) readonly buffer Grid { uint grid[]; };
+layout(std430, set = 0, binding = 3) writeonly buffer Results { uint results[]; };
+layout(std430, set = 0, binding = 4) writeonly buffer Notes { uint notes[]; };
+layout(std430, set = 0, binding = 5) writeonly buffer Segments { uint segments[]; };
+layout(std430, set = 0, binding = 6) buffer Counters { uint counters[]; };
+
+layout(push_constant) uniform Parameters {
+    uint source_width;
+    uint source_height;
+    uint source_first;
+    uint source_rows;
+    uint width;
+    uint first_row;
+    uint rows;
+    uint dispatch_row; // the row of the piece of the first work groups
+    uint segments_per_row;
+    uint capacity;
+    uint grid_columns; // 0 without a distortion
+    uint grid_rows;
+    uint perspective;
+    uint limited; // whether the ringing limit is below 1
+} p;
+
+const uvec2 sine_coefficients[SINE_COEFFICIENTS] = uvec2[](SINE_COEFFICIENT_LIST);
+const uint group = 64u;
+const uint infinity = 0x7F800000u;
+const uint quiet_nan = 0x7FC00000u;
+const uvec2 zero = uvec2(0u, 0u);
+const uvec2 half_one = uvec2(0u, 0x3FE00000u);
+const uvec2 one = uvec2(0u, 0x3FF00000u);
+const uvec2 one_and_half = uvec2(0u, 0x3FF80000u);
+const uvec2 two = uvec2(0u, 0x40000000u);
+const uvec2 two_and_half = uvec2(0u, 0x40040000u);
+const uvec2 three = uvec2(0u, 0x40080000u);
+const uvec2 four = uvec2(0u, 0x40100000u);
+const uvec2 sixteenth = uvec2(0u, 0x3FB00000u);
+// 2^-52, the unit in the last place of the numbers from 1 to 2.
+const uvec2 unit = uvec2(0u, 0x3CB00000u);
+// The inverse root of t in [1, 4) begins at first - slope t (1.078125 and 0.15625), within 10 % of
+// it; four steps of Newton's method, which about square the error each time, leave some 1e-14.
+const uvec2 inverse_root_first = uvec2(0u, 0x3FF14000u);
+const uvec2 inverse_root_slope = uvec2(0u, 0x3FC40000u);
+const int inverse_root_steps = 4;
+
+#if LANCZOS
+const uvec2 radius = three;
+const uint most_taps = 12u;
+#else
+const uvec2 radius = two;
+const uint most_taps = 8u;
+#endif
+
+/// The light and the lower bound the invocations of the group note, channel by channel.
+shared uvec2 group_light[group * CHANNELS];
+shared uint group_lower[group * CHANNELS];
+shared uint group_first;
+
+uvec2 constant(uint i) { return uvec2(constants[2u * i], constants[2u * i + 1u]); }
+
+/// The double of a whole number.
+uvec2 from_uint(uint n) {
+    if (n == 0u) {
+        return zero;
+    }
+    uint top = uint(findMSB(n));
+    uvec2 mantissa = u64_shift_left(uvec2(n, 0u), 52u - top);
+    return uvec2(mantissa.x, (mantissa.y & 0x000FFFFFu) | ((1023u + top) << 20u));
+}
+
+uvec2 from_int(int n) { return n < 0 ? f64_negate(from_uint(uint(-n))) : from_uint(uint(n)); }
+
+/// The largest whole number not above a, for |a| < 2^30.
+int floor_int(uvec2 a) {
+    uint exponent = (a.y >> 20u) & 0x7FFu;
+    bool negative = (a.y & f64_sign_bit) != 0u;
+    if (exponent < 1023u) {
+        return negative && !f64_is_zero(a) ? -1 : 0;
+    }
+    uvec2 mantissa = uvec2(a.x, (a.y & 0x000FFFFFu) | 0x00100000u);
+    uint shift = 1075u - exponent;
+    uint n = u64_shift_right(mantissa, shift).x;
+    if (!negative) {
+        return int(n);
+    }
+    return u64_shift_left(uvec2(n, 0u), shift) == mantissa ? -int(n) : -int(n) - 1;
+}
+
+bool finite(uint bits) { return (bits & infinity) != infinity; }
+
+/// Whether the float a is less than b, neither NaN, from their bits: order rises with the value,
+/// and is 0 for both zeros.
+int order(uint bits) { return int(bits) < 0 ? int(0x80000000u - bits) : int(bits); }
+bool less(uint a, uint b) { return order(a) < order(b); }
+
+/// t - r^2 without rounding for r in [1, 2] within a few units in the last place of the root of t,
+/// and rounded only far below that unit for r a little further off: r is split into a high part of
+/// 26 bits and a rest whose products are exact (T. J. Dekker, Numerische Mathematik 18 (1971),
+/// 224-242), and every difference cancels.
+uvec2 root_residual(uvec2 t, uvec2 r) {
+    uvec2 high = u64_add(r, uvec2(0x04000000u, 0u));
+    high.x &= 0xF8000000u;
+    uvec2 low = f64_sub(r, high);
+    uvec2 rest = f64_sub(t, f64_mul(high, high));
+    rest = f64_sub(rest, f64_mul(f64_add(high, high), low));
+    return f64_sub(rest, f64_mul(low, low));
+}
+
+/// The square root of t in [1, 4), correctly rounded as the CPU's, which Vulkan does not ask of the
+/// device's own: from the inverse root and one correction by the residual, which leaves it at most
+/// a unit in the last place off where the root lies next to the middle between two numbers. There
+/// the residual decides: the root lies above r + unit / 2 where t - r^2 > r unit + unit^2 / 4, and
+/// as t - r^2 and r unit are multiples of unit^2, that is where t - r^2 > r unit; and likewise
+/// below r - unit / 2 where t - r^2 <= -r unit.
+uvec2 square_root(uvec2 t) {
+    uvec2 y = f64_sub(inverse_root_first, f64_mul(inverse_root_slope, t));
+    uvec2 half_t = f64_mul(half_one, t);
+    for (int k = 0; k < inverse_root_steps; ++k) {
+        y = f64_mul(y, f64_sub(one_and_half, f64_mul(f64_mul(half_t, y), y)));
+    }
+    uvec2 r = f64_mul(t, y);
+    r = f64_add(r, f64_mul(root_residual(t, r), f64_mul(half_one, y)));
+    uvec2 residual = root_residual(t, r);
+    uvec2 step = f64_mul(r, unit);
+    if (f64_less(step, residual)) {
+        return u64_add(r, uvec2(1u, 0u));
+    }
+    return f64_less_equal(residual, f64_negate(step)) ? u64_subtract(r, uvec2(1u, 0u)) : r;
+}
+
+/// resampling_widening of frames/resampling_kernel.h; 2 where the sum of the squares is 4 or more,
+/// which leaves the frame to the CPU.
+uvec2 widening(uvec2 a, uvec2 b) {
+    uvec2 longer = f64_max(f64_abs(a), f64_abs(b));
+    uvec2 shorter = f64_min(f64_abs(a), f64_abs(b));
+    uvec2 square = f64_add(f64_mul(longer, longer), f64_mul(shorter, shorter));
+    if (f64_less(square, one)) {
+        return one;
+    }
+    if (!f64_less(square, four)) {
+        return two;
+    }
+    uvec2 root = square_root(square);
+    uvec2 first;
+    uvec2 second;
+    if (f64_less_equal(root, f64_mul(two, shorter))) {
+        uvec2 rest = f64_sub(root, shorter);
+        first = f64_mul(longer, f64_sub(f64_mul(two, rest), longer));
+        second = f64_mul(f64_sub(rest, f64_mul(two, f64_sub(longer, shorter))), rest);
+    } else {
+        uvec2 rest = f64_sub(root, longer);
+        first = f64_mul(f64_mul(two, rest), f64_sub(longer, f64_mul(two, shorter)));
+        second = f64_add(f64_mul(f64_sub(f64_mul(four, rest), shorter), shorter),
+                         f64_mul(rest, rest));
+    }
+    return f64_max(one, f64_sub(root, f64_div(f64_add(first, second), f64_mul(two, root))));
+}
+
+#if LANCZOS
+uvec2 half_turn_sine(uvec2 r) {
+    uvec2 z = f64_mul(r, r);
+    uvec2 sum = sine_coefficients[SINE_COEFFICIENTS - 1];
+    for (int k = SINE_COEFFICIENTS - 2; k >= 0; --k) {
+        sum = f64_add(f64_mul(sum, z), sine_coefficients[k]);
+    }
+    return f64_mul(sum, r);
+}
+
+/// resampling_lanczos3.
+uvec2 weight_at(uvec2 t) {
+    uvec2 a = f64_abs(t);
+    if (!f64_less(a, three)) {
+        return zero;
+    }
+    if (f64_is_zero(a)) {
+        return one;
+    }
+    bool below_one = f64_less(a, one);
+    bool odd = !below_one && f64_less(a, two);
+    uvec2 f = below_one ? a : f64_sub(a, odd ? one : two);
+    if (f64_is_zero(f)) {
+        return zero;
+    }
+    uvec2 sine = half_turn_sine(f64_less_equal(f, half_one) ? f : f64_sub(one, f));
+    if (odd) {
+        sine = f64_negate(sine);
+    }
+    uvec2 u = f64_mul(a, THIRD);
+    uvec2 slow = half_turn_sine(f64_less_equal(u, half_one) ? u : f64_sub(one, u));
+    uvec2 x = f64_mul(PI, a);
+    return f64_div(f64_mul(f64_mul(three, sine), slow), f64_mul(x, x));
+}
+#else
+/// The bicubic kernel of sampling/interpolation.h.
+uvec2 weight_at(uvec2 t) {
+    uvec2 a = f64_abs(t);
+    if (f64_less_equal(a, one)) {
+        uvec2 r = f64_sub(f64_mul(one_and_half, a), two_and_half);
+        return f64_add(f64_mul(f64_mul(r, a), a), one);
+    }
+    if (f64_less(a, two)) {
+        uvec2 r = f64_add(f64_mul(f64_negate(half_one), a), two_and_half);
+        r = f64_sub(f64_mul(r, a), four);
+        return f64_add(f64_mul(r, a), two);
+    }
+    return zero;
+}
+#endif
+
+/// kernel_taps of sampling/interpolation.h: the number of taps, their samples along an axis of
+/// size samples and their weights; 0 where there are more than most_taps.
+uint axis_taps(uvec2 q, uvec2 widen, uint size, out uint index[most_taps],
+               out uvec2 weight[most_taps]) {
+    uvec2 position = f64_sub(q, half_one);
+    uvec2 reach = f64_mul(radius, widen);
+    int end = floor_int(f64_add(position, reach));
+    int start = -floor_int(f64_negate(f64_sub(position, reach)));
+    bool widened = !f64_equal(widen, one);
+    uvec2 sum = zero;
+    uint count = 0u;
+    for (int i = start; i <= end; ++i) {
+        uvec2 t = f64_sub(from_int(i), position);
+        if (widened) {
+            t = f64_div(t, widen);
+        }
+        uvec2 w = weight_at(t);
+        if (f64_is_zero(w)) {
+            continue;
+        }
+        if (count == most_taps) {
+            return 0u;
+        }
+        index[count] = uint(clamp(i, 0, int(size) - 1));
+        weight[count] = w;
+        ++count;
+        sum = f64_add(sum, w);
+    }
+    for (uint k = 0u; k < count; ++k) {
+        weight[k] = f64_div(weight[k], sum);
+    }
+    return count;
+}
+
+/// The correction of the distortion at (px, py), as correction in frames/registration.cpp.
+uvec2 corner(uint row, uint column, uint k) {
+    uint at = 2u * (2u * (row * p.grid_columns + column) + k);
+    return uvec2(grid[at], grid[at + 1u]);
+}
+
+uvec2 correction(uint i, uint j, uvec2 px, uvec2 py, uint k) {
+    uint column = min(i / 16u, p.grid_columns - 2u);
+    uint row = min(j / 16u, p.grid_rows - 2u);
+    uvec2 fx = f64_sub(f64_mul(px, sixteenth), from_uint(column));
+    uvec2 fy = f64_sub(f64_mul(py, sixteenth), from_uint(row));
+    uvec2 gx = f64_sub(one, fx);
+    uvec2 gy = f64_sub(one, fy);
+    uvec2 above = f64_add(f64_mul(gx, corner(row, column, k)),
+                          f64_mul(fx, corner(row, column + 1u, k)));
+    uvec2 below = f64_add(f64_mul(gx, corner(row + 1u, column, k)),
+                          f64_mul(fx, corner(row + 1u, column + 1u, k)));
+    return f64_add(f64_mul(gy, above), f64_mul(fy, below));
+}
+
+/// a x + b y + c for three constants from the first on.
+uvec2 plane_at(uint first, uvec2 x, uvec2 y) {
+    return f64_add(f64_add(f64_mul(constant(first), x), f64_mul(constant(first + 1u), y)),
+                   constant(first + 2u));
+}
+
+void give_up() { atomicOr(counters[1], 1u); }
+
+/// Writes the value of the pixel in every channel; the light the clamp changed goes to the
+/// group's memory.
+void resample(uint i, uint j, uint at, uint local) {
+    uvec2 px = f64_add(from_uint(i), half_one);
+    uvec2 py = f64_add(from_uint(j), half_one);
+    uvec2 w = plane_at(6u, px, py);
+    uvec2 matrix_x = f64_div(plane_at(0u, px, py), w);
+    uvec2 matrix_y = f64_div(plane_at(3u, px, py), w);
+    uvec2 qx = matrix_x;
+    uvec2 qy = matrix_y;
+    if (p.grid_columns != 0u) {
+        qx = f64_add(qx, correction(i, j, px, py, 0u));
+        qy = f64_add(qy, correction(i, j, px, py, 1u));
+    }
+    uint plane = p.width * p.rows;
+    if (!(f64_less_equal(zero, qx) && f64_less(qx, from_uint(p.source_width)) &&
+          f64_less_equal(zero, qy) && f64_less(qy, from_uint(p.source_height)) &&
+          f64_less(zero, w))) {
+        for (uint c = 0u; c < CHANNELS; ++c) {
+            results[c * plane + at] = quiet_nan;
+        }
+        return;
+    }
+    uvec2 widen_x = constant(10u);
+    uvec2 widen_y = constant(11u);
+    if (p.perspective != 0u) {
+        // Only the matrix widens the kernel, before the distortion shifts it. A loop over the axes,
+        // since every call is a copy of the function, which the emulation of the 64-bit operations
+        // makes slow to compile.
+        for (uint axis = 0u; axis < 2u; ++axis) {
+            uvec2 q = axis == 0u ? matrix_x : matrix_y;
+            uint row = 3u * axis;
+            uvec2 widen =
+                widening(f64_div(f64_sub(constant(row), f64_mul(q, constant(6u))), w),
+                         f64_div(f64_sub(constant(row + 1u), f64_mul(q, constant(7u))), w));
+            if (axis == 0u) {
+                widen_x = widen;
+            } else {
+                widen_y = widen;
+            }
+        }
+    }
+    if (!(f64_less(widen_x, two) && f64_less(widen_y, two))) {
+        give_up();
+        return;
+    }
+    uint columns[most_taps];
+    uint rows[most_taps];
+    uvec2 column_weights[most_taps];
+    uvec2 row_weights[most_taps];
+    uint column_count = axis_taps(qx, widen_x, p.source_width, columns, column_weights);
+    uint row_count = axis_taps(qy, widen_y, p.source_height, rows, row_weights);
+    // The rows of the ringing limit's box and of the nearest sample lie among those of the taps.
+    uint left = uint(clamp(floor_int(f64_sub(qx, half_one)), 0, int(p.source_width) - 1));
+    uint top = uint(clamp(floor_int(f64_sub(qy, half_one)), 0, int(p.source_height) - 1));
+    uint right = min(left + 1u, p.source_width - 1u);
+    uint bottom = min(top + 1u, p.source_height - 1u);
+    uint nearest_row = uint(floor_int(qy));
+    uint lowest_row = min(top, nearest_row);
+    uint highest_row = max(bottom, nearest_row);
+    for (uint r = 0u; r < row_count; ++r) {
+        lowest_row = min(lowest_row, rows[r]);
+        highest_row = max(highest_row, rows[r]);
+    }
+    if (column_count == 0u || row_count == 0u || lowest_row < p.source_first ||
+        highest_row >= p.source_first + p.source_rows) {
+        give_up();
+        return;
+    }
+    for (uint r = 0u; r < row_count; ++r) {
+        rows[r] = (rows[r] - p.source_first) * p.source_width;
+    }
+    top = (top - p.source_first) * p.source_width;
+    bottom = (bottom - p.source_first) * p.source_width;
+    uint nearest = (nearest_row - p.source_first) * p.source_width + uint(floor_int(qx));
+
+    for (uint c = 0u; c < CHANNELS; ++c) {
+        uint source = c * p.source_width * p.source_rows;
+        uint nearest_sample = samples[source + nearest];
+        if (!finite(nearest_sample)) {
+            results[c * plane + at] = quiet_nan;
+            continue;
+        }
+        uvec2 raw = zero;
+        uint lowest = infinity;
+        uint highest = infinity | 0x80000000u;
+        bool missing = false;
+        for (uint r = 0u; r < row_count; ++r) {
+            uint row = source + rows[r];
+            uvec2 row_sum = zero;
+            for (uint k = 0u; k < column_count; ++k) {
+                uint bits = samples[row + columns[k]];
+                if (!finite(bits)) {
+                    missing = true;
+                    continue;
+                }
+                row_sum = f64_add(row_sum, f64_mul(column_weights[k], f64_from_float(bits)));
+                lowest = less(bits, lowest) ? bits : lowest;
+                highest = less(highest, bits) ? bits : highest;
+            }
+            raw = f64_add(raw, f64_mul(row_weights[r], row_sum));
+        }
+        if (missing) {
+            // The weights of the finite samples.
+            uvec2 weights = zero;
+            for (uint r = 0u; r < row_count; ++r) {
+                uint row = source + rows[r];
+                uvec2 row_weight = zero;
+                for (uint k = 0u; k < column_count; ++k) {
+                    if (finite(samples[row + columns[k]])) {
+                        row_weight = f64_add(row_weight, column_weights[k]);
+                    }
+                }
+                weights = f64_add(weights, f64_mul(row_weights[r], row_weight));
+            }
+            if (!f64_less_equal(LEAST_KNOWN_WEIGHT, weights)) {
+                results[c * plane + at] = nearest_sample;
+                continue;
+            }
+            raw = f64_div(raw, weights);
+        }
+        uvec2 lower = f64_from_float(lowest);
+        uvec2 upper = f64_from_float(highest);
+        uvec2 value = f64_clamp(raw, lower, upper);
+        if (p.limited != 0u) {
+            uint box[4] = uint[4](samples[source + top + left], samples[source + top + right],
+                                  samples[source + bottom + left],
+                                  samples[source + bottom + right]);
+            uint box_low = infinity;
+            uint box_high = infinity | 0x80000000u;
+            for (uint k = 0u; k < 4u; ++k) {
+                if (finite(box[k])) {
+                    box_low = less(box[k], box_low) ? box[k] : box_low;
+                    box_high = less(box_high, box[k]) ? box[k] : box_high;
+                }
+            }
+            if (!less(box_high, box_low)) {
+                uvec2 limit = constant(9u);
+                uvec2 low = f64_from_float(box_low);
+                uvec2 high = f64_from_float(box_high);
+                uvec2 bound = f64_sub(low, f64_mul(limit, f64_sub(low, f64_min(lower, low))));
+                uvec2 cap = f64_add(high, f64_mul(limit, f64_sub(f64_max(upper, high), high)));
+                value = f64_clamp(value, bound, cap);
+                lower = f64_max(lower, bound);
+            }
+        }
+        results[c * plane + at] = f64_to_float(value);
+        uvec2 light = f64_sub(raw, value);
+        if (!f64_is_zero(light)) {
+            group_light[c * group + local] = light;
+            group_lower[c * group + local] = f64_to_float(f64_min(lower, value));
+        }
+    }
+}
+
+void main() {
+    uint local = gl_LocalInvocationID.x;
+    uint i = gl_WorkGroupID.x * group + local;
+    uint row = p.dispatch_row + gl_WorkGroupID.y;
+    for (uint c = 0u; c < CHANNELS; ++c) {
+        group_light[c * group + local] = zero;
+    }
+    if (i < p.width) {
+        resample(i, p.first_row + row, row * p.width + i, local);
+    }
+    memoryBarrierShared();
+    barrier();
+
+    // Where the invocation's notes lie among those of the group, and how many each channel has.
+    uint total = 0u;
+    uint numbers[CHANNELS];
+    uint mine[CHANNELS];
+    for (uint c = 0u; c < CHANNELS; ++c) {
+        uint number = 0u;
+        mine[c] = 0u;
+        for (uint k = 0u; k < group; ++k) {
+            if (k == local) {
+                mine[c] = total + number;
+            }
+            if (group_light[c * group + k] != zero) {
+                ++number;
+            }
+        }
+        numbers[c] = number;
+        total += number;
+    }
+    if (local == 0u) {
+        group_first = total > 0u ? atomicAdd(counters[0], total) : 0u;
+        uint first = group_first;
+        for (uint c = 0u; c < CHANNELS; ++c) {
+            uint at = 2u * ((c * p.rows + row) * p.segments_per_row + gl_WorkGroupID.x);
+            segments[at] = first;
+            segments[at + 1u] = numbers[c];
+            first += numbers[c];
+        }
+    }
+    memoryBarrierShared();
+    barrier();
+    for (uint c = 0u; c < CHANNELS; ++c) {
+        uvec2 light = group_light[c * group + local];
+        uint at = group_first + mine[c];
+        if (light != zero && at < p.capacity) {
+            notes[4u * at] = i;
+            notes[4u * at + 1u] = group_lower[c * group + local];
+            notes[4u * at + 2u] = light.x;
+            notes[4u * at + 3u] = light.y;
+        }
+    }
+}

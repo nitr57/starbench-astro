@@ -2110,8 +2110,9 @@ PipelineWindow* MainWindow::open_preprocessing_window() {
         return preprocessing_;
     }
     auto* window = new PipelineWindow(pool_, *log_, &settings_.store());
-    // The masters and stacks are combined on the device of the Device menu, as chosen when each
-    // run starts; Plate Solve solves with the catalogue the Plate Solve window uses.
+    // The lights are resampled and the masters and stacks combined on the device of the Device
+    // menu, as chosen when each run starts; Plate Solve solves with the catalogue the Plate Solve
+    // window uses.
     window->set_device_source(
         [this] { return IntegrationDevice{devices_->current(), devices_->pool()}; });
     window->set_catalogue_source([this] { return plate_solve_->access().open(); });
@@ -2192,6 +2193,9 @@ StarAlignmentWindow* MainWindow::open_star_alignment_window() {
     // a process window.
     auto* window = new StarAlignmentWindow(pool_, *log_, &settings_.store());
     window->form().remember_sections(section_memory_);
+    // The frames are resampled on the device of the Device menu, as chosen when each run starts.
+    window->set_device_source(
+        [this] { return IntegrationDevice{devices_->current(), devices_->pool()}; });
     star_alignment_ = window;
     window->set_open_sessions([this] { return open_sessions(); });
     connect(window, &StarAlignmentWindow::image_made, this,

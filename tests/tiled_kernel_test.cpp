@@ -256,14 +256,16 @@ TEST_CASE("every kernel the engine ships compiles on every device", "[gpu][tiles
     REQUIRE_FALSE(starbench::kernels::shipped.empty());
     // Kernels that work on whole planes rather than on tiles: those in 64-bit floating point take
     // the prelude for its 64-bit arithmetic and need GpuDeviceInfo::float64 (so does the
-    // rejection and combination of integration, which works on stacks of frames); the median
-    // works on the bits of the samples; the self-test of the 64-bit arithmetic on pairs.
+    // rejection and combination of integration, which works on stacks of frames); the resampling
+    // of frames and the medians of discs take the prelude in either way; the median works on the
+    // bits of the samples; the self-test of the 64-bit arithmetic on pairs.
     const auto needs_float64 = [](std::string_view name) {
         return name == "dynamic_range_compression" || name == "dynamic_range_compression_image" ||
                name == "integration";
     };
     const auto whole_planes = [&needs_float64](std::string_view name) {
-        return needs_float64(name) || name == "median" || name == "float64_check";
+        return needs_float64(name) || name == "resampling" || name == "disc_median" ||
+               name == "median" || name == "float64_check";
     };
     on_each_device([&](GpuDevice& device) {
         // Each kernel in the way the device chooses for it and with the emulation forced, which
@@ -282,6 +284,11 @@ TEST_CASE("every kernel the engine ships compiles on every device", "[gpu][tiles
                     kernel.name == "float64_check") {
                     continue;
                 }
+                // The medians of discs ask for larger groups than every device allows.
+                if (kernel.name == "disc_median" && (device.info().max_group_invocations < 256 ||
+                                                     device.info().max_shared_memory < 30 * 1024)) {
+                    continue;
+                }
                 const starbench::GpuKernel compiled =
                     starbench::detail::create_tile_kernel(device, kernel.name, kernel.source);
                 compiled_kernels.emplace(
@@ -289,7 +296,8 @@ TEST_CASE("every kernel the engine ships compiles on every device", "[gpu][tiles
                                      device, starbench::detail::float64_arithmetic(kernel.name)));
                 CHECK(compiled.local_size()[2] == 1);
                 const auto local = compiled.local_size();
-                CHECK(local[0] * local[1] <= 128);
+                // What every device allows; the medians of discs ask the device for more.
+                CHECK(local[0] * local[1] <= (kernel.name == "disc_median" ? 256U : 128U));
                 // Equalisation prepares the whole grid before tiling. Check its five distinct
                 // interfaces explicitly, including the sizes of their push constants.
                 if (kernel.name == "equalisation_blocks" || kernel.name == "equalisation_nodes") {

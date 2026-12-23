@@ -113,6 +113,10 @@ struct GpuDeviceInfo {
     /// (VK_KHR_shader_fma with shaderFmaFloat64; enabled where offered), which the exact kernels
     /// that divide need to compute natively. False where float64 is.
     bool float64_fma = false;
+    /// Bytes of memory the invocations of one work group of a kernel may share; at least 16384.
+    std::uint32_t max_shared_memory = 0;
+    /// Most invocations of a work group whose local size lies along x alone; at least 128.
+    std::uint32_t max_group_invocations = 0;
 };
 
 /// Result of looking for GPU devices.

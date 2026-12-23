@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <numbers>
 #include <random>
 
@@ -124,6 +125,57 @@ std::array<double, 9> similarity_matrix(std::size_t width, std::size_t height, d
     const double cy = static_cast<double>(height) / 2.0;
     // x' = c + R S (x - c) + d.
     return {a, -b, cx - a * cx + b * cy + dx, b, a, cy - b * cx - a * cy + dy, 0.0, 0.0, 1.0};
+}
+
+TransformedFrame threshold_frame(std::mt19937& generator, double radius) {
+    const auto unit = [&generator] { return static_cast<double>(generator()) / 4294967296.0; };
+    // Twice or three times these is a whole number or lies halfway between two.
+    constexpr std::array<double, 10> widenings{1.0, 1.0,       1.0,  7.0 / 6.0, 1.25,
+                                               1.5, 4.0 / 3.0, 1.75, 5.0 / 3.0, 2.0};
+    // The middle of the result's middle pixel.
+    constexpr double x = 0.5 * static_cast<double>(threshold_side);
+    constexpr double y = x;
+    const bool slightest = generator() % 4 == 0;
+    const double tilt_x = slightest ? 1e-30 : 4e-3 * (unit() - 0.5);
+    const double tilt_y = slightest ? 0.0 : 4e-3 * (unit() - 0.5);
+    const double w = tilt_x * x + tilt_y * y + 1.0;
+    TransformedFrame result;
+    result.transform.matrix = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, tilt_x, tilt_y, 1.0};
+    const double turn = 2.0 * std::numbers::pi * unit();
+    std::array<double, 2> source{};
+    std::array<double, 2> widening{};
+    for (std::size_t axis = 0; axis < 2; ++axis) {
+        source[axis] = 12.0 + 0.5 * static_cast<double>(generator() % 17);
+        widening[axis] = widenings[generator() % widenings.size()];
+        const double angle = turn + (axis == 0 ? 0.0 : 0.5 * std::numbers::pi);
+        // The derivative of the source point (p . (x, y, 1)) / w along the result's axes is
+        // (p_x - source tilt_x) / w and (p_y - source tilt_y) / w.
+        const double along_x = widening[axis] * std::cos(angle) * w + source[axis] * tilt_x;
+        const double along_y = widening[axis] * std::sin(angle) * w + source[axis] * tilt_y;
+        result.transform.matrix[3 * axis] = along_x;
+        result.transform.matrix[3 * axis + 1] = along_y;
+        result.transform.matrix[3 * axis + 2] = source[axis] * w - along_x * x - along_y * y;
+    }
+    constexpr std::size_t side = 32;
+    result.frame = Image(side, side, 1);
+    for (std::size_t j = 0; j < side; ++j) {
+        for (std::size_t i = 0; i < side; ++i) {
+            const double dx = std::abs(static_cast<double>(i) + 0.5 - source[0]) / widening[0];
+            const double dy = std::abs(static_cast<double>(j) + 0.5 - source[1]) / widening[1];
+            const auto edge = [&](double d) {
+                return d > radius - 1e-9 || (d > 0.5 && std::abs(d - std::round(d)) < 1e-9);
+            };
+            const std::uint32_t level = generator() % 4;
+            if ((edge(dx) || edge(dy)) && level != 0) {
+                result.frame.at(i, j, 0) = 1.0F;
+            } else if (dx < 1.0 && dy < 1.0) {
+                result.frame.at(i, j, 0) = level < 2 ? 0.5F : 0.4F;
+            } else {
+                result.frame.at(i, j, 0) = level == 0 ? 0.1F : 0.0F;
+            }
+        }
+    }
+    return result;
 }
 
 double largest_difference(const FrameTransform& fitted, const std::array<double, 9>& truth,

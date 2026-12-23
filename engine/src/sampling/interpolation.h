@@ -74,26 +74,22 @@ struct Taps {
 };
 
 /// The taps along an axis of size samples for the source coordinate q (the pixel at index i
-/// spans i to i + 1), with the kernel widened by widen.
-inline void axis_taps(Interpolation interpolation, double q, double widen, std::size_t size,
-                      Taps& taps) {
+/// spans i to i + 1), with the kernel weight_at(t) of the radius widened by widen.
+template <typename Kernel>
+inline void kernel_taps(const Kernel& weight_at, double radius, double q, double widen,
+                        std::size_t size, Taps& taps) {
     taps.index.clear();
     taps.weight.clear();
     const auto last = static_cast<double>(size - 1);
     const auto clamped = [last](double i) {
         return static_cast<std::size_t>(std::clamp(i, 0.0, last));
     };
-    if (interpolation == Interpolation::nearest) {
-        taps.index.push_back(clamped(std::floor(q)));
-        taps.weight.push_back(1.0);
-        return;
-    }
     const double position = q - 0.5;
-    const double reach = kernel_radius(interpolation) * widen;
+    const double reach = radius * widen;
     const double end = std::floor(position + reach);
     double sum = 0.0;
     for (double i = std::ceil(position - reach); i <= end; i += 1.0) {
-        const double weight = kernel(interpolation, (i - position) / widen);
+        const double weight = weight_at((i - position) / widen);
         if (weight == 0.0) {
             continue;
         }
@@ -110,6 +106,19 @@ inline void axis_taps(Interpolation interpolation, double q, double widen, std::
     for (double& weight : taps.weight) {
         weight /= sum;
     }
+}
+
+/// kernel_taps for an interpolation; nearest takes the one sample that contains q.
+inline void axis_taps(Interpolation interpolation, double q, double widen, std::size_t size,
+                      Taps& taps) {
+    if (interpolation == Interpolation::nearest) {
+        taps.index.assign(1, static_cast<std::size_t>(
+                                 std::clamp(std::floor(q), 0.0, static_cast<double>(size - 1))));
+        taps.weight.assign(1, 1.0);
+        return;
+    }
+    kernel_taps([interpolation](double t) { return kernel(interpolation, t); },
+                kernel_radius(interpolation), q, widen, size, taps);
 }
 
 /// The interpolated value of a plane of width samples per row at the taps, in double
@@ -173,14 +182,14 @@ double interpolate(const float* plane, std::size_t width, const Taps& columns, c
 /// nearest_row), the one that contains the source point, is not finite; otherwise the weighted
 /// sum over the finite samples divided by the sum of their weights (normalised convolution,
 /// H. Knutsson and C.-F. Westin 1993, cited in multiscale/plane_filters.h), or the nearest sample
-/// if those weights sum to less than a quarter, and with clamp limited to
-/// the range of the finite samples with a non-zero weight. Where every sample is finite this is
+/// if those weights sum to less than least_weight, a quarter, and with clamp limited to the range
+/// of the finite samples with a non-zero weight. Where every sample is finite this is
 /// interpolate<clamp> exactly. With track, range receives the lowest and highest of those finite
 /// samples (infinities where the nearest sample decides alone).
 template <bool clamp, bool track = false>
 double interpolate_known(const float* plane, std::size_t width, const Taps& columns,
                          const Taps& rows, std::size_t nearest_column, std::size_t nearest_row,
-                         double* range = nullptr) {
+                         double* range = nullptr, double least_weight = 0.25) {
     const float nearest = plane[nearest_row * width + nearest_column];
     if (!std::isfinite(nearest)) {
         return std::numeric_limits<double>::quiet_NaN();
@@ -212,7 +221,7 @@ double interpolate_known(const float* plane, std::size_t width, const Taps& colu
         weights += rows.weight[r] * row_weights;
     }
     if (missing) {
-        if (!(weights >= 0.25)) {
+        if (!(weights >= least_weight)) {
             if constexpr (track) {
                 range[0] = -std::numeric_limits<double>::infinity();
                 range[1] = std::numeric_limits<double>::infinity();

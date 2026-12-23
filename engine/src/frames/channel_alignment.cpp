@@ -9,6 +9,7 @@
 #include <starbench/registration.h>
 
 #include "frames/acquisition.h"
+#include "frames/resampling_device.h"
 
 #include <algorithm>
 #include <array>
@@ -472,6 +473,17 @@ ChannelAlignment fit_channel(const StarMeasurement& reference_channel,
 Image resample_channels(const Image& frame, std::span<const FrameTransform> transforms,
                         std::size_t width, std::size_t height, const ResamplingOptions& options,
                         const ExecutionContext& context) {
+    detail::FrameOnDevice none;
+    return detail::resample_channels_shared(frame, transforms, width, height, options, context,
+                                            none);
+}
+
+namespace detail {
+
+Image resample_channels_shared(const Image& frame, std::span<const FrameTransform> transforms,
+                               std::size_t width, std::size_t height,
+                               const ResamplingOptions& options, const ExecutionContext& context,
+                               FrameOnDevice& on) {
     const std::size_t channels = frame.channels();
     if (transforms.size() != channels) {
         throw ParameterError(
@@ -484,13 +496,16 @@ Image resample_channels(const Image& frame, std::span<const FrameTransform> tran
     for (std::size_t c = 0; c < channels; ++c) {
         Image single = Image::uninitialized(frame.width(), frame.height(), 1);
         std::copy(frame.plane(c).begin(), frame.plane(c).end(), single.plane(0).begin());
-        const Image resampled = resample_frame(
+        const Image resampled = resample_frame_shared(
             single, transforms[c], width, height, options,
             context.part(static_cast<double>(c) / static_cast<double>(channels),
-                         static_cast<double>(c + 1) / static_cast<double>(channels)));
+                         static_cast<double>(c + 1) / static_cast<double>(channels)),
+            on);
         std::copy(resampled.plane(0).begin(), resampled.plane(0).end(), result.plane(c).begin());
     }
     return result;
 }
+
+} // namespace detail
 
 } // namespace starbench

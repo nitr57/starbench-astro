@@ -5,6 +5,7 @@
 
 #include "document/document_implementation.h"
 #include "document/mixing.h"
+#include "image_with_metadata.h"
 #include "process/parallel.h"
 #include "processes/brightness.h"
 
@@ -369,14 +370,12 @@ Image detail::compute_step(const Image& original, const ImageMetadata* metadata,
                            const Image* selection, bool selection_inverted, const Process& process,
                            const ParameterSet& parameters, const ExecutionContext& context,
                            Image* model) {
-    // Process::apply replaces its argument with the result, and the original must stay for
-    // undo, so the process works on a copy.
-    Image work = copy_image(original, context);
-    if (metadata != nullptr) {
-        work.metadata() = *metadata;
-    } else {
-        work.metadata() = {};
+    if (context.cancel_requested()) {
+        throw ProcessCancelled();
     }
+    // The process only reads the original, which stays for undo, so no copy is made. It sees the
+    // metadata of the step, not those of the image.
+    const ImageWithMetadata input(original, metadata != nullptr ? *metadata : ImageMetadata{});
     const bool sampling = measures_selection(parameters);
     const bool mixing = selection != nullptr && !sampling;
     ExecutionContext process_context = mixing ? context.part(0.0, process_share) : context;
@@ -384,11 +383,10 @@ Image detail::compute_step(const Image& original, const ImageMetadata* metadata,
         process_context.measurement_selection = selection;
         process_context.measurement_inverted = selection_inverted;
     }
-    if (model != nullptr) {
-        *model = process.apply_keeping_model(work, parameters, process_context);
-    } else {
-        process.apply(work, parameters, process_context);
-    }
+    Image work =
+        model != nullptr
+            ? process.result_keeping_model(input.image(), parameters, process_context, *model)
+            : process.result_for(input.image(), parameters, process_context);
     if (mixing) {
         mix_images(original.samples().data(), work.samples().data(), work.samples().data(),
                    work.plane_size(), work.channels(),

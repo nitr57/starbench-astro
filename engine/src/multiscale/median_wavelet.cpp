@@ -45,7 +45,7 @@ void for_each_median_layer(std::span<const float> plane, PlaneSize size,
                            MedianDecomposition decomposition, std::size_t layers,
                            std::span<const std::uint8_t> usable, const ExecutionContext& context,
                            double visitor_share, const MedianLayerVisitor& visit,
-                           MedianDiscs disc_choice) {
+                           MedianDiscs disc_choice, DeviceMedian* device) {
     const std::size_t count = size.count();
     if (layers == 0 || layers > max_median_layers(decomposition) || plane.size() != count ||
         (!usable.empty() && usable.size() != count) || !(visitor_share >= 0.0) ||
@@ -54,6 +54,9 @@ void for_each_median_layer(std::span<const float> plane, PlaneSize size,
     }
     const bool hybrid = decomposition == MedianDecomposition::median_wavelet;
     const auto taken = [&](std::size_t s) { return usable.empty() || usable[s] != 0; };
+    for (std::size_t i = 0; device != nullptr && i < layers; ++i) {
+        device->prepare(median_layer_radius(decomposition, i), disc_choice);
+    }
     std::vector<double> finer(count);
     std::vector<double> coarser(count);
     parallel_for(count, samples_per_block, context.part(0.0, 0.0),
@@ -86,10 +89,11 @@ void for_each_median_layer(std::span<const float> plane, PlaneSize size,
         const ExecutionContext part = context.part(done / total, (done + shares[i]) / total);
         done += shares[i];
         const std::size_t radius = median_layer_radius(decomposition, i);
-        median_scale(finer, size, radius, coarser,
-                     median_scratch_bytes(size, radius, median_layer_bytes_per_pixel,
-                                          context.thread_count()),
-                     part.part(0.0, own * median_end), disc_choice);
+        const ExecutionContext medians = part.part(0.0, own * median_end);
+        median_scale_with(device, finer, size, radius, coarser,
+                          median_scratch_bytes(size, radius, median_layer_bytes_per_pixel,
+                                               context.thread_count()),
+                          medians, disc_choice);
         if (hybrid) {
             // The median residual, its noise, and the plane without its significant part,
             // smoothed with the B3 spline at scale i.

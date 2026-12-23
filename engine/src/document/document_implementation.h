@@ -215,11 +215,11 @@ struct Change {
     std::vector<std::shared_ptr<const Image>> intermediates;
 };
 
-/// The image a process step makes: the process applied to a copy of original (with metadata
-/// for a layer's pixels, without for a mask), mixed with original by the selection's weights if
+/// The image a process step makes: the process applied to original (with metadata for
+/// a layer's pixels, without for a mask), mixed with original by the selection's weights if
 /// there is a selection. The result carries the metadata the process gave it. Document::apply
 /// and recomputing a dropped image both use this function, so that they give the same samples.
-/// Where model is not null, the process runs through Process::apply_keeping_model and model
+/// Where model is not null, the process runs through Process::result_keeping_model and model
 /// receives its model (not mixed). Throws what Process::apply throws.
 [[nodiscard]] Image compute_step(const Image& original, const ImageMetadata* metadata,
                                  const Image* selection, bool selection_inverted,

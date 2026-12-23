@@ -2,7 +2,7 @@
 
 # Multiscale Detail
 
-`multiscale_detail` · Menu: Noise and Detail · Linear data: either · GPU: CPU only
+`multiscale_detail` · Menu: Noise and Detail · Linear data: either · GPU: bit-equal
 
 Multiscale Detail takes the image apart into scales, that is, into structures of 1, 2, 4 … 128 pixels.
 You strengthen, weaken or remove each scale on its own and reduce its noise.
@@ -298,12 +298,21 @@ stays, mostly noise that the model of the compact sources holds.
 
 <!-- BEGIN GENERATED GPU multiscale_detail -->
 
-The process runs on the CPU only.
+The process has a reference path for a GPU device. Its result equals the CPU result bit for bit; every NaN counts as equal to every other NaN.
 
 <!-- END GENERATED GPU multiscale_detail -->
 
-Apply, previews, the command line, Python and the MCP server all compute the process on the CPU,
-whatever device is chosen. The page [GPU exactness](../methods/gpu-exactness.md) gives the general rule.
+A device computes the medians of radius 8, 16, 32 and 64: those of the layers with Median-wavelet, and
+the last one of the model of the [compact sources](../methods/compact-sources.md), which noise reduction
+and **Protect stars** use. Everything else stays on the CPU. The page
+[GPU exactness](../methods/gpu-exactness.md) says when the program takes which device.
+
+The whole process runs on the CPU if the settings need no such median, and with **Colour** on an image of
+one channel. It also does so on a device that cannot compute the medians, and then says why. The device
+needs fast 64-bit floating point and 16 bytes of its memory for each pixel and up to 64 MiB more; with less
+memory it takes the image in strips.
+
+`tests/median_gpu_test.cpp` compares the bits of the result with those of the CPU.
 
 ## From the command line and Python
 

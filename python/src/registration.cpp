@@ -245,6 +245,9 @@ py::dict registration_report(const RegistrationReport& report) {
     result["rejected"] = report.rejected;
     result["record"] =
         report.record.empty() ? py::object(py::none()) : py::object(py::cast(report.record));
+    result["device"] = report.device;
+    result["device_frames"] = report.device_frames;
+    result["device_note"] = report.device_note;
     result["warnings"] = py::cast(report.warnings);
     return result;
 }
@@ -295,7 +298,8 @@ py::dict register_list(const std::vector<std::filesystem::path>& frames,
                        const std::optional<std::filesystem::path>& record, bool transforms_only,
                        const std::optional<std::string>& format, const std::string& suffix,
                        bool overwrite, bool stop_on_error, long long memory_budget,
-                       long long threads, const ProgressObject& progress) {
+                       const DeviceObject& device_object, long long threads,
+                       const ProgressObject& progress) {
     RegistrationOptions options =
         alignment_options(model, interpolation, faintest, largest, minimum_pairs, match_radius,
                           scale_tolerance, allow_mirrored, distortion, ringing_limit);
@@ -337,8 +341,12 @@ py::dict register_list(const std::vector<std::filesystem::path>& frames,
 
     const CallOptions call_settings = call_options(threads, progress);
     EngineCall call;
+    // Kept for the whole call, also if the device object is closed meanwhile, and released before
+    // the call is unregistered, so that the interpreter's shutdown finds no device in use.
+    const std::shared_ptr<GpuDevice> device = device_argument(device_object);
     ProgressBridge bridge(call_settings.progress, call);
-    const ExecutionContext context = execution_context(call_settings, call, bridge);
+    ExecutionContext context = execution_context(call_settings, call, bridge);
+    context.gpu.device = device.get();
     RegistrationReport report;
     run_engine_call(bridge,
                     [&] { report = starbench::register_frames(frames, options, output, context); });
@@ -416,7 +424,7 @@ void register_registration(py::module_& m) {
           py::arg("suffix") = "_registered", py::arg("overwrite") = false,
           py::arg("stop_on_error") = false,
           py::arg("memory_budget") = static_cast<long long>(default_frame_memory_budget()),
-          py::arg("threads") = 0, py::arg("progress") = py::none(),
+          py::arg("device") = py::none(), py::arg("threads") = 0, py::arg("progress") = py::none(),
           "Registers image files onto a reference by their stars and writes each result into "
           "output_directory (made if needed), named after its input with the suffix and the "
           "extension of format ('fits' or 'xisf'; None for the input's if it is one of them, "
@@ -439,6 +447,12 @@ void register_registration(py::module_& m) {
           "to bright stars, and the light that limit changes is given back to the pixels near "
           "by, so that the stars keep their light; pixels without a source are NaN. The results "
           "do not depend on memory_budget or threads.\n\n"
+          "device (a GpuDevice, or None for the CPU) resamples the frames with 'lanczos3' and "
+          "'bicubic'; the results are the same, bit for bit, as on the CPU. The CPU does it where "
+          "the device cannot do it exactly (without fast 64-bit floating point), has too "
+          "little memory or fails, and for frames whose scale reduces them by 2 or more; the "
+          "report's 'device_note' says so. Reading, measuring, matching and writing run on the "
+          "CPU.\n\n"
           "With align_channels the red, green and blue of colour frames are aligned each by "
           "itself onto the reference's green, or onto the stars of a mono reference, against the "
           "dispersion of the air and the lateral colour of the optics: a shift and a scale of each "
@@ -468,10 +482,12 @@ void register_registration(py::module_& m) {
           "'shift_x', 'shift_y' (pixels of the frame), 'scale' (about the frame's centre), "
           "'shift_error', 'scale_error', 'stars', 'pairs' and 'rms_residual'), and "
           "'warnings'), 'registered', 'failed', 'rejected', 'record' (a path "
-          "or None) and 'warnings' about the whole run, such as stars of the reference that are "
-          "undersampled (a median FWHM below 1.6 pixels). A frame that fails does not stop the "
-          "others unless stop_on_error. Inputs "
-          "are never overwritten; existing results only with overwrite. Raises ProcessError, "
+          "or None), 'device' (the name of the GPU device that resampled frames, empty if none "
+          "did), 'device_frames' (how many), 'device_note' (why the CPU resampled frames although "
+          "a device was given, else empty) and 'warnings' about the whole run, such as stars of "
+          "the reference that are undersampled (a median FWHM below 1.6 pixels). A frame "
+          "that fails does not stop the others unless stop_on_error. Inputs are never overwritten; "
+          "existing results only with overwrite. Raises ProcessError, "
           "ImageIoError or ParameterError for problems of the whole run. Releases the GIL; "
           "progress and Ctrl-C work as for processes.");
     m.def("align_image", &align, py::arg("reference"), py::arg("image"), py::kw_only(),

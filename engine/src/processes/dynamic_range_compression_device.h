@@ -44,7 +44,8 @@ dynamic_range_compression_path(const GpuDeviceInfo& info, const GpuMemoryAllowan
                                std::size_t planes, bool special_values);
 
 /// The process on context.gpu.device along the path, whatever its memory needs. parameters must
-/// be complete and valid, as Process::apply hands them to the process.
+/// be complete and valid, as Process::apply hands them to the process. With the median smoothing
+/// the path makes no difference: the device computes medians only (multiscale/median_device.h).
 [[nodiscard]] Image dynamic_range_compression_on_device(const Image& input,
                                                         const ParameterSet& parameters,
                                                         const ExecutionContext& context,

@@ -434,7 +434,12 @@ Files: `engine/src/frames/registration.cpp`, `engine/src/frames/star_matching.cp
   write and read it.
 - The correction of the distortion is computed on a grid and interpolated between its points while a frame is
   resampled; see [Distortion spline](../methods/distortion-spline.md).
-- `align_image` aligns one image in memory onto another with the same steps.
+- The frames worked on at once share the threads of the run (`engine/src/frames/thread_shares.h`). Before a
+  frame is measured, and again before it is resampled, it takes an even share, rounded up, of the threads
+  that are free. So few threads stay idle in short series and for the last frames of a run.
+- With a device in the context, `DeviceResampling` resamples the frames there; see
+  [Resampling frames](gpu.md#resampling-frames).
+- `align_image` aligns one image in memory onto another with the same steps, on the CPU.
 
 ## Local normalisation
 

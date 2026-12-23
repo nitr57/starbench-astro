@@ -539,8 +539,7 @@ constexpr std::array commands{
             "Each frame's map of rejected samples is smoothed by the first --large-scale-layers\n"
             "starlet layers (2 for low and for high); where it reaches 1/2 the area is large,\n"
             "and it grows by --large-scale-growth (2) times 2^(layers - 1) pixels. An isolated\n"
-            "rejected pixel is not grown. The frames are read twice, and the run stays on the\n"
-            "CPU.\n"
+            "rejected pixel is not grown. The frames are read twice.\n"
             "--range-low (0 by default) and --range-high (off by default) leave out samples at\n"
             "or below, at or above the limit before anything else; off switches one off.\n"
             "--maps writes the low and high rejection maps beside the output, named with the\n"
@@ -991,7 +990,7 @@ constexpr std::array commands{
             "[--maximum-fwhm-ratio <ratio>] [--maximum-elongation <ratio>] "
             "[--maximum-rms <pixels>] [--record <file>] [--transforms-only] "
             "[--format fits|xisf] [--suffix <text>] [--overwrite] [--stop-on-error] "
-            "[--memory <MiB>] [--threads <count>] [--quiet]",
+            "[--memory <MiB>] [--threads <count>] [--device cpu|gpu|gpu:<index>] [--quiet]",
             "Align frames onto a reference frame by their stars and write each result into the\n"
             "output folder (made if needed) as 32-bit floating point, named after its frame with\n"
             "the suffix (_registered unless --suffix says otherwise) and the extension of\n"
@@ -1057,7 +1056,14 @@ constexpr std::array commands{
             "--memory MiB allows (by default a quarter of the installed memory, at least 2048\n"
             "and at most 32768); the results do not depend on it or on\n"
             "--threads. Exit code 3 means that some frames were not registered (failed or\n"
-            "rejected). Progress goes to standard error unless --quiet.",
+            "rejected). Progress goes to standard error unless --quiet.\n"
+            "\n"
+            "--device chooses where lanczos3 and bicubic resample the frames: cpu (the default),\n"
+            "gpu (the GPU device marked with * by 'starbench-cli devices') or gpu:<index>. The\n"
+            "results are the same, bit for bit, as on the CPU. The CPU resamples where the\n"
+            "device cannot do it exactly (without fast 64-bit floating point), has too little\n"
+            "memory or fails, with a note, and frames whose scale reduces them by 2 or more.\n"
+            "Reading, measuring, matching and writing run on the CPU.",
             &run_register},
     Command{"defect-map",
             "defect-map <master-dark> <output> [--hot-sigma <number>] [--cold-sigma <number>] "
@@ -5744,10 +5750,11 @@ int run_illumination(Arguments arguments) {
 
 int run_register(Arguments arguments) {
     const Command& command = *find_command("register");
-    constexpr std::array<std::string_view, 19> value_options{"--list",
+    constexpr std::array<std::string_view, 20> value_options{"--list",
                                                              "--reference",
                                                              "--model",
                                                              "--interpolation",
+                                                             "--device",
                                                              "--faintest",
                                                              "--largest",
                                                              "--minimum-pairs",
@@ -5829,12 +5836,24 @@ int run_register(Arguments arguments) {
     output.stop_on_error = parsed.flag("--stop-on-error");
     output.memory_budget = memory_option(parsed);
     const unsigned threads = threads_option(parsed);
+    const DeviceChoice device_choice =
+        parse_device(parsed.option("--device").value_or(std::string("cpu")));
     const std::vector<std::filesystem::path> frames = frame_list(parsed);
+
+    // The device is opened before the frames are read, so that a missing device is reported at
+    // once.
+    std::optional<starbench::GpuDevice> device;
+    if (device_choice.gpu) {
+        device.emplace(open_device(device_choice));
+    }
 
     ProgressPrinter progress("register", parsed.flag("--quiet"));
     starbench::ExecutionContext context;
     context.cancel = &interrupted;
     context.thread_limit = threads;
+    if (device) {
+        context.gpu.device = &*device;
+    }
     context.progress = [&](double fraction) { progress.report(fraction); };
     std::signal(SIGINT, &on_interrupt);
     std::signal(SIGTERM, &on_interrupt);
@@ -5845,6 +5864,9 @@ int run_register(Arguments arguments) {
         throw UsageError(failure.what());
     }
     progress.finish();
+    if (!report.device_note.empty()) {
+        std::cerr << "starbench-cli: note: " << report.device_note << '\n';
+    }
 
     if (!report.reference.empty()) {
         const starbench::StarMeasurement& stars = report.reference_stars;
@@ -5934,6 +5956,10 @@ int run_register(Arguments arguments) {
         std::cout << ", " << report.rejected << " rejected";
     }
     std::cout << '\n';
+    if (!report.device.empty()) {
+        std::cout << "device:     " << report.device << ", " << report.device_frames
+                  << " frames resampled\n";
+    }
     if (!report.record.empty()) {
         std::cout << "record:     " << path_text(report.record) << '\n';
     }

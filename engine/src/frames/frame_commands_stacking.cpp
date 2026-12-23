@@ -307,8 +307,7 @@ void add_integration_rejection_limits(std::vector<ParameterDeclaration>& p) {
         "large_scale", "Large-scale rejection",
         "After the pixel rejection, where a frame lost a large area (a trail, a cloud), its "
         "samples around that area are left out too: the faint edges and halo the pixel rejection "
-        "keeps. An isolated rejected pixel is not grown. The frames are read twice, and the run "
-        "stays on the CPU.",
+        "keeps. An isolated rejected pixel is not grown. The frames are read twice.",
         ChoiceParameter{{command_option("none", "None", "the pixel rejection alone."),
                          command_option("high", "High", "areas rejected above the centre."),
                          command_option("low", "Low", "areas rejected below the centre."),

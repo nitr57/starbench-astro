@@ -169,6 +169,8 @@ add_library(starbench_engine STATIC
     src/frames/integration_frames.h
     src/frames/integration_pixel.cpp
     src/frames/integration_pixel.h
+    src/frames/large_scale_area.cpp
+    src/frames/large_scale_area.h
     src/frames/line_pattern.cpp
     src/frames/local_normalisation.cpp
     src/frames/normalisation_model.cpp
@@ -178,8 +180,12 @@ add_library(starbench_engine STATIC
     src/frames/psf_signal.cpp
     src/frames/registration.cpp
     src/frames/registration_record.cpp
+    src/frames/resampling_device.cpp
+    src/frames/resampling_device.h
+    src/frames/resampling_kernel.h
     src/frames/star_matching.cpp
     src/frames/superbias.cpp
+    src/frames/thread_shares.h
     # Frames, groups and masters, settings, plan, run and report of preprocessing.
     include/starbench/frame_review_rules.h
     include/starbench/preprocessing_arrangement.h
@@ -203,6 +209,7 @@ add_library(starbench_engine STATIC
     src/preprocessing/preprocessing_settings.cpp
     src/header/header_keywords.cpp
     src/image.cpp
+    src/image_with_metadata.h
     src/line_profile.cpp
     src/io/binary_file.cpp
     src/io/binary_file.h
@@ -256,6 +263,8 @@ add_library(starbench_engine STATIC
     src/multiscale/convolution_2d.h
     src/multiscale/fourier.cpp
     src/multiscale/fourier.h
+    src/multiscale/median_device.cpp
+    src/multiscale/median_device.h
     src/multiscale/median_transform.cpp
     src/multiscale/median_transform.h
     src/multiscale/median_wavelet.cpp
@@ -569,12 +578,14 @@ target_sources(starbench_engine PRIVATE
 include(StarbenchEmbedKernels)
 starbench_embed_kernels(starbench_engine
     src/frames/integration.comp
+    src/frames/resampling.comp
     src/gpu/float64.glsl
     src/gpu/float64_bits.glsl
     src/gpu/float64_check.comp
     src/gpu/float64_native.glsl
     src/gpu/median.comp
     src/gpu/tile_header.glsl
+    src/multiscale/disc_median.comp
     src/process/tone_range.glsl
     src/processes/adaptive_histogram_equalisation.comp
     src/processes/equalisation_blocks.comp

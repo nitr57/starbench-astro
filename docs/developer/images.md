@@ -44,6 +44,8 @@ threads that fill the image touch its pages first.
 
 `Image` is a value: a copy has samples of its own. The document, its layers and its history share an
 image through a pointer to a constant image; see [Document model](document-model.md).
+`detail::ImageWithMetadata` (`engine/src/image_with_metadata.h`) gives a process the samples of such an image
+with the metadata of the document, without a copy of the samples. The image it reads must outlive it.
 
 ### Metadata
 

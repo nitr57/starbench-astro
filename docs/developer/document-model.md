@@ -203,7 +203,8 @@ by the window would be lost to an undo that removes it.
    Settled parameters that still read other images, as those of Continuum Subtraction do, are the
    exception: the history keeps the result of the step. The reference model of Gradient Removal, for
    example, becomes text in its parameters.
-3. It calls `compute_step` on a copy of the target. With a selection, the result is mixed with the
+3. It calls `compute_step`, which only reads the target (`Process::result_for`) and makes a new image, so
+   the samples are not copied first. With a selection, the result is mixed with the
    original by the weights of the selection. A process that measures the selection itself, such as
    Gradient Removal with sampling inside or outside, receives it instead, and nothing is mixed.
 4. It checks the result: the same number of channels, and values from 0 to 1 for a mask. A value
