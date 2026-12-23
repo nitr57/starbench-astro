@@ -325,7 +325,8 @@ int play_starnet(const std::vector<std::string>& arguments, const Options& optio
     }
     if (const int code = fail_code(options); code != 0) {
         if (machine) {
-            std::cerr << "{\"event\":\"error\",\"message\":\"the input is not supported\"}\n";
+            std::cerr
+                << "{\"event\":\"error\",\"message\":\"the input is not supported (RGBA)\"}\n";
         }
         return code;
     }

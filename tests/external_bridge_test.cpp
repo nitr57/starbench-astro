@@ -1371,7 +1371,8 @@ TEST_CASE("external tools: every failure of a tool has its own message", "[exter
         {"starnet",
          "starnet_star_removal",
          "fail=5",
-         {"StarNet2 failed (exit code 5). StarNet2 says: the input is not supported"}},
+         {"StarNet2 failed (exit code 5). StarNet2 says: the input is not supported "
+          "(RGBA). The image is unchanged."}},
         {"deepsnr",
          "deepsnr_noise_reduction",
          "fail=6",
