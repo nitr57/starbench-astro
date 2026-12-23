@@ -1590,8 +1590,7 @@ QJsonObject calibrate_frames_definition() {
                                      "pixels that stand out at the same place in nine of ten "
                                      "of the lights with a value there are replaced in every "
                                      "light. In raw colour data a hot pixel brighter than "
-                                     "hot_sigma in a light, or one the other colours may carry, "
-                                     "is kept."))},
+                                     "hot_sigma in a light is kept."))},
          {QStringLiteral("cosmetic_correction"),
           with(object_schema(merged(
                    QJsonObject{{QStringLiteral("from_master_dark"),

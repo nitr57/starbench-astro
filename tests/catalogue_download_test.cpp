@@ -160,8 +160,8 @@ TEST_CASE("A download plan says what it takes before anything is sent", "[catalo
     SECTION("the whole sky") {
         // 49152 tiles of order 6, grouped in their order into requests that are expected, by
         // the model of the sky's density, to bring at most four fifths of the archive's limit of
-        // 50000 rows each: the figures of the table in
-        // docs/user/star-catalogue.md, which docs/procedures/star_catalogue.md repeats.
+        // 50000 rows each. The table in docs/user/star-catalogue.md, which
+        // docs/procedures/star_catalogue.md repeats, has those for 10, 12, 14 and 16.
         constexpr std::array<std::pair<double, std::size_t>, 7> requests{
             {{6.0, 1}, {8.0, 2}, {10.0, 9}, {12.0, 63}, {14.0, 356}, {15.0, 759}, {16.0, 1635}}};
         for (const auto& [limit, expected] : requests) {

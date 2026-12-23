@@ -381,7 +381,7 @@ struct RegisteredFrame {
     Status status = Status::not_started;
     /// Why it failed or was rejected.
     std::string error;
-    /// Whether this frame is the reference (written as it is).
+    /// Whether this frame is the reference (not resampled).
     bool is_reference = false;
     /// The measurement of the frame's stars, without the list of stars, and the number of stars
     /// found; valid when the frame could be read and measured.
@@ -428,7 +428,7 @@ struct RegistrationReport {
     /// colours of the filters, so that the results, the reference's too, have no BAYERPAT.
     bool mosaics = false;
     /// Remarks about the whole run: undersampled_warning where at least one frame was
-    /// resampled (not for a reference written as it is alone, nor when every other frame
+    /// resampled (not for a reference that is not resampled, nor when every other frame
     /// failed or was left out before it was resampled), and one about the colours for mosaics.
     std::vector<std::string> warnings;
 };

@@ -9,8 +9,8 @@
 // frames are used, the weight-map file and the output file, as a process icon (command_icons.h);
 // such an icon opened again brings them back here.
 //
-// At the top left is the registration record (written by Star Alignment with Write: Frames and
-// record or Record only), chosen with Choose... or dropped on the window, and below it the list
+// At the top left is the registration record (written by Star Alignment with Destination: Frames
+// and record or Record only), chosen with Choose... or dropped on the window, and below it the list
 // of its frames: each with a check box that says whether it is used, its stars, their FWHM and
 // the residual of its registration from the record, and what the record says of it (registered,
 // the reference, failed, left out, or that the file is not there). After a run the list shows

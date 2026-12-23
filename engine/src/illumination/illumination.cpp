@@ -683,7 +683,8 @@ void fit_part(IlluminationPart& part, const IlluminationGrid& grid, const Frame&
     part.fit = figures_of(solution, frame, fitting.scale, fitting.points.size());
     FalloffFit& fit = part.fit;
     if (situation != IlluminationSituation::flat && fit.fitted && std::isfinite(fit.tilt) &&
-        fit.tilt >= 0.01 && fit.tilt >= illumination_significance * fit.tilt_error &&
+        fit.tilt >= illumination_least_tilt &&
+        fit.tilt >= illumination_significance * fit.tilt_error &&
         fit.tilt >= illumination_centre_slope * std::abs(fit.falloff)) {
         // The slope of the free fit trades with its centre and says little by itself; the slope
         // with the centre held at the image centre is the sky's as far as one image tells it.

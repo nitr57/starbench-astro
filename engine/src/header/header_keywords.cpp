@@ -1157,12 +1157,14 @@ struct UseEntry {
 constexpr std::string_view plate_solve = "Plate Solve, Spectrophotometric Colour Calibration";
 constexpr std::string_view sorting = "Calibration and Integration windows";
 constexpr std::string_view calibration = "Calibration";
+constexpr std::string_view integration = "Integration";
 constexpr std::string_view combination = "Calibration and Integration";
 constexpr std::string_view debayer = "Debayer";
 constexpr std::string_view cosmetic = "Cosmetic Correction";
 constexpr std::string_view drizzle = "Drizzle Integration";
 constexpr std::string_view frame_review = "Frame Review, Preprocessing";
 constexpr std::string_view star_colour = "Broadband Star Colour";
+constexpr std::string_view calibrated_colour = "Broadband Star Colour, Dual-Band Separation";
 constexpr std::string_view suggestions =
     "Spectrophotometric Colour Calibration, Dual-Band Separation";
 constexpr std::string_view reprojection = sky_grid_label;
@@ -1170,6 +1172,7 @@ constexpr std::string_view joining = join_fields_label;
 constexpr std::string_view matching = match_fields_label;
 constexpr std::string_view annotation = "Annotation";
 constexpr std::string_view illumination = "Field Illumination";
+constexpr std::string_view exposure = "Exposure Analysis";
 constexpr std::string_view flux = "Flux Calibration, Statistics";
 constexpr std::string_view by_reference = "Gradient Removal by Reference";
 
@@ -1220,21 +1223,21 @@ constexpr std::array use_table{
     UseEntry{"TEXPTIME", combination,
              "written by Integration: the total exposure of the frames combined, which marks "
              "EXPTIME as a total; read before EXPTIME as the exposure a stack stands for"},
-    UseEntry{"DATE-END", combination,
+    UseEntry{"DATE-END", integration,
              "written by Integration: the end of the exposure of the last frame combined"},
-    UseEntry{"DATE-BEG", combination,
-             "the start of the exposure; Integration takes that of the earliest frame"},
-    UseEntry{"MJD-BEG", combination,
-             "the start of the exposure; Integration takes that of the earliest frame"},
-    UseEntry{"TIME-OBS", combination,
-             "the start of the exposure; Integration takes that of the earliest frame"},
-    UseEntry{"DATE-AVG", combination,
+    UseEntry{"DATE-BEG", integration,
+             "the start of the exposure: that of the earliest frame is taken"},
+    UseEntry{"MJD-BEG", integration,
+             "the start of the exposure: that of the earliest frame is taken"},
+    UseEntry{"TIME-OBS", integration,
+             "the start of the exposure: that of the earliest frame is taken"},
+    UseEntry{"DATE-AVG", integration,
              "removed by Integration: the middle of the reference frame's exposure only"},
-    UseEntry{"MJD-AVG", combination,
+    UseEntry{"MJD-AVG", integration,
              "removed by Integration: the middle of the reference frame's exposure only"},
-    UseEntry{"MJD-END", combination,
+    UseEntry{"MJD-END", integration,
              "removed by Integration: the end of the reference frame's exposure only"},
-    UseEntry{"TELAPSE", combination,
+    UseEntry{"TELAPSE", integration,
              "removed by Integration: the time the reference frame's exposure spans only"},
     UseEntry{"EXPOSURE", combination, "the exposure time, where EXPTIME is missing"},
     UseEntry{"EXPOSURE", sorting, "the exposure time, where EXPTIME is missing"},
@@ -1299,6 +1302,17 @@ constexpr std::array use_table{
     UseEntry{"NSTACK", illumination, "above 1: a stack, and its frames"},
     UseEntry{"SNAPSHOT", illumination, "above 1: a stack, and its frames"},
     UseEntry{"STACKED", illumination, "true: a stack"},
+    UseEntry{"NCOMBINE", exposure,
+             "above 1: a stack, of whose EXPTIME the exposure of a frame is not known"},
+    UseEntry{"STACKCNT", exposure,
+             "above 1: a stack, of whose EXPTIME the exposure of a frame is not known"},
+    UseEntry{"NSTACK", exposure,
+             "above 1: a stack, of whose EXPTIME the exposure of a frame is not known"},
+    UseEntry{"SNAPSHOT", exposure,
+             "above 1: a stack, of whose EXPTIME the exposure of a frame is not known"},
+    UseEntry{"TEXPTIME", exposure, "the total exposure time; read before EXPTIME"},
+    UseEntry{"EXPTIME", exposure, "the exposure time of a single frame"},
+    UseEntry{"EXPOSURE", exposure, "the exposure time, where EXPTIME is missing"},
     UseEntry{"CALSTAT", illumination, "containing F: the frames were divided by a flat"},
     UseEntry{"IMAGETYP", illumination, "a flat, a stack, a master light or a master"},
     UseEntry{"HISTORY", illumination,
@@ -1320,6 +1334,11 @@ constexpr std::array use_table{
     UseEntry{"IMAGETYP", sorting, "the kind of frame (light, dark, flat, bias, master)"},
     UseEntry{"FILTER", sorting, "the filter, to group frames"},
     UseEntry{"FILTER", "Combine Channels", "the filter, to suggest the channel of an image"},
+    UseEntry{"FILTER", "Narrowband Studio", "the filter, to suggest the line of an image"},
+    UseEntry{"FILTER", matching, "a narrowband filter, for which no Gaia factors are taken"},
+    UseEntry{"FILTER_R", matching, "a narrowband filter, for which no Gaia factors are taken"},
+    UseEntry{"FILTER_G", matching, "a narrowband filter, for which no Gaia factors are taken"},
+    UseEntry{"FILTER_B", matching, "a narrowband filter, for which no Gaia factors are taken"},
     UseEntry{"FILTER", "Dual-Band Separation",
              "replaced by Ha and OIII in the images of the two lines it opens"},
     UseEntry{"INSTRUME", suggestions,
@@ -1353,25 +1372,25 @@ constexpr std::array use_table{
     UseEntry{"HISTORY", calibration,
              "the history of a master: whether it was calibrated already (its Starbench lines)"},
     UseEntry{"EQUINOX", plate_solve, "the equinox of an FK5 astrometric solution"},
-    UseEntry{"CALWHITE", star_colour,
+    UseEntry{"CALWHITE", calibrated_colour,
              "the white reference of the colour calibration; written by Spectrophotometric "
              "Colour Calibration"},
-    UseEntry{"CALSENS", star_colour,
+    UseEntry{"CALSENS", calibrated_colour,
              "the sensor curve of the colour calibration, for the curves of the image's "
              "channels; written by Spectrophotometric Colour Calibration"},
-    UseEntry{"CALFRONT", star_colour,
+    UseEntry{"CALFRONT", calibrated_colour,
              "the filter in front of all channels in the colour calibration; written by "
              "Spectrophotometric Colour Calibration"},
-    UseEntry{"CALRED", star_colour,
+    UseEntry{"CALRED", calibrated_colour,
              "the curve of the red channel in the colour calibration; written by "
              "Spectrophotometric Colour Calibration"},
-    UseEntry{"CALGREEN", star_colour,
+    UseEntry{"CALGREEN", calibrated_colour,
              "the curve of the green channel in the colour calibration; written by "
              "Spectrophotometric Colour Calibration"},
-    UseEntry{"CALBLUE", star_colour,
+    UseEntry{"CALBLUE", calibrated_colour,
              "the curve of the blue channel in the colour calibration; written by "
              "Spectrophotometric Colour Calibration"},
-    UseEntry{"CALGLASS", star_colour,
+    UseEntry{"CALGLASS", calibrated_colour,
              "the protective glass in front of the sensor in the colour calibration (none when "
              "missing); written by Spectrophotometric Colour Calibration"},
     UseEntry{"PHOTZP", flux,
@@ -1402,8 +1421,8 @@ constexpr std::array use_table{
     UseEntry{"FLUXCAT", flux, "the catalogue of the flux calibration; written by Flux Calibration"},
     UseEntry{"FLUXPSCL", flux,
              "the pixel scale in arcseconds at which the zero points hold; written by Flux "
-             "Calibration. Crop, Resample and Reproject to Sky Grid change it with the size of "
-             "the pixels, and the zero points with it"},
+             "Calibration. Crop, Resample, Star Alignment and Reproject to Sky Grid change it "
+             "with the size of the pixels, and the zero points with it"},
     UseEntry{"BUNIT", flux,
              "Jy/arcsec**2: the samples were scaled to surface brightness; written by Flux "
              "Calibration"},

@@ -549,7 +549,7 @@ std::optional<std::string> undersampled_warning(double median_fwhm) {
 namespace {
 
 /// Takes the colour pattern out of the header of a registered mosaic, whose pixels no longer
-/// stand behind the filters it names; whether there was one. The reference, written as it is,
+/// stand behind the filters it names; whether there was one. The reference, which is not resampled,
 /// loses it too: a stack takes over its header.
 bool drop_colour_pattern(Image& image) {
     if (image.channels() != 1) {

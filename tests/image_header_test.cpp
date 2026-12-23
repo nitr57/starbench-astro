@@ -620,6 +620,9 @@ TEST_CASE("Keyword uses: the table says who reads a keyword", "[image_header]") 
     CHECK(read_by("SKYGRIDR", "Match Fields"));
     CHECK(read_by("HISTORY", "Dual-Band Separation"));
     CHECK(read_by("CRVAL1", "Star Alignment"));
+    CHECK(read_by("FLUXPSCL", "Flux Calibration"));
+    CHECK(read_by("CALSENS", "Dual-Band Separation"));
+    CHECK(read_by("NSTACK", "Exposure Analysis"));
     const auto names = keyword_use_names();
     CHECK(std::find(names.begin(), names.end(), "EXPTIME") != names.end());
     for (const auto& name : names) {

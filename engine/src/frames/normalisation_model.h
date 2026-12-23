@@ -303,8 +303,8 @@ inline constexpr std::size_t chauvenet_bulk_samples = 20000;
 /// values are kept as they are.
 ///
 /// Starbench's choice, simpler than the paper: the width is the deviation of rank ceil(0.6827 n)
-/// as it is, where the paper (section 2.2) takes the rank 0.683 n + 0.317 and a correction factor
-/// for few values, and the more robust pass the paper recommends before is left out.
+/// as it is, where the paper (sections 2.2 and 2.3) takes the rank 0.683 n + 0.317 and a correction
+/// factor for few values, and the more robust pass the paper recommends before is left out.
 [[nodiscard]] ChauvenetMean robust_chauvenet_mean(std::span<const double> values, double limit);
 
 /// The flux ratio of a star, the reference's over the frame's, at its position in pixel
