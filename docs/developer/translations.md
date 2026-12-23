@@ -37,7 +37,13 @@ heuristics that copy translations between contexts switched off, since the same 
 can need different words in two windows ("Light" as a theme and as a frame). The choice is a
 setting (`appearance/language`: `system`, `en` or `de`) in Edit › Settings › Appearance;
 `main()` reads it before the first window is made and installs the program's translation and,
-where Qt is installed with them, Qt's own (`qtbase_<code>`; the packages carry none).
+where its file is found, Qt's own (`qtbase_<code>`).
+
+Qt's own translation (`qtbase_<code>.qm`) holds the texts of the standard buttons, such as Cancel and
+Save, and of Qt's dialogs. `install_qt_translation` loads it from the folder that Qt names for its
+translations. A package carries the German one if the list of Qt sources names its archive
+([Packaging](packaging.md#packages)); on Debian and Ubuntu it is in the package
+`qt6-translations-l10n`. Without the file those texts stay English, and the program gives no message.
 
 With `system` the program takes the first of the system's interface languages that it has, where
 English counts as one, and English when it has none of them (`language_in_use`). A change takes effect at
@@ -125,7 +131,9 @@ A text that only the server gives is an English literal without `tr()`.
    Settings › Appearance.
 4. Run the target `update_translations`, which writes the file, and fill in the translations with Qt
    Linguist or a text editor.
-5. In `app/tests/language_test.cpp`, extend the tests of the keys and of the choice, which count the
+5. Let the packages carry Qt's translation of the language too: `cmake/StarbenchDeployQt.cmake` copies
+   the file, and `cmake/StarbenchPackageFinish.cmake` knows it by its name.
+6. In `app/tests/language_test.cpp`, extend the tests of the keys and of the choice, which count the
    languages, and the tests that read the German file.
 
 ## What the tests check
@@ -137,11 +145,14 @@ A text that only the server gives is an English literal without `tr()`.
 - `translated_declaration` changes every text a user reads and no identifier.
 - `app/src/engine_texts.cpp` holds what the declarations say now.
 - The German file is in the resources and translates samples of the program and of the engine.
-- Every translation has the placeholders of its source text, `%1` to `%99` and `%n`. A plural form may
-  leave out `%n`.
+- The standard buttons are German with Qt's own translation and English without it. The first part is
+  skipped where Qt is installed without its translations.
+- Every translation has the placeholders of its source text, `%1` to `%99` and `%n`, but may repeat one
+  more or less often. A plural form may leave out `%n`.
 - No text stands in an empty context or in one that lupdate could not resolve.
 
-An entry without a translation is no failure: the program then shows the English text.
+An entry without a translation is no failure: the program then shows the English text. The test gives
+the number of such entries and names the first 20 in a warning, which `ctest -V` shows.
 `app/tests/mcp_tools_test.cpp` checks that the server answers in English while the program is in
 German.
 

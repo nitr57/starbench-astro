@@ -6,8 +6,7 @@
 // The idea of mapping narrowband star colours through black bodies is that of R. Raupach,
 // Planck Star Color Mapping, https://github.com/DrRaupach/PSCM (GPL-3.0); no code used. The
 // colours from the catalogue use the shared core of the colour calibration (star_colour.h,
-// synthetic_photometry.h); docs/architecture.md (section "Broadband star colour") gives the
-// method.
+// synthetic_photometry.h); docs/processes/broadband_star_colour.md gives the method.
 
 #include <starbench/broadband_star_colour.h>
 
@@ -112,7 +111,8 @@ ProcessDeclaration star_colour_declaration() {
         "image's colour calibration, or from a typical star of the temperature chosen. Stars "
         "whose BP and RP disagree with G (a neighbour or nebula in Gaia's window) take no colour "
         "from BP - RP. Saturated stars take their colour from the catalogue or from their "
-        "wings, never from their flat core, which stays white. Stars that get no colour are left "
+        "wings, never from their flat core, which stays white where all its channels are at 1. "
+        "Stars that get no colour are left "
         "as they are, or take the median colour of the others, or white (Other stars).\n"
         "\n"
         "The light of each star above its local background takes the new colour at the "
@@ -542,7 +542,8 @@ ProcessDeclaration star_colour_declaration() {
             .identifier = "saturation_level",
             .label = "Saturation level",
             .help = "The sample value at which the sensor clips; samples at or above it are not "
-                    "measured. 0 recognises saturated stars by their flat top alone.",
+                    "measured. With 0 a star counts as saturated if its top is flat or two pixels "
+                    "of its circle reach the largest value of the image.",
             .kind = RealParameter{.default_value = 0.0,
                                   .minimum = 0.0,
                                   .maximum = 1.0,
@@ -567,7 +568,8 @@ ProcessDeclaration star_colour_declaration() {
         ParameterDeclaration{
             .identifier = "largest",
             .label = "Largest",
-            .help = "The size from which bright spots count as extended objects, not stars.",
+            .help = "The size beyond which bright spots count as extended objects, not stars, "
+                    "unless they are round as a bright star or thin as its spikes.",
             .kind = RealParameter{.default_value = 16.0,
                                   .minimum = 4.0,
                                   .maximum = 128.0,
@@ -704,6 +706,16 @@ std::optional<Curve> calibration_white(const ImageMetadata& metadata, detail::Cu
     }
     return lookup.header_curve_if_any(calibration_keywords[0], remembered->white_reference,
                                       CurveKind::white_reference);
+}
+
+/// The white reference that the header names although it is not among the curves; empty if there
+/// is none.
+std::string missing_calibration_white(const ImageMetadata& metadata, detail::CurveLookup& lookup) {
+    const auto remembered = remembered_calibration(metadata);
+    return remembered && remembered->white_reference != "typical_star" &&
+                   !calibration_white(metadata, lookup)
+               ? remembered->white_reference
+               : std::string();
 }
 
 /// The white reference of the settings, and its identifier.
@@ -1006,6 +1018,12 @@ void StarColouring::ask_catalogue(const StarMeasurement& measured) {
         // The spectra too come from what is stored.
         query.magnitude_limit = depth;
         query.stored_only = true;
+    } else if (field->complete_through < limit - 1e-9) {
+        found_.magnitude_limit = field->complete_through;
+        warn("The archive gives a limited number of stars at once, and this image has more: they "
+             "came only down to G = " +
+             fixed(found_.magnitude_limit, 1) + ", not down to G = " + fixed(limit, 1) +
+             "; the fainter stars of the image were not matched to the catalogue.");
     }
     // A match whose G lies far from what the star's flux gives is a wrong one.
     if (std::isfinite(zero_point)) {
@@ -1265,6 +1283,12 @@ void StarColouring::measured_colours(const detail::TargetColours& target,
                          "colour was measured in the image.");
                     return;
                 }
+                if (const std::string gone = missing_calibration_white(image_.metadata(), curves_);
+                    !gone.empty()) {
+                    warn("The white reference " + gone +
+                         " that the header names is not among the curves, so the colours measured "
+                         "in the image rest on the typical star and not on its calibration.");
+                }
                 gains = {median(reds) - typical[0], median(blues) - typical[1]};
                 gain_scatter = {black_body_uncertainty, black_body_uncertainty};
                 found_.anchor = ChannelAnchor::typical_star;
@@ -1318,6 +1342,15 @@ BroadbandStarColours StarColouring::run(Image& output) {
     // The target curves and the white reference: a curve that is gone stops the process.
     auto [white, white_name] = white_of(parameters_, image_.metadata(), curves_);
     found_.white_reference = white_name;
+    if (parameters_.choice("white_reference") == "calibration") {
+        if (const std::string gone = missing_calibration_white(image_.metadata(), curves_);
+            !gone.empty()) {
+            warn("The white reference " + gone +
+                 " that the header names is not among the curves, so the average spiral galaxy "
+                 "is the white of the stars' new colours. Import the curve, or choose a white "
+                 "reference.");
+        }
+    }
     const CameraResponse target_camera = target_camera_of(parameters_, curves_);
     std::optional<detail::TargetColours> target;
     try {

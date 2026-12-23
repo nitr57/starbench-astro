@@ -48,7 +48,7 @@ also be an adjustment layer.
 | Result | `result` | | one of `corrected`, `pattern` | `corrected` | | The corrected image (the default), or the line pattern that is subtracted from it, to see what goes.<br>`corrected` (Corrected image): The image with the line pattern subtracted.<br>`pattern` (Line pattern): The offsets that are subtracted, in place of the image. Laid above the image as a layer with the blend mode Subtract it gives the corrected image exactly. |
 | Pieces along a line | `pieces` | Fine tuning | whole number from 1 to 16 | `1` | | How many pieces each line is measured in. 1 (the default) gives each line one offset; more follow an offset that changes gradually along the line, each piece measured with more noise. |
 | Step limit | `partial_limit` | Fine tuning | real number from 4 to 50 sigma | `8` sigma | `partial` is `true` | How certain a change of a line's offset part way must be to be corrected: its size over its uncertainty. Lower finds weaker changes and risks taking the noise for one. Only with Partly defective lines. |
-| Object limit | `protection` | Fine tuning | real number from 1.5 to 10 sigma | `3` sigma | | Areas that stand out from the smoothed background by more than this many noise widths are left out of the measurement of their lines: stars, nebulae, galaxies and dark clouds. Lower protects fainter objects and measures each line on fewer pixels. |
+| Object limit | `protection` | Fine tuning | real number from 1.5 to 10 sigma | `3` sigma | | Areas brighter than the smoothed background by more than this many noise widths, or darker by more than twice as many, are left out of the measurement of their lines: stars, nebulae, galaxies and dark clouds. Lower protects fainter objects and measures each line on fewer pixels. |
 | Background scale | `background_scale` | Fine tuning | real number from 16 to 1024 px | `64` px | | The size of the cells of the background surface, in pixels; each line is also compared with the lines within a quarter of this on each side. A pattern that changes over fewer lines than about half of this is removed, broader shading stays as background. |
 | Each colour on its own | `per_colour` | Fine tuning | `true` or `false` | `true` | | In a raw colour frame whose header names its Bayer pattern, each colour of the pattern is measured and corrected as an image of its own. Off measures the frame as one image. |
 
@@ -230,8 +230,10 @@ Starbench's derivation: $o_i$ has the variance $\sigma^2 / n$ and $d_i$ has $4 \
 without a pattern the ratio of the two sums is about 1 and scatters by $2 / \sqrt{N}$; the limit
 allows five times that.
 
-$\tilde{d}$ is the middle one of the sorted $d_i$. With `pieces` above 1, each piece counts as a
-line. Partly defective lines are looked for in any case.
+$\tilde{d}$ is the middle one of the sorted $d_i$. Where one half of a line has no samples left,
+because a large object or an area without values covers it, the samples of the other half are halved
+instead. With `pieces` above 1, each piece counts as a line. Partly defective lines
+are looked for in any case.
 
 ### Partly defective lines
 
@@ -280,7 +282,8 @@ galaxy and a faint nebula. With the default settings it checks these bounds, the
 random offsets of 0.8 noise widths and a wave of 0.5 in the rows, random ones of 0.4 in the columns
 and two lines that jump:
 
-- less than 0.1 noise widths are left of the pattern narrower than 16 lines, in rows and in columns;
+- of the pattern narrower than 16 lines less than 0.07 noise widths are left in the rows and less than
+  0.08 in the columns, about the noise of the median of one line;
 - less than 0.2 noise widths are left of the rows in all, since the broad part of random offsets
   stays;
 - each part of the two lines that jump ends within 0.25 noise widths of its neighbours;

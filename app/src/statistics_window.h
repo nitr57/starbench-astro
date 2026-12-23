@@ -5,7 +5,7 @@
 // as Extract Luminance makes it). It is an information tool: it changes nothing in the image and
 // makes no step of the history. The tool panel and the Process menu list it in the group
 // Information (process_catalogue.cpp); it is a command, not a process, and cannot be kept as an
-// icon (docs/developer/ui-principles.md, "Commands among the processes").
+// icon (docs/developer/gui.md).
 //
 // What is measured. "The image" is what every process works on: the document's render, its
 // visible layers flattened with the adjustment layers applied (ImageSession::image), not a
@@ -29,7 +29,7 @@
 // estimators" (on by default) the MAD, the average deviation and the biweight midvariance are
 // shown as estimates of the standard deviation of normally distributed data, and their labels say
 // how: "MAD × 1.4826", "Average deviation × 1.2533", "√ Biweight midvariance ÷ 1.009179". The
-// definitions and their sources are in docs/architecture.md, "Image statistics".
+// definitions and their sources are in docs/procedures/statistics.md.
 //
 // Numbers. Values are written as the C locale writes them, whatever the system's locale is: real
 // numbers from 0 to 1 with six decimals, on the scale of an 8- to 16-bit integer image (the value

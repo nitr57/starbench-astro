@@ -16,10 +16,12 @@
 #include <starbench/process.h>
 #include <starbench/registration.h>
 #include <starbench/star_measurement.h>
+#include <starbench/world_coordinates.h>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
@@ -267,6 +269,27 @@ TEST_CASE("match_stars says why it fails", "[registration]") {
     options.match_radius = 0.0;
     CHECK_THROWS_AS(starbench::match_stars(reference_stars(), reference_stars(), options),
                     starbench::ParameterError);
+}
+
+TEST_CASE("match_stars keeps a match radius below half a pixel", "[registration]") {
+    // The stars where a shift of 12.3 and -7.8 pixels puts them, without an error, and one of them
+    // 0.4 pixels off: outside the radius, so that it makes no pair.
+    StarMeasurement moved = reference_stars();
+    for (starbench::MeasuredStar& star : moved.stars) {
+        star.x += 12.3;
+        star.y -= 7.8;
+    }
+    moved.stars[3].x += 0.4;
+    starbench::StarMatchingOptions options;
+    options.match_radius = 0.3;
+    options.distortion = true;
+    const StarMatch match = starbench::match_stars(reference_stars(), moved, options);
+    CHECK(match.pairs.size() == moved.stars.size() - 1);
+    CHECK(match.max_residual < 1e-6);
+    const starbench::ChannelAlignment channel =
+        starbench::fit_channel(reference_stars(), moved, match.transform, width, height, options);
+    CHECK(channel.pairs == moved.stars.size() - 1);
+    CHECK(channel.shift_x == Catch::Approx(0.0).margin(1e-6));
 }
 
 namespace {
@@ -831,6 +854,191 @@ TEST_CASE("register_frames takes a reference that is not one of the frames", "[r
     for (const auto& frame : report.frames) {
         CHECK_FALSE(frame.is_reference);
         CHECK(frame.pairs > 50);
+    }
+}
+
+TEST_CASE("register_frames refuses a given reference without stars", "[registration]") {
+    const auto directory = starbench::test::fresh_directory("registration_blank_reference");
+    const FrameFiles files = write_frames(directory);
+    const std::filesystem::path blank = starbench::test::save_frame(
+        starbench::test::render_frame({}, FrameSettings{}), directory / "blank.fits");
+    starbench::RegistrationOptions options;
+    options.reference = blank;
+    starbench::RegistrationOutput output;
+    output.directory = directory / "out";
+    std::vector<std::filesystem::path> frames = files.paths;
+    CHECK_THROWS_WITH(starbench::register_frames(frames, options, output),
+                      ContainsSubstring("blank.fits: no stars were found"));
+    // One of the frames as the reference.
+    frames.push_back(blank);
+    CHECK_THROWS_AS(starbench::register_frames(frames, options, output), starbench::ProcessError);
+    CHECK_FALSE(std::filesystem::exists(directory / "out"));
+}
+
+TEST_CASE("A registered frame has the world coordinate keywords of the reference alone",
+          "[registration]") {
+    const auto directory = starbench::test::fresh_directory("registration_coordinates");
+    // RADECSYS and PSi_j are world coordinate keywords too; B_GAIN is none.
+    const auto with = [](Image image, const std::string& system, const std::string& name) {
+        image.metadata().keywords.push_back({"RADECSYS", system, ""});
+        image.metadata().keywords.push_back({"PS1_0", name, ""});
+        image.metadata().keywords.push_back({"B_GAIN", name, ""});
+        return image;
+    };
+    const Image reference =
+        with(frame_through(starbench::test::similarity_matrix(width, height, 0.0, 1.0, 0.0, 0.0)),
+             "ICRS", "reference");
+    const Image frame =
+        with(frame_through(starbench::test::similarity_matrix(width, height, 2.0, 1.0, 5.0, -3.0)),
+             "FK5", "frame");
+    const auto values = [](const Image& image, const std::string& name) {
+        std::vector<std::string> found;
+        for (const starbench::HeaderKeyword& keyword : image.metadata().keywords) {
+            if (keyword.name == name) {
+                found.push_back(std::get<std::string>(keyword.value));
+            }
+        }
+        return found;
+    };
+    const auto check = [&](const Image& result) {
+        CHECK(values(result, "RADECSYS") == std::vector<std::string>{"ICRS"});
+        CHECK(values(result, "PS1_0") == std::vector<std::string>{"reference"});
+        CHECK(values(result, "B_GAIN") == std::vector<std::string>{"frame"});
+    };
+    check(starbench::align_image(reference, frame, {}).image);
+    const std::vector<std::filesystem::path> frames{
+        starbench::test::save_frame(reference, directory / "reference.fits"),
+        starbench::test::save_frame(frame, directory / "frame.fits")};
+    starbench::RegistrationOptions options;
+    options.reference = frames[0];
+    starbench::RegistrationOutput output;
+    output.directory = directory / "out";
+    const starbench::RegistrationReport report =
+        starbench::register_frames(frames, options, output);
+    REQUIRE(report.registered == 2);
+    check(starbench::load_image(report.frames[1].output));
+}
+
+TEST_CASE("A flux calibration follows a frame onto pixels of another size", "[registration]") {
+    // A pixel of the reference is 1.05 pixels of the frame wide. The samples keep their surface
+    // brightness, so the sum over a star falls by 1.05^2, its zero point by 5 log10(1.05).
+    constexpr double scale = 1.05;
+    const auto directory = starbench::test::fresh_directory("registration_flux_scale");
+    const Image reference =
+        frame_through(starbench::test::similarity_matrix(width, height, 0.0, 1.0, 0.0, 0.0));
+    Image frame =
+        frame_through(starbench::test::similarity_matrix(width, height, 3.0, scale, 4.0, -2.0));
+    frame.metadata().keywords.push_back({"PHOTZP", 25.0, ""});
+    frame.metadata().keywords.push_back({"FLUXPSCL", 1.6, ""});
+    const auto check = [](const Image& result) {
+        const auto value = [&](const std::string& name) {
+            double found = 0.0;
+            for (const starbench::HeaderKeyword& keyword : result.metadata().keywords) {
+                found = keyword.name == name ? std::get<double>(keyword.value) : found;
+            }
+            return found;
+        };
+        // The scale is measured on the stars.
+        CHECK_THAT(value("FLUXPSCL"), Catch::Matchers::WithinAbs(1.6 * scale, 0.002));
+        CHECK_THAT(value("PHOTZP"),
+                   Catch::Matchers::WithinAbs(25.0 - 5.0 * std::log10(scale), 0.002));
+    };
+    check(starbench::align_image(reference, frame, {}).image);
+    const std::vector<std::filesystem::path> frames{
+        starbench::test::save_frame(reference, directory / "reference.fits"),
+        starbench::test::save_frame(frame, directory / "frame.fits")};
+    starbench::RegistrationOptions options;
+    options.reference = frames[0];
+    starbench::RegistrationOutput output;
+    output.directory = directory / "out";
+    const starbench::RegistrationReport report =
+        starbench::register_frames(frames, options, output);
+    REQUIRE(report.registered == 2);
+    check(starbench::load_image(report.frames[1].output));
+}
+
+TEST_CASE("The pixel size and scale in the header follow a frame onto pixels of another size",
+          "[registration]") {
+    const auto directory = starbench::test::fresh_directory("registration_pixel_size");
+    // The reference is solved at 1.575 arcseconds per pixel.
+    Image reference =
+        frame_through(starbench::test::similarity_matrix(width, height, 0.0, 1.0, 0.0, 0.0));
+    starbench::WorldCoordinates solution;
+    solution.reference = {120.0, 40.0};
+    solution.reference_pixel = {160.0, 120.0};
+    solution.matrix = {-1.575 / 3600.0, 0.0, 0.0, 1.575 / 3600.0};
+    starbench::write_world_coordinates(reference.metadata(), solution);
+    const auto with_sizes = [](Image image) {
+        image.metadata().keywords.push_back({"XPIXSZ", 3.76, "[um]"});
+        image.metadata().keywords.push_back({"YPIXSZ", 3.76, "[um]"});
+        image.metadata().keywords.push_back({"PIXSIZE1", std::int64_t{4}, ""});
+        image.metadata().keywords.push_back({"PIXSCALE", 1.5, ""});
+        image.metadata().keywords.push_back({"SCALE", std::string("1.5 as"), ""});
+        image.metadata().keywords.push_back({"FOCALLEN", 517.0, ""});
+        return image;
+    };
+    const auto number = [](const Image& image, const std::string& name) {
+        for (const starbench::HeaderKeyword& keyword : image.metadata().keywords) {
+            if (keyword.name == name) {
+                const auto* whole = std::get_if<std::int64_t>(&keyword.value);
+                return whole != nullptr ? static_cast<double>(*whole)
+                                        : std::get<double>(keyword.value);
+            }
+        }
+        return std::numeric_limits<double>::quiet_NaN();
+    };
+    // Both ways a frame is registered: an open image, and files.
+    const auto registered = [&](const Image& frame, const std::string& name) {
+        const std::vector<std::filesystem::path> frames{
+            starbench::test::save_frame(reference, directory / "reference.fits"),
+            starbench::test::save_frame(frame, directory / (name + ".fits"))};
+        starbench::RegistrationOptions options;
+        options.reference = frames[0];
+        starbench::RegistrationOutput output;
+        output.directory = directory / "out";
+        output.overwrite = true;
+        const starbench::RegistrationReport report =
+            starbench::register_frames(frames, options, output);
+        REQUIRE(report.registered == 2);
+        return std::vector<Image>{starbench::align_image(reference, frame, {}).image,
+                                  starbench::load_image(report.frames[1].output)};
+    };
+
+    SECTION("a pixel of the reference is 1.05 pixels of the frame wide") {
+        constexpr double scale = 1.05;
+        const Image frame = with_sizes(frame_through(
+            starbench::test::similarity_matrix(width, height, 3.0, scale, 4.0, -2.0)));
+        for (const Image& result : registered(frame, "finer")) {
+            using Catch::Matchers::WithinRel;
+            CHECK_THAT(number(result, "XPIXSZ"), WithinRel(3.76 * scale, 0.001));
+            CHECK_THAT(number(result, "YPIXSZ"), WithinRel(3.76 * scale, 0.001));
+            CHECK_THAT(number(result, "PIXSIZE1"), WithinRel(4.0 * scale, 0.001));
+            CHECK_THAT(number(result, "PIXSCALE"), WithinRel(1.5 * scale, 0.001));
+            CHECK(number(result, "FOCALLEN") == 517.0);
+            // The keyword and the solution taken over from the reference say the same.
+            const auto carried = starbench::read_world_coordinates(result.metadata()).solution;
+            REQUIRE(carried);
+            CHECK_THAT(number(result, "PIXSCALE"), WithinRel(carried->pixel_scale(), 0.001));
+        }
+    }
+    SECTION("a shift, a rotation and the error of the fit change nothing") {
+        for (const double scale : {1.0, 1.001}) {
+            const Image frame = with_sizes(frame_through(
+                starbench::test::similarity_matrix(width, height, 25.0, scale, 12.0, -7.0)));
+            for (const Image& result : registered(frame, "turned")) {
+                CHECK(number(result, "XPIXSZ") == 3.76);
+                CHECK(number(result, "YPIXSZ") == 3.76);
+                CHECK(number(result, "PIXSIZE1") == 4.0);
+                CHECK(number(result, "PIXSCALE") == 1.5);
+            }
+        }
+    }
+    SECTION("pixels that are not square on the reference's keep what the header says") {
+        const Image frame = with_sizes(frame_through({1.07, 0.0, -5.0, 0.0, 1.03, 3.0, 0, 0, 1}));
+        for (const Image& result : registered(frame, "stretched")) {
+            CHECK(number(result, "XPIXSZ") == 3.76);
+            CHECK(number(result, "PIXSCALE") == 1.5);
+        }
     }
 }
 

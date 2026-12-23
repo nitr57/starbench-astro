@@ -98,6 +98,12 @@ ProcessDeclaration generalised_hyperbolic_stretch_declaration() {
         "The method and its curves are those of the generalised hyperbolic stretch of D. Payne "
         "and M. Cranfield (2021 to 2023). With the stretch factor at 0 a curve does not change "
         "the image. Pixels without a value stay without a value.";
+    declaration.credits = {Credit{.kind = CreditKind::method,
+                                  .work = "Generalized Hyperbolic Stretch",
+                                  .program = {},
+                                  .author = "D. Payne and M. Cranfield",
+                                  .licence = "GPL-3.0",
+                                  .address = "https://github.com/mikec1485/GHS-Module"}};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): pointwise, exact at stride 1 only.
     declaration.reduced_preview = ReducedPreview::exact;
@@ -457,6 +463,9 @@ class GeneralisedHyperbolicStretch final : public Process {
     /// The curve on every sample on its own. Beyond 0..1 the straight pieces of the curve
     /// continue (the linear curve clips below its black point to 0); NaN stays NaN and
     /// infinities stay infinite, but for minus infinity through the linear curve, which gives 0.
+    /// Where the slope of a piece is 0 in double precision, as above 1 with a strong stretch and
+    /// no highlight protection, every sample beyond it, infinite ones too, gets the value at its
+    /// end (HyperbolicCurve: 1 above 1).
     static void stretch_channels(const Image& input, Image& output, const Mapping& mapping,
                                  const ExecutionContext& context) {
         const auto source = input.samples();

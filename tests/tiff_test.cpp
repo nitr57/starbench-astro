@@ -244,7 +244,7 @@ void store_sample(const StoredImage& spec, std::uint32_t x, std::uint32_t y, std
 }
 
 // The value load_image must produce for a stored sample, computed from the rules in
-// docs/architecture.md ("Images") without the engine's conversion functions.
+// docs/formats/image-files.md without the engine's conversion functions.
 float expected_value(const StoredImage& spec, std::uint32_t x, std::uint32_t y,
                      std::uint16_t sample) {
     const bool invert = spec.photometric == PHOTOMETRIC_MINISWHITE;

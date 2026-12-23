@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The process broadband_star_colour against synthetic truth. A narrowband scene (H-alpha in red,
-// O III in green and blue, 7 nm wide) holds about 200 stars of made-up spectra: black bodies of
+// O III in green and blue, 7 nm wide) holds 300 stars of made-up spectra: black bodies of
 // 2500 to 30000 K, stars with Balmer absorption lines (A type) and with molecular bands (M type),
 // stars reddened by up to E(B-V) = 2 through the analytic law of Cardelli, Clayton and Mathis
 // (1989), one emission-line star, saturated stars, blended pairs, on a structured emission
@@ -541,10 +541,11 @@ bool isolated(const Scene& scene, const SceneStar& star, double distance) {
     });
 }
 
-/// The largest and the root mean square difference from the truth in each colour.
+/// The largest, the root mean square and the mean difference from the truth in each colour.
 struct Error {
     std::array<double, 2> largest{};
     std::array<double, 2> rms{};
+    std::array<double, 2> mean{};
     std::size_t stars = 0;
 
     void add(const LogColour& got, const LogColour& truth) {
@@ -552,10 +553,14 @@ struct Error {
             const double d = got[k] - truth[k];
             largest[k] = std::max(largest[k], std::abs(d));
             rms[k] += d * d;
+            mean[k] += d;
         }
         ++stars;
     }
     void finish() {
+        for (double& value : mean) {
+            value = stars == 0 ? 0.0 : value / static_cast<double>(stars);
+        }
         for (double& value : rms) {
             value = stars == 0 ? 0.0 : std::sqrt(value / static_cast<double>(stars));
         }
@@ -567,6 +572,22 @@ std::string describe(const char* what, const Error& error) {
     return std::string(what) + ": " + std::to_string(error.stars) + " stars, largest " +
            std::to_string(error.largest[0]) + " / " + std::to_string(error.largest[1]) + ", rms " +
            std::to_string(error.rms[0]) + " / " + std::to_string(error.rms[1]);
+}
+
+/// Whether the colours of stars of type A measured in H-alpha and O III are off by what their
+/// H-alpha line makes them. The line takes light from the narrow channel that the broad one hardly
+/// misses, so the black body of the measured ratio is too hot: red over green comes out by 0.1134
+/// too low and blue over green by 0.2494 too high. The numbers were computed apart, in NumPy, from
+/// the spectra of true_spectrum, 7500 to 11000 K, through boxes of 7 nm and of 100 nm; over these
+/// temperatures they differ by 0.0006 and 0.0033 from that at most. A ratio of two channels with a
+/// signal to noise ratio of at least 50 has an error of up to sqrt(2) / 50, which enters the
+/// colours 0.60 and 0.91 times; the margins are three of these errors of the mean and that range.
+void check_a_type_bias(const Error& error) {
+    CAPTURE(error.stars, error.mean[0], error.mean[1]);
+    REQUIRE(error.stars >= 3);
+    const double ratio_error = std::sqrt(2.0) / 50.0 / std::sqrt(static_cast<double>(error.stars));
+    CHECK(std::abs(error.mean[0] + 0.1134) <= 3.0 * 0.60 * ratio_error + 0.0006);
+    CHECK(std::abs(error.mean[1] - 0.2494) <= 3.0 * 0.91 * ratio_error + 0.0033);
 }
 
 /// The errors of the stars of one source and kind (any kind for none), isolated by 12 px and not
@@ -620,6 +641,136 @@ TEST_CASE("Broadband white and stars stop at the same wavelengths", "[star_colou
     }
 }
 
+TEST_CASE("the error of a star's light is the scatter of repeated measurements", "[star_colour]") {
+    // The same star measured in many images that differ in their noise only. The variance that the
+    // background adds is 8.1 times that of a mean of the ring's pixels for a normal star, 14.5
+    // times for the wide circle of a saturated one, 8.2 times where the image cuts the ring off,
+    // and 1.0 times for the plane of a small ring (computed apart, in NumPy).
+    struct Case {
+        const char* what;
+        starbench::detail::ApertureRadii radii;
+        std::size_t size;
+        double x;
+        double y;
+        double fwhm;
+        bool saturated;
+        /// How far the stated error may be from the scatter, as a share of it.
+        double tolerance;
+    };
+    const std::array<Case, 4> cases{{
+        {"normal star",
+         {.aperture = 4.5, .inner = 7.5, .outer = 15.0},
+         34,
+         17.2,
+         16.9,
+         3.0,
+         false,
+         0.04},
+        {"saturated star",
+         {.aperture = 9.0, .inner = 12.0, .outer = 18.0},
+         40,
+         20.2,
+         19.9,
+         3.0,
+         true,
+         0.04},
+        {"normal star at the edge",
+         {.aperture = 4.5, .inner = 7.5, .outer = 15.0},
+         34,
+         5.2,
+         16.9,
+         3.0,
+         false,
+         0.04},
+        // 20 pixels give the noise itself too small, by about 5 %.
+        {"plane", {.aperture = 1.5, .inner = 2.5, .outer = 3.6}, 12, 6.2, 5.9, 1.0, false, 0.12},
+    }};
+    constexpr double noise = 0.001;
+    constexpr double core = 2.5;
+    constexpr double clip = 0.9;
+    constexpr std::size_t trials = 4000;
+    std::mt19937_64 random(20261223);
+    std::normal_distribution<double> normal(0.0, noise);
+    for (const Case& scene : cases) {
+        CAPTURE(scene.what);
+        const double sigma = scene.fwhm / 2.3548200450309493;
+        const bool curved = scene.fwhm > 1.0;
+        // The star on a sloping, curved sky; a saturated one has a core that reaches the clip.
+        std::vector<double> clean(scene.size * scene.size);
+        double truth = 0.0;
+        for (std::size_t row = 0; row < scene.size; ++row) {
+            for (std::size_t column = 0; column < scene.size; ++column) {
+                const double dx = static_cast<double>(column) + 0.5 - scene.x;
+                const double dy = static_cast<double>(row) + 0.5 - scene.y;
+                const double d = std::hypot(dx, dy);
+                const double star = 0.2 * gauss(d, 0.0, sigma);
+                const bool clipped = scene.saturated && d <= core;
+                // The plane has no terms for the curvature.
+                const double bend = curved ? 1e-5 * (dx * dx - 0.5 * dx * dy) : 0.0;
+                clean[row * scene.size + column] =
+                    clipped ? 1.0 : 0.1 + 1e-4 * dx - 2e-4 * dy + bend + star;
+                truth += d <= scene.radii.aperture && !clipped ? star : 0.0;
+            }
+        }
+        double sum = 0.0;
+        double squares = 0.0;
+        double stated = 0.0;
+        Image image(scene.size, scene.size, 3);
+        for (std::size_t trial = 0; trial < trials; ++trial) {
+            for (std::size_t c = 0; c < 3; ++c) {
+                const std::span<float> plane = image.plane(c);
+                for (std::size_t i = 0; i < clean.size(); ++i) {
+                    plane[i] = static_cast<float>(clean[i] + normal(random));
+                }
+            }
+            const starbench::detail::ChannelFluxes got = starbench::detail::measure_channels(
+                image, scene.x, scene.y, scene.radii, scene.saturated ? clip : 0.0);
+            REQUIRE(got.measured);
+            for (std::size_t c = 0; c < 3; ++c) {
+                const double error = got.flux[c] - truth;
+                sum += error;
+                squares += error * error;
+                stated += got.variance[c];
+            }
+        }
+        constexpr double count = 3.0 * trials;
+        const double mean = sum / count;
+        const double scatter = std::sqrt(squares / count - mean * mean);
+        const double ratio = std::sqrt(stated / count) / scatter;
+        CAPTURE(mean, scatter, ratio);
+        CHECK(std::abs(ratio - 1.0) <= scene.tolerance);
+        CHECK(std::abs(mean) <= 4.0 * scatter / std::sqrt(count));
+    }
+}
+
+TEST_CASE("a background that no surface fits is the median with its error", "[star_colour]") {
+    // Only one row of the ring has values, so nothing gives the slope across it.
+    std::mt19937_64 random(20261223);
+    std::normal_distribution<double> normal(0.1, 0.001);
+    Image image(16, 16, 3);
+    constexpr double centre = 8.5;
+    for (std::size_t c = 0; c < 3; ++c) {
+        for (std::size_t i = 0; i < 256; ++i) {
+            const double dx = static_cast<double>(i % 16) + 0.5 - centre;
+            const double dy = static_cast<double>(i / 16) + 0.5 - centre;
+            const bool gone = dy != 0.0 && std::hypot(dx, dy) > 2.0;
+            image.plane(c)[i] =
+                gone ? std::numeric_limits<float>::quiet_NaN() : static_cast<float>(normal(random));
+        }
+    }
+    const starbench::detail::ChannelFluxes got = starbench::detail::measure_channels(
+        image, centre, centre, {.aperture = 1.5, .inner = 2.5, .outer = 7.0}, 0.0);
+    REQUIRE(got.measured);
+    // 9 pixels in the circle, 5 on each side of it in the ring.
+    for (std::size_t c = 0; c < 3; ++c) {
+        CHECK(got.background[c].at(3.0, 3.0) == got.background[c].at(0.0, 0.0));
+        const double expected =
+            got.noise[c] * got.noise[c] * (9.0 + 0.5 * std::numbers::pi * 81.0 / 10.0);
+        CHECK(std::abs(got.variance[c] - expected) <= 1e-9 * expected);
+        CHECK(expected > 0.0);
+    }
+}
+
 TEST_CASE("the stars take the colours of their spectra and colour indices", "[star_colour]") {
     SceneSpec spec;
     spec.noise = 1e-5;
@@ -658,7 +809,11 @@ TEST_CASE("the stars take the colours of their spectra and colour indices", "[st
     WARN(describe("field relation, mixed kinds, 2600 to 10500 K", relation_mixed));
     WARN(describe("field relation, mixed kinds, all stars", relation_all));
     CHECK(spectra.stars >= 25);
-    CHECK(spectra.worst() <= 0.005);
+    // The catalogue's spectra are smoothed by 3 nm and sampled every 2 nm. Computed apart, in
+    // NumPy, from the formulas of true_spectrum and catalogue_spectrum, that moves the colours by
+    // up to 0.0009 (red over green, molecular bands) and 0.0028 (blue over green, the Balmer lines
+    // at the edges of the bands).
+    CHECK(spectra.worst() <= 0.003);
     CHECK(found.relation.fitted);
     CHECK(relation.stars >= 5);
     // The tolerance of 0.03 is not met here: the analytic A type stars start abruptly at
@@ -703,7 +858,9 @@ TEST_CASE("the stars take the colours of their spectra and colour indices", "[st
     WARN(describe("black body of BP - RP, black-body stars", black_bodies));
     WARN(describe("black body of BP - RP, A and M type stars", others));
     CHECK(black_bodies.stars >= 12);
-    CHECK(black_bodies.worst() <= 0.03);
+    // The scene makes BP - RP from the temperature by the relation that the process inverts. What
+    // is left is the rounding of BP and RP to floats, about 1e-6 magnitudes, and of the inversion.
+    CHECK(black_bodies.worst() <= 1e-4);
     CHECK(others.stars >= 12);
     CHECK(others.worst() <= 0.08);
 }
@@ -716,7 +873,10 @@ TEST_CASE("the colours with noise and the counts per source", "[star_colour]") {
     const auto any = [](const SceneStar&) { return true; };
     const Error spectra = errors_of(scene, found, StarColourSource::spectrum, any);
     WARN(describe("spectrum, with noise", spectra));
-    CHECK(spectra.worst() <= 0.02);
+    // The colour comes from the catalogue's spectrum, so the noise of the image does not enter: the
+    // bound is that without noise.
+    CHECK(spectra.stars >= 25);
+    CHECK(spectra.worst() <= 0.003);
     WARN("stars found " << found.stars.size() << ": spectrum " << found.counts[0]
                         << ", field relation " << found.counts[1] << ", black body "
                         << found.counts[2] << ", measured " << found.counts[3] << ", unchanged "
@@ -782,9 +942,10 @@ TEST_CASE("the colours measured in the image's channels", "[star_colour]") {
     CHECK(reddened.stars >= 5);
     CHECK(reddened.largest[0] <= 0.02);
     CHECK(reddened.largest[1] <= 0.12);
+    check_a_type_bias(a_type);
 
     // With the catalogue the A type stars keep the colours of their spectra; their measured
-    // colours, anchored on the catalogue stars, are reported against the truth.
+    // colours, anchored on the catalogue stars, are off by the same.
     const Scene unbalanced = make_scene(SceneSpec{});
     const MemoryCatalogue catalogue = catalogue_of(unbalanced);
     const Run anchored = run(unbalanced.image, defaults(), &catalogue);
@@ -800,7 +961,7 @@ TEST_CASE("the colours measured in the image's channels", "[star_colour]") {
     }
     a_measured.finish();
     WARN(describe("measured, A type, catalogue anchor", a_measured));
-    CHECK(a_measured.stars >= 3);
+    check_a_type_bias(a_measured);
 }
 
 TEST_CASE("the recolouring keeps the luminance and touches only the stars", "[star_colour]") {
@@ -1019,6 +1180,45 @@ TEST_CASE("the automatic depth takes the stars of a catalogue that ends sooner",
     CHECK(has(refused, "The star catalogue cannot give the stars of the image"));
 }
 
+TEST_CASE("a field the archive cuts short is matched to the depth its stars reach",
+          "[star_colour]") {
+    /// The answers of another catalogue, of the stars down to a G only, as an archive that
+    /// limits its rows gives those of a dense field.
+    class CutCatalogue : public starbench::StarCatalogue {
+      public:
+        CutCatalogue(const starbench::StarCatalogue& inner, double depth)
+            : inner_(inner), depth_(depth) {}
+        [[nodiscard]] starbench::ConeResult
+        query(const starbench::ConeQuery& query,
+              const starbench::QueryControl& control = {}) const override {
+            starbench::ConeResult result = inner_.query(query, control);
+            std::erase_if(result.stars, [this](const starbench::CatalogueStar& star) {
+                return star.source.g > depth_;
+            });
+            result.complete_through = std::min(result.complete_through, depth_);
+            return result;
+        }
+
+      private:
+        const starbench::StarCatalogue& inner_;
+        double depth_;
+    };
+    const Scene scene = make_scene(SceneSpec{});
+    const MemoryCatalogue whole = catalogue_of(scene);
+    const CutCatalogue catalogue(whole, 11.0);
+    ParameterSet parameters = defaults();
+    parameters.set("catalogue_depth", std::string("magnitude"));
+    parameters.set("magnitude_limit", 14.0);
+    const Run cut = run(scene.image, parameters, &catalogue);
+    REQUIRE(cut.found);
+    CHECK(cut.found->matched > 0);
+    CHECK(cut.found->magnitude_limit == 11.0);
+    CHECK(std::any_of(
+        cut.found->warnings.begin(), cut.found->warnings.end(), [](const std::string& warning) {
+            return warning.find("only down to G = 11.0, not down to G = 14.0") != warning.npos;
+        }));
+}
+
 TEST_CASE("the history keeps the result and needs no catalogue to undo", "[star_colour]") {
     const Scene scene = make_scene(SceneSpec{});
     const MemoryCatalogue catalogue = catalogue_of(scene);
@@ -1067,7 +1267,8 @@ TEST_CASE("an image of the stars alone takes the same colours", "[star_colour]")
     const Error spectra = errors_of(scene, *alone.found, StarColourSource::spectrum, any);
     WARN(describe("spectrum, stars alone", spectra));
     CHECK(spectra.stars >= 25);
-    CHECK(spectra.worst() <= 0.02);
+    // The colours of the catalogue's spectra, as with the whole image.
+    CHECK(spectra.worst() <= 0.003);
     // The stars' light in the result has the colours: the colour of each bright isolated
     // star measured in the result is the one it was given.
     double worst = 0.0;
@@ -1440,6 +1641,24 @@ TEST_CASE("the curves the header of the image names are kept with the step",
     storage.wait_until_idle();
     CHECK(same_samples(*document.layer_at(0).pixels(), coloured));
     CHECK(same_samples(applied(scene.image, step), coloured));
+
+    // A white of the header that is gone is said; the average spiral galaxy stands in for it.
+    const auto says_white = [](const Run& result) {
+        return std::any_of(result.found->warnings.begin(), result.found->warnings.end(),
+                           [](const std::string& warning) {
+                               return warning.find("The white reference my_white that") == 0;
+                           });
+    };
+    const Run with_white = run(scene.image, parameters, nullptr);
+    REQUIRE(with_white.found);
+    CHECK(with_white.found->white_reference == "my_white");
+    CHECK_FALSE(says_white(with_white));
+    REQUIRE(starbench::remove_imported_curve("my_white"));
+    const Run without_white = run(scene.image, parameters, nullptr);
+    REQUIRE(without_white.found);
+    CHECK(without_white.found->white_reference == starbench::default_white_reference);
+    CHECK(says_white(without_white));
+    curves.white("my_white", 0.3);
 
     // A block stands for its curve while the header names it so: settled again on an image whose
     // calibration names another red channel, the step reads and keeps that one's curve only.

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// halo_removal: measures the round halo of one bright star in a linear image from robust
-// statistics in rings about it, and subtracts a model of it, so that the structure beneath and
-// the star's core stay.
+// halo_removal: measures the round halos of one or several bright stars (at most halo_most_stars)
+// in a linear image from robust statistics in rings about each, and subtracts a model of them, so
+// that the structure beneath and the stars' cores stay.
 //
-// The steps, all on the CPU with the engine's threads (the work is a few passes over the pixels
-// within 1.25 times the reach and the measurement of one profile; a GPU path would not shorten
-// it noticeably). The position must be given (it is not set by default) and lie inside the
+// The steps for one star, all on the CPU with the engine's threads (the work is a few passes over
+// the pixels within 1.25 times the reach and the measurement of one profile; a GPU path would not
+// shorten it noticeably). The position must be given (it is not set by default) and lie inside the
 // image; the process refuses otherwise.
 //
 //  1. The star. The brightest pixel within 16 pixels of the given position that a neighbour
@@ -27,11 +27,11 @@
 //     as it is: 5/3 times the plateau's radius for a clipped star, 2 widths at half height for
 //     another, at least 4 pixels. The model rises from 0 at the core to its full value at 1.5
 //     times it, where the rings begin.
-//  2. The reach (Reach 0). Rings of the brightness out to the farthest corner (one pixel in k * k
-//     beyond 256 pixels, k = radius / 256), their half-sample mode fitted with the power law of
-//     step 6; the reach is the first radius, at least 3 inner radii and 16 pixels, where the
-//     fitted halo falls by less than 0.05 noise widths over a doubling of the radius, at most
-//     the farthest corner over 1.25 (the background ring must fit).
+//  2. The reach (Reach 0). Rings of the brightness out to the farthest corner (every pixel
+//     within 512 pixels, one in k * k beyond, k = radius / 256 rounded down), their half-sample
+//     mode fitted with the power law of step 6; the reach is the first radius, at least 3 inner
+//     radii and 16 pixels, where the fitted halo falls by less than 0.05 noise widths over a
+//     doubling of the radius, at most the farthest corner over 1.25 (the background ring must fit).
 //  3. The masks: pixels without a value in any channel; compact sources (the star detection of
 //     starbench, stars/star_detection.h, on the box about the reach; each source's region and a
 //     disc that grows with its area and with the logarithm of its peak); clipped pixels (in each
@@ -50,10 +50,10 @@
 //     3 x 3 mean, 1.4826 / sqrt(8/9) times its MAD), its width (noise and structure, 1.4826
 //     times the MAD of the residuals) and its lower envelope (the 10 % quantile of the residuals
 //     plus 1.2816 noise widths).
-//     Every measurement takes every pixel out to 256 pixels from its centre and one in k * k
-//     beyond, k the radius over 256, chosen by a hash of the position (no grid that a periodic
-//     pattern of the image could fall on), so that a ring keeps a few thousand pixels however far
-//     out it lies and the statistics need little memory for any reach.
+//     Every measurement takes every pixel within 512 pixels of its centre and one in k * k
+//     beyond, k the radius over 256 rounded down, chosen by a hash of the position (no grid that a
+//     periodic pattern of the image could fall on), so that a ring keeps a few thousand pixels
+//     however far out it lies and the statistics need little memory for any reach.
 //  5b. With Reflection disc (off by default): the round, flat-topped image of the pupil that a
 //     reflection off a filter or the sensor's window casts about a bright star, often with the
 //     dark hole of a central obstruction. Its model is the disc's shape
@@ -120,13 +120,21 @@
 //     background (noise and structure), within the reach the noise of the pixel's ring where that
 //     is larger, as the photon noise of a bright halo makes it.
 //
+// Several stars (More stars): steps 1 to 7 run for each star on the frame less the latest models
+// of the others, the brightest first, in at most halo_most_passes passes, until the models hardly
+// change; step 8 then subtracts the models of all stars, each with its own core and taper.
+// Positions that find the same star are measured once. With Wing shape: Shared, one r0 and alpha
+// (per channel with Independent channels) are fitted to the rings of all stars together and each
+// star's amplitude to its inner rings; a star that this shape fits clearly worse than its own keeps
+// its own.
+//
 // The process is deterministic for every number of threads: the masks, the rings and their
 // statistics are gathered in a fixed order, the parallel passes write disjoint rows, the trial
 // centres of the disc's search are scored independently, and its fit runs on one thread.
 //
 // The method follows the proposal of a study made for Starbench on synthetic and real frames
 // (synthetic scenes of a power-law halo over nebulae and a plane, neighbour stars, spikes and a
-// clipped core); its measured errors per zone are given in docs/architecture.md.
+// clipped core); its measured errors per zone are given in docs/developer/recorded-figures.md.
 //
 // Sources:
 // - R. Infante-Sainz, I. Trujillo, J. Roman 2020, MNRAS 491, 5317, "The Sloan Digital Sky Survey
@@ -214,7 +222,8 @@ ProcessDeclaration halo_removal_declaration() {
         "that a ring of light around the star goes with the halo; farther out it is a smooth "
         "curve that falls with the distance, so that the nebula's own variations stay. The "
         "model goes smoothly to nothing at the reach, and it rises from nothing just outside the "
-        "core, which stays untouched.\n"
+        "core, which it leaves untouched. With several stars, the halo of another star is taken "
+        "off the core as well.\n"
         "\n"
         "Reach is how far the halo goes: 0 (the default) finds it from the profile, where the "
         "halo has faded well below the noise. Channels: Shared measures one shape from all "
@@ -237,10 +246,10 @@ ProcessDeclaration halo_removal_declaration() {
         "no longer change, so that halos that overlap are not taken twice. Wing shape: Each "
         "star measures every star's wing on its own; Shared measures one wing shape from all "
         "the stars together and gives each star its own brightness from its inner rings, which "
-        "is steadier far from the stars where the structure beneath confuses a single star's "
-        "rings. A star whose halo differs from the others', or whose rings are too few, keeps "
-        "its own shape, and the process says so. A reach given applies to every star; Disc x "
-        "and Disc y to the first.\n"
+        "is steadier where the structure beneath confuses a single star's rings; far from the "
+        "stars both are alike. A star whose halo differs from the others', or whose rings are too "
+        "few, keeps its own shape, and the process says so. A reach given applies to every star; "
+        "Disc x and Disc y to the first.\n"
         "\n"
         "Reflection disc (off by default): a reflection in the optics can throw an evenly lit "
         "disc with a sharp edge about a bright star, often with a dark hole in its middle and "
@@ -322,8 +331,9 @@ ProcessDeclaration halo_removal_declaration() {
             .label = "Wing shape",
             .help = "Each star (the default): the wing of every star measured on its own. "
                     "Shared: one wing shape measured from all the stars together, each star with "
-                    "its own brightness from its inner rings, which is steadier far from the "
-                    "stars; a star whose halo differs, or whose rings are too few, keeps its own. "
+                    "its own brightness from its inner rings, which is steadier where structure "
+                    "beneath confuses the rings of a single star; far from the stars both are "
+                    "alike; a star whose halo differs, or whose rings are too few, keeps its own. "
                     "Only with More stars.",
             .kind =
                 ChoiceParameter{
@@ -572,9 +582,9 @@ constexpr double reach_noise_share = 0.05;
 constexpr double least_reach = 16.0;
 constexpr double reach_per_core = 3.0;
 /// The measurements (the automatic reach, the spokes, the free halo centre, the background and
-/// the rings) take every pixel out to this radius from their centre, and one in k * k beyond, k
-/// the radius over it, rounded down (sampled): a ring 2 % of its radius wide then keeps about
-/// 8000 pixels however far out it lies.
+/// the rings) take one pixel in k * k, k the radius over this one, rounded down and at
+/// least 1 (sampled), so every pixel within 512 pixels of their centre and one in 4 from there: a
+/// ring 2 % of its radius wide then keeps about 8000 pixels however far out it lies.
 constexpr double full_radius = 256.0;
 /// The working memory of the trials of the free halo centre that run at once, in bytes, as
 /// estimated from the pixels each trial sorts into its sectors: fewer run at once where more
@@ -891,7 +901,8 @@ double distance(std::size_t x, std::size_t y, double cx, double cy) {
 }
 
 /// Whether a measurement about a centre takes pixel (x, y) at distance r from it (full_radius):
-/// every pixel out to full_radius, beyond it one in k * k, k the radius over full_radius. Which
+/// one in k * k, k the radius over full_radius, rounded down and at least 1, so every pixel within
+/// twice full_radius. Which
 /// one is chosen by a hash of the pixel's position, not on a grid: a periodic pattern of the
 /// image (a mask, a defect of the sensor, a pattern of the debayering) is then never taken by
 /// all the pixels chosen or left by all of them. The choice depends on the position alone, so the
@@ -901,7 +912,8 @@ bool sampled(std::size_t x, std::size_t y, double r) {
     if (k == 1) {
         return true;
     }
-    // The finaliser of SplitMix64 (Steele, Lea and Flood 2014) of the position.
+    // The finaliser (Steele, Lea and Flood 2014) of splitmix64 (S. Vigna, public domain,
+    // https://prng.di.unimi.it/splitmix64.c) of the position.
     std::uint64_t h = (static_cast<std::uint64_t>(x) << 32U) ^ static_cast<std::uint64_t>(y);
     h = (h ^ (h >> 30U)) * 0xbf58476d1ce4e5b9ULL;
     h = (h ^ (h >> 27U)) * 0x94d049bb133111ebULL;
@@ -1335,7 +1347,7 @@ struct Rings {
 };
 
 /// Gathers the pixels of the box for which take(x, y) holds into the rings about (cx, cy): every
-/// pixel out to full_radius, one in k * k beyond (sampled).
+/// pixel within twice full_radius, one in k * k beyond (sampled).
 template <class Take>
 Rings gather_rings(const Frame& frame, const Box& box, double cx, double cy,
                    std::vector<double> edges, const Take& take, const ExecutionContext& context) {
@@ -1379,7 +1391,7 @@ Rings gather_rings(const Frame& frame, const Box& box, double cx, double cy,
     return rings;
 }
 
-/// The statistics of one ring of one plane (step 4).
+/// The statistics of one ring of one plane (step 6).
 struct RingStatistics {
     std::size_t pixels = 0;
     double radius = std::numeric_limits<double>::quiet_NaN();
@@ -1531,7 +1543,7 @@ std::vector<RingStatistics> ring_statistics(const Frame& frame, const Rings& rin
     return stats;
 }
 
-// --- Step 5: the smooth fit ----------------------------------------------------------------------
+// --- Step 6: the smooth fit ----------------------------------------------------------------------
 
 /// The power law A (1 + (r / r0)^2)^(-alpha / 2) plus a constant b.
 struct PowerLaw {
@@ -1546,10 +1558,11 @@ struct PowerLaw {
     }
 };
 
-/// Fits the power law plus a constant to a profile (radii, values, weights the square roots of
-/// the ring's pixel counts) by Levenberg-Marquardt on ln A, ln r0, alpha and b, with the soft
-/// L1 loss by iteratively reweighted least squares, from three starts of r0; the residuals are
-/// scaled by the robust scatter of the profile's steps.
+/// Fits the power law plus a constant to a profile (radii, values, weights the square roots
+/// of the ring's pixel counts for the automatic reach, the inverse scatter of the ring elsewhere)
+/// by Levenberg-Marquardt on ln A, ln r0, alpha and b, with the soft L1 loss by iteratively
+/// reweighted least squares, from three starts of r0; the residuals are scaled by the robust
+/// scatter of the profile's steps.
 PowerLaw fit_power_law(const std::vector<double>& radii, const std::vector<double>& values,
                        const std::vector<double>& weights, double reach) {
     const std::size_t n = radii.size();

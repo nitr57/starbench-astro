@@ -546,6 +546,10 @@ void IntegrationWindow::fill_table() {
             cell(weight_column)->setText(tr("left out"));
             cell(weight_column)
                 ->setToolTip(tr("Left out: its local normalisation data are marked invalid."));
+        } else if (shown && !statistics->included && statistics->weight_overshoot &&
+                   report_->options.weight_overshoot == WeightOvershoot::leave_out) {
+            cell(weight_column)->setText(tr("left out"));
+            cell(weight_column)->setToolTip(tr("Left out: its weight lies far above the others'."));
         } else if (shown && !statistics->included) {
             cell(weight_column)->setText(tr("left out"));
             cell(weight_column)
@@ -795,12 +799,19 @@ void IntegrationWindow::dropEvent(QDropEvent* event) {
     event->acceptProposedAction();
 }
 
-void IntegrationWindow::closeEvent(QCloseEvent* event) {
-    if (running_ && cancel_) {
+bool IntegrationWindow::closing_ends_work() const {
+    return running_ && cancel_ && !cancel_->load();
+}
+
+void IntegrationWindow::end_work() {
+    if (closing_ends_work()) {
         cancel_->store(true);
         log_.warning(tr("The integration was cancelled: its window was closed."));
     }
-    event->accept();
+}
+
+void IntegrationWindow::closeEvent(QCloseEvent* event) {
+    event->setAccepted(may_close(*this, *this));
 }
 
 const IconCommand& IntegrationWindow::icon_command() const {

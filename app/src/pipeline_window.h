@@ -4,8 +4,8 @@
 // a process window does, and turns frame files into masters, calibrated and registered lights,
 // stacks, colour images and solved results in an output folder, through the engine's preprocessing
 // (starbench/preprocessing_arrangement.h, preprocessing_plan.h, preprocessing_run.h: the window
-// holds an arrangement, the engine makes its plan, checks it and runs it). docs/architecture.md
-// (section "Preprocessing" of the program) describes it.
+// holds an arrangement, the engine makes its plan, checks it and runs it).
+// docs/user/preprocessing.md describes it.
 //
 // Rail. At the left, a list of the window's pages under three section titles: FRAMES (Frames,
 // Masters, Calibration), PROCESSES (Cosmetic Correction, Debayer, Star Alignment, Frame Review,
@@ -58,9 +58,9 @@
 //
 // Review before integrating (Frame Review's "Review before integrating", off by default). With it
 // on, a run stops once every target is registered and measured, before local normalisation and
-// integration (RunStop::for_review): the Run page says "Waiting for the review of N stacks" with
-// the stack to review, Review... (Frame Review on the stack's registered lights, with the stack's
-// rules and the measures the run took, none measured again; its Leave Out leaves the lights
+// integration (RunStop::continue_review): the Run page says "Waiting for the review of N stacks"
+// with the stack to review, Review... (Frame Review on the stack's registered lights, with the
+// stack's rules and the measures the run took, none measured again; its Leave Out leaves the lights
 // rejected by hand out of the stack, Arrangement::left_out, and Undo Review takes that back), and
 // in Resume's place Continue, which takes reusable steps with Skip and leaves out hand rejections
 // even where registrations are made again. The rail's Frame Review
@@ -81,13 +81,14 @@
 // Check) and the window's messages. The control under the pointer explains itself in its tooltip.
 //
 // The arrangement is kept in the program's settings as it changes (as JSON of version 2) and comes
-// back when the window opens again. Closing the window while it runs asks whether to cancel the
-// run.
+// back when the window opens again. Loading another over one that is in no file as it is asks
+// first. Closing the window while it runs asks whether to cancel the run.
 
 #pragma once
 
 #include "integration_run.h"
 #include "process_icon_file.h"
+#include "running_work.h"
 
 #include <starbench/preprocessing_arrangement.h>
 #include <starbench/preprocessing_journal.h>
@@ -139,7 +140,7 @@ class ScopedParameterForm;
 class SectionTitle;
 class SteadyText;
 
-class PipelineWindow : public QWidget {
+class PipelineWindow : public QWidget, public RunningWork {
     Q_OBJECT
 
   public:
@@ -233,6 +234,12 @@ class PipelineWindow : public QWidget {
     /// arrangement of a run in its output folder (logs/arrangement.json beside the run's record)
     /// is read as open_run_folder reads it.
     bool load_arrangement(const QString& file, QString* problem = nullptr);
+    /// load_arrangement for a file the user chose: asks first where the arrangement would be
+    /// lost with it (arrangement_unsaved).
+    bool open_arrangement(const QString& file, QString* problem = nullptr);
+    /// Whether the arrangement differs from an empty window's and from what was last saved to a
+    /// file or loaded from one, also before the window was opened again.
+    [[nodiscard]] bool arrangement_unsaved() const;
     /// Takes the arrangement of the last run into the output folder (resumed_arrangement): its
     /// frames, choices and settings, the folder as the output folder and Existing results Skip,
     /// so that Run goes on with it; false, with the reason, if the folder holds none.
@@ -299,10 +306,14 @@ class PipelineWindow : public QWidget {
     /// Opens Frame Review on the registered lights of the waiting stack, as Review... does;
     /// false where the stack does not wait or has none.
     bool review_stack(const std::string& stack_key);
-    /// Stops the run after the step that runs, or withdraws a Run that waits for the content of
-    /// the frames.
+    /// Stops the run and the step that runs as soon as the engine can, or withdraws a Run that
+    /// waits for the content of the frames.
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
+    /// The run, also one that waits for the content of the frames, until it is cancelled
+    /// (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override;
+    void end_work() override { cancel(); }
     /// Whether a Run waits for the content of the frames (Compare frames by content).
     [[nodiscard]] bool run_waiting() const noexcept { return run_when_read_.has_value(); }
     /// The plan of the last run and its reports, as they stand (also while it runs).
@@ -477,6 +488,8 @@ class PipelineWindow : public QWidget {
     /// The arrangement changed: the plan anew, the settings kept.
     void arrangement_changed(bool marks_only = false);
     void store_arrangement();
+    /// The arrangement is in a file as it is now.
+    void note_arrangement_in_file();
     /// The recognition options of the Fine tuning changed: the frames are read again.
     void set_recognition(const ::starbench::preprocessing::RecognitionOptions& options);
     /// Compute reuse off the UI thread. Only the most recent request may update the window.
@@ -568,6 +581,10 @@ class PipelineWindow : public QWidget {
     QSettings* store_;
 
     ::starbench::preprocessing::Arrangement arrangement_;
+    /// The arrangement as it was last saved or loaded; none if that is not known. And that of a
+    /// window without frames and changes.
+    std::optional<::starbench::preprocessing::Arrangement> arrangement_in_file_;
+    ::starbench::preprocessing::Arrangement empty_arrangement_;
     std::vector<::starbench::preprocessing::Frame> frames_;
     ::starbench::preprocessing::Plan plan_;
     std::vector<::starbench::preprocessing::Finding> system_findings_;

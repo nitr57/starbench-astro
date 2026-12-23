@@ -5,7 +5,6 @@
 // noise of one pixel). The detection limit, false detections on pure noise, extended objects
 // left out, the parameters, special values, and linear against stretched fields.
 
-#include "multiscale/morphology.h"
 #include "test_support.h"
 
 #include <starbench/image.h>
@@ -114,15 +113,37 @@ float weight_at(std::span<const float> weights, std::size_t width, double x, dou
                    static_cast<std::size_t>(std::lround(x))];
 }
 
-/// Number of connected parts of the pixels with weight 1.
+/// Number of connected parts of the pixels with weight 1, neighbours over a corner included: by a
+/// flood fill from each pixel not reached yet.
 std::size_t selected_parts(std::span<const float> weights, std::size_t width, std::size_t height) {
-    std::vector<std::uint8_t> set(weights.size());
+    std::vector<bool> open(weights.size());
     for (std::size_t i = 0; i < weights.size(); ++i) {
-        set[i] = weights[i] == 1.0F ? 1U : 0U;
+        open[i] = weights[i] == 1.0F;
     }
-    std::vector<std::uint32_t> labels;
-    return starbench::detail::connected_parts(set, {.width = width, .height = height}, labels,
-                                              ExecutionContext{});
+    std::size_t parts = 0;
+    std::vector<std::size_t> found;
+    const auto take = [&](std::size_t i) {
+        if (open[i]) {
+            open[i] = false;
+            found.push_back(i);
+        }
+    };
+    for (std::size_t start = 0; start < weights.size(); ++start) {
+        parts += open[start] ? 1U : 0U;
+        take(start);
+        while (!found.empty()) {
+            const std::size_t x = found.back() % width;
+            const std::size_t y = found.back() / width;
+            found.pop_back();
+            for (std::size_t v = y - std::min<std::size_t>(y, 1); v <= y + 1 && v < height; ++v) {
+                for (std::size_t u = x - std::min<std::size_t>(x, 1); u <= x + 1 && u < width;
+                     ++u) {
+                    take(v * width + u);
+                }
+            }
+        }
+    }
+    return parts;
 }
 
 } // namespace
@@ -329,6 +350,98 @@ TEST_CASE("star_selection gives weights from 0 to 1 for special values", "[star_
     for (const float weight : weights) {
         REQUIRE(weight == 0.0F);
     }
+}
+
+TEST_CASE("star_selection gives a star whose core has no values its halo", "[star_selection]") {
+    Image image = sky(200, 200, 17);
+    add_gaussian(image, 100.0, 100.0, 0.7, 5.0, 5.0);
+    add_gaussian(image, 100.0, 100.0, 0.1, 30.0, 30.0);
+    ParameterSet parameters = stars().default_parameters();
+    parameters.set("growth", 0.0);
+    parameters.set("softness", 0.0);
+    const auto selected = [](const std::vector<float>& weights) {
+        return std::count(weights.begin(), weights.end(), 1.0F);
+    };
+    const auto whole = selected(selection_of(image, parameters));
+    for (std::size_t y = 98; y <= 102; ++y) {
+        for (std::size_t x = 98; x <= 102; ++x) {
+            image.plane(0)[y * 200 + x] = std::numeric_limits<float>::quiet_NaN();
+        }
+    }
+    const std::vector<float> weights = selection_of(image, parameters);
+    CAPTURE(whole, selected(weights));
+    CHECK(weight_at(weights, 200, 100.0, 100.0) == 1.0F);
+    CHECK(static_cast<double>(selected(weights)) > 0.8 * static_cast<double>(whole));
+}
+
+TEST_CASE("star_selection ends a halo where the noise of a pixel says", "[star_selection]") {
+    // Stars with wide wings. The selection measures the noise of its detail plane and works out
+    // that of a pixel from it; here the noise of a pixel is known, so the end of each halo can be
+    // found with it alone: the first distance r from which the median of 16 rays falls by at most
+    // 2.5 noise widths (the footprint level at the defaults) of a difference of two such medians
+    // out to 2 r. The wings raise the measured noise a little, so the selection may end earlier,
+    // but not by more than a tenth on average.
+    constexpr std::size_t pitch = 240;
+    constexpr std::size_t stars_across = 5;
+    constexpr std::size_t side = pitch * stars_across;
+    constexpr double pixel_noise = noise;
+    Image image = sky(side, side, 19);
+    const auto plane = image.plane(0);
+    const auto centre = [](std::size_t star) { return star * pitch + pitch / 2; };
+    const auto distance = [](std::size_t x, std::size_t y, std::size_t cx, std::size_t cy) {
+        return std::hypot(static_cast<double>(x) - static_cast<double>(cx),
+                          static_cast<double>(y) - static_cast<double>(cy));
+    };
+    for (std::size_t y = 0; y < side; ++y) {
+        for (std::size_t x = 0; x < side; ++x) {
+            const double r = distance(x, y, centre(x / pitch), centre(y / pitch));
+            plane[y * side + x] +=
+                static_cast<float>(0.8 * std::exp(-r * r / 9.0) + 0.2 / (1.0 + r * r / 64.0));
+        }
+    }
+    ParameterSet parameters = stars().default_parameters();
+    parameters.set("growth", 0.0);
+    parameters.set("softness", 0.0);
+    const std::vector<float> weights = selection_of(image, parameters);
+
+    const double least_fall = 2.5 * std::sqrt(2.0) * 1.2533 / std::sqrt(16.0) * pixel_noise;
+    double selected = 0.0;
+    double expected = 0.0;
+    for (std::size_t star = 0; star < stars_across * stars_across; ++star) {
+        const std::size_t cx = centre(star % stars_across);
+        const std::size_t cy = centre(star / stars_across);
+        const auto median = [&](std::size_t radius) {
+            std::array<float, 16> ring{};
+            for (std::size_t k = 0; k < ring.size(); ++k) {
+                const double angle = 2.0 * std::numbers::pi * static_cast<double>(k) / 16.0;
+                const double dx = static_cast<double>(radius) * std::cos(angle);
+                const double dy = static_cast<double>(radius) * std::sin(angle);
+                const auto x = std::lround(static_cast<double>(cx) + dx);
+                const auto y = std::lround(static_cast<double>(cy) + dy);
+                ring[k] = plane[static_cast<std::size_t>(y) * side + static_cast<std::size_t>(x)];
+            }
+            std::nth_element(ring.begin(), ring.begin() + 8, ring.end());
+            return static_cast<double>(ring[8]);
+        };
+        std::size_t end = 8;
+        while (end < 64 && median(end) - median(std::min<std::size_t>(2 * end, 64)) > least_fall) {
+            ++end;
+        }
+        expected += static_cast<double>(end);
+        // The radius of the largest disk about the star that is selected as a whole.
+        double radius = static_cast<double>(pitch);
+        for (std::size_t y = cy - pitch / 2; y < cy + pitch / 2; ++y) {
+            for (std::size_t x = cx - pitch / 2; x < cx + pitch / 2; ++x) {
+                if (weights[y * side + x] != 1.0F) {
+                    radius = std::min(radius, distance(x, y, cx, cy));
+                }
+            }
+        }
+        selected += radius;
+    }
+    CAPTURE(selected / 25.0, expected / 25.0);
+    CHECK(selected > 0.9 * expected);
+    CHECK(selected < 1.1 * expected);
 }
 
 TEST_CASE("star_selection finds the same bright stars in linear and stretched fields",

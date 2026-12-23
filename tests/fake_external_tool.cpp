@@ -33,6 +33,7 @@
 //     crash             end by a signal (abort)
 //     garbage           write bytes that are no image as the result
 //     wrong_size        write a result one pixel narrower than the input
+//     invalid           write a result with one sample without a value and one infinite
 //     no_output         exit with 0 without writing a result
 //     ignore_term       ignore SIGTERM (Linux, macOS)
 //     grandchild=<file> start a grandchild that sleeps for a minute; write its process id to the
@@ -42,6 +43,8 @@
 //                       "command: <the command of the script>")
 //     unlicensed        the RC-Astro products report an invalid licence
 //     legacy_sxt        advertise and accept only --stars for the difference image
+//     no_stars_file     write the starless image only and say on standard error that the stars
+//                       image could not be written; exit with 0
 //     no_schema         return an unreadable StarXTerminator parameter document
 //     unresolved_sxt    echo zero instead of the selected model version
 //     model_event       report the running model in a StarXTerminator event
@@ -67,6 +70,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <optional>
 #include <sstream>
@@ -256,6 +260,10 @@ void write_result(const std::filesystem::path& input, const std::filesystem::pat
             }
         }
     }
+    if (options.contains("invalid")) {
+        result.at(2, 3, 0) = std::numeric_limits<float>::quiet_NaN();
+        result.at(4, 3, 0) = std::numeric_limits<float>::infinity();
+    }
     starbench::save_image(result, output);
 }
 
@@ -317,7 +325,8 @@ int play_starnet(const std::vector<std::string>& arguments, const Options& optio
     }
     if (const int code = fail_code(options); code != 0) {
         if (machine) {
-            std::cerr << "{\"event\":\"error\",\"message\":\"the input is not supported\"}\n";
+            std::cerr
+                << "{\"event\":\"error\",\"message\":\"the input is not supported (RGBA)\"}\n";
         }
         return code;
     }
@@ -595,6 +604,10 @@ int play_rc_astro(const std::vector<std::string>& arguments, const Options& opti
     write_result(input, path_of(*output), 0.25F, options);
     std::cout << "{\"event\":\"status\",\"phase\":\"complete\",\"output\":" << json_text(*output)
               << "}\n";
+    if (options.contains("no_stars_file")) {
+        std::cerr << "The stars image could not be written\n";
+        return 0;
+    }
     if (has(arguments, "--difference") || has(arguments, "--stars")) {
         const std::filesystem::path out = path_of(*output);
         const auto suffix = has(arguments, "--difference") ? "-difference" : "-stars";

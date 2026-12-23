@@ -9,6 +9,7 @@
 #include "multiscale_reference.h"
 #include "test_support.h"
 
+#include "frames/integration_pixel.h"
 #include "frames/pixel_rejection.h"
 
 #include <starbench/calibration.h>
@@ -281,6 +282,99 @@ TEST_CASE("Sigma clipping keeps normally distributed samples", "[frames][rejecti
     CHECK(robust_share > 0.02);
     CHECK(classic_noise < 1.01 * plain_noise);
     CHECK(robust_noise > 1.04 * plain_noise);
+}
+
+TEST_CASE("What the rejection methods cost in good samples and which keep a single hit",
+          "[frames][rejection]") {
+    // The shares of normally distributed samples that each method leaves out of ten frames at the
+    // limits 4 and 3. The expected ones were computed apart, in NumPy, from the formulas of
+    // docs/methods/pixel-rejection.md for 200000 pixels; their standard errors and those of the
+    // shares of the 20000 pixels here add up to 0.00026, 0.00015 and 0.00067, and the margins are
+    // five of them.
+    using starbench::IntegrationRejection;
+    using starbench::detail::PixelRejectionSettings;
+    using starbench::detail::PixelRejector;
+    constexpr std::size_t pixels = 20000;
+    const auto fates_of_master = [](FrameRejection method, const std::vector<double>& samples) {
+        RejectionSettings settings;
+        settings.method = method;
+        PixelCombiner combiner(settings);
+        std::vector<SampleFate> fates(samples.size());
+        (void)combiner.combine(samples, fates);
+        return fates;
+    };
+    const auto fates_of_stack = [](IntegrationRejection method,
+                                   const std::vector<double>& samples) {
+        PixelRejectionSettings settings;
+        settings.method = method;
+        PixelRejector rejector(settings);
+        std::vector<SampleFate> fates(samples.size(), SampleFate::kept);
+        rejector.reject(samples, fates);
+        return fates;
+    };
+    const auto lost = [](const std::vector<SampleFate>& fates) {
+        return static_cast<std::size_t>(std::count_if(
+            fates.begin(), fates.end(), [](SampleFate fate) { return fate != SampleFate::kept; }));
+    };
+    std::mt19937_64 random(20261223);
+    std::normal_distribution<double> normal(0.0, 1.0);
+    std::size_t winsorised = 0;
+    std::size_t robust_winsorised = 0;
+    std::size_t robust = 0;
+    std::size_t different = 0;
+    std::vector<double> samples(10);
+    for (std::size_t p = 0; p < pixels; ++p) {
+        for (double& sample : samples) {
+            sample = normal(random);
+        }
+        winsorised +=
+            lost(fates_of_stack(IntegrationRejection::winsorised_sigma_clipping, samples));
+        const auto master = fates_of_master(FrameRejection::winsorised_sigma_clipping, samples);
+        robust_winsorised += lost(master);
+        robust += lost(fates_of_master(FrameRejection::robust_sigma_clipping, samples));
+        // Integration has the robust winsorised method of Masters under a name of its own.
+        different += master == fates_of_stack(
+                                   IntegrationRejection::robust_winsorised_sigma_clipping, samples)
+                         ? 0U
+                         : 1U;
+    }
+    const auto share = [&](std::size_t count) {
+        return static_cast<double>(count) / static_cast<double>(pixels * samples.size());
+    };
+    CHECK_THAT(share(winsorised), WithinAbs(0.00713, 0.0013));
+    CHECK_THAT(share(robust_winsorised), WithinAbs(0.00351, 0.0008));
+    CHECK_THAT(share(robust), WithinAbs(0.02983, 0.0034));
+    CHECK(different == 0);
+
+    // One hit of 50 noise widths in a pixel. It lies about sqrt(n) of the standard deviations it
+    // widens itself from the median of n samples: 2.4 with 6 frames and 2.8 with 8, so sigma
+    // clipping at 3 keeps every one; with 12 frames it is 3.5, and every one goes. The other
+    // methods find it with 6 frames too.
+    for (const std::size_t frames : {std::size_t{6}, std::size_t{8}, std::size_t{12}}) {
+        CAPTURE(frames);
+        constexpr std::size_t hits = 1000;
+        std::size_t sigma_kept = 0;
+        std::size_t others_kept = 0;
+        samples.resize(frames);
+        for (std::size_t p = 0; p < hits; ++p) {
+            for (double& sample : samples) {
+                sample = normal(random);
+            }
+            samples[2] += 50.0;
+            const auto kept = [](const std::vector<SampleFate>& fates) {
+                return fates[2] == SampleFate::kept ? 1U : 0U;
+            };
+            sigma_kept += kept(fates_of_master(FrameRejection::sigma_clipping, samples));
+            sigma_kept += kept(fates_of_stack(IntegrationRejection::sigma_clipping, samples));
+            others_kept += kept(fates_of_master(FrameRejection::robust_sigma_clipping, samples));
+            others_kept +=
+                kept(fates_of_master(FrameRejection::winsorised_sigma_clipping, samples));
+            others_kept +=
+                kept(fates_of_stack(IntegrationRejection::winsorised_sigma_clipping, samples));
+        }
+        CHECK(sigma_kept == (frames < 9 ? 2 * hits : 0));
+        CHECK(others_kept == 0);
+    }
 }
 
 TEST_CASE("Rejection identifiers and the automatic choice", "[frames]") {

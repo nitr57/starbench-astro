@@ -110,12 +110,14 @@ it returned. Its tiles are grouped anew from what the answer held: each tile's s
 G, scaled to the limit by the count by magnitude (or the model's estimate where that is more),
 which gives at least two requests, each for fewer tiles; they are sent in the next round, and so
 on until no request of several tiles reaches the limit. A single tile that still reaches it
-(dense fields at faint limits) stays complete to that G, which the result reports
-(`ConeResult::complete_through`), so that a caller sees how far the list is complete. Answers
-are checked (columns, number of values, numbers, positions on the sphere); a malformed answer is
-an error and stores nothing. Every tile is stored as soon as its answer is
+(dense fields at faint limits) is asked for in parts, ranges of its source_id made of whole
+pixels of order 12. Only if one such pixel reaches the limit does the tile stay complete to a
+brighter G, which the result reports (`ConeResult::complete_through`), so that a caller sees how
+far the list is complete. Answers are checked (columns, number of values, numbers, positions on
+the sphere); a malformed answer is an error and stores nothing. Every tile is stored as soon as its answer is
 in, and the spectra of every request for them likewise, so a later failure or a cancellation
-loses nothing fetched. A request that gets no answer within its time limits
+loses nothing fetched but the parts of a tile that is not complete yet. A request that gets no
+answer within its time limits
 (`CatalogueTimeout`), or an answer that was cut off, goes to the next service of the chain; when
 no service answers, the error names the request and every service with its reason ("The request
 3 of 9, for the stars of 1 sky tile down to G = 15, failed: no online service could answer: ...")
@@ -251,6 +253,16 @@ $$
 
 Code: `engine/src/catalogue/star_catalogue.cpp`, function `split_request`.
 Starbench's choice: the code gives no reason for taking the larger of the two numbers.
+
+A single tile that reaches the limit is asked for again in parts: ranges of its `source_id` made of
+whole pixels of order 12, of which it has 4096. The pixels share a request by the same rule, with
+$c$ the stars of the pixel in the answer times the factor that is larger, $n(G) / n(G')$ or the stars
+expected in the tile over those of the answer, but at least 1. A part that reaches the limit is split
+again. When all parts are there, the tile is complete down to $G$. If a single pixel of order 12
+reaches the limit, the tile stays complete only for stars brighter than the $G'$ of that pixel.
+
+Code: `engine/src/catalogue/star_catalogue.cpp`, functions `split_range` and `fetch_in_parts`.
+Starbench's choice: 12 is the finest order that `source_id` holds.
 
 ### What a plan estimates
 

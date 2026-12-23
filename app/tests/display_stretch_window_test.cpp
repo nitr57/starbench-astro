@@ -624,6 +624,85 @@ TEST_CASE("display stretch window: the step of a display stretch",
     CHECK(problem.contains(QStringLiteral("0.0001")));
 }
 
+TEST_CASE("display stretch window: Apply to the Image is off where Auto Stretch would refuse",
+          "[app][display][display_stretch_window]") {
+    Fixture fixture("refuse");
+    ImageWindow& window = fixture.open(cast_image(120, 90), "cast.fits");
+    ImageSession& session = window.session();
+    DisplayStretchWindow& stretch = fixture.stretch_window();
+    stretch.on_box()->setChecked(true);
+    Fixture::settle();
+    CHECK(stretch.apply_problem().isEmpty());
+    const starbench::Process* math = starbench::find_process("pixel_math");
+    REQUIRE(math != nullptr);
+    const auto compute = [&](const char* expression) {
+        starbench::ParameterSet parameters = math->default_parameters();
+        parameters.set("expression", std::string(expression));
+        run_step(session, StepResult::Kind::applied, [&](QObject* owner) {
+            return session.apply(owner, *math, parameters, starbench::app::ComputeDevices::cpu());
+        });
+        REQUIRE(wait_until([&] { return session.statistics() != nullptr; }));
+        window.view().set_display_stretch(true);
+        Fixture::settle();
+    };
+    const auto undo = [&] {
+        run_step(session, StepResult::Kind::undone,
+                 [&](QObject* owner) { return session.undo(owner); });
+        REQUIRE(wait_until([&] { return session.statistics() != nullptr; }));
+        Fixture::settle();
+    };
+    const auto refused = [&](const QString& words) {
+        REQUIRE(window.view().document_display_stretch().on);
+        REQUIRE_FALSE(window.view().document_display_stretch().transfers.empty());
+        INFO(stretch.apply_problem().toStdString());
+        CHECK(stretch.apply_problem().contains(words));
+        CHECK_FALSE(stretch.apply_button()->isEnabled());
+        CHECK_FALSE(stretch.apply_to_image());
+    };
+    // Every channel in data numbers: shown stretched, with white at 65535.
+    compute("v * 65535");
+    refused(QStringLiteral("range 0 to 1"));
+    undo();
+    // Channels apart: one channel is enough, though the others are shown stretched.
+    stretch.together_box()->setChecked(false);
+    compute("by_channel(r + 1, g, b)");
+    refused(QStringLiteral("range 0 to 1"));
+    undo();
+    compute("by_channel(r - 1, g, b)");
+    refused(QStringLiteral("at or below 0"));
+    undo();
+    CHECK(stretch.apply_problem().isEmpty());
+    CHECK(stretch.apply_button()->isEnabled());
+}
+
+TEST_CASE("display stretch window: an opaque alpha channel does not count",
+          "[app][display][display_stretch_window]") {
+    Fixture fixture("alpha");
+    const Image colour = cast_image(120, 90);
+    Image with_alpha(120, 90, 4);
+    std::copy(colour.samples().begin(), colour.samples().end(), with_alpha.samples().begin());
+    std::fill(with_alpha.plane(3).begin(), with_alpha.plane(3).end(), 1.0F);
+    const std::vector<DisplayTransfer> expected =
+        starbench::suggest_display_transfers(starbench::image_statistics(colour));
+    ImageWindow& window = fixture.open(with_alpha, "alpha.fits");
+    DisplayStretchWindow& stretch = fixture.stretch_window();
+    stretch.on_box()->setChecked(true);
+    Fixture::settle();
+    CHECK(shown(window.view()) == expected);
+    for (const bool together : {true, false}) {
+        CAPTURE(together);
+        stretch.together_box()->setChecked(together);
+        Fixture::settle();
+        CHECK(stretch.apply_problem().isEmpty());
+        CHECK(stretch.apply_button()->isEnabled());
+    }
+    // The step gives the picture.
+    const QImage before = picture(window.view());
+    REQUIRE(stretch.apply_to_image());
+    wait_for_apply(window.session(), 1);
+    CHECK(largest_difference(picture(window.view()), before) <= 1);
+}
+
 TEST_CASE("display stretch window: a preview is shown with the stretch set by hand",
           "[app][display][display_stretch_window]") {
     Fixture fixture("preview");

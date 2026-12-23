@@ -29,6 +29,11 @@ struct Texts {
     Q_DECLARE_TR_FUNCTIONS(Integration)
 };
 
+// The files a run writes into its output folder.
+constexpr const char* image_file_name = "Integration.fits";
+constexpr const char* low_map_file_name = "Rejection_low.fits";
+constexpr const char* high_map_file_name = "Rejection_high.fits";
+
 QString frame_name(const std::filesystem::path& path) {
     return QFileInfo(QString::fromStdString(path.string())).fileName();
 }
@@ -148,6 +153,21 @@ void run_integration(QThreadPool& pool, QObject* receiver,
          local = std::move(local), output_folder = std::move(output_folder),
          device = std::move(device)](const std::function<void(double)>& report) mutable {
             const auto start = std::chrono::steady_clock::now();
+            // Writing replaces no file: one that is there already stops the run before its work,
+            // in the words of the writer. One that appears meanwhile is noticed when it writes.
+            if (!output_folder.empty()) {
+                std::vector<const char*> names{image_file_name};
+                if (options.rejection_maps) {
+                    names.insert(names.end(), {low_map_file_name, high_map_file_name});
+                }
+                for (const char* name : names) {
+                    const std::filesystem::path path = output_folder / name;
+                    std::error_code error;
+                    if (std::filesystem::exists(std::filesystem::symlink_status(path, error))) {
+                        throw ImageIoError(path, "the file exists and is not to be replaced");
+                    }
+                }
+            }
             // Local chosen as a normalisation without a source: the data beside the frames.
             if (local.use) {
                 options.local_normalisation = find_local_normalisation(frames, local.folder);
@@ -172,13 +192,13 @@ void run_integration(QThreadPool& pool, QObject* receiver,
             Integration integration = integrate_frames(frames, options, context);
             if (!output_folder.empty()) {
                 std::vector<std::pair<std::filesystem::path, const Image*>> outputs{
-                    {output_folder / "Integration.fits", &integration.image}};
+                    {output_folder / image_file_name, &integration.image}};
                 if (integration.low_rejection_map) {
-                    outputs.emplace_back(output_folder / "Rejection_low.fits",
+                    outputs.emplace_back(output_folder / low_map_file_name,
                                          &*integration.low_rejection_map);
                 }
                 if (integration.high_rejection_map) {
-                    outputs.emplace_back(output_folder / "Rejection_high.fits",
+                    outputs.emplace_back(output_folder / high_map_file_name,
                                          &*integration.high_rejection_map);
                 }
                 SaveOptions save;
@@ -295,6 +315,12 @@ QStringList integration_report_lines(const IntegrationReport& report) {
         if (!frame.included && frame.invalid_local_normalisation) {
             lines << Texts::tr("%1%2: left out, its local normalisation data are marked "
                                "invalid.")
+                         .arg(name, marker);
+            continue;
+        }
+        if (!frame.included && frame.weight_overshoot &&
+            report.options.weight_overshoot == WeightOvershoot::leave_out) {
+            lines << Texts::tr("%1%2: left out, its weight lies far above the others'.")
                          .arg(name, marker);
             continue;
         }

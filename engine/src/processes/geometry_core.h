@@ -3,7 +3,7 @@
 // The shared core of the geometric processes crop, rotate and resample (starbench/geometry.h):
 // the parameters they have in common, the completion of a plan (whether it copies or
 // interpolates, and with which kernel), and the step that carries a plan out on an image and its
-// header. docs/architecture.md, section "Geometry", describes the method.
+// header. docs/methods/geometric-transforms.md describes the method.
 
 #pragma once
 
@@ -74,9 +74,10 @@ void finish_plan(GeometryPlan& plan, std::optional<ResamplingKernel> chosen);
 
 /// The header keywords of an image whose pixels the plan moves, as apply_geometry changes them:
 /// the astrometric solution, the pixel size, pixel scale and binning keywords, and the record of
-/// the area all frames cover; the pattern of a colour filter array is left as it is. label names
-/// the process in messages.
-void move_header(ImageMetadata& metadata, const GeometryPlan& plan, const std::string& label,
+/// the area all frames cover; the pattern of a colour filter array is left as it is. width and
+/// height are those of the image before the plan; label names the process in messages.
+void move_header(ImageMetadata& metadata, std::size_t width, std::size_t height,
+                 const GeometryPlan& plan, const std::string& label,
                  const ExecutionContext& context);
 
 /// A geometric process: checks the size and computes through its plan.

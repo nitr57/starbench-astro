@@ -10,6 +10,7 @@ settings of earlier versions meaning what they meant."""
 
 import os
 import subprocess
+import warnings
 
 import numpy as np
 import pytest
@@ -109,6 +110,21 @@ def test_stars_without_a_spectrum_count_as_black_bodies(field_without_spectra):
                                    **catalogue(field_without_spectra))
 
 
+def test_the_header_keeps_the_curves_and_the_white(field):
+    image = starbench.load_image(field / "colour.fits")
+    starbench.calibrate_colour(image, white_reference="sun_measured", camera="mono",
+                               red_filter="ideal_red", **catalogue(field))
+    kept = {entry.name: entry.value for entry in image.keywords if entry.name.startswith("CAL")}
+    assert kept == {"CALWHITE": "sun_measured", "CALSENS": "flat_qe", "CALFRONT": "none",
+                    "CALGLASS": "none", "CALRED": "ideal_red", "CALGREEN": "ideal_green",
+                    "CALBLUE": "ideal_blue"}
+
+    # Only fitting writes nothing.
+    untouched = starbench.load_image(field / "colour.fits")
+    starbench.calibrate_colour(untouched, apply=False, **catalogue(field))
+    assert not any(entry.name.startswith("CAL") for entry in untouched.keywords)
+
+
 def test_only_fitting_leaves_the_image(field):
     image = starbench.load_image(field / "colour.fits")
     before = image.samples.copy()
@@ -191,3 +207,19 @@ def test_the_camera_as_its_owner_knows_it(field):
     hidden = starbench.calibrate_colour(image.copy(), camera="mono", sensor="spcc.sony_imx",
                                         **catalogue(field))
     assert len(hidden["factors"]) == 3
+
+
+def test_a_flux_calibration_that_goes_is_named(field):
+    image = starbench.load_image(field / "colour.fits")
+    starbench.calibrate_flux(image, **catalogue(field))
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        starbench.calibrate_colour(image, apply=False, **catalogue(field))
+    assert starbench.read_flux_scale(image) is not None
+    with pytest.warns(UserWarning, match="flux calibration"):
+        starbench.calibrate_colour(image, **catalogue(field))
+    assert starbench.read_flux_scale(image) is None
+    # Nothing is left to remove.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        starbench.calibrate_colour(image, **catalogue(field))

@@ -4,7 +4,7 @@
 // an image from an expression; image("name") in the expression reads another image of the same
 // width and height by its name, which the process gets through ExecutionContext::images (in the
 // program the open images, on the command line files). The language is described in
-// processes/pixel_math_language.h and in docs/architecture.md, section "Pixel Math".
+// processes/pixel_math_language.h and in docs/processes/pixel_math.md.
 //
 // Applied as a process, the result replaces the image and keeps its channels. pixel_math_new_image
 // below makes a new image instead and leaves the image computed from as it is; its channels

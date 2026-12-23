@@ -9,6 +9,7 @@
 #include "steady_text.h"
 #include "style.h"
 
+#include <starbench/data_numbers.h>
 #include <starbench/display.h>
 #include <starbench/image_preview.h>
 #include <starbench/statistics.h>
@@ -26,7 +27,6 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
-#include <cmath>
 #include <iterator>
 #include <list>
 #include <span>
@@ -151,25 +151,9 @@ PreviewPicture make_preview(const QString& path, bool force, const std::atomic<b
         }
     }
     Image copy = reader.read(&stop);
-    // Data numbers (floating point samples of 0 to 65535): most finite samples above 1, the rule
-    // of the calibration's check, brought back to 0 to 1.
-    std::size_t finite = 0;
-    std::size_t above = 0;
-    float highest = 0.0F;
-    for (const float sample : copy.samples()) {
-        if (std::isfinite(sample)) {
-            ++finite;
-            above += sample > 1.0F ? 1U : 0U;
-            highest = std::max(highest, sample);
-        }
-    }
-    const bool data_numbers = finite > 0 && 2 * above > finite;
-    if (data_numbers) {
-        const float scale = 1.0F / std::max(65535.0F, highest);
-        for (float& sample : copy.samples()) {
-            sample *= scale;
-        }
-    }
+    // Data numbers (floating point samples of 0 to 65535) are brought to 0 to 1 as opening the file
+    // brings them (starbench/data_numbers.h).
+    const bool data_numbers = scale_data_numbers(copy).scaled();
     const std::size_t shown = display_channel_count(copy);
     std::vector<ChannelStatistics> statistics = image_statistics(copy);
     statistics.resize(std::min(statistics.size(), shown));

@@ -209,7 +209,8 @@ pixel. For its **Neutral background** (`neutral_background`), Detail-Preserving 
 the median $m$ of each channel.
 
 Arcsinh Stretch measures $m$ and $w$ in the same way but has its own rule for black. It takes the
-lowest of the black points of the channels, and not less than 0:
+lowest of the black points of the channels, and not less than 0. The black point of a channel with
+$w = 0$ is 0 here too, so that $b$ is then 0:
 
 $$
 b = \max\left(0, \min_{\text{channels}} (m - h w)\right)
@@ -246,8 +247,7 @@ without clipping. The background around a single star is measured in a ring; see
   ceiling, and leaves a channel without any finite sample as it is. In a rectangle it stops in both
   cases.
 - In a constant image the noise width is 0. The clipped median is then the constant. From the darker
-  half the black point is 0, except in Arcsinh Stretch, where it is the constant itself, rounded and
-  limited as described above.
+  half the black point is 0.
 - With an even number of samples the median is the mean of the two middle ones.
 - A rectangle that does not lie inside the image is refused with a message.
 - Without a finite sample above 0, the darker half gives no sky. Arcsinh Stretch then sets black
@@ -268,7 +268,8 @@ For the darker half, `tests/arcsinh_stretch_test.cpp` checks the black point tha
 finds in made-up images of 1, 3 and 4 channels, with 150 stars on a sky of even, normally distributed
 noise. With **Shadow clipping** at 1, 2.8 and 5 it lies within 0.3 noise widths of the lowest sky
 level of the channels less that many noise widths. A gradient spreads the darker half, and what it
-adds counts as noise; remove it before the stretch.
+adds counts as noise; remove it before the stretch. `tests/arcsinh_stretch_test.cpp` holds the black
+point found on an even gradient to the quartiles of gradient and noise together.
 
 ## Sources
 

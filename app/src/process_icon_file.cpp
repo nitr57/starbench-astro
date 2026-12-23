@@ -15,12 +15,14 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QLocale>
 #include <QRegularExpression>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <string>
+#include <utility>
 #include <variant>
 
 namespace starbench::app {
@@ -352,7 +354,20 @@ std::optional<ProcessIcon> read_icon(const QJsonValue& value, qsizetype number,
                          .arg(process_icon_max_value_length);
             continue;
         }
-        const QByteArray text_bytes = text.toString().toUtf8();
+        QByteArray text_bytes = text.toString().toUtf8();
+        // A value between 0 and the least positive one, which a version that did not declare it
+        // kept, becomes the least positive one, so that the icon is not lost.
+        if (const auto* real = std::get_if<RealParameter>(&parameter->kind)) {
+            const double stored = text_bytes.toDouble();
+            if (stored > 0.0 && stored < real->minimum_positive) {
+                const QByteArray raised =
+                    QByteArray::number(real->minimum_positive, 'g', QLocale::FloatingPointShortest);
+                problems << Texts::tr("%1: %2 was raised from %3 to %4, its least value above 0.")
+                                .arg(who, to_qstring(parameter->label), text.toString(),
+                                     QString::fromLatin1(raised));
+                text_bytes = raised;
+            }
+        }
         try {
             parameters.set_from_text(key_view,
                                      std::string_view(text_bytes.constData(),
@@ -446,7 +461,8 @@ std::optional<ProcessIcon> read_icon(const QJsonValue& value, qsizetype number,
         return icon;
     }
     // The choices of the window that are no parameters; a word this version does not know is
-    // reported and leaves the choice as a new window has it.
+    // reported and leaves the choice as an icon without it has it: a part taken out is discarded,
+    // no model is kept, the selection is replaced.
     if (const QJsonValue removed = object.value(removed_key); !removed.isUndefined()) {
         if (const auto index = word_index(removed_words, removed)) {
             icon.removed = static_cast<RemovedPart>(*index);
@@ -828,6 +844,10 @@ ProcessIconReading read_process_icons(const QByteArray& text, const ProcessResol
         return reading;
     }
     const int major = version.captured(1).toInt();
+    if (std::pair(major, version.captured(2).toInt()) >
+        std::pair(process_icon_format_major, process_icon_format_minor)) {
+        reading.newer_version = version.captured(0);
+    }
     if (major != process_icon_format_major) {
         reading.error = Texts::tr("The file has format version %1, which this version of Starbench "
                                   "cannot read; it reads format version %2.x.")
@@ -858,6 +878,13 @@ ProcessIconReading read_process_icons(const QByteArray& text, const ProcessResol
         }
     }
     return reading;
+}
+
+QString newer_icon_file_text(const QString& version) {
+    return Texts::tr("The file was written by a newer version of Starbench (format version %1). "
+                     "What this version does not know of it was passed over, and is lost if the "
+                     "icons are saved over the file.")
+        .arg(version);
 }
 
 QStringList parameter_differences(const ParameterSet& parameters) {

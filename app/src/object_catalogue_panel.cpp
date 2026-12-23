@@ -26,9 +26,11 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <exception>
 #include <filesystem>
 #include <mutex>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -119,8 +121,10 @@ ParameterSet with_field_objects(const Process& process, const ParameterSet& para
     const std::vector<std::string> sets = object_catalogue_set_list(parameters.text("catalogues"));
     const std::string& objects = parameters.text("objects");
     const bool objects_settled = !objects.empty() && object_list_sets(objects) == sets;
+    // Poster draws no names of constellations, as annotate declares.
     const bool constellations_wanted =
-        parameters.boolean("constellation_borders") || parameters.boolean("constellation_names");
+        parameters.boolean("constellation_borders") ||
+        (parameters.boolean("constellation_names") && parameters.choice("style") != "poster");
     const bool constellations_settled =
         !constellations_wanted || !parameters.text("constellations").empty();
     const bool figures_settled =
@@ -154,6 +158,18 @@ ParameterSet with_field_objects(const Process& process, const ParameterSet& para
                 : std::string(figure_list_not_stored));
     }
     return settled;
+}
+
+ParameterSet without_other_objects(const Process& process, const ParameterSet& parameters) {
+    if (process.declaration().identifier != annotate_identifier ||
+        parameters.text("objects").empty() || process.check(parameters) ||
+        object_list_sets(parameters.text("objects")) ==
+            object_catalogue_set_list(parameters.text("catalogues"))) {
+        return parameters;
+    }
+    ParameterSet emptied = parameters;
+    emptied.set("objects", std::string());
+    return emptied;
 }
 
 QString object_catalogue_consent_text() {
@@ -190,6 +206,42 @@ QString object_catalogue_set_consent_text(const ObjectCatalogueSet& set) {
            QLatin1Char(' ') +
            QCoreApplication::translate("starbench::app::ObjectCataloguePanel",
                                        "A picture that uses it names it in its credit line.");
+}
+
+QString object_catalogue_taken_text(const std::vector<std::string>& files,
+                                    const std::filesystem::path& folder) {
+    QStringList taken;
+    QStringList incomplete;
+    const auto add = [&](const QString& title, std::span<const ObjectCatalogueFile> of_set) {
+        if (std::none_of(of_set.begin(), of_set.end(), [&](const ObjectCatalogueFile& file) {
+                return std::find(files.begin(), files.end(), file.name) != files.end();
+            })) {
+            return;
+        }
+        taken << title;
+        if (!object_catalogue_state(folder, of_set).complete()) {
+            incomplete << title;
+        }
+    };
+    add(QCoreApplication::translate("starbench::app::ObjectCataloguePanel",
+                                    "Objects and star names"),
+        object_catalogue_files());
+    for (const ObjectCatalogueSet& set : object_catalogue_sets()) {
+        add(to_qstring(set.title), set.files);
+    }
+    if (taken.isEmpty()) {
+        return {};
+    }
+    QString text = QCoreApplication::translate("starbench::app::ObjectCataloguePanel",
+                                               "Taken from the files: %1.")
+                       .arg(taken.join(QStringLiteral("; ")));
+    if (!incomplete.isEmpty()) {
+        text +=
+            QLatin1Char(' ') + QCoreApplication::translate("starbench::app::ObjectCataloguePanel",
+                                                           "Files are still missing for: %1.")
+                                   .arg(incomplete.join(QStringLiteral("; ")));
+    }
+    return text;
 }
 
 /// A download on a thread of the pool. The panel may be gone when it ends: the thread reaches
@@ -235,8 +287,9 @@ ObjectCataloguePanel::ObjectCataloguePanel(QWidget* parent) : QWidget(parent) {
                              "reads, after asking."));
     files_ = new QPushButton(tr("From Files..."), this);
     files_->setObjectName(QStringLiteral("object_catalogue_files"));
-    files_->setToolTip(tr("Takes catalogue files fetched by other means; they are recognised by "
-                          "their checksums, whatever their names."));
+    files_->setToolTip(tr("Takes files of the catalogue and of the sets under Catalogues that were "
+                          "fetched by other means; they are recognised by their checksums, "
+                          "whatever their names."));
     cancel_ = new QPushButton(tr("Cancel"), this);
     cancel_->setObjectName(QStringLiteral("object_catalogue_cancel"));
     cancel_->hide();
@@ -395,7 +448,7 @@ void ObjectCataloguePanel::refresh() {
     const ObjectCatalogueState state = object_catalogue_state(object_catalogue_folder());
     const bool complete = state.complete();
     download_->setVisible(!complete && !downloading());
-    files_->setVisible(!complete && !downloading());
+    files_->setVisible(!downloading());
     catalogues_->setEnabled(!downloading());
     if (downloading()) {
         return;
@@ -418,8 +471,8 @@ void ObjectCataloguePanel::refresh() {
         show_status(text, false);
     } else {
         show_status(tr("The catalogue of objects and star names is not stored yet (%1 to "
-                       "download). Without it, Annotation draws only the grid, the compass and "
-                       "the scale bar.")
+                       "download). Without it, the preview shows only the grid, the compass "
+                       "and the scale bar, and Apply and New Adjustment Layer are refused.")
                         .arg(megabytes_text(state.missing_bytes)),
                     false);
     }
@@ -546,14 +599,9 @@ void ObjectCataloguePanel::install(const QStringList& files) {
         const std::vector<std::string> taken =
             install_object_catalogue_files(object_catalogue_folder(), paths);
         refresh();
-        QStringList names;
-        for (const std::string& name : taken) {
-            names << to_qstring(name);
-        }
-        if (!object_catalogue_state(object_catalogue_folder()).complete()) {
-            show_status(tr("Taken: %1. Files of the catalogue are still missing.")
-                            .arg(names.join(QStringLiteral(", "))),
-                        false);
+        const QString text = object_catalogue_taken_text(taken, object_catalogue_folder());
+        if (!text.isEmpty()) {
+            show_status(text, false);
         }
     } catch (const std::exception& error) {
         refresh();

@@ -6,6 +6,7 @@
 
 #include "test_support.h"
 
+#include <starbench/document.h>
 #include <starbench/image.h>
 #include <starbench/process.h>
 #include <starbench/stretch_curve.h>
@@ -292,12 +293,13 @@ TEST_CASE("midtone_stretch stretches each channel by itself with channels_apart"
 
     // The points of every channel used are checked, and the message names the channel.
     set.set("green_black_point", 0.95);
-    const auto problem = stretch().check(set);
+    const starbench::ImageSize colour_size{17, 13, 3};
+    const auto problem = stretch().check_for(set, colour_size);
     REQUIRE(problem.has_value());
     CHECK(*problem == "The black point of green (0.95) must be below the white point of green "
                       "(0.9).");
     set.set("channels_apart", false);
-    CHECK_FALSE(stretch().check(set).has_value());
+    CHECK_FALSE(stretch().check_for(set, colour_size).has_value());
 }
 
 TEST_CASE("midtone_stretch needs the black point below the white point", "[midtone_stretch]") {
@@ -544,7 +546,8 @@ TEST_CASE("midtone_stretch: images of other than three channels and channels_apa
 TEST_CASE("midtone_stretch: the points of a single channel are checked", "[midtone_stretch]") {
     ParameterSet set = stretch().default_parameters();
     set_own(set, "_blue", 0.5, 0.5, 0.4);
-    const auto problem = stretch().check(set);
+    const starbench::ImageSize colour_size{17, 13, 3};
+    const auto problem = stretch().check_for(set, colour_size);
     REQUIRE(problem.has_value());
     CHECK(*problem ==
           "The black point of the blue channel (0.5) must be below its white point (0.4).");
@@ -553,7 +556,57 @@ TEST_CASE("midtone_stretch: the points of a single channel are checked", "[midto
                     std::invalid_argument);
     // Not used with Each channel by itself, so not checked either.
     set.set("channels_apart", true);
-    CHECK_FALSE(stretch().check(set).has_value());
+    CHECK_FALSE(stretch().check_for(set, colour_size).has_value());
+}
+
+TEST_CASE("midtone_stretch: the points of single channels count only where they are used",
+          "[midtone_stretch]") {
+    const auto size = [](std::size_t channels) { return starbench::ImageSize{17, 13, channels}; };
+    ParameterSet own = parameters(0.02, 0.1, 0.9);
+    set_own(own, "_blue", 0.5, 0.5, 0.4);
+    for (const std::size_t channels : {std::size_t{1}, std::size_t{2}}) {
+        CAPTURE(channels);
+        CHECK_FALSE(stretch().check_for(own, size(channels)).has_value());
+        const Image input = starbench::test::varied_image(17, 13, channels, 4);
+        Image result = input;
+        REQUIRE_NOTHROW(stretch().apply(result, own));
+        Image expected = input;
+        stretch().apply(expected, parameters(0.02, 0.1, 0.9));
+        CHECK(starbench::test::identical(result, expected));
+    }
+    for (const std::size_t channels : {std::size_t{3}, std::size_t{4}}) {
+        CAPTURE(channels);
+        CHECK(stretch().check_for(own, size(channels)) ==
+              "The black point of the blue channel (0.5) must be below its white point (0.4).");
+        const Image input = starbench::test::varied_image(17, 13, channels, 4);
+        Image result = input;
+        CHECK_THROWS_AS(stretch().apply(result, own), starbench::ProcessError);
+        CHECK(starbench::test::identical(result, input));
+    }
+    // With Each channel by itself, a second channel takes the points of green.
+    ParameterSet apart = parameters(0.02, 0.1, 0.9);
+    apart.set("channels_apart", true);
+    apart.set("green_black_point", 0.5);
+    apart.set("green_white_point", 0.4);
+    CHECK_FALSE(stretch().check_for(apart, size(1)).has_value());
+    for (const std::size_t channels : {std::size_t{2}, std::size_t{3}, std::size_t{4}}) {
+        CAPTURE(channels);
+        CHECK(stretch().check_for(apart, size(channels)) ==
+              "The black point of green (0.5) must be below the white point of green (0.4).");
+    }
+    // The stretch of all channels is used on every image.
+    CHECK(stretch().check_for(parameters(0.5, 0.1, 0.4), size(1)).has_value());
+
+    // An adjustment layer is refused on a colour image when it is added or changed, not only
+    // when it is rendered.
+    starbench::Document grey(starbench::test::varied_image(17, 13, 1, 4));
+    CHECK_NOTHROW(grey.add_adjustment_layer(stretch(), own, "stretch", 1));
+    starbench::Document colour(starbench::test::varied_image(17, 13, 3, 4));
+    CHECK_THROWS_AS(colour.add_adjustment_layer(stretch(), own, "stretch", 1),
+                    starbench::ParameterError);
+    const auto layer =
+        colour.add_adjustment_layer(stretch(), parameters(0.02, 0.1, 0.9), "stretch", 1);
+    CHECK_THROWS_AS(colour.set_adjustment_parameters(layer, own), starbench::ParameterError);
 }
 
 TEST_CASE("midtone_stretch: sets without the single channels' stretches give what they gave",

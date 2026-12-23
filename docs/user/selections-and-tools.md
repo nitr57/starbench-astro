@@ -73,7 +73,8 @@ These commands need a selection. Each change of the selection is a step you can 
 in all image windows. A selection you are still previewing is shown as a tint. **Overlay Colour** is
 Red, Blue, Green or Grey, and **Overlay Opacity** 25 % (the default), 50 %, 75 % or 100 %. Without a
 selection, the overlay shows the mask of the active layer, and the label at the bottom left names
-that layer. The **Tint** slider of the Layers panel sets the same opacity from 0 to 100 %.
+that layer. The **Tint** slider of the Layers panel sets the same opacity from 0 to 100 %. Starbench
+keeps the colour and the opacity; each start shows selections as a tint.
 
 A window says when a selection is on: a mark at the bottom left of the view, the title bar
 ("selection: on", "off" or "on, inverted"), the window title and the pixel read-out under the

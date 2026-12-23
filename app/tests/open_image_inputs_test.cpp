@@ -111,9 +111,20 @@ bool logged(const Log& log, const QString& part) {
                        [&](const auto& entry) { return entry.text.contains(part); });
 }
 
-/// Whether any line of the log names a temporary file of an open image.
-bool logs_intermediate_path(const Log& log) {
-    return logged(log, QStringLiteral("starbench-open-image-"));
+/// Whether a text holds what the engine calls an open image in the place of a path: the key of
+/// FrameNames::add, or that of the reference of Star Alignment. No text for the user may hold it.
+/// No file has these names: the image stays in memory.
+bool holds_key(const QString& text) {
+    return text.contains(QStringLiteral("auxiliary")) ||
+           text.contains(QStringLiteral("reference/")) ||
+           text.contains(QStringLiteral("reference\\"));
+}
+
+/// Whether any line of the log holds the key of an open image.
+bool logs_key(const Log& log) {
+    const auto& entries = log.entries();
+    return std::any_of(entries.begin(), entries.end(),
+                       [](const auto& entry) { return holds_key(entry.text); });
 }
 
 /// The HISTORY lines of the header (their text is the keyword's comment), one per line.
@@ -216,13 +227,13 @@ TEST_CASE("open image inputs: Calibration takes an open image as a master, as it
     CHECK(window.report()->calibrated == 1);
     const Image result = starbench::load_image(out / "light_0_calibrated.fits");
     CHECK(std::abs(result.at(5, 5) - (light_value(5, 5) - taken)) < 1e-4);
-    // The header and the console name the image, never its temporary file, which is gone.
+    // The header and the console name the image, never the key it has during the run.
     const std::string history = history_of(result);
     INFO(history);
     CHECK(history.find("subtracted master bias " + name.toStdString()) != std::string::npos);
-    CHECK(history.find("starbench-open-image-") == std::string::npos);
+    CHECK_FALSE(holds_key(QString::fromStdString(history)));
     CHECK(logged(log, QStringLiteral("takes the open image %1 as the master bias").arg(name)));
-    CHECK_FALSE(logs_intermediate_path(log));
+    CHECK_FALSE(logs_key(log));
 
     // The icon keeps the image by its name; opened with the image open it takes it again.
     const starbench::app::ProcessIcon icon = window.icon();
@@ -262,7 +273,25 @@ TEST_CASE("open image inputs: Calibration takes an open image as a master, as it
     CHECK_FALSE(window.master_field(Master::bias)->isReadOnly());
 }
 
-TEST_CASE("open image inputs: a cancelled Calibration removes the files of its open images",
+TEST_CASE("open image inputs: an open image stays in memory, and messages name it, not its key",
+          "[app][open_image_inputs]") {
+    SessionEnvironment environment;
+    const std::unique_ptr<ImageSession> bias =
+        environment.session(image_of(bias_value, {}), QStringLiteral("Bias: night 1.fits"));
+    starbench::FrameIO io;
+    starbench::app::FrameNames names;
+    const std::filesystem::path key = names.add(io, *bias);
+    CHECK(io.images.size() == 1);
+    CHECK(io.images.contains(key));
+    CHECK_FALSE(std::filesystem::exists(key));
+    const QString text = QString::fromStdString(key.generic_string());
+    CHECK(holds_key(text));
+    CHECK(names.image_at(key) == bias->name());
+    CHECK(names.named(QStringLiteral("cannot read %1: no samples").arg(text)) ==
+          QStringLiteral("cannot read %1 (open image): no samples").arg(bias->name()));
+}
+
+TEST_CASE("open image inputs: a cancelled Calibration with an open image writes no result",
           "[app][open_image_inputs]") {
     TestSettings settings(QStringLiteral("open_image_inputs_cancel"));
     const std::filesystem::path light = settings.directory / "lights" / "light_0.fits";
@@ -394,7 +423,7 @@ TEST_CASE("open image inputs: Local Normalisation takes an open image as its ref
     CHECK(window.report()->reference == "the open image " + name.toStdString());
     CHECK(std::filesystem::exists(settings.directory / "out" / "light_1.sbnorm"));
     CHECK(logged(log, QStringLiteral("takes the open image %1 as the reference").arg(name)));
-    CHECK_FALSE(logs_intermediate_path(log));
+    CHECK_FALSE(logs_key(log));
 
     // The icon keeps the image by its name; the settings keep no file for it.
     const starbench::app::ProcessIcon icon = window.icon();
@@ -418,7 +447,7 @@ TEST_CASE("open image inputs: Local Normalisation takes an open image as its ref
     window.set_reference_image(*stack);
     REQUIRE(window.run());
     REQUIRE(wait_until([&] { return finished.count() == 2; }, std::chrono::seconds(120)));
-    CHECK_FALSE(logs_intermediate_path(log));
+    CHECK_FALSE(logs_key(log));
 
     // Closed before the run: refused, with the name.
     open.clear();
@@ -499,7 +528,7 @@ TEST_CASE("open image inputs: Star Alignment aligns the frames onto an open imag
     }
     CHECK(logged(log, QStringLiteral("aligns onto the open image %1").arg(name)));
     CHECK(logged(log, QStringLiteral("Reference %1 (open image)").arg(name)));
-    CHECK_FALSE(logs_intermediate_path(log));
+    CHECK_FALSE(logs_key(log));
 
     // The icon keeps the image by its name; the settings do not.
     const starbench::app::ProcessIcon icon = window.icon();
@@ -525,21 +554,25 @@ TEST_CASE("open image inputs: Star Alignment aligns the frames onto an open imag
               QStringList{QStringLiteral("Reference image: %1 (not open)").arg(name)});
     }
 
-    // A reference without stars fails without creating an intermediate file.
+    // A reference without stars fails, and the message names the image, not its key.
     std::unique_ptr<ImageSession> blank =
         environment.session(Image(field_width, field_height, 1), QStringLiteral("Blank.fits"));
     open.push_back(blank.get());
     window.open_images_changed();
     parameters = window.form().parameters();
     parameters.set("reference_image", std::string("Blank"));
+    // Else the run would stop at the record of the run before.
+    parameters.set("overwrite", true);
     window.form().set_parameters(parameters);
     REQUIRE(window.run());
     REQUIRE(wait_until([&] { return finished.count() == 2; }, std::chrono::seconds(120)));
     INFO(window.message_label()->text().toStdString());
-    CHECK_FALSE(window.message_label()->text().contains(QStringLiteral("starbench-open-image-")));
-    CHECK_FALSE(logs_intermediate_path(log));
+    CHECK(window.message_label()->text().contains(
+        QStringLiteral("Blank (open image): no stars were found")));
+    CHECK_FALSE(holds_key(window.message_label()->text()));
+    CHECK_FALSE(logs_key(log));
 
-    // A cancelled run leaves no files either.
+    // A cancelled run ends.
     {
         QSemaphore gate;
         pool.start([&gate] { gate.acquire(); });
@@ -566,8 +599,7 @@ TEST_CASE("open image inputs: Star Alignment aligns the frames onto an open imag
     CHECK(window.problem().isEmpty());
 
     // A record only, the image renamed while the run waits: the choice follows the image when the
-    // run ends, and the record names the image as it was taken, with its header, not the file,
-    // which is gone.
+    // run ends, and the record names the image as it was taken, with its header, and no path.
     parameters = window.form().parameters();
     parameters.set("output", std::string("record"));
     parameters.set("overwrite", true);

@@ -10,8 +10,8 @@
 //
 // These are not processes (starbench/process.h): a process changes one image, these make new
 // images from several or several from one. Each function computes its result into new images
-// and leaves its inputs as they are. docs/architecture.md (section "Channels") gives the
-// formulas, the colour model and its literature.
+// and leaves its inputs as they are. docs/procedures/channels.md describes them, and
+// docs/methods/colour-spaces.md gives the formulas, the colour model and its literature.
 //
 // Results never depend on the number of threads: every sample is computed from the samples of
 // its own pixel alone, in double precision with the operations in a fixed order, and rounded once
@@ -69,8 +69,8 @@ struct ChannelFilterInfo {
 
 /// The filter a name stands for, as image headers and the names of filter wheels write it: case,
 /// spaces, hyphens and other punctuation do not count, nor does a bandwidth at the end ("Ha 7nm",
-/// "OIII-3nm"). Recognised: R, Red; G, Green; B, Blue; L, Lum, Luminance; H, Ha, H-alpha, Hα,
-/// Halpha; O, O3, OIII; S, S2, SII. Nothing for any other name.
+/// "OIII-3nm"). Recognised: R, Red; G, Green; B, Blue; L, Lum, Luminance, Clear; H, Ha, H-alpha,
+/// Hα, Halpha, Hydrogen alpha; O, O3, OIII; S, S2, SII. Nothing for any other name.
 [[nodiscard]] std::optional<ChannelFilter> recognise_channel_filter(std::string_view name);
 
 /// The filter the header records (the keyword FILTER, a string), recognised as above; nothing
@@ -95,7 +95,7 @@ inline constexpr std::array<std::string_view, colour_channel_count> channel_filt
 
 /// The colour space whose three components the sources of combine_channels are, and into whose
 /// components split_channels takes a colour image apart. Every space describes the same colours:
-/// those of the colour model the program assumes everywhere (docs/architecture.md, "Channels"),
+/// those of the colour model the program assumes everywhere (docs/methods/colour-spaces.md),
 /// sRGB-encoded samples with the primaries and the D65 white of IEC 61966-2-1 (BT.709 luminance
 /// weights), with the conversions of replace_lightness.
 ///
@@ -378,7 +378,7 @@ inline constexpr double lightness_strength_default = 1.0;
 /// pixel's L* becomes (1 - strength) L* + strength L*_luminance, its a* and b* stay. The samples
 /// of both images are taken as sRGB-encoded (stretched) values with the primaries and the D65
 /// white of IEC 61966-2-1, which the program assumes everywhere (BT.709 luminance weights). Meant
-/// for stretched images; docs/architecture.md says what it does to linear ones. Where the new
+/// for stretched images: in a linear one the lightness of a dark sky is very small. Where the new
 /// colour lies outside the range of the pixel (0 to 1, widened to its samples), it moves in linear
 /// RGB towards the grey of its luminance just far enough: lightness and dominant wavelength stay,
 /// the saturation drops. Strength 1 gives each pixel the lightness of the luminance image
@@ -418,8 +418,8 @@ inline constexpr double lightness_strength_default = 1.0;
 /// component is computed per pixel in double precision and rounded once to float; a pixel with a
 /// sample that is not finite is NaN in all three. Combining the components again in the same space
 /// gives an image with samples from 0 to 1 back within the rounding to float
-/// (docs/architecture.md gives the errors measured). Throws ProcessError for an image without
-/// three channels, and ProcessCancelled.
+/// (docs/methods/colour-spaces.md gives the errors measured). Throws ProcessError for an image
+/// without three channels, and ProcessCancelled.
 [[nodiscard]] std::vector<Image> split_channels(const Image& colour, std::string_view name,
                                                 ColourSpace space,
                                                 const ExecutionContext& context = {});

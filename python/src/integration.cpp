@@ -429,26 +429,31 @@ py::dict drizzle_report(Drizzle& result) {
                                     ? py::object(py::float_(report.rejection_fwhm))
                                     : py::object(py::none());
     entries["temporary_bytes"] = report.temporary_bytes;
+    entries["device"] = report.device;
+    entries["device_rows"] = report.device_rows;
+    entries["device_cpu_pixels"] = report.device_cpu_pixels;
+    entries["device_note"] = report.device_note;
     entries["common_area"] = common_area_dict(report.common_area, report.cropped_to_common_area);
     entries["warnings"] = py::cast(report.warnings);
     return entries;
 }
 
-py::tuple drizzle(const std::filesystem::path& record, double scale, double drop_shrink,
-                  const std::string& kernel, const std::string& normalisation,
-                  const std::string& rejection_normalisation, const std::string& scale_estimator,
-                  const std::string& weights, const std::string& weight_keyword,
-                  const std::string& weight_formula, double minimum_weight,
-                  const std::string& weight_overshoot, double weight_overshoot_limit,
-                  const std::string& rejection, double sigma_low, double sigma_high,
-                  long long min_max_low, long long min_max_high, double percentile_low,
-                  double percentile_high, bool clip_low, bool clip_high, double sensor_gain,
-                  double sensor_read_noise, double sensor_scale_noise, double sensor_full_scale,
-                  std::optional<double> range_low, std::optional<double> range_high,
-                  double rejection_tolerance, bool grow_rejection, bool weight_map,
-                  double common_area_share, bool crop_to_common_area, long long memory_budget,
-                  const std::optional<std::filesystem::path>& temporary_directory,
-                  long long threads, const ProgressObject& progress) {
+py::tuple drizzle(
+    const std::filesystem::path& record, double scale, double drop_shrink,
+    const std::string& kernel, const std::string& normalisation,
+    const std::string& rejection_normalisation, const std::string& scale_estimator,
+    const std::string& reference, const std::string& weights, const std::string& weight_keyword,
+    const std::string& weight_formula, double minimum_weight, const std::string& weight_overshoot,
+    double weight_overshoot_limit, const std::string& rejection, double sigma_low,
+    double sigma_high, double winsorisation_cutoff, double linear_fit_low, double linear_fit_high,
+    double esd_outliers, double esd_significance, double esd_low_relaxation, long long min_max_low,
+    long long min_max_high, double percentile_low, double percentile_high, bool clip_low,
+    bool clip_high, double sensor_gain, double sensor_read_noise, double sensor_scale_noise,
+    double sensor_full_scale, std::optional<double> range_low, std::optional<double> range_high,
+    double rejection_tolerance, bool grow_rejection, bool weight_map, double common_area_share,
+    bool crop_to_common_area, long long memory_budget,
+    const std::optional<std::filesystem::path>& temporary_directory,
+    const DeviceObject& device_object, long long threads, const ProgressObject& progress) {
     DrizzleOptions options;
     options.scale = scale;
     options.drop_shrink = drop_shrink;
@@ -466,6 +471,11 @@ py::tuple drizzle(const std::filesystem::path& record, double scale, double drop
         integration_normalisation_identifiers());
     integration.scale_estimator = choice_argument<ScaleEstimator>(
         scale_estimator, "scale_estimator", &scale_estimator_from, scale_estimator_identifiers());
+    if (reference != "record" && reference != "best") {
+        throw ParameterError("reference",
+                             "unknown value '" + reference + "'; use 'record' or 'best'");
+    }
+    integration.reference_highest_weight = reference == "best";
     integration.weighting = choice_argument<IntegrationWeighting>(
         weights, "weights", &integration_weighting_from, integration_weighting_identifiers());
     integration.weight_keyword = weight_keyword;
@@ -479,6 +489,12 @@ py::tuple drizzle(const std::filesystem::path& record, double scale, double drop
         rejection, "rejection", &integration_rejection_from, integration_rejection_identifiers());
     integration.sigma_low = sigma_low;
     integration.sigma_high = sigma_high;
+    integration.winsorisation_cutoff = winsorisation_cutoff;
+    integration.linear_fit_low = linear_fit_low;
+    integration.linear_fit_high = linear_fit_high;
+    integration.esd_outliers = esd_outliers;
+    integration.esd_significance = esd_significance;
+    integration.esd_low_relaxation = esd_low_relaxation;
     integration.min_max_low = count_argument(min_max_low, "min_max_low");
     integration.min_max_high = count_argument(min_max_high, "min_max_high");
     integration.percentile_low = percentile_low;
@@ -506,8 +522,11 @@ py::tuple drizzle(const std::filesystem::path& record, double scale, double drop
 
     const CallOptions call_settings = call_options(threads, progress);
     EngineCall call;
+    // Kept for the whole call and released before it is unregistered, as in integrate.
+    const std::shared_ptr<GpuDevice> device = device_argument(device_object);
     ProgressBridge bridge(call_settings.progress, call);
-    const ExecutionContext context = execution_context(call_settings, call, bridge);
+    ExecutionContext context = execution_context(call_settings, call, bridge);
+    context.gpu.device = device.get();
     Drizzle result;
     bridge.report(0.0);
     try {
@@ -700,15 +719,20 @@ void register_integration(py::module_& m) {
         py::arg("drop_shrink") = drizzle_defaults.drop_shrink, py::arg("kernel") = "square",
         py::arg("normalisation") = "additive_with_scaling",
         py::arg("rejection_normalisation") = "additive_with_scaling",
-        py::arg("scale_estimator") = "mad", py::arg("weights") = "noise",
-        py::arg("weight_keyword") = "",
+        py::arg("scale_estimator") = "mad", py::arg("reference") = "record",
+        py::arg("weights") = "noise", py::arg("weight_keyword") = "",
         py::arg("weight_formula") = IntegrationOptions{}.weight_formula,
         py::arg("minimum_weight") = defaults.minimum_weight, py::arg("weight_overshoot") = "none",
         py::arg("weight_overshoot_limit") = defaults.weight_overshoot_limit,
         py::arg("rejection") = "winsorised_sigma_clipping",
         py::arg("sigma_low") = defaults.sigma_low, py::arg("sigma_high") = defaults.sigma_high,
-        py::arg("min_max_low") = 1, py::arg("min_max_high") = 1,
-        py::arg("percentile_low") = defaults.percentile_low,
+        py::arg("winsorisation_cutoff") = defaults.winsorisation_cutoff,
+        py::arg("linear_fit_low") = defaults.linear_fit_low,
+        py::arg("linear_fit_high") = defaults.linear_fit_high,
+        py::arg("esd_outliers") = defaults.esd_outliers,
+        py::arg("esd_significance") = defaults.esd_significance,
+        py::arg("esd_low_relaxation") = defaults.esd_low_relaxation, py::arg("min_max_low") = 1,
+        py::arg("min_max_high") = 1, py::arg("percentile_low") = defaults.percentile_low,
         py::arg("percentile_high") = defaults.percentile_high, py::arg("clip_low") = true,
         py::arg("clip_high") = true, py::arg("sensor_gain") = defaults.sensor_gain,
         py::arg("sensor_read_noise") = defaults.sensor_read_noise,
@@ -720,8 +744,8 @@ void register_integration(py::module_& m) {
         py::arg("common_area_share") = defaults.common_area_share,
         py::arg("crop_to_common_area") = false,
         py::arg("memory_budget") = static_cast<long long>(default_frame_memory_budget()),
-        py::arg("temporary_directory") = py::none(), py::arg("threads") = 0,
-        py::arg("progress") = py::none(),
+        py::arg("temporary_directory") = py::none(), py::arg("device") = py::none(),
+        py::arg("threads") = 0, py::arg("progress") = py::none(),
         with_credits(
             "Drizzles the frames of a registration record (the JSON file register_frames writes "
             "with record=...) onto a grid finer than the reference's, without interpolation: every "
@@ -735,8 +759,9 @@ void register_integration(py::module_& m) {
             "frames of a colour sensor (BAYERPAT) are drizzled colour by colour "
             "from their mosaic into three channels. The normalisation, weights and rejection "
             "options are those of integrate_frames (weight_overshoot and weight_overshoot_limit "
-            "included), with the record's reference frame as the reference. The rejection compares "
-            "every sample with the integration of the frames "
+            "included); reference is the frame the others are normalised to and weighed against, "
+            "'record' (the record's reference frame) or 'best' (the frame of the highest weight). "
+            "The rejection compares every sample with the integration of the frames "
             "registered by interpolation, mapped back into the frame, allowing rejection_tolerance "
             "times what the shape of that integration allows there: its change across the "
             "sample's pixel plus its curvature times the larger of a pixel's area and the stars' "
@@ -745,7 +770,12 @@ void register_integration(py::module_& m) {
             "at least those of the spread of the samples that integration kept, so that groups of "
             "frames it keeps (the two sides of a meridian flip) stay too; with "
             "grow_rejection the neighbours of a rejected sample beyond half their limits go too. "
-            "It needs 3 frames. memory_budget, temporary_directory and threads work as for "
+            "It needs 3 frames. sigma_low and sigma_high limit that comparison, whatever the "
+            "method; winsorisation_cutoff, linear_fit_low, linear_fit_high, esd_outliers, "
+            "esd_significance and esd_low_relaxation, like the limits of the other methods, act "
+            "when that integration is made. device (a GpuDevice, or None for the CPU) combines "
+            "that integration there; the drops run on the CPU, and the result is the same, bit "
+            "for bit. memory_budget, temporary_directory and threads work as for "
             "integrate_frames; the result does not depend on them. The area all frames cover is "
             "found from the frames' transformations (an output pixel counts for a frame where its "
             "centre lies within the frame's drops) and recorded as by integrate_frames; "
@@ -767,12 +797,14 @@ void register_integration(py::module_& m) {
             "'empty_share', 'median_weight', 'rejected_low' and 'rejected_high', 'first_pass', "
             "'rejection_fwhm' (the median FWHM of the frames' stars in pixels that scales the "
             "rejection's curvature term; None without rejection or where the record has none), "
-            "'temporary_bytes', 'common_area' (as integrate_frames gives it, the frames by their "
+            "'temporary_bytes', 'device', 'device_rows', 'device_cpu_pixels' and 'device_note' (of "
+            "the integration for the rejection, as integrate_frames gives them), 'common_area' (as "
+            "integrate_frames gives it, the frames by their "
             "index in 'frames') and 'warnings'.\n\n"
             "Raises ImageIoError for a record that cannot be read, ProcessError when no frame can "
             "be drizzled, ParameterError for invalid options. Releases the GIL; progress and "
             "Ctrl-C work as for processes.",
-            common_area_credits()));
+            drizzle_credits()));
     m.def("crop_area", &crop_area_of, py::arg("image"),
           "The rectangle to crop a stack to the area all its frames cover, as a dict: "
           "'rectangle' (x, y, width, height), 'source' ('record' where the header records the "

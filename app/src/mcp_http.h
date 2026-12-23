@@ -6,8 +6,9 @@
 //
 // Security. The server listens on 127.0.0.1 and ::1 only, never on another interface. Every
 // request must
-// - name a loopback host (localhost, 127.0.0.1 or [::1]) with the server's port in Host, so
-//   that a web page cannot reach the server through DNS rebinding (403 otherwise);
+// - name a loopback host (localhost, 127.0.0.1 or [::1]) in Host, with the server's port if it
+//   names a port, so that a web page cannot reach the server through DNS rebinding (403
+//   otherwise);
 // - come from no browser origin or from a loopback one, if it has an Origin header (403
 //   otherwise);
 // - carry "Authorization: Bearer <token>" with the program's token, compared in constant time

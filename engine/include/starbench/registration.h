@@ -3,8 +3,7 @@
 // Registering frames: matching the stars of a frame with those of a reference frame without
 // knowing how the frame is shifted, turned or scaled, estimating the transformation between them,
 // and resampling the frame onto the reference's grid, so that the frames can be combined pixel by
-// pixel. docs/architecture.md (section "Registering frames") gives the method, the formulas, the
-// thresholds and the literature.
+// pixel. See docs/procedures/star_alignment.md for the method, the thresholds and the literature.
 //
 // Coordinates are those of starbench/star_measurement.h: the centre of the top left pixel is at
 // (0.5, 0.5).
@@ -54,7 +53,7 @@ enum class TransformModel {
 /// optics that differs between the frame and the reference (a field that is not flat, the
 /// distortion of a lens seen through another rotation after a meridian flip, another camera or
 /// telescope). A thin-plate spline with smoothing, fitted to the offsets of the pairs of stars
-/// after the matrix and added to it (docs/architecture.md, "Registering frames", Distortion):
+/// after the matrix and added to it (see docs/methods/distortion-spline.md):
 ///
 ///     d(p) = a0 + a1 u + a2 v + sum_i w_i phi(|(u, v) - n_i|),   phi(r) = r^2 ln r,
 ///
@@ -114,8 +113,8 @@ struct TransformSummary {
     /// from -180 to 180, clockwise as the images are shown (x to the right, y downwards); the
     /// mean of the angles of the two axes for an affine map.
     double rotation = 0.0;
-    /// The square root of the absolute determinant of the linear part at the centre: the ratio
-    /// of the frame's pixel scale to the reference's.
+    /// The square root of the absolute determinant of the linear part at the centre: pixels of the
+    /// frame per pixel of the reference (above 1 where the frame samples the sky more finely).
     double scale = 1.0;
     /// Whether the frame is mirrored against the reference (a negative determinant).
     bool mirrored = false;
@@ -152,7 +151,8 @@ struct StarMatchingOptions {
     /// nodes, and a paired test on the pairs that are not nodes). Off by default, and then the
     /// matrix alone is fitted: the spline cannot tell a distortion from the shift that lopsided
     /// stars (coma, a tilted sensor) give the measured positions, which a meridian flip turns
-    /// round, so it follows that shift as well.
+    /// round. On frames of very little noise it follows that shift as well and gets no nearer to
+    /// the true map; at a usual noise the paired test leaves the matrix alone there.
     bool distortion = false;
 };
 
@@ -193,7 +193,7 @@ struct StarMatch {
 ///
 ///     q_c = centre + scale (T(p) - centre) + shift.
 ///
-/// docs/architecture.md ("Registering frames", Colour channels) gives the fit and its limits.
+/// See docs/methods/channel-alignment.md for the fit and its limits.
 struct ChannelAlignment {
     /// What was fitted. shift_and_scale where the stars pin both, shift where they are too few
     /// for the scale, none where the channel has too few stars for either: the channel then
@@ -210,7 +210,8 @@ struct ChannelAlignment {
     double shift_error = 0.0;
     double scale_error = 0.0;
     /// The stars found in the channel, and the pairs with the stars of the reference the fit
-    /// rests on, with their RMS residual in pixels.
+    /// rests on, with their RMS residual in pixels; where nothing was fitted, the pairs that were
+    /// found.
     std::size_t stars = 0;
     std::size_t pairs = 0;
     double rms_residual = 0.0;
@@ -329,11 +330,11 @@ struct RegistrationOptions {
     FrameAcceptance acceptance;
     /// Whether the colour channels of colour frames (three channels) are aligned each by itself:
     /// the stars of every channel are measured, the shift and scale of each channel against the
-    /// frame's transformation fitted onto the stars of the reference's green channel (fit_channel),
-    /// and each channel resampled with its own transformation (resample_channels), the reference's
-    /// red and blue too. A channel with too few stars keeps the frame's transformation. Off,
-    /// every frame is resampled with one transformation, as before the option existed; mono
-    /// frames are never concerned.
+    /// frame's transformation fitted onto the stars of the reference's green channel, or of a mono
+    /// reference (fit_channel), and each channel resampled with its own transformation
+    /// (resample_channels), the reference's red and blue too. A channel with too few stars keeps
+    /// the frame's transformation. Off, every frame is resampled with one transformation, as before
+    /// the option existed; mono frames are never concerned.
     bool align_channels = false;
     /// Per-run open frames and result destinations (frame_io.h).
     FrameIO io = {};
@@ -363,8 +364,8 @@ struct RegistrationOutput {
     /// folder unless absolute; empty for none. Written when all frames are done, under a
     /// temporary name and renamed when complete.
     std::filesystem::path record;
-    /// Original name of an external reference snapshot or temporary reference file.
-    /// The record keeps its name and header. Empty for a persistent reference file.
+    /// The name of the open image that is the reference, given in memory or as a file that goes
+    /// after the run. The record keeps its name and header. Empty for a reference file that stays.
     std::string reference_image;
     BeforePublish before_publish = {};
     /// Also return the registered images in memory. Disable write_images for RAM only. Allow room for all results in addition to memory_budget.
@@ -380,7 +381,7 @@ struct RegisteredFrame {
     Status status = Status::not_started;
     /// Why it failed or was rejected.
     std::string error;
-    /// Whether this frame is the reference (written as it is).
+    /// Whether this frame is the reference (not resampled).
     bool is_reference = false;
     /// The measurement of the frame's stars, without the list of stars, and the number of stars
     /// found; valid when the frame could be read and measured.
@@ -427,7 +428,7 @@ struct RegistrationReport {
     /// colours of the filters, so that the results, the reference's too, have no BAYERPAT.
     bool mosaics = false;
     /// Remarks about the whole run: undersampled_warning where at least one frame was
-    /// resampled (not for a reference written as it is alone, nor when every other frame
+    /// resampled (not for a reference that is not resampled, nor when every other frame
     /// failed or was left out before it was resampled), and one about the colours for mosaics.
     std::vector<std::string> warnings;
 };
@@ -436,7 +437,7 @@ struct RegistrationReport {
 /// warn that the stars are undersampled (undersampled_warning). Resampling with Lanczos-3 and
 /// the ringing limit 0.3 widens a Gaussian star of 1.6 pixels by about 7 % and lowers its peak
 /// by about 6 % on average over the sub-pixel shifts, of 1.2 pixels by 21 % and 14 %, of 2
-/// pixels by 2 % and 3 % (docs/architecture.md, "Resampling").
+/// pixels by 2 % and 3 % (docs/developer/recorded-figures.md, "Stars and matching").
 inline constexpr double undersampled_fwhm = 1.6;
 
 /// The warning about stars of the median FWHM that resampling onto a reference changes, if it
@@ -460,10 +461,13 @@ struct ReferenceCandidate {
 choose_reference(std::span<const ReferenceCandidate> candidates);
 
 /// Registers frames onto a reference and writes each result as a 32-bit floating-point file with
-/// the input's header keywords (those of a world coordinate system replaced by the reference's)
-/// and HISTORY entries that say what was applied. The reference itself is written as it is.
-/// Several frames are worked on at once within the memory budget, each on a share of the
-/// threads; the results are the same with any number of threads and any budget.
+/// the input's header keywords (those of a world coordinate system replaced by the reference's,
+/// the flux calibration brought to the size of its pixels, and so the pixel size and pixel scale
+/// where the scale differs by 0.5 % or more and the pixels stay square) and HISTORY entries that
+/// say what was applied. The reference is written the same way, not resampled (with align_channels
+/// its red and blue are) and without the keywords of a colour filter array. Several frames are
+/// worked on at once within the memory budget, each on a share of the threads; the results are the
+/// same with any number of threads and any budget.
 ///
 /// Problems of single frames (a file that cannot be read, too few stars, no match, an existing
 /// result) are reported in the frame's entry and do not stop the others, unless

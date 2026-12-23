@@ -279,10 +279,11 @@ catalogue](../procedures/star_catalogue.md).
   every point of it, at the poles and across right ascension 0 too
   (`tests/star_catalogue_test.cpp`).
 - The mean of $D$ over all tiles is 1 within 0.001, and towards the galactic centre it is 6.9 within
-  0.1 at $G = 16$ (`tests/star_catalogue_test.cpp`).
+  0.1 at $G = 16$, where it is largest. In eight single directions it agrees with a computation of the
+  formula made apart from the program (`tests/star_catalogue_test.cpp`).
 - At galactic latitudes from 20 to 65 degrees $D$ agrees with counts of Gaia sources in tiles to
-  about a tenth. In the plane it is an estimate. No test checks this; it is stated in the code
-  (`engine/src/catalogue/sky_density.h`).
+  about a tenth. In the plane it is an estimate. No test checks this against counts; it is stated in
+  the code (`engine/src/catalogue/sky_density.h`).
 
 The computation runs on the CPU only.
 

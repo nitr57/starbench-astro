@@ -7,6 +7,52 @@ Help › What's New.
 
 ## [0.2.1] - 2026-12-22
 
+### Added
+
+- A note, on opening too, names distortion terms of a header that are not read: `PVi_j`, and SIP
+  terms where `CTYPE` does not end in `-SIP`.
+- Python's `read_project` warns when it leaves something of a project out.
+- Loading process icons of a newer Starbench says so, and saving over such a file asks first.
+- The command line and Python name what a file format does not hold of the image, and which one
+  does.
+- XISF images and projects can be saved with checksums, so that damage to the file is noticed when
+  it is read: **Add checksums** in Save As, `--checksums` on the command line, `checksums` in Python
+  and for assistants. Off by default.
+- After a save, the program says what the format does not hold of the image and which formats do,
+  and what a replaced file held beside its image, such as tables or properties.
+- Opening a project that was not read whole names what is missing, and saving over it asks first.
+- Workspaces with process icons of a newer Starbench say so, and saving over them asks first.
+- Assistants (MCP): `open_image` says what of a project was not read, and `save_image` returns notes
+  on what is lost.
+- Drizzle Integration names a replaced reference, a frame that dominates by its weight, and a PSF
+  signal of an earlier profile.
+- Preprocessing warns of settings of Calibration and Debayer that have no effect in a run.
+- Take Suggestions sets the camera from the header in Flux Calibration too.
+- The windows, Python and the MCP server name curve files and camera tables that were left out.
+- Local normalisation data hold a fingerprint of their frame, and Integration warns if it changed.
+- Integration and Drizzle Integration name a frame that dominates with a weight formula too.
+- Calibration warns of a master flat that still holds its bias by its HISTORY.
+- A superbias warns of its columns and rows without a value, which are NaN in calibrated frames.
+- Reproject to Sky Grid: **Weigh star pairs by** chooses how strictly star pairs that lie off are
+  weighed.
+- Preprocessing notes that a stack and its drizzled stack are weighted differently.
+- Drizzle Integration offers the cutoff of winsorised clipping and the values of linear fit clipping
+  and generalised ESD, in the window, Preprocessing, the command line, Python and for assistants.
+- `starbench-cli drizzle --reference` and Python's `reference` choose the frame the others are
+  normalised to: that of the registration record or the best one.
+- Drizzle Integration and Local Normalisation can use a GPU device when run on their own, for the
+  integration they make on the way. The results are the same; many processor cores gain no time.
+- Python: `starbench.convolve_with_image` convolves an image with another image as the kernel.
+- Image Header warns when its edits change a part of the flux calibration in the header.
+- Importing a curve asks whether to replace an imported one with the same identifier.
+- Annotation: **From Files...** is always there, and the panel names the catalogues it took.
+- The question before closing offers to save, where it is about one image and nothing runs.
+- Restore Defaults in the settings says in its tooltip what it puts back.
+- After a script that succeeds, the console shows the last lines of its error output.
+- Gradient Removal shows and edits its sampling grid for an adjustment layer too.
+- The command line's `describe` also shows the settings of the commands for frame files.
+- A caution says when the result of an external program has samples without a finite value.
+
 ### Changed
 
 - `stars` in a weight formula and in the automatic rejection rules of Preprocessing counts the
@@ -30,6 +76,93 @@ Help › What's New.
   page of its procedure. A page says what its subject does to an image and then gives its formulas
   with their sources, the meaning of each parameter, edge cases and what the tests check. The
   former `docs/architecture.md` is a short overview now.
+- Integration says before the run, not after it, that a file it would write exists already.
+- Image Header refuses an `EQUINOX` that would make the astrometric solution unreadable.
+- Files of process icons have format version 1.6.
+- `convert`, `apply`, `solve`, the images of `illumination` and `aberration`, and Python's
+  `save_image` refuse to replace a Starbench project, and a file that holds several images, or
+  tables beside its image.
+- FITS and TIFF files of several images are counted, and saving over them asks, as for XISF.
+- One question before a file is replaced names several images and tables in it, the layers of
+  another project, and what of the image's own project was not read.
+- Local Normalisation names a normalised frame of an earlier run that stays beside newer data.
+- Assistants (MCP): `save_image` never replaces a file with several images or tables.
+- Cancel is the default answer to "Save the flattened image?".
+- The questions before deleting a snapshot or a variant say that it cannot be undone.
+- Loading an arrangement in Preprocessing asks before it replaces one that is not saved.
+- Closing a window while its run is going asks first; Close All Process Windows and quitting ask
+  once and name everything that still runs.
+- An image with applied steps stays marked as changed after a save as a plain picture, and closing
+  it says that only the picture is saved.
+- A workspace takes an image with applied steps only once it is saved as a Starbench project, and
+  says so.
+- Frame Review takes the total exposure of a stack in a weight formula, as Integration does.
+- The windows of Debayer and Cosmetic Correction use as much memory as the other frame processes.
+- Cosmetic Correction writes DEFHOT, DEFCOLD, DEFNAN and its sources and limits into the header.
+- `calibrate --series-defects` prints how many defects were found and replaced.
+- The report of Match Fields names the bends of a curved background that were held at 0.
+- Plate Solve asks for more matching stars where chance could make them, so that it does not accept
+  a wrong place in the sky.
+- `solve --order 1` is refused; 0 fits no distortion.
+- Star Measurement calls its count of measured stars **Stars fitted**.
+- The help on the strength found by Arcsinh Stretch says when a colour image misses the target.
+- Range Selection, Curves, Wavelet Noise Reduction, Calibration and Cosmetic Correction refuse a
+  setting between 0 and its least value when it is set, not only when they run.
+- Process icons with such a value are read with the least value, and a message says so.
+- A preview of Annotation reads the objects again after Catalogues changed, as Apply does.
+- Stars and spectra from VizieR and Gaia's files are kept one by one, also after a failure.
+- Python: `starbench.apply` warns when a step removes the flux calibration.
+- Broadband Star Colour warns when the white reference that the header names is missing.
+- Local Normalisation rejects a trail in a reference of 6 to 9 frames; such references change.
+- Integration and Drizzle Integration drop the flux calibration of the reference frame and say so.
+- Integration's noise reduction counts frames alike with median, minimum and maximum.
+- A frame with a date but no time belongs to the night of that date at western longitudes too.
+- Calibration turns infinite samples into NaN, no longer into 0 or 1 or left infinite.
+- Python's `calibrate_frames` adds an automatic output pedestal by default, as the command line
+  does. Results change where samples would fall below 0; `pedestal=0.0` gives the former ones.
+- Masters show their winsorised rejection as Robust winsorised sigma clipping, its name in
+  Integration.
+- Plate Solve keeps the last good round of its final fit when a later round fails.
+- `solve` on the command line and in Python starts from an earlier solution of the image, as the
+  window does; a centre or scale you give goes first.
+- Placement refined from overlap stars weighs pairs less strictly; a mosaic refined anew can move
+  slightly.
+- Crop, Resample and Reproject to Sky Grid move the zero points of a flux calibration with the
+  pixels.
+- Drizzle Integration of raw colour frames rejects star cores in red and blue less readily, as it
+  already did in green. Drizzled results of such frames change slightly.
+- Dynamic Range Compression: with **Preserve hue** a grey or white pixel stays without colour, and
+  a nearly grey one gets little. They got random hues before, often red.
+- Auto Stretch, Range Selection and the display stretch measure only the channels shown. Results
+  change for images with an alpha channel or more than three channels.
+- Auto Stretch with **Link channels** off leaves channels after the third as they are.
+- Histogram Stretch takes a grey image also when the points of a single colour channel, which it
+  does not use, contradict each other.
+- An adjustment layer whose settings do not suit the image is refused when it is added.
+- Star Selection follows the halos of stars a little farther: selections can be slightly larger.
+- Flux Calibration leaves out stars without a spectrum whose colour no star with one has.
+- Flux Calibration can refuse a field with few spectra that it measured before.
+- An entry in your own `cameras.tsv` replaces Starbench's entry for the same maker and camera.
+- The message about a missing stars image of StarXTerminator gives the program's last output.
+- The question before a script runs also shows the modules it imports from the script folder.
+- A script that imports such modules is asked for once more, and again when one of them changes.
+- Compiled Python modules in the script folder no longer run, since they cannot be shown.
+- The console shows every call of an assistant, also checks, questions for a run and unknown tools.
+- The question about a script writes characters that are not seen as their numbers.
+- Join Fields with seam lines names for each overlap how many of its stars lie in a band.
+- Help texts say what Rejection counts in, what a saturation level of 0 does and what Few labels.
+- The table of header keywords names more of the keywords that Starbench reads.
+- `starbench-cli describe` and Python (`used_when`) say when a parameter is used.
+- Many help texts of processes and windows say more exactly what a setting does.
+- A Python program that a script starts itself finds no modules beside it (`PYTHONSAFEPATH`).
+- The credits of eleven processes name more exactly whose ideas and methods they take up.
+- The import of a curve says if it would replace one of another kind, such as a filter by a sensor.
+- If the stored file of an imported curve is damaged, the import asks whether to replace it.
+- Star Alignment adapts pixel size and scale in the header where the scale differs by 0.5 % or more.
+- Match Fields measures the stars of an overlap with the same circle in both fields. Over a bright
+  nebula the gains of fields of unequal seeing were several percent off. Where the seeing differs,
+  the gains can now be 1 % to 4 % off with star widths of 3 and 4 pixels, more where they differ
+  more, also without a nebula.
 
 ### Fixed
 
@@ -73,6 +206,116 @@ Help › What's New.
   of Dual Band Separation about a weak channel no longer says that the channel takes no part;
   Arcsinh Stretch names Black point from when it suggests a lower black point; and Python's
   help of Wavelet Noise Reduction and Wavelet Sharpening describes their fast GPU variants.
+- Drizzle Integration no longer replaces one of its own frames or the registration record, neither
+  in the window nor over MCP.
+- Local Normalisation keeps the normalised frame of an earlier run when the new data file cannot be
+  written.
+- Local Normalisation no longer replaces one of its frames, neither with the reference it saves nor
+  with a normalised frame where a folder is reached through a link.
+- Projects with two, four or more channels open again when they hold a snapshot or a variant.
+- A project with a step of an unknown kind, written by a newer Starbench, opens as a flat picture.
+- A project with damaged layers opens as its picture, if that is whole.
+- The File Browser no longer says that Open opens every image of a FITS or TIFF file.
+- An unknown process in a snapshot or variant leaves out only that one, not all layers.
+- A file of process icons that could not be read whole is never overwritten without a copy.
+- Switching on "Keep the process icons between runs" first copies the icons kept before.
+- `catalogue clear-cache --cache` no longer deletes the downloaded catalogue in its standard folder.
+- The command line and Python keep the right Bayer pattern of bottom-up FITS files and of XISF files
+  that give it as an element.
+- A save or export that fails after its image was closed is reported.
+- Quitting waits for files being saved, and stays open if one could not be written.
+- Crop, Rotate and Resample remove a record of the common area that belongs to another image size.
+- Crop to the common area leaves out holes without values also inside a border of zeros.
+- Drizzle Integration: the low and high limit can be set with every rejection method.
+- Drizzle Integration resamples as Star Alignment does with a perspective and a distortion.
+- Integration's message about a median or spread of 0 names the reference if that is the cause.
+- Integration gives the right reason for frames left out because their weight is far too high.
+- Integration leaves out frames marked invalid also when Global where missing takes effect.
+- A process icon of Integration without an output folder leaves the folder of the window as it is.
+- Debayer: files of one channel carry the PSF signal of their own channel, not that of red.
+- Superpixel debayering doubles the pixel scale in PIXSCALE and SCALE too.
+- Automatic neighbours no longer take a frame with `BAYERPAT = NONE` for a colour frame.
+- No NaN in the PSF signal of a frame with samples at the end of the number range.
+- Join Fields on an image keeps its layer masks and its selection: they move with the image.
+- Crop, Rotate and Resample no longer claim to act through the selection.
+- A click on the crop frame keeps a border set with Margins or Canvas size.
+- Match Fields no longer asks the star catalogue when Gains from stars is off.
+- Match Fields leaves out stars whose surroundings lack data in either of the two fields.
+- The fine placement of mosaics with very wide fields no longer bends the whole mosaic.
+- Star Alignment stops with a message when no star is found in the reference you chose.
+- Star Alignment takes `RADECSYS` and `PSi_j` from the reference, and keeps keywords of the frame
+  such as `B_GAIN`.
+- The warning about a colour channel that cannot be aligned by itself gives the number of pairs.
+- An astrometric solution at the celestial pole without `LONPOLE` is no longer read turned by 180°.
+- Plate Solve no longer fails when focal length and pixel size of the header give an impossible
+  scale.
+- Images combined from channels with the same strongly distorted solution keep it without a warning.
+- Plate Solve says at once that 8 stars are too few; it needs 9.
+- Star Measurement draws the pixels of a star in a colour image to match its fitted profile.
+- Arcsinh Stretch: **Background target** can be changed while **Strength from** is a given value.
+- Arcsinh Stretch: the black point from the sky is 0 for an image whose sky has no noise.
+- LRGB Combination: a linear image counts as linear after **Luminance ratio**.
+- Pixel Math: `^` and `pow` give no value where one of the two numbers has none.
+- Display Stretch: **Apply to the Image** is off, with the reason, where Auto Stretch would refuse.
+- The record of a run on the GPU names the processor where a stretch was computed on it.
+- Gradient Removal by Reference no longer advises a given scale that its vignetting part refuses.
+- Stars taken out in the screened form are 1, not NaN, where the starless image is minus infinity.
+- Star Selection gives a star its halo also when the core of the star has no values.
+- GraXpert: a model version with two dots in a row is refused before the run.
+- Line Pattern Removal no longer finds a pattern in noise where many lines are half empty or
+  covered.
+- Field Illumination calls corners that are brighter than the centre brighter, with the right sign.
+- Field Illumination shows no figures of the falloff where it says that it cannot judge it.
+- Assistants (MCP): the tools that can ask online services or start other programs say so.
+- The Process menu shows why Invert is greyed.
+- Annotation, Poster: where leaders cross, one of those objects is left out, not another one.
+- Annotation: the name of a constellation lies wholly inside it.
+- Annotation: Boundaries is no longer shown as unused when only the names are drawn.
+- Annotation: no warning of a linear picture for one without any finite value.
+- Annotation: van den Bergh nebulae with only a red radius have their size.
+- Cancel ends a star search at once while another one uses the network.
+- Continuum Subtraction no longer warns of badly registered images at a scatter below 0.5 pixels.
+- Continuum Subtraction takes a grey continuum image with all colour channels switched off.
+- Python: `calibrate_colour` writes the curves and the white reference into the header.
+- Curve files: units are read from a header whose columns are separated in another way.
+- Resample keeps PIXSCALE and SCALE when only rounding to whole pixels makes the sides differ.
+- Preprocessing shows the names of Integration's weights instead of their identifiers.
+- Dynamic Range Compression: grey pixels with **Preserve hue** come out alike on CPU and GPU.
+- A very dense part of the sky is fetched in several requests, down to the magnitude asked for.
+- The help of StarNet2 and DeepSNR says when you are asked again to accept their licence.
+- The help of the RC-Astro processes says what Starbench does and does not do with your licence.
+- The help of Match Fields says that a narrowband field is known by its header.
+- The help of Histogram Stretch says that Display Stretch uses "Each channel by itself" too.
+- Closing the only open image no longer ends Starbench if the window of its adjustment layer is
+  open.
+- A module beside a script could run, or change, without the user having seen it.
+- `catalogue --help` names all that is sent to the star catalogue services.
+- The log window says that the last files are kept, not the last runs.
+- The File Browser's preview divides data numbers by 65535, as opening the file does.
+- Star Alignment adapts a flux calibration in the header to the pixel scale of the reference.
+- Plate Solve without a scale searches up to 30 arcsec/pixel, as it says; it stopped at 28.6.
+- An export that is too large names the right format in its message.
+- The help of `starbench-cli apply` and `aberration` names every option they take.
+- LRGB Combination names the luminance, not the lightness, when the luminance ratio is matched.
+- Detail-Preserving Stretch reports correctly from where bright surroundings adapt the curve.
+- The history entry of Debayer's Superpixel says which pixels become NaN for samples without a
+  value.
+- Help texts of the frame processes say what the settings do: limits, sizes, weights and Cancel.
+- Star Alignment names an open reference image without stars by its name, not by an invented path.
+- Broadband Star Colour states the error of the light it measures in a star in full. It was 1.3
+  times too small, for saturated stars 2.1 times, so a few faint stars no longer take their own
+  colour.
+- A parallel build could lose the German texts of the program. It no longer does.
+- Preprocessing reports the warnings that Local Normalisation gives for single lights.
+- Image Header changes PHOTZP_G and other keywords whose comment is too long for a FITS record.
+- In the packages, standard buttons such as Cancel and Save are German when the program is.
+- Preprocessing reports the warnings of Debayer, each with the name of its light.
+- Drizzle Integration gives the pixel size and pixel scale of the reference where the reference
+  itself is not combined, and not those of the frame whose header it takes.
+- Python's `calibrate_colour` warns when it removes a flux calibration from the header.
+- Annotation in the style Poster no longer asks for the boundaries of the constellations, nor
+  credits them, for names that it does not draw. A picture too small for Poster, drawn as in Quiet,
+  has the names only if the borders are on too.
 
 ## [0.2.0] - 2026-12-21
 

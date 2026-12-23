@@ -9,6 +9,7 @@
 #include "test_support.h"
 
 #include <starbench/document.h>
+#include <starbench/header_keywords.h>
 #include <starbench/image_io.h>
 #include <starbench/layer_transform.h>
 #include <starbench/process.h>
@@ -365,6 +366,120 @@ TEST_CASE("Other forms of the linear transformation are read", "[world_coordinat
         metadata.keywords.push_back({"EQUINOX", 2000.0, ""});
         CHECK(starbench::read_world_coordinates(metadata).solution);
     }
+}
+
+TEST_CASE("LONPOLE counts as 0 for a reference point at the north pole", "[world_coordinates]") {
+    // Right ascensions by the definition of Paper II (sections 2.2 and 2.3): with the native
+    // longitude phi = atan2(x, -y) of a point of the plane, the one at the pole is CRVAL1 + phi -
+    // LONPOLE - 180.
+    const auto header = [](double dec, std::optional<double> lonpole) {
+        ImageMetadata metadata;
+        metadata.keywords = {{"CTYPE1", std::string("RA---TAN"), ""},
+                             {"CTYPE2", std::string("DEC--TAN"), ""},
+                             {"CRVAL1", 30.0, ""},
+                             {"CRVAL2", dec, ""},
+                             {"CRPIX1", 500.5, ""},
+                             {"CRPIX2", 400.5, ""},
+                             {"CD1_1", -1e-3, ""},
+                             {"CD2_2", 1e-3, ""}};
+        if (lonpole) {
+            metadata.keywords.push_back({"LONPOLE", *lonpole, ""});
+        }
+        return metadata;
+    };
+    const auto ra_at = [](const ImageMetadata& metadata, const PixelPosition& at) {
+        const auto wcs = read_world_coordinates(metadata).solution;
+        REQUIRE(wcs);
+        return wcs->pixel_to_sky(at).ra;
+    };
+    const PixelPosition above{500.0, 300.0};
+    const PixelPosition right{600.0, 400.0};
+    for (const std::optional<double> lonpole : {std::optional<double>(), std::optional(0.0)}) {
+        CHECK(ra_at(header(90.0, lonpole), above) == Catch::Approx(210.0));
+        CHECK(ra_at(header(90.0, lonpole), right) == Catch::Approx(120.0));
+    }
+    CHECK(ra_at(header(90.0, 180.0), above) == Catch::Approx(30.0));
+    CHECK(ra_at(header(90.0, 180.0), right) == Catch::Approx(300.0));
+    // Written again, with LONPOLE 180, the solution is the same.
+    ImageMetadata again;
+    write_world_coordinates(again, *read_world_coordinates(header(90.0, {})).solution);
+    CHECK(ra_at(again, right) == Catch::Approx(120.0));
+    // Elsewhere, the south pole included, the keyword counts as 180, and 0 is refused.
+    CHECK(read_world_coordinates(header(-90.0, {})).solution ==
+          read_world_coordinates(header(-90.0, 180.0)).solution);
+    CHECK(read_world_coordinates(header(89.9, {})).solution ==
+          read_world_coordinates(header(89.9, 180.0)).solution);
+    CHECK_FALSE(read_world_coordinates(header(-90.0, 0.0)).solution);
+    CHECK_FALSE(read_world_coordinates(header(90.0, 90.0)).solution);
+}
+
+TEST_CASE("Distortion terms that CTYPE does not announce are named", "[world_coordinates]") {
+    ImageMetadata plain;
+    write_world_coordinates(plain, sample_solution());
+    const auto note = [](const ImageMetadata& metadata) {
+        CHECK(read_world_coordinates(metadata).solution.has_value());
+        for (const starbench::ImageProperty& property :
+             starbench::image_properties(metadata, 100, 80, 1)) {
+            if (property.identifier == "Astrometry:Note") {
+                return property.value;
+            }
+        }
+        return std::string();
+    };
+    const auto with = [&](std::vector<HeaderKeyword> keywords) {
+        ImageMetadata metadata = plain;
+        metadata.keywords.insert(metadata.keywords.end(), keywords.begin(), keywords.end());
+        return metadata;
+    };
+    CHECK(note(plain).empty());
+
+    // A polynomial in PVi_j, and SIP terms without -SIP; the first ones are named.
+    CHECK_THAT(note(with({{"PV1_1", 1.0, ""}, {"PV1_5", 2.0e-4, ""}, {"PV2_1", 1.0, ""}})),
+               ContainsSubstring("(PV1_5)"));
+    CHECK_THAT(note(with({{"PV1_0", 1.0e-3, ""}, {"PV2_1", 1.001, ""}})),
+               ContainsSubstring("(PV1_0, PV2_1)"));
+    const ImageMetadata sip = with({{"A_ORDER", std::int64_t{2}, ""},
+                                    {"B_ORDER", std::int64_t{2}, ""},
+                                    {"A_2_0", 1.0e-6, ""},
+                                    {"A_1_1", 1.0e-6, ""},
+                                    {"A_0_2", 0.0, ""},
+                                    {"B_2_0", 1.0e-6, ""},
+                                    {"b_1_1", 1.0e-6, ""}});
+    CHECK_THAT(note(sip), ContainsSubstring("(A_2_0, A_1_1, B_2_0 and 1 more)"));
+
+    // No distortion: the reference point and the poles in PV1_1 to PV1_4, a polynomial that
+    // changes nothing, terms of 0, and SIP terms that CTYPE announces.
+    CHECK(note(with({{"PV1_1", 0.0, ""},
+                     {"PV1_2", 90.0, ""},
+                     {"PV1_3", 180.0, ""},
+                     {"PV1_4", 90.0, ""}}))
+              .empty());
+    CHECK(note(with({{"PV2_1", 0.0, ""}, {"PV2_2", 0.0, ""}})).empty());
+    CHECK(note(with({{"PV1_0", 0.0, ""},
+                     {"PV1_1", 1.0, ""},
+                     {"PV1_7", 0.0, ""},
+                     {"PV2_1", 1.0, ""},
+                     {"PV2_2", 0.0, ""}}))
+              .empty());
+    CHECK(note(with({{"A_ORDER", std::int64_t{2}, ""}, {"A_2_0", 0.0, ""}})).empty());
+    ImageMetadata announced;
+    write_world_coordinates(announced, distorted_solution());
+    CHECK(note(announced).empty());
+
+    // A step that writes the solution anew says that the terms are gone from the header.
+    starbench::Image image(100, 80, 1);
+    image.metadata() = sip;
+    const starbench::Process* rotate = starbench::find_process("rotate");
+    REQUIRE(rotate != nullptr);
+    starbench::ParameterSet parameters(rotate->declaration());
+    parameters.set("operation", starbench::ParameterValue{std::string("clockwise")});
+    std::vector<std::string> cautions;
+    starbench::ExecutionContext context;
+    context.cautions = [&](std::string_view message) { cautions.emplace_back(message); };
+    rotate->apply(image, parameters, context);
+    CHECK(keyword(image.metadata(), "A_2_0") == nullptr);
+    REQUIRE(cautions.size() == 1);
+    CHECK_THAT(cautions.front(), ContainsSubstring("A_2_0, A_1_1, B_2_0 and 1 more"));
 }
 
 TEST_CASE("Crop keeps the solution on the sky", "[world_coordinates]") {
@@ -778,6 +893,15 @@ TEST_CASE("The approximate pointing comes from acquisition keywords", "[world_co
         ImageMetadata odd;
         odd.keywords = {{"SCALE", 0.0, ""}};
         CHECK_FALSE(starbench::approximate_pointing(odd).pixel_scale);
+        // So it is with one from the optics: a focal length that no optics has.
+        odd.keywords = {{"FOCALLEN", 0.0001, ""}, {"XPIXSZ", 5.0, ""}};
+        pointing = starbench::approximate_pointing(odd);
+        CHECK_FALSE(pointing.pixel_scale);
+        CHECK(pointing.scale_keywords.empty());
+        CHECK(pointing.focal_length == 0.0001);
+        odd.keywords.push_back({"PIXSCALE", 1.25, ""});
+        CHECK(starbench::approximate_pointing(odd).pixel_scale == 1.25);
+        CHECK(starbench::approximate_pointing(odd).scale_keywords == "PIXSCALE");
     }
 }
 

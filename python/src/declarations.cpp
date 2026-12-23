@@ -71,6 +71,29 @@ py::object numeric_field(const ParameterDeclaration& parameter, Field field) {
         parameter.kind);
 }
 
+/// A condition as a dict, in the form the MCP server gives it (app/src/mcp_schema.cpp).
+py::dict condition_object(const ParameterCondition& condition) {
+    py::dict entry;
+    entry["parameter"] = condition.parameter;
+    if (condition.options.empty()) {
+        entry["on"] = condition.when_on;
+    } else {
+        entry["options"] = py::tuple(py::cast(condition.options));
+    }
+    const auto add = [&entry](const char* key, const std::vector<ParameterCondition>& conditions) {
+        if (!conditions.empty()) {
+            py::list list;
+            for (const ParameterCondition& each : conditions) {
+                list.append(condition_object(each));
+            }
+            entry[key] = py::tuple(list);
+        }
+    };
+    add("all", condition.all);
+    add("any", condition.any);
+    return entry;
+}
+
 std::string scale_name(ControlScale scale) {
     return scale == ControlScale::logarithmic ? "logarithmic" : "linear";
 }
@@ -334,6 +357,19 @@ void register_declarations(py::module_& m) {
             },
             "The options of a choice parameter, as a tuple of ChoiceOption; copies of other "
             "curves that are not offered but stay valid are left out.")
+        .def_property_readonly(
+            "used_when",
+            [](const ParameterDeclaration& parameter) -> py::object {
+                if (parameter.used_when) {
+                    return condition_object(*parameter.used_when);
+                }
+                return py::none();
+            },
+            "When the parameter is used, as a dict; None for one that is always used. "
+            "'parameter' names another parameter, and the condition holds while that one is used "
+            "and has one of 'options' (a choice) or is 'on' (a boolean: True or False). 'any' "
+            "holds conditions of which one is enough in its place, 'all' those that must hold as "
+            "well; both are tuples of such dicts and are there only where needed.")
         .def("__repr__", &parameter_repr);
 
     py::class_<ProcessDeclaration>(
@@ -416,18 +452,20 @@ void register_declarations(py::module_& m) {
             "uses_catalogue",
             [](const ProcessDeclaration& declaration) { return declaration.uses_catalogue; },
             "Whether the process can ask the star catalogue (spectrophotometric_colour_calibration "
-            "with factors='fit', flux_calibration with measurement='fit'). Applied with "
-            "starbench.apply or its function it has no catalogue and refuses such settings; "
-            "calibrate_colour and calibrate_flux run them with one.")
+            "with factors='fit', for one). Applied with starbench.apply or its function it has no "
+            "catalogue and refuses settings that need one. With a catalogue run calibrate_colour, "
+            "calibrate_flux, remove_gradient_by_reference and match_fields; "
+            "broadband_star_colour has no such function.")
         .def_property_readonly(
             "uses_images",
             [](const ProcessDeclaration& declaration) { return declaration.uses_images; },
             "Whether the process can read another image besides the one it changes (linear_fit, "
             "whose reference is another image; lrgb_combination, whose luminance, red, green and "
-            "blue are; pixel_math, whose expression names them with image(\"name\")). Applied "
+            "blue are; pixel_math, whose expression names them with image(\"name\"); "
+            "convolution, whose kernel can be one). Applied "
             "with starbench.apply or its function it has no other images and refuses such "
-            "settings; fit_to_reference, lrgb_combine and pixel_math_images run them with the "
-            "images given as images.")
+            "settings; fit_to_reference, lrgb_combine, pixel_math_images and "
+            "convolve_with_image run them with the images given as images.")
         .def_property_readonly(
             "makes_selection",
             [](const ProcessDeclaration& declaration) { return declaration.makes_selection; },

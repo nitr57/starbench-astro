@@ -566,6 +566,7 @@ void McpProtocol::call_tool(std::uint64_t exchange, const Message& message, cons
         return;
     }
     if (!has_tool(name.toString())) {
+        toolbox_.unknown_tool(name.toString(), client);
         respond(error_reply(200, id, mcp_error::invalid_params,
                             QStringLiteral("Unknown tool: %1").arg(name.toString())));
         return;

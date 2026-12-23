@@ -215,15 +215,20 @@ TEST_CASE("each table of the optional sets is read in its layout", "[annotation]
                                  {71, "  3.0"},
                                  {77, "  5.0"}}) +
                             "\n" + row({{2, " 52"}, {25, "  0.0"}, {30, "  0.0"}, {71, "  1.0"}}) +
-                            "\n";
+                            "\n" + row({{2, " 53"}, {25, "  9.0"}, {30, "  0.0"}, {77, "  2.0"}}) +
+                            "\n" + row({{2, " 54"}, {25, " 19.0"}, {30, "  0.0"}}) + "\n";
     objects = read_catalogue_set("vdb", texts_of("vdb", {vdb}), bright_stars_by_hd(bright_stars));
-    REQUIRE(objects.size() == 2);
+    REQUIRE(objects.size() == 4);
     CHECK(objects[0].designation == "vdB 51");
     CHECK(objects[0].kind == SkyObjectKind::reflection_nebula);
     CHECK(objects[0].major == Approx(10.0));
     CHECK(separation(objects[0].position, {(5.0 + 37.0 / 60.0 + 38.7 / 3600.0) * 15.0,
                                            21.0 + 8.0 / 60.0 + 33.0 / 3600.0}) < 1e-9);
     CHECK(separation(objects[1].position, {266.40499, -28.93617}) < 2.0 / 3600.0);
+    // One of the two radii alone gives the size, whichever it is; without both there is none.
+    CHECK(objects[1].major == Approx(2.0));
+    CHECK(objects[2].major == Approx(4.0));
+    CHECK(std::isnan(objects[3].major));
 
     // Arp's galaxy under its own designation, with Arp's number besides.
     const std::string arp = row({{1, " 77"},
@@ -779,6 +784,35 @@ TEST_CASE("borders and names of the constellations, off unless chosen", "[annota
     outcome = draw(image, within, {}, settings);
     CHECK_FALSE(outcome.borders);
     CHECK(outcome.constellations == std::vector<std::string>{"Orion"});
+}
+
+TEST_CASE("the name of a constellation lies wholly inside it", "[annotation]") {
+    // A constellation of 120 by 150 pixels, wide enough for its name. A slit from the north cuts
+    // it down to a strip of 6 pixels; the parts beside the slit are too narrow for the name, so
+    // it would lie across the slit wherever its corners are inside.
+    const ConstellationOutline whole{
+        .abbreviation = "ORI",
+        .corners = {{77.8, -0.25}, {77.8, 0.25}, {78.2, 0.25}, {78.2, -0.25}}};
+    const ConstellationOutline cut{.abbreviation = "ORI",
+                                   .corners = {{77.8, -0.25},
+                                               {77.8, 0.25},
+                                               {77.99, 0.25},
+                                               {77.99, -0.23},
+                                               {78.01, -0.23},
+                                               {78.01, 0.25},
+                                               {78.2, 0.25},
+                                               {78.2, -0.25}}};
+    const SkyPosition middle = from_besselian({78.0, 0.0}, 1875.0);
+    const auto solution = WorldCoordinates::from_pointing(middle, 1200, 800, 12.0, 0.0, false);
+    Settings settings;
+    settings.grid = false;
+    settings.constellation_names = true;
+    settings.constellations = {whole};
+    Image image = sky(1200, 800);
+    CHECK(draw(image, solution, {}, settings).constellations == std::vector<std::string>{"Orion"});
+    settings.constellations = {cut};
+    image = sky(1200, 800);
+    CHECK(draw(image, solution, {}, settings).constellations.empty());
 }
 
 TEST_CASE("annotate says which objects it left out", "[annotation]") {

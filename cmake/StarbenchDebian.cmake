@@ -156,6 +156,10 @@ if(STARBENCH_WITH_APP)
     # The X11 platform plugin comes with libqt6gui6, which dpkg-shlibdeps finds; Wayland's
     # does not.
     list(APPEND _starbench_deb_recommends qt6-wayland)
+    if(STARBENCH_WITH_TRANSLATIONS)
+        # Qt's own German texts, for the standard buttons of the German program.
+        list(APPEND _starbench_deb_recommends qt6-translations-l10n)
+    endif()
     # Scripts of the user run in the Python of the system with numpy (docs/scripts.md).
     set(CPACK_DEBIAN_PACKAGE_SUGGESTS "python3, python3-numpy")
 endif()

@@ -15,12 +15,14 @@
 //   written here from the description of that method, not translated from the script, and it
 //   differs from it: the black point is the median of the sky less a number of noise widths
 //   measured on the darker half of the sky's samples (the script takes the left flank of the
-//   histogram's peak, whose fixed bins and smoothing fail on narrow sky peaks; the comparison is
-//   in docs/architecture.md), it is the lowest of the channels' own black points, the strength
-//   is the s of Lupton's curve without the script's offset, and the overflow rule of Lupton et
-//   al. below stays in force after the highlights turn white. The default of the number of
-//   noise widths, 2.8, is the default Auto Stretch has for the same setting; auto_stretch.cpp
-//   names the documentation that one is taken from.
+//   histogram's peak), it is the lowest of the channels' own black points, the strength is the s of
+//   Lupton's curve without the script's offset, and the overflow rule of Lupton et al. below stays
+//   in force after the highlights turn white. The default of the number of noise widths, 2.8, is
+//   the default Auto Stretch has for the same setting; auto_stretch.cpp names the documentation
+//   that one is taken from.
+// - Measuring the noise on the darker half: after Statistical Stretch of Seti Astro Suite Pro by
+//   Franklin Marek (GPL-3.0), https://github.com/setiastro/setiastrosuitepro; the noise width
+//   itself is Starbench's own (sky_measure.h). No code was taken.
 // - The weights of the luminance: ITU-R Recommendation BT.709, the coefficients of Y.
 
 #include "gpu/tiled_kernel.h"
@@ -85,8 +87,9 @@ ProcessDeclaration arcsinh_stretch_declaration() {
         "same result.\n"
         "\n"
         "The process can find its own settings. With Strength from \"Background target\" it "
-        "chooses the strength that brings the median brightness of the image, after the black "
-        "point, to the target; with Black point from \"Sky background\" it puts the black point "
+        "chooses the strength whose curve takes the median brightness of the image, after the "
+        "black point, to the target; with Black point from \"Sky background\" it puts the black "
+        "point "
         "a few noise widths (Shadow clipping) below the sky. Both measure the whole image "
         "before the stretch, round what they find to the decimals of Strength and Black point "
         "and say what they found. In the program the buttons \"Black point\" and \"Strength\" "
@@ -103,8 +106,11 @@ ProcessDeclaration arcsinh_stretch_declaration() {
         "CCD Data\"; the automatic settings, the white highlights and the mix follow the method "
         "of VeraLux HyperMetric Stretch by Riccardo Paterniti. Pixels without a value stay "
         "without a value.";
-    declaration.credits = {detail::veralux_credit(CreditKind::method, "VeraLux HyperMetric Stretch",
-                                                  "automatic settings, white highlights and mix")};
+    declaration.credits = {
+        detail::veralux_credit(CreditKind::method, "VeraLux HyperMetric Stretch",
+                               "automatic settings, white highlights and mix"),
+        detail::seti_astro_suite_pro_credit(CreditKind::idea, "Statistical Stretch",
+                                            "noise of the sky from the darker half")};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): pointwise, exact at stride 1 only.
     declaration.reduced_preview = ReducedPreview::exact;
@@ -125,15 +131,19 @@ ProcessDeclaration arcsinh_stretch_declaration() {
             .identifier = "strength_from",
             .label = "Strength from",
             .help = "Given value: Strength is used as it is. Background target: the strength is "
-                    "found from the image, so that its median brightness after the black point "
-                    "becomes Background target; the value found is reported.",
+                    "found from the image, so that the curve takes its median brightness after "
+                    "the black point to Background target; the value found is reported. The "
+                    "median of the result can lie beside the target in a colour image: below it "
+                    "where strong colours are darkened at white, and on either side where the "
+                    "channels are stretched on their own.",
             .kind = ChoiceParameter{.options = {{.identifier = "given",
                                                  .label = "Given value",
                                                  .help = "Strength is used as it is."},
                                                 {.identifier = "background",
                                                  .label = "Background target",
-                                                 .help = "The strength that brings the median "
-                                                         "brightness to Background target."}},
+                                                 .help = "The strength whose curve takes the "
+                                                         "median brightness to Background "
+                                                         "target."}},
                                     .default_value = "given"},
             .advanced = false,
         },
@@ -151,9 +161,8 @@ ProcessDeclaration arcsinh_stretch_declaration() {
                                   .scale = ControlScale::linear,
                                   .unit = "",
                                   .decimals = 3},
+            // Used with a given strength too: by the button Strength of the program.
             .advanced = false,
-            .used_when =
-                ParameterCondition{.parameter = "strength_from", .options = {"background"}},
         },
         ParameterDeclaration{
             .identifier = "strength",
@@ -232,8 +241,9 @@ ProcessDeclaration arcsinh_stretch_declaration() {
             .help = "On: every channel of a pixel is brightened by the same factor, taken from "
                     "its brightness, so colours stay as they are and stars keep their "
                     "colour. Off: every channel is stretched on its own, which turns bright, "
-                    "colourful parts paler and saturated stars white; the other settings under "
-                    "Colour then have no effect. Has no effect on images with one channel.",
+                    "colourful parts paler and saturated stars white; of the other settings under "
+                    "Colour only Brightness then has an effect, on what Background target "
+                    "measures. Has no effect on images with one channel.",
             .kind = BooleanParameter{.default_value = true},
             .advanced = true,
             .group = colour_group,
@@ -362,7 +372,7 @@ constexpr double settings_share = 0.5;
 ///
 /// - Equation 2, the colour-preserving mapping: with the intensity I = (r + g + b) / 3,
 ///   R = r f(I) / I, G = g f(I) / I, B = b f(I) / I. Every channel is multiplied by the same
-///   factor k = f(I) / I, so the ratios between the channels are kept. Footnote 5 allows another
+///   factor k = f(I) / I, so the ratios between the channels are kept. A footnote allows another
 ///   measure of I; with n channels the mean of the n channels is used here, which is the paper's
 ///   I for n = 3, or the luminance of BT.709 for three channels.
 ///
@@ -535,7 +545,9 @@ std::string channel_name(std::size_t channel, std::size_t channels) {
 /// The black point from the sky: for each channel, its median m over the finite samples above 0
 /// and the median q of those at or below m; the noise width 1.4826 (m - q) (the MAD of the darker
 /// half, which for normally distributed noise is the MAD of all); the black point m - k times
-/// that. The lowest over the channels, at least 0, rounded to the decimals of the parameter.
+/// that, or 0 where the noise width is 0 (a constant channel, or coarse steps), as m itself would
+/// make half of the sky black. The lowest over the channels, at least 0, rounded to the decimals
+/// of the parameter.
 double sky_black_point(const Image& input, const ParameterSet& parameters,
                        std::vector<std::string>& notes, const ExecutionContext& context) {
     const double clipping = parameters.real("shadow_clipping");
@@ -558,7 +570,7 @@ double sky_black_point(const Image& input, const ParameterSet& parameters,
                        [median](float v) { return static_cast<double>(v) <= median ? v : nan; });
         const double darker = finite_median(samples, part.part(0.5, 1.0));
         const double width = mad_to_standard_deviation * (median - darker);
-        const double black = median - clipping * width;
+        const double black = width > 0.0 ? median - clipping * width : 0.0;
         if (channels > 1) {
             notes.push_back("Arcsinh Stretch: the sky of the " + channel_name(c, channels) +
                             " is " + detail::shortest_real_text(median) +
@@ -617,7 +629,7 @@ double strength_for(double median, double target, const ParameterSet& parameters
         std::clamp(rounded_to(std::exp(high), decimals_of(parameters, "strength")), range.minimum,
                    range.maximum);
     notes.push_back("Arcsinh Stretch: strength " + detail::shortest_real_text(strength) +
-                    ", which brings the background to " +
+                    ", whose curve takes the background to " +
                     detail::shortest_real_text(reached(strength)) + ".");
     return strength;
 }

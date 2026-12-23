@@ -43,7 +43,7 @@ The counts say what became of the spots:
 
 | Count | Meaning |
 |---|---|
-| Stars found | the stars fitted: every spot found less those rejected |
+| Stars fitted | every spot found less those rejected |
 | Used | the stars the figures are taken over |
 | Saturated, Faint, Crowded, At the edge, Poor fits | stars left out, see [Which stars are used](#which-stars-are-used) |
 | Rejected | spots as sharp as a pixel (hot pixels, cosmic ray hits) and failed fits |
@@ -77,7 +77,7 @@ A count of stars holds either the stars fitted, or these and the rejected spots 
 
 | Place | Stars fitted | Stars fitted and spots rejected |
 |---|---|---|
-| Star Measurement | Stars found | the status line |
+| Star Measurement | Stars fitted | the status line |
 | its page Frames | | the column Stars, also in the saved table |
 | Aberration Inspector | | the status line |
 | `starbench-cli stars` | the column `stars` | |
@@ -98,7 +98,7 @@ Beside the mosaic stand the figures of the evaluation:
 | Figure | Meaning |
 |---|---|
 | FWHM at the centre, At the corners | the fitted surface at these places |
-| Tilt | the difference between the best and the worst corner of the fitted plane, its standard error, its share of the median FWHM, and the direction in which the stars grow |
+| Tilt | how much the fitted plane rises from its lowest to its highest corner, the standard error of that, its share of the median FWHM, and the direction in which the stars grow |
 | Curvature | how much wider the stars are at the corners than at the centre, without the tilt and the difference of two sides |
 | Two sides | how much wider the stars are on two opposite sides than on the other two, and the axis of the worse sides |
 | Shared elongation | the eccentricity all stars have in common, and its direction |
@@ -112,7 +112,7 @@ the screen. The verdict below puts the findings into sentences:
 | a tilt | a sensor tilted against the focal plane, or a focuser or adapter that sags |
 | field curvature | the field is not flat at the sensor: a flattener is missing, or its spacing is not the one it needs |
 | a centre wider than the corners | the focus lies nearer the corners, or the field curves the other way |
-| two opposite sides worse | astigmatism, or optics held under strain |
+| two opposite sides worse | a tilt with the best focus in the middle of the field, astigmatism, or optics held under strain |
 | all stars elongated the same way | tracking, guiding, wind or flexure rather than the optics |
 | stars elongated along or across the radius | the spacing of a flattener or corrector, or off-axis aberrations |
 

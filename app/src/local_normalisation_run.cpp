@@ -98,22 +98,39 @@ LocalNormalisationOptions local_normalisation_options_from(const ParameterSet& p
     return options;
 }
 
+LocalNormalisationReport normalise_on_device(const std::vector<std::filesystem::path>& frames,
+                                             const LocalNormalisationOptions& options,
+                                             ExecutionContext context,
+                                             const IntegrationDevice& device) {
+    const bool combined = options.reference == NormalisationReference::best_frames;
+    // Kept open by the pool; this reference keeps it for the run as well.
+    const OpenedIntegrationDevice opened =
+        combined ? open_integration_device(device) : OpenedIntegrationDevice{};
+    context.gpu.device = opened.gpu.get();
+    LocalNormalisationReport report = compute_local_normalisation(frames, options, context);
+    if (!opened.unopened.isEmpty()) {
+        report.device_note = opened.unopened.toStdString();
+    }
+    return report;
+}
+
 void run_local_normalisation(QThreadPool& pool, QObject* receiver,
                              std::vector<std::filesystem::path> frames,
                              LocalNormalisationOptions options,
                              std::shared_ptr<std::atomic<bool>> cancel,
                              std::function<void(LocalNormalisationOutcome)> done,
-                             std::function<void(double)> progress) {
+                             std::function<void(double)> progress, IntegrationDevice device) {
     using Made = std::shared_ptr<LocalNormalisationRun>;
     run_in_background<Made>(
         pool, receiver,
-        [frames = std::move(frames), options = std::move(options), cancel = std::move(cancel)](const std::function<void(double)>& report) {
+        [frames = std::move(frames), options = std::move(options), cancel = std::move(cancel),
+         device = std::move(device)](const std::function<void(double)>& report) {
             const auto start = std::chrono::steady_clock::now();
             ExecutionContext context;
             context.cancel = cancel.get();
             context.progress = report;
             auto made = std::make_shared<LocalNormalisationRun>();
-            made->report = compute_local_normalisation(frames, options, context);
+            made->report = normalise_on_device(frames, options, context, device);
             made->seconds =
                 std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
             return made;
@@ -156,6 +173,11 @@ QStringList local_normalisation_report_lines(const LocalNormalisationReport& rep
     QStringList lines;
     for (const NormalisedFrame& frame : report.frames) {
         lines << status_line(frame, report.options.reference_criterion);
+    }
+    for (const QString& line :
+         device_report_lines(report.device, report.device_rows, report.reference_height,
+                             report.device_cpu_pixels, report.device_note)) {
+        lines << Texts::tr("Reference: %1").arg(line);
     }
     for (const std::string& warning : report.warnings) {
         lines << to_qstring(warning);

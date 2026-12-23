@@ -49,6 +49,7 @@
 #include <starbench/camera_suggestions.h>
 #include <starbench/channels.h>
 #include <starbench/dual_band.h>
+#include <starbench/flux_scale.h>
 #include <starbench/image_io.h>
 #include <starbench/spectral_curves.h>
 #include <starbench/world_coordinates.h>
@@ -554,8 +555,89 @@ TEST_CASE("colour calibration: an imported curve is a choice at once, and a vani
     const auto file = write_band(fixture.directory / "downloads", "my_red", 640.0);
     REQUIRE(colour.import_curve(text_of(file), starbench::CurveKind::filter));
     CHECK(colour.note()->text().contains(QStringLiteral("my_red")));
-    // Importing it again is refused with the reason.
-    CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+    // Imported again with other values, it is replaced only when the user says so.
+    (void)write_band(fixture.directory / "downloads", "my_red", 660.0);
+    const auto before = starbench::find_curve("my_red");
+    REQUIRE(before);
+    {
+        starbench::app::test::QuestionAnswerer keep(QStringLiteral("Cancel"));
+        CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+        REQUIRE(keep.texts().size() == 1);
+        CHECK(keep.texts().front().contains(QStringLiteral("my_red")));
+        CHECK(keep.defaults().front() == QStringLiteral("Cancel"));
+    }
+    CHECK(colour.note()->text().contains(QStringLiteral("not imported")));
+    CHECK(starbench::find_curve("my_red") == before);
+    {
+        starbench::app::test::QuestionAnswerer replace(QStringLiteral("Replace"));
+        CHECK(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+        CHECK(replace.texts().size() == 1);
+    }
+    CHECK(colour.note()->text().contains(QStringLiteral("Imported")));
+    const auto replaced = starbench::find_curve("my_red");
+    REQUIRE(replaced);
+    CHECK(replaced->value_at(660.0) > before->value_at(660.0));
+    // A curve of another kind: the question says what would be replaced by what.
+    {
+        starbench::app::test::QuestionAnswerer keep(QStringLiteral("Cancel"));
+        CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::sensor));
+        REQUIRE(keep.texts().size() == 1);
+        CHECK(keep.texts().front().contains(
+            QStringLiteral("\"Filter or Channel Response\" would be replaced by \"Sensor "
+                           "Quantum Efficiency\"")));
+        CHECK(keep.defaults().front() == QStringLiteral("Cancel"));
+    }
+    CHECK(starbench::find_curve("my_red") == replaced);
+    {
+        starbench::app::test::QuestionAnswerer same(QStringLiteral("Cancel"));
+        CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+        REQUIRE(same.texts().size() == 1);
+        CHECK_FALSE(same.texts().front().contains(QStringLiteral("another kind")));
+    }
+    // A stored curve that cannot be read is no reason to refuse the file: the window asks.
+    const auto stored = starbench::curve_folder() / "my_red.csv";
+    REQUIRE(std::filesystem::exists(stored));
+    std::ofstream(stored) << "# identifier: my_red\n400,x\n";
+    REQUIRE_FALSE(starbench::find_curve("my_red"));
+    {
+        starbench::app::test::QuestionAnswerer keep(QStringLiteral("Cancel"));
+        CHECK_FALSE(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+        REQUIRE(keep.texts().size() == 1);
+        CHECK(keep.texts().front().contains(QStringLiteral("cannot be used")));
+        CHECK(keep.defaults().front() == QStringLiteral("Cancel"));
+    }
+    CHECK(colour.note()->text().contains(QStringLiteral("not imported")));
+    CHECK_FALSE(starbench::find_curve("my_red"));
+    {
+        starbench::app::test::QuestionAnswerer replace(QStringLiteral("Replace"));
+        CHECK(colour.import_curve(text_of(file), starbench::CurveKind::filter));
+        CHECK(replace.texts().size() == 1);
+    }
+    CHECK(starbench::find_curve("my_red") == replaced);
+    // The identifier of a curve that comes with Starbench is refused without a question.
+    {
+        starbench::app::test::QuestionAnswerer none(QStringLiteral("Replace"));
+        const auto taken = write_band(fixture.directory / "downloads", "ideal_red", 640.0);
+        CHECK_FALSE(colour.import_curve(text_of(taken), starbench::CurveKind::filter));
+        CHECK(none.texts().isEmpty());
+        // Nor is there a question where a curve of that identifier was imported before it came with
+        // Starbench.
+        const auto earlier = starbench::curve_folder() / "ideal_red.csv";
+        std::filesystem::copy_file(stored, earlier);
+        std::string text;
+        {
+            std::ifstream in(earlier);
+            text.assign(std::istreambuf_iterator<char>(in), {});
+        }
+        const auto at = text.find("my_red");
+        REQUIRE(at != std::string::npos);
+        text.replace(at, 6, "ideal_red");
+        std::ofstream(earlier, std::ios::trunc) << text;
+        CHECK_FALSE(colour.import_curve(text_of(taken), starbench::CurveKind::filter));
+        CHECK(none.texts().isEmpty());
+        CHECK(colour.note()->text().contains(QStringLiteral("comes with Starbench")));
+        std::filesystem::remove(earlier);
+    }
     CHECK(colour.note()->text().contains(QStringLiteral("not imported")));
 
     // Imported curves have their own entry among the makers.
@@ -933,6 +1015,76 @@ TEST_CASE("colour calibration: Dual-Band Separation shows the header's suggestio
     ProcessWindow* star_colour = fixture.window.open_process_window(
         *starbench::find_process(starbench::broadband_star_colour_identifier));
     CHECK(star_colour->colour_panel()->suggestions() == nullptr);
+}
+
+TEST_CASE("colour calibration: Flux Calibration takes the header's suggestions",
+          "[app][colour_calibration][camera_suggestions]") {
+    Fixture fixture("suggestions_flux");
+    ImageWindow& plain = fixture.image();
+    ImageWindow& named = open_with_header(fixture, "named", colour_camera_header());
+    // A single channel of the same camera, which Flux Calibration takes as a mono camera's.
+    starbench::Image channel(8, 6, 1);
+    channel.metadata().keywords = colour_camera_header();
+    const auto file = fixture.directory / "channel.fits";
+    starbench::save_image(channel, file);
+    fixture.window.open_files({text_of(file)});
+    REQUIRE(wait_until([&] { return fixture.window.files_opening() == 0; }));
+    ImageWindow& single = *fixture.window.active_image_window();
+    REQUIRE(&single != &named);
+
+    fixture.window.activate(&named);
+    ProcessWindow* window = fixture.window.open_process_window(
+        *starbench::find_process(starbench::flux_calibration_identifier));
+    REQUIRE(window != nullptr);
+    starbench::app::CameraSuggestionBox* box = window->colour_panel()->suggestions();
+    REQUIRE(box != nullptr);
+    const auto parameters = [&] { return window->form().parameters(); };
+    CHECK(parameters().choice("camera") == "colour");
+    CHECK(box->take_button()->isEnabled());
+
+    // The colour camera, which the process refuses for one channel, is not taken there.
+    fixture.window.activate(&single);
+    CHECK(parameters().choice("camera") == "not_known");
+    CHECK_FALSE(box->take_button()->isEnabled());
+    CHECK(box->take_button()->toolTip().contains(QStringLiteral("one channel")));
+    CHECK_FALSE(box->take_suggestions());
+    CHECK(parameters().choice("camera") == "not_known");
+
+    fixture.window.activate(&named);
+    REQUIRE(box->take_button()->isEnabled());
+    box->take_button()->click();
+    CHECK(parameters().choice("colour_sensor") == "spcc.sony_imx571");
+    CHECK(parameters().choice("front_filter") == "spcc.optolong_l-pro_light_pollution");
+    CHECK_FALSE(box->take_button()->isEnabled());
+    fixture.window.activate(&plain);
+    CHECK(parameters().choice("colour_sensor") == "spcc.sony_imx571");
+}
+
+TEST_CASE("colour calibration: files of curves and cameras that are left out are named",
+          "[app][colour_calibration][camera_suggestions]") {
+    Fixture fixture("left_out_files");
+    std::filesystem::create_directories(fixture.directory / "curves");
+    {
+        std::ofstream table(fixture.directory / "curves" / "cameras.tsv");
+        table << "Me\tMy Cam\n";
+        std::ofstream curve(fixture.directory / "curves" / "broken.csv");
+        curve << "no curve at all\n";
+    }
+    ProcessWindow& process_window = fixture.open();
+    const QString lines = process_window.colour_panel()->suggestions()->lines()->text();
+    INFO(lines.toStdString());
+    CHECK(lines.contains(QStringLiteral("cameras.tsv line 1")));
+    const QString note = process_window.colour_panel()->note()->text();
+    INFO(note.toStdString());
+    CHECK(note.contains(QStringLiteral("broken.csv")));
+
+    ProcessWindow* dual = fixture.window.open_process_window(
+        *starbench::find_process(starbench::dual_band_identifier));
+    REQUIRE(dual != nullptr);
+    const auto* dual_note =
+        dual->dual_band_panel()->findChild<SteadyText*>(QStringLiteral("dual_band_note"));
+    REQUIRE(dual_note != nullptr);
+    CHECK(dual_note->text().contains(QStringLiteral("broken.csv")));
 }
 
 TEST_CASE("colour calibration: the lines say what is ambiguous and unknown",

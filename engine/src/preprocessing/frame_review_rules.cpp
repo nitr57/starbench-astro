@@ -4,6 +4,7 @@
 
 #include <starbench/psf_signal.h>
 
+#include "frames/acquisition.h"
 #include "text/number_text.h"
 
 #include <algorithm>
@@ -198,6 +199,10 @@ double airmass_of(const ImageMetadata& metadata) {
     }
     const double degrees = altitude + 244.0 / (165.0 + 47.0 * std::pow(altitude, 1.1));
     return 1.0 / std::sin(degrees * std::numbers::pi / 180.0);
+}
+
+double formula_exposure(const ImageMetadata& metadata) {
+    return detail::total_exposure(metadata).value_or(nan());
 }
 
 HeaderMeasures header_measures(const ImageMetadata& metadata, std::size_t channels,

@@ -11,6 +11,7 @@
 #include "style.h"
 
 #include <starbench/document.h>
+#include <starbench/process.h>
 
 #include <QHBoxLayout>
 #include <QPushButton>
@@ -181,8 +182,19 @@ QStringList camera_suggestion_lines(const CameraSuggestions& suggestions) {
     std::stable_sort(order.begin(), order.end(),
                      [&](const auto* a, const auto* b) { return rank(a) < rank(b); });
     QStringList lines;
+    bool problems_said = false;
+    const auto say_problems = [&] {
+        for (const std::string& problem : suggestions.table_problems) {
+            lines
+                << CameraSuggestionBox::tr("A camera table was left out: %1").arg(text_of(problem));
+        }
+        problems_said = true;
+    };
     for (const CameraSuggestion* found : order) {
         const CameraSuggestion& finding = *found;
+        if (rank(found) == 2 && !problems_said) {
+            say_problems();
+        }
         QString line;
         switch (finding.topic) {
         case SuggestionTopic::camera_kind:
@@ -201,6 +213,9 @@ QStringList camera_suggestion_lines(const CameraSuggestions& suggestions) {
         if (!line.isEmpty()) {
             lines << line;
         }
+    }
+    if (!problems_said) {
+        say_problems();
     }
     return lines;
 }
@@ -272,7 +287,7 @@ void CameraSuggestionBox::update(bool take_certain) {
             untouched_ = form_.parameters();
         }
         ParameterSet parameters = *untouched_;
-        take_camera_suggestions(parameters, suggestions_, true);
+        static_cast<void>(take_into(parameters, true));
         if (!(parameters == form_.parameters())) {
             taking_ = true;
             form_.set_parameters(parameters);
@@ -282,10 +297,26 @@ void CameraSuggestionBox::update(bool take_certain) {
     update_button();
 }
 
+QString CameraSuggestionBox::take_into(ParameterSet& parameters, bool certain_only) const {
+    ParameterSet taken = parameters;
+    take_camera_suggestions(taken, suggestions_, certain_only);
+    const Process* process = find_process(parameters.declaration().identifier);
+    if (target_ != nullptr && process != nullptr) {
+        const Document& document = target_->document();
+        const ImageSize size{document.width(), document.height(), document.channels()};
+        if (const auto refusal = process->check_for(taken, size);
+            refusal && !process->check_for(parameters, size)) {
+            return text_of(*refusal);
+        }
+    }
+    parameters = std::move(taken);
+    return {};
+}
+
 void CameraSuggestionBox::update_button() {
     ParameterSet parameters = form_.parameters();
     const ParameterSet before = parameters;
-    take_camera_suggestions(parameters, suggestions_);
+    const QString refusal = take_into(parameters, false);
     const bool changes = !(parameters == before);
     take_->setEnabled(changes);
     QStringList settings;
@@ -298,14 +329,18 @@ void CameraSuggestionBox::update_button() {
     }
     take_->setToolTip(
         changes ? tr("Sets what the header suggests: %1.").arg(settings.join(QStringLiteral(", ")))
-                : tr("Nothing to take: the header suggests no setting that the "
-                     "form does not have already."));
+        : !refusal.isEmpty()
+            ? tr("Nothing to take: the process would refuse this image with what the header "
+                 "suggests. %1")
+                  .arg(refusal)
+            : tr("Nothing to take: the header suggests no setting that the "
+                 "form does not have already."));
 }
 
 bool CameraSuggestionBox::take_suggestions() {
     ParameterSet parameters = form_.parameters();
     const ParameterSet before = parameters;
-    take_camera_suggestions(parameters, suggestions_);
+    static_cast<void>(take_into(parameters, false));
     if (parameters == before) {
         return false;
     }

@@ -269,7 +269,7 @@ TEST_CASE("plate solve icons: the declaration, the file and older files",
 
     // In the file: the command form of version 1.2, every option as text and both fields.
     const QJsonObject root = QJsonDocument::fromJson(text).object();
-    CHECK(root.value(QStringLiteral("format_version")).toString() == QStringLiteral("1.5"));
+    CHECK(root.value(QStringLiteral("format_version")).toString() == QStringLiteral("1.6"));
     const QJsonObject object = root.value(QStringLiteral("icons")).toArray().at(0).toObject();
     CHECK(object.value(QStringLiteral("command")).toString() == QStringLiteral("plate_solve"));
     CHECK_FALSE(object.contains(QStringLiteral("process")));

@@ -316,7 +316,7 @@ limit is tested before the image is measured, with three equal weights.
   lines.
 
 A third unknown for the starlight is not solved for. Its column of responses is nearly a mixture of
-the other two, so its noise would grow many times over: more than 20 times for the made-up camera of
+the other two, so its noise would grow many times over: about 57 times for the made-up camera of
 `tests/dual_band_test.cpp`. The report states the factor for your curves.
 
 ### Accuracy

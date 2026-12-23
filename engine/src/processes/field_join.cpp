@@ -2,13 +2,17 @@
 
 // field_join: joins the fields of a mosaic that lie on one sky grid into one image by a weighted
 // mean, feathered at the edges of their data and weighted by their noise (starbench/
-// sky_mosaic.h, join_fields). docs/architecture.md, section "Mosaics", describes the method.
+// sky_mosaic.h, join_fields). docs/processes/field_join.md describes the method.
 //
 // The fields are the image the process acts on and the images the parameter "fields" names; a
 // named image that is the image itself (the same box of the same grid and the same samples) counts
 // once. In the program the window makes a new image of the named fields (the usual way); applied
 // to an image, the image becomes the mosaic. The result depends on the fields throughout, so the
 // process does not settle them (ProcessDeclaration::settles_images): a document keeps the result.
+// The masks and the selection of a document (ExecutionContext::mask) are no fields: they move onto
+// the mosaic as the image's pixels lie on it, with 0 beyond the image.
+
+#include "process/credits.h"
 
 #include <starbench/process.h>
 #include <starbench/sky_mosaic.h>
@@ -55,8 +59,8 @@ ProcessDeclaration field_join_declaration() {
         "\n"
         "Seam (off by default, Feathered mean): Seam lines instead lays a line through every "
         "overlap, where the fields agree and round every star, so that each pixel away from the "
-        "lines, and each star whole, comes from one field; across a line the two fields are "
-        "mixed over a narrow band of 8 pixels, by their noise weights. This keeps stars sharp "
+        "lines, and as a rule each star whole, comes from one field; across a line the two fields "
+        "are mixed over a narrow band of 8 pixels, by their noise weights. This keeps stars sharp "
         "where the fields differ in star size or placement, and shows no seam where the fields "
         "agree. The price is signal to noise ratio: where the mean would average two fields of "
         "equal noise, a pixel now has one field's noise, sqrt(2) = 1.41 times as much as the "
@@ -77,6 +81,9 @@ ProcessDeclaration field_join_declaration() {
     declaration.needs_solution = true;
     // The places of the image and the fields on the grid come from their headers.
     declaration.reads_metadata = true;
+    // mosaic/join.cpp, Sources.
+    declaration.credits = {detail::siril_credit(CreditKind::idea, "stacking",
+                                                "feather times the inverse noise variance")};
     declaration.parameters = {
         ParameterDeclaration{
             .identifier = std::string(fields_parameter),
@@ -106,8 +113,8 @@ ProcessDeclaration field_join_declaration() {
                                          "edges."},
                                 {.identifier = "seam_line",
                                  .label = "Seam lines",
-                                 .help = "Each pixel and each star from one field; a band of 8 "
-                                         "pixels across each line."}},
+                                 .help = "Each pixel and, as a rule, each star from one field; a "
+                                         "band of 8 pixels across each line."}},
                     .default_value = "mean"},
         },
         ParameterDeclaration{
@@ -164,6 +171,22 @@ bool same_samples(const Image& a, const Image& b) {
     return true;
 }
 
+/// A mask or the selection of the image, on the box own of the grid, moved onto the canvas of the
+/// mosaic without a change of its values: 0 where the image does not reach.
+Image mask_on_canvas(const Image& mask, const GridBox& own, const GridBox& canvas) {
+    Image result(canvas.width, canvas.height, mask.channels());
+    const auto left = static_cast<std::size_t>(own.left - canvas.left);
+    const auto top = static_cast<std::size_t>(own.top - canvas.top);
+    for (std::size_t c = 0; c < mask.channels(); ++c) {
+        for (std::size_t y = 0; y < mask.height(); ++y) {
+            const auto row = mask.plane(c).subspan(y * mask.width(), mask.width());
+            std::copy(row.begin(), row.end(),
+                      result.plane(c).subspan((top + y) * canvas.width + left).begin());
+        }
+    }
+    return result;
+}
+
 class FieldJoin final : public Process {
   public:
     FieldJoin() : Process(field_join_declaration()) {}
@@ -181,6 +204,7 @@ class FieldJoin final : public Process {
         std::vector<FieldImage> fields{FieldImage{"The image", own, nullptr}};
         const auto own_placement =
             sky_grid_placement(input.metadata(), input.width(), input.height());
+        GridBox canvas = own_placement ? own_placement->box : GridBox{};
         for (const std::string& name : field_names(parameters.text(fields_parameter))) {
             if (!context.images) {
                 throw ProcessError(std::string(join_fields_label) + " reads the field " + name +
@@ -203,7 +227,13 @@ class FieldJoin final : public Process {
                 placement->box == own_placement->box && same_samples(*image, input)) {
                 continue;
             }
+            if (placement) {
+                canvas = united(canvas, placement->box);
+            }
             fields.push_back(FieldImage{name, std::move(image), std::move(header)});
+        }
+        if (context.mask && own_placement) {
+            return mask_on_canvas(input, own_placement->box, canvas);
         }
         JoinOptions options = join_options(parameters);
         options.maps = false;

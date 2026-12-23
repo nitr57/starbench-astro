@@ -18,9 +18,10 @@
 // are taken off first and an output pedestal is added to the result, both in 16-bit data numbers.
 //
 // For dark optimisation and the master frames see the Siril documentation, "Calibration",
-// https://siril.readthedocs.io/en/latest/preprocessing/calibration.html. For overscan see
-// E. L. Radice, ImageCalibration, PixInsight reference documentation (Pleiades Astrophoto,
-// 2023-02-21, https://pixinsight.com/doc/tools/ImageCalibration/ImageCalibration.html,
+// https://siril.readthedocs.io/en/latest/preprocessing/calibration.html. The overscan correction,
+// an image rectangle and one to four regions whose source median is taken off their target, is as
+// E. L. Radice, ImageCalibration, PixInsight reference documentation, describes it (Pleiades
+// Astrophoto, 2023-02-21, https://pixinsight.com/doc/tools/ImageCalibration/ImageCalibration.html,
 // read 2026-12-11 in the copy of 2024-07-25 at https://web.archive.org).
 // In Starbench a zero window selects the whole frame. A normalised flat below minimum_flat
 // is unusable, so its sample becomes NaN.
@@ -395,6 +396,15 @@ bool history_contains(const ImageMetadata& metadata, std::string_view text) {
         metadata.keywords.begin(), metadata.keywords.end(), [&](const HeaderKeyword& keyword) {
             return keyword.name == "HISTORY" && keyword.comment.find(text) != std::string::npos;
         });
+}
+
+/// Whether the HISTORY of a master flat says that combine_frames made it from frames of which
+/// nothing was subtracted and which were not calibrated before, so that it holds their bias.
+bool combined_with_bias(const ImageMetadata& flat) {
+    return history_contains(flat, "Starbench combine_frames:") &&
+           !history_contains(flat, "subtracted from every frame") &&
+           !history_contains(flat, "Starbench calibrate:") &&
+           !history_contains(flat, "overscan correction before combination");
 }
 
 bool is_noise_keyword(std::string_view name) {
@@ -1562,6 +1572,18 @@ CalibrationMasters::CalibrationMasters(CalibrationOptions options, const Executi
         warnings_.emplace_back("there is neither a master bias nor a master dark: the flat "
                                "divides the bias with the light, which leaves the vignetting "
                                "partly in the results");
+    }
+    // Only where the lights lose their bias: where it stays in them, the warnings above say so. A
+    // pedestal given for every input and an overscan correction here take a level off the flat.
+    const bool flat_level_taken =
+        flat_dark || options_.overscan ||
+        (options_.input_pedestal == InputPedestal::literal && options_.input_pedestal_value > 0.0);
+    if (flat_ && !flat_level_taken && (bias_ || (dark_ && options_.dark_includes_bias)) &&
+        combined_with_bias(flat_->metadata())) {
+        warnings_.emplace_back("the HISTORY of the master flat says that nothing was subtracted "
+                               "from its frames when it was made, and there is no master "
+                               "flat-dark: the flat still holds its bias and corrects the "
+                               "vignetting too little");
     }
 
     // The bias subtracted twice: a dark that lost its bias already but is taken as containing
@@ -3517,6 +3539,9 @@ constexpr auto message_forms = std::to_array<std::string_view>({
     "the results",
     "there is neither a master bias nor a master dark: the flat divides the bias with the light, "
     "which leaves the vignetting partly in the results",
+    "the HISTORY of the master flat says that nothing was subtracted from its frames when it was "
+    "made, and there is no master flat-dark: the flat still holds its bias and corrects the "
+    "vignetting too little",
     "the master dark seems to hold no bias (median {1} against {2} of the master bias): taken as "
     "containing it, part of the bias stays in the results",
     "the master dark seems to hold no bias (median {1} against {2} of the master bias): taken as "
@@ -3724,7 +3749,8 @@ void calibrate_row_scalar(const CalibrationRow& row, CalibrationCounts& counts) 
         if (row.clip && !std::isnan(value)) {
             value = std::clamp(value, 0.0, 1.0);
         }
-        row.output[x] = static_cast<float>(value);
+        row.output[x] = std::isinf(unclipped) ? std::numeric_limits<float>::quiet_NaN()
+                                              : static_cast<float>(value);
         if (row.count_results) {
             const double counted = unclipped;
             if (std::isfinite(counted)) {

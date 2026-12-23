@@ -4,14 +4,14 @@
 // (starbench/dual_band.h): the mixing matrix from curves, the measurement of the backgrounds and
 // the noise, the weighted least-squares solution and its application.
 //
-// The idea of solving the channels of a dual-band image for the two lines with the crosstalk of
-// the colour filters comes from the script VeraLux Alchemy for Siril (R. Paterniti, GPL-3.0-or-
-// later, https://gitlab.com/free-astro/siril-scripts, folder VeraLux), which solves the green and
-// the blue channel each for O III with tabulated coefficients per camera and averages them. This
-// file shares no code with it: the matrix comes from the user's curves, the solution is the
-// weighted least-squares one of all three channels (C. L. Lawson and R. J. Hanson, "Solving
-// Least Squares Problems", Prentice-Hall, 1974, chapter 1), and the weights from noise measured
-// on the image.
+// The idea of removing the crosstalk of the colour filters by solving for the two lines is that of
+// the script VeraLux Alchemy for Siril (R. Paterniti, GPL-3.0-or-later,
+// https://gitlab.com/free-astro/siril-scripts, folder VeraLux). Alchemy solves red with green and
+// red with blue, each pair with tabulated responses per camera, and takes a weighted average of the
+// two O III values. This file uses no code and no table of it: the matrix comes from the user's
+// curves, the solution is the weighted least-squares one of all three channels (C. L. Lawson and R.
+// J. Hanson, "Solving Least Squares Problems", Prentice-Hall, 1974, chapter 1), and the weights
+// come from noise measured on the image.
 //
 // The background level of a channel is the clipped median of E. Bertin and S. Arnouts,
 // "SExtractor: Software for source extraction", A&AS 117 (1996), 393, with the MAD as the width

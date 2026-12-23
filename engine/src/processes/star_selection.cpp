@@ -116,17 +116,17 @@
 //    longer axis (a spike points at its star).
 //
 // 7. Halos. A bright star's halo is larger than its region and lies in E, not D. For each star
-//    the profile m(r) is the median of b over 16 rays at the whole radii r from its centroid out
-//    to 2^K pixels, and n(r) the median of sigma over the same pixels (the median ignores spikes
-//    and neighbours on a few rays). From the radius of its region on, the halo ends at the
-//    first radius r at which the profile no longer falls by more than t n(r') out to
-//    r' = min(2 r, 2^K): so it ends at a flat sky as well as on the slowly changing light of a
-//    galaxy on which the star stands. t is the footprint level times the ratio of the noise of
-//    a difference of two such medians to that of D for white noise (sqrt(2) x 1.2533 / sqrt(16)
-//    for the median of 16 samples, divided by the noise factor of D,
-//    starlet_noise_factor). The extent of the star is that radius, at least the radius
-//    sqrt(area / pi) of its region and at most three times it. A spike piece taken with a star
-//    has no halo of its own: its extent is the radius of its region.
+//    the profile m(r) is the median of b over 16 rays at the whole radii r about its centroid,
+//    from the radius of its region (so a core without values does not matter) out to 2^K pixels,
+//    and n(r) the median of sigma over the same pixels (the median ignores spikes and neighbours
+//    on a few rays). From the radius of its region on, the halo ends at the first radius r at which
+//    the profile no longer falls by more than t n(r') out to r' = min(2 r, 2^K): so it ends at a
+//    flat sky as well as on the slowly changing light of a galaxy on which the star stands. t is
+//    the footprint level times the ratio of the noise of a difference of two such medians to that
+//    of D for white noise (sqrt(2) x 1.2533 / sqrt(16) for the median of 16 samples, divided by the
+//    noise factor of D, starlet_band_noise_factor). The extent of the star is that radius, at least
+//    the radius sqrt(area / pi) of its region and at most three times it. A spike piece taken with
+//    a star has no halo of its own: its extent is the radius of its region.
 //
 // 8. Edges. The selected core is every star's region, and for a star whose halo reaches
 //    farther, the disk of its extent, grown by growth x extent (a disk of that radius around each
@@ -182,7 +182,8 @@ ProcessDeclaration star_selection_declaration() {
         "\n"
         "Faintest star sets how far above the noise a star must stand to be found: lower "
         "values find fainter stars and, below about 4, also noise. Largest star is the size "
-        "beyond which bright spots count as extended objects rather than stars. Growth widens "
+        "beyond which bright spots count as extended objects rather than stars, unless they are "
+        "round as a bright star or thin as its spikes. Growth widens "
         "the selection around each star in proportion to its size, so that bright stars get "
         "their halos selected too; Softness is the width of the soft edge in pixels.\n"
         "\n"
@@ -219,9 +220,10 @@ ProcessDeclaration star_selection_declaration() {
         ParameterDeclaration{
             .identifier = "largest",
             .label = "Largest star",
-            .help = "Size in pixels up to which bright spots are looked at as stars. Spots of "
-                    "this size and larger count as extended objects; raise it for images with "
-                    "large stars (long focal length, poor seeing).",
+            .help = "Size in pixels up to which bright spots are looked at as stars. Larger spots "
+                    "count as extended objects, unless they are round as a bright star or thin "
+                    "as its spikes; raise it for images with large stars (long focal length, "
+                    "poor seeing).",
             .kind = IntegerParameter{.default_value = 16,
                                      .minimum = 4,
                                      .maximum = 128,
@@ -235,8 +237,8 @@ ProcessDeclaration star_selection_declaration() {
             .identifier = "growth",
             .label = "Growth",
             .help = "Widens the selection around each star by this fraction of the star's "
-                    "radius, so that larger, brighter stars get wider margins. 0 selects the "
-                    "stars as they were found.",
+                    "radius, so that larger, brighter stars get wider margins. 0 selects the stars "
+                    "and their halos as they were found.",
             .kind = RealParameter{.default_value = 0.5,
                                   .minimum = 0.0,
                                   .maximum = 4.0,
@@ -318,15 +320,15 @@ struct HaloScratch {
 };
 
 /// The radius of the halo of a star centred at (cx, cy). The profile m(r) is the median of the
-/// plane over the rays at the whole radii r from 1 to outer (the samples at distance r in the
+/// plane over the rays at the whole radii r from first to outer (the samples at distance r in the
 /// directions, rounded to pixels; a radius at which fewer than half of the rays reach usable
 /// pixels ends the profile), and n(r) the median of the noise plane over the same pixels. The
 /// halo ends at the first radius r from first on at which the profile no longer falls by more
-/// than
-/// factor x n(r') out to r' = min(2 r, outer): m(r) - m(r') <= factor n(r'); first if the profile
-/// ends before. So it ends where the star meets a flat sky as well as where it meets the slowly
-/// changing light of a galaxy or nebula on which it stands. Starting at first, the radius of the
-/// star's footprint, the flat top of a star that is clipped at the white point does not end it.
+/// than factor x n(r') out to r' = min(2 r, last), last the end of the profile: m(r) - m(r') <=
+/// factor n(r'); without such a radius at last, or at first if the profile ends before it. So it
+/// ends where the star meets a flat sky as well as where it meets the slowly changing light of a
+/// galaxy or nebula on which it stands. Starting at first, the radius of the star's footprint,
+/// the flat top of a star that is clipped at the white point does not end it.
 double halo_radius(std::span<const float> plane, std::span<const float> noise,
                    std::span<const std::uint8_t> usable, detail::PlaneSize size, double cx,
                    double cy, double factor, std::size_t first, std::size_t outer,
@@ -334,6 +336,12 @@ double halo_radius(std::span<const float> plane, std::span<const float> noise,
     scratch.profile.clear();
     scratch.profile_noise.clear();
     for (std::size_t radius = 1; radius <= outer; ++radius) {
+        if (radius < first) {
+            // Not looked at below: a star whose core has no values still has a halo.
+            scratch.profile.push_back(0.0);
+            scratch.profile_noise.push_back(0.0);
+            continue;
+        }
         scratch.ring.clear();
         scratch.ring_noise.clear();
         for (const auto& [dx, dy] : directions) {
@@ -425,15 +433,10 @@ class StarSelection final : public Process {
             const double angle = 2.0 * pi * static_cast<double>(k) / static_cast<double>(rays);
             directions.emplace_back(std::cos(angle), std::sin(angle));
         }
-        // The noise of one sample of b from that of D (white noise; starlet_noise_factor), and
-        // of the median of the rays (1.2533 sigma / sqrt(n) for n Gaussian samples).
-        double detail_factor = 0.0;
-        for (std::size_t layer = 1; layer < small_layers; ++layer) {
-            detail_factor +=
-                detail::starlet_noise_factor(layer) * detail::starlet_noise_factor(layer);
-        }
-        const double profile_factor =
-            1.2533 / (std::sqrt(static_cast<double>(rays)) * std::sqrt(detail_factor));
+        // The noise of one sample of b from that of D = c_1 - c_J (white noise), and of the median
+        // of the rays (1.2533 sigma / sqrt(n) for n Gaussian samples).
+        const double profile_factor = 1.2533 / (std::sqrt(static_cast<double>(rays)) *
+                                                detail::starlet_band_noise_factor(1, small_layers));
         std::vector<double> extent(parts.size(), 0.0);
         detail::parallel_for(
             parts.size(), 256, context.part(0.67, 0.72), [&](std::size_t begin, std::size_t end) {

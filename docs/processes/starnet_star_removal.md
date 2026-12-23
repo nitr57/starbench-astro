@@ -25,7 +25,8 @@ once. The command line and Python do not offer it; there ask for the stars with 
 
 [External tools](../user/external-tools.md) says how to install StarNet2, [where Starbench looks for
 it](../user/external-tools.md#how-starbench-finds-a-program) and [what the window
-shows](../user/external-tools.md#when-a-tool-is-missing) while it is not found.
+shows](../user/external-tools.md#when-a-tool-is-missing) while it is not found. Starbench does not
+check the version of StarNet2.
 
 StarNet and DeepSNR run only after you have read and accepted their licence agreement. See [External
 tools](../user/external-tools.md) and [Licensing](../licensing.md#other-programs).

@@ -9,7 +9,7 @@
 //
 // CIE L*a*b* (CIE 1976) as given in G. Wyszecki and W. S. Stiles, "Color Science", 2nd edition
 // (Wiley 1982), section 3.3.9, with the sRGB primaries, white point and transfer function of
-// IEC 61966-2-1 (1999). docs/architecture.md, section "Channels", gives the formulas.
+// IEC 61966-2-1 (1999). docs/methods/colour-spaces.md gives the formulas.
 
 #pragma once
 
@@ -150,27 +150,16 @@ inline void move_into_range(std::array<double, 3>& linear, double y, double low,
     }
 }
 
-/// What happens to the colour of a pixel whose lightness is replaced.
-enum class ChromaRule {
-    /// a* and b* stay: the chroma C* stays, so a darker pixel becomes more saturated.
-    keep_chroma,
-    /// a* and b* are scaled by the ratio of the new L* to the old one, so that the saturation,
-    /// chroma relative to lightness C*/L* (the saturation s_uv = C*_uv / L* of CIE 15:2004,
-    /// 8.2.2, taken over to L*a*b*), and the hue angle stay. A pixel without lightness (L* <= 0)
-    /// keeps a* and b*; a new L* of 0 or below gives a grey.
-    keep_saturation,
-};
-
 /// A pixel of sRGB-encoded samples with its lightness replaced: the L* of the pixel moves the
 /// fraction strength (0 to 1) of the way to the L* of the grey sample lightness, and a* and b*
-/// follow the rule. Where the result lies outside the range 0 to 1 (widened to the pixel's own
-/// samples and to lightness), the pixel moves in linear RGB towards the grey of its new
-/// luminance just far enough: lightness and dominant wavelength stay, the saturation drops. A NaN
-/// or infinite sample or lightness gives NaN in all three.
+/// stay: the chroma C* stays, so a darker pixel becomes more saturated. Where the result lies
+/// outside the range 0 to 1 (widened to the pixel's own samples and to lightness), the pixel moves
+/// in linear RGB towards the grey of its new luminance just far enough: lightness and dominant
+/// wavelength stay, the saturation drops. A NaN or infinite sample or lightness gives NaN in all
+/// three.
 [[nodiscard]] inline std::array<float, 3> lightness_replaced_pixel(float red, float green,
                                                                    float blue, float lightness,
-                                                                   double strength,
-                                                                   ChromaRule rule) noexcept {
+                                                                   double strength) noexcept {
     if (!std::isfinite(red) || !std::isfinite(green) || !std::isfinite(blue) ||
         !std::isfinite(lightness)) {
         constexpr float nan = std::numeric_limits<float>::quiet_NaN();
@@ -182,19 +171,11 @@ enum class ChromaRule {
     const double target = srgb_decode(lightness);
     const auto [fx, fy, fz] = lab_f_of_linear(r, g, b);
     // L* = 116 fy - 16 is affine in fy, so mixing the lightness is mixing fy. a* = 500 (fx - fy)
-    // and b* = 200 (fy - fz) stay, or are scaled with L*.
+    // and b* = 200 (fy - fz) stay.
     const double new_fy = (1.0 - strength) * fy + strength * lab_f(target);
-    double scale = 1.0;
-    if (rule == ChromaRule::keep_saturation) {
-        const double old_l = 116.0 * fy - 16.0;
-        const double new_l = 116.0 * new_fy - 16.0;
-        if (old_l > 0.0) {
-            scale = std::max(new_l, 0.0) / old_l;
-        }
-    }
-    const double x = lab_f_inverse(new_fy + scale * (fx - fy));
+    const double x = lab_f_inverse(new_fy + (fx - fy));
     const double y = lab_f_inverse(new_fy);
-    const double z = lab_f_inverse(new_fy + scale * (fz - fy));
+    const double z = lab_f_inverse(new_fy + (fz - fy));
     std::array<double, 3> linear = linear_of_xyz(x, y, z);
     // The range the pixel stays in: 0 to 1, widened to its samples.
     move_into_range(linear, y, std::min({0.0, r, g, b, target}), std::max({1.0, r, g, b, target}));

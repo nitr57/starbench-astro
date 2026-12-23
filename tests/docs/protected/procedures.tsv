@@ -31,13 +31,13 @@ P-A95	A	docs/procedures/spectral_curves.md	words	1	476	2a508379b29479a8d3e177504
 P-A125	A	docs/procedures/spectral_curves.md	words	1	1520	eef14e763305440faf0044224b9c16ff053399a1db2d8615e015c78615b114a0	-	-	| Identifier | What it is | |---|---|	data origin
 P-A126	A	docs/procedures/spectral_curves.md	words	1	370	450948332fd879a4c7c3c27b97eaff48aecc5b5b00c6900f1944f7d82f6af745	-	-	Each curve keeps a `CollectionEntry` in its `CurveInfo`:	data origin
 P-A144	A	docs/procedures/plate_solve.md	words	1	247	ae179c2a878be9fc9c659cd47898a1a60b16ea2f3e5e57229864c840812986b4	-	-	The catalogue is asked once per scale and	service
-P-A145	A	docs/procedures/plate_solve.md	words	1	706	7d1249a3e76ec19762d3963c2e003167a81b79186792466e7cade4429673edcc	-	-	A `PlateSolution` has the coordinates, the pairs with	service
+P-A145	A	docs/procedures/plate_solve.md	words	1	706	d6aab1e255369e58791ba7f28f1e49f4281f08de8f8d4e4d73d8ab6b72460af7	-	-	A `PlateSolution` has the coordinates, the pairs with	service
 P-A146	A	docs/procedures/plate_solve.md	words	1	314	2da89a62c562e888e303b24b378711cda739a258a15d610955b15a8d148c9a2d	-	-	Of its answer only `solution.status` and, when "solved",	service
-P-A147	A	docs/procedures/plate_solve.md	words	1	443	18f280433cac5baf27bbe50fbde7f1afc69f2d7eb2422d56188a2b59532c2fc1	-	-	Distortion beyond SIP order 5, fewer than 8	service
+P-A147	A	docs/procedures/plate_solve.md	words	1	443	d9a932e8223ce6a94be875f66d3c09c1db7ea9e001b823c7bc69f1eb535fa69f	-	-	Distortion beyond SIP order 5, fewer than 9	service
 P-A148	A	docs/procedures/plate_solve.md	words	1	827	fc9e52563392e88b37548c80d82a3825abe0e23df127885466f7d96e55ef3603	-	-	Process › Astrometry › Plate Solve opens a	data terms
 P-A149	A	docs/procedures/plate_solve.md	words	1	192	d7d598ad3fd2e1f5a8ca22b49b9d93c61e01cccca7765929f8a22c91c9ab5c35	-	-	`starbench-cli solve`, `starbench.solve` and the MCP tool `plate_solve`	data terms
 P-A155	A	docs/procedures/star_catalogue.md	words	1	3346	3b7b18de917a316f349127983c3ca8aa7bbd8c8cc78d7300addc3f421aed670d	-	-	`starbench/star_catalogue.h` (`engine/src/catalogue/`) gives the stars of Gaia DR3	service
-P-A158	A	docs/procedures/star_catalogue.md	words	1	3057	b06b31d92794bf0a2886966f5b71f69fb7b21e0534a1dd89bb4e4cf4c85442c2	-	-	Requests are sequential: one at a time in	service
+P-A158	A	docs/procedures/star_catalogue.md	words	1	3247	01efa27122ec5377a53ca278140a810892572c6180c3d3cb6c898d12134ce6f1	-	-	Requests are sequential: one at a time in	service
 P-A162	A	docs/procedures/star_catalogue.md	words	1	994	96e7d43ef053e100ae05daffabfe1391c1acdbcaa39803a402976bcd1940dec1	-	-	**The downloaded catalogue.** The user can fetch the	service
 P-A163	A	docs/procedures/star_catalogue.md	words	1	3156	a829224bf4cf30e9a17277726e909ddd5a9e24df9ae929b42c4552511ef122dd	-	-	It lists the tiles of the request (all	service
 P-A186	A	docs/procedures/calibration.md	words	1	235	6a2aecccb3dcbf5e2db4055841a6f0ccd59e6f7a06a0e9c30d6c5f1b2b58b237	-	-	For overscan see E. L. Radice, ImageCalibration (Pleiades	code origin

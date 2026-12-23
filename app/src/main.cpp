@@ -28,6 +28,7 @@
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QThreadPool>
+#include <QTranslator>
 
 #include <cstdio>
 #include <cstdlib>
@@ -81,6 +82,15 @@ int self_test() {
                                               "'%2', plugins from %3\n")
                       .arg(QString::fromLatin1(qVersion()), QGuiApplication::platformName(),
                            QLibraryInfo::path(QLibraryInfo::PluginsPath)));
+    // Where Qt's German translation is found, for the check of a package. Nothing if there is
+    // none, since the program needs it for no more than its standard buttons. In English only,
+    // as all of the self-test.
+    QTranslator german;
+    if (german.load(QStringLiteral("qtbase_de"),
+                    QLibraryInfo::path(QLibraryInfo::TranslationsPath))) {
+        print(stdout,
+              QStringLiteral("starbench: Qt's German translation: %1\n").arg(german.filePath()));
+    }
     return EXIT_SUCCESS;
 }
 

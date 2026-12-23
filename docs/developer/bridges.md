@@ -119,8 +119,9 @@ adds, such as the least size for `starnet_star_removal` and `deepsnr_noise_reduc
    `ToolRun` names another. Each line of its output goes to `Bridge::read_line`, which puts
    progress, an error, files written and messages into a `ToolRunState`.
 7. Read the result with `read_exchange_result`. It must exist, be readable and have the width, the
-   height and the channels of the input. Its samples are not checked: values outside 0 to 1 and
-   samples without a value stay as the program wrote them. It gets the header keywords and the
+   height and the channels of the input. Its samples stay as the program wrote them, also values
+   outside 0 to 1 and samples without a value; `report_lost_values` says how many have no finite
+   value where the image had one. It gets the header keywords and the
    colour profile of the input.
 
 The input image is never changed, and the result replaces it only when it is complete. The destructor

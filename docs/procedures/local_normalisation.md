@@ -2,7 +2,7 @@
 
 # Local Normalisation
 
-`local_normalisation` · Menu: Preprocessing · Command: `starbench-cli normalise` · GPU: CPU only; inside Preprocessing the reference can be combined on a device, bit-equal
+`local_normalisation` · Menu: Preprocessing · Command: `starbench-cli normalise` · GPU: the reference can be combined on a device, bit-equal; the rest on the CPU
 
 The moon, light pollution and haze give every frame of a night another gradient. Local Normalisation
 compares each frame with one reference and notes, place by place, by how much its brightness has to be
@@ -69,8 +69,8 @@ shows for each frame:
 - **Outliers**: the share of the frame that was left out of its background.
 - **Status**: `normalised`, `invalid` or `failed`, with the reason as the tooltip.
 
-A summary, a line for each frame and the warnings go to the console. Cancel, or closing the window, stops the
-run; the files written stay and are complete.
+A summary, a line for each frame and the warnings go to the console. Cancel, or closing the window, which
+asks first, stops the run; the files written stay and are complete.
 
 The window keeps its options, a reference file, the suffix and the output folder for the next time, but not the
 choice between files and new images, nor an open image as the reference. Keep as Icon stores all of them, with
@@ -87,19 +87,23 @@ read, and be at least twice the scale wide and high.
 **Data files.** `input.xisf` gives `input.sbnorm` in the output folder. The file holds the brightness scale and
 the offsets, not the image; [Local normalisation files](../formats/local-normalisation.md) describes it. Each
 file also names its reference by a digest of its samples. Integration refuses frames that were normalised to
-different references.
+different references. A second digest, of samples of the frame itself, lets Integration warn if the frame was
+registered or calibrated again since.
 
 **Normalised frames.** With `normalised_frames` each frame that was normalised is also written with the map
 applied: `input_n.xisf`. A camera raw file gives a FITS file. A HISTORY entry names the scale and the
 reference. These frames are there to look at: Integration takes the registered frames as they were, with their data files.
 
 **The reference.** `save_reference` writes the reference used into the output folder as
-`local_normalisation_reference.fits`. A HISTORY entry says how it was made.
+`local_normalisation_reference.fits`. A HISTORY entry says how it was made. The command, Python and the MCP
+server take any file name for it, but never one of the frames, not even with `overwrite`.
 
 **Existing files.** Without `overwrite` a frame fails if a file it is to write exists, and an existing reference
 file stops the run. A file is written under a temporary name and renamed when it is complete. If the normalised
-frame cannot be written, the data file of an earlier run stays. A normalised frame of an earlier run is not
-removed when a later run writes only data files, so it can be out of date.
+frame cannot be written, the data file of an earlier run stays; if the data file cannot be put in its place,
+the normalised frame of an earlier run stays too. A normalised frame of an earlier run is not removed when a
+later run writes only data files or marks the frame invalid, so it can be out of date. The run then warns and
+names the file, if it has the suffix that is set now.
 
 ## Parameters
 
@@ -120,13 +124,13 @@ removed when a later run writes only data files, so it can be out of date.
 | Reference limit | `reference_threshold` | Outliers | real number from 0.5 to 50 σ | `3` σ | | With outlier rejection: and when the reference stands less than this many noise widths above its own background there. |
 | Hot pixel radius | `hot_pixel_radius` | Outliers | whole number from 0 to 4 px | `2` px | | With outlier rejection: a structure that a median filter of this radius removes, a hot pixel, is no outlier; 0 for none. |
 | Faintest star | `faintest_star_snr` | Stars | real number from 1 to 1000 | `40` | | The signal to noise ratio a star needs in the frame and in the reference to count for the brightness scale. |
-| Rejection limit | `rejection_limit` | Stars | real number from 0.01 to 1 | `0.3` | | Limit of the robust Chauvenet rejection of the stars' flux ratios: smaller rejects more. |
+| Rejection limit | `rejection_limit` | Stars | real number from 0.01 to 1 | `0.3` | | Limit of the robust Chauvenet rejection of the stars' flux ratios: larger rejects more. |
 | Aperture | `growth` | Stars | real number from 0.55 to 2.7 | `1` | | The radius of the photometry in half widths of the stars at a tenth of their maximum. The brightness scale is corrected for the light outside it, measured on single stars in a wider aperture. |
 | Most stars | `most_stars` | Stars | whole number from 1 to 1000000 | `24576` | | At most this many of the brightest stars. |
 | Saturation | `saturation` | Stars | real number from 0.01 to 1 | `0.75` | | Stars with a pixel above this share of the brightest sample do not count. |
 | Least stars | `least_stars` | Stars | whole number from 3 to 1000 | `10` | | A frame needs this many star ratios for its brightness scale. |
-| Without a scale | `unmeasured_scale` | Stars | one of `skip`, `mark_invalid`, `offsets_only` | `skip` | | What happens to a frame whose brightness scale cannot be measured, such as a frame in cloud.<br>`skip` (Skip): no data file; Integration then stops at the frame unless it may fall back to the global normalisation.<br>`mark_invalid` (Mark invalid): a data file marked invalid; Integration leaves the frame out.<br>`offsets_only` (Offsets only): the scale is set to 1, the offsets are fitted. |
-| Lowest | `lowest_usable` | Samples | real number from 0 to 1 | `4.5E-05` | | Samples at or below this take no part, such as the black edges of registered frames. |
+| Without a scale | `unmeasured_scale` | Stars | one of `skip`, `mark_invalid`, `offsets_only` | `skip` | | What happens to a frame whose brightness scale cannot be measured, such as a frame in cloud.<br>`skip` (Skip): no data file; Integration then stops at the frame, and Preprocessing leaves it out with a warning, unless Integration may fall back to the global normalisation.<br>`mark_invalid` (Mark invalid): a data file marked invalid; Integration leaves the frame out.<br>`offsets_only` (Offsets only): the scale is set to 1, the offsets are fitted. |
+| Lowest | `lowest_usable` | Samples | real number from 0 to 1 | `4.5E-05` | | Samples at or below this take no part, such as edges of 0 around registered frames; Star Alignment writes NaN there. |
 | Highest | `highest_usable` | Samples | real number from 0 to 1 | `0.85` | | Samples at or above this take no part, such as the cores of bright stars. |
 | Sample spacing | `fill_spacing` | Samples | whole number from 8 to 64 px | `32` px | | Pixels between the samples of the background. |
 | Normalised frames | `normalised_frames` | Outputs | `true` or `false` | `false` | | Also writes each frame normalised into the output folder, named with the suffix below, to look at; Integration needs only the data files. |
@@ -136,8 +140,7 @@ removed when a later run writes only data files, so it can be out of date.
 
 <!-- END GENERATED PARAMETERS local_normalisation -->
 
-A smaller `rejection_limit` leaves out fewer star ratios, a larger one more: a ratio is dropped if the number of
-ratios to be expected that far out is below the limit, see
+A ratio is dropped if the number of ratios to be expected that far out is below `rejection_limit`, see
 [leaving out odd ratios](../methods/normalisation-model.md#leaving-out-odd-ratios).
 
 The window starts with the values of the table and then keeps the options you last used. The commands
@@ -240,13 +243,13 @@ their reference. Outliers are left out by a [rejection](../methods/pixel-rejecti
 |---|---|
 | 1 or 2 | none |
 | 3 to 5 | min/max |
-| 6 to 9 | sigma clipping |
-| 10 or more | winsorised sigma clipping |
+| 6 or more | winsorised sigma clipping |
 
 Code: `engine/src/frames/local_normalisation.cpp`, functions `compute_local_normalisation` and `rejection_for`.
 Starbench's choice: with offsets alone the stars of the reference stay as bright as in the frames. A scale from
-the spread of the samples would follow the noise of a frame as much as its brightness. For the numbers of the
-table the code gives no reason.
+the spread of the samples would follow the noise of a frame as much as its brightness. Plain sigma clipping would
+leave a single trail in a reference of 6 to 9 frames
+([Automatic choice](../methods/pixel-rejection.md#automatic-choice)).
 
 If only one frame could be ranked, it is the reference as it is.
 
@@ -279,7 +282,8 @@ Starbench's choice: the code gives no reason.
 - the list is empty, or no frame can be read,
 - an option is out of its range, or `lowest_usable` is not below `highest_usable`,
 - the suffix is empty or holds a folder separator, if normalised frames or new images are made,
-- two frames would write the same file, or a file would replace a frame,
+- two frames would write the same file, or a file would replace a frame, the reference to be saved included;
+  links to folders are followed,
 - the output folder cannot be made, or none is given for the files of open images; the window asks for a
   folder whenever it writes files,
 - the frames are smaller than twice the scale; the message names one that fits, if there is one,
@@ -310,6 +314,10 @@ With `match_brightness` off no stars are needed and $k$ is 1 for every frame.
   is still normalised. Crowded fields cause this in many frames; if at least 3 frames, and more than half of
   those that did not fail, have too few single stars, the run says so once. See
   [the light outside the circle](../methods/normalisation-model.md#the-light-outside-the-circle).
+- A file named as a normalised frame lies beside data written now, and this run did not write it. It can be of an
+  earlier run. The warning names it, and nothing is removed.
+
+Preprocessing puts them into the report of the step, those of a single frame with its name.
 
 **NaN, infinity and 0** take no part in the measurement. In the normalised frames they stay as they are; a sample
 of exactly 0 counts as a place without data.
@@ -324,12 +332,13 @@ much of a structure follows the reference by its size.
 
 ## GPU
 
-Run on its own, from the window, the command line, Python or the MCP server, Local Normalisation uses the CPU
-only. Inside Preprocessing it gets the device of the run. The device then combines the best frames into the
-reference, with the same kernel as [Integration](integration.md) and the same bits as the CPU. Everything else,
-the ranking, stars, backgrounds and offsets, runs on the CPU there too. `tests/preprocessing_run_test.cpp`
-compares the data files of a run on the GPU with those of the CPU byte for byte. See
-[GPU exactness](../methods/gpu-exactness.md).
+A device combines the best frames into the reference (`best_frames`), with the same kernel as
+[Integration](integration.md) and the same bits as the CPU. The window, the MCP tool and Preprocessing take the
+device of the Device menu, the command takes `--device`, and Python takes `device`. Everything else, the
+ranking, stars, backgrounds and offsets, runs on the CPU, and with another reference nothing is left for the
+device. The report says how many rows the device combined, or why the CPU did.
+`tests/preprocessing_run_test.cpp` compares the data files of a run on the GPU with those of the CPU byte for
+byte. See [GPU exactness](../methods/gpu-exactness.md#combining-frames).
 
 On the CPU the data files are the same bit for bit for any number of threads and any memory limit
 (`tests/local_normalisation_test.cpp`).

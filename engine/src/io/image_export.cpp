@@ -462,7 +462,8 @@ std::string export_problem(const Image& image, ExportFormat format, const Export
     const std::size_t longest = std::max(image.width(), image.height());
     const std::size_t limit = format == ExportFormat::jpeg ? 65500 : 0x7FFFFFFF;
     if (!options.longest_side && longest > limit) {
-        return "A JPEG file holds at most " + number(limit) + " pixels per side; this image has " +
+        return std::string(format == ExportFormat::jpeg ? "A JPEG" : "A PNG") +
+               " file holds at most " + number(limit) + " pixels per side; this image has " +
                number(longest) + ". Give a longest side.";
     }
     if (options.longest_side && format == ExportFormat::jpeg && *options.longest_side > limit) {

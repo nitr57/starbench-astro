@@ -25,9 +25,11 @@
 #include "file_dialogs.h"
 #include "file_io.h"
 #include "file_targets.h"
+#include "file_writes.h"
 #include "floating_process_window.h"
 #include "frame_review_link.h"
 #include "frame_review_window.h"
+#include "frame_workspace.h"
 #include "gradient_tool.h"
 #include "histogram_panel.h"
 #include "history_panel.h"
@@ -65,6 +67,8 @@
 #include "program_log_window.h"
 #include "recent_images.h"
 #include "render_cache_budget.h"
+#include "running_work.h"
+#include "save_losses.h"
 #include "script_processes.h"
 #include "selection_menu.h"
 #include "selection_tools.h"
@@ -74,7 +78,6 @@
 #include "source_texts.h"
 #include "spacing.h"
 #include "star_alignment_window.h"
-#include "frame_workspace.h"
 #include "star_measurement_window.h"
 #include "start_picture.h"
 #include "statistics_window.h"
@@ -97,6 +100,7 @@
 #include <starbench/preprocessing_journal.h>
 #include <starbench/version.h>
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
@@ -197,6 +201,18 @@ MainWindow::MainWindow(QThreadPool& pool, Settings& settings, GpuDeviceOptions d
     // windows do while the main window is: also in the tool windows the workspace holds.
     setAttribute(Qt::WA_AlwaysShowToolTips);
     log_ = new Log(this);
+    // A save that fails after its image was closed: there is no window left that shows it.
+    connect(&FileWrites::of(*log_), &FileWrites::failed_after_closing, this,
+            [this](const QString& problem) {
+                if (waiting_for_writes_) {
+                    return;
+                }
+                auto* box = new QMessageBox(QMessageBox::Warning, tr("File Not Written"), problem,
+                                            QMessageBox::Close, this);
+                box->setObjectName(QStringLiteral("write_failed"));
+                box->setAttribute(Qt::WA_DeleteOnClose);
+                box->open();
+            });
     // The render caches of all open images share one budget, which follows the settings.
     render_cache_budget_ = new RenderCacheBudget(settings_.render_cache_budget(), this);
     connect(&settings_, &Settings::render_cache_changed, render_cache_budget_,
@@ -976,6 +992,8 @@ void MainWindow::build_menus() {
         if (QAction* direct =
                 entry.process() != nullptr ? direct_->action(*entry.process()) : nullptr) {
             menu.addAction(direct);
+            // Its tip says why it is disabled.
+            menu.setToolTipsVisible(true);
             return;
         }
         QAction* action = menu.addAction(process_symbol_icon(entry.identifier()), entry.label());
@@ -1390,13 +1408,18 @@ void MainWindow::open_loaded(LoadedImage loaded, std::function<void(ImageWindow&
         log_->warning(loaded.damage);
         status_line_->showMessage(loaded.damage, 10000);
     }
-    if (const QString unread = unread_project_text(loaded); !unread.isEmpty()) {
-        // Saving it here asks first (may_replace_own_file).
+    if (!loaded.solution_note.isEmpty()) {
+        log_->warning(tr("The astrometric solution of %1 was read without its distortion: %2.")
+                          .arg(QDir::toNativeSeparators(file_path), loaded.solution_note));
+    }
+    if (const QString unread = unread_project_text(file_path, loaded.unread); !unread.isEmpty()) {
+        // Saving it here asks first (confirm_replacing).
         log_->warning(unread);
         status_line_->showMessage(unread, 10000);
         auto* box =
             new QMessageBox(QMessageBox::Information, tr("Open"), unread, QMessageBox::Close, this);
         box->setObjectName(QStringLiteral("project_layers_not_read"));
+        box->setTextFormat(Qt::PlainText);
         box->setAttribute(Qt::WA_DeleteOnClose);
         box->open();
     }
@@ -1407,7 +1430,9 @@ void MainWindow::open_loaded(LoadedImage loaded, std::function<void(ImageWindow&
     session->set_file_contents(loaded.contents, std::move(loaded.identity),
                                std::move(loaded.digest));
     session->set_opened_compression(loaded.xisf_compressed);
+    session->set_opened_checksums(loaded.xisf_checksums);
     session->set_file_image_count(loaded.image_count);
+    session->set_file_unread(std::move(loaded.unread));
     session->setProperty("file_image_index", static_cast<qulonglong>(loaded.image_index));
     session->setProperty("file_data_numbers_scaled", loaded.data_numbers_scaled);
     session->setProperty("file_layers_chosen", loaded.composite_changed);
@@ -2021,7 +2046,7 @@ FileBrowserWindow* MainWindow::open_file_browser(const QString& target, const QS
         window->set_use_handler(
             browser::FileUse::arrangement, [this](const QStringList& files, int) {
                 QString problem;
-                if (!open_preprocessing_window()->load_arrangement(files.front(), &problem)) {
+                if (!open_preprocessing_window()->open_arrangement(files.front(), &problem)) {
                     return problem;
                 }
                 return tr("Loaded the arrangement “%1” into Preprocessing.")
@@ -2242,6 +2267,10 @@ DrizzleWindow* MainWindow::open_drizzle_window() {
     auto* window = new DrizzleWindow(pool_, *log_, &settings_.store());
     connect_frame_workspace(window);
     window->form().remember_sections(section_memory_);
+    // The first result is combined on the device of the Device menu, as chosen when each run
+    // starts.
+    window->set_device_source(
+        [this] { return IntegrationDevice{devices_->current(), devices_->pool()}; });
     drizzle_ = window;
     window->alignment_source = [this]() -> std::shared_ptr<const AlignmentSource> {
         return star_alignment_ ? star_alignment_->last_alignment() : nullptr;
@@ -2315,6 +2344,9 @@ LocalNormalisationWindow* MainWindow::open_local_normalisation_window() {
     auto* window = new LocalNormalisationWindow(pool_, *log_, &settings_.store());
     connect_frame_workspace(window);
     window->form().remember_sections(section_memory_);
+    // The reference is combined on the device of the Device menu, as chosen when each run starts.
+    window->set_device_source(
+        [this] { return IntegrationDevice{devices_->current(), devices_->pool()}; });
     local_normalisation_ = window;
     // Its reference may be an open image.
     window->set_open_sessions([this] { return open_sessions(); });
@@ -3119,7 +3151,8 @@ ProcessIcons::Id MainWindow::add_process_icon(const Process& process,
     return icons_->add_icon(process, parameters, name);
 }
 
-void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, bool compared) {
+void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, bool compared,
+                                 std::function<void()> written) {
     // Keep the initiating window throughout the disk check and any follow-up dialogs.
     // The active image can change while a large file is being read.
     if (window == nullptr) {
@@ -3146,6 +3179,7 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
         });
     }
     bool compress = session.compress_xisf();
+    bool checksums = session.checksum_xisf();
     const bool ask_for_file = chosen == formats.end();
     if (ask_for_file) {
         QStringList filters;
@@ -3158,7 +3192,7 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
         QString selected = filters.at(static_cast<qsizetype>(proposal.format));
         path = file_dialogs::save_file(
             this, tr("Save Image As"), in_remembered_folder(settings_.store(), proposal.file_path),
-            filters.join(QStringLiteral(";;")), &selected, false, &compress);
+            filters.join(QStringLiteral(";;")), &selected, false, &compress, &checksums);
         if (path.isEmpty() || !window) {
             return;
         }
@@ -3173,13 +3207,8 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
     const QString title = ask_for_file ? tr("Save Image As") : save_action_->iconText();
     // Confirm only the final path, including any extension supplied after the dialog.
     const auto expected = file_identity(to_path(path));
-    if (expected && ask_for_file) {
-        if (QMessageBox::question(
-                this, title,
-                tr("Replace the existing file “%1”?").arg(QDir::toNativeSeparators(path)),
-                QMessageBox::Save | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Save)
-            return;
-    } else if (expected && expected != session.saved_identity()) {
+    const bool changed = expected && !ask_for_file && expected != session.saved_identity();
+    if (changed) {
         namespace engine = ::starbench::preprocessing;
         // A permission change alone changes the strict identity. Refresh it only after
         // verifying the full content, and only for the same open image and disk revision.
@@ -3190,8 +3219,8 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
                 [file = to_path(path), digest = session.saved_digest()](const auto&) {
                     return engine::frame_digest(file) == digest;
                 },
-                [this, window, path, previous = session.saved_identity(),
-                 expected](Outcome<bool> result) {
+                [this, window, path, previous = session.saved_identity(), expected,
+                 written](Outcome<bool> result) {
                     if (!window)
                         return;
                     auto& current = window->session();
@@ -3202,23 +3231,23 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
                     if (equal && *equal && file_identity(to_path(path)) == expected)
                         current.set_file_contents(current.file_contents(), expected,
                                                   current.saved_digest());
-                    save_image_file(window, false, true);
+                    save_image_file(window, false, true, written);
                 });
             return;
         }
-        QMessageBox conflict(
-            QMessageBox::Warning, title,
-            tr("“%1” has changed on disk since you opened or saved it. "
-               "Save replaces the newer file. Save As lets you keep both versions.")
-                .arg(QDir::toNativeSeparators(path)),
-            QMessageBox::Save | QMessageBox::Cancel, this);
-        auto* copy = conflict.addButton(save_as_action_->text(), QMessageBox::ActionRole);
-        conflict.setDefaultButton(QMessageBox::Cancel);
-        conflict.exec();
-        if (conflict.clickedButton() == copy && window)
-            save_image_file(window, true);
-        if (conflict.clickedButton() != conflict.button(QMessageBox::Save))
+    }
+    if (expected) {
+        const auto answer = confirm_replacing(session, title, path, ask_for_file, changed);
+        if (!window) {
             return;
+        }
+        if (answer == Replacing::other_file) {
+            save_image_file(window, true, false, std::move(written));
+            return;
+        }
+        if (answer != Replacing::yes) {
+            return;
+        }
     }
     if (!window || session.busy())
         return;
@@ -3243,7 +3272,7 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
         }
         const auto answer = QMessageBox::question(
             this, title, text + QStringLiteral("\n\n") + tr("Save the flattened image?"),
-            QMessageBox::Save | QMessageBox::Cancel, QMessageBox::Save);
+            QMessageBox::Save | QMessageBox::Cancel, QMessageBox::Cancel);
         if (answer != QMessageBox::Save) {
             return;
         }
@@ -3256,15 +3285,13 @@ void MainWindow::save_image_file(QPointer<ImageWindow> window, bool save_as, boo
                    QMessageBox::Cancel) != QMessageBox::Save) {
         return;
     }
-    if (!window || !may_replace_own_file(session, path)) {
-        return;
-    }
     if (!window || session.busy()) {
         return;
     }
     SaveFormat format = *chosen;
     format.compress_xisf = format.format == FileFormat::xisf && compress;
-    save_checked_image(window, path, format, expected);
+    format.checksum_xisf = format.format == FileFormat::xisf && checksums;
+    save_checked_image(window, path, format, expected, std::move(written));
 }
 
 void MainWindow::save_active_image(const QString& file_path, const SaveFormat& format) {
@@ -3273,7 +3300,8 @@ void MainWindow::save_active_image(const QString& file_path, const SaveFormat& f
 
 void MainWindow::save_checked_image(ImageWindow* window, const QString& file_path,
                                     const SaveFormat& format,
-                                    const std::optional<std::string>& expected) {
+                                    const std::optional<std::string>& expected,
+                                    std::function<void()> written) {
     if (window == nullptr) {
         return;
     }
@@ -3281,6 +3309,7 @@ void MainWindow::save_checked_image(ImageWindow* window, const QString& file_pat
     options.format = format.format;
     options.sample_format = format.samples;
     options.compress_xisf = format.compress_xisf;
+    options.checksum_xisf = format.checksum_xisf;
     options.replace_existing = expected.has_value();
     if (expected) {
         options.before_publish = [expected, message = tr("The destination changed during saving. "
@@ -3312,30 +3341,56 @@ void MainWindow::save_checked_image(ImageWindow* window, const QString& file_pat
         progress->deleteLater();
     });
     connect(&session, &QObject::destroyed, progress, &QObject::deleteLater);
+    if (written) {
+        connect(
+            &session, &ImageSession::step_finished, this,
+            [this, written = std::move(written)](QObject*, const StepResult& result) {
+                if (result.kind == StepResult::Kind::saved) {
+                    // Once FileWrites has heard of the end too, which quitting waits for.
+                    QMetaObject::invokeMethod(this, written, Qt::QueuedConnection);
+                }
+            },
+            Qt::SingleShotConnection);
+    }
 }
 
-bool MainWindow::may_replace_own_file(const ImageSession& session, const QString& file_path) {
-    const QFileInfo own(session.file_path());
-    const QFileInfo chosen(file_path);
-    if (session.file_path().isEmpty() || !chosen.exists() ||
-        own.canonicalFilePath() != chosen.canonicalFilePath()) {
-        return true;
+MainWindow::Replacing MainWindow::confirm_replacing(const ImageSession& session,
+                                                    const QString& title, const QString& file_path,
+                                                    bool chosen, bool changed) {
+    const QString shown = QDir::toNativeSeparators(file_path);
+    // A file this image was saved to, and that did not change since, holds nothing else.
+    const bool look_inside = chosen || changed || !session.last_save();
+    const QString loss = replacing_text(session, file_path, look_inside);
+    QStringList texts;
+    if (changed) {
+        texts << tr("“%1” has changed on disk since you opened or saved it. "
+                    "Save replaces the newer file. Save As lets you keep both versions.")
+                     .arg(shown);
     }
-    QString text;
-    if (session.file_contents() == FileContents::unread_project) {
-        text = tr("%1 is a Starbench project that was opened as a flat picture. Saving here "
-                  "replaces its layers with this image.")
-                   .arg(chosen.fileName());
-    } else if (session.file_image_count() > 1) {
-        text = tr("%1 holds %n images. Saving here replaces all of them with this one image.",
-                  nullptr, static_cast<int>(session.file_image_count()))
-                   .arg(chosen.fileName());
-    } else {
-        return true;
+    if (!loss.isEmpty()) {
+        texts << loss;
     }
-    return QMessageBox::question(
-               this, tr("Save Image As"), text + QStringLiteral("\n\n") + tr("Save anyway?"),
-               QMessageBox::Save | QMessageBox::Cancel, QMessageBox::Cancel) == QMessageBox::Save;
+    if (chosen) {
+        texts << tr("Replace the existing file “%1”?").arg(shown);
+    } else if (!loss.isEmpty() && !changed) {
+        texts << tr("Save anyway?");
+    }
+    if (texts.isEmpty()) {
+        return Replacing::yes;
+    }
+    const bool warns = changed || !loss.isEmpty();
+    QMessageBox box(warns ? QMessageBox::Warning : QMessageBox::Question, title,
+                    texts.join(QStringLiteral("\n\n")), QMessageBox::Save | QMessageBox::Cancel,
+                    this);
+    box.setTextFormat(Qt::PlainText);
+    const QAbstractButton* other =
+        warns ? box.addButton(save_as_action_->text(), QMessageBox::ActionRole) : nullptr;
+    box.setDefaultButton(QMessageBox::Cancel);
+    box.exec();
+    if (box.clickedButton() == box.button(QMessageBox::Save)) {
+        return Replacing::yes;
+    }
+    return other != nullptr && box.clickedButton() == other ? Replacing::other_file : Replacing::no;
 }
 
 void MainWindow::choose_export_file() {
@@ -3499,15 +3554,15 @@ std::vector<QMdiSubWindow*> MainWindow::tool_sub_windows() const {
 
 void MainWindow::close_all_images() {
     const std::vector<ImageWindow*> images = image_windows();
-    if (!confirm_discard(images)) {
-        return;
-    }
     std::vector<QPointer<QMdiSubWindow>> targets;
     for (auto* sub : workspace_previews()) {
         targets.emplace_back(sub);
     }
     for (ImageWindow* image : images) {
         targets.emplace_back(sub_window_of(image));
+    }
+    if (!confirm_discard(images, {}, [this] { close_all_images(); })) {
+        return;
     }
     // Asked once, above, for all of them.
     const bool confirm = std::exchange(confirm_discard_, false);
@@ -3519,7 +3574,27 @@ void MainWindow::close_all_images() {
     confirm_discard_ = confirm;
 }
 
+std::vector<QWidget*> MainWindow::tool_windows() const {
+    std::vector<QWidget*> windows;
+    for (const QPointer<FloatingProcessWindow>& floating : floating_) {
+        if (floating != nullptr && floating->contents() != nullptr) {
+            windows.push_back(floating->contents());
+        }
+    }
+    for (const QMdiSubWindow* sub : tool_sub_windows()) {
+        if (sub->widget() != nullptr &&
+            qobject_cast<FloatingProcessWindow*>(sub->widget()) == nullptr) {
+            windows.push_back(sub->widget());
+        }
+    }
+    return windows;
+}
+
 void MainWindow::close_all_process_windows() {
+    // Asked once for all of them; a step on an image goes on without its window.
+    if (!confirm_discard({}, tool_windows(), {})) {
+        return;
+    }
     // The frames first, floating or held by the workspace, then what the workspace still holds
     // of them: the minimised ones.
     for (const QPointer<FloatingProcessWindow>& floating : std::vector(floating_)) {
@@ -3691,24 +3766,7 @@ void MainWindow::connect_minimised_selection() {
             &MinimisedWindows::clear_selection);
     // Closing the selected windows asks once about the unsaved changes of all of them.
     minimised_->set_closer([this](const std::vector<QMdiSubWindow*>& subs) {
-        std::vector<QPointer<QMdiSubWindow>> targets;
-        std::vector<ImageWindow*> images;
-        for (QMdiSubWindow* sub : subs) {
-            targets.emplace_back(sub);
-            if (auto* image = qobject_cast<ImageWindow*>(sub->widget())) {
-                images.push_back(image);
-            }
-        }
-        if (!confirm_discard(images)) {
-            return;
-        }
-        const bool confirm = std::exchange(confirm_discard_, false);
-        for (const QPointer<QMdiSubWindow>& target : targets) {
-            if (target != nullptr) {
-                target->close();
-            }
-        }
-        confirm_discard_ = confirm;
+        close_minimised({subs.begin(), subs.end()});
     });
     connect(minimised_, &MinimisedWindows::several_selected, this, [this](int count) {
         status_line_->showMessage(
@@ -3719,25 +3777,134 @@ void MainWindow::connect_minimised_selection() {
     });
 }
 
-bool MainWindow::confirm_discard(const std::vector<ImageWindow*>& windows) {
-    if (!confirm_discard_) {
-        return true;
-    }
-    QStringList names;
-    for (ImageWindow* window : windows) {
-        if (window->session().modified()) {
-            names << window->session().name();
+void MainWindow::close_minimised(const std::vector<QPointer<QMdiSubWindow>>& targets) {
+    std::vector<ImageWindow*> images;
+    std::vector<QWidget*> tools;
+    for (const QPointer<QMdiSubWindow>& sub : targets) {
+        if (sub == nullptr) {
+            continue;
+        }
+        if (auto* image = qobject_cast<ImageWindow*>(sub->widget())) {
+            images.push_back(image);
+        } else if (sub->widget() != nullptr) {
+            tools.push_back(sub->widget());
         }
     }
-    if (names.isEmpty()) {
-        return true;
+    if (!confirm_discard(images, tools, [this, targets] { close_minimised(targets); })) {
+        return;
     }
-    const auto answer = QMessageBox::question(
-        this, tr("Unsaved Changes"),
-        tr("These images have changes that are not saved:\n%1\n\nClose them anyway?")
-            .arg(names.join(QLatin1Char('\n'))),
-        QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel);
-    return answer == QMessageBox::Discard;
+    const bool confirm = std::exchange(confirm_discard_, false);
+    for (const QPointer<QMdiSubWindow>& target : targets) {
+        if (target != nullptr) {
+            target->close();
+        }
+    }
+    confirm_discard_ = confirm;
+}
+
+bool MainWindow::confirm_discard(const std::vector<ImageWindow*>& windows,
+                                 const std::vector<QWidget*>& tools,
+                                 std::function<void()> close_again) {
+    // What runs and ends with the windows, as "Integration" or "m31: Curves".
+    QStringList running;
+    std::vector<QPointer<QWidget>> working;
+    for (QWidget* tool : tools) {
+        if (const auto* work = dynamic_cast<RunningWork*>(tool);
+            work != nullptr && work->closing_ends_work()) {
+            running << tool->windowTitle();
+            working.emplace_back(tool);
+        }
+    }
+    if (confirm_discard_) {
+        QStringList changed;
+        QStringList pictures;
+        QPointer<ImageWindow> losing;
+        for (ImageWindow* window : windows) {
+            const ImageSession& session = window->session();
+            if (session.closing_ends_step()) {
+                running << tr("%1: %2").arg(session.name(), session.busy_text());
+            }
+            switch (session.closing_loss()) {
+            case ImageSession::ClosingLoss::changes:
+                changed << session.name();
+                losing = window;
+                break;
+            case ImageSession::ClosingLoss::more_than_picture:
+                if (window != saved_to_close_) {
+                    pictures << session.name();
+                    losing = window;
+                }
+                break;
+            case ImageSession::ClosingLoss::nothing:
+                break;
+            }
+        }
+        QStringList parts;
+        const QLatin1Char line('\n');
+        if (!running.isEmpty()) {
+            parts << tr("Closing cancels what is still running:\n%1").arg(running.join(line));
+        }
+        if (!changed.isEmpty()) {
+            parts
+                << tr("These images have changes that are not saved:\n%1").arg(changed.join(line));
+        }
+        if (!pictures.isEmpty()) {
+            parts << tr("Of these images only the picture is saved, not the steps, layers and "
+                        "other parts that a Starbench project keeps:\n%1")
+                         .arg(pictures.join(line));
+        }
+        if (parts.isEmpty()) {
+            return true;
+        }
+        parts << tr("Close anyway?");
+        QMessageBox box(QMessageBox::Question,
+                        running.isEmpty() ? tr("Unsaved Changes") : tr("Still Running"),
+                        parts.join(QStringLiteral("\n\n")), QMessageBox::NoButton, this);
+        box.setObjectName(QStringLiteral("confirm_closing"));
+        // The default and the answer to Escape is the one that loses nothing.
+        QAbstractButton* close = nullptr;
+        QPushButton* keep = nullptr;
+        const QAbstractButton* save = nullptr;
+        // Where only the picture is saved, Save would write the picture again.
+        const bool save_as = changed.isEmpty();
+        if (running.isEmpty()) {
+            if (changed.size() + pictures.size() == 1 && !losing->session().busy()) {
+                save = save_as ? box.addButton(save_as_action_->text(), QMessageBox::AcceptRole)
+                               : box.addButton(QMessageBox::Save);
+            }
+            close = box.addButton(QMessageBox::Discard);
+            keep = box.addButton(QMessageBox::Cancel);
+        } else {
+            close = box.addButton(tr("Cancel and Close"), QMessageBox::AcceptRole);
+            keep = box.addButton(tr("Keep Running"), QMessageBox::RejectRole);
+        }
+        box.setDefaultButton(keep);
+        box.setEscapeButton(keep);
+        box.exec();
+        if (save != nullptr && box.clickedButton() == save) {
+            save_image_file(
+                losing, save_as, false, [this, losing, close_again = std::move(close_again)] {
+                    // Not under a question or a dialog that was opened meanwhile.
+                    if (losing == nullptr || QApplication::activeModalWidget() != nullptr) {
+                        return;
+                    }
+                    saved_to_close_ = losing;
+                    close_again();
+                    saved_to_close_ = nullptr;
+                });
+            return false;
+        }
+        if (box.clickedButton() != close) {
+            return false;
+        }
+    }
+    // Now, so that no window asks again; a run may have ended and a window have gone meanwhile.
+    for (const QPointer<QWidget>& tool : working) {
+        if (tool != nullptr) {
+            dynamic_cast<RunningWork&>(*tool).end_work();
+        }
+    }
+    return true;
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
@@ -3753,8 +3920,14 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     }
     if (event->type() == QEvent::Close) {
         if (auto* sub = qobject_cast<QMdiSubWindow*>(watched)) {
+            // The window may go while the question is open.
+            const QPointer<QMdiSubWindow> alive(sub);
             if (auto* window = qobject_cast<ImageWindow*>(sub->widget());
-                window != nullptr && !confirm_discard({window})) {
+                window != nullptr && (!confirm_discard({window}, {}, [alive] {
+                    if (alive != nullptr) {
+                        alive->close();
+                    }
+                }) || alive == nullptr)) {
                 event->ignore();
                 return true;
             }
@@ -3763,9 +3936,53 @@ bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     return QMainWindow::eventFilter(watched, event);
 }
 
+bool MainWindow::wait_for_writes() {
+    const FileWrites& writes = FileWrites::of(*log_);
+    if (writes.running() == 0) {
+        return true;
+    }
+    QStringList problems;
+    bool written = false;
+    QMessageBox box(QMessageBox::Information, tr("Saving"),
+                    tr("Starbench closes when these files are written:\n%1")
+                        .arg(writes.files().join(QLatin1Char('\n'))),
+                    QMessageBox::NoButton, this);
+    box.setObjectName(QStringLiteral("waiting_for_writes"));
+    box.addButton(tr("Keep Open"), QMessageBox::RejectRole);
+    connect(&writes, &FileWrites::ended, &box, [&](const QString& problem) {
+        if (!problem.isEmpty()) {
+            problems << problem;
+        }
+        if (writes.running() == 0) {
+            written = true;
+            box.done(0);
+        }
+    });
+    waiting_for_writes_ = true;
+    box.exec();
+    waiting_for_writes_ = false;
+    if (!written) {
+        ++kept_open_;
+    }
+    if (problems.isEmpty() || !confirm_discard_) {
+        return written;
+    }
+    QMessageBox failed(QMessageBox::Warning, tr("File Not Written"),
+                       problems.join(QLatin1Char('\n')), QMessageBox::Close, this);
+    failed.setObjectName(QStringLiteral("write_failed"));
+    failed.setInformativeText(tr("Starbench stays open."));
+    failed.exec();
+    return false;
+}
+
 void MainWindow::closeEvent(QCloseEvent* event) {
+    // First, so that what follows knows what is saved.
+    if (!wait_for_writes()) {
+        event->ignore();
+        return;
+    }
     if (catalogue_downloader_->running()) {
-        // Asked once, before the images; the download stops only once the program closes.
+        // Asked before the images; the download stops only once the program closes.
         QMessageBox box(this);
         box.setObjectName(QStringLiteral("catalogue_download_running"));
         box.setIcon(QMessageBox::Question);
@@ -3784,9 +4001,22 @@ void MainWindow::closeEvent(QCloseEvent* event) {
             return;
         }
     }
-    if (!confirm_workspace_icons() || !confirm_discard(image_windows())) {
+    // Once the image is saved, unless the user chose Keep Open meanwhile.
+    const auto close_again = [this, kept_open = kept_open_] {
+        if (kept_open == kept_open_) {
+            close();
+        }
+    };
+    if (!confirm_workspace_icons() ||
+        !confirm_discard(image_windows(), tool_windows(), close_again)) {
         event->ignore();
         return;
+    }
+    // A run may have begun while the question was open.
+    for (QWidget* tool : tool_windows()) {
+        if (auto* work = dynamic_cast<RunningWork*>(tool)) {
+            work->end_work();
+        }
     }
     catalogue_downloader_->stop();
     // Closing the windows ends their sessions, which cancels their work. The tool windows, held

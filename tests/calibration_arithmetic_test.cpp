@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The arithmetic of Calibration (frames/calibration_vector.h) bit for bit against the loop that
-// computed it sample after sample before it went by rows and lanes, kept here as the reference:
+// computed it sample after sample before it went by rows and lanes, kept here as the reference
+// (with a result that is infinite as a float made NaN):
 // every path of this processor (scalar, two lanes, AVX2) on random rows with NaN, infinities,
 // zeros of both signs and flats below the least one, for every combination of the steps; the
 // counts of samples; whole frames through CalibrationMasters::calibrate for every flat
@@ -176,7 +177,8 @@ ReferenceCounts reference_calibration(std::span<const float> input, const float*
             if (steps.clip_here && !std::isnan(value)) {
                 value = std::clamp(value, 0.0, 1.0);
             }
-            output[i] = static_cast<float>(value);
+            output[i] = std::isinf(unclipped) ? std::numeric_limits<float>::quiet_NaN()
+                                              : static_cast<float>(value);
             if (steps.count_here) {
                 const double counted = unclipped;
                 if (std::isfinite(counted)) {

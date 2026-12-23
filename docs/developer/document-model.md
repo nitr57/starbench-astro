@@ -438,8 +438,8 @@ composite, the layers with their masks, the selection, the active layer, the met
 of the view and the archive. It does not hold the images of older states or the steps that are
 undone when it is saved. Opening a project starts a new history for undo at the saved state.
 
-The history ends with its document. When the program closes an image or quits, only unsaved changes
-of images are asked about, not a running step. The step is cancelled and its result does not reach
+The history ends with its document. When the program closes an image or quits, it asks about
+unsaved changes and about a running step. The step is then cancelled and its result does not reach
 the document; see [Steps](gui.md#steps).
 
 `ProjectArchive` is what the document carries along from the file (`Document::archive`):
@@ -479,7 +479,8 @@ memory, with its images in the shared storage. These histories are not saved. Th
 
 **A kind of step.** Add the value at the end of `StepKind`, because projects store its number,
 counted from 0 in the order of declaration. The same holds for `ModelKept` and
-`SelectionCombination`. A version that does not know a number refuses the whole project; see
+`SelectionCombination`. A version that does not know the number of a `StepKind` opens the project as a
+flat picture; one that does not know a number of the other two refuses it. See
 [Project files](../formats/project.md). For a new `StepKind`, extend
 
 - the reader in `engine/src/io/project_file.cpp`, which names the last value,
@@ -509,7 +510,7 @@ composite would be reused.
 | History and its storage | `tests/document_history_test.cpp`, `tests/document_storage_test.cpp` |
 | Selections | `tests/document_selection_test.cpp`, `tests/selection_shape_test.cpp`, `tests/document_similarity_test.cpp`, `tests/mask_image_test.cpp` |
 | Painting and transforms | `tests/document_paint_test.cpp`, `tests/document_clone_test.cpp`, `tests/document_gradient_test.cpp`, `tests/document_transform_test.cpp` |
-| Projects and variants | `tests/project_file_test.cpp`, `app/tests/project_open_test.cpp`, `app/tests/variants_test.cpp` |
+| Projects and variants | `tests/project_file_test.cpp`, `app/tests/project_open_test.cpp`, `app/tests/saving_losses_test.cpp`, `app/tests/variants_test.cpp` |
 | Cache and history in the program | `app/tests/layer_cache_test.cpp`, `app/tests/render_cache_budget_test.cpp`, `app/tests/settings_test.cpp`, `app/tests/copy_history_test.cpp` |
 
 `tests/document_render_test.cpp` compares the composite with a straightforward implementation written

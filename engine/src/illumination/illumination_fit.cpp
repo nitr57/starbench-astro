@@ -31,6 +31,8 @@ constexpr int rejection_rounds = 10;
 constexpr int most_steps = 200;
 /// The fewest points per parameter.
 constexpr std::size_t points_per_parameter = 3;
+/// The fewest cells the correction test is fitted to.
+constexpr std::ptrdiff_t least_correction_points = 12;
 
 /// The radial factor and its parts at u, v.
 struct Radial {
@@ -298,7 +300,7 @@ FalloffSolution fit_falloff(const std::vector<IlluminationPoint>& points, double
 CorrectionSolution fit_correction(const std::vector<CorrectionPoint>& points) {
     CorrectionSolution solution;
     const std::size_t n = points.size();
-    if (n < 12) {
+    if (n < least_correction_points) {
         return solution;
     }
     double largest = 0.0;
@@ -343,7 +345,7 @@ CorrectionSolution fit_correction(const std::vector<CorrectionPoint>& points) {
         }
         // The last fit is kept with the cells it was made with.
         if (round + 1 == rejection_rounds || next == used ||
-            std::count(next.begin(), next.end(), 1) < 12) {
+            std::count(next.begin(), next.end(), 1) < least_correction_points) {
             break;
         }
         used = std::move(next);

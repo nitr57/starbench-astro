@@ -16,8 +16,9 @@
 // Median-wavelet: at layer i the median residual m_i = c_i - M_i(c_i), M_i the median of radius
 // 2^(i+1) (the reach of the smoothing below), marks what is brighter or darker than most of its
 // surroundings; its significant part, |m_i| > 3 n'_i with n'_i the noise of m_i (1.4826 times the
-// MAD of the residuals, clipped at 3 widths about their median until the set holds still:
-// clipped_background in statistics_range.h), is kept out of the smoothing:
+// MAD of the residuals, clipped at 3 widths about their median until the set holds still,
+// the median moves by at most a thousandth of the width, or after ten rounds: clipped_background in
+// statistics_range.h), is kept out of the smoothing:
 //     c_{i+1} = h_i * (c_i - m_i [|m_i| > 3 n'_i]),
 // h_i the B3-spline kernel of the starlet transform at scale i (starlet_kernel, taps 2^i apart).
 // Layer i is that of the starlet transform, structures of 2^i to 2^(i+1) pixels, where the plane

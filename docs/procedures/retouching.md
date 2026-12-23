@@ -287,7 +287,10 @@ $S(\tau)$ takes the place of $\tau$.
   broad repair on a smooth background shows no seam; two filaments across a defect 210 pixels wide
   are continued with a mean error below 0.017, where they differ from the background by 0.1 and
   0.08.
-- No test checks the numbers of the Healing Brush.
+- The same file checks what the Spot Healing Brush narrows a wide brush to: the thresholds of 10 and
+  4 MAD, the four quiet bands, the soft edge, the diameter of 40 pixels and the 32 finite samples.
+- It compares the Healing Brush with the correction from the ring written out a second time in the
+  test, for brushes of 1 to 90 pixels, within $3\cdot 10^{-7}$.
 
 ## Edge cases, NaN and colour
 

@@ -498,6 +498,7 @@ def test_make_superbias_models_the_columns_of_a_master_bias():
     assert np.sqrt(np.mean(error ** 2)) < 0.5 * 0.001
     assert report["residual_noise"][0] == pytest.approx(0.001, rel=0.25)
     assert report["row_spread"] == [0.0]
+    assert report["warnings"] == []
     keywords = {keyword.name: keyword.value for keyword in superbias.keywords}
     assert keywords["BIASMODL"] == "superbias"
     assert keywords["BIASSRC"] == "bias.fits"
@@ -505,6 +506,14 @@ def test_make_superbias_models_the_columns_of_a_master_bias():
         other, _ = starbench.make_superbias(starbench.Image(master.astype(np.float32)),
                                             layers=3, bias_name="bias.fits", threads=threads)
         np.testing.assert_array_equal(other.samples, superbias.samples)
+
+    # A column without any value stays without one, with a warning.
+    gap = master.astype(np.float32)
+    gap[:, 5] = np.nan
+    empty_column, report = starbench.make_superbias(starbench.Image(gap), layers=3)
+    assert np.isnan(empty_column.samples[0][:, 5]).all()
+    assert len(report["warnings"]) == 1
+    assert "no value in 1 column;" in report["warnings"][0]
 
     image = starbench.Image(master.astype(np.float32))
     for name, value in [("layers", 0), ("layers", 11), ("trim", 0.5), ("transform", "wavelet")]:

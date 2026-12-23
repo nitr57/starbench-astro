@@ -61,20 +61,20 @@
 // coefficients exceeding 3 sigma_j retain local chromatic detail. The output plane is the
 // input minus what is taken away, never rebuilt from its layers. The lightness is not touched.
 //
-// Siril's RGB Composition documents lightness replacement in CIE L*a*b*:
-// https://siril.readthedocs.io/en/latest/processing/rgbcomp.html. See also U. Pen (1999),
-// https://arxiv.org/abs/astro-ph/9904170, for three noise widths as a wavelet threshold.
-// For the transfer controls see the replies by J. Conejero cited in the LRGB section of
-// docs/architecture.md.
-// The transfer curves (the midtone transfer function on L*/100 and on C*/200), the order of
-// noise reduction and saturation, the wavelet (the starlet), the noise estimate, the weights (the
-// luminance weight as a share of the lightness, as the forum reply of 2009 describes it, rather
-// than a factor of the luminance image; uniform ranges as division by the largest weight) and
-// the range rule are Starbench's choices, kept in the small functions of channels/lrgb.h so that
-// they can be changed after measurements; docs/architecture.md lists the comparisons that would
-// settle them. The luminance ratio for linear images and the matching of the luminance by the
-// ratio of medians follow ideas of two open-source programs (docs/architecture.md); no code of
-// theirs is used.
+// Sources. Replacing the lightness in CIE L*a*b* is as Siril's documentation of RGB composition
+// describes it, https://siril.readthedocs.io/en/latest/processing/rgbcomp.html. The luminance
+// weight as a share of the lightness, the controls of lightness and saturation as midtones balances
+// with 0.5 as the neutral value, the noise reduction of the chrominance, the option of uniform
+// ranges, and the defaults of lightness 0.5, weights of 1 and uniform ranges switched on follow the
+// forum replies by J. Conejero that docs/processes/lrgb_combination.md cites. The luminance ratio
+// for linear images and the matching of the luminance by the ratio of medians are as in Seti Astro
+// Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro), its
+// documentation of luminance recombination. No code of these programs is used. See also U.-L. Pen
+// (1999), https://arxiv.org/abs/astro-ph/9904170, for three noise widths as a wavelet threshold.
+// The scales of the transfer curves (L*/100 and C*/200), the order of noise reduction and
+// saturation, the division by the largest weight, the wavelet (the starlet), the noise estimate and
+// the range rule are Starbench's own, kept in the small functions of channels/lrgb.h so that they
+// can be changed after measurements.
 //
 // Linear images. CIE L*a*b* and the sRGB encoding are meant for stretched samples. On linear
 // samples the process runs, but the lightness and colour it computes are not those a viewer sees;
@@ -92,8 +92,7 @@
 // double-double functions of dynamic_range_compression_image.comp, within a tolerance; the noise
 // reduction needs the starlet transform and the median of the noise estimate on whole planes,
 // which have no GPU path of their own; and the process is not one that previews run often (it
-// reads other images, so it cannot be an adjustment layer). See docs/architecture.md, "LRGB
-// Combination".
+// reads other images, so it cannot be an adjustment layer). See docs/processes/lrgb_combination.md.
 //
 // The other images. Parameters name them (TextParameter::names_image), each optional; the process
 // reads them through ExecutionContext::images when it runs and checks them (check_images: one
@@ -105,6 +104,7 @@
 #include "multiscale/noise_estimate.h"
 #include "multiscale/plane_filters.h"
 #include "multiscale/starlet.h"
+#include "process/credits.h"
 #include "process/float_result.h"
 #include "process/parallel.h"
 #include "statistics_range.h"
@@ -194,15 +194,26 @@ ProcessDeclaration lrgb_combination_declaration() {
         "luminance image to it by their medians. For linear images choose Luminance ratio: each "
         "pixel is multiplied by its new luminance over its old one, which keeps the proportions of "
         "its channels, and the image is stretched afterwards. That method raises the colour noise "
-        "of a dark sky together with the pixels, and it has no curves and no noise reduction.\n"
+        "of a dark sky together with the pixels, and it has no curves and no noise reduction. "
+        "With it a linear image stays linear; with CIE L*a*b* the result counts as a stretched "
+        "image.\n"
         "\n"
         "A pixel with a missing (NaN) or infinite value in any image that takes part ends without "
         "a value. A one-channel image has no colour, and the process leaves it as it is.";
+    declaration.credits = {
+        detail::seti_astro_suite_pro_credit(CreditKind::idea, "luminance recombination",
+                                            "luminance ratio and matching by the medians"),
+        detail::siril_credit(CreditKind::idea, "RGB composition",
+                             "lightness replaced in CIE L*a*b*")};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): it reads other images.
     declaration.reduced_preview = ReducedPreview::full;
-    // A replacement of the lightness and two curves: the result counts as stretched.
-    declaration.keeps_linearity = false;
+    // The luminance ratio multiplies each pixel by a factor. CIE L*a*b* replaces the lightness and
+    // has two curves: its result counts as stretched.
+    declaration.keeps_linearity = true;
+    declaration.changes_linearity_with = [](const ParameterSet& parameters) {
+        return parameters.choice("method") != options::ratio;
+    };
     // The noise reduction reads neighbours.
     declaration.pointwise = false;
 
@@ -560,17 +571,17 @@ double matching_factor(const ColourSource& colour, const Image& luminance, const
     const double given_median =
         detail::range_statistics(luminance.plane(0), lowest, highest, context.part(0.65, 1.0))
             .median;
+    const std::string own_name = lab ? "the colour's lightness" : "the colour's luminance";
     if (!(own_median > least_median) || !(given_median > least_median)) {
         context.report_caution(
             "LRGB Combination did not match the luminance '" + name + "': the median of " +
-            (!(given_median > least_median) ? "the luminance image" : "the colour's lightness") +
-            " is not above " + detail::shortest_real_text(least_median) +
-            ", so the luminance is taken as it is.");
+            (!(given_median > least_median) ? "the luminance image" : own_name) + " is not above " +
+            detail::shortest_real_text(least_median) + ", so the luminance is taken as it is.");
         return 1.0;
     }
     const double factor = own_median / given_median;
-    context.report_message("LRGB Combination matched the luminance '" + name +
-                           "' to the colour's lightness: its samples were multiplied by " +
+    context.report_message("LRGB Combination matched the luminance '" + name + "' to " + own_name +
+                           ": its samples were multiplied by " +
                            detail::shortest_real_text(factor) + ".");
     return factor;
 }

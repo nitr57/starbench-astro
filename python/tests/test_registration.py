@@ -383,7 +383,7 @@ def test_drizzle_frames_drizzles_the_frames_of_a_registration_record(tmp_path):
     # The rejection's curvature term is scaled to the stars the registration measured.
     assert report["rejection_fwhm"] == pytest.approx(FWHM, rel=0.15)
     assert [frame["path"] for frame in report["frames"]] == paths
-    assert report["frames"][0]["is_reference"]
+    assert report["reference"] == 0
     # The stars keep their width, in reference pixels.
     measured = starbench.measure_stars(image)
     assert measured["median_fwhm"] / 1.5 == pytest.approx(FWHM, rel=0.15)
@@ -419,3 +419,45 @@ def test_drizzle_frames_drizzles_the_frames_of_a_registration_record(tmp_path):
     assert np.nanmax(disc_weights.samples) > 0
     with pytest.raises(starbench.ImageIoError):
         starbench.drizzle_frames(tmp_path / "missing.json")
+
+
+def recorded_frames(tmp_path):
+    """The registration record of the frames, with their transformations only."""
+    paths = frames(tmp_path, field())
+    return starbench.register_frames(paths, tmp_path / "out", reference=paths[0],
+                                     record="registration.json", transforms_only=True)["record"]
+
+
+def test_drizzle_frames_takes_the_reference_and_the_limits_of_every_method(tmp_path):
+    record = recorded_frames(tmp_path)
+    kept, _, report = starbench.drizzle_frames(record, scale=1, reference="record")
+    best, _, best_report = starbench.drizzle_frames(record, scale=1, reference="best")
+    assert report["reference"] == 0
+    weights = [frame["weight"][0] for frame in best_report["frames"]]
+    assert best_report["reference"] == int(np.argmax(weights))
+    with pytest.raises(starbench.ParameterError, match="reference"):
+        starbench.drizzle_frames(record, reference="first")
+    # The defaults are those of integrate_frames; each limit reaches the first result's method.
+    same, _, _ = starbench.drizzle_frames(record, scale=1, winsorisation_cutoff=5.0)
+    assert np.array_equal(same.samples, kept.samples, equal_nan=True)
+    for rejection, limits in (
+            ("winsorised_sigma_clipping", {"winsorisation_cutoff": 0.5}),
+            ("linear_fit_clipping", {"linear_fit_low": 0.0}),
+            ("linear_fit_clipping", {"linear_fit_high": 0.0}),
+            ("generalised_esd", {"esd_outliers": 2.0}),
+            ("generalised_esd", {"esd_significance": 2.0}),
+            ("generalised_esd", {"esd_low_relaxation": 0.5})):
+        with pytest.raises(starbench.ParameterError, match=next(iter(limits))):
+            starbench.drizzle_frames(record, rejection=rejection, **limits)
+
+
+def test_drizzle_frames_on_a_device_gives_the_same_bits(tmp_path, gpu_devices_under_test):
+    record = recorded_frames(tmp_path)
+    image, weights, report = starbench.drizzle_frames(record, scale=1.5, device=None)
+    assert report["device"] == "" and report["device_rows"] == 0
+    for device in gpu_devices_under_test:
+        drizzled, drops, on_device = starbench.drizzle_frames(record, scale=1.5, device=device)
+        assert np.array_equal(drizzled.samples, image.samples, equal_nan=True)
+        assert np.array_equal(drops.samples, weights.samples)
+        # The first result was combined there, or a note says why it was not.
+        assert on_device["device"] == device.name or on_device["device_note"]

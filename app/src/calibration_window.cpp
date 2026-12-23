@@ -3047,10 +3047,26 @@ void CalibrationWindow::store() const {
     }
 }
 
-void CalibrationWindow::closeEvent(QCloseEvent* event) {
-    if (running_ && cancel_) {
+bool CalibrationWindow::closing_ends_work() const {
+    // Make Master is hidden once it was cancelled by closing it.
+    return (running_ && cancel_ && !cancel_->load()) ||
+           (master_dialog_ != nullptr && master_dialog_->running() && master_dialog_->isVisible());
+}
+
+void CalibrationWindow::end_work() {
+    if (running_ && cancel_ && !cancel_->load()) {
         cancel_->store(true);
         log_.warning(tr("Calibration was cancelled: its window was closed."));
+    }
+    if (master_dialog_ != nullptr) {
+        master_dialog_->close();
+    }
+}
+
+void CalibrationWindow::closeEvent(QCloseEvent* event) {
+    if (!may_close(*this, *this)) {
+        event->ignore();
+        return;
     }
     store();
     event->accept();

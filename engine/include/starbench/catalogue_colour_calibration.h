@@ -17,8 +17,7 @@
 // in red_factor, green_factor and blue_factor. A program fits first (fit_colour_to_catalogue),
 // then applies the process with the parameters of the result (with_fitted_factors), so that the
 // step its history records holds the factors and is computed again bit for bit without the
-// catalogue. docs/architecture.md (section "Spectrophotometric colour calibration") has the
-// details.
+// catalogue. docs/processes/spectrophotometric_colour_calibration.md has the details.
 //
 //     const starbench::Process& spcc =
 //         *starbench::find_process(starbench::colour_calibration_identifier);
@@ -110,10 +109,11 @@ struct CatalogueColourCalibration {
     std::optional<WorldCoordinates> solution;
     std::optional<PlateSolution> solved;
     /// The stars asked for: G down to magnitude_limit (the last limit of the queries, see
-    /// fit_colour_to_catalogue), the stars the catalogue gave (only those that fall into the
-    /// image are asked for, so field_stars is the same number), those of the brightest
-    /// most_stars of them with a spectrum whose spectrum came, and (with colour_index_stars)
-    /// the brightest of the others with a colour index that fill up to most_stars.
+    /// fit_colour_to_catalogue, or the depth the catalogue's stars reach where that is less), the
+    /// stars the catalogue gave (only those that fall into the image are asked for, so field_stars
+    /// is the same number), those of the brightest most_stars of them with a spectrum whose
+    /// spectrum came, and (with colour_index_stars) the brightest of the others with a colour index
+    /// that fill up to most_stars.
     double magnitude_limit = 0.0;
     std::size_t catalogue_stars = 0;
     std::size_t field_stars = 0;
@@ -155,6 +155,12 @@ fit_colour_to_catalogue(const Image& image, const ParameterSet& parameters,
 /// another process and for factors outside 0.01 to 100.
 [[nodiscard]] ParameterSet with_fitted_factors(const ParameterSet& settings,
                                                const std::array<double, 3>& factors);
+
+/// Writes into an image's header keywords the curves and the white reference that the settings
+/// of a calibration stand for (remember_calibration of starbench/broadband_star_colour.h), as
+/// the process does when it fits the factors itself: for a program that fits first and applies
+/// the factors after. Throws ParameterError for a set of another process.
+void remember_calibration_settings(ImageMetadata& metadata, const ParameterSet& settings);
 
 /// The sentences that say what a fit found, for a log and the command line: the factors, the
 /// stars used and rejected and the scatter, then how many of the stars used had a spectrum and

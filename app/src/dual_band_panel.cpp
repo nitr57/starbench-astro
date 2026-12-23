@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -224,7 +225,8 @@ DualBandPanel::DualBandPanel(ParameterForm& form, QWidget* parent) : QWidget(par
     notes << infrared_notes(form_.declaration(), ColourCameraParameters{});
     note_->set_possible_texts(notes);
     layout->addWidget(note_);
-    show_note(QString(), false);
+    const QString left_out = left_out_curves_note();
+    show_note(left_out, !left_out.isEmpty());
 
     connect(&form_, &ParameterForm::changed, this, &DualBandPanel::update_infrared_note);
     connect(&form_, &ParameterForm::changed, this, &DualBandPanel::update_kept);
@@ -422,13 +424,15 @@ void DualBandPanel::choose_file(CurveKind kind) {
 }
 
 bool DualBandPanel::import_curve(const QString& file, CurveKind kind) {
-    CurveImportOptions options;
-    options.kind = kind;
     try {
-        const Curve curve = import_curve_file(to_path(file), options);
+        const std::optional<Curve> curve = import_curve_or_ask(this, file, kind);
+        if (!curve) {
+            show_note(curve_kept_note(file), false);
+            return false;
+        }
         form_.refresh_choices();
         show_note(tr("Imported \"%1\" (%2) from %3; it is among the choices now.")
-                      .arg(to_qstring(curve.name()), to_qstring(curve.identifier()),
+                      .arg(to_qstring(curve->name()), to_qstring(curve->identifier()),
                            QFileInfo(file).fileName()),
                   false);
         return true;

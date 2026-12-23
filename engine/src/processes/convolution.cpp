@@ -176,19 +176,17 @@ ProcessDeclaration convolution_declaration() {
         "weights other than 0, the size of the image and the spread of its values (with up to "
         "120 such weights it always does; a kernel image of several channels decides for each "
         "channel's kernel), and a graphics card takes those of up to 4096 where every channel's "
-        "kernel is summed directly. Large "
-        "kernels are computed by Fourier transform in tiles of up to 4096 x 4096 pixels, on the "
-        "processor also where a graphics card is chosen, which takes working memory of up to "
-        "about 750 MB "
-        "besides the image and its result; each result then differs from the exact convolution by "
-        "at most its "
-        "own rounding to the precision of the samples plus 4e-8 times the sum of the "
-        "magnitudes of the weights times the largest value within the kernel's reach, so that a "
-        "bright star elsewhere does not disturb a faint result, and pixels with nothing but 0 "
-        "within the reach stay exactly 0. Next to pixels without a value, the allowance of a "
-        "kernel of weights of at least 0 is divided by the share of the weights that falls on "
-        "pixels with a value; where that share is at most about a thousandth, the pixel is "
-        "summed directly.";
+        "kernel is summed directly. Shape 2 with Aspect ratio 1 is computed as in Gaussian Blur, "
+        "with its accuracy. Other large kernels are computed by Fourier transform in tiles of up "
+        "to 4096 x 4096 pixels, on the processor also where a graphics card is chosen, which takes "
+        "working memory of up to about 750 MB besides the image and its result; each result then "
+        "differs from the exact convolution by at most its own rounding to the precision of the "
+        "samples plus 4e-8 times the sum of the magnitudes of the weights times the largest value "
+        "within the kernel's reach, so that a bright star elsewhere does not disturb a faint "
+        "result, and pixels with nothing but 0 within the reach stay exactly 0. Next to pixels "
+        "without a value, the allowance of a kernel of weights of at least 0 is divided by the "
+        "share of the weights that falls on pixels with a value; where that share is at most about "
+        "a thousandth, the pixel is summed directly.";
     declaration.keeps_size = true;
     // Convolution is linear: a linear image stays linear. The magnitude of the result and its
     // range mapped to 0 to 1 are not.
@@ -326,8 +324,9 @@ ProcessDeclaration convolution_declaration() {
             .identifier = "kernel_image",
             .label = "Kernel image",
             .help = "The image that is the kernel: in the program the name of an open image, on "
-                    "the command line the path of a file. One channel, or as many as the image; "
-                    "at most 2049 x 2049 pixels. Only for Kernel Image.",
+                    "the command line the path of a file; in Python, "
+                    "starbench.convolve_with_image takes the image itself. One channel, or as "
+                    "many as the image; at most 2049 x 2049 pixels. Only for Kernel Image.",
             .kind = TextParameter{.default_value = "",
                                   .maximum_length = 1024,
                                   .examples = {"PSF"},

@@ -97,21 +97,25 @@ QString translation_code(Language language, const QStringList& system_languages)
     return in_use == Language::english ? QString() : language_key(in_use);
 }
 
+QTranslator* install_qt_translation(QCoreApplication& application, const QString& code,
+                                    const QString& folder) {
+    auto* translator = new QTranslator(&application);
+    if (!translator->load(QStringLiteral("qtbase_") + code, folder)) {
+        delete translator;
+        return nullptr;
+    }
+    QCoreApplication::installTranslator(translator);
+    return translator;
+}
+
 bool install_translations(QCoreApplication& application, Language language) {
     const QString code = translation_code(language, QLocale::system().uiLanguages());
     if (code.isEmpty()) {
         return false;
     }
     // Qt's own texts first, so that the program's take precedence where both have one (the
-    // translator installed last is asked first). The packages carry no translations of Qt;
-    // where Qt is installed with them, the standard buttons are translated too.
-    auto* qt = new QTranslator(&application);
-    if (qt->load(QStringLiteral("qtbase_") + code,
-                 QLibraryInfo::path(QLibraryInfo::TranslationsPath))) {
-        QCoreApplication::installTranslator(qt);
-    } else {
-        delete qt;
-    }
+    // translator installed last is asked first).
+    install_qt_translation(application, code, QLibraryInfo::path(QLibraryInfo::TranslationsPath));
     auto* own = new QTranslator(&application);
     if (!own->load(QStringLiteral(":/translations/starbench_") + code)) {
         delete own;
@@ -178,7 +182,7 @@ std::string engine_texts_source() {
         "// The texts of the engine's process declarations and of the commands that work on\n"
         "// frame files, for lupdate: the program asks for their translations when it makes\n"
         "// the processes and the commands' forms (language.cpp). Made by\n"
-        "// engine_texts_source; do not edit, see docs/architecture.md, \"Language\".\n"
+        "// engine_texts_source; do not edit, see docs/developer/translations.md.\n"
         "\n"
         "// clang-format off\n"
         "\n"

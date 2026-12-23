@@ -34,9 +34,10 @@ namespace starbench {
 /// The XML namespace of a project's own elements.
 inline constexpr std::string_view project_namespace = "urn:x-starbench:project";
 
-/// The version of the project format this build writes and reads, "major.minor". A file also
-/// names the oldest format version that renders it correctly (its reader version); a reader whose
-/// format version is at least that ignores the elements and attributes it does not know.
+/// The newest version of the project format this build writes and reads, "major.minor":
+/// save_project writes 1.2 for a project with an active variant and 1.1 for one without. A file
+/// also names the oldest format version that renders it correctly (its reader version); a reader
+/// whose format version is at least that ignores the elements and attributes it does not know.
 inline constexpr std::string_view project_format_version = "1.2";
 
 /// Settings of the view of an image that a project keeps, as names and values the program
@@ -127,6 +128,10 @@ struct ProjectSaveOptions {
     BeforePublish before_publish = {};
     /// Compress the visible image too. Layers and masks are always compressed.
     bool compress_composite = false;
+    /// Whether every data block (the composite, the ICC profile, the layers, masks and selections,
+    /// those of the snapshots too) carries a SHA-256 checksum of the bytes as stored (XISF 1.0,
+    /// 10.5), which reading verifies.
+    bool checksums = false;
 };
 
 /// What save_project wrote.
@@ -165,12 +170,25 @@ ProjectSaveResult save_project(const Document& document, const Image& composite,
 /// Why the layers of a project file were not read.
 enum class ProjectProblem {
     none,
-    /// The file needs a newer format version than this build's (ProjectReading::reader_version).
+    /// The file needs a newer format version than this build's (ProjectReading::reader_version),
+    /// or holds a step of a kind this build does not know (ProjectReading::step_kind).
     newer_format,
-    /// An adjustment layer names a process this build does not have, or a parameter it does not
-    /// know or a value it refuses (ProjectReading::process, ProjectReading::parameter): leaving
-    /// the layer out would change the picture.
+    /// An adjustment layer of the current layers or of the open variant names a process this
+    /// build does not have, or a parameter it does not know or a value it refuses
+    /// (ProjectReading::process, ProjectReading::parameter): leaving the layer out would change
+    /// the picture.
     unknown_process,
+};
+
+/// A snapshot or variant that read_project left out: one of its adjustment layers names a
+/// process this build does not have, or a parameter it does not know or a value it refuses.
+struct LeftOutSnapshot {
+    std::string name;
+    /// Whether it is a variant; otherwise it is a snapshot.
+    bool variant = false;
+    /// The process and parameter, as ProjectReading::process and ProjectReading::parameter.
+    std::string process;
+    std::string parameter;
 };
 
 /// What read_project found.
@@ -183,6 +201,11 @@ struct ProjectReading {
     /// process is known but a parameter is not, or its value is refused.
     std::string process;
     std::string parameter;
+    /// For newer_format: the number of the unknown kind of step, where that is the reason.
+    std::optional<std::uint64_t> step_kind;
+    /// The snapshots and variants that are in the file but not in the document, in the order of
+    /// the file. The variants that remain are joined as if those left out had been deleted.
+    std::vector<LeftOutSnapshot> left_out;
     /// Whether the file's image is not the composite the project wrote: another program changed
     /// the picture and kept the project element. The layers are as saved; the changed picture
     /// is what load_image reads.
@@ -192,16 +215,26 @@ struct ProjectReading {
     std::string program;
     std::string format_version;
     std::string reader_version;
+    /// Whether the format version of the file is newer than this build's, also where the layers
+    /// were read: what this build does not know of the file was then passed over.
+    bool written_in_newer_format = false;
     ProjectViewSettings view;
+
+    /// Whether the document lacks, or may lack, something the file holds, so that saving it over
+    /// the file loses that: tell the user on opening, and ask before saving over the file.
+    [[nodiscard]] bool incomplete() const noexcept {
+        return !document || written_in_newer_format || !left_out.empty();
+    }
 };
 
 /// Reads a project file. The document takes the metadata of the file's image (keywords, ICC
 /// profile, display function), so that keywords another program edited in place are kept, and
 /// its history is kept in storage. Throws ImageIoError for a file that is no project, damaged or
-/// truncated, or whose layers break the rules of the document model. Reports the share of the
+/// truncated, or whose layers break the rules of the document model, and where memory ran out, then
+/// with the std::bad_alloc nested in it (std::rethrow_if_nested). Reports the share of the
 /// composite and layer samples read through the context's progress, and stops at its
-/// cancellation flag. In on-demand mode the archive keeps the original file open and
-/// decoding errors in snapshot pixels are reported on use or save.
+/// cancellation flag. In on-demand mode the archive keeps the original file open, and
+/// decoding errors and wrong checksums of snapshot pixels are reported on use or save.
 [[nodiscard]] ProjectReading read_project(const std::filesystem::path& path,
                                           const HistoryStorage& storage = HistoryStorage::shared(),
                                           const ExecutionContext& context = {},

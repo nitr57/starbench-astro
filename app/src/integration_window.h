@@ -7,8 +7,8 @@
 // images: it has no target line and no preview. Keep as Icon keeps its options and the keyword
 // of the weights, with the frames (each used or not, the reference) and the folder of the local
 // normalisation data, as a process icon (command_icons.h); such an icon opened again brings them
-// back here. What it makes opens as new unsaved images: the integrated image and,
-// if chosen, its two rejection maps.
+// back here. What it makes, the integrated image and, if chosen, its two rejection maps, opens as
+// new unsaved images, is written into a folder, or both (frame_workspace.h).
 //
 // At the left is the list of frames: added with Add Files and Add Folder (image files in the
 // folder and its subfolders) or dropped on the window, each with a check box that says whether it
@@ -39,6 +39,7 @@
 
 #include "command_icons.h"
 #include "integration_run.h"
+#include "running_work.h"
 #include "steady_text.h"
 
 #include <QString>
@@ -67,7 +68,7 @@ class HelpTip;
 class Log;
 class ParameterForm;
 
-class IntegrationWindow : public QWidget, public CommandIconWindow {
+class IntegrationWindow : public QWidget, public CommandIconWindow, public RunningWork {
     Q_OBJECT
 
   public:
@@ -129,6 +130,9 @@ class IntegrationWindow : public QWidget, public CommandIconWindow {
     bool run();
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
+    /// The run, until it is cancelled (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override;
+    void end_work() override;
     /// The report of the last run that finished, if there was one.
     [[nodiscard]] const std::optional<IntegrationReport>& report() const noexcept {
         return report_;

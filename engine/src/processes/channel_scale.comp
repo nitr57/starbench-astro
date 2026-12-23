@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // A factor and an offset per channel on the GPU: the tile kernel of colour_balance, of the
-// correction step of neutral_background and of invert. The host side is channel_scale.cpp, the
-// CPU reference is the loop of each process (colour_balance.cpp, neutral_background.cpp,
-// invert.cpp).
+// correction step of neutral_background, of invert and of linear_fit. The host side is
+// channel_scale.cpp, the CPU reference is the loop of each process (colour_balance.cpp,
+// neutral_background.cpp, invert.cpp, linear_fit.cpp).
 //
 // The CPU computes each sample v of a channel as
 //
 //     colour_balance:      float_result(double(v) * factor)
 //     neutral_background:  float_result(double(v) * factor + offset)
+//     linear_fit:          the same, factor and offset the slope and intercept of the line
 //     invert:              float_result(1.0 - double(v)), here v * (-1) + 1, the same double,
 //                          since the product with -1 is exact
 //

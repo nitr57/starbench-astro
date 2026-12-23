@@ -137,6 +137,8 @@ class GeometryPanel : public QWidget {
     QPointer<CropOverlay> overlay_;
     QPointer<ImageView> filtered_;
     std::optional<CropDrag> drag_;
+    /// The settings when the drag in progress was pressed.
+    std::optional<ParameterSet> pressed_;
     std::optional<QPointF> pointer_;
     bool space_ = false;
     /// The settings before the first drag since they were set otherwise, and those the latest

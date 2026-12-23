@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // A factor and an offset per channel on the GPU (channel_scale.comp), shared by colour_balance,
-// the correction step of neutral_background and invert. The results equal the CPU loops of those
-// processes bit for bit; channel_scale.comp explains why. The fast variant for previews
+// the correction step of neutral_background, invert and linear_fit. The results equal the CPU loops
+// of those processes bit for bit; channel_scale.comp explains why. The fast variant for previews
 // (channel_scale_fast.comp) computes in 32-bit floating point and keeps infinities as they are,
 // which is right for factors above 0 only.
 

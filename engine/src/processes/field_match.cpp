@@ -2,7 +2,7 @@
 
 // field_match: gives each field of a mosaic, on one sky grid, the correction v' = gain * v +
 // background(x, y) of one joint solution over all overlaps (starbench/field_matching.h,
-// match_fields). docs/architecture.md, section "Mosaics", describes the method.
+// match_fields). docs/processes/field_match.md describes the method.
 //
 // Settling. With Solution "solve" the process reads the fields its parameter names
 // (ExecutionContext::images and headers), with Reference "catalogue" asks the star catalogue
@@ -91,8 +91,8 @@ ProcessDeclaration field_match_declaration() {
         "once more, so gains the overlaps cannot pin are found and groups of fields apart share "
         "one brightness; the mean gain stays 1. Each field needs an astrometric solution (the "
         "sky grid gives one) and at least 10 catalogue stars with a spectrum that it shows "
-        "unsaturated; fields taken through a narrowband filter are refused, as are fields whose "
-        "stars the catalogue cannot give (offline, without them stored): choose another "
+        "unsaturated; fields whose header names a narrowband filter are refused, as are fields "
+        "whose stars the catalogue cannot give (offline, without them stored): choose another "
         "reference then. Fields that hang together through no overlap are matched as groups of "
         "their own, with a warning. The console reports for "
         "every field its gain with its error and stars, its background and what was held, and "
@@ -122,9 +122,10 @@ ProcessDeclaration field_match_declaration() {
     declaration.needs_solution = true;
     // The field's place on the grid, in its header, chooses its correction.
     declaration.reads_metadata = true;
-    // The rules for gains and slopes that the overlaps do not pin (mosaic/match.cpp, Sources).
-    declaration.credits = {detail::seti_astro_suite_pro_credit(CreditKind::idea, "Mosaic Master",
-                                                               "held gains and slopes")};
+    // The rules for gains and slopes that the overlaps do not pin, and the weak priors
+    // (mosaic/match.cpp, Sources).
+    declaration.credits = {detail::seti_astro_suite_pro_credit(
+        CreditKind::idea, "Mosaic Master", "held gains and slopes and the weak priors")};
 
     declaration.parameters = {
         ParameterDeclaration{
@@ -209,7 +210,8 @@ ProcessDeclaration field_match_declaration() {
                                                  .help = "The spectra of the catalogue's stars "
                                                          "tie every field's gain; the mean gain "
                                                          "is 1, the backgrounds 0 on average. "
-                                                         "Asks the star catalogue."}},
+                                                         "Asks the star catalogue if Gains from "
+                                                         "stars is on."}},
                                     .default_value = options::most_connected},
             .used_when = when_solving(),
         },
@@ -319,8 +321,9 @@ class FieldMatchProcess final : public Process {
     }
 
     [[nodiscard]] bool asks_catalogue(const ParameterSet& parameters) const override {
+        // The catalogue ties the gains only: with every gain at 1 there is nothing to ask.
         return parameters.choice("solution") == options::solve &&
-               parameters.choice("reference") == options::catalogue;
+               match_options(parameters).catalogue;
     }
 
     [[nodiscard]] Settlement settle_with_catalogue(const Image& image,

@@ -3,7 +3,7 @@
 // Gradient Removal by Reference: removes from a plate-solved linear image what differs at large
 // scales from a reference image of the same sky, brought onto the image through both
 // astrometric solutions and scaled to it, so that large faint nebulae the reference shows stay.
-// docs/architecture.md (section "Gradient removal by reference") has the method and its limits.
+// docs/processes/reference_gradient_removal.md has the method and its limits.
 //
 // Fitting reads the reference image, applying the model does not. The parameter "model" is
 // "fit", which reads the reference, or "given", which applies the model in "given_model". The

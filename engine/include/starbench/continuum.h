@@ -15,9 +15,8 @@
 //
 // with b the clipped median background of each plane, so that the result keeps the background of
 // the narrowband image, and f the share of the line that the subtracted continuum carries (the
-// line passed by the broadband filter; 0 unless asked for). docs/architecture.md (section
-// "Continuum Subtraction") has the method, its references and what the result with and without
-// stars is.
+// line passed by the broadband filter; 0 unless asked for). docs/processes/continuum_subtraction.md
+// has the method, its references and what the result with and without stars is.
 //
 // The weights are always measured on the images with their stars. The subtraction runs on the
 // images as they are, or on starless ones: given by the user, or made by a star removal bridge in
@@ -65,7 +64,8 @@ struct ContinuumFitOptions {
     double faintest_snr = 20.0;
     /// The brightest stars of the narrowband image measured, at most. From 10 to 100000.
     std::size_t most_stars = 500;
-    /// Tukey's biweight tuning constant in robust standard deviations. From 2 to 10.
+    /// Tukey's biweight tuning constant in units of each star's own uncertainty (its measurement
+    /// error and the intrinsic scatter of the stars together). From 2 to 10.
     double rejection = 4.685;
     /// The fit refuses with fewer stars used. From 3 to 10000.
     std::size_t fewest_stars = 10;
@@ -140,8 +140,8 @@ struct ContinuumStar {
 struct ContinuumAlignment {
     std::string image;
     /// Stars of the narrowband image found in it, and the median shift of their centres from
-    /// the narrowband image's to this image's, in pixels, with its robust spread (1.4826 times
-    /// the median distance of the shifts from it).
+    /// the narrowband image's to this image's, in pixels, with the scatter of the shifts along
+    /// one axis (the median of their distances from it over sqrt(2 ln 2)).
     std::size_t matched = 0;
     double shift_x = 0.0;
     double shift_y = 0.0;

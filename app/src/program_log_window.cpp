@@ -119,7 +119,8 @@ ProgramLogWindow::ProgramLogWindow(Log& log, QString log_folder, QWidget* parent
         open_folder_ = new QPushButton(tr("Open Log Folder"), this);
         open_folder_->setObjectName(QStringLiteral("program_log_open_folder"));
         open_folder_->setToolTip(tr("Shows the folder of the log files in the File Browser: %1. "
-                                    "The newest is starbench.log; the last %2 runs are kept.")
+                                    "The newest is starbench.log; the last %2 files are kept. A "
+                                    "long run can fill more than one.")
                                      .arg(QDir::toNativeSeparators(folder_))
                                      .arg(ProgramLogFile::kept_files));
         set_button_look(*open_folder_, ButtonLook::quiet);

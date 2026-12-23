@@ -29,9 +29,9 @@ black point. Drag it, or click into the plot to set it there. The wheel zooms, a
 moves the part shown.
 
 - The button **Black point** finds the black point in the sky background, and the button **Strength**
-  finds the strength that brings the background to **Background target**. Both fill in what they find as
-  a given value, which you can then change. While **Black point from** is **Sky background**, the button
-  **Strength** fills in the black point as well.
+  finds the strength whose curve brings the background to **Background target**. Both fill in what they
+  find as a given value, which you can then change. While **Black point from** is **Sky background**, the
+  button **Strength** fills in the black point as well.
 - With **Black point from** set to **Sky background** or **Strength from** set to
   **Background target**, the process finds the value anew in every image it is applied to. The
   window shows below the plots what it finds in this one. While the black point is found this way,
@@ -40,10 +40,9 @@ moves the part shown.
   logarithmic scale, and **Pointer** marks the pixel under the pointer in the image window.
 - A line says how many samples lie at or below the black point and how many at or above 1.
 
-A setting that is not used at the moment is switched off. This holds for **Background target** while
-**Strength from** is **Given value**, although the button **Strength** uses it; to change it, choose
-**Background target** under **Strength from** first. The sections **Colour** and **Fine tuning**, which
-holds **Shadow clipping**, are folded at first.
+A setting that is not used at the moment is switched off. **Background target** and **Shadow clipping**
+stay on with a given value too, because the buttons **Strength** and **Black point** use them. The
+sections **Colour** and **Fine tuning**, which holds **Shadow clipping**, are folded at first.
 
 The preview shows the image as Apply leaves it, without the display stretch. On a mask and in the
 window of an adjustment layer, the display stretch stays as it is. Applying the stretch to the pixels
@@ -56,13 +55,13 @@ switches it on again. After a step that found its settings, the console names th
 
 | Parameter | Identifier | Section | Type and values | Default | Used when | Meaning |
 |---|---|---|---|---|---|---|
-| Strength from | `strength_from` | | one of `given`, `background` | `given` | | Given value: Strength is used as it is. Background target: the strength is found from the image, so that its median brightness after the black point becomes Background target; the value found is reported.<br>`given` (Given value): Strength is used as it is.<br>`background` (Background target): The strength that brings the median brightness to Background target. |
-| Background target | `background_target` | | real number from 0.01 to 0.5 | `0.15` | `strength_from` is `background` | Brightness the background should have after the stretch, from 0 (black) to 1 (white): the median brightness after the black point, leaving out pixels at 0 or below (empty borders). For Strength from Background target and the button Strength below the histogram. 0.15 leaves room for curves. |
+| Strength from | `strength_from` | | one of `given`, `background` | `given` | | Given value: Strength is used as it is. Background target: the strength is found from the image, so that the curve takes its median brightness after the black point to Background target; the value found is reported. The median of the result can lie beside the target in a colour image: below it where strong colours are darkened at white, and on either side where the channels are stretched on their own.<br>`given` (Given value): Strength is used as it is.<br>`background` (Background target): The strength whose curve takes the median brightness to Background target. |
+| Background target | `background_target` | | real number from 0.01 to 0.5 | `0.15` | | Brightness the background should have after the stretch, from 0 (black) to 1 (white): the median brightness after the black point, leaving out pixels at 0 or below (empty borders). For Strength from Background target and the button Strength below the histogram. 0.15 leaves room for curves. |
 | Strength | `strength` | | real number from 0.001 to 100000 | `1` | `strength_from` is `given` | How strongly faint parts are brightened. The faintest values become about 19 times brighter at 100, 130 times at 1000 and 1000 times at 10000, while bright parts are compressed so that white stays white. A linear image straight from stacking typically needs between about 50 and 5000; the darker its background, the more. Small values change little; at the minimum the curve is a straight line and only the black point and the clipping at white change the image. |
 | Black point from | `black_point_from` | | one of `given`, `sky` | `given` | | Given value: Black point is used as it is. Sky background: the black point is found from the image, Shadow clipping noise widths below the sky background of the darkest channel; the value found is reported.<br>`given` (Given value): Black point is used as it is.<br>`sky` (Sky background): A few noise widths below the sky background. |
 | Shadow clipping | `shadow_clipping` | Fine tuning | real number from 0.5 to 10 sigma | `2.8` sigma | | How many noise widths below the sky background the black point found from the image lies. The noise width is measured on the darker half of the sky's samples, which stars and nebulae hardly change; the lowest channel decides. Smaller values clip more of the dark noise, larger ones leave a greyer background. |
 | Black point | `black_point` | | real number from 0 to 0.99 | `0` | `black_point_from` is `given` | Brightness that becomes pure black, subtracted before the stretch. Everything at or below it is clipped to black. Set it just below the darkest part of the sky background, not into it, or faint detail is lost; a black point slightly too low leaves a grey background that the stretch brightens too. 0 keeps all dark values. |
-| Keep colour | `keep_colour` | Colour | `true` or `false` | `true` | | On: every channel of a pixel is brightened by the same factor, taken from its brightness, so colours stay as they are and stars keep their colour. Off: every channel is stretched on its own, which turns bright, colourful parts paler and saturated stars white; the other settings under Colour then have no effect. Has no effect on images with one channel. |
+| Keep colour | `keep_colour` | Colour | `true` or `false` | `true` | | On: every channel of a pixel is brightened by the same factor, taken from its brightness, so colours stay as they are and stars keep their colour. Off: every channel is stretched on its own, which turns bright, colourful parts paler and saturated stars white; of the other settings under Colour only Brightness then has an effect, on what Background target measures. Has no effect on images with one channel. |
 | Brightness | `brightness` | Colour | one of `mean`, `luminance` | `mean` | | The brightness of a pixel that the curve stretches and that Background target measures. Mean: the mean of the channels. Luminance: the weighted sum 0.2126 red + 0.7152 green + 0.0722 blue of BT.709, which follows the eye; blue stars then become brighter than with the mean. Images with other than three channels always use the mean.<br>`mean` (Mean of the channels): Every channel counts the same.<br>`luminance` (Luminance (BT.709)): Red, green and blue weighted as the eye sees them. |
 | Highlights | `highlights` | Colour | one of `keep_colour`, `white` | `keep_colour` | | Keep colour: bright parts keep their colour up to white, and a pixel whose brightest channel would pass white is darkened as a whole. Turn white: as the stretched brightness L approaches 1, the colour fades towards a grey of the same brightness, by the share L to the power Whitening power, so that the cores of bright stars end white instead of in a strong, clipped colour.<br>`keep_colour` (Keep colour): The colour is kept up to white.<br>`white` (Turn white): The brightest parts fade to white. |
 | Whitening power | `whitening_power` | Colour | real number from 1 to 20 | `5` | `highlights` is `white` | How close to white the colour starts to fade, with Highlights Turn white: the share of grey is the stretched brightness to this power. At 5 a pixel of brightness 0.5 loses 3 % of its colour, one of 0.9 more than half; larger values keep the colour closer to white. |
@@ -82,8 +81,8 @@ Which setting for the colours:
 ## Method
 
 1. If the settings ask for it, the black point is found in the sky background of the image, and then
-   the strength that brings the median brightness to the target. Both are rounded to the decimals of
-   their settings, so that the same numbers typed in give the same result.
+   the strength whose curve brings the median brightness to the target. Both are rounded to the
+   decimals of their settings, so that the same numbers typed in give the same result.
 
    Code: `engine/src/processes/arcsinh_stretch.cpp`, functions `sky_black_point`, `median_brightness`,
    `strength_for` and `settings_for`.
@@ -142,8 +141,8 @@ the smallest strength, 0.001, it differs from it by less than $10^{-7}$.
 
 ### The strength for a target
 
-With `strength_from` set to `background`, $s$ is the strength that brings the median brightness to the
-target:
+With `strength_from` set to `background`, $s$ is the strength whose curve brings the median brightness
+to the target:
 
 $$
 \frac{\text{asinh}(s X)}{\text{asinh}(s)} = t
@@ -171,7 +170,8 @@ If the background does not come out as you want it, set **Strength** by hand.
 
 With `black_point_from` set to `sky`, the black point lies `shadow_clipping` noise widths below the sky.
 Of the black points of the channels the lowest is taken, so that no channel loses more of its sky than
-`shadow_clipping` asks for, and it is never below 0. The formula is in the section
+`shadow_clipping` asks for, and it is never below 0. A channel whose noise width is 0 has the black
+point 0. The formula is in the section
 [From the darker half](../methods/sky-background.md#from-the-darker-half) of the page Sky background,
 where `shadow_clipping` is called $h$. The result is rounded to seven decimals and is at most 0.99.
 
@@ -209,11 +209,10 @@ parameters are its symbols:
 - The background is already at or above the target: the smallest strength is used. If even the largest
   one does not reach the target, that is used. The console says so in both cases.
 - No pixel above 0, or a median brightness at or below the black point, when the strength is to be
-  found: the process stops with a message, and the image stays as it was. This can also happen to a
-  constant image with **Black point from** set to **Sky background**, because its black point is the
-  constant, rounded to seven decimals. If the rounding lowers it, the process runs with a very high
-  strength instead. Give the black point yourself for such an image.
-- An image without a sample above 0 has the black point 0 when it is taken from the sky.
+  found: the process stops with a message, and the image stays as it was.
+- The black point taken from the sky is 0 for an image without a sample above 0, and for one whose
+  noise width is 0: a constant image, or one with steps so coarse that more than half of the darker
+  half lies on one value.
 - Colour, alpha and further channels: with **Keep colour** on, all channels of the image enter the mean
   and are multiplied by the factor.
 - Selection and mask: settings are found on the whole image. A selection mixes the stretched sample

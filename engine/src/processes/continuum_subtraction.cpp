@@ -32,7 +32,7 @@
 // at the line, and a narrowband filter of full width W (a rectangle, so that W is its integral
 // over its peak), the line in the subtracted continuum is f = sum_j s_j W T_j(line) / integral
 // T_j, where s_j is the candidate's share of the fitted continuum of the stars; the unknown
-// scales of the images cancel in it. The line image is divided by 1 - f, as N. A. James et al.,
+// scales of the images cancel in it. The line image is divided by 1 - f, as P. A. James et al.,
 // A&A 414 (2004) 23, section 4.1, correct for the H-alpha that their R filter passes. Off by
 // default: the curves of the user's filters are seldom known, and a wrong f scales the line.
 
@@ -217,6 +217,10 @@ std::vector<std::size_t> continuum_slots(const ParameterSet& parameters) {
     }
     return slots;
 }
+
+/// What is wrong with a colour continuum image none of whose channels is switched on.
+constexpr std::string_view no_channel_problem =
+    "Continuum Subtraction: switch on at least one channel for a colour continuum image.";
 
 /// The channels of a colour continuum image that are candidates.
 std::vector<std::size_t> colour_channels(const ParameterSet& parameters) {
@@ -534,8 +538,9 @@ ProcessDeclaration continuum_subtraction_declaration() {
         ParameterDeclaration{
             .identifier = "rejection",
             .label = "Rejection",
-            .help = "How far from the fit, in robust standard deviations, a star is rejected "
-                    "(Tukey's biweight); 4.685 by default. Lower rejects more.",
+            .help = "How far from the fit a star is rejected (Tukey's biweight), in units of its "
+                    "own uncertainty: its measurement error and the scatter of the stars together; "
+                    "4.685 by default. Lower rejects more.",
             .kind = RealParameter{.default_value = 4.685,
                                   .minimum = 2.0,
                                   .maximum = 10.0,
@@ -676,11 +681,6 @@ class ContinuumSubtractionProcess final : public Process {
                          "needs the weights measured from the stars. With given weights, give "
                          "the share (Line correction Given).");
         }
-        if (std::none_of(channel_parameters.begin(), channel_parameters.end(),
-                         [&](const char* parameter) { return parameters.boolean(parameter); })) {
-            return plain("Continuum Subtraction: switch on at least one channel for a colour "
-                         "continuum image.");
-        }
         // The curves are read only for the share of the line: a settled step, whose share is
         // given, may name a curve removed since.
         if (parameters.choice("line_correction") == "from_curves") {
@@ -751,12 +751,15 @@ class ContinuumSubtractionProcess final : public Process {
     }
 
     [[nodiscard]] std::optional<std::string>
-    check_read_image(const ParameterSet& /*parameters*/, const NamedImageSize& image,
+    check_read_image(const ParameterSet& parameters, const NamedImageSize& image,
                      const ImageSize& /*size*/) const override {
         if (image.size.channels != 1 && image.size.channels != 3) {
             return "Continuum Subtraction: the image " + image.name + " has " +
                    std::to_string(image.size.channels) +
                    " channels; a continuum image has one, or three (red, green and blue).";
+        }
+        if (image.size.channels == 3 && colour_channels(parameters).empty()) {
+            return std::string(no_channel_problem);
         }
         return std::nullopt;
     }
@@ -998,6 +1001,9 @@ class ContinuumSubtractionProcess final : public Process {
         std::vector<std::shared_ptr<const Image>> images;
         for (const std::string& name : continuum_names(parameters)) {
             images.push_back(read_image(context, name));
+            if (images.back()->channels() == 3 && colour_channels(parameters).empty()) {
+                throw ProcessError(std::string(no_channel_problem));
+            }
         }
         if (images.empty()) {
             throw ProcessError("Continuum Subtraction: choose the continuum image, the broadband "

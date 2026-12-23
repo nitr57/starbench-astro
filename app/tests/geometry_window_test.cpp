@@ -280,6 +280,95 @@ TEST_CASE("crop window: the frame on the image follows the fields and drags", "[
     CHECK(fixture.session().document().height() == 130);
 }
 
+TEST_CASE("crop window: a click on the frame keeps a border around the image", "[app][geometry]") {
+    Fixture fixture("crop_click", "crop");
+    ParameterSet margins = process("crop").default_parameters();
+    margins.set("mode", std::string("margins"));
+    margins.set("margin_left", std::int64_t{10});
+    margins.set("margin_right", std::int64_t{10});
+    fixture.set(margins);
+    REQUIRE(fixture.overlay() != nullptr);
+    const QPointF inside = fixture.at({180.0, 120.0});
+    drag(*fixture.overlay(), inside, inside);
+    CHECK(fixture.parameters() == margins);
+    // With Shift too, beside the middle of the handle on the right edge.
+    const QPointF handle = fixture.at({image_width + 10.0, image_height / 2.0}) + QPointF(4.0, 0.0);
+    drag(*fixture.overlay(), handle, handle, Qt::ShiftModifier);
+    CHECK(fixture.parameters() == margins);
+    // A drag that comes back to where it began changes nothing either.
+    send(*fixture.overlay(), QEvent::MouseButtonPress, inside, Qt::LeftButton, Qt::LeftButton);
+    send(*fixture.overlay(), QEvent::MouseMove, inside + QPointF(20.0, 0.0), Qt::NoButton,
+         Qt::LeftButton);
+    CHECK(fixture.parameters().choice("mode") == "rectangle");
+    send(*fixture.overlay(), QEvent::MouseMove, inside, Qt::NoButton, Qt::LeftButton);
+    CHECK(fixture.parameters() == margins);
+    // Escape takes a drag in progress back to them.
+    send(*fixture.overlay(), QEvent::MouseMove, inside + QPointF(20.0, 0.0), Qt::NoButton,
+         Qt::LeftButton);
+    CHECK(fixture.parameters() != margins);
+    CHECK(key(fixture.view(), Qt::Key_Escape));
+    CHECK(fixture.parameters() == margins);
+}
+
+TEST_CASE("crop window: a drag takes over the frame of Margins and Canvas size",
+          "[app][geometry]") {
+    Fixture fixture("crop_border", "crop");
+    // Margins that cut: 40 columns left, 60 right, 30 rows above and 50 below leave 260 x 160.
+    ParameterSet margins = process("crop").default_parameters();
+    margins.set("mode", std::string("margins"));
+    margins.set("margin_left", std::int64_t{-40});
+    margins.set("margin_right", std::int64_t{-60});
+    margins.set("margin_top", std::int64_t{-30});
+    margins.set("margin_bottom", std::int64_t{-50});
+    fixture.set(margins);
+    REQUIRE(fixture.overlay() != nullptr);
+    CHECK(*fixture.panel->frame() == CropFrame{{170.0, 110.0}, 260.0, 160.0, 0.0});
+    const auto same_place = [&](std::int64_t left, std::int64_t top, std::int64_t width,
+                                std::int64_t height) {
+        const ParameterSet now = fixture.parameters();
+        CHECK(now.choice("mode") == "rectangle");
+        CHECK(now.integer("left") == left);
+        CHECK(now.integer("top") == top);
+        CHECK(now.integer("width") == width);
+        CHECK(now.integer("height") == height);
+    };
+    // A click keeps the mode; the corner at the bottom right dragged by (20, -10), and a move by
+    // (-15, 12), set the rectangle that the frame shows.
+    drag(*fixture.overlay(), fixture.at({170.0, 110.0}), fixture.at({170.0, 110.0}));
+    CHECK(fixture.parameters() == margins);
+    drag(*fixture.overlay(), fixture.at({300.0, 190.0}), fixture.at({320.0, 180.0}));
+    same_place(40, 30, 280, 150);
+    fixture.set(margins);
+    drag(*fixture.overlay(), fixture.at({170.0, 110.0}), fixture.at({155.0, 122.0}));
+    same_place(25, 42, 260, 160);
+
+    // A canvas of 200 x 100 about the centre of the 360 x 240 image.
+    ParameterSet canvas = process("crop").default_parameters();
+    canvas.set("mode", std::string("canvas"));
+    canvas.set("canvas_width", std::int64_t{200});
+    canvas.set("canvas_height", std::int64_t{100});
+    fixture.set(canvas);
+    REQUIRE(fixture.overlay() != nullptr);
+    CHECK(*fixture.panel->frame() == CropFrame{{180.0, 120.0}, 200.0, 100.0, 0.0});
+    drag(*fixture.overlay(), fixture.at({180.0, 120.0}), fixture.at({180.0, 120.0}));
+    CHECK(fixture.parameters() == canvas);
+    drag(*fixture.overlay(), fixture.at({180.0, 120.0}), fixture.at({200.0, 110.0}));
+    same_place(100, 60, 200, 100);
+
+    // One larger than the image keeps its border at a click; a drag ends on the image, where the
+    // rectangle has to lie.
+    canvas.set("canvas_width", std::int64_t{400});
+    canvas.set("canvas_height", std::int64_t{280});
+    fixture.set(canvas);
+    REQUIRE(fixture.overlay() != nullptr);
+    CHECK(*fixture.panel->frame() == CropFrame{{180.0, 120.0}, 400.0, 280.0, 0.0});
+    drag(*fixture.overlay(), fixture.at({180.0, 120.0}), fixture.at({180.0, 120.0}));
+    CHECK(fixture.parameters() == canvas);
+    drag(*fixture.overlay(), fixture.at({180.0, 120.0}), fixture.at({190.0, 120.0}));
+    CHECK(fixture.parameters().choice("mode") == "rectangle");
+    CHECK(fixture.panel->frame()->width <= 360.0);
+}
+
 TEST_CASE("crop window: To the Area All Frames Cover takes the record or the samples",
           "[app][geometry]") {
     // A stack that records its area: the line says it, the button sets the rectangle, and

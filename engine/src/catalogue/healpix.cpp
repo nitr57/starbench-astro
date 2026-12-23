@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// HEALPix in the nested numbering, from Gorski et al. (2005, ApJ 622, 759), section 4. The 12 base
+// HEALPix in the nested numbering, from Gorski et al. (2005, ApJ 622, 759). The 12 base
 // pixels (faces) are three rings of four: faces 0 to 3 around the north pole, 4 to 7 on the
 // equator, 8 to 11 around the south pole. Within a face, a pixel has the coordinates (ix, iy),
 // each 0 to N_side - 1, and its nested index is face * N_side^2 plus the bits of ix and iy

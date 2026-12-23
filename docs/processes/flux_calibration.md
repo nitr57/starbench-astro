@@ -35,8 +35,8 @@ catalogue, and the pixel scale (FLUXPSCL); PHOTSYS = 'AB' and FLUXCAL = 'ABSOLUT
 they are.
 
 Describe the camera first, in the section **Camera**. If the header names the camera or the filters,
-the window says what it suggests. The button **Take Suggestions** stays greyed out in this window, so
-set the camera yourself. **Import Curve...** reads a curve of your own.
+the window says what it suggests, and **Take Suggestions** puts it into the settings (not a colour camera
+for an image of one channel, which the process refuses). **Import Curve...** reads a curve of your own.
 
 There is no preview and no adjustment layer, because every change would ask the star catalogue
 again. After **Apply** the window shows for each channel the zero point with its error, the factor
@@ -58,7 +58,7 @@ the brightness of the median later too, in the row **Median, mag/arcsec²**.
 | Filter in front | `front_filter` | Camera | one of a list that the program puts together when it runs; `starbench-cli describe flux_calibration` prints it | `none` | | A filter in front of the whole camera, such as a light pollution, dual-band or UV/IR cut filter, by maker and model; None for no such filter. It is multiplied into every channel's response. |
 | Filters | `filters` | Camera | one of `curves`, `narrowband` | `curves` | `camera` is `mono` | How the mono camera's three filters are described: by their curves, or as narrowband lines by their centre and width. Used with Kind of camera: Mono camera with filters.<br>`curves` (Filter curves): A curve for each filter: those of a filter set, or imported ones.<br>`narrowband` (Narrowband lines): A rectangular band of a centre and width for each channel, such as SII, H-alpha and OIII. |
 | Red filter | `red_filter` | Camera | one of a list that the program puts together when it runs; `starbench-cli describe flux_calibration` prints it | `ideal_red` | `filters` is `curves`, and `camera` is `mono` | The transmission of the red filter, by maker and model: the red filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves. |
-| Green filter | `green_filter` | Camera | one of a list that the program puts together when it runs; `starbench-cli describe flux_calibration` prints it | `ideal_green` | `filters` is `curves`, and `camera` is `mono` | The transmission of the green filter, by maker and model: the green filters of filter sets and imported curves, any other filter under Other curves. Used with Filters: Filter curves. |
+| Green filter | `green_filter` | Camera | one of a list that the program puts together when it runs; `starbench-cli describe flux_calibration` prints it | `ideal_green` | `filters` is `curves`, and `camera` is `mono` | The transmission of the green filter, by maker and model: the green filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves. |
 | Blue filter | `blue_filter` | Camera | one of a list that the program puts together when it runs; `starbench-cli describe flux_calibration` prints it | `ideal_blue` | `filters` is `curves`, and `camera` is `mono` | The transmission of the blue filter, by maker and model: the blue filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves. |
 | Red centre | `red_centre` | Camera | real number from 300 to 1100 nm | `672.4` nm | `filters` is `narrowband`, and `camera` is `mono` | The centre of the red channel's narrowband filter (SII: 672.4 nm). Used with Filters: Narrowband lines. |
 | Red width | `red_width` | Camera | real number from 1 to 50 nm | `7` nm | `filters` is `narrowband`, and `camera` is `mono` | The full width of the red channel's narrowband filter. Used with Filters: Narrowband lines. |
@@ -71,12 +71,12 @@ the brightness of the median later too, in the row **Median, mag/arcsec²**.
 | Line width (one channel) | `line_width` | Camera | real number from 1 to 50 nm | `7` nm | `filters` is `narrowband`, and `camera` is `mono` | The full width of the narrowband filter of a one-channel image. Used with Filters: Narrowband lines, for an image of one channel. |
 | Catalogue stars | `star_limit` | Stars | one of `automatic`, `magnitude` | `automatic` | | Which stars of the field are asked for: automatically the brightest down to G = 15, where the catalogue's spectra end, or down to a brighter magnitude limit. Automatically, a catalogue that ends sooner, such as a local catalogue offline, gives the stars it holds, and a warning says how deep they go.<br>`automatic` (Automatic): The brightest stars with a spectrum, down to G = 15 or as deep as the catalogue goes, at most Most stars.<br>`magnitude` (Magnitude limit): The stars down to the magnitude limit, at most Most stars. |
 | Magnitude limit | `magnitude_limit` | Stars | real number from 6 to 15 mag | `13` mag | `star_limit` is `magnitude` | The faintest stars asked for, in Gaia's G magnitude. A brighter limit asks for fewer stars and spectra. Used with Catalogue stars: Magnitude limit. |
-| Use stars without a spectrum | `colour_index_stars` | Stars | `true` or `false` | `true` | | On: catalogue stars without a spectrum take part too, through their G magnitude and colour BP - RP, tied to the light of the field's stars with a spectrum of the same colour (at least 20 of them); they count less. Off: only stars with a spectrum. |
+| Use stars without a spectrum | `colour_index_stars` | Stars | `true` or `false` | `true` | | On: catalogue stars without a spectrum take part too, through their G magnitude and colour BP - RP, tied to the light of the field's stars with a spectrum of the same colour (at least 20 of them); they count less, and one bluer or redder than all of those is left out. Off: only stars with a spectrum. |
 | Solve first if the image has no solution | `solve_first` | Stars | `true` or `false` | `false` | | On: an image without an astrometric solution is plate solved first, from the position and scale in its header, and the solution is written into its header keywords. Off: such an image is refused. |
 | Measurement | `measurement` | Fine tuning | one of `fit`, `given` | `fit` | | Fit: the factors are measured on the stars of the catalogue. Given: the factors in Measured scale are recorded as they are, without the catalogue; the history stores a calibration this way.<br>`fit` (Fit to the stars): Ask the catalogue and measure.<br>`given` (Given): Record Measured scale. |
 | Measured scale | `measured_scale` | Fine tuning | text of at most 4000 bytes | empty | `measurement` is `given` | What a measurement found, as a step stores it: per channel a line 'channel', its AB zero point, its error (magnitudes), its pivot wavelength (nm) and its passband; then the pixel scale (arcseconds) at which it holds. Used with Measurement: Given. |
 | Most stars | `most_stars` | Fine tuning | whole number from 20 to 5000 | `600` | `measurement` is `fit` | The most catalogue stars asked for, the brightest in the image. More stars take longer to fetch the first time. |
-| Rejection | `rejection` | Fine tuning | real number from 2 to 10 | `4.685` | `measurement` is `fit` | How far from the fit, in robust standard deviations, a star may lie before it is rejected (variable stars, wrong matches, a neighbour the photometry missed). |
+| Rejection | `rejection` | Fine tuning | real number from 2 to 10 | `4.685` | `measurement` is `fit` | How far from the fit a star may lie before it is rejected, in units of its own uncertainty: its measurement error and the scatter of the stars together (variable stars, wrong matches, a neighbour the photometry missed). The relation that ties the stars without a spectrum to those with one has a fixed limit of its own, 4.685. |
 | Fewest stars | `fewest_stars` | Fine tuning | whole number from 5 to 1000 | `10` | `measurement` is `fit` | The measurement refuses with fewer stars used in a channel than this. |
 | Largest factor error | `largest_factor_error` | Fine tuning | real number from 0.1 to 100 % | `5` % | `measurement` is `fit` | The measurement refuses when a factor is less certain than this. |
 | Largest slope | `largest_slope` | Fine tuning | real number from 1.02 to 10 | `1.2` | `measurement` is `fit` | The measured light must grow with the expected light at a slope between the inverse of this and this (in logarithms); otherwise the image is not linear and the measurement refuses. |
@@ -183,9 +183,11 @@ for it.
 
 $T$ and the smooth curve $d(x)$ through the $d_i$, for which at least 20 stars are needed, are
 described in [Star colour temperature](../methods/star-colour-temperature.md). $\sigma_f$ is the
-scatter of the stars around the curve, at least 0.01. For a star bluer or redder than the stars that
-made the curve, it is at least the typical size of the $d_i$ themselves, so that such a star counts
-for almost nothing.
+scatter of the stars around the curve, at least 0.01. The fit of the curve gives outliers little or no
+weight; its limit is fixed at 4.685 standard deviations, and `rejection` does not change it.
+
+A star without a spectrum that is bluer or redder than the stars that made the curve is left out: no
+star of its colour ties it to the light of the field.
 
 A star whose BP and RP disagree with G (`bp_rp_excess`) does not enter the relation and, if it has
 no spectrum, is left out; with no relation, so are all stars without a spectrum. No passband of G is
@@ -266,10 +268,12 @@ can bend the line, and the message names clipping too.
 - Left out are, besides the stars without a spectrum named above, stars that were not found, lie at
   the edge, are saturated or blended, or have in a channel no light above the sky or a signal to
   noise ratio below `lowest_signal_to_noise`.
-- A star without a spectrum that is bluer or redder than the stars that made the relation has almost
-  no weight in the factor. It still counts as used, in the window and for `fewest_stars`. If most of
-  the stars used are without a spectrum, turn off **Use stars without a spectrum** and see whether
-  enough stars remain and the zero points stay.
+- A star without a spectrum that is bluer or redder than the stars that made the relation is left
+  out, and does not count for `fewest_stars`. In a field with few spectra too few stars can be left,
+  and the process stops. The list of stars in Python names the reason as
+  `colour outside the relation`.
+- If most of the stars used are without a spectrum, turn off **Use stars without a spectrum** and
+  see whether enough stars remain and the zero points stay.
 - With Measurement at Fit, the process stops if there is no astrometric solution (with **Solve
   first**: if solving fails), if the catalogue cannot give the stars or a chosen curve is missing,
   if fewer than `fewest_stars` stars are left in a channel, if more than half of the stars disagree,

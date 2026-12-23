@@ -30,6 +30,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <random>
 #include <span>
 #include <string>
 #include <utility>
@@ -331,6 +332,50 @@ TEST_CASE(
     }
 }
 
+TEST_CASE("match fields: over a bright nebula fields of unequal seeing get the right gains",
+          "[field_match]") {
+    // Two fields of the 2 x 2 show stars of 3 pixels, two of 4, all of the same light, on a nebula
+    // of narrow knots that is as bright as the stars.
+    // The stars stand far enough apart for the wider ones to be measured alone.
+    TruthSky sharp = starbench::test::truth_sky(sky_centre, 0.2, 2500, 8.0, 3);
+    sharp.fwhm = 6.0;
+    std::mt19937 generator(17);
+    const auto uniform = [&] { return static_cast<double>(generator()) / 4294967296.0; };
+    for (int k = 0; k < 60; ++k) {
+        const double dec = sky_centre.dec + 0.36 * (uniform() - 0.5);
+        const double ra = sky_centre.ra + 0.48 * (uniform() - 0.5);
+        const double peak = 0.02 + 0.11 * uniform();
+        sharp.blobs.push_back(TruthSky::Blob{{ra, dec}, peak, 30.0 + 30.0 * uniform()});
+    }
+    TruthSky wide = sharp;
+    wide.fwhm = 8.0;
+    for (auto& star : wide.stars) {
+        star.peak *= (sharp.fwhm * sharp.fwhm) / (wide.fwhm * wide.fwhm);
+    }
+    std::vector<GridField> layout = starbench::test::grid_layout(2, 2, 300, 250, 120);
+    const std::array<double, 4> gains{1.0, 0.9, 1.1, 0.95};
+    Scene scene;
+    for (std::size_t k = 0; k < 4; ++k) {
+        layout[k].noise = 0.002;
+        layout[k].gain = {gains[k]};
+        scene.fields.push_back(starbench::test::render_grid_field(k == 0 || k == 3 ? sharp : wide,
+                                                                  sky_grid, layout[k], 1));
+    }
+    scene.layout = layout;
+    MatchOptions options;
+    options.reference = layout[0].name;
+    const auto& report = starbench::match_fields(field_images(scene), options).report;
+    for (const std::string& line : starbench::match_report_lines(report)) {
+        UNSCOPED_INFO(line);
+    }
+    REQUIRE(report.fields.size() == 4);
+    for (std::size_t k = 0; k < 4; ++k) {
+        CAPTURE(k, report.fields[k].gain[0]);
+        CHECK_FALSE(report.fields[k].gain_held[0]);
+        CHECK_THAT(report.fields[k].gain[0] * gains[k], WithinAbs(1.0, 0.02));
+    }
+}
+
 TEST_CASE("match fields: 2 x 2 fields with the mean as the gauge", "[field_match]") {
     const TruthSky sky = test_sky(4);
     std::vector<GridField> layout = starbench::test::grid_layout(2, 2, 200, 150, 60);
@@ -582,6 +627,68 @@ TEST_CASE("match fields: a field with overlaps on one side keeps that slope; gro
     CHECK_THAT(split.report.cautions[0],
                ContainsSubstring("Field 3 and Field 4 overlap each other but none of the other "
                                  "fields"));
+}
+
+TEST_CASE("match fields: the report names the held terms of a curved background", "[field_match]") {
+    const TruthSky sky = test_sky(7);
+    std::vector<GridField> layout = starbench::test::grid_layout(2, 1, 200, 150, 60);
+    layout[1].noise = layout[0].noise = 0.002;
+    const Scene scene = render(sky, layout);
+    MatchOptions options;
+    options.background = FieldBackground::curved;
+    const FieldMatch match = starbench::match_fields(field_images(scene), options);
+    // The overlap lies left of the second field's centre over its whole height: only the bend
+    // across y is seen.
+    const auto& terms = match.report.fields[1].background[0];
+    CHECK(terms[3] == 0.0);
+    CHECK(terms[4] == 0.0);
+    CHECK(terms[5] != 0.0);
+    const auto lines = starbench::match_report_lines(match.report);
+    REQUIRE(lines.size() > 2);
+    CHECK_THAT(lines[2], ContainsSubstring("curvature held at 0: x^2 and x y;"));
+    // The reference holds nothing.
+    CHECK_THAT(lines[1], !ContainsSubstring("curvature held"));
+}
+
+TEST_CASE("match fields: a star counts only with a full ring in both fields", "[field_match]") {
+    // The second field shows its stars a pixel further right, within what still pairs. Stars at
+    // growing distances from the right edge of the overlap: the ring of one of them reaches
+    // beyond it in the second field only. The pairs do not depend on which field comes first.
+    TruthSky sky;
+    sky.centre = sky_centre;
+    sky.fwhm = 6.0;
+    const GridBox box{0, 0, 120, 600};
+    const auto solution = sky_grid.solution();
+    for (std::size_t k = 0; k < 14; ++k) {
+        const auto distance = 8.0 + static_cast<double>(k);
+        sky.stars.push_back(
+            {solution.pixel_to_sky({120.0 - distance, 25.0 + 40.0 * static_cast<double>(k)}), 0.5});
+    }
+    Image second = starbench::test::render_on_grid(sky, sky_grid, GridBox{-1, 0, 120, 600});
+    const auto noisy = [](Image image, unsigned seed) {
+        for (std::size_t i = 0; i < image.plane_size(); ++i) {
+            image.plane(0)[i] +=
+                static_cast<float>(0.001 * starbench::test::gaussian_deviate(seed, i));
+        }
+        return image;
+    };
+    // The first field reaches further right, so that the boxes differ and the overlap ends where
+    // the second field does.
+    const Image wide =
+        noisy(starbench::test::render_on_grid(sky, sky_grid, GridBox{0, 0, 121, 600}), 1);
+    second = noisy(second, 2);
+    starbench::write_sky_grid(second.metadata(), sky_grid, box);
+    const FieldImage a{"A", std::make_shared<const Image>(wide), nullptr};
+    const FieldImage b{"B", std::make_shared<const Image>(second), nullptr};
+    const auto pairs = [](const std::vector<FieldImage>& fields) {
+        const FieldMatch match = starbench::match_fields(fields, MatchOptions{});
+        REQUIRE(match.report.overlaps.size() == 1);
+        return match.report.overlaps[0].stars;
+    };
+    const std::size_t forth = pairs({a, b});
+    CHECK(forth > 0);
+    CHECK(forth < sky.stars.size());
+    CHECK(forth == pairs({b, a}));
 }
 
 TEST_CASE("match fields: a field without stars in its overlaps keeps a gain of 1, and says so",
@@ -913,6 +1020,46 @@ TEST_CASE("match fields, the process: settled solution, Apply to All, process ic
     CHECK_THAT(broken_problem->message, ContainsSubstring("A field line needs its box"));
     REQUIRE(broken_problem->position);
     CHECK(broken_problem->position->offset == 13);
+}
+
+TEST_CASE("match fields, the process: a layer mask is refused, solved or given",
+          "[field_match][document]") {
+    const TruthSky sky = starbench::test::truth_sky(sky_centre, 0.12, 900, 6.0, 13);
+    std::vector<GridField> layout = starbench::test::grid_layout(2, 1, 140, 110, 60);
+    layout[1].background = {plane(0.01, 0.0, 0.0)};
+    const Scene scene = render(sky, layout);
+    ParameterSet parameters = matching().default_parameters();
+    parameters.set(std::string(starbench::fields_parameter), names_of(scene));
+    ExecutionContext context = with_images(scene);
+    context.target_name = "Field 2";
+    const ParameterSet given = matching().settle(scene.fields[1], parameters, context).parameters;
+
+    Image mask(scene.fields[1].width(), scene.fields[1].height(), 1);
+    for (std::size_t i = 0; i < mask.sample_count(); ++i) {
+        mask.samples()[i] = static_cast<float>(i % 5) / 4.0F;
+    }
+    starbench::Document document(scene.fields[1]);
+    const starbench::LayerId layer = document.active_layer();
+    document.set_layer_mask(layer, mask);
+    const std::size_t steps = document.history().size();
+    // The mask has the size of the field, but no place on the sky grid.
+    document.set_active_layer(layer, true);
+    REQUIRE(document.mask_selected());
+    for (const ParameterSet& set : {parameters, given}) {
+        CAPTURE(set.choice("solution"));
+        CHECK_THROWS_WITH(document.apply(matching(), set, context),
+                          ContainsSubstring("Match Fields corrects a field on a sky grid, and this "
+                                            "image lies on none"));
+        CHECK(document.history().size() == steps);
+        CHECK(same_samples(*document.layer_at(0).mask(), mask));
+        CHECK(same_samples(*document.layer_at(0).pixels(), scene.fields[1]));
+    }
+    // The same step on the pixels of the layer goes through and leaves the mask.
+    document.set_active_layer(layer, false);
+    document.apply(matching(), given);
+    CHECK(document.history().size() == steps + 1);
+    CHECK_FALSE(same_samples(*document.layer_at(0).pixels(), scene.fields[1]));
+    CHECK(same_samples(*document.layer_at(0).mask(), mask));
 }
 
 // The generic tests of every process (process_test.cpp) run on images without a solution, which

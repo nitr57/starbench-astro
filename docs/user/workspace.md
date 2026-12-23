@@ -59,8 +59,9 @@ Favourites and the last five used at the top.
 
 - Click a group title to fold it. Alt+click folds the others.
 - Press Ctrl+F (View › Find Process, or Process › Find Process) and type. All the words you type
-  must be in the name or the summary. Press Enter to open the first match, the down arrow to go
-  into the list, Esc to clear. If nothing matches and a
+  must be in the name, the identifier (such as `gradient_removal`) or the summary. A process that
+  shares its window with others, such as Gradient Removal, is found by their names too. Press Enter to
+  open the first match, the down arrow to go into the list, Esc to clear. If nothing matches and a
   word is one typing mistake away from a word of a name, a button offers the search with the
   corrected word.
 - Press Enter or double-click a row to open it. Press F1 for its help.
@@ -100,6 +101,8 @@ See [Privacy and support](../privacy.md).
   it again. The process windows pinned to the original file are not restored then; the program
   asks first.
 - Save Workspace updates the active workspace, including previews still waiting to load.
+- If the process icons in a workspace were written by a newer Starbench, the console says so on
+  opening, and Save Workspace asks before it writes over the file.
 - Close Workspace asks whether to save first. It then returns to your ordinary process icons.
   Clearing the recent list leaves the files on disk.
 
@@ -121,17 +124,18 @@ the start for that many milliseconds; a click ends it. See [Settings](settings.m
 ## Limits
 
 - Saving a workspace is refused while an image has unsaved changes, has no file or is busy, or
-  while a process runs. Save the images first.
+  while a process runs. Save the images first; one with applied steps or layers has to be saved as a
+  Starbench project, since the workspace opens it from its file.
 - Saving is also refused while the file of an image or of a waiting preview is missing or has
   changed; locate it or close that window. If the workspace file has changed on disk, save
   under another name.
 - A workspace holds up to 256 images and 64 process windows.
 - Closing or switching a workspace is refused while a task runs, an edited image is not saved or a tool
   window other than a process window is open. File › Close All Process Windows closes every process
-  and tool window, also floating and minimised ones; the images and the panels stay. It cancels a run
-  of Preprocessing or of a window that works on frames, such as Calibration or Integration, without a
-  question. Only a minimised Preprocessing window asks first, and stays open with **Keep Running**.
-  A step that runs on an image goes on.
+  and tool window, also floating and minimised ones; the images and the panels stay. If Preprocessing
+  or a window that works on files, such as Calibration or Integration, is running, it asks once,
+  naming all that runs: **Cancel and Close** cancels the runs, **Keep Running** leaves every window
+  open. Closing one such window asks as well. A step that runs on an image goes on.
 
 ## See also
 

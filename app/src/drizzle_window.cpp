@@ -262,10 +262,10 @@ DrizzleWindow::DrizzleWindow(QThreadPool& pool, Log& log, QSettings* store, QWid
     connect(run_button_, &QPushButton::clicked, this, [this] { run(); });
     connect(cancel_button_, &QPushButton::clicked, this, &DrizzleWindow::cancel);
 
-    const QString record_help =
-        tr("Registration record: the transformations of the frames, written by Star Alignment "
-           "with Write: Frames and record or Record only. Choose it, or drop it on the window. "
-           "The frames are read from where it says, or else from its folder.");
+    const QString record_help = tr(
+        "Registration record: the transformations of the frames, written by Star Alignment "
+        "with Destination: Frames and record or Record only. Choose it, or drop it on the window. "
+        "The frames are read from where it says, or else from its folder.");
     const QString table_help =
         tr("The frames of the record: the check box says whether a frame is used. Each shows "
            "its stars, their median FWHM and the residual of its registration, and what the "
@@ -439,9 +439,17 @@ QString DrizzleWindow::problem() const {
         if (const QString why = drizzle_output_problem(output_file(), overwrite); !why.isEmpty()) {
             return why;
         }
+        if (const QString why = drizzle_input_problem(output_file(), record_path(), *record_);
+            !why.isEmpty()) {
+            return why;
+        }
         if (parameters.boolean("weight_map")) {
             const QString map = weight_map_file();
             if (const QString why = drizzle_output_problem(map, overwrite); !why.isEmpty()) {
+                return tr("Weight map: %1").arg(why);
+            }
+            if (const QString why = drizzle_input_problem(map, record_path(), *record_);
+                !why.isEmpty()) {
                 return tr("Weight map: %1").arg(why);
             }
             if (QDir::cleanPath(map) == QDir::cleanPath(output_file())) {
@@ -648,7 +656,8 @@ bool DrizzleWindow::run() {
         [this, rows, open](DrizzleOutcome outcome) { run_done(outcome, rows, open); },
         [this](double fraction) {
             progress_->setValue(static_cast<int>(fraction * progress_steps));
-        });
+        },
+        device_source_ ? device_source_() : IntegrationDevice{});
     return true;
 }
 
@@ -768,13 +777,16 @@ void DrizzleWindow::dropEvent(QDropEvent* event) {
     event->acceptProposedAction();
 }
 
-void DrizzleWindow::closeEvent(QCloseEvent* event) {
-    if (running_ && cancel_) {
+bool DrizzleWindow::closing_ends_work() const { return running_ && cancel_ && !cancel_->load(); }
+
+void DrizzleWindow::end_work() {
+    if (closing_ends_work()) {
         cancel_->store(true);
         log_.warning(tr("The drizzle was cancelled: its window was closed."));
     }
-    event->accept();
 }
+
+void DrizzleWindow::closeEvent(QCloseEvent* event) { event->setAccepted(may_close(*this, *this)); }
 
 const IconCommand& DrizzleWindow::icon_command() const {
     return *find_icon_command("drizzle_integration");

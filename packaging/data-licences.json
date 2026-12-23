@@ -39,7 +39,7 @@
     "sensor": {
       "licence": "CC-BY-4.0",
       "origin": "Alarcon et al. (2023), arXiv:2302.03700v2, Fig. 10. Digitised QHY600M Pro QE and mono approximations, see collection README",
-      "sha256": "3f2a5ea11b6f09d4a8545c84cda08eff952b8024cc2a033a5c2ec51b3f5a221e",
+      "sha256": "7c4e1cad9391d9dc973ff13c1527572f72a25fed1dca1cd08c2cf804fbdfc045",
       "files": [
         "data/curves/starbench/README.md",
         "data/curves/starbench/Sony_IMX455_mono.json"
@@ -84,7 +84,7 @@
     "temperature-formula": {
       "licence": "GPL-3.0-or-later",
       "origin": "Starbench implementation of Montalto et al. (2021), Eq. 4, with endpoint extensions, local reader and synthetic tests. No dwarf sequence distributed.",
-      "sha256": "34dc1beff455b78a0d8f397708b4768e437d3e9104a5036e0e4f8680da92919d",
+      "sha256": "107e488cc12bc6db57e8b0a448b9d1590abcc4abb6f6f97d4a70c9f456a0683a",
       "files": [
         "engine/src/spectra/star_colour.cpp",
         "engine/src/spectra/temperature_table.cpp",

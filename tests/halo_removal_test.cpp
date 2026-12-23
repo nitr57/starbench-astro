@@ -444,7 +444,7 @@ TEST_CASE("halo_removal declares its parameters and asks for a position inside t
     CHECK(declaration.keeps_size);
     CHECK(declaration.keeps_linearity);
     CHECK(declaration.keeps_flux_scale);
-    // The papers of the method are named in its source and in docs/architecture.md.
+    // The papers of the method are named in its source and in docs/processes/halo_removal.md.
     CHECK(declaration.credits.empty());
     const ParameterSet defaults = process.default_parameters();
     CHECK(defaults.real("strength") == 1.0);

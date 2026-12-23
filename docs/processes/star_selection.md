@@ -52,8 +52,8 @@ Star Selection cannot be an adjustment layer and does not act on several layers 
 | Parameter | Identifier | Section | Type and values | Default | Meaning |
 |---|---|---|---|---|---|
 | Faintest star | `faintest` | Stars | real number from 2 to 100 sigma | `5` sigma | How far above the noise the peak of a star must stand to be found, in noise widths. Lower values find fainter stars; below about 4, spots of noise are taken for stars too. |
-| Largest star | `largest` | Stars | whole number from 4 to 128 px | `16` px | Size in pixels up to which bright spots are looked at as stars. Spots of this size and larger count as extended objects; raise it for images with large stars (long focal length, poor seeing). |
-| Growth | `growth` | Selection | real number from 0 to 4 | `0.5` | Widens the selection around each star by this fraction of the star's radius, so that larger, brighter stars get wider margins. 0 selects the stars as they were found. |
+| Largest star | `largest` | Stars | whole number from 4 to 128 px | `16` px | Size in pixels up to which bright spots are looked at as stars. Larger spots count as extended objects, unless they are round as a bright star or thin as its spikes; raise it for images with large stars (long focal length, poor seeing). |
+| Growth | `growth` | Selection | real number from 0 to 4 | `0.5` | Widens the selection around each star by this fraction of the star's radius, so that larger, brighter stars get wider margins. 0 selects the stars and their halos as they were found. |
 | Softness | `softness` | Selection | real number from 0 to 50 px | `3` px | Width of the soft edge around each star, in pixels: the selection falls from full to none over this distance. 0 gives hard edges. |
 | Invert | `invert` | Selection | `true` or `false` | `false` | Selects everything except the stars, to protect them. |
 | Compactness | `compactness` | Fine tuning | real number from 0 to 1 | `0.3` | How much of its light above the surroundings a spot must have in small structures to count as a star (0 to 1). Higher values leave out more galaxy cores and nebula knots, and also more of the largest stars; 0 takes every spot. |
@@ -117,7 +117,7 @@ something else on that one.
 | $i'$ | the distance with which $i$ is compared |
 | $i_{\text{end}}$ | last distance of the profile |
 | $f$ | factor from the noise $\sigma$ to the least fall that counts |
-| $e_j$ | noise factor of starlet layer $j$, counted from 0, see [The noise of a layer](../methods/starlet-transform.md#the-noise-of-a-layer) |
+| $e_{1,J}$ | noise factor of the detail plane $c_1 - c_J$, see [The noise of several layers together](../methods/starlet-transform.md#the-noise-of-several-layers-together) |
 | $H$ | radius of the halo, in pixels |
 | $a$ | extent of the star, in pixels |
 | $g$ | parameter `growth`: 0 to 4, default 0.5 |
@@ -137,8 +137,8 @@ $$
 Code: `engine/src/processes/star_selection.cpp`, type `StarSelection`, function `compute`.
 Starbench's derivation: from the area $\pi \rho^2$ of a circle.
 
-For each whole distance $i$ from 1 to $2^K$, 16 points lie on evenly spread rays around the centroid.
-The point on ray $k$ is rounded to a pixel $x_k(i)$:
+For each whole distance $i$ from $\lceil \rho \rceil$ to $2^K$, 16 points lie on evenly spread rays
+around the centroid. The point on ray $k$ is rounded to a pixel $x_k(i)$:
 
 $$
 m(i) = \operatorname{median}_k c_0(x_k(i)), \qquad n(i) = \operatorname{median}_k \sigma(x_k(i))
@@ -149,9 +149,9 @@ Starbench's choice: the median ignores diffraction spikes and neighbouring stars
 the rays.
 
 Points outside the image and samples without a finite value are left out. The profile ends at
-$i_{\text{end}}$, the distance before the first one at which fewer than 8 points remain. It is empty,
-with $i_{\text{end}} = 0$, if that is so at the distance 1 already, as in a star whose centre has no
-values. Of an even number of values the median is the [upper of the two middle
+$i_{\text{end}}$, the distance before the first one at which fewer than 8 points remain. It starts at
+the edge of the region, so a star whose core has no values has a halo too. Of an even number of
+values the median is the [upper of the two middle
 ones](../methods/robust-statistics.md#median-one-of-the-two-middle-values).
 
 The halo ends at the first distance $i \ge \lceil \rho \rceil$ from which the brightness falls no
@@ -171,15 +171,14 @@ $i_{\text{end}}$. The factor is
 
 $$
 f = F \thinspace \frac{\sqrt{2} \cdot 1.2533}{\sqrt{16}} \thinspace
-\frac{1}{\sqrt{\sum_{j=1}^{J-1} e_j^2}}
+\frac{1}{e_{1,J}}
 $$
 
 Code: `engine/src/processes/star_selection.cpp`, type `StarSelection`, function `compute`;
-`engine/src/multiscale/starlet.cpp`, function `starlet_noise_factor`.
+`engine/src/multiscale/starlet.cpp`, function `starlet_band_noise_factor`.
 Starbench's derivation: the code assumes Gaussian noise that is independent from pixel to pixel. The
 last fraction turns the noise of the detail plane, which holds the starlet layers 1 to $J - 1$, into
-that of one pixel. The code adds up the squares of the noise factors of these layers for it, so it
-takes the layers as independent. The
+that of one pixel. The
 [median of 16 such values](../methods/robust-statistics.md#error-of-a-median) has $1.2533/\sqrt{16}$
 of the noise of one pixel, and the difference of two medians $\sqrt{2}$ times that.
 
@@ -233,7 +232,9 @@ to a 32-bit float.
 What the tests check of the search is on the page
 [Star detection](../methods/star-detection.md#accuracy). `tests/star_selection_test.cpp` also checks that
 the inverted and the plain selection add up to 1 within the rounding, that a softness of 0 gives only
-the weights 0 and 1, and that the selection with growth 2 contains the one with growth 0.
+the weights 0 and 1, and that the selection with growth 2 contains the one with growth 0. On stars with
+wide wings it compares the halos with those found from the known noise of a pixel: on average they
+agree within a tenth.
 
 ## Edge cases, NaN and colour
 

@@ -100,6 +100,13 @@ constexpr auto forms = std::to_array<Form>({
      QT_TRANSLATE_NOOP("starbench::app::CalibrationMessages",
                        "Vignetting stays in part: without a master bias or a master dark, the flat "
                        "divides the bias with the light.")},
+    {"the HISTORY of the master flat says that nothing was subtracted from its frames when it was "
+     "made, and there is no master flat-dark: the flat still holds its bias and corrects the "
+     "vignetting too little",
+     QT_TRANSLATE_NOOP("starbench::app::CalibrationMessages",
+                       "Vignetting stays in part: the master flat still holds its bias. Its "
+                       "HISTORY says that nothing was subtracted from its frames. Give a master "
+                       "flat-dark, or make the flat again with a bias or dark subtracted.")},
     {"the master dark seems to hold no bias (median {1} against {2} of the master bias): taken as "
      "containing it, part of the bias stays in the results",
      QT_TRANSLATE_NOOP("starbench::app::CalibrationMessages",

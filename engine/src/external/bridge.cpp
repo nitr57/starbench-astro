@@ -16,6 +16,7 @@
 #include <fstream>
 #include <iterator>
 #include <optional>
+#include <string_view>
 #include <vector>
 
 namespace starbench::detail {
@@ -258,9 +259,13 @@ Image Bridge::compute(const Image& input, const ParameterSet& parameters,
     // The next run may start while this one reads its result.
     turn.reset();
     const std::string messages = last_messages(result);
-    const std::string output_text =
+    std::string output_text =
         state.error.empty() ? (messages.empty() ? std::string() : " Its last output: " + messages)
                             : " " + name + " says: " + state.error;
+    if (!output_text.empty() &&
+        std::string_view(".!?:").find(output_text.back()) == std::string_view::npos) {
+        output_text += '.';
+    }
     // A run that failed for want of graphics memory says so first, in plain words, with what
     // to try instead of the general advice.
     const auto out_of_graphics_memory = [&] {
@@ -318,10 +323,11 @@ Image Bridge::compute(const Image& input, const ParameterSet& parameters,
     if (context.cancel_requested()) {
         throw ProcessCancelled();
     }
-    const std::string details = output_text.empty() ? std::string() : output_text.substr(1);
+    state.last_words = output_text.empty() ? std::string() : output_text.substr(1);
     Image output;
     try {
-        output = read_exchange_result(result_file(parameters, folder, state), input, name, details);
+        output = read_exchange_result(result_file(parameters, folder, state), input, name,
+                                      state.last_words);
     } catch (const ProcessError& error) {
         // A program that ended without a result after it said that the memory ran out (some
         // end with exit code 0 then).
@@ -333,6 +339,7 @@ Image Bridge::compute(const Image& input, const ParameterSet& parameters,
     }
     // What the limiting to 0 to 1 changed, once the run has given its result.
     report_limited_range(source_declaration().label, name, limited, context);
+    report_lost_values(source_declaration().label, name, input, output, context);
     return output;
 }
 

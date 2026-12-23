@@ -45,6 +45,7 @@
 #include "process/parallel.h"
 #include "statistics_range.h"
 
+#include <starbench/flux_scale.h>
 #include <starbench/image_io.h>
 #include <starbench/psf_signal.h>
 #include <starbench/result_metadata.h>
@@ -210,7 +211,8 @@ struct PixelWork {
 };
 
 /// The rows on which the statistics of a frame are measured: all rows, or evenly spaced ones with
-/// at most statistics_samples samples per channel.
+/// at most statistics_samples samples per channel. The fingerprints in the local normalisation data
+/// are of these rows (local_frame_fingerprint), so they are part of that file format.
 std::vector<std::size_t> statistics_rows(std::size_t width, std::size_t height) {
     const std::size_t count =
         std::clamp<std::size_t>(statistics_samples / std::max<std::size_t>(width, 1), 1, height);
@@ -702,29 +704,36 @@ void set_normalisation(IntegrationNormalisation normalisation, std::size_t refer
             const double m = frame.location[c];
             const double s = frame.scale[c];
             const std::string where = channel_text(channels, c);
+            // Of the frame and the reference the one that cannot be normalised.
+            const auto no_median = [&] {
+                const IntegratedFrame& wrong = m > 0.0 ? first : frame;
+                return ProcessError("the frame " + detail::path_text(wrong.path) +
+                                    " has the median " + detail::number_text(wrong.location[c]) +
+                                    where +
+                                    ", but multiplicative normalisation needs a median above "
+                                    "0 in every frame");
+            };
+            const auto no_spread = [&] {
+                const IntegratedFrame& wrong = s > 0.0 ? first : frame;
+                return ProcessError("the frame " + detail::path_text(wrong.path) +
+                                    " has no measurable spread" + where +
+                                    ", which normalisation with scaling needs");
+            };
             switch (normalisation) {
             case IntegrationNormalisation::none:
                 break;
             case IntegrationNormalisation::multiplicative:
                 if (!(m > 0.0) || !(first.location[c] > 0.0)) {
-                    throw ProcessError("the frame " + detail::path_text(frame.path) +
-                                       " has the median " + detail::number_text(m) + where +
-                                       ", but multiplicative normalisation needs a median above "
-                                       "0 in every frame");
+                    throw no_median();
                 }
                 scales[c] = first.location[c] / m;
                 break;
             case IntegrationNormalisation::multiplicative_with_scaling:
                 if (!(m > 0.0) || !(first.location[c] > 0.0)) {
-                    throw ProcessError("the frame " + detail::path_text(frame.path) +
-                                       " has the median " + detail::number_text(m) + where +
-                                       ", but multiplicative normalisation needs a median above "
-                                       "0 in every frame");
+                    throw no_median();
                 }
                 if (!(s > 0.0) || !(first.scale[c] > 0.0)) {
-                    throw ProcessError("the frame " + detail::path_text(frame.path) +
-                                       " has no measurable spread" + where +
-                                       ", which normalisation with scaling needs");
+                    throw no_spread();
                 }
                 // k v m_0 / m_i, k = s_0 / s_i, in this order of operations.
                 scales[c] = (first.scale[c] / s) * (first.location[c] / m);
@@ -745,9 +754,7 @@ void set_normalisation(IntegrationNormalisation normalisation, std::size_t refer
                         if (local_given && normalisation == IntegrationNormalisation::local) {
                             break;
                         }
-                        throw ProcessError("the frame " + detail::path_text(frame.path) +
-                                           " has no measurable spread" + where +
-                                           ", which normalisation with scaling needs");
+                        throw no_spread();
                     }
                     scales[c] = first.scale[c] / s;
                 }
@@ -758,7 +765,8 @@ void set_normalisation(IntegrationNormalisation normalisation, std::size_t refer
 }
 
 /// The local normalisation of a run: the data of each frame, checked against the frames, and
-/// which frames are left out for data marked invalid.
+/// which frames are left out for data marked invalid. Where data are missing and the run falls
+/// back to the global normalisation, neither side is local, but the marks still count.
 struct LocalPlan {
     bool rejection = false;
     bool output = false;
@@ -768,6 +776,10 @@ struct LocalPlan {
     detail::CellGrid grid;
 
     [[nodiscard]] bool active() const noexcept { return rejection || output; }
+    /// Whether the data of a frame count for the run: their map, or their mark alone.
+    [[nodiscard]] bool uses(std::size_t frame) const {
+        return active() || (!invalid.empty() && invalid[frame] != 0);
+    }
 };
 
 /// Checks the local normalisation data of the options against the frames. Throws ParameterError
@@ -820,6 +832,10 @@ LocalPlan local_plan(const IntegrationOptions& options,
         if (options.local_fallback) {
             warnings.push_back("no local normalisation data for " + names +
                                ": every frame is normalised globally");
+            plan.data = given;
+            for (const auto& data : given) {
+                plan.invalid.push_back(data && !data->valid ? 1 : 0);
+            }
             return plan;
         }
         throw ProcessError("there are no local normalisation data for " + names +
@@ -874,6 +890,26 @@ LocalPlan local_plan(const IntegrationOptions& options,
     return plan;
 }
 
+/// The warning that the local normalisation data of the frames marked in other_samples were made
+/// from other samples than the frames hold; none where no frame is marked.
+std::optional<std::string> other_samples_warning(std::span<const std::uint8_t> other_samples,
+                                                 std::span<const std::filesystem::path> paths) {
+    const auto first = std::find(other_samples.begin(), other_samples.end(), 1);
+    if (first == other_samples.end()) {
+        return std::nullopt;
+    }
+    const auto marked = std::count(other_samples.begin(), other_samples.end(), 1);
+    std::string names =
+        detail::path_text(paths[static_cast<std::size_t>(first - other_samples.begin())]);
+    if (marked > 1) {
+        names += " and " + std::to_string(marked - 1) + " more";
+    }
+    return "the local normalisation data of " + names + " were made from other samples than the " +
+           (marked > 1 ? "frames hold" : "frame holds") +
+           " now, as after another registration under the same name; they count all the same: "
+           "normalise the frames locally again";
+}
+
 /// Replaces one normalisation of every frame with valid data by the local map's k (v - C), to
 /// which the offsets B(x, y) are added sample by sample.
 void set_local_normalisation(const LocalPlan& plan, std::vector<IntegratedFrame>& frames,
@@ -888,18 +924,6 @@ void set_local_normalisation(const LocalPlan& plan, std::vector<IntegratedFrame>
         (output ? f.output_scale : f.rejection_scale) = data.brightness;
         (output ? f.output_reference : f.rejection_reference).assign(data.channels, 0.0);
     }
-}
-
-/// The exposure a file's data stand for, in seconds: TEXPTIME, else EXPTIME, else EXPOSURE; for
-/// an integration the total of its frames (DIT holds the exposure of one of them).
-std::optional<double> total_exposure(const ImageMetadata& metadata) {
-    if (auto exposure = detail::numeric_keyword(metadata, "TEXPTIME")) {
-        return exposure;
-    }
-    if (auto exposure = detail::numeric_keyword(metadata, "EXPTIME")) {
-        return exposure;
-    }
-    return detail::numeric_keyword(metadata, "EXPOSURE");
 }
 
 /// The exposure of one of the frames a file's data come from, in seconds: DIT, else what a
@@ -959,8 +983,8 @@ std::vector<std::vector<double>> raw_weights(const IntegrationOptions& options,
                 break;
             case IntegrationWeighting::exposure_time:
                 // The exposure the frame's data stand for: the total of an integration.
-                w[c] =
-                    header_value(total_exposure(metadata), "exposure time (EXPTIME or EXPOSURE)");
+                w[c] = header_value(detail::total_exposure(metadata),
+                                    "exposure time (TEXPTIME, EXPTIME or EXPOSURE)");
                 break;
             case IntegrationWeighting::keyword:
                 w[c] = header_value(detail::numeric_keyword(metadata, options.weight_keyword),
@@ -1238,6 +1262,12 @@ std::vector<std::string> method_history(const IntegrationOptions& options) {
     return entries;
 }
 
+/// Whether the frame was left out because its weight overshot (WeightOvershoot::leave_out).
+bool left_out_for_overshoot(const IntegratedFrame& frame, const IntegrationOptions& options) {
+    return !frame.included && frame.weight_overshoot &&
+           options.weight_overshoot == WeightOvershoot::leave_out;
+}
+
 /// HISTORY entries that say how the image was made.
 std::vector<std::string> history(const IntegrationReport& report) {
     const IntegrationOptions& options = report.options;
@@ -1249,9 +1279,17 @@ std::vector<std::string> history(const IntegrationReport& report) {
         std::count_if(report.frames.begin(), report.frames.end(), [](const IntegratedFrame& frame) {
             return frame.invalid_local_normalisation;
         }));
-    if (report.included + invalid < report.frames.size()) {
-        entries.push_back(std::to_string(report.frames.size() - report.included - invalid) +
-                          " frames left out by the minimum weight");
+    const auto overshot = static_cast<std::size_t>(std::count_if(
+        report.frames.begin(), report.frames.end(),
+        [&](const IntegratedFrame& frame) { return left_out_for_overshoot(frame, options); }));
+    if (report.included + invalid + overshot < report.frames.size()) {
+        entries.push_back(
+            std::to_string(report.frames.size() - report.included - invalid - overshot) +
+            " frames left out by the minimum weight");
+    }
+    if (overshot > 0) {
+        entries.push_back(std::to_string(overshot) +
+                          " frames left out for weights far above the others'");
     }
     if (invalid > 0) {
         entries.push_back(std::to_string(invalid) +
@@ -1290,10 +1328,12 @@ std::vector<std::string> history(const IntegrationReport& report) {
 }
 
 /// Measures the location and scale of every channel of every frame, and with pixel_noise the
-/// noise of one pixel (frame_spread).
+/// noise of one pixel (frame_spread). Of the rows it reads it also takes the fingerprint of each
+/// frame whose data in local hold one, and sets other_samples where the two differ.
 void measure_frames(const detail::FrameSet& frames, const SampleRange& range,
                     ScaleEstimator estimator, bool pixel_noise, std::size_t memory_budget,
-                    std::vector<IntegratedFrame>& results, const ExecutionContext& context) {
+                    std::vector<IntegratedFrame>& results, const LocalPlan& local,
+                    std::vector<std::uint8_t>& other_samples, const ExecutionContext& context) {
     const std::size_t width = frames.width();
     const std::size_t channels = frames.channels();
     const std::vector<std::size_t> rows = statistics_rows(width, frames.height());
@@ -1354,6 +1394,15 @@ void measure_frames(const detail::FrameSet& frames, const SampleRange& range,
                             }
                         }
                     });
+                if (local.uses(frame) && !local.data[frame]->frame_fingerprint.empty()) {
+                    const std::string fingerprint = detail::local_frame_fingerprint(
+                        width, frames.height(), channels, [&](std::size_t c, std::size_t k) {
+                            return std::span<const float>(samples + (c * rows.size() + k) * width,
+                                                          width);
+                        });
+                    other_samples[frame] =
+                        fingerprint != local.data[frame]->frame_fingerprint ? 1 : 0;
+                }
                 IntegratedFrame& result = results[frame];
                 if (pixel_noise) {
                     result.pixel_noise.assign(channels, 0.0);
@@ -1531,12 +1580,13 @@ detail::FrameWeighing weigh_frames(const IntegrationOptions& options,
     // The reference the weights are first computed with does not change the order of the
     // weights, so the frame of the highest weight does not depend on it.
     std::size_t reference = options.reference_highest_weight ? 0 : options.reference_frame;
-    if (!options.reference_highest_weight && local.active() && local.invalid[reference] != 0) {
+    if (!options.reference_highest_weight && !local.invalid.empty() &&
+        local.invalid[reference] != 0) {
         throw ProcessError("the reference frame " + detail::path_text(results[reference].path) +
                            " is left out, its local normalisation data are marked invalid: " +
                            local.data[reference]->invalid_reason);
     }
-    if (options.reference_highest_weight && local.active()) {
+    if (options.reference_highest_weight && !local.invalid.empty()) {
         // The weights are first computed against a frame that takes part.
         while (local.invalid[reference] != 0) {
             ++reference;
@@ -1848,7 +1898,7 @@ void write_observation_keywords(ImageMetadata& metadata,
     std::vector<std::optional<ObservationMoment>> ends;
     std::vector<std::optional<double>> dark_times;
     for (const ImageMetadata* header : headers) {
-        exposures.push_back(total_exposure(*header));
+        exposures.push_back(detail::total_exposure(*header));
         singles.push_back(single_exposure(*header));
         dark_times.push_back(detail::numeric_keyword(*header, "DARKTIME"));
         std::optional<ObservationMoment> given_end;
@@ -1940,16 +1990,18 @@ void write_observation_keywords(ImageMetadata& metadata,
     }
 }
 
-/// Warnings for the frames used whose measured weight (noise, snr, psf_signal, psf_snr) is more
-/// than dominant_weight times the median weight of the frames used, in any channel; none for
-/// fewer than three frames or other weights, which the user gives.
+} // namespace
+
+namespace detail {
+
 std::vector<std::string> dominant_weight_warnings(IntegrationWeighting weighting,
                                                   const std::vector<IntegratedFrame>& frames,
                                                   const std::vector<std::size_t>& used,
                                                   std::size_t channels,
                                                   std::span<const std::filesystem::path> paths) {
     std::vector<std::string> warnings;
-    if (used.size() < 3 || !detail::integration_weights_need_noise(weighting)) {
+    if (used.size() < 3 || (!detail::integration_weights_need_noise(weighting) &&
+                            weighting != IntegrationWeighting::formula)) {
         return warnings;
     }
     std::vector<double> medians(channels);
@@ -1982,9 +2034,50 @@ std::vector<std::string> dominant_weight_warnings(IntegrationWeighting weighting
     return warnings;
 }
 
-} // namespace
+std::optional<std::string> replaced_reference_warning(
+    const IntegrationOptions& options, const std::vector<IntegratedFrame>& frames,
+    const FrameWeighing& weighing, std::span<const std::filesystem::path> paths) {
+    if (!weighing.replaced_reference) {
+        return std::nullopt;
+    }
+    const std::size_t replaced = *weighing.replaced_reference;
+    return "the reference frame " + detail::path_text(paths[replaced]) +
+           (frames[replaced].weight_overshoot
+                ? " has a weight that overshoots"
+                : " has a weight below the minimum weight (" +
+                      detail::number_text(options.minimum_weight) + " of the highest)") +
+           " and is left out; the frame of the highest weight, " +
+           detail::path_text(paths[weighing.reference]) + ", is the reference instead";
+}
 
-namespace detail {
+std::optional<std::string> remove_frame_flux_scale(ImageMetadata& metadata) {
+    if (!holds_flux_scale(metadata)) {
+        return std::nullopt;
+    }
+    remove_flux_scale(metadata);
+    return "the flux calibration in the header of the reference frame (PHOTZP and the keywords "
+           "with it) holds for that frame, not for the stack, and is not kept; calibrate the "
+           "stack instead";
+}
+
+std::optional<std::string> earlier_profile_warning(const std::vector<IntegratedFrame>& frames,
+                                                   const std::vector<std::size_t>& used) {
+    // Frames that all name one earlier profile keep their values, which are of one method; the
+    // present profile's vary less from frame to frame.
+    if (std::none_of(used.begin(), used.end(), [&](std::size_t frame) {
+            const IntegratedFrame& f = frames[frame];
+            return f.psf_signal_source == NoiseSource::keyword &&
+                   f.psf_signal.profile != psf_signal_profile;
+        })) {
+        return std::nullopt;
+    }
+    return "the PSF signal in the headers of the frames was measured with an earlier profile "
+           "(PSFSGTYP not " +
+           std::string(psf_signal_profile) +
+           "), whose weights vary more from frame to frame than those of the present one. "
+           "Calibrating mono frames again, or debayering colour frames again, writes the present "
+           "one.";
+}
 
 FrameWeighing weigh_integration_frames(const IntegrationOptions& options,
                                        std::vector<IntegratedFrame>& results,
@@ -2315,10 +2408,14 @@ Integration integrate(std::span<const std::filesystem::path> paths,
         (local_everywhere || (options.rejection_normalisation == IntegrationNormalisation::none &&
                               options.output_normalisation == IntegrationNormalisation::none));
     if (measure_statistics || !statistics_unused) {
+        std::vector<std::uint8_t> other_samples(count, 0);
         measure_frames(frames, range, options.scale_estimator,
                        options.rejection == IntegrationRejection::sensor_noise_clipping,
-                       options.memory_budget, report.frames,
+                       options.memory_budget, report.frames, local_maps, other_samples,
                        context.part(decoding_end, statistics_end));
+        if (auto warning = other_samples_warning(other_samples, paths)) {
+            report.warnings.push_back(std::move(*warning));
+        }
     }
     clock.mark(&detail::FrameStackTimes::statistics);
     if (options.rejection == IntegrationRejection::sensor_noise_clipping) {
@@ -2401,21 +2498,15 @@ Integration integrate(std::span<const std::filesystem::path> paths,
     clock.mark(&detail::FrameStackTimes::noise);
 
     report.included = used.size();
-    if (weighing.replaced_reference) {
-        report.warnings.push_back(
-            "the reference frame " + detail::path_text(paths[*weighing.replaced_reference]) +
-            (report.frames[*weighing.replaced_reference].weight_overshoot
-                 ? " has a weight that overshoots"
-                 : " has a weight below the minimum weight (" +
-                       detail::number_text(options.minimum_weight) + " of the highest)") +
-            " and is left out; the frame of the highest weight, " +
-            detail::path_text(paths[reference]) + ", is the reference instead");
+    if (const auto warning =
+            detail::replaced_reference_warning(options, report.frames, weighing, paths)) {
+        report.warnings.push_back(*warning);
     }
     for (std::string& warning : detail::weight_overshoot_warnings(options, report.frames, paths)) {
         report.warnings.push_back(std::move(warning));
     }
-    for (std::string& warning :
-         dominant_weight_warnings(options.weighting, report.frames, used, channels, paths)) {
+    for (std::string& warning : detail::dominant_weight_warnings(options.weighting, report.frames,
+                                                                 used, channels, paths)) {
         report.warnings.push_back(std::move(warning));
     }
 
@@ -2480,22 +2571,8 @@ Integration integrate(std::span<const std::filesystem::path> paths,
                 "signal weights are less exact. Calibrating mono frames and debayering colour "
                 "frames writes the PSF signal before they are resampled.");
         }
-        // Frames that all name one earlier profile keep their values, which are of one method;
-        // the present profile's vary less from frame to frame.
-        const auto earlier = static_cast<std::size_t>(
-            std::count_if(used.begin(), used.end(), [&](std::size_t frame) {
-                const IntegratedFrame& f = report.frames[frame];
-                return f.psf_signal_source == NoiseSource::keyword &&
-                       f.psf_signal.profile != psf_signal_profile;
-            }));
-        if (earlier > 0) {
-            context.report_caution(
-                "Integration: the PSF signal in the headers of the frames was measured with an "
-                "earlier profile (PSFSGTYP not " +
-                std::string(psf_signal_profile) +
-                "), whose weights vary more from frame to frame than those of the present one. "
-                "Calibrating mono frames again, or debayering colour frames again, writes the "
-                "present one.");
+        if (const auto warning = detail::earlier_profile_warning(report.frames, used)) {
+            context.report_caution("Integration: " + *warning);
         }
     }
 
@@ -2526,7 +2603,9 @@ Integration integrate(std::span<const std::filesystem::path> paths,
                                           ": left out, its local normalisation data are marked "
                                           "invalid (" +
                                           local_maps.data[frame]->invalid_reason + ")");
-            } else if (!report.frames[frame].included) {
+            } else if (!report.frames[frame].included &&
+                       !left_out_for_overshoot(report.frames[frame], options)) {
+                // One left out for its overshooting weight has its warning already.
                 report.warnings.push_back(detail::path_text(paths[frame]) +
                                           ": left out, its weight is below the minimum weight");
             }
@@ -3452,15 +3531,18 @@ Integration integrate(std::span<const std::filesystem::path> paths,
                 }
             }
             report.noise.push_back(propagated);
-            // The scale of the result's signal: the weighted mean of the frames' scales after the
-            // output normalisation. Measured on the result, the scale would shrink with its noise
-            // and hide the reduction where the noise dominates it.
+            // The scale of the result's signal: the mean of the frames' scales after the output
+            // normalisation, weighted for the average; the other combinations use no weights and
+            // count every frame alike. Measured on the result, the scale would shrink with its
+            // noise and hide the reduction where the noise dominates it.
             double scales = 0.0;
             double total = 0.0;
             for (const std::size_t frame : used) {
                 const IntegratedFrame& f = report.frames[frame];
-                scales += f.weight[c] * f.scale[c] * region_scale(frame).mean;
-                total += f.weight[c];
+                const double weight =
+                    options.combination == IntegrationCombination::average ? f.weight[c] : 1.0;
+                scales += weight * f.scale[c] * region_scale(frame).mean;
+                total += weight;
             }
             const double k = ref.scale[c] / (scales / total);
             const double reduction = ref.noise[c] / (k * propagated);
@@ -3500,6 +3582,9 @@ Integration integrate(std::span<const std::filesystem::path> paths,
         remove_world_coordinates(metadata);
     }
     report.warnings.insert(report.warnings.end(), carried.notes.begin(), carried.notes.end());
+    if (auto note = detail::remove_frame_flux_scale(metadata)) {
+        report.warnings.push_back(std::move(*note));
+    }
     std::erase_if(metadata.keywords, [](const HeaderKeyword& keyword) {
         return is_weight_keyword(keyword.name) || keyword.name == "NCOMBINE" ||
                is_noise_keyword(keyword.name) ||

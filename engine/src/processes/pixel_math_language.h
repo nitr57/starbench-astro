@@ -52,9 +52,10 @@
 // -infinity, and their last bit may differ between standard libraries. A comparison gives 1 or 0;
 // "and", "or", "not" and "if" take any number other than 0 as true. NaN propagates: an operation
 // with a NaN operand gives NaN, comparisons and logic included (a NaN condition makes "if" NaN),
-// except finite(a), which gives 0 for NaN and the infinities and 1 otherwise. min and max give NaN
-// if an argument is NaN. The value of every sample depends on that sample's inputs alone, so the
-// result does not depend on the order or the number of threads.
+// except finite(a), which gives 0 for NaN and the infinities and 1 otherwise. A NaN in the branch
+// "if" does not take, or in the arguments of by_channel for other channels, does not matter. min
+// and max give NaN if an argument is NaN. The value of every sample depends on that sample's inputs
+// alone, so the result does not depend on the order or the number of threads.
 
 #pragma once
 

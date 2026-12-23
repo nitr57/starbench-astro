@@ -8,6 +8,7 @@
 #include "text/number_text.h"
 
 #include <starbench/common_area.h>
+#include <starbench/field_matching.h>
 #include <starbench/frame_weight.h>
 #include <starbench/header_keywords.h>
 #include <starbench/psf_signal.h>
@@ -526,6 +527,16 @@ void check_record(const HeaderKeyword& keyword) {
     }
 }
 
+/// As check_record, for an edit of the record held that does not give a comment. Where held did not
+/// fit already, the comment is left out of the check: it stays as it is, and the FITS writer cuts
+/// it as it does without the edit.
+void check_edited_record(const HeaderKeyword& held, HeaderKeyword keyword) {
+    if (!is_text_record_name(keyword.name) && record_problem(held)) {
+        keyword.comment.clear();
+    }
+    check_record(keyword);
+}
+
 void apply_edit(Records& records, const HeaderEdit& given) {
     HeaderEdit edit = given;
     edit.keyword.name = *normal_keyword_name(edit.keyword.name);
@@ -560,7 +571,11 @@ void apply_edit(Records& records, const HeaderEdit& given) {
         if (keyword == records.keywords[*index]) {
             return;
         }
-        check_record(keyword);
+        if (edit.comment) {
+            check_record(keyword);
+        } else {
+            check_edited_record(records.keywords[*index], keyword);
+        }
         records.keywords[*index] = std::move(keyword);
         records.origins[*index].changed = true;
         return;
@@ -600,7 +615,7 @@ void apply_edit(Records& records, const HeaderEdit& given) {
         HeaderKeyword keyword = records.keywords[*index];
         keyword.name = new_name;
         normalise(keyword);
-        check_record(keyword);
+        check_edited_record(records.keywords[*index], keyword);
         records.keywords[*index] = std::move(keyword);
         records.origins[*index].changed = true;
         return;
@@ -1022,10 +1037,37 @@ HeaderEditResult apply_header_edits(const ImageMetadata& metadata,
         }
     }
 
-    // A solution may only be kept as it is or removed as a whole.
+    // A solution may only be kept as it is, and readable, or removed as a whole.
     if (read_world_coordinates(metadata).solution) {
         const auto before = solution_keywords(metadata.keywords);
         const auto after = solution_keywords(records.keywords);
+        // EQUINOX is not one of its keywords, but can make its reference system unreadable.
+        if (!after.empty() && before == after) {
+            ImageMetadata changed;
+            changed.keywords = records.keywords;
+            const WorldCoordinatesReading reading = read_world_coordinates(changed);
+            if (!reading.solution) {
+                std::size_t index = edits.empty() ? 0 : edits.size() - 1;
+                for (std::size_t i = edits.size(); i-- > 0;) {
+                    if (normal_keyword_name(edits[i].keyword.name) == "EQUINOX" ||
+                        normal_keyword_name(edits[i].new_name) == "EQUINOX") {
+                        index = i;
+                        break;
+                    }
+                }
+                // Shown as a solution changed in part is (below).
+                result.keywords = std::move(records.keywords);
+                result.origins = std::move(records.origins);
+                result.problem = "the astrometric solution of the image could not be read any "
+                                 "more: " +
+                                 reading.problem +
+                                 ". Leave EQUINOX as it is, or remove all world coordinate "
+                                 "keywords to remove the solution.";
+                result.failed_edit = index;
+                result.solution_rule = true;
+                return result;
+            }
+        }
         if (!after.empty() && before != after) {
             const std::string name = first_difference(before, after);
             std::size_t index = edits.empty() ? 0 : edits.size() - 1;
@@ -1129,18 +1171,22 @@ struct UseEntry {
 constexpr std::string_view plate_solve = "Plate Solve, Spectrophotometric Colour Calibration";
 constexpr std::string_view sorting = "Calibration and Integration windows";
 constexpr std::string_view calibration = "Calibration";
+constexpr std::string_view integration = "Integration";
 constexpr std::string_view combination = "Calibration and Integration";
 constexpr std::string_view debayer = "Debayer";
 constexpr std::string_view cosmetic = "Cosmetic Correction";
 constexpr std::string_view drizzle = "Drizzle Integration";
 constexpr std::string_view frame_review = "Frame Review, Preprocessing";
-constexpr std::string_view star_colour = "Broadband Star Colour";
+constexpr std::string_view calibrated_colour = "Broadband Star Colour, Dual-Band Separation";
 constexpr std::string_view suggestions =
     "Spectrophotometric Colour Calibration, Dual-Band Separation";
 constexpr std::string_view reprojection = sky_grid_label;
+constexpr std::string_view alignment = "Star Alignment, Preprocessing";
 constexpr std::string_view joining = join_fields_label;
+constexpr std::string_view matching = match_fields_label;
 constexpr std::string_view annotation = "Annotation";
 constexpr std::string_view illumination = "Field Illumination";
+constexpr std::string_view exposure = "Exposure Analysis";
 constexpr std::string_view flux = "Flux Calibration, Statistics";
 constexpr std::string_view by_reference = "Gradient Removal by Reference";
 
@@ -1160,6 +1206,8 @@ constexpr std::array use_table{
     UseEntry{"YPIXSZ", debayer, "the pixel size, doubled by superpixel debayering"},
     UseEntry{"PIXSIZE1", debayer, "the pixel size, doubled by superpixel debayering"},
     UseEntry{"PIXSIZE2", debayer, "the pixel size, doubled by superpixel debayering"},
+    UseEntry{"PIXSCALE", debayer, "the pixel scale, doubled by superpixel debayering"},
+    UseEntry{"SCALE", debayer, "the pixel scale, doubled by superpixel debayering"},
     UseEntry{"PIXSCALE", plate_solve, "the pixel scale in arcseconds"},
     UseEntry{"SCALE", plate_solve, "the pixel scale in arcseconds"},
     UseEntry{"XBINNING", plate_solve, "the binning, for the pixel scale"},
@@ -1189,15 +1237,21 @@ constexpr std::array use_table{
     UseEntry{"TEXPTIME", combination,
              "written by Integration: the total exposure of the frames combined, which marks "
              "EXPTIME as a total; read before EXPTIME as the exposure a stack stands for"},
-    UseEntry{"DATE-END", combination,
+    UseEntry{"DATE-END", integration,
              "written by Integration: the end of the exposure of the last frame combined"},
-    UseEntry{"DATE-AVG", combination,
+    UseEntry{"DATE-BEG", integration,
+             "the start of the exposure: that of the earliest frame is taken"},
+    UseEntry{"MJD-BEG", integration,
+             "the start of the exposure: that of the earliest frame is taken"},
+    UseEntry{"TIME-OBS", integration,
+             "the start of the exposure: that of the earliest frame is taken"},
+    UseEntry{"DATE-AVG", integration,
              "removed by Integration: the middle of the reference frame's exposure only"},
-    UseEntry{"MJD-AVG", combination,
+    UseEntry{"MJD-AVG", integration,
              "removed by Integration: the middle of the reference frame's exposure only"},
-    UseEntry{"MJD-END", combination,
+    UseEntry{"MJD-END", integration,
              "removed by Integration: the end of the reference frame's exposure only"},
-    UseEntry{"TELAPSE", combination,
+    UseEntry{"TELAPSE", integration,
              "removed by Integration: the time the reference frame's exposure spans only"},
     UseEntry{"EXPOSURE", combination, "the exposure time, where EXPTIME is missing"},
     UseEntry{"EXPOSURE", sorting, "the exposure time, where EXPTIME is missing"},
@@ -1242,9 +1296,12 @@ constexpr std::array use_table{
     UseEntry{"PEDESTAL", calibration,
              "the pedestal added to the frame, taken off before calibrating (the default input "
              "pedestal keyword); written by Calibration"},
-    UseEntry{"DEFHOT", calibration, "written by Calibration and defect maps: hot pixels"},
-    UseEntry{"DEFCOLD", calibration, "written by Calibration and defect maps: cold pixels"},
-    UseEntry{"DEFNAN", calibration, "written by Calibration: pixels without a value"},
+    UseEntry{"DEFHOT", calibration,
+             "written by Calibration, Cosmetic Correction and defect maps: hot pixels"},
+    UseEntry{"DEFCOLD", calibration,
+             "written by Calibration, Cosmetic Correction and defect maps: cold pixels"},
+    UseEntry{"DEFNAN", calibration,
+             "written by Calibration and Cosmetic Correction: pixels without a value"},
     UseEntry{"BIASMODL", calibration,
              "written by the superbias: how the master bias was modelled; replaced when a "
              "superbias is modelled again"},
@@ -1259,6 +1316,17 @@ constexpr std::array use_table{
     UseEntry{"NSTACK", illumination, "above 1: a stack, and its frames"},
     UseEntry{"SNAPSHOT", illumination, "above 1: a stack, and its frames"},
     UseEntry{"STACKED", illumination, "true: a stack"},
+    UseEntry{"NCOMBINE", exposure,
+             "above 1: a stack, of whose EXPTIME the exposure of a frame is not known"},
+    UseEntry{"STACKCNT", exposure,
+             "above 1: a stack, of whose EXPTIME the exposure of a frame is not known"},
+    UseEntry{"NSTACK", exposure,
+             "above 1: a stack, of whose EXPTIME the exposure of a frame is not known"},
+    UseEntry{"SNAPSHOT", exposure,
+             "above 1: a stack, of whose EXPTIME the exposure of a frame is not known"},
+    UseEntry{"TEXPTIME", exposure, "the total exposure time; read before EXPTIME"},
+    UseEntry{"EXPTIME", exposure, "the exposure time of a single frame"},
+    UseEntry{"EXPOSURE", exposure, "the exposure time, where EXPTIME is missing"},
     UseEntry{"CALSTAT", illumination, "containing F: the frames were divided by a flat"},
     UseEntry{"IMAGETYP", illumination, "a flat, a stack, a master light or a master"},
     UseEntry{"HISTORY", illumination,
@@ -1280,6 +1348,11 @@ constexpr std::array use_table{
     UseEntry{"IMAGETYP", sorting, "the kind of frame (light, dark, flat, bias, master)"},
     UseEntry{"FILTER", sorting, "the filter, to group frames"},
     UseEntry{"FILTER", "Combine Channels", "the filter, to suggest the channel of an image"},
+    UseEntry{"FILTER", "Narrowband Studio", "the filter, to suggest the line of an image"},
+    UseEntry{"FILTER", matching, "a narrowband filter, for which no Gaia factors are taken"},
+    UseEntry{"FILTER_R", matching, "a narrowband filter, for which no Gaia factors are taken"},
+    UseEntry{"FILTER_G", matching, "a narrowband filter, for which no Gaia factors are taken"},
+    UseEntry{"FILTER_B", matching, "a narrowband filter, for which no Gaia factors are taken"},
     UseEntry{"FILTER", "Dual-Band Separation",
              "replaced by Ha and OIII in the images of the two lines it opens"},
     UseEntry{"INSTRUME", suggestions,
@@ -1297,30 +1370,41 @@ constexpr std::array use_table{
     UseEntry{"FILTER_B", suggestions,
              "the filter of the blue channel, to suggest the channels' filters; written by "
              "Combine Channels"},
+    UseEntry{"HISTORY", suggestions,
+             "a debayer recorded by Starbench: a colour camera, to suggest the kind of camera"},
     UseEntry{"READOUTM", sorting, "the readout mode, to group frames"},
+    UseEntry{"PIERSIDE", "Preprocessing", "the side of the pier, when frames are kept apart by it"},
+    UseEntry{"ROTATOR", "Preprocessing",
+             "the angle of the rotator, when frames are kept apart by it"},
+    UseEntry{"ISOSPEED", "scripts that import sirilpy",
+             "the ISO speed; written when a camera raw file is opened"},
+    UseEntry{"DATAMIN", "Open",
+             "the least sample, divided by 65535 with the samples of an image in data numbers"},
+    UseEntry{"DATAMAX", "Open",
+             "the largest sample, divided by 65535 with the samples of an image in data numbers"},
     UseEntry{"OBJECT", sorting, "the object, to group light frames"},
     UseEntry{"HISTORY", calibration,
              "the history of a master: whether it was calibrated already (its Starbench lines)"},
     UseEntry{"EQUINOX", plate_solve, "the equinox of an FK5 astrometric solution"},
-    UseEntry{"CALWHITE", star_colour,
+    UseEntry{"CALWHITE", calibrated_colour,
              "the white reference of the colour calibration; written by Spectrophotometric "
              "Colour Calibration"},
-    UseEntry{"CALSENS", star_colour,
+    UseEntry{"CALSENS", calibrated_colour,
              "the sensor curve of the colour calibration, for the curves of the image's "
              "channels; written by Spectrophotometric Colour Calibration"},
-    UseEntry{"CALFRONT", star_colour,
+    UseEntry{"CALFRONT", calibrated_colour,
              "the filter in front of all channels in the colour calibration; written by "
              "Spectrophotometric Colour Calibration"},
-    UseEntry{"CALRED", star_colour,
+    UseEntry{"CALRED", calibrated_colour,
              "the curve of the red channel in the colour calibration; written by "
              "Spectrophotometric Colour Calibration"},
-    UseEntry{"CALGREEN", star_colour,
+    UseEntry{"CALGREEN", calibrated_colour,
              "the curve of the green channel in the colour calibration; written by "
              "Spectrophotometric Colour Calibration"},
-    UseEntry{"CALBLUE", star_colour,
+    UseEntry{"CALBLUE", calibrated_colour,
              "the curve of the blue channel in the colour calibration; written by "
              "Spectrophotometric Colour Calibration"},
-    UseEntry{"CALGLASS", star_colour,
+    UseEntry{"CALGLASS", calibrated_colour,
              "the protective glass in front of the sensor in the colour calibration (none when "
              "missing); written by Spectrophotometric Colour Calibration"},
     UseEntry{"PHOTZP", flux,
@@ -1350,8 +1434,9 @@ constexpr std::array use_table{
              "ABSOLUTE: the image is flux calibrated; written by Flux Calibration"},
     UseEntry{"FLUXCAT", flux, "the catalogue of the flux calibration; written by Flux Calibration"},
     UseEntry{"FLUXPSCL", flux,
-             "the pixel scale in arcseconds at which the zero points hold; after a resample they "
-             "are moved to the scale of the solution. Written by Flux Calibration"},
+             "the pixel scale in arcseconds at which the zero points hold; written by Flux "
+             "Calibration. Crop, Resample, Star Alignment and Reproject to Sky Grid change it "
+             "with the size of the pixels, and the zero points with it"},
     UseEntry{"BUNIT", flux,
              "Jy/arcsec**2: the samples were scaled to surface brightness; written by Flux "
              "Calibration"},
@@ -1369,12 +1454,22 @@ constexpr std::array use_table{
     UseEntry{"SKYGRIDD", joining, "the sky grid the fields lie on, which they must share"},
     UseEntry{"SKYGRIDS", joining, "the sky grid the fields lie on, which they must share"},
     UseEntry{"SKYGRIDR", joining, "the sky grid the fields lie on, which they must share"},
+    UseEntry{"SKYGRIDA", matching, "the sky grid the fields lie on, which they must share"},
+    UseEntry{"SKYGRIDD", matching, "the sky grid the fields lie on, which they must share"},
+    UseEntry{"SKYGRIDS", matching, "the sky grid the fields lie on, which they must share"},
+    UseEntry{"SKYGRIDR", matching, "the sky grid the fields lie on, which they must share"},
     UseEntry{"XPIXSZ", reprojection, "the pixel size, scaled to the pixels of the sky grid"},
     UseEntry{"YPIXSZ", reprojection, "the pixel size, scaled to the pixels of the sky grid"},
     UseEntry{"PIXSIZE1", reprojection, "the pixel size, scaled to the pixels of the sky grid"},
     UseEntry{"PIXSIZE2", reprojection, "the pixel size, scaled to the pixels of the sky grid"},
     UseEntry{"PIXSCALE", reprojection, "the pixel scale, made that of the sky grid"},
     UseEntry{"SCALE", reprojection, "the pixel scale, made that of the sky grid"},
+    UseEntry{"XPIXSZ", alignment, "the pixel size, scaled to a reference of another scale"},
+    UseEntry{"YPIXSZ", alignment, "the pixel size, scaled to a reference of another scale"},
+    UseEntry{"PIXSIZE1", alignment, "the pixel size, scaled to a reference of another scale"},
+    UseEntry{"PIXSIZE2", alignment, "the pixel size, scaled to a reference of another scale"},
+    UseEntry{"PIXSCALE", alignment, "the pixel scale, scaled to a reference of another scale"},
+    UseEntry{"SCALE", alignment, "the pixel scale, scaled to a reference of another scale"},
     UseEntry{"BAYERPAT", reprojection,
              "a raw colour frame, refused: debayer it first, since resampling mixes the colours "
              "of its pattern"},
@@ -1402,12 +1497,17 @@ std::vector<KeywordUse> keyword_uses(std::string_view given) {
         uses.push_back({"Plate Solve, Spectrophotometric Colour Calibration",
                         "the astrometric solution (FITS world coordinates); without a solution "
                         "Starbench reads, CRVAL1 and CRVAL2 are the approximate centre"});
-        uses.push_back({"Crop, the Move tool's turns and flips, Registration, Debayer",
+        uses.push_back({"Crop, the Move tool's turns and flips, Star Alignment, Debayer",
                         "the astrometric solution, which they move with the image or remove"});
     }
     if (is_noise_name(name)) {
         uses.push_back({"Integration", "the noise of a channel, for noise weights; written by "
                                        "Calibration and Debayer"});
+    }
+    if (name.size() == 8 && name.front() == 'M' && is_noise_name(name.substr(1))) {
+        uses.push_back({std::string(match_fields_label),
+                        "the noise of a channel measured on the stack itself, multiplied with the "
+                        "channel's gain; written by Integration"});
     }
     if (name.size() == 6 && name.starts_with("SBOV") && detail::is_digit(name[4]) &&
         detail::is_digit(name[5])) {
@@ -1430,7 +1530,7 @@ std::vector<KeywordUse> keyword_uses(std::string_view given) {
     if (is_common_area_keyword(name)) {
         uses.push_back({"Crop", "the area all frames cover, which Crop can take; written by "
                                 "Integration and Drizzle Integration, moved by Crop, Rotate and "
-                                "Resample, removed by Registration"});
+                                "Resample, removed by Star Alignment"});
     }
     for (const UseEntry& entry : use_table) {
         if (entry.name == name) {
@@ -1448,6 +1548,7 @@ std::vector<std::string> keyword_use_names() {
         }
     }
     names.emplace_back("NOISEnn");
+    names.emplace_back("MNOISEnn");
     names.emplace_back("SBOVnn");
     names.emplace_back("SBWGTnn");
     names.emplace_back("PSFFLXnn, PSFMFLnn, PSFMSTnn, PSFNSTnn, PSFSGNnn, PSFSGTYP");
@@ -1510,6 +1611,10 @@ std::vector<ImageProperty> image_properties(const ImageMetadata& metadata, std::
             properties.push_back({"Astrometry:Centre", "F64Vector", "2",
                                   list_text({centre.ra, centre.dec}),
                                   "right ascension and declination of the image centre, degrees"});
+        }
+        if (!reading.note.empty()) {
+            properties.push_back({"Astrometry:Note", "String", "", reading.note,
+                                  "what of the world coordinate keywords the solution leaves out"});
         }
     } else if (!reading.problem.empty()) {
         properties.push_back(

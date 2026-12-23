@@ -74,7 +74,8 @@ answer. The archive returns at most 50000 rows to one query of an anonymous user
 request asks for as many sky tiles as are expected to hold about 40000 stars, by the number of
 stars by magnitude and a rough model of how their density varies over the sky; a request whose
 answer still reaches 50000 rows, in a field denser than expected, is split by what it brought
-and asked for again, so the number of requests in the plan is the least it takes. A request
+and asked for again, a single sky tile in parts, so the number of requests in the plan is the
+least it takes. A request
 the archive does not answer goes to VizieR and its mirrors, as for a query. When no service
 answers a request for a fault of its own (such as "Unable to create connection to database") or
 in time, the download waits a minute and asks again; after three such failures in a row it

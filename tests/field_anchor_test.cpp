@@ -214,6 +214,25 @@ TEST_CASE("Catalogue anchors: refusals, never another reference", "[field_match]
     }
 }
 
+TEST_CASE("Catalogue anchors: without gains the process does not ask the catalogue",
+          "[field_match][anchor]") {
+    const starbench::Process& match = *starbench::find_process(starbench::match_fields_identifier);
+    const std::vector<FieldImage> fields = rendered(layout(), 1);
+    ParameterSet parameters = match.default_parameters();
+    parameters.set(std::string(starbench::fields_parameter), names_text(fields));
+    parameters.set("gains", false);
+    parameters.set("reference", std::string("catalogue"));
+    CHECK_FALSE(match.needs_catalogue(parameters));
+    // No catalogue is given. Every gain is 1, and the backgrounds are 0 on average, as with the
+    // mean of all as the reference.
+    Image image = *fields[1].image;
+    REQUIRE_NOTHROW(match.apply(image, parameters, with_images(fields)));
+    parameters.set("reference", std::string("mean"));
+    Image mean = *fields[1].image;
+    match.apply(mean, parameters, with_images(fields));
+    CHECK(starbench::test::identical(image, mean));
+}
+
 TEST_CASE("Catalogue anchors: the process asks the catalogue, settles, and replays without it",
           "[field_match][anchor]") {
     const starbench::Process& match = *starbench::find_process(starbench::match_fields_identifier);

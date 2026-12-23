@@ -9,6 +9,7 @@
 #include "test_support.h"
 
 #include <starbench/document.h>
+#include <starbench/flux_scale.h>
 #include <starbench/history.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
@@ -29,7 +30,9 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 using Catch::Matchers::ContainsSubstring;
@@ -656,6 +659,46 @@ TEST_CASE("Reprojection keeps surface brightness and says how sums change", "[sk
     CHECK(measured > 3);
 }
 
+TEST_CASE("Reprojection moves the zero points of a flux calibration to the grid's pixels",
+          "[sky_mosaic][flux_calibration]") {
+    const TruthSky sky = starbench::test::truth_sky(sky_centre, 0.1, 5, 15.0, 9);
+    FieldCut cut;
+    cut.name = "Coarse";
+    cut.centre = sky_centre;
+    cut.scale = 3.0;
+    Image field = starbench::test::render_field(sky, cut);
+    starbench::FluxScale scale;
+    starbench::FluxChannelScale channel;
+    channel.zero_point = 24.0;
+    channel.zero_point_error = 0.02;
+    channel.pivot_wavelength = 550.0;
+    channel.passband = "test";
+    scale.channels = {channel};
+    scale.pixel_scale = 3.0;
+    scale.catalogue = "test";
+    starbench::write_flux_scale(field.metadata(), scale);
+    const auto number = [](const Image& image, std::string_view name) {
+        for (const auto& keyword : image.metadata().keywords) {
+            if (keyword.name == name) {
+                return std::get<double>(keyword.value);
+            }
+        }
+        return std::numeric_limits<double>::quiet_NaN();
+    };
+    // A star's sum grows by (3/2)^2, so the zero point does by 5 log10(3/2).
+    const SkyGrid grid{sky_centre, 2.0, 0.0};
+    const Image fine = starbench::reproject_to_sky_grid(field, "Coarse", grid, {});
+    CHECK_THAT(number(fine, "PHOTZP"), WithinAbs(24.0 + 5.0 * std::log10(1.5), 1e-6));
+    CHECK_THAT(number(fine, "FLUXPSCL"), WithinAbs(2.0, 1e-6));
+    const auto read = starbench::read_flux_scale(fine.metadata(), 1);
+    REQUIRE(read);
+    CHECK_THAT(read->channels[0].zero_point, WithinAbs(24.0 + 5.0 * std::log10(1.5), 1e-6));
+    // A field on the grid already is copied with both as they are.
+    const Image again = starbench::reproject_to_sky_grid(fine, "Coarse", grid, {});
+    CHECK(number(again, "PHOTZP") == number(fine, "PHOTZP"));
+    CHECK(number(again, "FLUXPSCL") == number(fine, "FLUXPSCL"));
+}
+
 TEST_CASE("Join: the feather hides a step that the plain mean shows", "[sky_mosaic]") {
     // Two flat fields side by side on one grid, half overlapping; the second is 0.1 brighter.
     const SkyGrid grid{sky_centre, 2.0, 0.0};
@@ -818,6 +861,56 @@ TEST_CASE("Join: a crop keeps a field on its grid", "[sky_mosaic]") {
         {});
     const Difference d = difference(joined.mosaic, mosaic.truth, interior(joined.mosaic, 2));
     CHECK(d.rms < 0.002);
+}
+
+TEST_CASE("Join Fields on an image carries its masks and selection onto the mosaic unmixed",
+          "[sky_mosaic][document]") {
+    // The image lies right of the field it is joined with, so its pixels move by 24 columns.
+    const SkyGrid grid{sky_centre, 2.0, 0.0};
+    const auto on_grid = [&grid](const GridBox& box, float value, std::size_t channels) {
+        Image image(box.width, box.height, channels);
+        for (std::size_t c = 0; c < channels; ++c) {
+            std::fill(image.plane(c).begin(), image.plane(c).end(), value);
+        }
+        starbench::write_sky_grid(image.metadata(), grid, box);
+        return image;
+    };
+    for (const std::size_t channels : {std::size_t{1}, std::size_t{3}}) {
+        for (const char* seam : {"mean", "seam_line"}) {
+            CAPTURE(channels, seam);
+            const Image own = on_grid(GridBox{0, 0, 64, 48}, 0.2F, channels);
+            const Image other = on_grid(GridBox{-24, 0, 64, 48}, 0.4F, channels);
+            Image mask(64, 48, 1);
+            Image selected(64, 48, 1);
+            for (std::size_t y = 0; y < 48; ++y) {
+                for (std::size_t x = 0; x < 64; ++x) {
+                    mask.at(x, y, 0) = x < 30 ? 0.0F : 1.0F;
+                    selected.at(x, y, 0) = y < 20 ? 0.75F : 0.0F;
+                }
+            }
+            starbench::Document document(own);
+            document.set_layer_mask(document.active_layer(), mask);
+            document.set_selection(selected);
+            ParameterSet parameters = join().default_parameters();
+            parameters.set(std::string(starbench::fields_parameter), std::string("Other"));
+            parameters.set("seam", std::string(seam));
+            REQUIRE_NOTHROW(document.apply(join(), parameters, with_images({{"Other", other}})));
+            REQUIRE(document.width() == 88);
+            REQUIRE(document.height() == 48);
+            const Image& new_mask = *document.layer_at(0).mask();
+            const Image& new_selection = *document.selection()->image();
+            std::size_t wrong = 0;
+            for (std::size_t y = 0; y < 48; ++y) {
+                for (std::size_t x = 0; x < 88; ++x) {
+                    const bool inside = x >= 24;
+                    wrong += new_mask.at(x, y, 0) != (inside ? mask.at(x - 24, y, 0) : 0.0F);
+                    wrong +=
+                        new_selection.at(x, y, 0) != (inside ? selected.at(x - 24, y, 0) : 0.0F);
+                }
+            }
+            CHECK(wrong == 0);
+        }
+    }
 }
 
 TEST_CASE("The processes: settled grids, process icons, undo and redo", "[sky_mosaic][document]") {

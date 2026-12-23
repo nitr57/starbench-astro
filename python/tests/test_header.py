@@ -75,8 +75,7 @@ def test_read_header_and_properties_of_a_file(tmp_path, file_format):
 def test_file_written_is_separate_from_exposure_metadata(tmp_path, file_format):
     image = header_image()
     observed = starbench.Keyword("DATE-OBS", "2019-08-17T02:25:00", "")
-    if file_format != "tiff":
-        image.keywords = [observed]
+    image.keywords = [observed] if file_format != "tiff" else []
     path = tmp_path / f"time{EXTENSIONS[file_format]}"
     starbench.save_image(image, path)
     written = starbench.file_written(path)

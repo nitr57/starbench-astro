@@ -10,7 +10,7 @@
 //   the normalised convolution of H. Knutsson and C.-F. Westin (CVPR 1993) with the kernel
 //   (1 2 1; 2 4 2; 1 2 1): inside the frame it is the plain bilinear interpolation, at the
 //   borders it uses the neighbours there are.
-// - VNG: E. Chang, S. Cheung and D. Y. Pang, "Color filter array recovery using a threshold-based
+// - VNG: E. Chang, S. Cheung and D. Pan, "Color filter array recovery using a threshold-based
 //   variable number of gradients", Proc. SPIE 3650 (1999), 36-43. The tables of the gradients
 //   and the way green is found with the two greens of a cell kept apart (four colours), and red
 //   and blue by colour differences along the rows, columns and diagonals, are ported from
@@ -48,7 +48,7 @@
 //   Copyright (c) 2019 Ingo Weyrich", under the GNU General Public License, "either version 3
 //   of the license, or (at your option) any later version".
 //
-// docs/architecture.md (section "Debayering frames") describes the rules.
+// See docs/procedures/debayer.md for the rules.
 
 #include "io/format.h"
 #include <starbench/debayer.h>
@@ -842,11 +842,11 @@ std::string two_digits(std::size_t value) {
     return (value < 10 ? "0" : "") + std::to_string(value);
 }
 
-/// Doubles the pixel sizes of the header, if it records them as numbers.
+/// Doubles the pixel sizes and the pixel scales of the header, if it records them as numbers.
 void double_pixel_size(ImageMetadata& metadata) {
     for (HeaderKeyword& keyword : metadata.keywords) {
         if (keyword.name != "XPIXSZ" && keyword.name != "YPIXSZ" && keyword.name != "PIXSIZE1" &&
-            keyword.name != "PIXSIZE2") {
+            keyword.name != "PIXSIZE2" && keyword.name != "PIXSCALE" && keyword.name != "SCALE") {
             continue;
         }
         if (auto* real = std::get_if<double>(&keyword.value)) {
@@ -1078,8 +1078,13 @@ Image debayer_image(const Image& mosaic, const CfaPattern& pattern, DebayerMetho
         }
     }
     if (missing > 0) {
+        // A superpixel has a colour as long as one sample of it in the cell has a value.
         history.push_back(std::to_string(missing) +
-                          " samples without a value: their pixels are NaN in every channel");
+                          (method == DebayerMethod::superpixel
+                               ? " samples without a value: NaN where a cell has none of "
+                                 "a colour"
+                               : " samples without a value: their pixels are NaN in every "
+                                 "channel"));
     }
     for (std::size_t c = 0; c < report.noise.size(); ++c) {
         metadata.keywords.push_back({"NOISE" + two_digits(c), report.noise[c],
@@ -1158,14 +1163,16 @@ bool same_file(const std::filesystem::path& a, const std::filesystem::path& b) {
     return absolute_a == absolute_b;
 }
 
-/// One channel of a colour image as an image of its own, with the colour image's metadata.
+/// One channel of a colour image as an image of its own, with the colour image's metadata; its
+/// noise and its PSF signal are those of the channel, as channel 0.
 Image channel_image(const Image& colour, std::size_t channel) {
     Image result(colour.width(), colour.height(), 1);
     const auto source = colour.plane(channel);
     std::copy(source.begin(), source.end(), result.plane(0).begin());
     result.metadata() = colour.metadata();
-    std::erase_if(result.metadata().keywords,
-                  [](const HeaderKeyword& keyword) { return is_noise_keyword(keyword.name); });
+    std::erase_if(result.metadata().keywords, [](const HeaderKeyword& keyword) {
+        return is_noise_keyword(keyword.name) || is_psf_signal_keyword(keyword.name);
+    });
     const char* names[] = {"red", "green", "blue"};
     const std::string noise_name = "NOISE" + two_digits(channel);
     for (const HeaderKeyword& keyword : colour.metadata().keywords) {
@@ -1173,6 +1180,12 @@ Image channel_image(const Image& colour, std::size_t channel) {
             HeaderKeyword copy = keyword;
             copy.name = "NOISE00";
             result.metadata().keywords.push_back(copy);
+        }
+    }
+    if (std::optional<PsfSignal> signal = read_psf_signal(colour.metadata(), colour.channels())) {
+        signal->channels = {signal->channels[channel]};
+        for (HeaderKeyword& keyword : psf_signal_keywords(*signal)) {
+            result.metadata().keywords.push_back(std::move(keyword));
         }
     }
     result.metadata().keywords.push_back(

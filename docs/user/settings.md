@@ -45,7 +45,8 @@ stored, and the stretches and Curves refuse the image.
 **Keep the process icons between runs**, off at first. Switched on, the icons on the workspace are
 written to your data folder as they change and are there again at the next start. Switching it on
 keeps the icons the workspace holds then, in place of those kept before; with an empty workspace,
-those kept before stay until the first icon is made. Switched off, the program starts with an empty
+those kept before stay until the first icon is made. The file with those kept before is copied first,
+and the console names the copy. Switched off, the program starts with an empty
 workspace; **File › Save Process Icons...** and **Load Process Icons...** keep and bring back icons.
 
 ## Appearance

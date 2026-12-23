@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -155,7 +156,8 @@ ProcessDeclaration annotate_declaration() {
         "markers and letters along with the sky; Annotation then says so.\n"
         "\n"
         "Labels chooses how many objects get a label: Few at most eight of the notable ones "
-        "(Messier, Caldwell and named objects, named stars), Normal two dozen, Many five dozen "
+        "(Messier, Caldwell and named objects, named stars), filled up to three with the most "
+        "important others where the field has fewer; Normal two dozen, Many five dozen "
         "with fainter stars and smaller objects. The most important come first: Messier "
         "objects, then objects with a common name, then the largest and brightest. An object "
         "whose label finds no free place is left out, its marker too, rather than drawn over "
@@ -200,7 +202,7 @@ ProcessDeclaration annotate_declaration() {
     // A reduced preview: it draws marks of fixed sizes from the catalogue.
     declaration.reduced_preview = ReducedPreview::full;
     // The astrometric solution in the header says where the grid, the compass and the objects
-    // go, and a picture without one is refused.
+    // go; without one nothing is drawn, with a caution.
     declaration.reads_metadata = true;
     // Lines and letters in display colours: the result is no longer the light of the sky.
     declaration.keeps_linearity = false;
@@ -242,7 +244,9 @@ ProcessDeclaration annotate_declaration() {
                 ChoiceParameter{
                     .options =
                         {{"few", "Few",
-                          "At most eight: Messier, Caldwell and named objects, named stars."},
+                          "At most eight: Messier, Caldwell and named objects, named stars; "
+                          "where there are fewer than three, the most important others fill up to "
+                          "three."},
                          {"normal", "Normal", "About two dozen labels."},
                          {"many", "Many",
                           "About five dozen, with fainter stars and smaller objects."}},
@@ -522,7 +526,9 @@ ProcessDeclaration annotate_declaration() {
             parameter.used_when = ParameterCondition{.parameter = "stars"};
         }
         if (parameter.identifier == "constellations") {
-            parameter.used_when = ParameterCondition{.parameter = "constellation_borders"};
+            parameter.used_when =
+                ParameterCondition{.parameter = "constellation_borders",
+                                   .any = {ParameterCondition{.parameter = "constellation_names"}}};
         }
         if (parameter.identifier == "figures") {
             parameter.used_when = ParameterCondition{.parameter = "constellation_lines"};
@@ -585,7 +591,11 @@ detail::annotation::Settings settings_of(const ParameterSet& parameters) {
     settings.legend = parameters.boolean("legend");
     settings.other_designations = parameters.boolean("other_designations");
     settings.constellation_borders = parameters.boolean("constellation_borders");
-    settings.constellation_names = parameters.boolean("constellation_names");
+    // Poster keeps the picture free of names, so that it needs no boundaries for them alone. With
+    // the borders on it has them, for a picture too small for its margins, drawn as Quiet.
+    settings.constellation_names =
+        parameters.boolean("constellation_names") &&
+        (settings.style != Style::poster || settings.constellation_borders);
     settings.constellation_lines = parameters.boolean("constellation_lines");
     settings.grid_spacing = parameters.real("grid_spacing");
     settings.compass = parameters.boolean("compass");
@@ -602,7 +612,7 @@ detail::annotation::Settings settings_of(const ParameterSet& parameters) {
     return settings;
 }
 
-/// The median of the picture's luminance, from a sample of its pixels.
+/// The median of the picture's luminance, from a sample of its pixels; NaN where none is finite.
 double median_luminance(const Image& image) {
     const std::size_t count = image.width() * image.height();
     const std::size_t step = std::max<std::size_t>(1, count / 20000);
@@ -618,7 +628,7 @@ double median_luminance(const Image& image) {
         }
     }
     if (values.empty()) {
-        return 0.0;
+        return std::numeric_limits<double>::quiet_NaN();
     }
     const auto middle = values.begin() + static_cast<std::ptrdiff_t>(values.size() / 2);
     std::nth_element(values.begin(), middle, values.end());
@@ -771,6 +781,9 @@ class Annotate final : public Process {
                 ". Solve it with Plate Solve first; a layer of Annotation draws as soon as the "
                 "picture below it has a solution.");
             return output;
+        }
+        if (!reading.note.empty()) {
+            context.report_caution("Annotation: " + reading.note + ".");
         }
         const WorldCoordinates& solution = *reading.solution;
         std::vector<SkyObject> objects;

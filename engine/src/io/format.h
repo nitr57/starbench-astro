@@ -97,6 +97,9 @@ struct FormatHandler {
 /// The format table.
 [[nodiscard]] std::span<const FormatHandler> format_handlers() noexcept;
 
+/// Like held_beside_image, but throws ImageIoError if a recognised file cannot be inspected.
+[[nodiscard]] std::vector<LeftOut> replacement_contents(const std::filesystem::path& path);
+
 /// Whether the name or the signature identifies a camera raw file. The file need not exist.
 [[nodiscard]] bool is_raw_file(const std::filesystem::path& path);
 

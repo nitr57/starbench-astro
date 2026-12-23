@@ -132,6 +132,10 @@ def test_placement_seam_lines_and_the_catalogue(fields, tmp_path):
     assert placed["messages"][0].startswith("Reproject to Sky Grid: placement refined")
     with pytest.raises(starbench.ParameterError, match="model"):
         starbench.refine_placement(fields, model="bent")
+    strict = starbench.refine_placement(fields, scatter="one_axis")
+    assert strict["corrections"] == placed["corrections"]
+    with pytest.raises(starbench.ParameterError, match="scatter"):
+        starbench.refine_placement(fields, scatter="neither")
     grid = starbench.sky_grid(fields)
     for image in fields.values():
         starbench.apply(image, "sky_grid_reprojection", grid="given",
@@ -147,3 +151,15 @@ def test_placement_seam_lines_and_the_catalogue(fields, tmp_path):
     with pytest.raises(starbench.ProcessError, match="Choose another Reference"):
         starbench.match_fields(fields, reference="catalogue", cache=tmp_path / "empty",
                                online=False)
+
+
+def test_without_gains_the_catalogue_is_not_asked(fields, tmp_path):
+    grid = starbench.sky_grid(fields)
+    for image in fields.values():
+        starbench.apply(image, "sky_grid_reprojection", grid="given",
+                        centre_ra=grid["centre_ra"], centre_dec=grid["centre_dec"],
+                        scale=grid["scale"], rotation=grid["rotation"])
+    catalogue = starbench.match_fields(fields, gains=False, reference="catalogue",
+                                       cache=tmp_path / "empty", online=False)
+    mean = starbench.match_fields(fields, gains=False, reference="mean")
+    assert catalogue["solution"] == mean["solution"]

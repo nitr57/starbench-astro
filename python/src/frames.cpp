@@ -545,7 +545,11 @@ py::dict calibrate(const std::vector<std::filesystem::path>& frames,
                                                             "'none', 'keyword' or 'literal'");
     options.input_pedestal_keyword = input_pedestal_keyword;
     options.input_pedestal_value = input_pedestal_value;
-    if (py::isinstance<py::str>(pedestal)) {
+    if (pedestal.is_none()) {
+        // As the command line: where results are cut at 0, a pedestal of 0 would cut the lower
+        // half of the noise of a dark background.
+        options.output_pedestal_mode = clip ? OutputPedestal::automatic : OutputPedestal::literal;
+    } else if (py::isinstance<py::str>(pedestal)) {
         if (pedestal.cast<std::string>() != "automatic") {
             throw ParameterError("pedestal", "a pedestal is a number of data numbers or "
                                              "'automatic'");
@@ -669,6 +673,7 @@ py::tuple superbias_of(const ImageObject& bias_object, bool columns, bool rows,
     entries["residual_noise"] = number_list(result.report.residual_noise);
     entries["column_spread"] = number_list(result.report.column_spread);
     entries["row_spread"] = number_list(result.report.row_spread);
+    entries["warnings"] = py::cast(result.report.warnings);
     py::object image = py::cast(std::make_unique<PyImage>(std::move(result.image)));
     bridge.report(1.0);
     return py::make_tuple(std::move(image), std::move(entries));
@@ -1098,7 +1103,9 @@ void register_frames(py::module_& m) {
         "(iterated, samples more than sigma_low or sigma_high standard deviations from the "
         "median, as integrate_frames' sigma_clipping), 'robust_sigma_clipping' (the same with "
         "1.4826 times the median absolute deviation as the spread) or "
-        "'winsorised_sigma_clipping'. normalisation is 'none' (bias, darks), "
+        "'winsorised_sigma_clipping' (robust winsorised sigma clipping: integrate_frames' "
+        "'robust_winsorised_sigma_clipping', not its 'winsorised_sigma_clipping'). "
+        "normalisation is 'none' (bias, darks), "
         "'multiplicative' (flats: scaled to the first frame's median), 'additive' or "
         "'additive_with_scaling'. subtract is a master subtracted from every frame first, such "
         "as a master bias for flats. The frames are read in strips of rows that fit into "
@@ -1135,7 +1142,7 @@ void register_frames(py::module_& m) {
         py::arg("flat_normalisation") = "automatic", py::arg("flat_trim") = 0.05,
         py::arg("minimum_flat") = 0.005, py::arg("input_pedestal") = "keyword",
         py::arg("input_pedestal_keyword") = "PEDESTAL", py::arg("input_pedestal_value") = 0.0,
-        py::arg("pedestal") = 0.0, py::arg("pedestal_limit") = 1e-4, py::arg("clip") = true,
+        py::arg("pedestal") = py::none(), py::arg("pedestal_limit") = 1e-4, py::arg("clip") = true,
         py::arg("detect_data_numbers") = true, py::arg("skip_empty_frames") = true,
         py::arg("measure_noise") = true, py::arg("defect_map") = py::none(),
         py::arg("detect_defects") = false, py::arg("series_defects") = false,
@@ -1169,7 +1176,8 @@ void register_frames(py::module_& m) {
             "is fitted to each light: 'automatic' (the default, also for None) subtracts a dark "
             "that fits the light as it is (exposures within 1 %, temperatures within 1 degree, the "
             "same gain, where both headers record them) and optimises one that does not; for a "
-            "dark that fits it measures the factor all the same ('measured_dark_scale') and warns "
+            "dark that fits it measures the factor all the same ('measured_dark_scale'), if there "
+            "is a master bias or the dark is free of the bias, and warns "
             "where it lies more than three standard errors and more than 0.1 from 1. 'optimise' "
             "finds for each light the factor that leaves the least noise, "
             "measured on the pixels whose dark current lies more than optimisation_threshold "
@@ -1199,8 +1207,9 @@ void register_frames(py::module_& m) {
             "at each end. Where the scaled flat is below minimum_flat the result is NaN. pedestal "
             "is added in data numbers and recorded as PEDESTAL; 'automatic' gives each frame the "
             "smallest whole number that leaves at most pedestal_limit of its samples below 0 (at "
-            "most 1000). clip (True by default) limits the results to 0 to 1; False keeps values "
-            "below 0 and above 1. measure_noise writes the noise of each "
+            "most 1000). None (the default) is 'automatic', and 0 with clip=False, as on the "
+            "command line. clip (True by default) limits the results to 0 to 1; False keeps "
+            "values below 0 and above 1. measure_noise writes the noise of each "
             "channel as NOISE00, NOISE01, ...\n\n"
             "Defective pixels are replaced in the calibrated frame, before clip, by the median of "
             "their neighbours that are finite and not defects (NaN if there is none), when "
@@ -1219,15 +1228,16 @@ void register_frames(py::module_& m) {
             "is "
             "'adjacent' (the eight "
             "adjacent pixels), 'cfa' (the eight of the same colour, two pixels away, for raw data "
-            "of a colour filter array) or 'automatic' (cfa for a single-channel frame with "
-            "BAYERPAT). series_defects True finds the defects that recur in the frames as well: "
+            "of a colour filter array) or 'automatic' (cfa for a single-channel frame "
+            "whose BAYERPAT names a Bayer pattern). series_defects True finds the defects that "
+            "recur in the frames as well: "
             "every frame is calibrated once more before, levelled and divided by its noise, and "
             "the average of the frames is judged as one frame is, with hot_sigma, cold_sigma and "
             "star_fwhm in its own noise; a pixel found there that stands above (or below) its "
             "neighbours in nine of ten of the frames with a value there is replaced in every "
             "frame as a pixel of the defect map is. It finds hot pixels too faint for the test "
-            "of a single frame (in raw colour data one brighter than hot_sigma in a frame, or one "
-            "the other colours may carry, is kept) and needs at least 8 frames to calibrate (fewer "
+            "of a single frame (in raw colour data one brighter than hot_sigma in a frame is "
+            "kept) and needs at least 8 frames to calibrate (fewer "
             "find nothing). All three are off by default.\n\n"
             "cosmetic_correction (None by default) does the work of cosmetic_correct_frames within "
             "the calibration: a dict of its keyword arguments from master_dark to neighbours, with "
@@ -1294,7 +1304,8 @@ void register_frames(py::module_& m) {
           "'superbias', BIASSRC (bias_name, when given) and HISTORY entries. The report is a dict "
           "of per-channel lists 'residual_noise' (1.4826 x MAD of the master less the model: the "
           "noise left out), 'column_spread' and 'row_spread' (the standard deviations of the "
-          "patterns; 0 for one not modelled). Raises ParameterError for invalid options. "
+          "patterns; 0 for one not modelled), and 'warnings' (columns or rows of the master "
+          "without any value, which stay NaN). Raises ParameterError for invalid options. "
           "Releases the GIL; threads, progress and Ctrl-C work as for processes.");
     m.def("make_defect_map", &dark_defect_map, py::arg("dark"), py::kw_only(),
           py::arg("hot_sigma") = 20.0, py::arg("cold_sigma") = 20.0, py::arg("hot_share") = 0.0,
@@ -1355,8 +1366,9 @@ void register_frames(py::module_& m) {
             "for each frame as calibrate_frames says. Hot pixels of the dark or map that lie in "
             "stars are kept unless they are too sharp for star_fwhm. neighbours is 'adjacent', "
             "'cfa' (same "
-            "colour, two pixels away) or 'automatic' (cfa for a single-channel frame with "
-            "BAYERPAT). In raw colour data cfa_star_test also keeps a pixel as part of a star "
+            "colour, two pixels away) or 'automatic' (cfa for a single-channel frame "
+            "whose BAYERPAT names a Bayer pattern). In raw colour data cfa_star_test also keeps a "
+            "pixel as part of a star "
             "when the pixels of the other colours next to it carry the star's light on both "
             "axes.\n\n"
             "series (True by default) also finds the defects that recur in the frames: each "
@@ -1435,7 +1447,9 @@ void register_frames(py::module_& m) {
               "patterns are refused. output is 'colour' (one colour image), 'channels' (the red, "
               "green and blue channels as three files with _R, _G and _B after the suffix) or "
               "'both'. measure_noise writes the noise of each colour, measured on its own samples, "
-              "as NOISE00 to NOISE02. A pixel whose sample is NaN is NaN in every channel.\n\n"
+              "as NOISE00 to NOISE02, and the PSF signal of the colour image as PSFFLX00 and the "
+              "keywords beside it. A pixel whose sample is NaN is NaN in every channel; with "
+              "superpixel a colour is NaN only where no sample of it in the cell has a value.\n\n"
               "Returns a dict: 'frames' (per frame a dict of 'input', 'outputs', 'status' "
               "('debayered', 'failed' or 'not_started'), 'error', 'method', 'pattern', "
               "'pattern_source' ('given', 'bayerpat' or 'xisf'), 'non_finite_samples', 'noise' and "

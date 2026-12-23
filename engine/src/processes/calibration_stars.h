@@ -61,8 +61,8 @@ struct CalibrationStars {
     /// order: those with a spectrum first.
     std::vector<SpectralStar> stars;
     std::vector<CalibrationStar> listed;
-    /// Where the catalogue ends above the limit asked for, the sentence that says so; empty
-    /// otherwise.
+    /// Where the catalogue ends above the limit asked for, or the archive cut a dense field short
+    /// before the stars wanted, the sentence that says so; empty otherwise.
     std::string ended;
     /// The catalogue gave the stars but not their spectra (a warning says so).
     bool spectra_failed = false;

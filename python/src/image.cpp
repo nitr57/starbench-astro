@@ -433,7 +433,7 @@ std::unique_ptr<PyImage> load(const std::filesystem::path& path, bool as_stored,
     options.image = image_index(path, image_choice);
     {
         const py::gil_scoped_release release;
-        image = load_image(path, options);
+        image = load_image_with_pattern(path, options);
         if (!as_stored) {
             scaling = scale_data_numbers(image);
         }
@@ -520,9 +520,14 @@ void export_to(PyImage& image, const std::filesystem::path& path, ExportFormat f
 
 void save(const ImageObject& image_object, const std::filesystem::path& path,
           const std::optional<std::string>& samples, const std::optional<std::string>& format,
-          const std::optional<int>& quality, const std::optional<std::int64_t>& longest_side) {
+          const std::optional<int>& quality, const std::optional<std::int64_t>& longest_side,
+          bool checksums) {
     PyImage& image = image_argument(image_object, "save_image");
+    check_replaces_one_image(path);
     if (const auto exported = export_format_argument(path, format)) {
+        if (checksums) {
+            throw py::value_error("checksums is for XISF files only");
+        }
         export_to(image, path, *exported, samples, quality, longest_side);
         return;
     }
@@ -534,16 +539,25 @@ void save(const ImageObject& image_object, const std::filesystem::path& path,
     if (format) {
         options.format = file_format_argument(*format);
     }
+    const auto chosen = options.format ? options.format : format_from_extension(path);
+    if (checksums && chosen && *chosen != FileFormat::xisf) {
+        throw py::value_error("checksums is for XISF files only");
+    }
+    options.checksum_xisf = checksums;
     const EngineCall call;
-    // What integer samples limited, as a UserWarning once the GIL is held again.
+    // What integer samples limited and what the file does not hold (saving_notes), as
+    // UserWarnings once the GIL is held again.
     ExecutionContext context;
     std::vector<std::string> warnings;
     collect_warnings(context, warnings);
+    std::vector<std::string> notes;
     {
         const ImageLock lock(image);
         const py::gil_scoped_release release;
+        notes = saving_notes(*image.storage, path, options);
         save_image(*image.storage, path, options, context);
     }
+    warnings.insert(warnings.end(), notes.begin(), notes.end());
     raise_warnings(warnings);
 }
 
@@ -941,37 +955,42 @@ void register_image(py::module_& m) {
             return text + ">";
         });
 
-    m.def("load_image", &load, py::arg("path"), py::kw_only(), py::arg("as_stored") = false,
-          py::arg("image") = py::none(),
-          "Loads an image file: FITS, and XISF and TIFF if this build includes them (see "
-          "available_formats). The format is recognised from the content, not from the name. "
-          "The raw files of cameras (.dng, .cr2, .cr3, .nef, .arw, .raf and others) load if the "
-          "build includes LibRaw: one channel with the mosaic of the sensor, whose pattern is "
-          "the keyword BAYERPAT, with the black level kept and 65535 as full scale whatever the "
-          "bit depth of the camera; as most of them begin like TIFF files, the extension tells "
-          "them from one. They can not be saved. "
-          "Integer samples are scaled to 0..1 by the range of their type (8-bit by 255, 16-bit "
-          "by 65535, ...); floating-point samples are taken as they are, except samples stored "
-          "as data numbers (more than half of them above 1, as some programs write counts of 0 "
-          "to 65535): those are divided by 65535 to 0..1, with a UserWarning that says so, and "
-          "DATAMIN, DATAMAX and a HISTORY keyword record it. as_stored=True keeps them as the "
-          "file has them; the stretches and Curves then refuse the image. Header keywords, the "
-          "ICC profile and the display function of an XISF file are kept. path is a str or an "
-          "os.PathLike. An XISF file, or a raw file with a series of exposures, can hold "
-          "several images (list_images): image names the "
-          "one to load by its index from 0 (an int) or its id (a str), the first by default; "
-          "IndexError for one the file does not hold. A Starbench project (XISF with layers) "
-          "loads as its picture, the composite; read_project reads its layers. Raises "
-          "ImageIoError.");
+    m.def(
+        "load_image", &load, py::arg("path"), py::kw_only(), py::arg("as_stored") = false,
+        py::arg("image") = py::none(),
+        "Loads an image file: FITS, and XISF and TIFF if this build includes them (see "
+        "available_formats). The format is recognised from the content, not from the name. "
+        "The raw files of cameras (.dng, .cr2, .cr3, .nef, .arw, .raf and others) load if the "
+        "build includes LibRaw: one channel with the mosaic of the sensor, whose pattern is "
+        "the keyword BAYERPAT, with the black level kept and 65535 as full scale whatever the "
+        "bit depth of the camera; as most of them begin like TIFF files, the extension tells "
+        "them from one. They can not be saved. "
+        "Integer samples are scaled to 0..1 by the range of their type (8-bit by 255, 16-bit "
+        "by 65535, ...); floating-point samples are taken as they are, except samples stored "
+        "as data numbers (more than half of them above 1, as some programs write counts of 0 "
+        "to 65535): those are divided by 65535 to 0..1, with a UserWarning that says so, and "
+        "DATAMIN, DATAMAX and a HISTORY keyword record it. as_stored=True keeps them as the "
+        "file has them; the stretches and Curves then refuse the image. Header keywords, the "
+        "ICC profile and the display function of an XISF file are kept. The keyword BAYERPAT "
+        "of a raw colour frame names the colours of the pixels as loaded, whatever the row "
+        "order of the file, also where an XISF file gives the pattern as an element. path is "
+        "a str or an os.PathLike. An XISF file, or a raw file with a series of exposures, can hold "
+        "several images (list_images): image names the "
+        "one to load by its index from 0 (an int) or its id (a str), the first by default; "
+        "IndexError for one the file does not hold. A Starbench project (XISF with layers) "
+        "loads as its picture, the composite; read_project reads its layers. Raises "
+        "ImageIoError.");
     m.def("list_images", &images_of, py::arg("path"),
           "The images of an image file, as a list of dicts with the keys index (from 0), id "
           "(the XISF image id, '' for none), width, height, channels, samples ('u8', 'u16', "
           "'u32', 'f32', 'f64', ...) and problem (why the image cannot be read, or None; then "
-          "samples is None). FITS and TIFF files hold one image; an XISF file can hold several. "
+          "samples is None). Of a FITS or TIFF file only the first image can be read, and it "
+          "alone is listed; an XISF file can hold several. "
           "Raises ImageIoError for a file that cannot be read at all.");
     m.def("save_image", &save, py::arg("image"), py::arg("path"), py::kw_only(),
           py::arg("samples") = py::none(), py::arg("format") = py::none(),
           py::arg("quality") = py::none(), py::arg("longest_side") = py::none(),
+          py::arg("checksums") = false,
           "Saves an image. format is 'fits', 'xisf', 'tiff', 'png' or 'jpeg', or None to take "
           "it from the file name extension (.png, .jpg and .jpeg included). samples is the "
           "stored sample format: 'u8', 'u16', 'u32' or 'f32' (the default for FITS, XISF and "
@@ -979,8 +998,16 @@ void register_image(py::module_& m) {
           "nearest value and clamping values outside 0..1; NaN is stored as 0. Where that "
           "clamped samples, a UserWarning says how many lay above 1, below 0, were infinite "
           "or had no value, with the highest and lowest; the file is written all the same. "
+          "checksums=True, for XISF files only, adds SHA-256 checksums to the data blocks, so "
+          "that damage to the file is noticed when it is read. "
           "The file is written under a temporary name and renamed at the end, so a failed "
-          "save leaves an existing file untouched. Raises ImageIoError.\n\n"
+          "save leaves an existing file untouched. A UserWarning names what the format does not "
+          "hold of the image, such as the header keywords in a TIFF file, with the formats that "
+          "do, and what a replaced file held beside its image. An existing file is replaced "
+          "without a question, except a Starbench project (save_project replaces one) and a file "
+          "that holds several images, or tables beside its image: that raises ImageIoError, as "
+          "saving would replace all of them. Raises "
+          "ImageIoError.\n\n"
           "PNG and JPEG are exports for sharing, written as File > Export of the program writes "
           "them: 'u8' (the default) or, for PNG, 'u16' samples; quality for JPEG, 1 to 100 "
           "(default 92; chroma at full resolution from 90 up); longest_side resamples the image "

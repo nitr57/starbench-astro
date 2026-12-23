@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <utility>
 
 namespace starbench::detail {
@@ -96,12 +97,42 @@ bool solve(std::array<std::array<double, 6>, 6> a, std::array<double, 6> b, std:
     return true;
 }
 
+/// The background surface of an annulus.
+struct FittedSurface {
+    BackgroundSurface surface;
+    /// The robust standard deviation of the annulus' pixels around the surface.
+    double noise = 0.0;
+    /// The number of terms fitted, and the matrix of the normal equations they came from; no terms
+    /// where nothing could be fitted and the surface is the median of the pixels.
+    std::size_t size = 0;
+    std::array<std::array<double, 6>, 6> normal{};
+    std::size_t pixels = 0;
+
+    /// The variance of the background summed over an aperture, in units of the variance of one
+    /// pixel, from the sums of the terms over the aperture's pixels (the first is their number).
+    /// The fitted terms have the covariance N^-1 sigma^2 (N the normal matrix), so their sum
+    /// s^T c has the variance s^T N^-1 s sigma^2; a median has pi / 2 times the variance of a mean.
+    [[nodiscard]] double variance_of_sum(const std::array<double, 6>& sums) const {
+        std::array<double, 6> solution{};
+        if (size == 0 || !solve(normal, sums, size, solution)) {
+            return 0.5 * std::numbers::pi * sums[0] * sums[0] / static_cast<double>(pixels);
+        }
+        double result = 0.0;
+        for (std::size_t k = 0; k < size; ++k) {
+            result += sums[k] * solution[k];
+        }
+        return result;
+    }
+};
+
 /// The surface fitted to the pixels of the annulus by least squares (a quadratic one, which
 /// follows the gradient and the curvature of a nebula across the annulus, as a median cannot; a
 /// plane with too few pixels), the pixels further from it than 3 robust standard deviations
-/// left out, four times; with the robust standard deviation of the pixels around it.
-std::pair<BackgroundSurface, double> clipped_surface(const std::vector<RingPixel>& pixels) {
-    BackgroundSurface surface;
+/// left out, four times.
+FittedSurface clipped_surface(const std::vector<RingPixel>& pixels) {
+    FittedSurface fitted;
+    fitted.pixels = pixels.size();
+    BackgroundSurface& surface = fitted.surface;
     std::vector<double> values;
     for (const RingPixel& pixel : pixels) {
         values.push_back(pixel.value);
@@ -141,9 +172,12 @@ std::pair<BackgroundSurface, double> clipped_surface(const std::vector<RingPixel
             break;
         }
         surface.terms = solution;
+        fitted.size = size;
+        fitted.normal = normal;
     }
     std::vector<double> distance = residuals();
-    return {surface, 1.4826 * median_of(distance)};
+    fitted.noise = 1.4826 * median_of(distance);
+    return fitted;
 }
 
 /// Rows of the image per band of the index of footprints.
@@ -384,17 +418,18 @@ ChannelFluxes measure_channels(const Image& image, double x, double y, const Ape
         return result;
     }
     const double n = static_cast<double>(inside);
-    const double m = static_cast<double>(ring[0].size());
     for (std::size_t c = 0; c < channels; ++c) {
-        const auto [surface, spread] = clipped_surface(ring[c]);
-        result.background[c] = surface;
-        result.noise[c] = spread;
+        const FittedSurface fitted = clipped_surface(ring[c]);
+        result.background[c] = fitted.surface;
+        result.noise[c] = fitted.noise;
         double under = 0.0;
         for (std::size_t k = 0; k < 6; ++k) {
-            under += surface.terms[k] * aperture_terms[k];
+            under += fitted.surface.terms[k] * aperture_terms[k];
         }
         result.flux[c] = sum[c] - under;
-        result.variance[c] = n * spread * spread + n * n * spread * spread * 1.5707963 / m;
+        // The noise of the aperture's pixels and that of the background under them.
+        result.variance[c] =
+            fitted.noise * fitted.noise * (n + fitted.variance_of_sum(aperture_terms));
     }
     result.has_background = true;
     result.measured = whole && inside > 0;
@@ -417,8 +452,9 @@ std::size_t recolour_stars(Image& image, std::span<const RecolourStar> stars,
             !(star.sigma_long > 0.0) || !(star.sigma_short > 0.0)) {
             continue;
         }
-        // Without noise (a synthetic image), the footprint ends where the profile falls to a
-        // thousandth of its height.
+        // The footprint ends where the profile falls to the threshold, or to a thousandth of its
+        // height where that is more: in an image without noise (a synthetic one), and for a star of
+        // more than a thousand times the threshold.
         const double threshold = std::max(options.threshold, 1e-3 * star.amplitude);
         if (!(star.amplitude > 1.5 * threshold)) {
             continue;

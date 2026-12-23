@@ -6,8 +6,8 @@
 // finds the largest upright rectangle of a stack inside which enough of its frames have data,
 // records it in the stack's header, reads it back, moves it with the pixels of a geometric
 // process, and, for an image that records none, finds the largest rectangle whose pixels all
-// hold values from the samples alone. docs/architecture.md, section "The area all frames
-// cover", gives the rule, the method and the tests.
+// hold values from the samples alone. See docs/procedures/common_area.md for the rule and
+// the method.
 //
 // The footprint of a frame on the grid of the result is held row by row as the columns from
 // begin to end - 1 that have data: the footprint of a registered frame is the image of the
@@ -57,8 +57,8 @@ struct FrameFootprint {
 struct LimitingFrame {
     /// The index of the frame in the list given.
     std::size_t frame = 0;
-    /// The pixels just outside the rectangle (the ring of pixels around it, inside the grid)
-    /// that lie outside the area and where this frame has no data.
+    /// The pixels just outside the rectangle (those along its four sides, inside the grid, without
+    /// the four at its corners) that lie outside the area and where this frame has no data.
     std::uint64_t pixels = 0;
     /// Along which sides of the rectangle those pixels lie.
     bool left = false;
@@ -163,7 +163,10 @@ read_common_area(const ImageMetadata& metadata, std::size_t width, std::size_t h
 /// and cuts it to the result; a map that keeps rows and columns upright (quarter turns, mirror
 /// images, a scale) maps its corners, keeping only whole pixels of the result; any other map
 /// (a turn by another angle) removes it, since the area is no upright rectangle of the result.
-void move_common_area(ImageMetadata& metadata, const GeometryPlan& plan);
+/// width and height are those of the image before the plan: a record of another image size, which
+/// read_common_area does not take, is removed.
+void move_common_area(ImageMetadata& metadata, std::size_t width, std::size_t height,
+                      const GeometryPlan& plan);
 
 // --- What Crop takes -------------------------------------------------------------------------
 
@@ -198,9 +201,10 @@ struct SampleArea {
 inline constexpr std::size_t largest_kept_hole = 64;
 
 /// The search from the samples: pixels with a NaN or infinite sample in any channel are without
-/// a value; where no pixel at the edge is, pixels exactly 0 in every channel are, if the
-/// picture inside their border has no such pixel at all (otherwise zeros cannot be told from
-/// black sky, and the search refuses). Pixels without a value joined to the edge, and holes of
+/// a value; where no pixel at the edge is, pixels exactly 0 in every channel are too, if at most
+/// one in 100000 pixels of the picture inside their border is 0 and no hole holds more than
+/// largest_kept_hole of them (otherwise zeros cannot be told from black sky, and the search
+/// refuses). Pixels without a value joined to the edge, and holes of
 /// more than largest_kept_hole pixels, lie outside; the result is the largest upright rectangle
 /// of the rest. A stack shows by its samples only where no frame has data, not where fewer frames
 /// have: the record of Integration says that.
@@ -256,8 +260,9 @@ void crop_to_area(std::span<Image* const> images, const PixelRectangle& rectangl
 [[nodiscard]] std::string common_area_text(const CommonArea& area,
                                            std::span<const std::string> names);
 
-/// The credits of Integration and Drizzle Integration for the area: asking for a share of the
-/// frames in place of all of them is an idea of Seti Astro Suite Pro's stacking.
+/// The credits of Integration for the area: asking for a share of the frames in place of all of
+/// them, and the largest rectangle of a count of the frames per pixel, are ideas of Seti Astro
+/// Suite Pro's stacking. Drizzle Integration has its own (drizzle_credits in starbench/drizzle.h).
 [[nodiscard]] std::vector<Credit> common_area_credits();
 
 } // namespace starbench

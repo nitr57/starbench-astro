@@ -153,11 +153,13 @@ the reference in both cases. What the two paths promise is on the page
 
 A tool writes what it does to the console, with the client as it names itself (`who`) and the image.
 `McpTools::refuse` writes a warning with the tool and the reason, and answers with the same reason.
-Four tools differ: `run_result`, `cancel_run` and `preprocessing_check` write a line only when they
-refuse, `preprocessing_arrangement` also when it writes a file. `combine_frames` writes one line,
-when it has ended, without the client. The lines of the reports of `integrate_frames`,
-`register_frames` and `drizzle_frames` come without the client too. `McpTools::call` answers an
-unknown tool and a wrong `background` of a file tool before the tool runs, and writes no line.
+Every call has a line, with one exception: `run_result` writes the first question of a client for a
+run and each question that brings the answer, not those that repeat while the run goes on. A tool that
+works on files writes a second line when it has ended, with the client; the lines of the reports of
+`integrate_frames`, `register_frames` and `drizzle_frames` follow that line without it. A wrong
+`background` of a file tool and an unknown tool are written as refusals. `McpProtocol` answers an
+unknown tool itself and tells the tools of it (`McpToolbox::unknown_tool`). A request that is no
+well-formed call of a tool has no line.
 
 `McpServer` adds lines when the server starts, stops or cannot start, when an assistant connects,
 and when the transport refuses a request. The label in the status bar shows the port, or the names
@@ -232,8 +234,8 @@ descriptions in the definitions say more, and they are what an assistant reads.
 | Tool | What it does |
 |---|---|
 | `list_images` | Lists the open images: id, name, file, size, channels, unsaved changes, the step that runs, the place in the history, the selection, the astrometric solution. No arguments. |
-| `open_image` | Opens a file. `path`; optional `image`, the index or id of the image in a file of several. |
-| `save_image` | Saves an image, or exports it for `.png`, `.jpg` and `.jpeg`. `image`, `path`; optional `project`, `sample_format`, `overwrite`, `background`, and for exports `quality`, `longest_side`, `as_shown`. |
+| `open_image` | Opens a file. `path`; optional `image`, the index or id of the image in a file of several. `file_not_read` says what of a project was not read. |
+| `save_image` | Saves an image, or exports it for `.png`, `.jpg` and `.jpeg`. `image`, `path`; optional `project`, `sample_format`, `overwrite`, `checksums` (XISF only), `background`, and for exports `quality`, `longest_side`, `as_shown`. `notes` says what the format does not hold and what a replaced file held. |
 | `close_image` | Closes an image. `image`; optional `discard_changes`, without which an image with unsaved changes stays open, and `cancel_step`, without which a busy one does. It waits 10 seconds for a step to end. |
 | `cancel_step` | Stops the step on an image, whoever started it. `image`; optional `wait_seconds`, 10 unless given and at most 60. The state is `cancelled`, `finished`, `stopping` or `idle`. |
 | `step_result` | Gives the kept answer of the last step on an image, or what runs. `image`; optional `wait_seconds`, 10 unless given and at most 60. `step_state` is `running`, `ended` or `none`. |
@@ -281,9 +283,9 @@ descriptions in the definitions say more, and they are what an assistant reads.
 | `cosmetic_correct_frames` | Replaces defective pixels of frames into a folder. The arguments are listed below. |
 | `debayer_frames` | Makes colour images of raw colour frames. `frames`, `folder`; optional `method`, `pattern`, `output`, `measure_noise`, `suffix`, `format`, `sample_format`, `overwrite`, `stop_on_error`, `background`. |
 | `register_frames` | Aligns frames by their stars. `frames`, `folder`; optional `reference`, `suffix`, `stop_on_error`, `background`, and the other parameters of `star_alignment_source_declaration` except `reference_image`. |
-| `normalise_frames` | Writes the local normalisation data of registered frames. The arguments are listed below. |
+| `normalise_frames` | Writes the local normalisation data of registered frames; the device of the Device menu combines the reference of `best_frames`. The arguments are listed below. |
 | `integrate_frames` | Integrates registered frames and opens the result with its rejection maps. The arguments are listed below. |
-| `drizzle_frames` | Drizzles the frames of a registration record. `record`, `output`; optional `weight_map_file`, `weight_keyword`, `background`, and the parameters of `drizzle_source_declaration` except `open_result`. |
+| `drizzle_frames` | Drizzles the frames of a registration record; the device of the Device menu combines the first result. `record`, `output`; optional `weight_map_file`, `weight_keyword`, `background`, and the parameters of `drizzle_source_declaration` except `open_result`. |
 | `preprocessing_arrangement` | Makes or changes an arrangement and gives its plan. The arguments are listed below. |
 | `preprocessing_check` | Plans an arrangement and gives the findings. `arrangement` or `resume`; optional `left_out`, `taken_back`. |
 | `preprocessing_run` | Runs an arrangement on the device of the Device menu. `arrangement` or `resume`; optional `left_out`, `taken_back`, `background`. |

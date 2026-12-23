@@ -117,7 +117,7 @@ struct ProcessIcon {
 /// The format tag, the version written, and what the reader accepts.
 inline constexpr const char* process_icon_format_tag = "starbench-process-icons";
 inline constexpr int process_icon_format_major = 1;
-inline constexpr int process_icon_format_minor = 5;
+inline constexpr int process_icon_format_minor = 6;
 /// The file name extension, without the dot, and the MIME name (also used for drag and drop).
 inline constexpr const char* process_icon_extension = "sbicons";
 inline constexpr const char* process_icon_mime_type = "application/x-starbench-process-icons+json";
@@ -162,12 +162,20 @@ struct ProcessIconReading {
     QString error;
     /// The program version the file names, as it is written there; may be empty.
     QString program_version;
+    /// The format version of the file where it is newer than the one written here; empty
+    /// otherwise. If the file was read all the same, what this version does not know of it was
+    /// passed over (newer_icon_file_text says so to the user).
+    QString newer_version;
 };
 
 /// Reads icons from the file text. Processes are looked up with resolver (find_process if it is
 /// empty). Never throws; never runs a process.
 [[nodiscard]] ProcessIconReading read_process_icons(const QByteArray& text,
                                                     const ProcessResolver& resolver = {});
+
+/// That the file read has a newer format version (ProcessIconReading::newer_version), and what
+/// saving over it would lose.
+[[nodiscard]] QString newer_icon_file_text(const QString& version);
 
 /// The parameters of the set that differ from the process's defaults, one line each in words
 /// generated from the declaration, such as "Midtone: 0.25 instead of 0.5", in the order of the

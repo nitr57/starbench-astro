@@ -4,7 +4,7 @@
 // correction per field and channel, v' = gain * v + background(x, y), found by one joint solution
 // over all overlaps, so that errors do not grow along a chain of fields. The process "Match
 // Fields" (match_fields_identifier) applies it to each field as a history step of its own.
-// docs/architecture.md, section "Mosaics", describes the method and its sources.
+// docs/processes/field_match.md describes the method and its sources.
 //
 // Two solutions, one after the other, per channel. First the gains: the ratios of the fluxes of
 // the stars in every overlap, measured at the same places of the grid in both fields, give for
@@ -213,6 +213,9 @@ struct MatchedField {
     /// overlaps do not lie on both sides of its centre along that axis.
     bool slope_x_held = false;
     bool slope_y_held = false;
+    /// With FieldBackground::curved, whether the terms x^2, x y and y^2 (in this order) were held
+    /// at 0: a slope they need is held, or the overlaps leave out the middle along that axis.
+    std::array<bool, 3> curvature_held{};
     /// The noise of each channel before the correction (the multiscale estimate of its own
     /// pixels, as Join Fields measures it) and after it (times the gain).
     std::vector<double> noise;

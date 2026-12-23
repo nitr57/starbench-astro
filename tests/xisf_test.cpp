@@ -2549,6 +2549,89 @@ TEST_CASE("XISF checksums of compressed blocks are of the data as stored", "[xis
                       ContainsSubstring("does not match its checksum"));
 }
 
+TEST_CASE("XISF images are written with checksums when asked for", "[xisf][checksum]") {
+    using starbench::detail::sha_hex;
+    using starbench::detail::ShaAlgorithm;
+    const auto directory = starbench::test::fresh_directory("xisf_checksums_written");
+    const auto path = directory / "image.xisf";
+    const auto plain = directory / "plain.xisf";
+    SaveOptions options;
+    options.sample_format =
+        GENERATE(SampleFormat::uint8, SampleFormat::uint16, SampleFormat::float32);
+    options.compress_xisf = GENERATE(false, true);
+    const bool metadata = GENERATE(false, true);
+    CAPTURE(static_cast<int>(options.sample_format), options.compress_xisf, metadata);
+    // As 32-bit samples more than the 4 MiB the writer passes on at once.
+    Image image = test_image(700, 600, 3);
+    if (metadata) {
+        image.metadata().display_function = awkward_display_function();
+        image.metadata().keywords = {{"OBJECT", std::string("<ICCProfile & checksum=\""), ""}};
+        image.metadata().icc_profile.assign(200, std::byte{7});
+        starbench::set_image_weights(image.metadata(), std::vector<double>{0.25, 0.5, 1.0});
+    }
+    starbench::ExecutionContext context;
+    if (GENERATE(false, true)) {
+        context.progress = [](double) {};
+    }
+    starbench::save_image(image, plain, options, context);
+    options.checksum_xisf = true;
+    starbench::save_image(image, path, options, context);
+    CHECK_FALSE(starbench::inspect_image_header(plain).xisf_checksums);
+    CHECK(starbench::inspect_image_header(path).xisf_checksums);
+
+    const auto split_file = [](const std::string& file) {
+        std::uint32_t length = 0;
+        std::memcpy(&length, file.data() + 8, sizeof(length));
+        return std::pair{file.substr(16, length), file.substr(16 + length)};
+    };
+    const std::string file = starbench::test::read_file(path);
+    const auto [xml, block] = split_file(file);
+    const auto [plain_xml, plain_block] = split_file(starbench::test::read_file(plain));
+    CHECK(plain_xml.find(" checksum=\"") == std::string::npos);
+    // The samples, the profile and the weights each carry one, and the samples follow the header
+    // unchanged.
+    std::size_t count = 0;
+    for (auto at = xml.find(" checksum=\"sha-256:"); at != std::string::npos;
+         at = xml.find(" checksum=\"sha-256:", at + 1)) {
+        ++count;
+    }
+    CHECK(count == (metadata ? 3U : 1U));
+    CHECK(block == plain_block);
+    CHECK(xml.find("checksum=\"sha-256:" + sha_hex(ShaAlgorithm::sha256, bytes_of(block)) + '"') !=
+          std::string::npos);
+
+    const Image loaded = starbench::load_image(path);
+    const Image reference = starbench::load_image(plain);
+    CHECK(loaded.metadata() == reference.metadata());
+    CHECK(std::ranges::equal(loaded.samples(), reference.samples()));
+    LibXISF::XISFReader reader;
+    reader.open(new std::ifstream(path, std::ios::binary));
+    CHECK(reader.getImage(0, true).imageDataSize() > 0);
+
+    // A changed bit in any of the blocks.
+    const auto refused = [&](std::size_t position, char value, const std::string& name) {
+        std::string damaged = file;
+        REQUIRE(damaged.at(position) != value);
+        damaged[position] = value;
+        starbench::test::write_file(path, damaged);
+        CAPTURE(name);
+        CHECK_THROWS_WITH(starbench::load_image(path),
+                          ContainsSubstring(name) &&
+                              ContainsSubstring("does not match its checksum"));
+    };
+    const std::size_t last = file.size() - 1;
+    refused(last, static_cast<char>(file[last] ^ 1), "Image");
+    if (metadata) {
+        const auto text_of_element = [&](const std::string& tag) {
+            return file.find('>', file.find(tag)) + 1;
+        };
+        const auto profile = text_of_element("<ICCProfile checksum");
+        refused(profile, file[profile] == 'A' ? 'B' : 'A', "ICCProfile");
+        const auto weights = text_of_element("<Property id=\"PCL:ImageWeight\"");
+        refused(weights, file[weights] == 'A' ? 'E' : 'A', "Property");
+    }
+}
+
 TEST_CASE("XISF checksums: unknown algorithms and malformed digests", "[xisf][checksum]") {
     const auto directory = starbench::test::fresh_directory("xisf_checksums_malformed");
     const auto path = directory / "image.xisf";

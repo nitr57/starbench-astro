@@ -30,6 +30,8 @@
 #include <cmath>
 #include <limits>
 #include <memory>
+#include <numbers>
+#include <random>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -367,6 +369,23 @@ TEST_CASE("Wrong hints are corrected within the search", "[plate_solver]") {
     }
 }
 
+TEST_CASE("Without a scale the search reaches the top of the range it names", "[plate_solver]") {
+    FieldSpec spec;
+    spec.seed = 35;
+    spec.scale = 0.985 * starbench::unknown_scale_high;
+    const auto field = make_field(spec);
+    const MemoryCatalogue catalogue(field.sky);
+    PlateSolveHint hint;
+    hint.centre = spec.centre;
+    PlateSolveLimits limits;
+    limits.search_radius = 0.0;
+    const PlateSolveResult result =
+        starbench::solve_plate(field.image, hint, catalogue, limits, options_for(spec));
+    INFO(result.message);
+    REQUIRE(result.solved());
+    check_solution(*result.solution, field, spec);
+}
+
 TEST_CASE("Failures say why", "[plate_solver]") {
     FieldSpec spec;
     spec.seed = 34;
@@ -388,7 +407,7 @@ TEST_CASE("Failures say why", "[plate_solver]") {
         const PlateSolveResult result = starbench::solve_plate(blank, exact_hint(spec), catalogue);
         CHECK(result.status == PlateSolveStatus::too_few_stars);
         CHECK(result.detected_stars < starbench::least_plate_stars);
-        CHECK_THAT(result.message, ContainsSubstring("the solver needs at least 8"));
+        CHECK_THAT(result.message, ContainsSubstring("the solver needs at least 9"));
     }
     SECTION("no catalogue coverage passes the catalogue's own words on") {
         MemoryCatalogue empty({});
@@ -426,6 +445,112 @@ TEST_CASE("Failures say why", "[plate_solver]") {
         CHECK_THROWS_AS(starbench::solve_plate(field.image, exact_hint(spec), catalogue, limits),
                         starbench::ParameterError);
     }
+}
+
+TEST_CASE("A header with an impossible scale is solved as one without", "[plate_solver]") {
+    FieldSpec spec;
+    spec.seed = 36;
+    const auto field = make_field(spec);
+    const MemoryCatalogue catalogue(field.sky);
+    ImageMetadata metadata;
+    metadata.keywords = {{"RA", spec.centre.ra, ""},
+                         {"DEC", spec.centre.dec, ""},
+                         {"FOCALLEN", 0.0001, ""},
+                         {"XPIXSZ", 5.0, ""},
+                         {"XBINNING", std::int64_t{2}, ""}};
+    PlateSolveHint hint = starbench::hint_from_metadata(metadata);
+    CHECK_FALSE(hint.pixel_scale);
+    CHECK(hint.scale_factors.empty());
+    const PlateSolveResult result =
+        starbench::solve_plate(field.image, hint, catalogue, {}, options_for(spec));
+    REQUIRE(result.solved());
+    check_solution(*result.solution, field, spec);
+    // The scale of PIXSCALE holds the binning already.
+    metadata.keywords.push_back({"PIXSCALE", spec.scale, ""});
+    hint = starbench::hint_from_metadata(metadata);
+    CHECK(hint.pixel_scale == spec.scale);
+    CHECK(hint.scale_factors.empty());
+}
+
+TEST_CASE("Stars that are not the catalogue's are not solved", "[plate_solver]") {
+    // 150 stars spread at random and as many catalogue stars per area: chance makes about one
+    // pair. In these fields the best of the similarities tried makes nine or ten, more than six
+    // standard deviations.
+    for (const unsigned seed : {1754U, 2214U, 2574U, 2890U, 3614U, 5019U, 5084U, 5456U}) {
+        CAPTURE(seed);
+        std::mt19937 generator(seed);
+        const auto random = [&] { return static_cast<double>(generator()) / 4294967296.0; };
+        starbench::StarMeasurement stars;
+        stars.width = 1000;
+        stars.height = 800;
+        stars.median_elongation = 1.0;
+        for (int i = 0; i < 150; ++i) {
+            starbench::MeasuredStar star;
+            star.x = 1000.0 * random();
+            star.y = 800.0 * random();
+            star.elongation = 1.0;
+            stars.stars.push_back(star);
+        }
+        std::vector<starbench::CatalogueSource> sky;
+        for (int i = 0; i < 600; ++i) {
+            starbench::CatalogueSource source;
+            source.source_id = i + 1;
+            const double ra = (random() - 0.5) * 0.9;
+            const double dec = (random() - 0.5) * 0.9;
+            source.position = {150.0 + ra / std::cos(30.0 * std::numbers::pi / 180.0), 30.0 + dec};
+            source.g = 8.0F + 0.005F * static_cast<float>(i);
+            sky.push_back(source);
+        }
+        const MemoryCatalogue catalogue(sky);
+        PlateSolveHint hint;
+        hint.centre = SkyPosition{150.0, 30.0};
+        hint.pixel_scale = 2.0;
+        PlateSolveLimits limits;
+        limits.search_radius = 0.0;
+        CHECK(starbench::solve_plate(stars, hint, catalogue, limits).status ==
+              PlateSolveStatus::no_match);
+    }
+}
+
+TEST_CASE("Nine stars are solved, eight are too few", "[plate_solver]") {
+    const WorldCoordinates truth =
+        WorldCoordinates::from_pointing({150.0, 30.0}, 640, 480, 2.0, 10.0, false);
+    const std::vector<starbench::PixelPosition> places{
+        {60.3, 50.1},   {580.7, 71.9},  {331.2, 232.4}, {92.8, 421.5}, {559.1, 398.2},
+        {251.6, 119.3}, {423.9, 334.8}, {181.4, 297.6}, {484.5, 176.7}};
+    std::vector<starbench::CatalogueSource> sky;
+    starbench::StarMeasurement stars;
+    stars.width = 640;
+    stars.height = 480;
+    stars.median_elongation = 1.0;
+    for (std::size_t i = 0; i < places.size(); ++i) {
+        const SkyPosition at = truth.pixel_to_sky(places[i]);
+        starbench::CatalogueSource source;
+        source.source_id = static_cast<std::int64_t>(i) + 1;
+        source.position = at;
+        source.g = 8.0F + 0.2F * static_cast<float>(i);
+        sky.push_back(source);
+        starbench::MeasuredStar star;
+        star.x = places[i].x;
+        star.y = places[i].y;
+        star.elongation = 1.0;
+        stars.stars.push_back(star);
+    }
+    const MemoryCatalogue catalogue(sky);
+    PlateSolveHint hint;
+    hint.centre = SkyPosition{150.0, 30.0};
+    hint.pixel_scale = 2.0;
+    PlateSolveLimits limits;
+    limits.search_radius = 0.1;
+    PlateSolveResult result = starbench::solve_plate(stars, hint, catalogue, limits);
+    REQUIRE(result.solved());
+    CHECK(result.solution->matches.size() == 9);
+    CHECK(pixel_error(result.solution->coordinates, truth, 640, 480) < 0.01);
+    stars.stars.pop_back();
+    result = starbench::solve_plate(stars, hint, catalogue, limits);
+    CHECK(result.status == PlateSolveStatus::too_few_stars);
+    CHECK_THAT(result.message, ContainsSubstring("8 stars were found") &&
+                                   ContainsSubstring("the solver needs at least 9"));
 }
 
 TEST_CASE("Cancelling and the time budget end the search", "[plate_solver]") {
@@ -639,9 +764,10 @@ TEST_CASE("The last fit takes deeper stars where the catalogue has them stored",
         REQUIRE(at);
         CHECK(std::hypot(at->x - match.image_star.x, at->y - match.image_star.y) < 2.0);
     }
-    // Out to the corners: on this field the largest error of the deep fit was measured at 0.12
-    // pixels, a quarter of the shallow fit's 0.54; over eight such fields it was 0.2 to 0.6 times
-    // as large.
+    // Out to the corners the largest error of the deep fit is less than half that of the shallow
+    // one, and less than 0.2 pixels. That is what is checked. When it was measured, it was 0.12
+    // against 0.54 pixels on this field, and over eight such fields 0.2 to 0.6 times as large: the
+    // half holds for this field and not for every one.
     const double shallow_error =
         pixel_error(shallow.solution->coordinates, field.truth, spec.width, spec.height);
     const double deep_error =
@@ -901,6 +1027,73 @@ TEST_CASE("Cancelling and the time budget end the last fit", "[plate_solver]") {
             return message.starts_with("The time budget is used up; the last fit ends");
         }));
     }
+}
+
+TEST_CASE("A round of the last fit that fails leaves the fit of the round before",
+          "[plate_solver]") {
+    // Every star that the catalogue has lies on one of two upright lines: that determines a plane
+    // without distortion, but not the second order, which 18 pairs would carry.
+    const WorldCoordinates truth =
+        WorldCoordinates::from_pointing({150.0, 30.0}, 640, 480, 2.0, 10.0, false);
+    std::vector<starbench::CatalogueSource> sky;
+    starbench::StarMeasurement stars;
+    stars.width = 640;
+    stars.height = 480;
+    stars.median_elongation = 1.0;
+    const auto add_star = [&](double x, double y) {
+        starbench::MeasuredStar star;
+        star.x = x;
+        star.y = y;
+        star.elongation = 1.0;
+        stars.stars.push_back(star);
+    };
+    // A star of the image whose catalogue star lies further from the middle by some pixels.
+    const auto add_pair = [&](double x, double from_middle, double further) {
+        add_star(x, 240.0 + from_middle);
+        starbench::CatalogueSource source;
+        source.source_id = static_cast<std::int64_t>(sky.size()) + 1;
+        source.position =
+            truth.pixel_to_sky({x, 240.0 + from_middle + std::copysign(further, from_middle)});
+        source.g = 8.0F + 0.1F * static_cast<float>(sky.size());
+        sky.push_back(source);
+    };
+    // The search finds its solution with the twelve near the middle.
+    const std::vector<double> inner{-118.0, -97.0, -61.0, -33.0, 12.0,  45.0,
+                                    70.0,   88.0,  109.0, -80.0, -15.0, 121.0};
+    for (std::size_t i = 0; i < inner.size(); ++i) {
+        add_pair(i % 2 == 0 ? 130.0 : 470.0, inner[i], 0.0);
+    }
+    // Spots that the catalogue lacks fill the 40 stars the search takes from the image.
+    for (int i = 0; i < 28; ++i) {
+        add_star(200.0 + 7.0 * i, 30.0 + std::fmod(157.0 * i, 420.0));
+    }
+    // The first round of the last fit adds five further out. Its solution brings the outermost
+    // star within reach, and the second round fails with 18 pairs.
+    add_pair(130.0, -170.0, 1.6);
+    add_pair(470.0, -185.0, 1.6);
+    add_pair(130.0, 165.0, 1.6);
+    add_pair(470.0, 180.0, 1.6);
+    add_pair(130.0, 190.0, 1.6);
+    add_pair(470.0, 225.0, 2.4);
+
+    PlateSolveHint hint;
+    hint.centre = SkyPosition{150.0, 30.0};
+    hint.pixel_scale = 2.0;
+    PlateSolveOptions options;
+    options.reference_stars = 20;
+    std::size_t most_paired = 0;
+    PlateSolveLimits limits;
+    limits.search_radius = 0.1;
+    limits.figures = [&](const starbench::PlateSolveProgress& figures) {
+        most_paired = std::max(most_paired, figures.matched);
+    };
+    const PlateSolveResult result =
+        starbench::solve_plate(stars, hint, MemoryCatalogue(sky), limits, options);
+    INFO(result.message);
+    REQUIRE(result.solved());
+    CHECK(most_paired == 18);
+    CHECK(result.solution->matches.size() == 17);
+    CHECK(result.solution->distortion_order == 0);
 }
 
 TEST_CASE("The pixel scale of optics and the status identifiers", "[plate_solver]") {

@@ -32,9 +32,10 @@ namespace {
 // at most most_stars of them. The first query therefore goes down to where the image is expected
 // to hold twice most_stars where the sky is as dense as in the Milky Way's plane (three times the
 // mean density of catalogue/sky_density.h), and a query that gives too few stars with a spectrum
-// is followed by one further down by as much as the shortfall needs (half again, at least half a
-// magnitude), up to the limit of the settings. Tiles fetched to a limit stay in the cache, so the
-// queries further down ask only for the fainter stars of tiles not yet complete.
+// (or with a colour index, where those count too) is followed by one further down by as much as the
+// shortfall needs (half again, at least half a magnitude), up to the limit of the settings. Tiles
+// fetched to a limit stay in the cache, so the queries further down ask only for the fainter stars
+// of tiles not yet complete.
 constexpr double brightest_colour_limit = 6.0;
 constexpr double dense_share = 3.0;
 constexpr double expected_share = 2.0;
@@ -47,8 +48,9 @@ double first_colour_limit(double area, std::size_t wanted, double faintest) {
                            brightest_colour_limit, faintest);
 }
 
-/// The limit after a query down to limit that listed found stars with a spectrum in the image:
-/// limit itself when that is enough or it is the faintest.
+/// The limit after a query down to limit that listed found usable stars in the image (with a
+/// spectrum, or with a colour index where those count too): limit itself when that is enough or it
+/// is the faintest.
 double next_colour_limit(double limit, std::size_t found, std::size_t wanted, double faintest) {
     if (found >= wanted || limit >= faintest) {
         return limit;
@@ -90,6 +92,9 @@ CalibrationStars gather_calibration_stars(const Image& image, const StarRequest&
     const std::size_t height = image.height();
     const WorldCoordinatesReading reading = read_world_coordinates(image.metadata());
     result.solution = reading.solution;
+    if (!reading.note.empty()) {
+        context.report_caution("The solution of the image: " + reading.note + ".");
+    }
     if (!result.solution) {
         if (!request.solve_first) {
             std::string why = "The image has no astrometric solution";
@@ -257,6 +262,15 @@ CalibrationStars gather_calibration_stars(const Image& image, const StarRequest&
         result.magnitude_limit = depth;
         query.magnitude_limit = depth;
         query.stored_only = true;
+    } else if (depth < limit - 1e-9) {
+        // The archive gives a limited number of rows at once, the brightest. As many of them as
+        // the fit wants are all it would use; fewer leave some out.
+        if (listed < wanted) {
+            ended = "The archive gives a limited number of stars at once, and this field has "
+                    "more: they came only down to G = " +
+                    fixed(depth, 1) + ", not down to G = " + fixed(limit, 1) + ".";
+        }
+        result.magnitude_limit = depth;
     }
 
     // The spectra of the brightest of them, those the fit uses.
@@ -361,7 +375,7 @@ CalibrationStars gather_calibration_stars(const Image& image, const StarRequest&
     if (!ended.empty()) {
         result.warnings.push_back(
             "The calibration used the stars down to G = " + fixed(result.magnitude_limit, 1) +
-            ", where the catalogue ends. " + ended);
+            (query.stored_only ? ", where the catalogue ends. " : ". ") + ended);
     }
     if (stars.size() < fewest) {
         if (colour_index) {
@@ -483,8 +497,8 @@ std::vector<ParameterDeclaration> calibration_camera_parameters() {
             .identifier = "green_filter",
             .label = "Green filter",
             .help = "The transmission of the green filter, by maker and model: the green "
-                    "filters of filter sets and imported curves, any other filter under Other "
-                    "curves. Used with Filters: Filter curves.",
+                    "filters of filter sets and imported curves, any other filter under Others. "
+                    "Used with Filters: Filter curves.",
             .kind = keepable_curve_choice(CurveList::green, "ideal_green"),
             .used_when = shown_with("filters", {"curves"}),
             .group = camera_group},

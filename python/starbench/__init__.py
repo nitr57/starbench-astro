@@ -306,8 +306,8 @@ reads where the telescope pointed from RA/DEC or OBJCTRA/OBJCTDEC, FOCALLEN and 
 query_catalogue(centre, radius, limit=...) gives the stars of Gaia DR3 in a cone, brightest
 first, from a local catalogue, the cache or online: the Gaia archive of ESA, and its files for
 bulk download (hundreds of MB once for a new region) then VizieR at the CDS or its mirrors
-where the archive does not answer (only the sky position, the radius and the
-magnitude limit are sent); download_catalogue fetches the whole sky or a region
+where the archive does not answer (sent are sky positions, the radius, the magnitude limit,
+Gaia source_id and names of files); download_catalogue fetches the whole sky or a region
 once for use without a network (plan_catalogue_download says first what that takes). The data
 are ESA/Gaia/DPAC's under CC BY-NC 3.0 IGO:
 
@@ -315,7 +315,8 @@ are ESA/Gaia/DPAC's under CC BY-NC 3.0 IGO:
     print(len(result["stars"]), result["complete_through"])
 
 solve(image) finds the astrometric solution of an image from its stars and those of the catalogue
-around the centre its header gives (or centre=, scale=), and writes it into the header keywords:
+around the centre its earlier solution or its header gives (or centre=, scale=), and writes it into
+the header keywords:
 
     result = starbench.solve(image, centre=(83.82, -5.39), scale=1.5)
     print(result["solution"].pixel_scale, len(result["matches"]), result["rms_arcsec"])
@@ -357,6 +358,11 @@ line it fitted to each channel:
 
     result = starbench.fit_to_reference(oiii, ha, high_limit=0.9)
     print([(c["offset"], c["scale"]) for c in result["channels"]])
+
+convolve_with_image(image, kernel) convolves an image with another one, such as a star cut out of an
+exposure (the process convolution with kernel="image"):
+
+    starbench.convolve_with_image(image, star, kernel_centre="centroid")
 
 remove_halo(image, x=..., y=..., more_stars=...) removes the halos of one or more bright stars (the
 process halo_removal) and returns what it found per star; propose_halo_stars(image) proposes the
@@ -466,6 +472,8 @@ from ._processes import EXECUTION_OPTIONS, apply, process, processes
 
 # Matching the levels of an image to a reference image (the process linear_fit).
 from ._engine import fit_to_reference
+# Convolution with a kernel given as an image (the process convolution).
+from ._engine import convolve_with_image
 # Gradient removal against a reference image of the same sky, or a survey's map fetched for the
 # field (the process reference_gradient_removal).
 from ._catalogue import remove_gradient_by_reference
@@ -572,6 +580,7 @@ __all__ = [
     "blend_modes",
     "calibrate_frames",
     "combine_frames",
+    "convolve_with_image",
     "detail_preserving_stretch_settings",
     "display_stretch_settings",
     "external_time_limit",

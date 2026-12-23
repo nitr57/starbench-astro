@@ -664,7 +664,31 @@ class Planner {
             options.detect_defects = false;
             options.series_defects = false;
         }
+        check_settings_in_run(ProcessId::calibration, scopes.back(), title, *parameters);
         return options;
+    }
+
+    /// Warns of settings of a group's step that are not at their defaults and have no effect in a
+    /// run (settings_in_run): at the group for its own settings, else once for all groups.
+    void check_settings_in_run(ProcessId process, const Scope& scope, const std::string& title,
+                               const ParameterSet& parameters) {
+        const OwnSettings* own = settings_.of(process).find_own(scope);
+        for (const SettingInRun& setting : settings_in_run(process)) {
+            const std::string identifier(setting.parameter);
+            const ParameterDeclaration* declared =
+                parameters.declaration().find_parameter(identifier);
+            if (setting.warning.empty() || declared == nullptr ||
+                parameters.value(identifier) == declared->default_value() ||
+                (setting.with_cosmetic_correction &&
+                 !on(ProcessId::cosmetic_correction, {scope}))) {
+                continue;
+            }
+            if (own != nullptr && own->values.contains(identifier)) {
+                warning(at(process, scope), std::string(setting.warning), {title, identifier});
+            } else {
+                warning(at(process), std::string(setting.warning), {label_of(process), identifier});
+            }
+        }
     }
 
     void add_calibration() {
@@ -846,6 +870,7 @@ class Planner {
         if (!parameters) {
             return;
         }
+        check_settings_in_run(ProcessId::debayer, scopes.back(), title, *parameters);
         Step step;
         step.kind = StepKind::debayer;
         step.process = ProcessId::debayer;
@@ -1575,8 +1600,37 @@ class Planner {
                 step.temporary_bytes += frame_bytes(*facts, facts->channels);
             }
         }
+        note_different_weights(plan_.steps[integrated_.at(index)], step);
         drizzled_[index] = plan_.steps.size();
         plan_.steps.push_back(std::move(step));
+    }
+
+    /// Notes that a stack and its drizzled stack weigh their lights by different measures: at the
+    /// stack where one of the two processes has settings of its own for it, else once for all.
+    void note_different_weights(const Step& integration, const Step& drizzle) {
+        const IntegrationOptions& stacked = integration.integration;
+        const IntegrationOptions& drizzled = drizzle.drizzle.integration;
+        const bool formulas = stacked.weighting == IntegrationWeighting::formula &&
+                              drizzled.weighting == IntegrationWeighting::formula;
+        if (stacked.combination != IntegrationCombination::average ||
+            (formulas ? stacked.weight_formula == drizzled.weight_formula
+                      : stacked.weighting == drizzled.weighting)) {
+            return;
+        }
+        const auto weights = [&](const IntegrationOptions& options) {
+            return formulas ? options.weight_formula
+                            : std::string(starbench::identifier(options.weighting));
+        };
+        const bool own =
+            settings_.of(ProcessId::integration).find_own(drizzle.scope) != nullptr ||
+            settings_.of(ProcessId::drizzle_integration).find_own(drizzle.scope) != nullptr;
+        const std::string of_stack = own ? " of " + drizzle.target_name : std::string();
+        note(own ? at(ProcessId::drizzle_integration, drizzle.scope)
+                 : at(ProcessId::drizzle_integration),
+             "{1} weights the lights by {2}, {3} by {4}: a stack and its drizzled stack are "
+             "weighted differently.",
+             {label_of(ProcessId::integration) + of_stack, weights(stacked),
+              label_of(ProcessId::drizzle_integration) + of_stack, weights(drizzled)});
     }
 
     /// The step that wrote the calibrated mosaic of a light: its line pattern or calibration;

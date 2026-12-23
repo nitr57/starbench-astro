@@ -108,7 +108,8 @@ history and workflow.
 An image counts as modified when its state differs from the one opened or last saved. Undoing back
 to that state clears the mark, unless a new step has dropped that state. Showing or hiding a layer
 or switching a mask, snapshots, comments, variants and the workflow also count; a changed display
-stretch does not. What a plain picture save clears, and what closing asks, is on [Opening and
+stretch does not. A save as a plain picture does not clear the mark of an
+image with applied steps; that and what closing asks is on [Opening and
 saving](opening-and-saving.md).
 
 ## Limits

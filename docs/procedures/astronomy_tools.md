@@ -106,9 +106,10 @@ half a frame falls into.
 
 Give at least three frames that are registered on the stars, in the order of time, at equal intervals
 and on the same brightness scale. Enter the position of the nucleus in the first and in the last
-frame. Here the centre of the top left pixel is (0, 0). The tool opens the stars, the comet, and both
-together with the comet where it was at mid-time. A slow comet can leave some of its light in the
-image of the stars.
+frame. Here the centre of the top left pixel is (0, 0); only the way from the first position to the
+last counts, so positions counted from (0.5, 0.5) give the same images. The tool opens the stars, the
+comet, and both together with the comet where it was at mid-time. A slow comet can leave some of its
+light in the image of the stars.
 
 ### Astro Detective
 

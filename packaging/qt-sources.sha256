@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# The source archives of the Qt modules whose libraries and plugins the packages carry, for the Qt
-# release that .github/workflows/package.yml installs, with the SHA-256 sums that Qt publishes
-# beside them on download.qt.io. The release workflow fetches them (packaging/fetch-qt-sources.sh)
+# The source archives of the Qt modules whose files the packages carry, for the Qt release that
+# .github/workflows/package.yml installs, with the SHA-256 sums that Qt publishes beside them on
+# download.qt.io. The release workflow fetches them (packaging/fetch-qt-sources.sh)
 # and attaches them to the release; a package build stops when they are not of its Qt release
 # (cmake/StarbenchDeployQt.cmake). Format of sha256sum.
 383dc907816338f0cba72088a524c07458dfc69ce684ca9132fcc4fe91c24b0b  qtbase-everywhere-src-6.10.3.tar.xz
 b3223fe005f6a4c7f21f34e4ee6ce0094737cff9503ba15bbb171ac18794f76d  qtsvg-everywhere-src-6.10.3.tar.xz
+52689984b114d4d34516d5d7bfb0c75857b1c3ff529921042144f09ab2de3a83  qttranslations-everywhere-src-6.10.3.tar.xz
 2e93322a86b562113cfa3a5f0aa8b1e4e185d6284af49b529578d27d52ca85d3  qtwayland-everywhere-src-6.10.3.tar.xz

@@ -46,7 +46,10 @@ header take FITS and XISF only; PNG and JPEG are written by `convert` alone. A c
 `--overwrite` refuses an existing output without it ("the file exists already; use --overwrite to
 replace it") and never writes onto one of its inputs. `apply`, `convert`, `solve`,
 `illumination`'s `--background` and `--flattened`, `aberration`'s `--mosaic` and `stars`' `--csv`
-have no such option and replace an existing file.
+have no such option and replace an existing file, except that an image does not replace a Starbench
+project, nor a file that holds several images, or tables beside its image. With `--overwrite` the
+other commands replace such a file too. What the output format does not hold, and what was lost with
+a replaced file, is said in warning lines; see [Image files](formats/image-files.md#what-a-file-keeps).
 
 **Common options.** Where a command has them, `--threads <n>` limits the processor threads (0, the
 default, is one per core), `--memory <MiB>` (at least 1) the memory budget (by default a quarter of
@@ -117,8 +120,8 @@ starbench-cli info <file> [--image <index or id>]
 
 Reads an image file and prints the images it holds, the image used, the note of a project,
 format, size, channels, sample format, keywords, when it was written, the display function, the
-astrometric solution (centre, scale, rotation, radius, SIP order) or why there is none, and the
-pointing, scale and epoch of the header. An `--image` that the file does not hold is an error
+astrometric solution (centre, scale, rotation, radius, SIP order, and a note on distortion terms that
+are not read) or why there is none, and the pointing, scale and epoch of the header. An `--image` that the file does not hold is an error
 ("--image names no image of ...").
 
 ### stats
@@ -156,7 +159,8 @@ JSON with typed values and the processes that read each keyword; `--properties` 
 properties. With edits it writes a copy (FITS or XISF) with the header edited, as the process
 [Image Header](processes/image_header.md) does. `--edits <file>` holds one edit per line and is
 applied before the `--edit` options; the sample format of the output is that of the input if it is
-u8, u16 or u32, else f32. `--json` and `--properties` belong to showing, `--samples` and
+u8, u16 or u32, else f32. A warning says so if the edits change a part of a
+[flux calibration](methods/flux-scale.md#the-keywords). `--json` and `--properties` belong to showing, `--samples` and
 `--overwrite` to editing.
 
 ```sh
@@ -167,13 +171,15 @@ starbench-cli header input.fits output.fits --edit "set FILTER = 'Ha'"
 ### convert
 
 ```text
-starbench-cli convert <input> <output> [--samples u8|u16|u32|f32] [--quality <1-100>]
-                      [--longest-side <pixels>] [--as-stored] [--image <index or id>]
+starbench-cli convert <input> <output> [--samples u8|u16|u32|f32] [--checksums]
+                      [--quality <1-100>] [--longest-side <pixels>] [--as-stored]
+                      [--image <index or id>]
 ```
 
 | Option | Values | Default |
 |---|---|---|
 | `--samples` | `u8`, `u16`, `u32`, `f32`; a PNG takes `u8` or `u16`, a JPEG `u8` | `f32`; `u8` for PNG and JPEG |
+| `--checksums` | XISF only: adds [checksums](formats/image-files.md#xisf) to the data blocks | off |
 | `--quality` | 1 to 100, JPEG only | 92 |
 | `--longest-side` | 1 to 65535 pixels, for JPEG to 65500; PNG and JPEG only | the image's size |
 
@@ -190,21 +196,29 @@ starbench-cli convert input.xisf output.jpg --longest-side 2048
 ```text
 starbench-cli processes
 starbench-cli describe <process>
+starbench-cli describe calibration|cosmetic_correction|debayer|star_alignment|local_normalisation|
+    integration|drizzle_integration|plate_solve|masters
 ```
 
 `processes` lists identifier and summary of every process of Starbench, marking with `*` those that
 can run on a GPU device with the reference accuracy and with `+` those that run an external program.
 `describe` prints a process's label, description, credits, whether it keeps the size, linearity,
 selection, the GPU tolerance and fast variant, whether its external tool is found, and each
-parameter with its option, type, allowed values, default and help. An unknown name ends with
+parameter with its option, type, allowed values, default, help and, if it is used only with some
+values of other parameters, those values. An unknown name ends with
 "unknown process 'X'; 'starbench-cli processes' lists them" (exit 2). A [script](scripts.md) you
 allowed is named `script_...`; `processes` does not list it.
+
+For the nine commands that work on frame files `describe` prints the settings only, by the names
+that their windows, process icons and the [MCP server](developer/mcp-server.md) use, and names the
+command. The options of the command can have other names and units; its `--help` lists them.
 
 ### apply
 
 ```text
 starbench-cli apply <process> <input> <output> [--<parameter> <value>]...
-    [--samples u8|u16|u32|f32] [--device cpu|gpu|gpu:<index>] [--gpu-accuracy reference|fast]
+    [--samples u8|u16|u32|f32] [--checksums] [--device cpu|gpu|gpu:<index>]
+    [--gpu-accuracy reference|fast]
     [--external-tool <tool>=<program>]... [--external-time-limit <seconds>] [--licence-file <file>]
     [--local <folder>] [--cache <folder>] [--offline] [--bulk-limit <MB>]
     [--as-stored] [--common-area] [--image <index or id>]
@@ -222,7 +236,8 @@ such as a stretch, drops the display function. Without `--samples` the output ho
 | Option | Values and meaning | Default |
 |---|---|---|
 | `--samples` | `u8`, `u16`, `u32`, `f32` | `f32` |
-| `--device` | A GPU device for processes that have a GPU implementation; others run on the CPU with a note. A failure of the device is an error, with no output | `cpu` |
+| `--checksums` | Adds [checksums](formats/image-files.md#xisf) to the data blocks of an XISF output; a usage error for other formats | off |
+| `--device` | A GPU device for processes that have a GPU implementation; others run on the CPU with a note. A failure of the device is an error, with no output; only if the device runs out of memory does the CPU compute the result, with a warning | `cpu` |
 | `--gpu-accuracy` | `reference` or `fast` (the fast variant in 32-bit floats; needs a GPU device) | `reference` |
 | `--external-tool` | `<tool>=<program>`; repeatable, one per tool | found by `tools` |
 | `--external-time-limit` | Seconds a program may run, 0 for no limit | 3600 |
@@ -270,7 +285,7 @@ starbench-cli combine <output> <frame>... [--list <file>]
 
 Combines frames of one size into a master ([Masters](procedures/masters.md)). Defaults:
 `--rejection automatic` (none for 1 or 2 frames, percentile clipping for 3 to 5, or min/max with
-normalisation `none`, robust sigma clipping for 6 to 9, winsorised from 10), `--normalisation
+normalisation `none`, robust sigma clipping for 6 to 9, robust winsorised from 10), `--normalisation
 none`, `--sigma-low 4`, `--sigma-high 3` (both above 0), `--min-max-low 1`, `--min-max-high 1`,
 `--percentile-low 0.2`, `--percentile-high 0.1` (0 or more). It prints the method, a table of the
 frames (median, noise, scale, rejected, file) and warnings.
@@ -389,7 +404,7 @@ starbench-cli normalise <output-folder> <frame>... [--list <file>]
     [--least-stars <n>] [--unmeasured skip|mark_invalid|offsets_only] [--reference-frames <n>]
     [--best-by star_signal|psf_signal_weight|stars] [--write-reference <file>] [--normalised-frames]
     [--suffix <text>] [--no-truncate] [--memory <MiB>] [--temporary-folder <folder>] [--threads <n>]
-    [--overwrite] [--quiet]
+    [--device cpu|gpu|gpu:<index>] [--overwrite] [--quiet]
 ```
 
 Writes `<name>.sbnorm` data files for [Local Normalisation](procedures/local_normalisation.md).
@@ -398,7 +413,8 @@ Defaults: `--reference best_frames` (a third of the frames, at least 3 and at mo
 `--samples-per-scale 8`, `--frame-threshold 3.2`, `--reference-threshold 3`, `--lowest
 0.000045`, `--highest 0.85`, `--hot-pixel-radius 2`, `--fill-spacing 32`, `--faintest-snr 40`,
 `--rejection-limit 0.3`, `--growth 1`, `--most-stars 24576`, `--saturation 0.75`, `--least-stars
-10`, `--unmeasured skip`, `--best-by star_signal`, `--suffix _n`.
+10`, `--unmeasured skip`, `--best-by star_signal`, `--suffix _n`. `--device` combines the reference of
+`best_frames` on a GPU device, with the same data; the rest runs on the CPU.
 
 ```sh
 starbench-cli normalise normalisation/ registered/*.fits
@@ -472,20 +488,25 @@ starbench-cli integrate output.xisf registered/*.fits --common-area-share 1 --cr
 ```text
 starbench-cli drizzle <output> <record> [--scale <1-4>] [--drop-shrink <s>]
     [--kernel square|point|gaussian|circular] [--normalisation <mode>] [--rejection-normalisation <mode>]
-    [--scale-estimator <name>] [--weights <name>] [--weight-keyword <name>] [--weight-formula <text>]
+    [--scale-estimator <name>] [--reference record|best] [--weights <name>] [--weight-keyword <name>] [--weight-formula <text>]
     [--minimum-weight <w>] [--weight-overshoot none|median|leave_out] [--overshoot-limit <r>]
     [--rejection <method>] [--sigma-low <k>] [--sigma-high <k>] [--min-max-low <n>] [--min-max-high <n>]
-    [--percentile-low <q>] [--percentile-high <q>] [--no-clip-low] [--no-clip-high] [--gain <g>]
+    [--percentile-low <q>] [--percentile-high <q>] [--cutoff <k>] [--fit-low <k>] [--fit-high <k>]
+    [--esd-outliers <q>] [--esd-significance <a>] [--esd-low-relaxation <r>]
+    [--no-clip-low] [--no-clip-high] [--gain <g>]
     [--read-noise <e>] [--scale-noise <q>] [--full-scale <DN>] [--range-low <v>] [--range-high <v>]
     [--tolerance <q>] [--no-grow] [--no-weight-map] [--common-area-share <q>] [--crop-to-common-area]
-    [--memory <MiB>] [--temporary-folder <folder>] [--threads <n>] [--overwrite] [--quiet]
+    [--memory <MiB>] [--temporary-folder <folder>] [--threads <n>] [--device cpu|gpu|gpu:<index>]
+    [--overwrite] [--quiet]
 ```
 
 Drizzles the frames of a registration record ([Drizzle
 Integration](procedures/drizzle_integration.md)). Defaults: `--scale 2`, `--drop-shrink 0.8`
-(above 0 up to 1), `--kernel square`, `--tolerance 0.8`, `--scale-estimator mad`; the other options have the defaults of
+(above 0 up to 1), `--kernel square`, `--tolerance 0.8`, `--scale-estimator mad`, `--reference
+record` (the reference frame of the record; `best` takes the frame of the highest weight); the other options have the defaults of
 `integrate`, and `--range-low` and `--range-high` take `off` as there. It writes the image and a weight map
-`<name>_weights`; rejection needs 3 frames. The command computes on the CPU.
+`<name>_weights`; rejection needs 3 frames. `--device` combines the first result, with
+which the rejection compares the samples, on a GPU device, with the same image; the rest runs on the CPU.
 
 ```sh
 starbench-cli drizzle output.xisf registered/registration.json --scale 2
@@ -711,8 +732,8 @@ Ranges and defaults: `--radius` above 0 up to 90 degrees; `--limit` G from -2 to
 `--most-spectra` 20000; `--epoch` 2016.0 by default; `--bulk-limit` 0 to 10000000 MB (500). `--csv` prints the stars as CSV on the standard output; the summary then goes to the error stream.
 A whole-sky download goes down to
 G = 16 at most. An action refuses the options of another ("catalogue X does not take Y");
-`download` takes no `--offline`. Without `--cache`, `clear-cache` refuses the folder of the downloaded
-catalogue; with `--cache <folder>` it clears whatever folder is given, also that one.
+`download` takes no `--offline`. `clear-cache` never deletes the downloaded catalogue in its standard
+folder, also not with `--cache`; to remove that catalogue, delete its folder yourself.
 A download that fails or is stopped exits with 1. Terms: [Distribution review of bundled
 data](data-licences.md); what is sent: [Privacy](privacy.md); the folders:
 [Star catalogue](procedures/star_catalogue.md).
@@ -733,7 +754,8 @@ starbench-cli solve <input> [<output>] [--centre <ra,dec>] [--scale <arcsec/pixe
 ```
 
 `starbench-cli solve <file> [<output>]` plate solves an image with the same stars, searching
-around the pointing of its header unless `--centre` gives one; `--scale` (arcsec/pixel) or
+around the centre of an earlier solution, else the pointing of its header, unless `--centre` gives
+one; `--scale` (arcsec/pixel) or
 `--focal-length` (mm) with `--pixel-size` (µm) give the scale, `--radius` the search radius in
 degrees (2), `--order` the SIP order (2, 0 for none), `--timeout` the most seconds (120, 0 for no
 limit). It prints the solution, the stars matched, down to which G the catalogue's stars of the
@@ -749,9 +771,11 @@ starbench-cli solve input.fits output.fits
 starbench-cli solve input.fits --centre 83.8,-5.4 --scale 1.2
 ```
 
-Ranges and defaults: `--scale` 0.01 to 3600, `--radius` up to 90 (2), `--order` 0 or 2 to 5 (2; 1 is accepted and means none),
-`--timeout` 0 to 1000000 (120). The written image holds 32-bit floats. `--centre` takes degrees or sexagesimal text. Without a solution the
-command ends with "no solution: ..." (exit 1). See [Plate Solve](procedures/plate_solve.md).
+Ranges and defaults: `--scale` 0.01 to 3600, `--radius` up to 90 (2), `--order` 0 or 2 to 5 (2),
+`--timeout` 0 to 1000000 (120). The written image holds 32-bit floats. `--centre` takes degrees or
+sexagesimal text. An earlier solution of the image gives the centre and the scale before the other
+keywords of the header do; the options go before both. Without a solution the command ends with "no
+solution: ..." (exit 1). See [Plate Solve](procedures/plate_solve.md).
 
 ## Colour calibration with the catalogue
 

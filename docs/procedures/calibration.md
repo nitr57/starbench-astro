@@ -95,11 +95,11 @@ changes:
 | Parameter | Identifier | Section | Type and values | Default | Used when | Meaning |
 |---|---|---|---|---|---|---|
 | Contains the bias | `dark_includes_bias` | Dark | one of `automatic`, `yes`, `no` | `automatic` | | Whether the master dark still contains the bias, as a master made from plain dark frames does: it is then subtracted as it is, and a master bias is not needed. Without it the master dark holds the dark current only, and the master bias is subtracted as well.<br>`automatic` (Automatic): no where the dark's HISTORY says a master was subtracted when it was made; else, with a master bias, yes where the dark's median lies above half the bias's; else yes. The line below says what it gives.<br>`yes` (Yes): a dark made from plain dark frames, subtracted as it is.<br>`no` (No): the dark current only; the master bias is subtracted as well. |
-| Dark optimisation | `dark_optimisation` | Dark | one of `automatic`, `always`, `never` | `automatic` | | Whether the dark current of the master dark is fitted to each light by a factor. Set to `never` by giving `scale_dark`, unless given.<br>`automatic` (Automatic): a dark that fits the lights by exposure, temperature and gain is subtracted as it is, one that does not fit is optimised. For a dark that fits, the factor is measured all the same, and a warning names it where it lies more than three of its standard errors and more than 0.1 from 1: the dark then fits by its header only.<br>`always` (Always): for each light the factor that leaves the least noise of the dark current, measured on the pixels of strong dark current (warm and hot pixels), each less the median of its neighbours, so that stars, nebulae, gradients and vignetting do not move it; pixels in stars and outliers are left out. A factor whose uncertainty exceeds both 5 % of it and 0.025 is not used: the dark is then subtracted as it is, with a warning. It needs the dark current apart from the bias: a dark that contains the bias needs a master bias, without one it is subtracted as it is.<br>`never` (Never): subtracted as it is, or scaled by the dark time (below). |
+| Dark optimisation | `dark_optimisation` | Dark | one of `automatic`, `always`, `never` | `automatic` | | Whether the dark current of the master dark is fitted to each light by a factor. Set to `never` by giving `scale_dark`, unless given.<br>`automatic` (Automatic): a dark that fits the lights by exposure, temperature and gain is subtracted as it is, one that does not fit is optimised. For a dark that fits, the factor is measured all the same if there is a master bias or the dark is free of the bias, and a warning names it where it lies more than three of its standard errors and more than 0.1 from 1: the dark then fits by its header only.<br>`always` (Always): for each light the factor that leaves the least noise of the dark current, measured on the pixels of strong dark current (warm and hot pixels), each less the median of its neighbours, so that stars, nebulae, gradients and vignetting do not move it; pixels in stars and outliers are left out. A factor whose uncertainty exceeds both 5 % of it and 0.025 is not used: the dark is then subtracted as it is, with a warning. It needs the dark current apart from the bias: a dark that contains the bias needs a master bias, without one it is subtracted as it is.<br>`never` (Never): subtracted as it is, or scaled by the dark time (below). |
 | Strong dark current | `dark_optimisation_threshold` | Dark | real number from 0 to 10 σ | `3` σ | `dark_optimisation` is `automatic` or `always` | The pixels the optimisation measures: those whose dark current lies more than this many standard deviations above its median. |
 | Optimisation square | `dark_optimisation_window` | Dark | whole number from 0 to 65536 px | `0` px | `dark_optimisation` is `automatic` or `always` | The side of the square in the middle of the frame that the optimisation measures, in pixels; 0 for the whole frame. |
 | Scale by dark time | `scale_dark` | Dark | `true` or `false` | `false` | `dark_optimisation` is `never` | Scales the dark current by the ratio of the light's dark time to the dark's (DARKTIME, else the exposure of one frame: DIT, else EXPTIME or EXPOSURE where no TEXPTIME marks a total of several exposures), so that a dark of another exposure can be used. A light without one is left out. A dark that contains the bias needs a master bias for this. |
-| Flat normalisation | `flat_normalisation` | Flat | one of `automatic`, `per_channel`, `per_cfa_colour`, `per_cfa_site` | `automatic` | | How the master flat is scaled to a mean of 1: each group of its samples is divided by its own trimmed mean.<br>`automatic` (Automatic): per CFA colour for raw colour data whose pattern the header names, per CFA site for raw data with a pattern of another kind, per channel otherwise.<br>`per_channel` (Per channel): each channel by its own mean.<br>`per_cfa_colour` (Per CFA colour): red, green and blue of raw colour data each by its own mean, the two greens together; needs the flat's Bayer pattern.<br>`per_cfa_site` (Per CFA site): each of the four places of the 2 × 2 cell of raw colour data by its own mean; the pattern need not be known. |
+| Flat normalisation | `flat_normalisation` | Flat | one of `automatic`, `per_channel`, `per_cfa_colour`, `per_cfa_site` | `automatic` | | How the master flat is scaled to a mean of 1: each group of its samples is divided by its own trimmed mean.<br>`automatic` (Automatic): per CFA colour for raw colour data whose pattern the header or the XISF file names, per CFA site for raw data with a pattern of another kind, per channel otherwise.<br>`per_channel` (Per channel): each channel by its own mean.<br>`per_cfa_colour` (Per CFA colour): red, green and blue of raw colour data each by its own mean, the two greens together; needs the flat's Bayer pattern.<br>`per_cfa_site` (Per CFA site): each of the four places of the 2 × 2 cell of raw colour data by its own mean; the pattern need not be known. |
 | Trimmed share | `flat_trim` | Flat | real number from 0 to 49 % | `5` % | | The share of the flat's samples left out at each end before its mean is taken, so that dust shadows, dead columns, hot pixels and dark corners do not move it; 0 takes the plain mean. |
 | Lowest flat value | `minimum_flat` | Flat | real number from 0.001 to 0.5 | `0.005` | | Samples where the scaled flat is below this value have no usable flat and become NaN, rather than being divided by almost nothing. |
 | Input pedestal | `input_pedestal` | Pedestals | one of `none`, `keyword`, `literal` | `keyword` | | The pedestal subtracted from every light and master before anything else, in data numbers of 16 bits.<br>`none` (None): nothing is subtracted.<br>`keyword` (From keyword): each file's own header keyword (below), PEDESTAL by default; a file without it has none.<br>`literal` (Fixed): the value below, from every file. |
@@ -127,17 +127,33 @@ changes:
 | Find defects that recur in the lights | `cosmetic_series` | Cosmetic Correction | `true` or `false` | `true` | `cosmetic_correction` is `true` | Averages the calibrated lights, each against its own noise, and finds the pixels that stand above or below their neighbours at the same place in nine lights of ten: hot pixels too faint to be told from a star in one light. They are replaced in every light. Calibrates the lights once more before; needs at least 8 lights, with fewer it finds nothing and says so. |
 | Hot limit | `cosmetic_hot_sigma` | Cosmetic Correction | real number from 2 to 50 σ | `5` σ | (`cosmetic_detect` is `true`, or `cosmetic_series` is `true`), and `cosmetic_correction` is `true` | Pixels more than this many noise units above the median of their neighbours, and too sharp for a star, are hot. |
 | Cold limit | `cosmetic_cold_sigma` | Cosmetic Correction | real number from 2 to 50 σ | `5` σ | (`cosmetic_detect` is `true`, or `cosmetic_series` is `true`), and `cosmetic_correction` is `true` | Pixels more than this many noise units below the median of their neighbours, and below the darker quarter of the pixels around, are cold. |
-| Sharpest stars | `cosmetic_star_fwhm` | Cosmetic Correction | real number from 0 to 5 px | `0` px | `cosmetic_correction` is `true` | The FWHM of the cores of the sharpest stars, in pixels: nothing as wide is taken for a defect, and hot pixels of the sources that lie in such a star keep their values. Automatic (0) measures the stars of each light and takes 0.8 × their median FWHM, at most 2 px; 1 px with fewer than 10 stars; for raw colour lights 2 px where defects are found with Look at the other colours, else 1 px. A value set by hand from 0.5 px on gets a warning where it lies above the stars' width. |
+| Sharpest stars | `cosmetic_star_fwhm` | Cosmetic Correction | 0, or a real number from 0.5 to 5 px | `0` px | `cosmetic_correction` is `true` | The FWHM of the cores of the sharpest stars, in pixels: nothing as wide is taken for a defect, and hot pixels of the sources that lie in such a star keep their values. Automatic (0) measures the stars of each light and takes 0.8 × their median FWHM, at most 2 px; 1 px with fewer than 10 stars; for raw colour lights 2 px where defects are found with Look at the other colours, else 1 px. A value set by hand from 0.5 px on gets a warning where it lies above the stars' width. |
 | Look at the other colours | `cosmetic_cfa_star_test` | Cosmetic Correction | `true` or `false` | `true` | (`cosmetic_detect` is `true`, or `cosmetic_series` is `true`), and `cosmetic_correction` is `true` | In raw colour lights a pixel is kept as part of a star when the pixels of the other colours next to it carry the star's light on both axes; a hot pixel lights none of them. |
 | Neighbours | `cosmetic_neighbours` | Cosmetic Correction | one of `automatic`, `adjacent`, `cfa` | `automatic` | `cosmetic_correction` is `true` | The pixels a defect is compared with and replaced by the median of.<br>`automatic` (Automatic): of the same colour for a raw colour light whose header names its Bayer pattern, adjacent otherwise.<br>`adjacent` (Adjacent): the eight adjacent pixels.<br>`cfa` (Same colour): the eight pixels of the same colour, two pixels away, for raw colour lights. |
 | Find defects in each light | `detect_defects` | Defects | `true` or `false` | `false` | `cosmetic_correction` is `false` | Finds pixels in each calibrated light that are far above or below their neighbours and sharper than a star, such as hot pixels and cosmic-ray hits, and replaces them by the median of their neighbours. |
 | Hot limit | `hot_sigma` | Defects | real number from 2 to 50 σ | `5` σ | `cosmetic_correction` is `false` | Pixels more than this many noise units above the median of their neighbours, and too sharp for a star, are hot; used when defects are found in the lights. |
-| Cold limit | `cold_sigma` | Defects | real number from 2 to 50 σ | `5` σ | `cosmetic_correction` is `false` | Pixels more than this many noise units below the median of their neighbours are cold; used when defects are found in the lights. |
-| Sharpest stars | `star_fwhm` | Defects | real number from 0 to 5 px | `0` px | `cosmetic_correction` is `false` | The FWHM of the cores of the sharpest stars, in pixels: nothing as wide is taken for a defect, and hot pixels of the defect map that lie in such a star keep their values. Automatic (0) chooses it for each light as in the cosmetic correction; otherwise from 0.5 px. |
+| Cold limit | `cold_sigma` | Defects | real number from 2 to 50 σ | `5` σ | `cosmetic_correction` is `false` | Pixels more than this many noise units below the median of their neighbours, and below the darker quarter of the pixels around, are cold; used when defects are found in the lights. |
+| Sharpest stars | `star_fwhm` | Defects | 0, or a real number from 0.5 to 5 px | `0` px | `cosmetic_correction` is `false` | The FWHM of the cores of the sharpest stars, in pixels: nothing as wide is taken for a defect, and hot pixels of the defect map that lie in such a star keep their values. Automatic (0) chooses it for each light as in the cosmetic correction; otherwise from 0.5 px. |
 
 <!-- END GENERATED PARAMETERS calibration -->
 
-The ways to run Calibration differ in these points:
+<!-- BEGIN GENERATED PREPROCESSING calibration -->
+
+Preprocessing takes these settings otherwise. Where one has no effect and is not at its default,
+the check of the run warns.
+
+| Identifier | In Preprocessing |
+|---|---|
+| `file_format` | no effect; the file format of the run decides (`--format`) |
+| `sample_format` | no effect; calibrated lights are always 32-bit floating point |
+| `overwrite` | no effect; the run's choice for existing results decides (`--existing`) |
+| `stop_on_error` | no effect; a frame that fails never stops the others |
+| `cosmetic_correction` | no effect while Cosmetic Correction is on, whose settings decide |
+| `detect_defects` | no effect while Cosmetic Correction is on, whose settings decide |
+
+<!-- END GENERATED PREPROCESSING calibration -->
+
+The ways to run Calibration differ in these points besides:
 
 | | Window | `starbench-cli calibrate` | Preprocessing |
 |---|---|---|---|
@@ -145,9 +161,9 @@ The ways to run Calibration differ in these points:
 | `dark_optimisation`, `scale_dark` | two controls | `--dark-scaling` with `automatic`, `optimise`, `exposure_time` or `none` | two settings |
 | `flat_trim`, `automatic_pedestal_limit` | percent | shares of 1: 0.05 and 0.0001 | percent |
 | `output_pedestal_mode` | Fixed, 0 | automatic, or 0 with `--no-clip` | automatic |
-| `overwrite` | Skip | `--existing`; without it `fail` | the setting of the run |
-| `file_format`, `sample_format`, `stop_on_error` | as set | options of their own | no effect |
-| `cosmetic_correction` | off | off; `--cosmetic`, and `--cosmetic-dark` for the master dark | replaced by the settings of [Cosmetic Correction](cosmetic_correction.md) |
+| `overwrite` | Skip | `--existing`; without it `fail` | see above |
+| `file_format`, `sample_format`, `stop_on_error` | as set | options of their own | see above |
+| `cosmetic_correction` | off | off; `--cosmetic`, and `--cosmetic-dark` for the master dark | the settings of [Cosmetic Correction](cosmetic_correction.md) |
 
 The command line also has a defect map and defects that recur in the lights without the rest of the
 cosmetic correction: `--defect-map`, `--detect-defects` and `--series-defects`. These, and the section
@@ -374,9 +390,9 @@ and a nebula (`tests/dark_optimisation_test.cpp`).
 ## Edge cases, NaN and colour
 
 - **NaN** in the light, or in an applied master at that pixel, gives NaN.
-- **An infinite value** in the light, the bias or the dark becomes 0 or 1 with `clip`, and stays infinite
-  without it; where two of them cancel, and wherever the flat is infinite, the result is NaN. The means and
-  medians leave NaN and infinite values out.
+- **An infinite value** in the light, or in an applied master at that pixel, gives NaN, with and without
+  `clip`. So does a result too large for a 32-bit floating-point number. The means and medians leave NaN
+  and infinite values out.
 - **Empty lights**, whose finite samples are all 0, are skipped with `skip_empty_frames`.
 - **Values below 0 and above 1** are cut by `clip`. Without it a floating-point file keeps them. Integer
   formats always cut them and store NaN as 0.
@@ -390,9 +406,11 @@ and a nebula (`tests/dark_optimisation_test.cpp`).
   Never without Scale by dark time.
 - **A flat with neither a master bias nor a master dark** gives a warning: it then divides the bias of the
   lights too, and part of the vignetting stays.
-- **A flat that still holds its own bias** is not noticed. The bias makes it look more even than the light
-  path is, so it corrects too little. Only the opposite gives a warning: a flat-dark for a flat whose HISTORY
-  says that a master was subtracted from its frames.
+- **A flat that still holds its own bias** looks more even than the light path is, so it corrects too
+  little. A warning comes where the HISTORY of the flat says that Starbench combined it and names nothing
+  that was subtracted, you give no flat-dark, and the bias is taken off the lights. A flat that another
+  program made is not noticed.
+- **A flat-dark for a flat that had a master subtracted**, by its HISTORY, gives a warning.
 - **Colour.** Raw colour frames are not interpolated. Channels are calibrated each by itself, with one
   factor of the dark for all.
 
@@ -407,8 +425,8 @@ memory budget (`tests/calibration_test.cpp`, `tests/calibration_cosmetic_test.cp
   `input_calibrated.xisf` into the folder `calibrated`; see [Command line](../cli.md). The exit code is 3
   if some lights were not calibrated. Skipped lights and results that were kept do not count.
 - `starbench.calibrate_frames(["input.xisf"], "calibrated", master_dark="dark.xisf", master_flat="flat.xisf")`
-  does the same and returns a report; see [Python](../python.md). Its output pedestal is 0 unless you give
-  `pedestal="automatic"`.
+  does the same and returns a report; see [Python](../python.md). Its output pedestal too is automatic, and 0
+  with `clip=False`, unless you give `pedestal`.
 
 The MCP server has the tool `calibrate_frames`; see [Assistants](../user/assistants.md).
 

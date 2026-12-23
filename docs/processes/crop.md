@@ -32,9 +32,10 @@ The fields follow at once, without computing the image. A dragged frame that sta
 Rectangle in pixels, also if the mode was fractions, margins or canvas size before. Only a turned
 rectangle that is scaled or mirrored keeps its mode.
 
-**The rectangle ends at the edges of the image.** If you set a border with Margins or Canvas size and then
-click or drag the frame, the border is gone, without a message. The values stay in their fields: press Esc
-until the old settings are back, or choose the mode again.
+**A dragged rectangle ends at the edges of the image.** If you set a border with Margins or Canvas size and
+then drag the frame, the border is gone, without a message. The values stay in their fields: press Esc
+until the old settings are back, or choose the mode again. A click on the frame without a drag changes
+nothing.
 
 The sections Margins and Canvas and Fill start folded, and fields that the mode does not use are switched
 off. The preview computes the whole result.
@@ -93,7 +94,7 @@ The last column matters for process icons and steps that you apply to other imag
 | Scale | `scale` | Turned Rectangle | real number from 1 to 10000 % | `100` % | `mode` is `turned` | The size of the result in percent of the rectangle: 50 % makes each side half as long. Used with Turned rectangle. |
 | Mirror left to right | `flip_horizontal` | Turned Rectangle | `true` or `false` | `false` | `mode` is `turned` | Mirrors the result left to right. Used with Turned rectangle. |
 | Mirror top to bottom | `flip_vertical` | Turned Rectangle | `true` or `false` | `false` | `mode` is `turned` | Mirrors the result top to bottom. Used with Turned rectangle. |
-| Interpolation | `interpolation` | Turned Rectangle | one of `auto`, `nearest`, `bilinear`, `bicubic`, `bspline`, `mitchell`, `lanczos3`, `lanczos4` | `auto` | `mode` is `turned` | How the new pixels are computed from the pixels of the image for a turned or scaled rectangle (used with Turned rectangle). When the image is reduced, every method averages over the pixels that one new pixel covers, so that fine detail and noise do not alias. Crops by whole pixels, quarter turns and mirror images copy the pixels exactly whatever is chosen.<br>`auto` (Automatic): Lanczos-3, the sharpest, where the image keeps its scale, is enlarged or reduced a little; Mitchell-Netravali where it is reduced to half its size or less, which keeps the noise from turning into coarse grain.<br>`nearest` (Nearest neighbour): Takes the value of the nearest pixel unchanged: no new values, but jagged edges, and stars that shift by up to half a pixel.<br>`bilinear` (Bilinear): Mixes the four nearest pixels: smooth, a little soft, never overshoots.<br>`bicubic` (Bicubic): Keys' cubic convolution (Catmull-Rom): sharper than bilinear; held within the range of its pixels so that no dark rings appear around stars.<br>`bspline` (Cubic B-spline): The cubic B-spline: very smooth and free of rings, but softens stars and noise noticeably; it does not keep the values of existing pixels.<br>`mitchell` (Mitchell-Netravali): The cubic filter of Mitchell and Netravali: a balance of sharpness and smoothness, good for strong reductions.<br>`lanczos3` (Lanczos-3): Three-lobed Lanczos: keeps stars and fine detail sharpest; held within the range of its pixels so that no dark rings appear around stars.<br>`lanczos4` (Lanczos-4): Four-lobed Lanczos: a little sharper still and slower than Lanczos-3, held within the range of its pixels in the same way. |
+| Interpolation | `interpolation` | Turned Rectangle | one of `auto`, `nearest`, `bilinear`, `bicubic`, `bspline`, `mitchell`, `lanczos3`, `lanczos4` | `auto` | `mode` is `turned` | How the new pixels are computed from the pixels of the image for a turned or scaled rectangle (used with Turned rectangle). When the image is reduced, every method but Nearest neighbour averages over the pixels that one new pixel covers, so that fine detail and noise do not alias. Crops by whole pixels, quarter turns and mirror images copy the pixels exactly whatever is chosen.<br>`auto` (Automatic): Lanczos-3, the sharpest, where the image keeps its scale, is enlarged or reduced a little; Mitchell-Netravali where it is reduced to half its size or less, which keeps the noise from turning into coarse grain.<br>`nearest` (Nearest neighbour): Takes the value of the nearest pixel unchanged: no new values, but jagged edges, and stars that shift by up to half a pixel.<br>`bilinear` (Bilinear): Mixes the four nearest pixels: smooth, a little soft, never overshoots.<br>`bicubic` (Bicubic): Keys' cubic convolution (Catmull-Rom): sharper than bilinear; held within the range of its pixels so that no dark rings appear around stars.<br>`bspline` (Cubic B-spline): The cubic B-spline: very smooth and free of rings, but softens stars and noise noticeably; it does not keep the values of existing pixels.<br>`mitchell` (Mitchell-Netravali): The cubic filter of Mitchell and Netravali: a balance of sharpness and smoothness, good for strong reductions.<br>`lanczos3` (Lanczos-3): Three-lobed Lanczos: keeps stars and fine detail sharpest; held within the range of its pixels so that no dark rings appear around stars.<br>`lanczos4` (Lanczos-4): Four-lobed Lanczos: a little sharper still and slower than Lanczos-3, held within the range of its pixels in the same way. |
 | Fill with | `fill` | Fill | one of `zero`, `value`, `none` | `zero` | `mode` is `margins`, `canvas` or `turned` | What the pixels hold where the part reaches beyond the image (margins, a larger canvas, a turned rectangle over an edge). In an image with layers, masks and the selection get 0 there, so that layers above the bottom one leave it to the bottom layer and it is not selected.<br>`zero` (Black): 0 in every channel.<br>`value` (Colour): The values of Red, Green and Blue below; an image of one channel takes Red.<br>`none` (No value): Pixels without a value (NaN), which statistics, stretches and integration leave out, as the borders of registered frames. |
 | Red | `fill_red` | Fill | real number from 0 to 1 | `0` | `fill` is `value`, and `mode` is `margins`, `canvas` or `turned` | The value of the first channel (the only one of a grey image) where the image is filled, from 0 to 1. |
 | Green | `fill_green` | Fill | real number from 0 to 1 | `0` | `fill` is `value`, and `mode` is `margins`, `canvas` or `turned` | The value of the second channel where the image is filled. |
@@ -203,10 +204,10 @@ the samples are copied, if the pixels of the rectangle fall on those of the imag
   needs a solution that Starbench can read, which it then carries over with its distortion. World
   coordinates it cannot read are removed, and a caution says so; solve the result again. See
   [When the pixels move](../methods/world-coordinates.md#when-the-pixels-move).
-- **Flux calibration.** Its keywords stay as they are. After a turned rectangle with a `scale` other than
-  100 the zero point is right only together with the astrometric solution, from which Starbench finds the
-  new pixel scale. Without a solution, or where only the keywords of the zero point are read, magnitudes of
-  stars from the sum of their samples are wrong: at 50 % they come out 1.5 magnitudes too faint. See
+- **Flux calibration.** After a turned rectangle with a `scale` other than 100 the zero points and the pixel
+  scale written beside them (`PHOTZP`, `FLUXPSCL`) follow the new pixels, with or without an astrometric
+  solution: at 50 % the zero points are 1.505 magnitudes lower. Magnitudes of stars from the sum of their
+  samples stay the same. Every other crop leaves the keywords as they are. See
   [When the image is resampled](../methods/flux-scale.md#when-the-image-is-resampled).
 - **Pixel size and pixel scale.** `XPIXSZ`, `YPIXSZ`, `PIXSCALE` and the related keywords follow the scale. A
   quarter turn exchanges the values for x and y.
@@ -215,7 +216,7 @@ the samples are copied, if the pixels of the rectangle fall on those of the imag
   multiple of 90°.
 
 Code: `engine/src/processes/geometry.cpp`, functions `move_world_coordinates` and `scale_pixel_keywords`;
-`engine/src/spectra/flux_scale.cpp`, function `read_flux_scale`; `engine/src/frames/common_area.cpp`,
+`engine/src/spectra/flux_scale.cpp`, function `rescale_flux_scale`; `engine/src/frames/common_area.cpp`,
 function `move_common_area`.
 
 ## GPU

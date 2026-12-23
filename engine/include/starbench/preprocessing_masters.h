@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Which master each group of frames of a preprocessing run gets (preprocessing_frames.h), and
-// how well it fits. docs/architecture.md (section "Frames, groups and masters of preprocessing")
-// gives the rules and their sources.
+// how well it fits. See docs/procedures/preprocess.md for the rules and their sources.
 //
 // A group of raw flats gets a master to subtract: a dark of the flats' exposure if one fits, else
 // a bias. A group of lights gets a dark of its exposure (of any exposure when the dark is

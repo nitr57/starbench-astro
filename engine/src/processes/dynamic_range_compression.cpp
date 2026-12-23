@@ -36,28 +36,28 @@
 // median transform of c_j (J.-L. Starck, F. Murtagh and A. Bijaoui, "Image Processing and Data
 // Analysis: The Multiscale Approach", Cambridge University Press (1998), chapter 1), with
 // Starbench's own scale of radius 2^j (multiscale/median_transform.h): at each sample the mean of
-// the medians of two discs, of radius 2^j and of the offsets closer than 2^j + 1/2, true medians
-// at every scale, the borders reflected as below. Everything else is as above: t_j, J, N, the
-// passes, iterations, balance, mask, colour modes and both corrections (whose c_{L-1}, c_L and
-// c_{L+1} are then medians as well). A median keeps a bright star out of the surroundings of the
-// pixels around it once the star fills less than half of their discs, where the weighted mean
+// the medians of two discs, of radius 2^j and of the offsets closer than 2^j + 1/2, the
+// full discs at every scale, the borders reflected as below. Everything else is as above: t_j, J,
+// N, the passes, iterations, balance, mask, colour modes and both corrections (whose c_{L-1}, c_L
+// and c_{L+1} are then medians as well). A median keeps a bright star out of the surroundings of
+// the pixels around it once the star fills less than half of their discs, where the weighted mean
 // of the wavelets takes in a share of it; c_{j+1} there stays the sky's, and the dark ring the
 // wavelets leave around a star (the treatment darkens what lies closer to white than its
 // surroundings) is shallower on the sky (on the slope of a bright core, where a star that fills
 // part of a disc moves its median along the slope, not always; the tests measure both); a sharp
-// edge stays sharp in c_{j+1}. A median is defined at every radius, also one wider than the
-// plane (the reflection repeats it), so the rule above for kernels wider than the plane does
-// not apply: every term is a ratio of two medians. The smoothing works on c directly, the
-// samples that are not finite left out of every median as out of the weighted means. It runs
-// on the CPU only, also when a GPU device is chosen (see below), and costs far more than the
-// wavelets (see Memory below).
+// edge stays sharp in c_{j+1}. A median is defined at every radius, also one wider than the plane
+// (the reflection repeats it), so the rule above for kernels wider than the plane does not apply:
+// every term is a ratio of two medians. The smoothing works on c directly, the samples that are not
+// finite left out of every median as out of the weighted means. It runs on the CPU only, also when
+// a GPU device is chosen (see below), and costs far more than the wavelets (see Memory below).
 //
 // t_j compares the distance from white at scale j with that of its surroundings at the next
 // scale: positive where a pixel is closer to white than its surroundings, by the ratio of the two
 // distances. For small differences J is about log(c_L / c_0), how much closer to white a pixel is
 // than its large-scale surroundings, measured relative to its own distance from white, so that
 // the same difference counts the more the closer to white it lies. In smooth areas J is about 0,
-// and those areas are all scaled by the same factor -min J / (max J - min J): large-scale
+// and those areas are all scaled by the same factor -min J / (max J - min J), except inside pure
+// white, where every t_j is 1 (see below) and J is L, the largest value it can have: large-scale
 // brightness is not compressed by a tone curve but scaled down as a whole, while structure gains
 // contrast, most of all near white. Since N is scaled by the extremes of J over the whole image,
 // one pixel can change the result everywhere (the declaration is not pointwise, and previews are
@@ -131,7 +131,10 @@
 // - Red, green and blue: the three channels are treated together, with one N and one median
 //   for all of them, and the lightness mask weights by the pixel's L* / 100. With preserve_hue
 //   each pixel then gets back the hue angle h = atan2(b*, a*) of CIE LCh of its input, with the
-//   L* and the chroma C* of the result, and is clipped to 0..1.
+//   L* and the chroma C* of the result, and is clipped to 0..1. Close to grey the hue is that of
+//   the rounding or the noise, so the chroma is multiplied by a weight that rises smoothly with
+//   the distance of the input's brightest from its darkest sample (hue_weight): 0 up to
+//   hueless_range (grey and white), 1 from full_hue_range on.
 // - Lightness: the plane is L* / 100 of CIE L*a*b* (CIE 15:2004, 8.2.1) with the sRGB transfer
 //   function and primaries of IEC 61966-2-1 and the D50 white, the white of the ICC profile
 //   connection space (ICC.1:2010): the sRGB matrix adapted to D50 with the Bradford transform
@@ -140,10 +143,9 @@
 //   brucelindbloom.com). a* and b* stay; the pixel is clipped to 0..1. channels/lightness.h has
 //   the transfer function and f of L*a*b*; its matrix is that of the D65 white, which gives
 //   other lightnesses.
-// - Intensity: the plane is the lightness of HSL (A. R. Smith, "Color gamut transform pairs",
-//   SIGGRAPH 1978; G. H. Joblove and D. Greenberg, "Color spaces for computer graphics",
-//   SIGGRAPH 1978), (max + min) / 2 of the pixel; the pixel keeps its HSL hue and saturation
-//   with the new lightness and is clipped to 0..1.
+// - Intensity: the plane is the lightness of HSL (G. H. Joblove and D. Greenberg, "Color spaces for
+//   computer graphics", SIGGRAPH 1978), (max + min) / 2 of the pixel; the pixel keeps its HSL hue
+//   and saturation with the new lightness and is clipped to 0..1.
 // Mono images, and images with two or more than three channels, are treated as red, green and
 // blue are: all channels together, without preserve_hue; the lightness mask weights each sample
 // by its own y.
@@ -303,11 +305,13 @@ ProcessDeclaration dynamic_range_compression_declaration() {
         "measures how much closer to white the pixel is than its surroundings, relative to its "
         "own distance from white, and adds these measures up. That sum, scaled to the range from "
         "black to white over the whole image, multiplies the image: smooth areas are all scaled "
-        "down alike, while local structure stands out, the more the closer to white it lies. A "
+        "down alike, except pure white ones, which stay the brightest, while local structure "
+        "stands out, the more the closer to white it lies. A "
         "midtones balance then brings the background back to its brightness.\n"
         "\n"
         "The result depends on the whole image: the strongest local structure of the image, "
-        "often a star core, sets the scale, and the automatic midtones balance measures the "
+        "often a star core, or the inside of a pure white area sets the scale, and the automatic "
+        "midtones balance measures the "
         "median of the whole image. A single hot pixel can therefore change the result "
         "everywhere; remove such pixels first. Previews are computed on the whole image.\n"
         "\n"
@@ -540,8 +544,8 @@ ProcessDeclaration dynamic_range_compression_declaration() {
                     "back the colours of a core that the stretch made white; Lightness treats "
                     "the CIE lightness and keeps a* and b*; Intensity treats the mean of the "
                     "brightest and the darkest channel and keeps hue and saturation. Mono images "
-                    "and images with other than three channels are treated channel by channel, "
-                    "with one scale for all.",
+                    "and images with other than three channels are treated as Red, green and blue "
+                    "is: all channels together, with one scale for all.",
             .kind = ChoiceParameter{.options =
                                         {
                                             ChoiceOption{.identifier = options::rgb,
@@ -566,7 +570,8 @@ ProcessDeclaration dynamic_range_compression_declaration() {
             .label = "Preserve hue",
             .help = "Used with Red, green and blue: every pixel gets back the hue it had (the "
                     "hue angle of CIE LCh) with its new lightness and chroma, so that colours "
-                    "do not shift. Off by default.",
+                    "do not shift. A grey or white pixel has no hue and stays without colour; a "
+                    "nearly grey one gets little. Off by default.",
             .kind = BooleanParameter{.default_value = false},
             .advanced = false,
             .used_when = when_rgb,
@@ -953,7 +958,8 @@ double median_share(std::size_t j, std::size_t steps) {
 }
 
 /// detail_sums with the median smoothing: the same terms of the same chain c_j, each c_{j+1}
-/// the median scale j of c_j. Every scale is a true median, so none is too wide for the plane.
+/// the median scale j of c_j. Every scale is computed on its full discs with
+/// reflected borders, so none is too wide for the plane.
 void median_detail_sums(std::span<const double> x, bool inverted, Size size, std::size_t layers,
                         Scratch& scratch, std::span<float> target,
                         const ExecutionContext& context) {
@@ -1212,11 +1218,35 @@ Pixel with_hsl_lightness(const Pixel& rgb, double lightness) {
     return result;
 }
 
-/// The pixel result with the hue angle of CIE LCh of before, clipped to 0..1.
+/// A pixel whose brightest and darkest samples are no further apart than this has no hue: 2^-20,
+/// a sixteenth of a step of a 16-bit image and sixteen steps of a 32-bit float just below 1. The
+/// samples are compared rather than a* and b*, because their difference is the same bit for bit
+/// on a GPU device (dynamic_range_compression_image.comp has the same number).
+constexpr double hueless_range = 0x1p-20;
+
+/// From this distance on a pixel keeps the whole chroma: 2^-8, 256 steps of a 16-bit image and a
+/// little less than one step of an 8-bit image. There an error of one 16-bit step in a sample turns
+/// the hue by less than half a degree, and noise of 16 such steps by 3 degrees in the median.
+constexpr double full_hue_range = 0x1p-8;
+
+/// The share of the chroma that a pixel keeps whose brightest and darkest samples are range apart:
+/// t^2 (3 - 2 t), t the place of range between hueless_range and full_hue_range.
+double hue_weight(double range) {
+    const double t =
+        std::clamp((range - hueless_range) / (full_hue_range - hueless_range), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+/// The pixel result with the hue angle of CIE LCh of before, its chroma multiplied by the
+/// hue_weight of before, clipped to 0..1.
 Pixel with_hue_of(const Pixel& before, const Pixel& result) {
-    const Pixel from = to_lab(before);
     const Pixel to = to_lab(result);
-    const double chroma = std::hypot(to[1], to[2]);
+    const auto [low, high] = std::minmax({before[0], before[1], before[2]});
+    if (high - low <= hueless_range) {
+        return from_lab({to[0], 0.0, 0.0});
+    }
+    const Pixel from = to_lab(before);
+    const double chroma = hue_weight(high - low) * std::hypot(to[1], to[2]);
     const double hue = std::atan2(from[2], from[1]);
     return from_lab({to[0], chroma * std::cos(hue), chroma * std::sin(hue)});
 }

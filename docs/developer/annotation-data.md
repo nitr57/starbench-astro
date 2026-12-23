@@ -71,7 +71,7 @@ while its size and time stay the same (`file_matches`).
 | Set | Reader | Kind | Position in the table | Size | Precision |
 |---|---|---|---|---|---|
 | `sharpless` | `read_sharpless` | emission nebula | B1950 | diameter | 0.5′ |
-| `vdb` | `read_vdb` | reflection nebula | of its star, else galactic | twice the larger radius | 4′ |
+| `vdb` | `read_vdb` | reflection nebula | of its star, else galactic | twice the larger radius, or the only one given | 4′ |
 | `barnard` | `read_barnard` | dark nebula | B1875 | diameter | 1′ |
 | `lbn` | `read_lbn` | nebula of unknown kind | galactic | two axes | 1′ |
 | `ldn` | `read_ldn` | dark nebula | galactic | circle of the area | 1′ |
@@ -236,6 +236,10 @@ colour below 4.5 gets a higher lightness at the same hue until it reaches 4.5. T
 smallest differences between the kinds for four kinds of colour vision [S6]. Kinds that stay close have
 markers of different shapes.
 
+The grid, the borders and the figure lines of each style stand in `LINES` with the opacity `scene.cpp`
+paints them with. For them the script prints the contrast with the picture and the difference between the
+figure lines and the other two. No least contrast is asked of them: they are guides and not text.
+
 ## Details of the drawing
 
 These values stand in `scene.cpp` and are not on the pages of the methods. $e$ is the size of a label.
@@ -244,7 +248,7 @@ These values stand in `scene.cpp` and are not on the pages of the methods. $e$ i
 |---|---|
 | Steps along borders and figure lines | about 12 pixels |
 | Borders | $0.055e$ wide, at least 0.8 pixel, opacity 0.5 |
-| Figure lines | $0.055e$ at opacity 0.5 in Quiet, $0.07e$ at 0.65 in Chart, at least 0.8 pixel |
+| Figure lines | $0.055e$ at opacity 0.5 in Quiet, $0.07e$ at 0.65 in Chart, $0.05e$ at 0.45 in Poster, at least 0.8 pixel |
 | Break of a figure line | behind the camera, far outside the picture, or where two points lie a quarter of the width apart |
 | Star at the end of a line | the brightest one of the list within 0.5′ |
 | Name of a constellation | capitals of $0.95e$; places on a grid of $1.5e$, all four corners of the box in the constellation |

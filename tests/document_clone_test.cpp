@@ -6,6 +6,8 @@
 // own source, both sources (the layer, and the composite up to the target layer), sources outside
 // the image, the selection, refusals that leave the document as it was, the history (also on
 // disk), independence of the number of threads, and the time for an image of 6000 x 4000 pixels.
+// The Spot Healing Brush on made-up defects and the rules by which it narrows a wide brush, and
+// the Healing Brush against its correction written out once more.
 
 #include "document_test_support.h"
 #include "test_support.h"
@@ -31,8 +33,13 @@
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <map>
 #include <numbers>
+#include <random>
+#include <set>
 #include <string>
+#include <tuple>
+#include <utility>
 #include <vector>
 
 using Catch::Matchers::ContainsSubstring;
@@ -810,4 +817,474 @@ TEST_CASE("spot healing continues matching light and dark filaments across a bro
     CHECK(error / static_cast<double>(count) < 0.017);
     CHECK(result.at(380, 402) > 0.36F);
     CHECK(result.at(380, 343) < 0.26F);
+}
+
+namespace {
+
+/// The median, the mean of the two middle values for an even number of them.
+double median_of(std::vector<double> values) {
+    std::sort(values.begin(), values.end());
+    const std::size_t n = values.size();
+    return n % 2 == 1 ? values[n / 2] : 0.5 * (values[n / 2 - 1] + values[n / 2]);
+}
+
+/// The correction of the Healing Brush as docs/procedures/retouching.md describes it, written out
+/// once more: at the nodes of a grid the median of I(p + k) - I(p + offset + k) over the points k
+/// of a ring, between the nodes linear.
+class ReferenceHealing {
+  public:
+    ReferenceHealing(const Image& image, PixelOffset offset, double diameter)
+        : image_(image), offset_(offset) {
+        // Half the longer side of the area that the image and the shifted source share.
+        const auto side = std::max(static_cast<std::int64_t>(image.width()) - std::abs(offset.x),
+                                   static_cast<std::int64_t>(image.height()) - std::abs(offset.y));
+        const double radius =
+            std::max(1.0, std::min(0.65 * diameter, 0.5 * static_cast<double>(side)));
+        spacing_ = std::max<std::int64_t>(1, static_cast<std::int64_t>(std::floor(radius / 3.0)));
+        for (int i = 0; i < 32; ++i) {
+            const double angle = 2.0 * std::numbers::pi * i / 32.0;
+            ring_.insert(
+                {std::llround(radius * std::cos(angle)), std::llround(radius * std::sin(angle))});
+        }
+    }
+
+    [[nodiscard]] double at(std::int64_t x, std::int64_t y, std::size_t channel) const {
+        const std::int64_t left = x / spacing_ * spacing_;
+        const std::int64_t top = y / spacing_ * spacing_;
+        const double u = static_cast<double>(x - left) / static_cast<double>(spacing_);
+        const double v = static_cast<double>(y - top) / static_cast<double>(spacing_);
+        return (1.0 - v) * ((1.0 - u) * node(left, top, channel) +
+                            u * node(left + spacing_, top, channel)) +
+               v * ((1.0 - u) * node(left, top + spacing_, channel) +
+                    u * node(left + spacing_, top + spacing_, channel));
+    }
+
+  private:
+    [[nodiscard]] double sample(std::int64_t x, std::int64_t y, std::size_t channel) const {
+        if (x < 0 || y < 0 || x >= static_cast<std::int64_t>(image_.width()) ||
+            y >= static_cast<std::int64_t>(image_.height())) {
+            return std::nan("");
+        }
+        return image_.at(static_cast<std::size_t>(x), static_cast<std::size_t>(y), channel);
+    }
+
+    [[nodiscard]] double node(std::int64_t x, std::int64_t y, std::size_t channel) const {
+        const auto found = nodes_.find({x, y, channel});
+        if (found != nodes_.end()) {
+            return found->second;
+        }
+        // A node outside the shared area counts as the nearest point of it.
+        const auto shared = [](std::int64_t at, std::int64_t shift, std::size_t extent) {
+            const auto last = static_cast<std::int64_t>(extent) - 1;
+            return std::clamp(at, std::max<std::int64_t>(0, -shift), std::min(last, last - shift));
+        };
+        const std::int64_t cx = shared(x, offset_.x, image_.width());
+        const std::int64_t cy = shared(y, offset_.y, image_.height());
+        std::vector<double> differences;
+        for (const auto& [kx, ky] : ring_) {
+            const double difference = sample(cx + kx, cy + ky, channel) -
+                                      sample(cx + offset_.x + kx, cy + offset_.y + ky, channel);
+            if (std::isfinite(difference)) {
+                differences.push_back(difference);
+            }
+        }
+        const double value = differences.empty() ? 0.0 : median_of(std::move(differences));
+        nodes_.emplace(std::tuple{x, y, channel}, value);
+        return value;
+    }
+
+    const Image& image_;
+    PixelOffset offset_;
+    std::int64_t spacing_ = 1;
+    std::set<std::pair<std::int64_t, std::int64_t>> ring_;
+    mutable std::map<std::tuple<std::int64_t, std::int64_t, std::size_t>, double> nodes_;
+};
+
+/// The image after a stroke of the Healing Brush that takes from the layer itself.
+Image healed(const Image& image, const BrushStroke& stroke, PixelOffset offset,
+             const ExecutionContext& context = {}) {
+    Document doc(image);
+    REQUIRE(doc.clone_stroke(stroke, offset, CloneSource::layer, doc.target(), context,
+                             starbench::CloneMode::heal));
+    return *doc.layer(doc.active_layer()).pixels();
+}
+
+} // namespace
+
+TEST_CASE("the healing brush brings a clean patch to the brightness of its surroundings",
+          "[document][clone]") {
+    // A sky with another slope in each channel, in binary fractions, with a fine texture that
+    // repeats every four pixels. The difference between a place and its source is then the same
+    // everywhere, so the correction is that difference and the repair is exact: what the slope
+    // makes of the 60 pixels between them. Stars on the ring, fewer than half of its points, do
+    // not change the median.
+    Image clean(160, 120, 3);
+    for (std::size_t c = 0; c < 3; ++c) {
+        for (std::size_t y = 0; y < clean.height(); ++y) {
+            for (std::size_t x = 0; x < clean.width(); ++x) {
+                clean.at(x, y, c) =
+                    static_cast<float>((c + 1) * x + 2 * y + 8 * ((x + 2 * y) % 4)) / 1024.0F;
+            }
+        }
+    }
+    const ShapePoint centre{50.5, 60.5};
+    const PixelOffset offset{60, 0};
+    Image damaged = clean;
+    for (std::size_t c = 0; c < 3; ++c) {
+        // The ring of a brush of 20 pixels has a radius of 13 pixels.
+        damaged.at(63, 60, c) = 5.0F;
+        damaged.at(50, 73, c) = 5.0F;
+        damaged.at(110, 47, c) = 7.0F;
+        for (std::size_t y = 0; y < clean.height(); ++y) {
+            for (std::size_t x = 0; x < clean.width(); ++x) {
+                if (within(x, y, centre, 5.0)) {
+                    damaged.at(x, y, c) = -3.0F;
+                }
+            }
+        }
+    }
+    const Image result = healed(damaged, stroke_of({centre}, 20.0, 1.0), offset);
+    std::size_t wrong = 0;
+    for (std::size_t c = 0; c < 3; ++c) {
+        for (std::size_t y = 0; y < clean.height(); ++y) {
+            for (std::size_t x = 0; x < clean.width(); ++x) {
+                const Image& expected = within(x, y, centre, 11.0) ? clean : damaged;
+                wrong += same_bits(result.at(x, y, c), expected.at(x, y, c)) ? 0U : 1U;
+            }
+        }
+    }
+    CHECK(wrong == 0);
+}
+
+TEST_CASE("the healing brush gives the correction of its ring written out once more",
+          "[document][clone]") {
+    // A background that is not straight, noise, stars and pixels without a value, so that every
+    // point of the ring counts and each node of the grid has another median.
+    Image image(150, 110, 2);
+    std::mt19937 generator(17);
+    std::uniform_real_distribution<double> noise(-0.02, 0.02);
+    for (std::size_t c = 0; c < 2; ++c) {
+        for (std::size_t y = 0; y < image.height(); ++y) {
+            for (std::size_t x = 0; x < image.width(); ++x) {
+                const double u = static_cast<double>(x);
+                const double v = static_cast<double>(y);
+                image.at(x, y, c) =
+                    static_cast<float>(0.4 + 0.1 * std::sin(u / 17.0 + static_cast<double>(c)) +
+                                       0.1 * std::cos((v + 0.3 * u) / 13.0) + noise(generator));
+            }
+        }
+        for (int star = 0; star < 60; ++star) {
+            image.samples()[c * image.plane_size() + generator() % image.plane_size()] = 0.95F;
+        }
+    }
+    for (int hole = 0; hole < 60; ++hole) {
+        image.samples()[generator() % image.sample_count()] = std::nanf("");
+    }
+    struct Case {
+        double diameter;
+        PixelOffset offset;
+        std::vector<ShapePoint> path;
+    };
+    // A brush of 1 pixel (a ring of 1 pixel), one of some pixels, a stroke across the tiles, one
+    // in the corner, where part of the ring lies outside and the grid reaches beyond the shared
+    // area, and one whose ring is held to half the longer side of that area: 45 of 110 pixels.
+    for (const Case& item :
+         {Case{1.0, {9, -4}, {{70.5, 50.5}}}, Case{9.0, {-31, 12}, {{80.5, 40.5}, {95.5, 60.5}}},
+          Case{24.0, {40, 25}, {{20.5, 64.5}, {90.5, 60.5}}},
+          Case{30.0, {-35, -30}, {{140.5, 104.5}}}, Case{90.0, {-60, 40}, {{105.5, 35.5}}}}) {
+        CAPTURE(item.diameter, item.offset.x, item.offset.y);
+        const BrushStroke stroke = stroke_of(item.path, item.diameter, 1.0);
+        const Image weights = brush_stroke_weights(stroke, image.width(), image.height());
+        const ReferenceHealing reference(image, item.offset, item.diameter);
+        const Image result = healed(image, stroke, item.offset);
+        std::size_t painted = 0;
+        for (std::size_t y = 0; y < image.height(); ++y) {
+            for (std::size_t x = 0; x < image.width(); ++x) {
+                const auto px = static_cast<std::int64_t>(x);
+                const auto py = static_cast<std::int64_t>(y);
+                const std::int64_t sx = px + item.offset.x;
+                const std::int64_t sy = py + item.offset.y;
+                const bool inside = sx >= 0 && sy >= 0 &&
+                                    sx < static_cast<std::int64_t>(image.width()) &&
+                                    sy < static_cast<std::int64_t>(image.height());
+                for (std::size_t c = 0; c < 2; ++c) {
+                    CAPTURE(x, y, c, weights.at(x, y));
+                    const float before = image.at(x, y, c);
+                    const float donor = inside ? image.at(static_cast<std::size_t>(sx),
+                                                          static_cast<std::size_t>(sy), c)
+                                               : std::nanf("");
+                    if (weights.at(x, y) == 0.0F || !std::isfinite(donor)) {
+                        REQUIRE(same_bits(result.at(x, y, c), before));
+                        continue;
+                    }
+                    const float paint =
+                        static_cast<float>(static_cast<double>(donor) + reference.at(px, py, c));
+                    const float expected = reference_mix(before, paint, weights.at(x, y));
+                    if (std::isnan(expected)) {
+                        REQUIRE(std::isnan(result.at(x, y, c)));
+                        continue;
+                    }
+                    // Values below 2: the rounding of the paint and of the mix to floats.
+                    REQUIRE(std::abs(result.at(x, y, c) - expected) <= 3e-7F);
+                    ++painted;
+                }
+            }
+        }
+        CHECK(painted > 0);
+    }
+}
+
+namespace {
+
+/// How a spot repair acts along the row to the right of its centre: a flat sky of 0.25 with a
+/// defect at the centre and markers of 1.25 at given distances on that row. The repair fills
+/// with the sky, so that the weight of the repair at a marker is what it lost of its height of 1.
+struct SpotScene {
+    static constexpr std::size_t size = 200;
+    static constexpr float sky = 0.25F;
+
+    explicit SpotScene(std::size_t channels = 1, std::size_t extent = size)
+        : image(extent, extent, channels), middle(extent / 2) {
+        std::fill(image.samples().begin(), image.samples().end(), sky);
+    }
+
+    /// Sets the pixels whose centres lie less than radius pixels from that of the middle one.
+    void disc(double radius, float value, std::size_t channel = 0) {
+        for (std::size_t y = 0; y < image.height(); ++y) {
+            for (std::size_t x = 0; x < image.width(); ++x) {
+                if (distance(x, y) < radius) {
+                    image.at(x, y, channel) = value;
+                }
+            }
+        }
+    }
+
+    [[nodiscard]] double distance(std::size_t x, std::size_t y) const {
+        return std::hypot(static_cast<double>(x) - static_cast<double>(middle),
+                          static_cast<double>(y) - static_cast<double>(middle));
+    }
+
+    void markers(std::size_t first, std::size_t last) {
+        for (std::size_t r = first; r <= last; ++r) {
+            image.at(middle + r, middle) = sky + 1.0F;
+        }
+    }
+
+    /// The image after a click of the Spot Healing Brush on the centre of the middle pixel.
+    [[nodiscard]] Image repaired(double diameter) const {
+        return repaired(
+            stroke_of({{static_cast<double>(middle) + 0.5, static_cast<double>(middle) + 0.5}},
+                      diameter, 1.0));
+    }
+
+    [[nodiscard]] Image repaired(const BrushStroke& stroke) const {
+        Document doc(image);
+        REQUIRE(doc.clone_stroke(stroke, {}, CloneSource::layer, doc.target(), {},
+                                 starbench::CloneMode::spot_heal));
+        return *doc.layer(doc.active_layer()).pixels();
+    }
+
+    /// The weight of the repair at the marker r pixels right of the middle.
+    [[nodiscard]] double weight(const Image& result, std::size_t r) const {
+        return 1.0 - (static_cast<double>(result.at(middle + r, middle)) - sky);
+    }
+
+    Image image;
+    std::size_t middle;
+};
+
+} // namespace
+
+TEST_CASE("spot healing narrows a wide brush to the defect, a clear margin and a soft edge",
+          "[document][clone]") {
+    // The rules of docs/procedures/retouching.md, "When the repair is narrowed". The bands are 1
+    // pixel wide up to 16 pixels. The repair ends with the fourth quiet band, and the soft edge is
+    // the smoothstep of (e - b) / 2 with e = that band + 1/2 and b the band, counted from 1: 27/32
+    // in the last band but one, 5/32 in the last, stored in steps of 1/255.
+    const auto stored = [](double w) { return std::round(255.0 * w) / 255.0; };
+    const double inner = stored(27.0 / 32.0);
+    const double outer = stored(5.0 / 32.0);
+
+    SECTION("a single pixel: bands 1 to 4 are quiet, so the repair ends at 5 pixels") {
+        SpotScene scene;
+        scene.disc(1.0, 2.0F);
+        // One marker in a band of 16 pixels and more leaves it quiet; band 1 has only 8.
+        scene.markers(2, 28);
+        const Image result = scene.repaired(64.0);
+        CHECK(result.at(scene.middle, scene.middle) == SpotScene::sky);
+        CHECK(std::abs(scene.weight(result, 2) - 1.0) < 1e-6);
+        CHECK(std::abs(scene.weight(result, 3) - inner) < 1e-6);
+        CHECK(std::abs(scene.weight(result, 4) - outer) < 1e-6);
+        for (std::size_t r = 5; r <= 28; ++r) {
+            CAPTURE(r);
+            CHECK(same_bits(result.at(scene.middle + r, scene.middle), SpotScene::sky + 1.0F));
+        }
+    }
+
+    SECTION("in large brushes the bands beyond 16 pixels are wider") {
+        // 128 bands for a radius of 256: 240 / 112 = 2.14 pixels each beyond 16. A defect of 31
+        // pixels ends with band 22, so the repair ends with band 26, whose outer edge is 39.6.
+        SpotScene scene(1, 600);
+        scene.disc(31.0, 2.0F);
+        scene.markers(33, 60);
+        const Image result = scene.repaired(512.0);
+        CHECK(result.at(scene.middle + 30, scene.middle) == SpotScene::sky);
+        // Bands 24, 25 (from 35.3 pixels), 26 (from 37.4) and 27.
+        CHECK(std::abs(scene.weight(result, 34) - 1.0) < 1e-6);
+        CHECK(std::abs(scene.weight(result, 36) - inner) < 1e-6);
+        CHECK(std::abs(scene.weight(result, 38) - outer) < 1e-6);
+        CHECK(std::abs(scene.weight(result, 39) - outer) < 1e-6);
+        for (std::size_t r = 40; r <= 60; ++r) {
+            CAPTURE(r);
+            CHECK(same_bits(result.at(scene.middle + r, scene.middle), SpotScene::sky + 1.0F));
+        }
+    }
+
+    SECTION("the four quiet bands must lie in the inner half") {
+        // 32 bands: with a defect of 12 pixels bands 12 to 15 are the last that can be.
+        for (const double defect : {12.0, 13.0}) {
+            CAPTURE(defect);
+            SpotScene scene;
+            scene.disc(defect, 2.0F);
+            scene.markers(18, 28);
+            const Image result = scene.repaired(64.0);
+            CHECK(result.at(scene.middle, scene.middle) == SpotScene::sky);
+            for (std::size_t r = 18; r <= 28; ++r) {
+                CAPTURE(r);
+                CHECK(std::abs(scene.weight(result, r) - (defect < 12.5 ? 0.0 : 1.0)) < 1e-6);
+            }
+        }
+    }
+
+    SECTION("only a brush of 40 pixels or more is narrowed") {
+        for (const double diameter : {39.0, 40.0}) {
+            CAPTURE(diameter);
+            SpotScene scene;
+            scene.disc(1.0, 2.0F);
+            scene.markers(8, 15);
+            const Image result = scene.repaired(diameter);
+            for (std::size_t r = 8; r <= 15; ++r) {
+                CAPTURE(r);
+                CHECK(std::abs(scene.weight(result, r) - (diameter < 40.0 ? 1.0 : 0.0)) < 1e-6);
+            }
+        }
+    }
+
+    SECTION("one channel makes a band strong, and all must be quiet") {
+        // The defect is in the second channel. In the third, two of the 16 pixels of band 2 stand
+        // out, which is more than 10 %: the four quiet bands are 3 to 6 instead of 1 to 4.
+        for (const bool loud : {false, true}) {
+            CAPTURE(loud);
+            SpotScene scene(3);
+            scene.disc(1.0, 2.0F, 1);
+            if (loud) {
+                scene.image.at(scene.middle, scene.middle + 2, 2) = 1.25F;
+                scene.image.at(scene.middle, scene.middle - 2, 2) = 1.25F;
+            }
+            scene.markers(3, 10);
+            const Image result = scene.repaired(64.0);
+            CHECK(result.at(scene.middle, scene.middle, 1) == SpotScene::sky);
+            for (std::size_t r = 3; r <= 10; ++r) {
+                CAPTURE(r);
+                const std::size_t last = loud ? 6 : 4;
+                const double expected = r + 1 < last    ? 1.0
+                                        : r + 1 == last ? inner
+                                        : r == last     ? outer
+                                                        : 0.0;
+                CHECK(std::abs(scene.weight(result, r) - expected) < 1e-6);
+            }
+        }
+    }
+
+    SECTION("a trail needs more than half of its innermost band") {
+        // The path runs along the row of the middle, whose 61 pixels are the innermost band.
+        for (const std::size_t bright : {30U, 31U}) {
+            CAPTURE(bright);
+            SpotScene scene;
+            const std::size_t left = scene.middle - 30;
+            for (std::size_t x = left; x < left + bright; ++x) {
+                scene.image.at(x, scene.middle) = 2.0F;
+            }
+            scene.image.at(scene.middle, scene.middle + 20) = 1.25F;
+            const double y = static_cast<double>(scene.middle) + 0.5;
+            const Image result = scene.repaired(stroke_of(
+                {{static_cast<double>(left) + 0.5, y}, {static_cast<double>(left) + 60.5, y}}, 64.0,
+                1.0));
+            CHECK(result.at(left, scene.middle) == SpotScene::sky);
+            const float marker = result.at(scene.middle, scene.middle + 20);
+            CHECK(marker == (bright == 31 ? 1.25F : SpotScene::sky));
+        }
+    }
+
+    SECTION("fewer than 32 finite samples in the outer half leave the brush as wide as it is") {
+        for (const std::size_t finite : {31U, 32U}) {
+            CAPTURE(finite);
+            SpotScene scene;
+            scene.disc(1.0, 2.0F);
+            scene.markers(8, 14);
+            std::size_t kept = 0;
+            for (std::size_t y = 0; y < SpotScene::size; ++y) {
+                for (std::size_t x = 0; x < SpotScene::size; ++x) {
+                    const double r = scene.distance(x, y);
+                    // The outer half and the soft edge of the brush, whose rim stays.
+                    if (r >= 16.0 && r < 33.0 && (r >= 31.0 || ++kept > finite)) {
+                        scene.image.at(x, y) = std::nanf("");
+                    }
+                }
+            }
+            REQUIRE(kept > 1000);
+            const Image result = scene.repaired(64.0);
+            for (std::size_t r = 8; r <= 14; ++r) {
+                CAPTURE(r);
+                CHECK(std::abs(scene.weight(result, r) - (finite == 31 ? 1.0 : 0.0)) < 1e-6);
+            }
+        }
+    }
+}
+
+TEST_CASE("spot healing tells a defect from noise by 10 and 4 times the background's MAD",
+          "[document][clone]") {
+    // A pattern of the five values -2 to 2 times 1/64 about 1/2, each on a fifth of the pixels:
+    // the median is 1/2 and the MAD exactly 1/64, in binary fractions.
+    constexpr double unit = 1.0 / 64.0;
+    const auto scene_with = [](double defect, double loud) {
+        SpotScene scene;
+        for (std::size_t y = 0; y < SpotScene::size; ++y) {
+            for (std::size_t x = 0; x < SpotScene::size; ++x) {
+                scene.image.at(x, y) =
+                    static_cast<float>(0.5 + unit * (static_cast<double>((x + 2 * y) % 5) - 2.0));
+            }
+        }
+        const std::size_t m = scene.middle;
+        scene.image.at(m, m) = static_cast<float>(0.5 + defect * unit);
+        // Two of the 16 pixels of band 2.
+        scene.image.at(m, m + 2) = static_cast<float>(0.5 + loud * unit);
+        scene.image.at(m, m - 2) = static_cast<float>(0.5 + loud * unit);
+        // Markers within 4 MAD, by turns above and below, so that no place nearby holds the same
+        // ones and a repaired marker changes.
+        for (std::size_t r = 5; r <= 28; ++r) {
+            scene.image.at(m + r, m) = static_cast<float>(0.5 + (r % 2 == 0 ? 3.5 : -3.5) * unit);
+        }
+        return scene;
+    };
+    /// How far from the middle, in pixels, the last marker that changed lies; 4 for none.
+    const auto reach = [](const SpotScene& scene) {
+        const Image result = scene.repaired(64.0);
+        std::size_t last = 4;
+        for (std::size_t r = 5; r <= 28; ++r) {
+            if (!same_bits(result.at(scene.middle + r, scene.middle),
+                           scene.image.at(scene.middle + r, scene.middle))) {
+                last = r;
+            }
+        }
+        return last;
+    };
+    // At exactly 10 MAD the centre does not stand out, and the whole brush is repaired.
+    CHECK(reach(scene_with(10.0, 0.0)) == 28);
+    CHECK(reach(scene_with(-10.0, 0.0)) == 28);
+    CHECK(reach(scene_with(11.0, 0.0)) == 4);
+    CHECK(reach(scene_with(-11.0, 0.0)) == 4);
+    // Band 2 is quiet at exactly 4 MAD; at 5 the quiet bands begin with 3 and end with 6.
+    CHECK(reach(scene_with(11.0, 4.0)) == 4);
+    CHECK(reach(scene_with(11.0, 5.0)) == 6);
 }

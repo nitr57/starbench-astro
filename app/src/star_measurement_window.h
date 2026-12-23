@@ -35,6 +35,7 @@
 #pragma once
 
 #include "field_contours.h"
+#include "running_work.h"
 #include "star_field_window.h"
 
 #include <QPointF>
@@ -93,7 +94,7 @@ struct StarFrameRow {
     double weight = 0.0;
 };
 
-class StarMeasurementWindow : public StarFieldWindow {
+class StarMeasurementWindow : public StarFieldWindow, public RunningWork {
     Q_OBJECT
 
   public:
@@ -157,6 +158,10 @@ class StarMeasurementWindow : public StarFieldWindow {
     void cancel_frames();
     void set_frame_measurement(FrameMeasurement measurement);
     [[nodiscard]] bool measuring_frames() const noexcept { return frame_cancel_ != nullptr; }
+    /// The files of the Frames page being measured; the image followed is measured again with the
+    /// next window (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override { return measuring_frames(); }
+    void end_work() override { cancel_frames(); }
     [[nodiscard]] const std::vector<StarFrameRow>& frame_rows() const noexcept {
         return frame_rows_;
     }
@@ -178,6 +183,7 @@ class StarMeasurementWindow : public StarFieldWindow {
 
   protected:
     void shown_changed() override;
+    void closeEvent(QCloseEvent* event) override;
 
   private:
     void update_figures();

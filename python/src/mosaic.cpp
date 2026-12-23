@@ -248,8 +248,8 @@ py::dict match(const py::object& fields_object, bool gains, const std::string& b
 }
 
 py::dict refine(const py::object& fields_object, const py::object& grid_object,
-                const std::string& model, const std::string& gauge, long long threads,
-                const ProgressObject& progress) {
+                const std::string& model, const std::string& gauge, const std::string& scatter,
+                long long threads, const ProgressObject& progress) {
     PlacementOptions options;
     if (model == "shift") {
         options.model = PlacementModel::shift;
@@ -265,6 +265,12 @@ py::dict refine(const py::object& fields_object, const py::object& grid_object,
         throw ParameterError("gauge", "unknown gauge '" + gauge +
                                           "'; use 'mean' or "
                                           "'most_connected'");
+    }
+    if (scatter == "one_axis") {
+        options.scatter = PlacementScatter::one_axis;
+    } else if (scatter != "both_axes") {
+        throw ParameterError("scatter",
+                             "unknown scatter '" + scatter + "'; use 'both_axes' or 'one_axis'");
     }
     const auto given = fields_argument(fields_object);
     std::vector<FieldImage> fields;
@@ -382,7 +388,8 @@ void register_mosaic(py::module_& m) {
           "different grids.");
     m.def("refine_placement", &refine, py::arg("fields"), py::arg("grid") = py::none(),
           py::kw_only(), py::arg("model") = "affine", py::arg("gauge") = "mean",
-          py::arg("threads") = 0, py::arg("progress") = py::none(),
+          py::arg("scatter") = "both_axes", py::arg("threads") = 0,
+          py::arg("progress") = py::none(),
           "Refines the placement of plate-solved fields on a sky grid from the stars they share "
           "in their overlaps, as the process sky_grid_reprojection does with "
           "placement='refined': fields is a dict of names and Images (or a list), grid the dict "
@@ -391,7 +398,11 @@ void register_mosaic(py::module_& m) {
           "'shift', 'affine' (the default: also scale, rotation and shear) or 'second_degree' "
           "(also a distortion the solutions left); a slope or curvature a field's overlaps do "
           "not pin stays 0. gauge 'mean': the corrections average to none; 'most_connected': "
-          "the field with the most star pairs keeps its place. Returns a dict: corrections (the "
+          "the field with the most star pairs keeps its place. scatter: the unit in which the "
+          "distance of a star pair from the fit is measured where its weight is found, "
+          "'both_axes' (the scatter of the pairs in both directions, sqrt(2) times that along "
+          "one axis) or 'one_axis' (that along one axis: pairs far off lose their weight "
+          "sooner). Returns a dict: corrections (the "
           "text that sky_grid_reprojection takes as placement_corrections with "
           "placement='recorded', so that each field is resampled once), fields (per name: "
           "shift (x, y) at the centre in grid pixels, error, largest, pairs, on_grid, too_few, "

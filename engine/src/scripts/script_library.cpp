@@ -22,9 +22,6 @@ namespace starbench {
 
 namespace {
 
-/// The largest script file that is read.
-constexpr std::uintmax_t largest_script = std::uintmax_t{1} << 20U;
-
 std::string path_text(const std::filesystem::path& path) {
     const std::u8string text = path.u8string();
     return {text.begin(), text.end()};
@@ -173,6 +170,21 @@ void write_approvals(const std::filesystem::path& file, const std::vector<Approv
     }
 }
 
+/// ScriptSource::sha256 of a script with the text and the modules. Without modules it is that of
+/// the text, so that an allowance of a script without any stays valid. The list begins with words
+/// that are no Python, so that no text of a script is one.
+std::string checksum_of(std::string_view text, const std::vector<ScriptModule>& modules) {
+    std::string sha256 = detail::sha256_hex(text);
+    if (modules.empty()) {
+        return sha256;
+    }
+    std::string list = "script with modules\n" + sha256 + "\n";
+    for (const ScriptModule& module : modules) {
+        list += module.sha256 + " " + json_string(module.name) + "\n";
+    }
+    return detail::sha256_hex(list);
+}
+
 const ScriptSource& source_of(const Process& process) {
     const ScriptSource* source = script_source(process);
     if (source == nullptr) {
@@ -188,7 +200,7 @@ std::string read_script_file(const std::filesystem::path& file) {
     if (error) {
         throw ScriptError(path_text(file.filename()) + ": cannot be read: " + error.message());
     }
-    if (size > largest_script) {
+    if (size > detail::largest_script) {
         throw ScriptError(path_text(file.filename()) +
                           ": is larger than 1 MiB, more than a script Starbench reads");
     }
@@ -269,10 +281,12 @@ ScriptFolderScan load_scripts(const std::filesystem::path& folder) {
         state.file = file;
         try {
             std::string text = read_script_file(file);
-            const std::string sha = detail::sha256_hex(text);
+            std::vector<ScriptModule> modules =
+                detail::find_script_modules(text, file.parent_path());
+            const std::string sha = checksum_of(text, modules);
             const std::string name = path_text(file.filename());
             const Process* process = nullptr;
-            // A file whose text did not change keeps its process.
+            // A file that did not change, nor a module it imports, keeps its process.
             for (const Process* earlier : held.current) {
                 const ScriptSource* source = script_source(*earlier);
                 if (source != nullptr && source->file == file && source->sha256 == sha) {
@@ -281,7 +295,8 @@ ScriptFolderScan load_scripts(const std::filesystem::path& folder) {
             }
             if (process == nullptr) {
                 ScriptHeader header = read_script_header(text, name);
-                ScriptSource source{file, std::move(text), sha, header.kind, header.dependencies};
+                ScriptSource source{file,        std::move(text),     sha,
+                                    header.kind, header.dependencies, std::move(modules)};
                 std::unique_ptr<Process> made =
                     detail::make_script_process(std::move(header), std::move(source));
                 process = made.get();

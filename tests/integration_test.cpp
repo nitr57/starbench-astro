@@ -15,6 +15,7 @@
 #include "frames/acquisition.h"
 #include "frames/integration_pixel.h"
 
+#include <starbench/flux_scale.h>
 #include <starbench/frame_combination.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
@@ -1637,6 +1638,53 @@ TEST_CASE("Each normalisation recovers injected offsets and scales", "[integrati
     }
 }
 
+TEST_CASE("The message of a normalisation names the frame that does not fit, also the reference",
+          "[integration]") {
+    const auto directory = starbench::test::fresh_directory("integration_normalisation_messages");
+    std::mt19937 random(8);
+    std::normal_distribution<double> noise(0.0, 0.01);
+    const auto noisy = [&](double level) {
+        return frame_of(32, 32, 1, [&](std::size_t, std::size_t, std::size_t) {
+            return level + noise(random);
+        });
+    };
+    const Image flat =
+        frame_of(32, 32, 1, [](std::size_t, std::size_t, std::size_t) { return 0.5; });
+    IntegrationOptions options = plain_options(IntegrationRejection::none);
+    options.reference_frame = 1;
+    options.evaluate_noise = false;
+    const auto message = [&](const Paths& paths) {
+        try {
+            (void)starbench::integrate_frames(paths, options);
+        } catch (const starbench::ProcessError& error) {
+            return std::string(error.what());
+        }
+        return std::string("no error");
+    };
+
+    SECTION("a median that is not above 0") {
+        const Paths reference = save_all(directory / "median", {noisy(0.5), noisy(-0.2)});
+        const Paths other = save_all(directory / "other", {noisy(-0.2), noisy(0.5)});
+        for (const auto normalisation : {IntegrationNormalisation::multiplicative,
+                                         IntegrationNormalisation::multiplicative_with_scaling}) {
+            options.output_normalisation = normalisation;
+            CHECK_THAT(message(reference), ContainsSubstring("frame_1.fits has the median -0."));
+            CHECK_THAT(message(other), ContainsSubstring("frame_0.fits has the median -0."));
+        }
+    }
+    SECTION("no spread") {
+        const Paths reference = save_all(directory / "spread", {noisy(0.5), flat});
+        const Paths other = save_all(directory / "flat", {flat, noisy(0.5)});
+        for (const auto normalisation : {IntegrationNormalisation::multiplicative_with_scaling,
+                                         IntegrationNormalisation::additive_with_scaling}) {
+            options.output_normalisation = normalisation;
+            CHECK_THAT(message(reference),
+                       ContainsSubstring("frame_1.fits has no measurable spread"));
+            CHECK_THAT(message(other), ContainsSubstring("frame_0.fits has no measurable spread"));
+        }
+    }
+}
+
 TEST_CASE("Noise weights do not reward a smooth gradient, and follow the transparency",
           "[integration]") {
     // Frames of 256 x 192 pixels: a sky of 0.05, fine structure (a pattern of 16 pixels whose
@@ -2304,6 +2352,33 @@ TEST_CASE("Integration writes its keywords", "[integration]") {
     CHECK(result.report.frames[2].output_scale[0] == 1.0);
 }
 
+TEST_CASE("An integration drops the flux calibration of its reference frame", "[integration]") {
+    const auto directory = starbench::test::fresh_directory("integration_flux_scale");
+    std::vector<Image> images = outlier_stack(4, 64, 64, 1, 31);
+    IntegrationOptions options;
+    options.reference_frame = 1;
+    const auto notes = [](const starbench::Integration& result) {
+        return std::count_if(result.report.warnings.begin(), result.report.warnings.end(),
+                             [](const std::string& warning) {
+                                 return warning.find("flux calibration") != std::string::npos;
+                             });
+    };
+    CHECK(notes(starbench::integrate_frames(save_all(directory / "without", images), options)) ==
+          0);
+    starbench::FluxScale scale;
+    scale.channels = {
+        {.zero_point = 21.5, .zero_point_error = 0.01, .pivot_wavelength = 550.0, .passband = "V"}};
+    scale.pixel_scale = 1.2;
+    scale.samples_scaled = true;
+    starbench::write_flux_scale(images[1].metadata(), scale);
+    REQUIRE(starbench::holds_flux_scale(images[1].metadata()));
+    const auto result = starbench::integrate_frames(save_all(directory / "with", images), options);
+    CHECK_FALSE(starbench::holds_flux_scale(result.image.metadata()));
+    REQUIRE(result.low_rejection_map);
+    CHECK_FALSE(starbench::holds_flux_scale(result.low_rejection_map->metadata()));
+    CHECK(notes(result) == 1);
+}
+
 TEST_CASE("The header of an integration holds its total exposure and the time it spans",
           "[integration]") {
     const auto directory = starbench::test::fresh_directory("integration_observation");
@@ -2507,6 +2582,39 @@ TEST_CASE("The noise reduction of a stack against its reference frame", "[integr
     CHECK_THAT(result.report.frames[0].noise[0], WithinRel(0.01, 0.03));
     CHECK_THAT(result.report.noise[0], WithinRel(0.01 / 4.0, 0.06));
     CHECK_THAT(result.report.noise_reduction[0], WithinRel(4.0, 0.08));
+}
+
+TEST_CASE("The noise reduction counts every frame alike where the weights are not used",
+          "[integration]") {
+    const auto directory = starbench::test::fresh_directory("integration_reduction_unweighted");
+    // Frames of full and of half the light, those of half the light noisier against it.
+    std::mt19937 random(43);
+    std::normal_distribution<double> noise(0.0, 0.01);
+    std::vector<Image> images;
+    for (std::size_t k = 0; k < 8; ++k) {
+        const double light = k % 2 == 0 ? 1.0 : 0.5;
+        images.push_back(frame_of(160, 140, 1, [&](std::size_t, std::size_t x, std::size_t y) {
+            const double star = (x % 8 < 2 && y % 8 < 2) ? 0.3 : 0.0;
+            return 0.2 + light * star + (k % 2 == 0 ? 1.0 : 1.5) * noise(random);
+        }));
+    }
+    const Paths paths = save_all(directory, images);
+    IntegrationOptions options = plain_options(IntegrationRejection::none);
+    options.output_normalisation = IntegrationNormalisation::additive;
+    const auto reduction = [&](IntegrationCombination combination, IntegrationWeighting weighting) {
+        options.combination = combination;
+        options.weighting = weighting;
+        return starbench::integrate_frames(paths, options).report.noise_reduction[0];
+    };
+    for (const auto combination : {IntegrationCombination::median, IntegrationCombination::minimum,
+                                   IntegrationCombination::maximum}) {
+        INFO(starbench::identifier(combination));
+        CHECK(reduction(combination, IntegrationWeighting::noise) ==
+              reduction(combination, IntegrationWeighting::none));
+    }
+    // The average uses its weights.
+    CHECK(reduction(IntegrationCombination::average, IntegrationWeighting::noise) !=
+          reduction(IntegrationCombination::average, IntegrationWeighting::none));
 }
 
 TEST_CASE("The memory of a run", "[integration]") {
@@ -2779,6 +2887,13 @@ TEST_CASE("Weights that overshoot count with the median weight, or their frames 
                               return warning.find("has a weight that overshoots and is left "
                                                   "out") != std::string::npos;
                           }));
+        // Nothing says its weight were too low.
+        CHECK(std::none_of(result.report.warnings.begin(), result.report.warnings.end(),
+                           [](const std::string& warning) {
+                               return warning.find("below the minimum weight") != std::string::npos;
+                           }));
+        CHECK(has_history(result.image, "1 frames left out for weights far above the others'"));
+        CHECK_FALSE(has_history(result.image, "frames left out by the minimum weight"));
     }
     SECTION("a higher limit, and too few frames") {
         options.weight_overshoot = starbench::WeightOvershoot::leave_out;
@@ -2831,6 +2946,45 @@ Paths psf_weighted_frames(const std::filesystem::path& directory,
 }
 
 } // namespace
+
+TEST_CASE("A frame that dominates is named with a weight formula too", "[integration]") {
+    const auto directory = starbench::test::fresh_directory("integration_dominant_formula");
+    std::vector<Image> images = outlier_stack(6, 64, 64, 1, 37);
+    for (std::size_t k = 0; k < images.size(); ++k) {
+        starbench::test::set_keyword(images[k], "NOISE00", 0.004);
+        starbench::test::set_keyword(images[k], "PSFFLX00", k == 4 ? 16.0 : 1.0);
+        starbench::test::set_keyword(images[k], "PSFMFL00", 1.0);
+        starbench::test::set_keyword(images[k], "PSFMST00", 1.0);
+        starbench::test::set_keyword(images[k], "PSFSGN00", 40.0);
+        images[k].metadata().keywords.push_back(
+            {"PSFSGTYP", std::string(starbench::psf_signal_profile), ""});
+        starbench::test::set_keyword(images[k], "MYWEIGHT", k == 4 ? 16.0 : 1.0);
+        starbench::test::set_keyword(images[k], "EXPTIME", k == 4 ? 960.0 : 60.0);
+    }
+    const Paths paths = save_all(directory, images);
+    IntegrationOptions options = plain_options(IntegrationRejection::none);
+    options.weight_formula = "psf_signal";
+    options.weight_keyword = "MYWEIGHT";
+    const auto named = [&](IntegrationWeighting weighting) {
+        options.weighting = weighting;
+        const auto result = starbench::integrate_frames(paths, options);
+        CHECK_THAT(result.report.frames[4].weight[0], WithinRel(16.0, 1e-9));
+        std::vector<std::string> warnings;
+        for (const std::string& warning : result.report.warnings) {
+            if (warning.find("times the median weight") != std::string::npos) {
+                warnings.push_back(warning);
+            }
+        }
+        return warnings;
+    };
+    const auto measured = named(IntegrationWeighting::psf_signal);
+    REQUIRE(measured.size() == 1);
+    CHECK_THAT(measured[0], ContainsSubstring("frame_4.fits"));
+    CHECK(named(IntegrationWeighting::formula) == measured);
+    // Weights given as numbers are the user's own.
+    CHECK(named(IntegrationWeighting::keyword).empty());
+    CHECK(named(IntegrationWeighting::exposure_time).empty());
+}
 
 TEST_CASE("A reference that takes the place of one left out weighs above zero in every channel, "
           "or the integration says none does",

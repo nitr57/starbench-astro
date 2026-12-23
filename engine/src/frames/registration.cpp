@@ -1,16 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Resampling frames onto a reference and registering lists of frames (starbench/registration.h).
-// docs/architecture.md (section "Registering frames") describes the method.
+// See docs/procedures/star_alignment.md for the method.
 
 #include "io/format.h"
 #include <starbench/colour_filter_array.h>
 #include <starbench/common_area.h>
+#include <starbench/flux_scale.h>
 #include <starbench/registration.h>
 #include <starbench/registration_record.h>
+#include <starbench/world_coordinates.h>
 
 #include "frames/acquisition.h"
 #include "frames/drizzle_geometry.h"
+#include "header/pixel_keywords.h"
 #include "process/parallel.h"
 #include "sampling/clamped_light.h"
 #include "sampling/interpolation.h"
@@ -56,6 +59,18 @@ constexpr std::size_t few_pairs = 10;
 constexpr double large_residual = 1.0;
 constexpr double scale_warning = 0.01;
 constexpr double wide_stars = 1.5;
+
+/// A frame whose scale differs from the reference's by less than this fraction keeps its pixel
+/// size and pixel scale keywords. The bound lies above the error of the scale from the stars (in
+/// 12,000 simulated matches at most 0.0045, with 8 stars in 300 x 300 pixels and errors of 0.3
+/// pixels) and above what refraction and focus change between the frames of one telescope, whose
+/// headers have to stay alike.
+constexpr double same_pixel_size = 0.005;
+
+/// So does a frame whose scales along its two principal axes differ by more than this fraction:
+/// no one number holds for its pixels on the reference's grid. The simulated matches of square
+/// pixels came to at most 0.0144.
+constexpr double square_pixels = 0.02;
 
 /// The spacing in pixels of the reference of the grid on which resample_frame evaluates a
 /// distortion model.
@@ -201,27 +216,6 @@ bool same_file(const std::filesystem::path& a, const std::filesystem::path& b) {
     return absolute_a == absolute_b;
 }
 
-/// Keywords of a world coordinate system (FITS Standard 4.0, chapter 8, and the distortion
-/// keywords of the SIP convention): they describe the frame's own grid and are replaced by the
-/// reference's in a registered frame.
-bool is_world_coordinate_keyword(std::string_view name) {
-    for (const std::string_view exact :
-         {"WCSAXES", "LONPOLE", "LATPOLE", "RADESYS", "WCSNAME", "A_ORDER", "B_ORDER", "AP_ORDER",
-          "BP_ORDER", "A_DMAX", "B_DMAX"}) {
-        if (name == exact) {
-            return true;
-        }
-    }
-    for (const std::string_view prefix :
-         {"CTYPE", "CRPIX", "CRVAL", "CDELT", "CUNIT", "CROTA", "CD1_", "CD2_", "PC1_", "PC2_",
-          "PV1_", "PV2_", "A_", "B_", "AP_", "BP_"}) {
-        if (name.starts_with(prefix)) {
-            return true;
-        }
-    }
-    return false;
-}
-
 void check_detection(const StarDetectionOptions& options) {
     if (!(options.faintest >= 2.0 && options.faintest <= 100.0)) {
         throw ParameterError("faintest", detail::number_text(options.faintest) +
@@ -334,6 +328,32 @@ std::string channel_history(std::size_t channel, const ChannelAlignment& alignme
 }
 
 } // namespace
+
+void detail::follow_pixel_size(ImageMetadata& metadata, const FrameTransform& transform,
+                               const TransformSummary& summary, std::size_t width,
+                               std::size_t height) {
+    rescale_flux_scale(metadata, summary.scale);
+    if (!(std::abs(summary.scale - 1.0) >= same_pixel_size)) {
+        return;
+    }
+    // The principal scales are the singular values of the linear part at the centre: the sum of
+    // their squares is that of its elements, their product its determinant, scale^2.
+    const double cx = static_cast<double>(width) / 2.0;
+    const double cy = static_cast<double>(height) / 2.0;
+    const auto centre = transform.apply(cx, cy);
+    const auto along_x = transform.apply(cx + 1.0, cy);
+    const auto along_y = transform.apply(cx, cy + 1.0);
+    const double product = summary.scale * summary.scale;
+    const double half_sum =
+        (std::pow(along_x[0] - centre[0], 2) + std::pow(along_x[1] - centre[1], 2) +
+         std::pow(along_y[0] - centre[0], 2) + std::pow(along_y[1] - centre[1], 2)) /
+        2.0;
+    const double longest_squared =
+        half_sum + std::sqrt(std::max(half_sum * half_sum - product * product, 0.0));
+    if (longest_squared <= (1.0 + square_pixels) * product) {
+        detail::scale_pixel_keywords(metadata, summary.scale);
+    }
+}
 
 Image resample_frame(const Image& frame, const FrameTransform& transform, std::size_t width,
                      std::size_t height, Interpolation interpolation,
@@ -568,7 +588,7 @@ std::optional<std::string> undersampled_warning(double median_fwhm) {
 namespace {
 
 /// Takes the colour pattern out of the header of a registered mosaic, whose pixels no longer
-/// stand behind the filters it names; whether there was one. The reference, written as it is,
+/// stand behind the filters it names; whether there was one. The reference, which is not resampled,
 /// loses it too: a stack takes over its header.
 bool drop_colour_pattern(Image& image) {
     if (image.channels() != 1) {
@@ -870,6 +890,10 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
         if (reference_stars.stars.size() > kept_stars) {
             reference_stars.stars.resize(kept_stars);
         }
+        if (reference_stars.stars.empty()) {
+            throw ProcessError(detail::path_text(report.reference) +
+                               ": no stars were found in it, so it cannot serve as the reference");
+        }
         reference_width = image.width();
         reference_height = image.height();
         reference_metadata = snapshots.contains(report.reference)
@@ -1162,6 +1186,8 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
             for (const HeaderKeyword& keyword : reference_coordinates) {
                 result.metadata().keywords.push_back(keyword);
             }
+            detail::follow_pixel_size(result.metadata(), match.transform, frame.summary,
+                                      reference_width, reference_height);
             for (std::string& warning : match_warnings(name, match, frame.summary)) {
                 frame.warnings.push_back(std::move(warning));
             }
@@ -1264,6 +1290,8 @@ ImageAlignment align_image(const Image& reference, const Image& image,
             keywords.push_back(keyword);
         }
     }
+    detail::follow_pixel_size(alignment.image.metadata(), alignment.match.transform,
+                              alignment.summary, reference.width(), reference.height());
     keywords.push_back({"HISTORY", std::monostate{}, "Starbench align: onto a reference image"});
     for (std::string& entry : match_history(alignment.match, alignment.summary, resampling)) {
         keywords.push_back({"HISTORY", std::monostate{}, std::move(entry)});

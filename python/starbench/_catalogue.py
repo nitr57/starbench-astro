@@ -14,10 +14,9 @@ does not answer from the files of Gaia DR3 for bulk download that ESA publishes
 (cdn.gea.esac.esa.int: 210 to 235 MB of stars and 13 to 77 MB of spectra a file, each for a region
 of the sky, read once and kept in the cache in the catalogue's own form; more than 500 MB for one
 request are not read), then from VizieR at the CDS (vizier.cds.unistra.fr) or one of its mirrors
-in the USA, South Africa and India, which serve the same data. Only the sky position, the radius
-and the magnitude limit are sent, as
-sky positions, ranges of Gaia source_id and the names of files, with the user agent
-"Starbench/<version>"; with online=False nothing is sent. Requests go out one at a time; a
+in the USA, South Africa and India, which serve the same data. Sent are sky positions, the
+radius, the magnitude limit, ranges of Gaia source_id, single source_id for spectra and the names
+of files, with the user agent "Starbench/<version>"; with online=False nothing is sent. Requests go out one at a time; a
 service that does not answer within a few seconds is left out for a while.
 
 A transport sends the requests: a callable transport(url, body, content_type) that returns
@@ -255,7 +254,7 @@ def plan_catalogue_download(limit, *, whole_sky=False, centre=None, radius=None,
     requests at least). The counts of stars and bytes
     are estimates from a rough model of the sky's density; requests is the least number of
     requests: a request whose answer reaches the archive's limit of 50000 rows, in a field
-    denser than estimated, is split and asked again."""
+    denser than estimated, is split and asked again, a single tile in parts."""
     return _engine._plan_catalogue_download(
         _local(folder),
         *_download_arguments(whole_sky, centre, radius, limit, spectra, spectra_limit,
@@ -312,9 +311,10 @@ def solve(image, *, centre=None, scale=None, focal_length=None, pixel_size=None,
     Gaia DR3 around an approximate centre, and with apply=True puts it into the image's header
     keywords (write_world_coordinates), replacing an earlier one.
 
-    The approximate centre (ra, dec) and the pixel scale (arcseconds per pixel) come from the
-    header keywords (approximate_pointing; a scale from FOCALLEN and XPIXSZ is also tried times
-    XBINNING) unless centre, scale, or focal_length (mm) with pixel_size (micrometres) are given.
+    The approximate centre (ra, dec) and the pixel scale (arcseconds per pixel) come from an
+    earlier solution of the image, else from its header keywords (approximate_pointing; a scale
+    from FOCALLEN and XPIXSZ is also tried times XBINNING), unless centre, scale, or focal_length
+    (mm) with pixel_size (micrometres) are given.
     Without a scale, scales from 0.3 to 30 arcsec/pixel are tried. radius is how far from the
     centre the image may lie in degrees, order the order of the SIP distortion (2 to 5, 0 for
     none), timeout the most seconds the search may take (0 or None: no limit). The stars come as
@@ -363,7 +363,10 @@ def calibrate_colour(image, *, local=None, cache=None, online=True, transport=No
     stars come as for query_catalogue (local, cache, online, transport); progress, if given,
     receives messages as str. With apply=True the factors are applied to the image in place,
     as starbench.spectrophotometric_colour_calibration(image, **result["parameters"]) does
-    without a catalogue; apply=False only fits.
+    without a catalogue; apply=False only fits. Applied, the calibration
+    is also recorded in the image's header keywords: the white reference and the curves
+    (CALWHITE, CALSENS, CALFRONT, CALGLASS, CALRED, CALGREEN and CALBLUE). A flux calibration in
+    the header no longer holds: it is removed, with a UserWarning.
 
     Returns a dict: factors (red, green, blue; green is 1 unless normalisation="largest"),
     factor_errors (relative, to green), parameters (the process's parameters with
@@ -502,7 +505,8 @@ def match_fields(fields, *, gains=True, background="plane", reference=None, loca
     as for query_catalogue (local, cache, online, transport); a field the catalogue cannot
     measure (no stars at hand, a narrowband filter in its header, fewer than 10 stars with a
     spectrum measured) raises ProcessError with what to do, and the fields are not matched
-    another way.
+    another way. With gains=False no gain is measured and the catalogue is not asked: "catalogue"
+    then gives what "mean" gives.
 
     Returns a dict: fields (the corrected Images by name; the given ones stay as they are), gains
     (per field a list per channel), backgrounds (per field and channel the terms b0 + b1 u + b2 w
@@ -515,6 +519,8 @@ def match_fields(fields, *, gains=True, background="plane", reference=None, loca
     join_fields.
     """
     anchors = None
+    if reference == "catalogue" and not gains:
+        reference = "mean"
     if reference == "catalogue":
         if online and transport is None:
             transport = urllib_transport

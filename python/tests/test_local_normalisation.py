@@ -3,6 +3,8 @@
 """Local normalisation of registered frames: the data files, their reading and application, the
 star signal, and integration with the data."""
 
+import hashlib
+
 import numpy as np
 import pytest
 
@@ -171,8 +173,40 @@ def test_integrate_frames_with_local_normalisation(tmp_path):
     assert abs(tilt(image.samples[0]) - tilt(skies[0])) < 0.0005
     assert abs(tilt(skies[3]) - tilt(skies[0])) > 0.01
 
+    # A frame written again with other samples under its name: a warning names it.
+    data = starbench.load_local_normalisation(starbench.local_normalisation_path(paths[2]))
+    size = f"{WIDTH}x{HEIGHT}x1:".encode()
+    samples = np.asarray(starbench.load_image(paths[2]).samples, dtype="<f4")
+    assert data["frame_fingerprint"] == hashlib.sha256(size + samples.tobytes()).hexdigest()[:32]
+    assert not any("other samples" in warning for warning in report["warnings"])
+    starbench.save_image(starbench.Image(np.asarray(samples)[:, ::-1].copy()), paths[2])
+    _, report = starbench.integrate_frames(paths, local_normalisation=True)
+    assert report["included"] == len(paths)
+    assert sum("light_2.fits were made from other samples" in warning
+               for warning in report["warnings"]) == 1
+
     with pytest.raises(starbench.ProcessError, match="no local normalisation data"):
         starbench.integrate_frames(paths, local_normalisation=tmp_path / "missing")
     _, report = starbench.integrate_frames(paths, local_normalisation=tmp_path / "missing",
                                            local_fallback=True)
     assert not report["local_output"]
+
+
+def test_normalise_frames_locally_on_a_device_writes_the_same_data(tmp_path,
+                                                                   gpu_devices_under_test):
+    paths, _ = write_frames(tmp_path)
+    data = {}
+    for index, device in enumerate([None, *gpu_devices_under_test]):
+        folder = tmp_path / f"data_{index}"
+        folder.mkdir()
+        reference = folder / "reference.fits"
+        report = starbench.normalise_frames_locally(paths, folder, scale=SCALE, least_stars=5,
+                                                    reference_output=reference, device=device)
+        data[index] = ([frame["brightness"] for frame in report["frames"]],
+                       starbench.load_image(reference).samples)
+        if index == 0:
+            assert report["device"] == "" and report["device_rows"] == 0
+        else:
+            assert report["device"] == device.name or report["device_note"]
+            assert data[index][0] == data[0][0]
+            assert np.array_equal(data[index][1], data[0][1], equal_nan=True)

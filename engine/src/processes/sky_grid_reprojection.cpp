@@ -2,7 +2,7 @@
 
 // sky_grid_reprojection: puts a plate-solved image, a field of a mosaic, onto the sky grid of the
 // chosen fields, keeping only its own box of the grid (starbench/sky_mosaic.h,
-// reproject_to_sky_grid). docs/architecture.md, section "Mosaics", describes the method.
+// reproject_to_sky_grid). docs/processes/sky_grid_reprojection.md describes the method.
 //
 // The grid. Automatic: planned from the fields the parameter "fields" names (their headers, read
 // through ExecutionContext::headers or the images; plan_sky_grid), or from the image alone when
@@ -57,6 +57,8 @@ constexpr const char* affine = "affine";
 constexpr const char* second_degree = "second_degree";
 constexpr const char* mean = "mean";
 constexpr const char* most_connected = "most_connected";
+constexpr const char* both_axes = "both_axes";
+constexpr const char* one_axis = "one_axis";
 constexpr const char* automatic = "auto";
 constexpr const char* given = "given";
 constexpr const char* north_up = "north_up";
@@ -262,6 +264,28 @@ ProcessDeclaration sky_grid_reprojection_declaration() {
             .used_when =
                 ParameterCondition{.parameter = "placement", .options = {options::refined}},
         },
+        ParameterDeclaration{
+            .identifier = "placement_scatter",
+            .label = "Weigh star pairs by",
+            .help = "The further a star pair lies from the fit, the less it counts. Its distance "
+                    "is measured in units of the scatter of all pairs: in both directions "
+                    "together, or along one direction, which is a stricter limit.",
+            .kind =
+                ChoiceParameter{
+                    .options = {{.identifier = options::both_axes,
+                                 .label = "Scatter in both directions",
+                                 .help = "The square root of 2 times the scatter along one "
+                                         "direction: pairs that scatter as the others do keep "
+                                         "nearly their full weight."},
+                                {.identifier = options::one_axis,
+                                 .label = "Scatter along one direction",
+                                 .help = "Pairs far off lose their weight sooner: safer where many "
+                                         "pairs join two different stars."}},
+                    .default_value = options::both_axes},
+            .advanced = true,
+            .used_when =
+                ParameterCondition{.parameter = "placement", .options = {options::refined}},
+        },
         of_one_image(
             angle("centre_ra", "Centre RA",
                   "The right ascension of the grid's centre, its tangent point, in degrees (0 to "
@@ -311,36 +335,37 @@ ProcessDeclaration sky_grid_reprojection_declaration() {
             .identifier = "interpolation",
             .label = "Interpolation",
             .help = "How the field is sampled at the places of the grid's pixels. Where the grid "
-                    "is coarser than the field, every method averages over the pixels one grid "
-                    "pixel covers.",
+                    "is coarser than the field, every method but Nearest neighbour averages over "
+                    "the pixels one grid pixel covers.",
             .kind =
                 ChoiceParameter{
-                    .options = {{.identifier = "lanczos3",
-                                 .label = "Lanczos-3",
-                                 .help =
-                                     "Keeps stars and fine detail sharpest; held within the range "
-                                     "of its pixels so that no dark rings appear around stars."},
-                                {.identifier = "bicubic",
-                                 .label = "Bicubic",
-                                 .help = "A little softer than Lanczos-3, held within its range in "
-                                         "the same way."},
-                                {.identifier = "bilinear",
-                                 .label = "Bilinear",
-                                 .help = "Mixes the four nearest pixels: smooth, a little soft."},
-                                {.identifier = "nearest",
-                                 .label = "Nearest neighbour",
-                                 .help = "The value of the nearest pixel unchanged; stars shift by "
-                                         "up to half a pixel."}},
+                    .options =
+                        {{.identifier = "lanczos3",
+                          .label = "Lanczos-3",
+                          .help = "Keeps stars and fine detail sharpest; held within the range "
+                                  "of its pixels so that no dark rings appear around stars."},
+                         {.identifier = "bicubic",
+                          .label = "Bicubic",
+                          .help = "A little softer than Lanczos-3, held within its range in "
+                                  "the same way."},
+                         {.identifier = "bilinear",
+                          .label = "Bilinear",
+                          .help = "Mixes the four nearest pixels: smooth, a little soft."},
+                         {.identifier = "nearest",
+                          .label = "Nearest neighbour",
+                          .help = "The value of the nearest pixel unchanged; stars shift by "
+                                  "up to half a pixel."}},
                     .default_value = "lanczos3"},
             .advanced = true,
         },
         ParameterDeclaration{
             .identifier = "ringing_limit",
             .label = "Ringing limit",
-            .help = "How far Lanczos-3 and Bicubic may leave the four pixels around a place: 1 "
-                    "only to the range of all the pixels they use; lower values keep the dark "
-                    "rings next to bright stars shallower; 0 holds every value within its four "
-                    "nearest pixels. 0.3 by default, as Star Alignment uses.",
+            .help = "How far Lanczos-3 and Bicubic may leave the four pixels around a place "
+                    "(more where the image is reduced by 2 or more): 1 only to the range of all "
+                    "the pixels they use; lower values keep the dark rings next to bright "
+                    "stars shallower; 0 holds every value within its four nearest pixels. 0.3 "
+                    "by default, as Star Alignment uses.",
             .kind = RealParameter{.default_value = 0.3,
                                   .minimum = 0.0,
                                   .maximum = 1.0,
@@ -388,6 +413,9 @@ PlacementOptions placement_options(const ParameterSet& parameters) {
     options.gauge = parameters.choice("placement_gauge") == options::most_connected
                         ? PlacementGauge::most_connected
                         : PlacementGauge::mean;
+    options.scatter = parameters.choice("placement_scatter") == options::one_axis
+                          ? PlacementScatter::one_axis
+                          : PlacementScatter::both_axes;
     options.interpolation =
         find_interpolation(parameters.choice("interpolation")).value_or(default_interpolation);
     return options;
@@ -607,6 +635,7 @@ class SkyGridReprojection final : public Process {
                           detail::shortest_real_text(grid.rotation) + " " +
                           std::to_string(static_cast<int>(options.model)) +
                           std::to_string(static_cast<int>(options.gauge)) +
+                          std::to_string(static_cast<int>(options.scatter)) +
                           std::to_string(static_cast<int>(options.interpolation)) + "\n";
         for (const FieldImage& field : fields) {
             key += field.name + "\n";

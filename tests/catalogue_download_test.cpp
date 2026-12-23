@@ -160,7 +160,8 @@ TEST_CASE("A download plan says what it takes before anything is sent", "[catalo
     SECTION("the whole sky") {
         // 49152 tiles of order 6, grouped in their order into requests that are expected, by
         // the model of the sky's density, to bring at most four fifths of the archive's limit of
-        // 50000 rows each: the figures README.md gives.
+        // 50000 rows each. The table in docs/user/star-catalogue.md, which
+        // docs/procedures/star_catalogue.md repeats, has those for 10, 12, 14 and 16.
         constexpr std::array<std::pair<double, std::size_t>, 7> requests{
             {{6.0, 1}, {8.0, 2}, {10.0, 9}, {12.0, 63}, {14.0, 356}, {15.0, 759}, {16.0, 1635}}};
         for (const auto& [limit, expected] : requests) {
@@ -183,7 +184,7 @@ TEST_CASE("A download plan says what it takes before anything is sent", "[catalo
             CHECK(plan.spectra == 0);
             CHECK(plan.folder_bytes == 0);
         }
-        // The figures README.md gives.
+        // The figures those two pages give.
         const auto at = [&](double limit) {
             return starbench::plan_catalogue_download(folder, whole_sky(limit));
         };
@@ -200,7 +201,8 @@ TEST_CASE("A download plan says what it takes before anything is sent", "[catalo
         CHECK_THROWS_AS(at(-3.0), std::invalid_argument);
     }
 
-    SECTION("a region of 3 degrees down to G = 15 with spectra, as README.md gives it") {
+    SECTION("a region of 3 degrees down to G = 15 with spectra, as docs/user/star-catalogue.md "
+            "gives it") {
         CatalogueDownloadRequest request = region(15.0, 3.0);
         request.spectra = true;
         const CatalogueDownloadPlan plan = starbench::plan_catalogue_download(folder, request);
@@ -395,6 +397,25 @@ TEST_CASE("A download splits a request whose answer reaches the row limit",
     CHECK(report.requests > 2);
     CHECK(waits.pauses.size() == report.requests - 1);
     const ConeQuery query = cone(field_centre, 3.0, 9.0);
+    CHECK(ids_of(starbench::open_local_catalogue(folder)->query(query)) ==
+          starbench::test::expected_ids(fake->sky(), query));
+}
+
+TEST_CASE("A download asks for a tile in parts when it holds more stars than the row limit",
+          "[catalogue][download]") {
+    const auto folder = starbench::test::fresh_directory("download_parts");
+    const auto fake = archive();
+    fake->set_row_limit(40);
+    Waits waits;
+    const CatalogueDownloadRequest request = region(16.0, 1.0);
+    const auto tiles = region_tiles(request);
+    const auto report = starbench::download_catalogue(folder, request, *fake, {}, waits.control());
+    CHECK(report.fetched_tiles == tiles.size());
+    CHECK(report.complete_through == 16.0);
+    // More requests than tiles, each after its pause.
+    CHECK(report.requests > 2 * tiles.size());
+    CHECK(waits.pauses.size() == report.requests - 1);
+    const ConeQuery query = cone(field_centre, 1.0, 16.0);
     CHECK(ids_of(starbench::open_local_catalogue(folder)->query(query)) ==
           starbench::test::expected_ids(fake->sky(), query));
 }

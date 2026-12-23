@@ -25,7 +25,7 @@
 //   Gaussian concentrates more light in the centre pixel than the profiles of A. F. J. Moffat
 //   (Astronomy and Astrophysics 3 (1969), 455-461) do, so it is the safe bound.
 //
-// docs/architecture.md (section "Calibrating frames", "Defective pixels") gives the formulas.
+// See docs/procedures/cosmetic_correction.md for the formulas.
 
 #include <starbench/defects.h>
 
@@ -35,6 +35,7 @@
 #include "frames/acquisition.h"
 #include "frames/defect_statistics.h"
 #include "frames/frame_set.h"
+#include "io/header_text.h"
 #include "process/parallel.h"
 #include "statistics_range.h"
 
@@ -556,9 +557,10 @@ constexpr double star_presence = 5.0;
 /// The test across the colours of raw CFA data: the pixels next to a star's pixel lie this many
 /// noise units above their background, and the share of the light a star gives them is lowered
 /// by this factor, since the colours of a star differ. (Judging a candidate by its neighbours of
-/// the other colours, on each axis apart so that a column cannot protect itself, follows the
-/// cosmetic correction of Seti Astro Suite Pro, https://github.com/setiastro/setiastrosuitepro,
-/// GPL-3.0; the measures, limits and margins here are Starbench's.)
+/// the other colours, on each axis apart so that a column cannot protect itself, follows the idea
+/// of the cosmetic correction of Seti Astro Suite Pro,
+/// https://github.com/setiastro/setiastrosuitepro, GPL-3.0; the measures, limits and margins here
+/// are Starbench's, and no code of it is used.)
 constexpr double cross_presence = 3.0;
 constexpr double cross_colour_margin = 0.5;
 /// A map or a frame with more defects than this share gets a warning.
@@ -905,9 +907,20 @@ void check_share(double value, const char* name) {
     }
 }
 
-bool has_bayer_pattern(const Image& image) {
-    return std::any_of(image.metadata().keywords.begin(), image.metadata().keywords.end(),
-                       [](const HeaderKeyword& keyword) { return keyword.name == "BAYERPAT"; });
+/// Whether BAYERPAT names the filters of a 2 x 2 cell, so that the pixels two away are of the same
+/// colour: four letters, each red, green, blue, cyan, magenta, yellow or emerald. The four Bayer
+/// patterns are among them; a value such as "NONE" for a monochrome camera and the 36 letters of a
+/// 6 x 6 cell are not.
+bool names_cfa_cell(const Image& image) {
+    const auto& keywords = image.metadata().keywords;
+    const auto bayer = std::find_if(keywords.begin(), keywords.end(),
+                                    [](const auto& keyword) { return keyword.name == "BAYERPAT"; });
+    const auto* value = bayer == keywords.end() ? nullptr : std::get_if<std::string>(&bayer->value);
+    if (value == nullptr) {
+        return false;
+    }
+    const std::string_view cell = detail::trim(*value);
+    return cell.size() == 4 && cell.find_first_not_of("RGBCMYErgbcmye") == std::string_view::npos;
 }
 
 void check_cfa_fits(const Image& image, DefectNeighbours neighbours, const char* what) {
@@ -1074,8 +1087,8 @@ DefectNeighbours resolve_defect_neighbours(DefectNeighbours neighbours,
     if (neighbours != DefectNeighbours::automatic) {
         return neighbours;
     }
-    return image.channels() == 1 && has_bayer_pattern(image) ? DefectNeighbours::cfa
-                                                             : DefectNeighbours::adjacent;
+    return image.channels() == 1 && names_cfa_cell(image) ? DefectNeighbours::cfa
+                                                          : DefectNeighbours::adjacent;
 }
 
 DefectMap make_defect_map(const Image& dark, const DefectMapOptions& options,
@@ -1444,7 +1457,7 @@ StarWidth choose_star_width(const Image& image, const DefectCorrectionOptions& o
     if (resolve_defect_neighbours(options.neighbours, image) == DefectNeighbours::cfa) {
         // Raw CFA data is not measured: the measurement takes the frame's colours for structure,
         // and the test across the colours finds the hot pixels it was made for only with
-        // raw_colour_star_fwhm (docs/architecture.md, "Defective pixels"). The test runs with
+        // raw_colour_star_fwhm (see docs/procedures/cosmetic_correction.md). The test runs with
         // detection only: a map alone takes the width without it.
         if (automatic) {
             width.fwhm = options.detect && detection.cfa_star_test ? raw_colour_star_fwhm
@@ -2081,8 +2094,8 @@ std::size_t series_finishing_bytes(std::size_t width, std::size_t height, std::s
     // found (4 each), and what the judging of one channel holds: its planes' differences,
     // kinds and copies (all four places of the cell at once with the test across the colours),
     // or the mean of the cells for the width of the stars of raw colour data, whichever is more;
-    // the measurement of the stars holds less (docs/architecture.md, "Defects that recur in the
-    // series", gives the peaks measured).
+    // the measurement of the stars holds less (docs/developer/recorded-figures.md, "Times, memory
+    // and the GPU", has the peaks measured).
     const std::size_t making = samples * (series_bytes_per_sample + sizeof(float));
     const std::size_t judging = samples * (sizeof(float) + 1 + 2 * sizeof(float)) +
                                 pixels * (series_plane_bytes + (cfa ? sizeof(float) : 0));

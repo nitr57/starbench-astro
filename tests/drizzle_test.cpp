@@ -18,11 +18,14 @@
 #include "frames/drizzle_geometry.h"
 #include "frames/drizzle_rejection.h"
 #include "frames/drizzle_vector.h"
+#include "frames/integration_device.h"
 #include "frames/integration_frames.h"
 #include "sampling/interpolation.h"
 
 #include <starbench/colour_filter_array.h>
 #include <starbench/drizzle.h>
+#include <starbench/flux_scale.h>
+#include <starbench/frame_commands.h>
 #include <starbench/gpu.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
@@ -394,14 +397,16 @@ TEST_CASE("the distortion path follows the exact inverse of the transformation",
     // A frame of the size of a camera's with a distortion of up to 3 pixels, turned by 33 degrees
     // so that the edges of the model's bounds cross the frame, at scattered points; then the
     // small frames of the other tests with a distortion as strong over 96 pixels as 3 pixels
-    // over a few thousand would never be.
+    // over a few thousand would never be. The first bound is what drizzle_geometry.h says of the
+    // interpolation; the second pins what was measured, 0.063 and 0.064 pixels, since no simple
+    // formula gives the error where the spline bends within a cell. No noise enters either.
     struct Case {
         std::size_t width;
         std::size_t height;
         double largest;
         double limit;
     };
-    for (const Case& c : {Case{6000, 4000, 3.0, 1e-3}, Case{width, height, 1.5, 0.1}}) {
+    for (const Case& c : {Case{6000, 4000, 3.0, 1e-4}, Case{width, height, 1.5, 0.07}}) {
         CAPTURE(c.width, c.largest);
         FrameTransform distorted = starbench::test::similarity(c.width, c.height, 33.0, 2.3, -1.7);
         distorted.distortion = starbench::test::smooth_distortion(c.width, c.height, c.largest);
@@ -435,7 +440,7 @@ TEST_CASE("the first result is resampled as resample_frame's plain clamp resampl
     // the rejection and by resample_frame without giving back the light of the clamp
     // (resample_frame_plain_clamp) with Lanczos-3 and a ringing limit: through the
     // identity, a turn, a turn that shrinks the frame (a wider kernel), a perspective, a
-    // distortion, and a transformation of each channel's own.
+    // distortion, both of them, and a transformation of each channel's own.
     constexpr std::size_t side_x = 120;
     constexpr std::size_t side_y = 90;
     Image frame(side_x, side_y, 3);
@@ -470,6 +475,13 @@ TEST_CASE("the first result is resampled as resample_frame's plain clamp resampl
     perspective.model = starbench::TransformModel::projective;
     FrameTransform distorted = turned;
     distorted.distortion = starbench::test::smooth_distortion(side_x, side_y, 1.5);
+    // A perspective that shrinks the frame, with a distortion: the matrix alone widens the
+    // kernel.
+    FrameTransform distorted_perspective = perspective;
+    for (const std::size_t k : {0U, 1U, 3U, 4U}) {
+        distorted_perspective.matrix[k] *= 1.3;
+    }
+    distorted_perspective.distortion = starbench::test::smooth_distortion(side_x, side_y, 1.5);
     // Shifts that leave the source points a rounding, or little more, beside the samples: the
     // weight of the sample next to the point must not come from a quotient of tiny numbers.
     const auto shifted = [](double by) {
@@ -483,6 +495,7 @@ TEST_CASE("the first result is resampled as resample_frame's plain clamp resampl
                                                          {shrinking},
                                                          {perspective},
                                                          {distorted},
+                                                         {distorted_perspective},
                                                          {turned, perspective, shrinking},
                                                          {shifted(0x1p-53)},
                                                          {shifted(1e-13)},
@@ -1828,6 +1841,49 @@ TEST_CASE("drizzle judges the samples in the rejection normalisation", "[drizzle
     CHECK(levelled.image.plane(0)[10 * width + 10] == Catch::Approx(0.1).margin(0.003));
 }
 
+TEST_CASE("the sigma limits of the drizzle count with every rejection method", "[drizzle]") {
+    // Three frames of one value, their noise given, and a sample 9 times the noise above it in
+    // the second: percentile clipping leaves it in the first result, and the sigma limits decide.
+    const auto folder = starbench::test::fresh_directory("drizzle_sigma_every_method");
+    std::vector<Image> frames;
+    std::vector<FrameTransform> transforms;
+    for (unsigned k = 0; k < 3; ++k) {
+        Image frame(width, height, 1);
+        std::fill(frame.plane(0).begin(), frame.plane(0).end(), 0.1F);
+        starbench::test::set_keyword(frame, "NOISE00", 0.0005);
+        frames.push_back(std::move(frame));
+        transforms.push_back(FrameTransform::identity());
+    }
+    frames[1].plane(0)[40 * width + 50] += 0.0045F;
+    const auto record = starbench::test::write_scene_record(folder, frames, transforms, 0);
+    const starbench::ProcessDeclaration& declaration = starbench::drizzle_integration_declaration();
+    for (const char* method : {"percentile_clipping", "min_max", "linear_fit_clipping",
+                               "generalised_esd", "sigma_clipping"}) {
+        CAPTURE(method);
+        starbench::ParameterSet parameters(declaration);
+        parameters.set("rejection", std::string(method));
+        parameters.set("rejection_normalisation", std::string("none"));
+        parameters.set("normalisation", std::string("none"));
+        parameters.set("weights", std::string("none"));
+        parameters.set("rejection_tolerance", 0.0);
+        const auto rejected = [&](double sigma_high) {
+            parameters.set("sigma_high", sigma_high);
+            const starbench::Drizzle result = starbench::drizzle_frames(
+                record, starbench::drizzle_integration_options(parameters));
+            return result.report.frames[1].rejected_high[0];
+        };
+        CHECK(rejected(3.0) == 1);
+        CHECK(rejected(10.0) == 0);
+        // The fields are not switched off.
+        for (const char* identifier : {"sigma_low", "sigma_high"}) {
+            CHECK(starbench::parameter_used(*declaration.find_parameter(identifier), parameters));
+        }
+    }
+    starbench::ParameterSet none(declaration);
+    none.set("rejection", std::string("none"));
+    CHECK_FALSE(starbench::parameter_used(*declaration.find_parameter("sigma_low"), none));
+}
+
 TEST_CASE("drizzle rejects in frames without a spread", "[drizzle]") {
     // Three frames of one value each, their noise given: the offsets of an additive rejection
     // normalisation need no spread, so the first result is made and nothing is rejected but
@@ -2386,6 +2442,59 @@ TEST_CASE("drizzle measures anew the PSF signals of another profile among mixed 
     CHECK(earlier[3] / earlier[0] > 50.0);
 }
 
+TEST_CASE("drizzle warns of a replaced reference, a frame that dominates and an earlier profile",
+          "[drizzle]") {
+    // Five frames of one field with their noise and PSF signal in the header; the weights are
+    // those of the PSF signal, proportional to the light given for each.
+    const auto warnings = [](const char* name, const std::vector<double>& light,
+                             const char* profile, std::size_t drizzled) {
+        SceneSet set = scene_frames(star_scene(0.9), light.size(), 57);
+        for (std::size_t k = 0; k < light.size(); ++k) {
+            Image& frame = set.frames[k];
+            starbench::test::set_keyword(frame, "NOISE00", 0.002);
+            starbench::test::set_keyword(frame, "PSFFLX00", light[k]);
+            starbench::test::set_keyword(frame, "PSFMFL00", 1.0);
+            starbench::test::set_keyword(frame, "PSFMST00", 1.0);
+            starbench::test::set_keyword(frame, "PSFSGN00", 40.0);
+            frame.metadata().keywords.push_back({"PSFSGTYP", std::string(profile), ""});
+        }
+        const auto folder = starbench::test::fresh_directory(name);
+        const auto record =
+            starbench::test::write_scene_record(folder, set.frames, set.transforms, 0);
+        DrizzleOptions options = plain_options();
+        options.scale = 1.0;
+        options.integration.weighting = starbench::IntegrationWeighting::psf_signal;
+        const starbench::Drizzle result = starbench::drizzle_frames(record, options);
+        CHECK(result.report.included == drizzled);
+        return result.report.warnings;
+    };
+    const auto count = [](const std::vector<std::string>& list, std::string_view part) {
+        return std::count_if(list.begin(), list.end(), [&](const std::string& warning) {
+            return warning.find(part) != std::string::npos;
+        });
+    };
+    const std::string present(starbench::psf_signal_profile);
+    const std::string replaced = "is the reference instead";
+    const std::string dominates = "times the median weight of the frames";
+    const std::string earlier = "measured with an earlier profile";
+
+    const auto even =
+        warnings("drizzle_warnings_even", {1.0, 1.0, 1.0, 1.0, 1.0}, present.c_str(), 5);
+    CHECK(count(even, replaced) == 0);
+    CHECK(count(even, dominates) == 0);
+    CHECK(count(even, earlier) == 0);
+    const auto weak =
+        warnings("drizzle_warnings_weak", {1e-4, 1.0, 1.0, 1.1, 1.0}, present.c_str(), 4);
+    CHECK(count(weak, replaced) == 1);
+    CHECK(count(weak, dominates) == 0);
+    const auto strong =
+        warnings("drizzle_warnings_strong", {1.0, 1.0, 4.0, 1.0, 1.0}, present.c_str(), 5);
+    CHECK(count(strong, dominates) == 1);
+    CHECK(count(strong, replaced) == 0);
+    const auto old = warnings("drizzle_warnings_old", {1.0, 1.0, 1.0, 1.0, 1.0}, "Moffat", 5);
+    CHECK(count(old, earlier) == 1);
+}
+
 TEST_CASE("the drizzle's header carries the solution scaled and the history", "[drizzle]") {
     const Scene scene = star_scene(0.6);
     SceneSet set = scene_frames(scene, 4, 71, *starbench::parse_cfa_pattern("RGGB"));
@@ -2393,12 +2502,17 @@ TEST_CASE("the drizzle's header carries the solution scaled and the history", "[
     solution.reference = {150.0, 30.0};
     solution.reference_pixel = {48.0, 40.0};
     solution.matrix = {-2e-4, 0.0, 0.0, 2e-4};
+    starbench::FluxScale flux;
+    flux.channels = {
+        {.zero_point = 21.5, .zero_point_error = 0.01, .pivot_wavelength = 550.0, .passband = "V"}};
+    flux.pixel_scale = 0.72;
     for (Image& frame : set.frames) {
         starbench::write_world_coordinates(frame.metadata(), solution);
         starbench::test::set_keyword(frame, "XPIXSZ", 3.76);
         starbench::test::set_keyword(frame, "NCOMBINE", 1.0);
         starbench::test::set_keyword(frame, "EXPTIME", 90.0);
         starbench::test::set_keyword(frame, "PSFFLX00", 12.0);
+        starbench::write_flux_scale(frame.metadata(), flux);
     }
     const auto folder = starbench::test::fresh_directory("drizzle_header");
     const auto record = starbench::test::write_scene_record(folder, set.frames, set.transforms, 0);
@@ -2430,6 +2544,13 @@ TEST_CASE("the drizzle's header carries the solution scaled and the history", "[
         CHECK(std::get<double>(exposure->value) == seconds);
     }
     CHECK(keyword(result.image, "PSFFLX00") == nullptr);
+    // The flux calibration was that of the reference frame alone, and the report says that it went.
+    CHECK_FALSE(starbench::holds_flux_scale(result.image.metadata()));
+    CHECK_FALSE(starbench::holds_flux_scale(result.weight_map->metadata()));
+    CHECK(std::count_if(result.report.warnings.begin(), result.report.warnings.end(),
+                        [](const std::string& warning) {
+                            return warning.find("flux calibration") != std::string::npos;
+                        }) == 1);
     std::size_t drizzle_history = 0;
     for (const auto& k : result.image.metadata().keywords) {
         if (k.name == "HISTORY" && k.comment.find("drizzle") != std::string::npos) {
@@ -2439,6 +2560,50 @@ TEST_CASE("the drizzle's header carries the solution scaled and the history", "[
     CHECK(drizzle_history > 0);
     REQUIRE(result.weight_map);
     CHECK(result.weight_map->channels() == 3);
+}
+
+TEST_CASE("the drizzle's header has the pixel size of the reference where that is not drizzled",
+          "[drizzle]") {
+    // Frames of a finer sampling than the reference's, which the record rejects.
+    std::vector<Image> frames;
+    std::vector<FrameTransform> transforms;
+    std::mt19937 generator(3);
+    const double finer = GENERATE(1.0, 1.003, 1.25);
+    CAPTURE(finer);
+    for (std::size_t k = 0; k < 3; ++k) {
+        Image frame(width, height, 1);
+        for (float& value : frame.plane(0)) {
+            value = static_cast<float>(0.2 + 0.01 * starbench::test::gaussian(generator));
+        }
+        starbench::test::set_keyword(frame, "XPIXSZ", 4.0);
+        starbench::test::set_keyword(frame, "YPIXSZ", 4.0);
+        starbench::test::set_keyword(frame, "PIXSCALE", 1.0);
+        frames.push_back(std::move(frame));
+        FrameTransform transform;
+        transform.model = starbench::TransformModel::similarity;
+        transform.matrix =
+            starbench::test::similarity_matrix(width, height, 0.0, k == 0 ? 1.0 : finer, 0.0, 0.0);
+        transforms.push_back(transform);
+    }
+    const auto folder = starbench::test::fresh_directory("drizzle_other_reference");
+    const auto path = starbench::test::write_scene_record(folder, frames, transforms, 0);
+    starbench::RegistrationRecord record = starbench::read_registration_record(path);
+    record.frames[0].status = starbench::RegisteredFrame::Status::rejected;
+    record.frames[0].error = "too few stars";
+    DrizzleOptions options = plain_options();
+    options.scale = 2.0;
+    const starbench::Drizzle result = starbench::drizzle_frames(record, folder, options);
+    REQUIRE(result.report.included == 2);
+    // A pixel of the reference is finer times as large as one of the frames; Star Alignment's bound
+    // of 0.5 % holds here too.
+    const double factor = finer > 1.005 ? finer : 1.0;
+    for (const auto& [name, size] :
+         {std::pair<const char*, double>{"XPIXSZ", 4.0}, {"YPIXSZ", 4.0}, {"PIXSCALE", 1.0}}) {
+        CAPTURE(name);
+        const auto* value = keyword(result.image, name);
+        REQUIRE(value != nullptr);
+        CHECK(std::get<double>(value->value) == Catch::Approx(size * factor / options.scale));
+    }
 }
 
 TEST_CASE("every colour of a large mosaic is measured", "[drizzle]") {
@@ -3190,6 +3355,19 @@ TEST_CASE("the rejection removes hot pixels, cosmic-ray hits and trails on and o
     }
 }
 
+namespace {
+
+/// Has the device take every row of an integration for the life of the object, however fast the
+/// machine finds it.
+struct WholeOnDevice {
+    WholeOnDevice() { starbench::detail::set_device_integration_share(1.0); }
+    ~WholeOnDevice() { starbench::detail::set_device_integration_share(0.0); }
+    WholeOnDevice(const WholeOnDevice&) = delete;
+    WholeOnDevice& operator=(const WholeOnDevice&) = delete;
+};
+
+} // namespace
+
 TEST_CASE("a drizzle whose first result is integrated on the GPU gives the CPU's bits",
           "[drizzle][gpu]") {
     for (const bool mosaic : {false, true}) {
@@ -3198,6 +3376,7 @@ TEST_CASE("a drizzle whose first result is integrated on the GPU gives the CPU's
         const auto record = write_series_record("drizzle_gpu", series);
         const starbench::Drizzle cpu = starbench::drizzle_frames(record, series_options());
         starbench::test::on_each_float64_way([&](starbench::GpuDevice& device) {
+            const WholeOnDevice whole;
             starbench::ExecutionContext context;
             context.gpu.device = &device;
             const starbench::Drizzle gpu =
@@ -3206,7 +3385,13 @@ TEST_CASE("a drizzle whose first result is integrated on the GPU gives the CPU's
             CHECK(same_bits(*gpu.weight_map, *cpu.weight_map));
             CHECK(gpu.report.rejected_high == cpu.report.rejected_high);
             CHECK(gpu.report.rejected_low == cpu.report.rejected_low);
+            // The report says where the first result was combined.
+            CHECK(gpu.report.device == device.info().name);
+            CHECK(gpu.report.device_rows == gpu.report.reference_height);
+            CHECK(gpu.report.device_note.empty());
         });
+        CHECK(cpu.report.device.empty());
+        CHECK(cpu.report.device_rows == 0);
     }
 }
 
@@ -3463,7 +3648,7 @@ PlainShare plain_share(const detail::PreparedFrame& frame,
                              (layout.mosaic ? detail::mosaic_noise_share : 1.0) /
                              std::sqrt(samples);
         const double own_curvature =
-            (layout.mosaic ? detail::mosaic_own_curvature : detail::mono_own_curvature) /
+            (layout.mosaic ? detail::mosaic_own_curvature[k] : detail::mono_own_curvature) /
             static_cast<double>(std::max<std::size_t>(fewest, 2) - 1);
         curvature = area * std::max(0.0, std::abs(along_x + along_y) - noise * sigma -
                                              own_curvature * std::abs(deviation));
@@ -3791,6 +3976,70 @@ TEST_CASE("the rejection's early decisions and fast blot give the plain form's v
     CHECK(near_half > 100);
     CHECK(near_full > 100);
     CHECK(rejected > 100);
+}
+
+TEST_CASE("a mosaic's sample takes out the curvature its own colour's filling leaves it",
+          "[drizzle]") {
+    // A sample of a mosaic on the axis of a paraboloid 0.5 q r^2 in the first result, on a pixel
+    // of it, without noise or spread: among the 16 pixels read the first result changes by 4 q,
+    // and its Laplacian is 2 q. The sample stands 7 q above it, among 10 samples kept: its own
+    // curvature is 7 q / 9 times 2 for red and blue (their nearest neighbours filled with half of
+    // it), times 3 for green (a quarter). With the tolerance of 1.6 for mosaics and the 4 pixels
+    // of a colour's sample, the limit is 1.6 (4 q + 4 (2 q - 14 q / 9)) = 9.2 q for red and blue,
+    // which keeps the sample, and 1.6 x 4 q = 6.4 q for green, which rejects it.
+    constexpr std::size_t size = 16;
+    constexpr double q = 0.001;
+    DrizzleOptions options;
+    options.grow_rejection = false;
+    REQUIRE(options.rejection_tolerance == 0.8);
+    for (std::size_t place = 0; place < 4; ++place) {
+        const std::size_t x = 6 + place % 2;
+        const std::size_t y = 6 + place / 2;
+        CAPTURE(place);
+        detail::PreparedFrame frame;
+        frame.layout.width = size;
+        frame.layout.height = size;
+        frame.layout.channels = 1;
+        frame.layout.mosaic = true;
+        frame.usable.assign(size * size, 1);
+        const std::size_t channel = frame.layout.channel_of(0, x, y);
+        Image first(size, size, 3);
+        for (std::size_t c = 0; c < 3; ++c) {
+            for (std::size_t row = 0; row < size; ++row) {
+                for (std::size_t column = 0; column < size; ++column) {
+                    const double dx = static_cast<double>(column) - static_cast<double>(x);
+                    const double dy = static_cast<double>(row) - static_cast<double>(y);
+                    first.at(column, row, c) =
+                        static_cast<float>(0.1 + 0.5 * q * (dx * dx + dy * dy));
+                }
+            }
+        }
+        frame.values.assign(first.plane(0).begin(), first.plane(0).end());
+        frame.values[y * size + x] = static_cast<float>(0.1 + 7.0 * q);
+        detail::KeptSpread kept_spread;
+        kept_spread.spread = Image(size, size, 3);
+        kept_spread.offset = Image(size, size, 3);
+        kept_spread.kept.assign(size * size * 3, 10);
+        starbench::IntegratedFrame statistics;
+        statistics.noise.assign(3, 1e-6);
+        statistics.output_reference.assign(3, 0.0);
+        statistics.output_scale.assign(3, 1.0);
+        statistics.output_offset.assign(3, 0.0);
+        statistics.rejection_offset.assign(3, 0.0);
+        statistics.rejection_scale.assign(3, 1.0);
+        statistics.rejection_reference.assign(3, 0.0);
+        const detail::FrameToReference to_reference(FrameTransform::identity(), size, size, {});
+        detail::DrizzlePlane excess;
+        std::vector<std::uint64_t> low(3, 0);
+        std::vector<std::uint64_t> high(3, 0);
+        detail::reject_outliers(frame, excess, to_reference, first, kept_spread, statistics,
+                                options, {}, low, high, {});
+        const bool green = channel == 1;
+        CHECK(low == std::vector<std::uint64_t>(3, 0));
+        CHECK(high == std::vector<std::uint64_t>{0, green ? 1U : 0U, 0});
+        CHECK((frame.usable[y * size + x] == 0) == green);
+        CHECK(excess[y * size + x] == Catch::Approx(green ? 7.0 / 6.4 : 7.0 / 9.244).epsilon(0.01));
+    }
 }
 
 TEST_CASE("drizzle: a reference that takes the place of one left out weighs above zero in every "

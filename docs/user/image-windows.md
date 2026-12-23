@@ -108,7 +108,7 @@ stretch and without the selection overlay.
   All Minimised Windows.
 - Select several with Ctrl+click, Shift+click or a rubber band on the empty workspace. Then drag
   them together, or use Restore Selected, Close Selected, Show Pictures and Hide Pictures.
-  Enter restores them, Delete closes them (asking once about unsaved changes), Esc clears the
+  Enter restores them, Delete closes them (asking once about unsaved changes and running work), Esc clears the
   selection.
 
 ## Limits

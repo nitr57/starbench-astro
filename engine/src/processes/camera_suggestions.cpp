@@ -6,11 +6,11 @@
 // INSTRUME (section 4.4.2.2); N.I.N.A. by Stefan Berg and contributors (MPL-2.0,
 // https://github.com/isbeorn/nina, its documentation of the FITS keywords at
 // https://nighttime-imaging.eu/docs/master/site/advanced/file_formats/fits/): INSTRUME as the
-// camera's name, FILTER from the filter wheel, BAYERPAT, XBAYROFF and YBAYROFF unless the camera
-// is mono; and the INDI library by Jasem Mutlaq and contributors (LGPL-2.1-or-later,
-// https://github.com/indilib/indi, libs/indibase/indiccd.cpp): INSTRUME as the device's name,
-// such as "ZWO CCD ASI2600MC Pro", BAYERPAT where the sensor has a mosaic. COLORTYP with a
-// pattern is a convention of other capture programs. docs/architecture.md says more.
+// camera's name, FILTER from the filter wheel and BAYERPAT; and the INDI library by Jasem Mutlaq
+// and contributors (GNU Library General Public License, version 2,
+// https://github.com/indilib/indi, libs/indibase/indiccd.cpp): INSTRUME as the device's name and
+// BAYERPAT where the sensor has a mosaic. COLORTYP with a pattern is a convention of other
+// capture programs. No code was taken from either. docs/procedures/spectral_curves.md says more.
 
 #include <starbench/camera_suggestions.h>
 
@@ -21,6 +21,7 @@
 #include <starbench/channels.h>
 #include <starbench/colour_filter_array.h>
 #include <starbench/dual_band.h>
+#include <starbench/flux_scale.h>
 
 #include <algorithm>
 #include <array>
@@ -590,6 +591,11 @@ std::filesystem::path user_camera_table(const std::filesystem::path& folder) {
 std::vector<CameraTableEntry> camera_table(std::vector<std::string>* problems,
                                            const std::filesystem::path& folder) {
     std::vector<CameraTableEntry> entries;
+    // The cameras of the user's own table, as header names are compared.
+    std::set<std::pair<std::string, std::string>> own;
+    const auto name_of = [](const CameraTableEntry& entry) {
+        return std::pair{normalised_camera_name(entry.maker), normalised_camera_name(entry.camera)};
+    };
     for (const std::filesystem::path& file : {user_camera_table(folder), shipped_camera_table()}) {
         std::error_code error;
         if (file.empty() || !std::filesystem::is_regular_file(file, error)) {
@@ -606,6 +612,9 @@ std::vector<CameraTableEntry> camera_table(std::vector<std::string>* problems,
         }
         try {
             std::vector<CameraTableEntry> read = read_camera_table(text, path_text(file));
+            std::erase_if(
+                read, [&](const CameraTableEntry& entry) { return own.contains(name_of(entry)); });
+            std::transform(read.begin(), read.end(), std::inserter(own, own.end()), name_of);
             entries.insert(entries.end(), std::make_move_iterator(read.begin()),
                            std::make_move_iterator(read.end()));
         } catch (const CameraTableError& problem) {
@@ -933,15 +942,19 @@ CameraSuggestions suggest_camera(const ImageMetadata& metadata, std::size_t chan
 CameraSuggestions suggest_camera(const ImageMetadata& metadata, std::size_t channels,
                                  std::string_view cfa_element) {
     const std::vector<Curve> curves = available_curves();
-    const std::vector<CameraTableEntry> table = camera_table();
-    return suggest_camera(metadata, channels, curves, table, cfa_element);
+    std::vector<std::string> problems;
+    const std::vector<CameraTableEntry> table = camera_table(&problems);
+    CameraSuggestions result = suggest_camera(metadata, channels, curves, table, cfa_element);
+    result.table_problems = std::move(problems);
+    return result;
 }
 
 std::vector<std::string> take_camera_suggestions(ParameterSet& parameters,
                                                  const CameraSuggestions& suggestions,
                                                  bool certain_only) {
     const std::string& process = parameters.declaration().identifier;
-    const bool calibration = process == colour_calibration_identifier;
+    const bool calibration =
+        process == colour_calibration_identifier || process == flux_calibration_identifier;
     const bool dual_band = process == dual_band_identifier;
     std::vector<std::string> taken;
     if (!calibration && !dual_band) {

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The GPU implementation of the midtone transfer (processes/midtone_transfer.comp), used by
-// midtone_stretch and auto_stretch, against the CPU reference: the declared tolerance, which is
-// derived in the kernel, must hold for every parameter set and every sample. The tests try to
-// break it: parameters at their extremes (black point just below the white point, midtone 0.0001
-// and 0.9999, white points down to the smallest numbers), samples next to the black point, the
-// white point and the midtone, dense and logarithmic sweeps, random samples and special values.
-// Each test reports the largest difference it found. They run on every usable device with
+// midtone_stretch, auto_stretch and balanced_stretch, against the CPU reference: the declared
+// tolerance, which is derived in the kernel, must hold for every parameter set and every sample.
+// The tests try to break it: parameters at their extremes (black point just below the white point,
+// midtone 0.0001 and 0.9999, white points down to the smallest numbers), samples next to the black
+// point, the white point and the midtone, dense and logarithmic sweeps, random samples and special
+// values. Each test reports the largest difference it found. They run on every usable device with
 // validation (see test_support.h).
 
 #include "test_support.h"
@@ -280,7 +280,11 @@ TEST_CASE("the GPU auto stretch stays within its tolerance on images with very s
             Image gpu = input;
             ExecutionContext context;
             context.gpu.device = &device;
+            starbench::GpuUse use;
+            context.gpu.use = &use;
             process->apply(gpu, process->default_parameters(), context);
+            // The record of the run names the processor where the reference took over.
+            CHECK(use.processor.load() == (scale < 1e-9));
             double largest = 0.0;
             for (std::size_t i = 0; i < cpu.sample_count(); ++i) {
                 largest = std::max(largest, std::abs(static_cast<double>(cpu.samples()[i]) -
@@ -367,5 +371,96 @@ TEST_CASE("the GPU midtone stretch with the single channels' own stretches stays
         WARN(device.info().name << ": largest difference " << largest << "; tolerance "
                                 << tolerance());
         CHECK(largest <= tolerance());
+    });
+}
+
+TEST_CASE("the GPU balanced stretch stays within its tolerance for each of its settings",
+          "[balanced_stretch][gpu]") {
+    const Process* process = starbench::find_process("balanced_stretch");
+    REQUIRE(process != nullptr);
+    REQUIRE(process->declaration().gpu.has_value());
+    const double limit = process->declaration().gpu->tolerance;
+    // A linear image with a colour cast: a noisy sky of another level in each channel, brighter
+    // samples spread logarithmically up to 0.9, an empty border and special values. No finite
+    // sample lies above 0.9, so that the automatic white point is not 1.
+    Image input(257, 129, 3);
+    std::mt19937 generator(23);
+    std::normal_distribution<double> noise(1.0, 0.05);
+    std::uniform_real_distribution<double> uniform(0.0, 1.0);
+    for (std::size_t c = 0; c < 3; ++c) {
+        const double sky = 0.004 * static_cast<double>(c + 1);
+        std::size_t index = 0;
+        for (float& sample : input.plane(c)) {
+            sample =
+                static_cast<float>(index++ % 7 == 0 ? sky * std::pow(0.9 / sky, uniform(generator))
+                                                    : sky * noise(generator));
+        }
+        std::fill_n(input.plane(c).begin(), 257, 0.0F);
+        std::size_t next = 300;
+        for (const std::uint32_t bits :
+             {0x7FC00000U, 0x7F800000U, 0xFF800000U, 0x80000000U, 1U, 0xBF000000U}) {
+            input.plane(c)[next++] = std::bit_cast<float>(bits);
+        }
+    }
+    struct Change {
+        const char* name;
+        double value;
+    };
+    // The defaults, each setting at its ends with the others at their defaults, and two mixtures.
+    const std::vector<std::vector<Change>> cases{{},
+                                                 {{"target_median", 0.01}},
+                                                 {{"target_median", 0.5}},
+                                                 {{"strength", 0.0}},
+                                                 {{"strength", 0.37}},
+                                                 {{"shadow_reserve", 0.0}},
+                                                 {{"shadow_reserve", 1.0}},
+                                                 {{"auto_white", 0.0}},
+                                                 {{"auto_white", 0.0}, {"target_median", 0.5}},
+                                                 {{"strength", 0.8}, {"shadow_reserve", 0.55}}};
+    on_each_device([&](GpuDevice& device) {
+        double largest = 0.0;
+        std::vector<Image> results;
+        for (const std::vector<Change>& changes : cases) {
+            ParameterSet parameters = process->default_parameters();
+            std::ostringstream name;
+            for (const Change& change : changes) {
+                name << change.name << " " << change.value << " ";
+                if (std::string(change.name) == "auto_white") {
+                    parameters.set(change.name, change.value != 0.0);
+                } else {
+                    parameters.set(change.name, change.value);
+                }
+            }
+            CAPTURE(name.str());
+            Image cpu = input;
+            process->apply(cpu, parameters);
+            Image gpu = input;
+            ExecutionContext context;
+            context.gpu.device = &device;
+            starbench::GpuUse use;
+            context.gpu.use = &use;
+            process->apply(gpu, parameters, context);
+            // The device computed it, not the reference in its place.
+            CHECK_FALSE(use.processor.load());
+            std::size_t disagreeing = 0;
+            for (std::size_t i = 0; i < cpu.sample_count(); ++i) {
+                const float a = cpu.samples()[i];
+                const float b = gpu.samples()[i];
+                if (std::isnan(a) || std::isnan(b)) {
+                    disagreeing += std::isnan(a) && std::isnan(b) ? 0U : 1U;
+                    continue;
+                }
+                const double difference = std::abs(static_cast<double>(a) - static_cast<double>(b));
+                disagreeing += difference <= limit ? 0U : 1U;
+                largest = std::max(largest, difference);
+            }
+            CHECK(disagreeing == 0);
+            // Every case is another curve: no setting is lost on the way to the device.
+            for (const Image& other : results) {
+                CHECK_FALSE(identical(gpu, other));
+            }
+            results.push_back(std::move(gpu));
+        }
+        WARN(device.info().name << ": largest difference " << largest << "; tolerance " << limit);
     });
 }

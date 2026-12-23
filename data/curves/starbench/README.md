@@ -44,5 +44,5 @@ starting with `#` are comments, and the first line names the columns.
 
 A user adds cameras in a file of the same form named `cameras.tsv` in the folder of imported
 curves (`starbench-cli curves` names it); its lines are read before these, and a broken line is
-reported without hiding the others. A camera that both files name with different sensors is
-shown as ambiguous rather than suggested.
+reported without hiding the others. A line of the user's file replaces the one here with the same
+maker and camera.

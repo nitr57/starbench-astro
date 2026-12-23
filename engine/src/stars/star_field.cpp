@@ -11,8 +11,10 @@
 //
 // The decomposition of the field follows the published descriptions of inspection tools for
 // sensor tilt, which compare the FWHM of the corners (Siril's "tilt" command takes the spread of
-// the four quadrants and the outer ring against the centre; its documentation takes a tilt
-// above 10 % of the FWHM as a problem: Free-Astro Team, Siril 1.4.4 documentation, "Image
+// the four quadrants and the outer ring against the centre, src/algos/ccd-inspector.c,
+// GPL-3.0-or-later, https://gitlab.com/free-astro/siril; its documentation takes the difference
+// between the FWHM of the best and the worst corner as the tilt, and one above 10 % of the FWHM
+// as a problem: Free-Astro Team, Siril 1.4.4 documentation, "Image
 // Inspectors", section "Tilt" (2025), https://siril.readthedocs.io/en/stable/Image-inspection.html;
 // Starbench calls a share above 10 % slight and one above 20 % strong, field_slight_share and
 // field_strong_share), extended to a fitted surface so that the direction of the tilt, the
@@ -21,13 +23,16 @@
 // measures shapes (R. D. Blandford et al., Monthly Notices of the Royal Astronomical Society 251
 // (1991), 600-627; G. M. Bernstein and M. Jarvis, Astronomical Journal 123 (2002), 583-618): the
 // vectors of randomly oriented noise average out, a shared direction or one that follows the
-// radius stays. Seti Astro Suite Pro (GPL-3.0) decomposes the ellipticities of its focal plane
-// analysis into a shared and a radial part the same way.
+// radius stays. The split into a part all stars share and a part along the radius that grows with
+// r^2 is as in the analysis of the focal plane of Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+// https://github.com/setiastro/setiastrosuitepro, image_peeker_pro.py). The fits differ: there a
+// weighted mean and separate lines, here one robust fit of all terms. No code of either is used.
 
 #include <starbench/star_field.h>
 
 #include <starbench/world_coordinates.h>
 
+#include "process/credits.h"
 #include "stars/linear_solve.h"
 #include "stars/star_fit.h"
 
@@ -38,6 +43,7 @@
 #include <limits>
 #include <locale>
 #include <numbers>
+#include <span>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -145,7 +151,7 @@ template <std::size_t N> struct RobustFit {
 
 template <std::size_t N>
 std::optional<std::array<double, N>> weighted_solve(const std::vector<Observation<N>>& data,
-                                                    const std::vector<double>& weights,
+                                                    std::span<const double> weights,
                                                     std::array<double, N * N>& normal) {
     normal.fill(0.0);
     std::array<double, N> right{};
@@ -189,9 +195,10 @@ std::vector<double> star_residuals(const std::vector<Observation<N>>& data,
 }
 
 template <std::size_t N>
-RobustFit<N> robust_fit(const std::vector<Observation<N>>& data, std::size_t stars) {
+RobustFit<N> robust_fit(const std::vector<Observation<N>>& data, std::span<double> weights) {
     RobustFit<N> fit;
-    std::vector<double> weights(stars, 1.0);
+    const std::size_t stars = weights.size();
+    std::fill(weights.begin(), weights.end(), 1.0);
     std::array<double, N * N> normal{};
     std::optional<std::array<double, N>> solution = weighted_solve(data, weights, normal);
     if (!solution) {
@@ -337,7 +344,8 @@ std::string verdict_of(const StarFieldEvaluation& evaluation) {
                 "The stars are larger at " + axis_words(finding.direction) +
                 " than on the other two sides, by " + fixed(finding.size, 2) + px + " (" +
                 percent(finding.share) + "): a " + strength +
-                "tilt with the best focus in the middle of the field, or astigmatism.");
+                "tilt with the best focus in the middle of the field, astigmatism, or optics held "
+                "under strain.");
             break;
         case FieldFindingKind::shared_elongation:
             sentences.push_back("Every star is elongated " +
@@ -647,6 +655,12 @@ FieldMap field_map(const StarMeasurement& measurement, std::span<const StarUse> 
 
 // --- Evaluation ------------------------------------------------------------------------------
 
+std::vector<Credit> star_field_credits() {
+    return {detail::seti_astro_suite_pro_credit(CreditKind::idea, "focal plane analysis",
+                                                "split of the elongations into a shared part and "
+                                                "a part along the radius")};
+}
+
 StarFieldEvaluation evaluate_star_field(const StarMeasurement& measurement,
                                         std::span<const StarUse> uses) {
     StarFieldEvaluation evaluation;
@@ -709,8 +723,10 @@ StarFieldEvaluation evaluate_star_field(const StarMeasurement& measurement,
         shapes.push_back({{1.0, 0.0, plus, -cross}, e * std::cos(twice), k});
         shapes.push_back({{0.0, 1.0, cross, plus}, e * std::sin(twice), k});
     }
-    const RobustFit<6> surface = robust_fit(sizes, used.size());
-    const RobustFit<4> pattern = robust_fit(shapes, used.size());
+    // Both fits use the same stars, but each starts with equal weights.
+    std::vector<double> weights(used.size());
+    const RobustFit<6> surface = robust_fit(sizes, weights);
+    const RobustFit<4> pattern = robust_fit(shapes, weights);
     if (!surface.ok || !pattern.ok) {
         evaluation.problem = "The stars do not allow a fit over the field.";
         evaluation.verdict = evaluation.problem;

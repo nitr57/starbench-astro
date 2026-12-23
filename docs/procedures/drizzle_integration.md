@@ -2,7 +2,7 @@
 
 # Drizzle Integration
 
-`drizzle_integration` · Menu: Preprocessing · Command: `starbench-cli drizzle` · GPU: CPU only; inside Preprocessing the first result can be combined on a device, bit-equal
+`drizzle_integration` · Menu: Preprocessing · Command: `starbench-cli drizzle` · GPU: the first result can be combined on a device, bit-equal; the rest on the CPU
 
 Drizzle Integration combines the frames of a registration onto a finer grid, without interpolating
 them. Every pixel of a frame is shrunk to a drop and falls onto the output pixels it covers. Stars that
@@ -57,8 +57,8 @@ is written beside the output, with `_weights` added to its name.
 **Where the result goes.** A box chooses:
 
 - **Files**, the setting at first: the result is written to the **Output file**, FITS or XISF, and
-  with `open_result` it is opened as well. An existing file is replaced only with `overwrite`. The
-  window does not check whether that file is one of the frames.
+  with `open_result` it is opened as well. An existing file is replaced only with `overwrite`, and the
+  record and its frames never.
 - **New images:** the result and the weight map open as new, unsaved images.
 - **Files and new images** does both.
 
@@ -66,7 +66,7 @@ is written beside the output, with `_weights` added to its name.
 options says what: no record or one that cannot be read, no frame ticked, the keyword is missing, the
 weight formula or another field is not valid, the output or weight-map file cannot be used as it is
 named, or both are the same file. While it runs, the window shows the progress and **Cancel**; closing
-the window cancels too. A cancelled run writes nothing.
+the window asks whether to cancel. A cancelled run writes nothing.
 
 Afterwards the list shows the weight and the rejected share of every frame, or why it was left out. The
 console has the same with the empty pixels and the warnings.
@@ -106,6 +106,8 @@ reference. The weight map has the same size and says how much reached each outpu
 
 - The astrometric solution and the pixel size are carried over to the finer grid.
 - BAYERPAT, XBAYROFF and YBAYROFF are removed.
+- The keywords of [Flux Calibration](../processes/flux_calibration.md) are removed, as by Integration, and
+  the report says so.
 - NCOMBINE, the exposure, the times of the observation and the keywords that start with CAREA are
   written as by [Integration](integration.md#frames-and-files).
 - There are no keywords NOISE00 and so on. The noise of neighbouring output pixels is not independent,
@@ -113,8 +115,10 @@ reference. The weight map has the same size and says how much reached each outpu
 - HISTORY names the grid, the drop, the methods and their limits.
 - If the reference could not be used, because it is missing, not registered, not ticked or does not
   fit, the header is that of the frame the others were normalised to, without an astrometric solution.
-  A reference left out only for its weight still gives its header and solution. If the reference was
-  an open image, it is the header the record keeps of it. A warning says so.
+  Its pixel size and pixel scale are first brought to the pixels of the reference, as
+  [Star Alignment](star_alignment.md#frames-and-files) does it. A reference left out only
+  for its weight still gives its header and solution. If the reference was an open image, it is the
+  header the record keeps of it. A warning says so.
 
 Code: `engine/src/frames/drizzle.cpp`, functions `find_recorded_frame`, `drizzle_frames` and `history`.
 
@@ -137,8 +141,14 @@ the result. The idea of the share is from [S5]; see [Common area](common_area.md
 | Scale | `scale_estimator` | Normalisation | one of `mad`, `average_absolute_deviation`, `biweight_midvariance` | `mad` | | How the spread of each frame is measured for scaling, weights and noise.<br>`mad` (Median absolute deviation): robust; 1.4826 times the median of the deviations.<br>`average_absolute_deviation` (Average absolute deviation): the mean of the deviations from the median; less robust.<br>`biweight_midvariance` (Biweight midvariance): robust and efficient (Beers, Flynn and Gebhardt 1990). |
 | Reference | `reference` | Normalisation | one of `record`, `best` | `record` | | The frame the others are brought to and weighed against.<br>`record` (Record's reference): the reference frame of the registration record.<br>`best` (Highest weight): the frame of the highest weight. |
 | Method | `rejection` | Rejection | one of `winsorised_sigma_clipping`, `sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`, `percentile_clipping`, `min_max`, `robust_sigma_clipping`, `robust_winsorised_sigma_clipping`, `linear_fit_clipping`, `generalised_esd`, `none` | `winsorised_sigma_clipping` | | How samples that stand apart from the others of their pixel, such as satellite trails, cosmic-ray hits and hot pixels, are left out.<br>`winsorised_sigma_clipping` (Winsorised sigma clipping): as sigma clipping, the outliers first pulled in to the limits; best from about 10 frames.<br>`sigma_clipping` (Sigma clipping): leaves out samples beyond the limits around the median, in standard deviations, until none is left out.<br>`averaged_sigma_clipping` (Averaged sigma clipping): the spread from the noise of a sensor that counts photons, estimated on each image row from all its pixels; for few frames.<br>`sensor_noise_clipping` (Sensor noise model): the spread from the sensor's gain, read noise and scale noise, in each frame's own units and scaled to the noise measured on it; for frames whose normalisation brings their signal to one level, as local normalisation does.<br>`percentile_clipping` (Percentile clipping): leaves out samples further from the median than a share of it; for very few frames.<br>`min_max` (Min/max): leaves out the lowest and the highest samples of each pixel.<br>`robust_sigma_clipping` (Robust sigma clipping): sigma clipping with the median absolute deviation as the spread, as masters are combined; Preprocessing's automatic choice takes it for 6 to 9 lights.<br>`robust_winsorised_sigma_clipping` (Robust winsorised sigma clipping): the winsorised clipping of masters, started from the median absolute deviation, with a centre and spread that outliers move less.<br>`linear_fit_clipping` (Linear fit clipping): a straight line fitted to the sorted samples, samples far from it left out; for many frames whose sky changes.<br>`generalised_esd` (Generalised extreme deviate): a statistical test that finds up to a share of outliers; for many frames.<br>`none` (None): every sample counts. |
-| Low limit | `sigma_low` | Rejection | real number from 0.1 to 10 σ | `4` σ | `rejection` is `sigma_clipping`, `winsorised_sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`, `robust_sigma_clipping` or `robust_winsorised_sigma_clipping` | Samples further below the centre than this many standard deviations are left out. |
-| High limit | `sigma_high` | Rejection | real number from 0.1 to 10 σ | `3` σ | `rejection` is `sigma_clipping`, `winsorised_sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`, `robust_sigma_clipping` or `robust_winsorised_sigma_clipping` | Samples further above the centre than this many standard deviations are left out. |
+| Low limit | `sigma_low` | Rejection | real number from 0.1 to 10 σ | `4` σ | `rejection` is `winsorised_sigma_clipping`, `sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`, `percentile_clipping`, `min_max`, `robust_sigma_clipping`, `robust_winsorised_sigma_clipping`, `linear_fit_clipping` or `generalised_esd` | Samples further below the centre than this many standard deviations are left out. |
+| High limit | `sigma_high` | Rejection | real number from 0.1 to 10 σ | `3` σ | `rejection` is `winsorised_sigma_clipping`, `sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`, `percentile_clipping`, `min_max`, `robust_sigma_clipping`, `robust_winsorised_sigma_clipping`, `linear_fit_clipping` or `generalised_esd` | Samples further above the centre than this many standard deviations are left out. |
+| Cutoff | `winsorisation_cutoff` | Rejection | 0, or a real number from 1 to 50 σ | `5` σ | `rejection` is `winsorised_sigma_clipping` | Samples further from the median than this many standard deviations are left out before the others are pulled in, so that they do not widen the spread. Use 0 for none or a value from 1 to 50. |
+| Low fit limit | `linear_fit_low` | Rejection | real number from 0.1 to 20 σ | `5` σ | `rejection` is `linear_fit_clipping` | In the first result, samples further below the fitted line than this many spreads are left out. |
+| High fit limit | `linear_fit_high` | Rejection | real number from 0.1 to 20 σ | `4` σ | `rejection` is `linear_fit_clipping` | In the first result, samples further above the fitted line than this many spreads are left out. |
+| Outliers | `esd_outliers` | Rejection | real number from 0.01 to 1 | `0.3` | `rejection` is `generalised_esd` | The largest share of the samples of a pixel that may be outliers. |
+| Significance | `esd_significance` | Rejection | real number from 0.001 to 0.5 | `0.05` | `rejection` is `generalised_esd` | The chance of taking a sample for an outlier that is none; lower leaves out fewer. |
+| Low relaxation | `esd_low_relaxation` | Rejection | real number from 1 to 10 | `1` | `rejection` is `generalised_esd` | Samples below the mean are left out less readily by this factor; 1 treats both sides alike. |
 | Lowest left out | `min_max_low` | Rejection | whole number from 0 to 100 | `1` | `rejection` is `min_max` | How many of the lowest samples of each pixel are left out. |
 | Highest left out | `min_max_high` | Rejection | whole number from 0 to 100 | `1` | `rejection` is `min_max` | How many of the highest samples of each pixel are left out. |
 | Low share | `percentile_low` | Rejection | real number from 0 to 1 | `0.2` | `rejection` is `percentile_clipping` | Samples below the median by more than this share of it are left out. |
@@ -153,8 +163,8 @@ the result. The idea of the share is from [S5]; see [Common area](common_area.md
 | High value | `range_high` | Rejection | real number from 0 to 1 | `0.98` | `range` is `high` or `both` | Samples at or above this value are left out. |
 | Tolerance | `rejection_tolerance` | Rejection | real number from 0 to 5 | `0.8` | `rejection` is `winsorised_sigma_clipping`, `sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`, `percentile_clipping`, `min_max`, `robust_sigma_clipping`, `robust_winsorised_sigma_clipping`, `linear_fit_clipping` or `generalised_esd` | How far a sample may differ from the first result beyond its noise, as a share of what the first result's shape allows there: its change across the pixel plus its curvature times the stars' size. The cores of small stars and of stars that are sharper or softer in one frame than in the others stay; 0.8 allows for a FWHM that varies by 30 % from frame to frame. Groups of frames that the integration keeps, as on the two sides of a meridian flip, stay too. |
 | Grow | `grow_rejection` | Rejection | `true` or `false` | `true` | `rejection` is `winsorised_sigma_clipping`, `sigma_clipping`, `averaged_sigma_clipping`, `sensor_noise_clipping`, `percentile_clipping`, `min_max`, `robust_sigma_clipping`, `robust_winsorised_sigma_clipping`, `linear_fit_clipping` or `generalised_esd` | Also leaves out the neighbours of a rejected sample that differ by more than half the limits: the edges of trails and cosmic-ray hits. |
-| From | `weights` | Weights | one of `noise`, `snr`, `psf_signal`, `psf_snr`, `exposure_time`, `stored`, `formula`, `keyword`, `none` | `noise` | | How much each frame counts in the average.<br>`noise` (Noise): the inverse of the frame's noise variance after scaling: the least noise in the result.<br>`snr` (Signal to noise): the square of the frame's scale over its noise.<br>`psf_signal` (PSF signal): the light of the stars inside their fitted profiles times how concentrated it is, over the noise and the spread of the background: frames through cloud or haze, with softer stars or more noise count less. Read from the header where calibration or debayering wrote it, else measured; where the frames name different profiles, those of another profile than the present one are measured anew.<br>`psf_snr` (PSF signal to noise): the light of the stars squared over the noise squared.<br>`exposure_time` (Exposure time): the exposure time of the header (EXPTIME or EXPOSURE).<br>`stored` (Stored weights): use channel weights or the SSWEIGHT keyword.<br>`formula` (Formula): compute a weight from frame measurements.<br>`keyword` (Keyword): the number in the header keyword named below.<br>`none` (None): every frame counts the same. |
-| Weight formula | `weight_formula` | Weights | text of at most 512 bytes | `psf_signal / max(fwhm, 0.1)` | `weights` is `formula` | A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review.<br>Examples: `psf_signal / max(fwhm, 0.1)`; `stars * (1 - eccentricity)`; `exposure` |
+| From | `weights` | Weights | one of `noise`, `snr`, `psf_signal`, `psf_snr`, `exposure_time`, `stored`, `formula`, `keyword`, `none` | `noise` | | How much each frame counts in the average.<br>`noise` (Noise): the inverse of the frame's noise variance after scaling: the least noise in the result.<br>`snr` (Signal to noise): the square of the frame's scale over its noise.<br>`psf_signal` (PSF signal): the light of the stars inside their fitted profiles times how concentrated it is, over the noise and the spread of the background: frames through cloud or haze, with softer stars or more noise count less. Read from the header where calibration or debayering wrote it, else measured; where the frames name different profiles, those of another profile than the present one are measured anew.<br>`psf_snr` (PSF signal to noise): the light of the stars squared over the noise squared.<br>`exposure_time` (Exposure time): the exposure time of the header (TEXPTIME, else EXPTIME, else EXPOSURE).<br>`stored` (Stored weights): use channel weights or the SSWEIGHT keyword.<br>`formula` (Formula): compute a weight from frame measurements.<br>`keyword` (Keyword): the number in the header keyword named below.<br>`none` (None): every frame counts the same. |
+| Weight formula | `weight_formula` | Weights | text of at most 512 bytes | `psf_signal / max(fwhm, 0.1)` | `weights` is `formula` | A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background (or median), noise, exposure (seconds), psf_signal and snr (or psf_snr; PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review.<br>Examples: `psf_signal / max(fwhm, 0.1)`; `stars * (1 - eccentricity)`; `exposure` |
 | Least weight | `minimum_weight` | Weights | real number from 0 to 0.99 | `0.005` | `weights` is `noise`, `snr`, `psf_signal`, `psf_snr`, `exposure_time`, `keyword`, `formula` or `stored` | Frames whose weight is below this share of the highest are left out. |
 | Overshooting weights | `weight_overshoot` | Weights | one of `none`, `median`, `leave_out` | `none` | `weights` is `noise`, `snr`, `psf_signal`, `psf_snr`, `exposure_time`, `keyword`, `formula` or `stored` | What becomes of a frame whose weight lies far above the others' (beyond the limit below times the upper quartile of the weights; from four frames on): such a weight comes from a noise keyword that does not fit, other settings or a frame without sky rather than from a good frame, and would make one frame most of the result.<br>`none` (Kept): every weight counts as it is.<br>`median` (Median weight): the frame counts with the median weight of the frames.<br>`leave_out` (Left out): the frame is left out. |
 | Overshoot above | `weight_overshoot_limit` | Weights | real number from 2 to 1000 × | `10` × | `weight_overshoot` is `median` or `leave_out`, and `weights` is `noise`, `snr`, `psf_signal`, `psf_snr`, `exposure_time`, `keyword`, `formula` or `stored` | The factor of the upper quartile of the weights above which a weight overshoots. |
@@ -172,8 +182,7 @@ other ways to run it differ from the table in these points:
 | | `starbench-cli drizzle` | `starbench-cli preprocess` |
 |---|---|---|
 | `drop_shrink` | any value above 0 up to 1; also in Python | |
-| `reference` | not offered: the reference of the record, or another frame if that one cannot be used or weighs too little; also in Python | |
-| `weights` | | `noise` in every preset, while Integration has `psf_signal`; `keyword` is refused |
+| `weights` | | `noise` in every preset, while Integration has `psf_signal`; the check of the plan notes that the two stacks are weighted differently. `keyword` is refused |
 | `open_result` | not offered | no effect |
 | `overwrite` | | no effect; the option `--existing` of the run decides |
 
@@ -183,6 +192,8 @@ Most options of the command are the identifier with hyphens, such as `--drop-shr
 |---|---|
 | `clip` | `--no-clip-low`, `--no-clip-high` |
 | `range`, `range_low`, `range_high` | `--range-low` and `--range-high`, each with a value or `off` |
+| `winsorisation_cutoff` | `--cutoff` |
+| `linear_fit_low`, `linear_fit_high` | `--fit-low`, `--fit-high` |
 | `sensor_gain`, `sensor_read_noise`, `sensor_scale_noise`, `sensor_full_scale` | `--gain`, `--read-noise`, `--scale-noise`, `--full-scale` |
 | `rejection_tolerance` | `--tolerance` |
 | `grow_rejection` | `--no-grow` |
@@ -193,8 +204,8 @@ Python takes the identifiers, except for `clip_low` and `clip_high` and a `range
 that can be `None`; it returns the images and has neither `open_result` nor `overwrite`. The command and
 Python name the keyword of the weights by `--weight-keyword` and `weight_keyword`.
 
-`rejection` offers the methods of Integration, but not the cutoff of the winsorised method, nor the
-parameters of linear fit clipping and generalised ESD. These run with the defaults of Integration.
+`rejection` offers the methods of Integration with the values each of them has there, at the same
+defaults. The large-scale rejection is not offered.
 
 The normalisation `local` is not offered, and the command and Python refuse it. Its data are made for
 the registered frames on the grid of the reference, while drizzle works on the frames as they were
@@ -370,8 +381,9 @@ others, $S$ keeps groups of frames that differ by more than their noise if the f
 such as those from the two sides of a meridian flip.
 
 `sigma_low` and `sigma_high` limit this test whatever the method. With a method that has limits of its
-own, such as percentile clipping, those apply to the first result, and the window keeps the two sigma
-limits as they were set before. With `clip` at `low` or `high` only $E_L$ or only $E_H$ is tested.
+own, such as percentile clipping, linear fit clipping or generalised ESD, those apply to the first
+result only. With `clip` at `low` or `high`
+only $E_L$ or only $E_H$ is tested.
 
 $F$ is read with the [bicubic kernel](../methods/interpolation.md#the-kernels) from 4 × 4 pixels, as a
 mean over those that have a value. If their weights add up to less than ¼, the sample is not judged
@@ -384,7 +396,7 @@ for mosaics, because their colours are sampled only at every other pixel:
 | Pixels for $R$ | the central 2 × 2 | all 4 × 4 |
 | Least area $A_0$ | 1 | 4 |
 | $b_1$ | $\sqrt{20}$ | $\sqrt{20} / 2$ |
-| $b_2$ | 4 | 3 |
+| $b_2$ | 4 | 3 for green, 2 for red and blue |
 
 **The curvature.** Where the seeing changes, a frame shows some stars sharper or softer than the first
 result does. Their cores then differ from it without being outliers. The first result is strongly
@@ -402,10 +414,11 @@ $$
 
 Code: `engine/src/frames/drizzle.cpp`, function `reject_outliers`;
 `engine/src/frames/drizzle_rejection.h`, types `CurvatureScale` and `FrameLayout`, constants
-`laplacian_noise` and `mono_own_curvature`.
+`laplacian_noise`, `mono_own_curvature` and `mosaic_own_curvature`.
 Starbench's derivation: the change of a Gaussian with its variance. $b_1$ is the noise of the five-point
 Laplacian of independent values, halved for the filled colours of a mosaic. $b_2$ is the Laplacian that
-one outlier makes in the first result.
+one outlier makes in the first result: 4 times its height for a lone pixel. In a mosaic the four neighbours
+are filled with a share of it, a quarter for green and a half for red and blue, which leaves 3 and 2 times.
 
 FWHM is the median of the FWHM that the record gives for the frames drizzled; without any, $A = A_0$.
 With this area the tolerance allows the variance of the stars to change by
@@ -488,23 +501,25 @@ Starbench's choice: these are the edges of trails and of cosmic-ray hits.
   `noise` and `snr`, or weights from the PSF signal with a mosaic
 - no frame that reaches the least weight
 
-**The output file.** The command refuses an output or a weight map that is the record or one of the
-frames. The window and the MCP tool do not check this: with `overwrite` they replace the frame.
+**The output file.** The window, the command and the MCP tool refuse an output or a weight map that is
+the record or one of its frames, used or not. They compare the files on the disk, so another name of the
+same file, such as one through a link, is refused too.
 Preprocessing names the file itself, and Python writes none.
 
 ## GPU
 
-Run by its window, the command, Python or the MCP server, drizzle computes on the CPU only. Inside
-Preprocessing a device chosen for the run also combines the first result. The drops, the statistics
-and the comparison of the samples stay on the CPU there too, and with `rejection` at `none` nothing is
-left for the device. The image, the weight map and the counts are the same bit for bit
-(`tests/drizzle_test.cpp`); see [GPU exactness](../methods/gpu-exactness.md).
+A device combines the first result, with the kernel of [Integration](integration.md). The window, the MCP
+tool and Preprocessing take the device of the Device menu, the command takes `--device`, and Python takes
+`device`. The drops, the statistics and the comparison of the samples stay on the CPU, and with
+`rejection` at `none` nothing is left for the device. The report says how many rows the device combined,
+or why the CPU did. The image, the weight map and the counts are the same bit for bit
+(`tests/drizzle_test.cpp`); see [GPU exactness](../methods/gpu-exactness.md#combining-frames).
 
 On the CPU the result is the same bit for bit for every number of threads and every memory budget
 (`tests/drizzle_test.cpp`).
 
-Code: `engine/src/preprocessing/preprocessing_run.cpp`, function `drizzle`;
-`engine/src/frames/drizzle.cpp`, function `drizzle_frames`.
+Code: `engine/src/frames/drizzle.cpp`, function `drizzle_frames`; `app/src/drizzle_run.cpp`, function
+`run_drizzle`; `engine/src/preprocessing/preprocessing_run.cpp`, function `drizzle`.
 
 ## From the command line and Python
 

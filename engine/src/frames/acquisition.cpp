@@ -105,6 +105,13 @@ AcquisitionSettings acquisition_settings(const ImageMetadata& metadata) {
     return settings;
 }
 
+std::optional<double> total_exposure(const ImageMetadata& metadata) {
+    if (auto exposure = numeric_keyword(metadata, "TEXPTIME")) {
+        return exposure;
+    }
+    return first_of(metadata, "EXPTIME", "EXPOSURE");
+}
+
 std::vector<std::string> compare_settings(const AcquisitionSettings& frame,
                                           const AcquisitionSettings& reference,
                                           std::string_view subject, std::string_view reference_name,

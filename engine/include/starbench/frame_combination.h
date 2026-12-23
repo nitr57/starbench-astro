@@ -2,8 +2,8 @@
 
 // Combining a list of frames of equal size into one image: the mean of every pixel over the
 // frames, after normalisation and with pixel rejection. Master bias, dark and flat frames are made
-// this way. docs/architecture.md (section "Frame lists and calibration") describes the memory
-// model, the formulas and the conventions.
+// this way. See docs/procedures/masters.md and docs/methods/pixel-rejection.md for the formulas and
+// the conventions, and docs/developer/preprocessing.md for the memory model.
 
 #pragma once
 
@@ -39,7 +39,8 @@ enum class FrameRejection {
     /// every sample. The same arithmetic as integrate_frames' percentile_clipping. Suited to
     /// few frames whose level lies far above their noise, such as flats; the limits follow the
     /// level, not the noise, so for frames whose median is near 0 (a dark with the bias
-    /// subtracted) they leave out most samples (docs/architecture.md gives measurements).
+    /// subtracted) they leave out most samples (measurements:
+    /// docs/developer/recorded-figures.md, "Normalisation, weights and integration").
     percentile_clipping,
     /// Iterated: samples further than sigma_low below or sigma_high above the median of the
     /// remaining samples, in units of their standard deviation, are left out, while some are and
@@ -100,8 +101,8 @@ inline constexpr std::size_t least_frame_memory_budget = std::size_t{2} << 30U;
 [[nodiscard]] std::size_t frame_memory_budget(std::size_t physical_memory) noexcept;
 
 /// frame_memory_budget of this machine (see physical_memory in history.h): the default of the
-/// memory budgets of combine_frames, calibrate_frames, register_frames, integrate_frames,
-/// drizzle_frames and normalise_frames. No result depends on it.
+/// memory budgets of combine_frames, calibrate_frames, cosmetic_correct_frames, debayer_frames,
+/// register_frames, integrate_frames, drizzle_frames and normalise_frames. No result depends on it.
 [[nodiscard]] std::size_t default_frame_memory_budget() noexcept;
 
 struct FrameCombinationOptions {
@@ -216,7 +217,7 @@ struct FrameCombination {
 /// Combines frames of equal size and channel count into their mean, after normalisation and
 /// with pixel rejection (see FrameCombinationOptions). Frames are read a strip of rows at a time
 /// within the memory budget, each strip while the one before is combined on the context's threads
-/// (docs/architecture.md, section "Combining frames"). The result is the same, bit for bit, for
+/// (see docs/developer/preprocessing.md). The result is the same, bit for bit, for
 /// every memory budget and number of threads.
 ///
 /// With a GPU device in the context (GpuExecution::device), the rejection and combination of each

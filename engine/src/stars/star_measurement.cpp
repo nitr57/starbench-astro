@@ -12,9 +12,9 @@
 // 164-168; D. W. Marquardt, Journal of the Society for Industrial and Applied Mathematics 11
 // (1963), 431-441), as stars are fitted with an analytic profile in P. B. Stetson, "DAOPHOT: a
 // computer program for crowded-field stellar photometry", Publications of the Astronomical
-// Society of the Pacific 99 (1987), 191-222. docs/architecture.md (section "Registering
-// frames") gives the window, the treatment of saturated stars and neighbours, and the tests that
-// leave out hot pixels and cosmic ray hits.
+// Society of the Pacific 99 (1987), 191-222. docs/methods/star-profiles.md gives the window, the
+// treatment of saturated stars and neighbours, and the tests that leave out hot pixels and cosmic
+// ray hits.
 
 #include <starbench/star_measurement.h>
 
@@ -196,8 +196,9 @@ bool valid(const Parameters& p, double largest) {
     return mean - spread >= 1.0 / (largest * largest) && mean + spread <= 400.0;
 }
 
-/// The Levenberg-Marquardt fit from the start values; nothing if it does not converge to a
-/// valid profile. fitted_sum receives the sum of squares of the result.
+/// The Levenberg-Marquardt fit from the start values; nothing if those are no valid profile. After
+/// most_iterations steps the profile reached is returned, converged or not. fitted_sum receives the
+/// sum of squares of the result.
 std::optional<Parameters> fit_profile(const std::vector<WindowPixel>& pixels, Parameters p,
                                       double largest, double& fitted_sum) {
     if (!valid(p, largest)) {
@@ -831,8 +832,8 @@ FittedStar fit_star_candidate(const StarCandidates& found, std::size_t label, do
     // The Moffat profile from the Gaussian, in a window that reaches into the wings. It is not
     // tried again when it is wider than that window: the window reaches 2.5 times the Gaussian
     // FWHM, so such a fit is more than five times as wide as the Gaussian fit of the same star,
-    // which no star's profile is, or the window is at largest already (docs/architecture.md,
-    // "Profiles").
+    // which no star's profile is, or the window is at largest already
+    // (docs/methods/star-profiles.md).
     const std::ptrdiff_t moffat_half = fit_half(star.fwhm, moffat_window);
     const std::vector<WindowPixel> wide = fit_pixels(moffat_half);
     if (wide.size() < fewest_pixels) {

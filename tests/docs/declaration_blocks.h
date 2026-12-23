@@ -10,9 +10,11 @@
 
 #pragma once
 
+#include <starbench/preprocessing_settings.h>
 #include <starbench/process_declaration.h>
 
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -44,6 +46,11 @@ enum class PageOf { process, frame_command };
 /// The block GPU: what the declaration of a process says about its paths on a GPU device. When a
 /// program takes which path is not in the declaration, so the page says it outside the block.
 [[nodiscard]] std::string gpu_block(const ProcessDeclaration& declaration);
+
+/// The block PREPROCESSING of a frame command: a table of its settings that act otherwise in a run
+/// of Preprocessing (settings_in_run).
+[[nodiscard]] std::string
+preprocessing_block(std::span<const preprocessing::SettingInRun> settings);
 
 /// The marker lines of a block, such as "<!-- BEGIN GENERATED GPU invert -->".
 [[nodiscard]] std::string begin_marker(std::string_view block, std::string_view identifier);

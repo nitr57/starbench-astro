@@ -2065,9 +2065,11 @@ void ProcessWindow::connect_target() {
         connections_.clear();
         connected_ = nullptr;
         if (bound_layer_) {
-            // The window of a layer of the closed image has nothing left to edit.
+            // The window of a layer of the closed image has nothing left to edit. It closes once
+            // the image is gone: closing makes the main window look at the active image, which may
+            // still be the one that is being destroyed.
             QWidget* frame = parentWidget() != nullptr ? parentWidget() : this;
-            frame->close();
+            QMetaObject::invokeMethod(frame, &QWidget::close, Qt::QueuedConnection);
             return;
         }
         if (pin_button_->isChecked() && pinned_ == nullptr) {
@@ -2562,6 +2564,9 @@ void ProcessWindow::update_target_image() {
 }
 
 void ProcessWindow::show_layer_input() {
+    if (gradient_grid_ != nullptr) {
+        gradient_grid_->update_state();
+    }
     if (layer_input_->fetching()) {
         // The input of before stays until the new one is there.
         if (black_point_line_ != nullptr) {
@@ -2767,7 +2772,8 @@ void ProcessWindow::update_state() {
                     }
                     tip_what = what;
                 }
-                if (selection && selection->enabled() && !process_.declaration().header_only &&
+                if (selection && selection->enabled() && process_.declaration().keeps_size &&
+                    !process_.declaration().header_only &&
                     !(gradient_grid_ && measures_selection(form_->parameters()))) {
                     what = tr("%1 through the selection").arg(what);
                     tip_what = tr("%1 through the selection").arg(tip_what);

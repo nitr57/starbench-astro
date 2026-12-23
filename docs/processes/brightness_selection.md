@@ -69,7 +69,7 @@ several layers at once.
 | Upper limit | `upper` | | real number from 0 to 1 | `1` | Pixels with at most this value are selected. Lower it to leave out the brightest parts, such as star cores. |
 | Softness | `softness` | | real number from 0 to 0.5 | `0.1` | Width of the soft transition beyond each limit, in the same units as the limits: pixels this much below the lower limit (or above the upper) are no longer selected. 0 gives a hard edge. |
 | Scale by value | `screening` | | `true` or `false` | `false` | Multiplies the selection by the value of each pixel, so that within the range brighter pixels are selected more and the selection follows the image's own shading. |
-| Blur | `blur` | | real number from 0 to 50 px | `0` px | Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur. |
+| Blur | `blur` | | 0, or a real number from 0.3 to 50 px | `0` px | Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur; otherwise it must be at least 0.3. |
 | Invert | `invert` | | `true` or `false` | `false` | Selects everything except the pixels between the limits. |
 | Measured on | `brightness` | Fine tuning | one of `stretched`, `samples` | `stretched` | Whether the value is measured on the image as it looks with the display stretch or on its samples as they are.<br>`stretched` (As shown stretched): As the image looks with the display stretch: the same for linear and stretched images.<br>`samples` (Sample values): The samples as they are. |
 | Mask brush | `mask_strokes` | | text of at most 4194304 bytes that the program fills in; the window has no field for it | empty | Local corrections painted on the automatic mask in image coordinates. |
@@ -85,15 +85,14 @@ several layers at once.
   image. The stretch is the one Starbench suggests for the image, also when the display stretch of the
   window is off or set by hand. With **Sample values** the limits apply to the samples themselves,
   which in a linear image lie mostly close to 0.
-- **Blur** must be 0 or at least 0.3 pixels.
 - **Mask brush** has no field here. [Curves](curves.md) fills it when its **Show Range** displays a range
   on which strokes were painted.
 
 ## Method
 
 1. If **Measured on** is **As shown stretched**, each channel goes through the display stretch Starbench
-   suggests for the image. It is one stretch, found from all channels together. For an image that is
-   stretched already the suggestion is to change nothing.
+   suggests for the image. It is one stretch, found from all shown channels together. For an image that
+   is stretched already the suggestion is to change nothing.
 
    Code: `engine/src/processes/brightness_selection.cpp`, function `measured_values`;
    `engine/src/display/display.cpp`, function `suggest_display_transfers`.
@@ -165,9 +164,9 @@ within 1e-6 on the samples and within 1e-5 through the display stretch. The blur
   **Blur** and brush strokes act on this weight as on any other. A NaN
   in red does not matter when you select by green.
 - Infinite values: they count as 0 or 1 by their sign. With **Sample values**, or where the stretch
-  changes nothing, two values have no result for them, the lightness and the saturation, and neither
-  has the luminance of plus and minus infinity together; such a pixel is treated as NaN. A stretch that
-  changes something has turned the infinite samples into 0 and 1 before that.
+  changes nothing, two values have no result for them, the lightness and, in a colour image, the
+  saturation, and neither has the luminance of plus and minus infinity together; such a pixel is treated
+  as NaN. A stretch that changes something has turned the infinite samples into 0 and 1 before that.
 - Values outside 0 to 1: they count as 0 or 1. An upper limit of 1 therefore takes in everything above
   1 too. A lower limit of 0 and an upper limit of 1 have no transition on their side. An image kept in
   data numbers up to 65535 needs **As shown stretched**; as sample values, nearly all of it counts as 1.
@@ -176,9 +175,8 @@ within 1e-6 on the samples and within 1e-5 through the display stretch. The blur
 - Colour, alpha and further channels: the value of a pixel comes from the first three channels. In an
   image of one or two channels it is the first sample; for **Lightness** it is the lightness of that
   grey, for **Saturation** 0.
-- An alpha channel and the stretch: the stretch of **As shown stretched** is found from all channels,
-  so an alpha channel takes part in it. One that is 1 in most pixels makes the stretch change nothing,
-  and the limits then apply to the samples themselves.
+- An alpha channel and the stretch: the stretch of **As shown stretched** is found from the channels
+  shown, the first three or the first of a grey image. An alpha channel takes no part in it.
 - Selection and mask: a selection on the image does not limit the measurement. With **Select in the
   target image** the new selection combines with it as **New selection** says.
 

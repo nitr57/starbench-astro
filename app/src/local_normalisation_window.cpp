@@ -835,7 +835,8 @@ bool LocalNormalisationWindow::run() {
         [this, rows](LocalNormalisationOutcome outcome) { run_done(outcome, rows); },
         [this](double fraction) {
             progress_->setValue(static_cast<int>(fraction * progress_steps));
-        });
+        },
+        device_source_ ? device_source_() : IntegrationDevice{});
     return true;
 }
 
@@ -969,12 +970,19 @@ void LocalNormalisationWindow::dropEvent(QDropEvent* event) {
     event->acceptProposedAction();
 }
 
-void LocalNormalisationWindow::closeEvent(QCloseEvent* event) {
-    if (running_ && cancel_) {
+bool LocalNormalisationWindow::closing_ends_work() const {
+    return running_ && cancel_ && !cancel_->load();
+}
+
+void LocalNormalisationWindow::end_work() {
+    if (closing_ends_work()) {
         cancel_->store(true);
         log_.warning(tr("The local normalisation was cancelled: its window was closed."));
     }
-    event->accept();
+}
+
+void LocalNormalisationWindow::closeEvent(QCloseEvent* event) {
+    event->setAccepted(may_close(*this, *this));
 }
 
 const IconCommand& LocalNormalisationWindow::icon_command() const {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The parts of the XISF format that the image reader (xisf_format.cpp) and the project file
-// (project_xisf.cpp) share: the header of a monolithic file, its XML, and its data blocks,
+// (project_file.cpp) share: the header of a monolithic file, its XML, and its data blocks,
 // decoded by this code alone. Internal.
 //
 // Format rules are taken from the XISF Version 1.0 Specification, revision 2 (version 1.02,
@@ -220,6 +220,14 @@ enum class EqualSubblocks {
 void read_data_block_into(InputFile& file, const XisfHeader& header, const DataBlock& block,
                           EqualSubblocks equal, const ExecutionContext& progress,
                           std::span<std::byte> destination, std::vector<std::byte>* encoded);
+
+/// The checksum attribute (10.5) of a data block this program writes, with a space before it: the
+/// SHA-256 digest, in hexadecimal, of the block's bytes as stored, compressed if they are.
+[[nodiscard]] std::string checksum_attribute(std::string_view digest);
+
+/// Stands in for a digest that is not known yet; as long as one.
+inline constexpr std::string_view unknown_digest =
+    "0000000000000000000000000000000000000000000000000000000000000000";
 
 /// Verifies the checksum of a checked data block attached to the file, reading it in pieces;
 /// nothing for a block without one. Throws FormatError naming the block if it does not match.

@@ -492,6 +492,41 @@ TEST_CASE("dual band: the window of a layer names its kept curve and takes the i
     CHECK(window->form().parameters() == kept);
 }
 
+TEST_CASE("dual band: a curve imported again is replaced after asking", "[app][dual_band]") {
+    Fixture fixture("replace");
+    starbench::set_curve_folder(fixture.directory / "curves");
+    struct Restore {
+        Restore() = default;
+        Restore(const Restore&) = delete;
+        Restore& operator=(const Restore&) = delete;
+        Restore(Restore&&) = delete;
+        Restore& operator=(Restore&&) = delete;
+        ~Restore() { starbench::set_curve_folder({}); }
+    } restore;
+    import_dual_band_filter(fixture.directory, "again", 0.9, 0.9);
+    DualBandPanel& panel = *fixture.open(separation()).dual_band_panel();
+    const auto file = fixture.directory / "again.csv";
+    std::ofstream(file) << "wavelength_nm,value\n490,0\n500,0.5\n510,0\n";
+    const auto before = starbench::find_curve("again");
+    REQUIRE(before);
+    const QString path = QString::fromStdString(file.string());
+    {
+        starbench::app::test::QuestionAnswerer keep(QStringLiteral("Cancel"));
+        CHECK_FALSE(panel.import_curve(path, starbench::CurveKind::filter));
+        REQUIRE(keep.texts().size() == 1);
+        CHECK(keep.texts().front().contains(QStringLiteral("Window dual band")));
+    }
+    CHECK(panel.note()->text().contains(QStringLiteral("not imported")));
+    CHECK(starbench::find_curve("again") == before);
+    {
+        starbench::app::test::QuestionAnswerer replace(QStringLiteral("Replace"));
+        CHECK(panel.import_curve(path, starbench::CurveKind::filter));
+    }
+    const auto replaced = starbench::find_curve("again");
+    REQUIRE(replaced);
+    CHECK(replaced->points().size() == 3);
+}
+
 TEST_CASE("dual band: a mono image is refused with the reason", "[app][dual_band]") {
     Fixture fixture("mono", 1);
     ProcessWindow& process_window = fixture.open(separation());

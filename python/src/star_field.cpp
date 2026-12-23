@@ -346,41 +346,45 @@ py::tuple mosaic(const py::object& source, std::size_t grid, std::size_t crop_si
 } // namespace
 
 void register_star_field(py::module_& m) {
-    m.def("inspect_stars", &inspect, py::arg("image"), py::kw_only(),
-          py::arg("profile") = "gaussian", py::arg("beta") = py::none(), py::arg("faintest") = 5.0,
-          py::arg("largest") = 16.0, py::arg("grid") = 3, py::arg("threads") = 0,
-          py::arg("progress") = py::none(),
-          "Measures the stars of an image (a starbench.Image, an array, or the path of an image "
-          "file) and tells what they say about the image and the optics; changes nothing. Stars "
-          "are found as by measure_stars (faintest, largest) and fitted with an elliptical "
-          "profile: 'gaussian' or 'moffat' (beta None: fitted per star; else fixed, 1.5 to 10).\n\n"
-          "Returns a dict: 'width', 'height', 'profile'; 'summary' with the counts 'found', "
-          "'fitted', 'rejected' (hot pixels, cosmic ray hits, failed fits), 'used', and the stars "
-          "left out by the first reason that applies: 'saturated', 'faint' (signal to noise "
-          "below 10), 'crowded' (a neighbour within 2 x FWHM), 'edge', 'poor_fit'; the spreads "
-          "(dicts of 'count', 'median', 'mean', 'deviation' (1.4826 MAD), 'minimum', 'maximum') "
-          "of 'fwhm' (pixels, geometric mean of the axes), 'fwhm_major', 'eccentricity' "
-          "(sqrt(1 - (b/a)^2)), 'axis_ratio' (b/a), 'hfd' (half flux diameter), 'beta' and "
-          "'residual'; 'background', 'noise', 'weight' ((S / (noise x FWHM))^2, for comparing "
-          "frames), 'arcsec_per_pixel' and 'scale_source' (None without a scale in the header). "
-          "'zones': per zone of a grid x grid grid (2 to 9), row by row from the top left, "
-          "'left', 'top', 'width', 'height', 'stars', 'fwhm', 'eccentricity', 'hfd'. "
-          "'evaluation': the fit of FWHM over the field and of the elongations: 'stars', "
-          "'judged', 'problem', 'median_fwhm', 'scatter', 'centre_fwhm', 'corner_fwhm' (top "
-          "left, top right, bottom left, bottom right), 'tilt' (best to worst corner, pixels), "
-          "'tilt_error', 'tilt_direction' (degrees from the x axis towards y, where the stars "
-          "grow), 'curvature' (corners less centre), 'curvature_error', 'two_sides', "
-          "'two_sides_error', 'two_sides_direction', 'shared_elongation', 'shared_error', "
-          "'shared_direction', 'radial_elongation' (negative: tangential), 'radial_error', "
-          "'findings' (dicts of 'kind', 'strength', 'size', 'share', 'direction') and "
-          "'verdict' (plain English). 'stars': numpy arrays per star, brightest first: 'x', "
-          "'y', 'flux', 'amplitude', 'background', 'fwhm', 'fwhm_major', 'fwhm_minor', "
-          "'elongation', 'eccentricity', 'angle', 'hfd', 'beta', 'residual', "
-          "'signal_to_noise', 'saturated', 'crowded', 'edge', and 'use' (a list of 'used', "
-          "'saturated', 'faint', 'crowded', 'edge' or 'poor_fit').\n\n"
-          "One frame in focus cannot tell on which side of the focus a part of the field lies. "
-          "Raises ParameterError and ImageIoError. Releases the GIL; progress and Ctrl-C work "
-          "as for processes.");
+    m.def(
+        "inspect_stars", &inspect, py::arg("image"), py::kw_only(), py::arg("profile") = "gaussian",
+        py::arg("beta") = py::none(), py::arg("faintest") = 5.0, py::arg("largest") = 16.0,
+        py::arg("grid") = 3, py::arg("threads") = 0, py::arg("progress") = py::none(),
+        with_credits(
+            "Measures the stars of an image (a starbench.Image, an array, or the path of an image "
+            "file) and tells what they say about the image and the optics; changes nothing. Stars "
+            "are found as by measure_stars (faintest, largest) and fitted with an elliptical "
+            "profile: 'gaussian' or 'moffat' (beta None: fitted per star; else fixed, 1.5 to "
+            "10).\n\n"
+            "Returns a dict: 'width', 'height', 'profile'; 'summary' with the counts 'found', "
+            "'fitted', 'rejected' (hot pixels, cosmic ray hits, failed fits), 'used', and the "
+            "stars "
+            "left out by the first reason that applies: 'saturated', 'faint' (signal to noise "
+            "below 10), 'crowded' (a neighbour within 2 x FWHM), 'edge', 'poor_fit'; the spreads "
+            "(dicts of 'count', 'median', 'mean', 'deviation' (1.4826 MAD), 'minimum', 'maximum') "
+            "of 'fwhm' (pixels, geometric mean of the axes), 'fwhm_major', 'eccentricity' "
+            "(sqrt(1 - (b/a)^2)), 'axis_ratio' (b/a), 'hfd' (half flux diameter), 'beta' and "
+            "'residual'; 'background', 'noise', 'weight' ((S / (noise x FWHM))^2, for comparing "
+            "frames), 'arcsec_per_pixel' and 'scale_source' (None without a scale in the header). "
+            "'zones': per zone of a grid x grid grid (2 to 9), row by row from the top left, "
+            "'left', 'top', 'width', 'height', 'stars', 'fwhm', 'eccentricity', 'hfd'. "
+            "'evaluation': the fit of FWHM over the field and of the elongations: 'stars', "
+            "'judged', 'problem', 'median_fwhm', 'scatter', 'centre_fwhm', 'corner_fwhm' (top "
+            "left, top right, bottom left, bottom right), 'tilt' (best to worst corner, pixels), "
+            "'tilt_error', 'tilt_direction' (degrees from the x axis towards y, where the stars "
+            "grow), 'curvature' (corners less centre), 'curvature_error', 'two_sides', "
+            "'two_sides_error', 'two_sides_direction', 'shared_elongation', 'shared_error', "
+            "'shared_direction', 'radial_elongation' (negative: tangential), 'radial_error', "
+            "'findings' (dicts of 'kind', 'strength', 'size', 'share', 'direction') and "
+            "'verdict' (plain English). 'stars': numpy arrays per star, brightest first: 'x', "
+            "'y', 'flux', 'amplitude', 'background', 'fwhm', 'fwhm_major', 'fwhm_minor', "
+            "'elongation', 'eccentricity', 'angle', 'hfd', 'beta', 'residual', "
+            "'signal_to_noise', 'saturated', 'crowded', 'edge', and 'use' (a list of 'used', "
+            "'saturated', 'faint', 'crowded', 'edge' or 'poor_fit').\n\n"
+            "One frame in focus cannot tell on which side of the focus a part of the field lies. "
+            "Raises ParameterError and ImageIoError. Releases the GIL; progress and Ctrl-C work "
+            "as for processes.",
+            star_field_credits()));
     m.def("star_mosaic", &mosaic, py::arg("image"), py::kw_only(), py::arg("grid") = 3,
           py::arg("crop_size") = 256, py::arg("magnify") = 1, py::arg("reduce") = 1,
           py::arg("separation") = 4, py::arg("stretch") = true, py::arg("threads") = 0,

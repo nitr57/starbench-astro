@@ -8,7 +8,7 @@
 // 2. Scales. The hint's scale, then its other readings (scale_factors), each from scale / (1 +
 //    tolerance) to scale * (1 + tolerance); without a scale, a ladder from unknown_scale_low to
 //    unknown_scale_high in steps of 1.4 with a tolerance of 0.2, so that neighbouring ranges
-//    overlap.
+//    overlap, and a last one whose range ends at unknown_scale_high.
 // 3. Trial fields. For each scale, the field's cone has the radius of the image's half diagonal
 //    at the largest scale of the range. The first trial centre is the hint's; when it gives no
 //    match, centres follow on rings around the hint, 0.8 cone radii from ring to ring and at
@@ -31,8 +31,9 @@
 //    yet lies within the match radius (0.4 % of the half diagonal, from 3 to 8 pixels). Chance
 //    alone pairs on average E = n_catalogue n_image pi r^2 / area of them (the catalogue stars
 //    that fall into the image, the image stars, the radius r); the best similarity must pair at
-//    least 2 + E + max(6 sqrt(E), 4) and at least least_plate_stars, the test of the star
-//    matching of the registration (frames/star_matching.cpp): E is the mean of a Poisson count.
+//    least 2 + E + max(6 sqrt(E), 4), 2 more than chance reaches with a probability of 1e-6
+//    (E is the mean of a Poisson count) and least_plate_stars: the test of the star matching of
+//    the registration (frames/star_matching.cpp).
 //    Where no similarity passes, the field is matched a second way, for images whose brightest
 //    stars are not the catalogue's brightest: a strongly stretched image, in which the
 //    brightest stars are too large to be found as stars, or one with knots of a nebula among
@@ -44,9 +45,9 @@
 //    centre. The catalogue stars around its field are paired with the image stars (each once,
 //    the nearest pairs first) and the solution fitted (plate_fit.h): three rounds of the linear
 //    solution at the match radius, then with the distortion of the order asked for and a radius
-//    of five times the RMS of the residuals (at least 2 pixels), until the pairs no longer
-//    change. The final pairs must pass the test against chance again, and the scale must lie in
-//    the range tried.
+//    of five times the RMS of the residuals (at least 2 pixels, at most the match radius), until
+//    the pairs no longer change. The final pairs must pass the test against chance again, and the
+//    scale must lie in the range tried.
 // 7. Last fit. The brightest few hundred pairs leave the corners loose; the solution that stands
 //    is fitted once more to every star of the image (the 20000 brightest round ones at most) and
 //    of the catalogue that it brings together. The search's answer is only as deep as the search
@@ -54,9 +55,9 @@
 //    stars as the image has stars: the count the search's answer puts into the image, scaled by
 //    the counts of the whole sky by magnitude (catalogue/sky_density.h). That query asks the
 //    stored sky tiles alone (ConeQuery::stored_only: the local catalogue and the cache, never the
-//    archive), which answer as deep as they go; their answer replaces the search's where it goes
-//    deeper. Up to four rounds pair (nearest pairs first, at five times the RMS, at least 2
-//    pixels) and fit, until the pairs no longer change; the fit is taken when it holds more pairs
+//    services), which answer as deep as they go; their answer replaces the search's where it goes
+//    deeper. Up to four rounds pair (nearest pairs first, at five times the RMS, 2 pixels to the
+//    match radius) and fit, until the pairs no longer change; it is taken when it holds more pairs
 //    than the search's, passes the test against chance among all stars at the radius of its last
 //    pairing, and keeps the scale in range. The pairs are not weighted by the signal to noise of
 //    their image stars: on synthetic fields with realistic noise the faint stars' positions were
@@ -65,7 +66,8 @@
 //    in white noise (sqrt(2 / pi) pixels per axis over the peak's signal to noise, from its
 //    Fisher information) did not bring the corners closer. Cancelling ends the solve here too;
 //    when the time budget runs out, the last fit stops before its next round, and the search's
-//    solution stands unless a finished round gave a fit to take.
+//    solution stands unless a finished round gave a fit to take. A round that fails ends the last
+//    fit too, with the fit of the round before it, if there was one.
 
 // 8. Blind solving (PlateSolveLimits::blind). The blind solver (starbench/blind_solver.h) gets
 //    the stars already measured and gives a rough centre and scale, or nothing. With it, the run
@@ -152,6 +154,14 @@ constexpr std::size_t least_dense_stars = 20;
 /// beyond this, the model and not the number of pairs limits them.
 constexpr std::size_t most_fit_stars = 20000;
 constexpr int final_rounds = 4;
+
+/// The least number of pairs that passes the test against chance (step 5 above) when chance
+/// makes expected of them on average.
+std::size_t clear_of_chance(double expected) {
+    const double deviations = expected + std::max(6.0 * std::sqrt(expected), 4.0);
+    return static_cast<std::size_t>(std::ceil(
+        2.0 + std::max(deviations, static_cast<double>(detail::pairs_beyond_chance(expected)))));
+}
 
 constexpr const char* no_hint_message =
     "no centre to search around was given: the solver needs the approximate right ascension and "
@@ -477,6 +487,10 @@ std::vector<ScaleTrial> Solver::make_trials() const {
              scale *= ladder_step) {
             scales.push_back(scale);
         }
+        // The last step can end below the top of the range.
+        if (const double last = unknown_scale_high / (1.0 + tolerance); scales.back() < last) {
+            scales.push_back(last);
+        }
     }
     const double wanted = 2.0 * static_cast<double>(options_.reference_stars);
     std::vector<ScaleTrial> trials;
@@ -592,8 +606,7 @@ std::size_t Solver::needed_pairs(std::size_t catalogue_inside, double radius) co
     const double expected = static_cast<double>(catalogue_inside) *
                             static_cast<double>(image_points_.size()) * std::numbers::pi * radius *
                             radius / (width_ * height_);
-    const double needed = 2.0 + expected + std::max(6.0 * std::sqrt(expected), 4.0);
-    return std::max(least_plate_stars, static_cast<std::size_t>(std::ceil(needed)));
+    return std::max(least_plate_stars, clear_of_chance(expected));
 }
 
 std::optional<PlateSolution> Solver::try_field(const SkyPosition& centre, const ScaleTrial& trial) {
@@ -986,14 +999,14 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
                 std::size_t image;
             };
             std::vector<Candidate> found;
-            wide_inside = 0;
+            std::size_t inside = 0;
             for (std::size_t index = 0; index < offered.size(); ++index) {
                 const auto pixel = wide.sky_to_pixel(offered[index]->position);
                 if (!pixel || !(pixel->x >= 0.0 && pixel->x < width_ && pixel->y >= 0.0 &&
                                 pixel->y < height_)) {
                     continue;
                 }
-                ++wide_inside;
+                ++inside;
                 const std::size_t image = all_grid_->nearest(pixel->x, pixel->y, wide_radius);
                 if (image != StarGrid::none) {
                     found.push_back({std::hypot(all_points_[image].x - pixel->x,
@@ -1001,7 +1014,6 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
                                      index, image});
                 }
             }
-            paired_radius = wide_radius;
             std::sort(found.begin(), found.end(), [](const Candidate& a, const Candidate& b) {
                 return std::tie(a.distance, a.catalogue, a.image) <
                        std::tie(b.distance, b.catalogue, b.image);
@@ -1033,10 +1045,12 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
                 if (!problem.empty()) {
                     say(problem);
                 }
-                fitted = false;
+                // The fit of the round before stands.
                 break;
             }
             fitted = true;
+            wide_inside = inside;
+            paired_radius = wide_radius;
             wide = wide_fit->coordinates;
             wide_order = wide_fit->order;
             wide_pairs.clear();
@@ -1065,8 +1079,7 @@ PlateSolution Solver::conclude(const Accepted& accepted, const ScaleTrial& trial
                                 paired_radius * paired_radius / (width_ * height_);
         const double wide_scale = wide.pixel_scale();
         if (fitted && wide_pairs.size() > matched.size() &&
-            static_cast<double>(wide_pairs.size()) >=
-                2.0 + expected + std::max(6.0 * std::sqrt(expected), 4.0) &&
+            wide_pairs.size() >= clear_of_chance(expected) &&
             wide_scale >= trial.low / scale_slack && wide_scale <= trial.high * scale_slack) {
             coordinates = wide;
             fitted_order = wide_order;
@@ -1404,8 +1417,8 @@ PlateSolveHint hint_from_metadata(const ImageMetadata& metadata) {
     hint.centre = pointing.centre;
     hint.pixel_scale = pointing.pixel_scale;
     // Only a scale from the pixel size may have left the binning out.
-    if (pointing.pixel_scale && pointing.binning > 1.0 && pointing.pixel_size &&
-        pointing.focal_length) {
+    if (pointing.pixel_scale && pointing.binning > 1.0 &&
+        pointing.scale_keywords.starts_with("FOCALLEN")) {
         hint.scale_factors.push_back(pointing.binning);
     }
     return hint;

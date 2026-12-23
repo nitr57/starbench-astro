@@ -499,10 +499,11 @@ DisplayStretchWindow::DisplayStretchWindow(QWidget* parent) : QWidget(parent) {
     buttons->addWidget(reset_button_);
     apply_button_ = new QPushButton(tr("Apply to the Image"), this);
     apply_button_->setObjectName(QStringLiteral("display_stretch_apply"));
-    apply_button_->setToolTip(tr("Stretches the image as it is shown now, as a step of the "
-                                 "history (Auto Stretch for an automatic stretch, Histogram "
-                                 "Stretch for one set by hand), and switches the display stretch "
-                                 "off, so that the picture stays."));
+    apply_button_->setToolTip(
+        tr("Stretches the image as it is shown now, as a step of the "
+           "history (Auto Stretch for an automatic stretch, Histogram "
+           "Stretch for one set by hand or read from the file), and switches the display stretch "
+           "off, so that the picture stays."));
     set_button_look(*apply_button_, ButtonLook::primary);
     buttons->addWidget(apply_button_);
     const int row_height =
@@ -830,9 +831,30 @@ QString DisplayStretchWindow::apply_problem() const {
         return tr("The image has a selection that is on: the step would stretch only what it "
                   "selects. Switch the selection off first.");
     }
+    const DisplayStretch& stretch = target_->view().document_display_stretch();
     QString problem;
-    if (!display_stretch_step(target_->view().document_display_stretch(), &problem)) {
+    if (!display_stretch_step(stretch, &problem)) {
         return problem;
+    }
+    if (!stretch.by_hand && !stretch.from_file && session.statistics() != nullptr) {
+        // What Auto Stretch refuses in the image itself, whose shown channels it measures.
+        const std::span<const ChannelStatistics> statistics = *session.statistics();
+        const std::size_t channels = display_channel_count(*session.image());
+        for (const ChannelStatistics& channel :
+             statistics.first(std::min(statistics.size(), channels))) {
+            if (channel.finite_count == 0) {
+                continue;
+            }
+            if (channel.median >= 1.0) {
+                return tr("The median of a channel is 1 or more, which Auto Stretch refuses. Bring "
+                          "the image to the range 0 to 1 first.");
+            }
+            if (!stretch.settings.link_channels && channel.median <= 0.0) {
+                return tr("The median of a channel is at or below 0, which Auto Stretch refuses "
+                          "with the channels stretched apart. Stretch the channels together, or "
+                          "raise the channel above 0 first.");
+            }
+        }
     }
     return {};
 }

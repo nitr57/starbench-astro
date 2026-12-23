@@ -25,6 +25,7 @@
 
 #include "command_icons.h"
 #include "open_image_input.h"
+#include "running_work.h"
 #include "star_alignment_run.h"
 #include "steady_text.h"
 
@@ -53,7 +54,7 @@ class HelpTip;
 class Log;
 class ParameterForm;
 
-class StarAlignmentWindow : public QWidget, public CommandIconWindow {
+class StarAlignmentWindow : public QWidget, public CommandIconWindow, public RunningWork {
     Q_OBJECT
 
   public:
@@ -121,6 +122,9 @@ class StarAlignmentWindow : public QWidget, public CommandIconWindow {
     bool run();
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
+    /// The run, until it is cancelled (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override;
+    void end_work() override;
     /// The report of the last run that finished, if there was one.
     [[nodiscard]] const std::optional<RegistrationReport>& report() const noexcept {
         return report_;
@@ -200,6 +204,8 @@ class StarAlignmentWindow : public QWidget, public CommandIconWindow {
     /// Names at run start, even if an image was renamed or closed meanwhile.
     QStringList result_names_;
     QString run_reference_;
+    /// What the engine calls that image in the place of a path, for its messages.
+    QString run_reference_key_;
     std::vector<Frame> frames_;
     int reference_ = 0;
     bool running_ = false;

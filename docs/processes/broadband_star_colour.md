@@ -110,9 +110,9 @@ colours against the expected ones.
 | Search radius | `search_radius` | Fine tuning | real number from 0.5 to 50 px | `3` px | | How far from where the solution puts a catalogue star the star found in the image may lie. |
 | Disagreement | `disagreement` | Fine tuning | real number from 2 to 20 | `4` | | How far, in standard deviations, a star's measured colour may lie from its catalogue colour before it is reported (an emission-line star, a variable, a wrong match); the catalogue's colour is kept. |
 | Lowest signal to noise | `lowest_signal_to_noise` | Fine tuning | real number from 0 to 1000 | `10` | | Stars measured with a lower signal to noise ratio in any channel take no colour from their own light. |
-| Saturation level | `saturation_level` | Fine tuning | real number from 0 to 1 | `0` | | The sample value at which the sensor clips; samples at or above it are not measured. 0 recognises saturated stars by their flat top alone. |
+| Saturation level | `saturation_level` | Fine tuning | real number from 0 to 1 | `0` | | The sample value at which the sensor clips; samples at or above it are not measured. With 0 a star counts as saturated if its top is flat or two pixels of its circle reach the largest value of the image. |
 | Faintest | `faintest` | Fine tuning | real number from 2 to 100 | `5` | | How far above the noise a star's peak must stand to be found, in noise widths. |
-| Largest | `largest` | Fine tuning | real number from 4 to 128 px | `16` px | | The size from which bright spots count as extended objects, not stars. |
+| Largest | `largest` | Fine tuning | real number from 4 to 128 px | `16` px | | The size beyond which bright spots count as extended objects, not stars, unless they are round as a bright star or thin as its spikes. |
 | Kept curves | `kept_curves` | Fine tuning | text of at most 2000000 bytes that the program fills in; the window has no field for it | empty | | The imported curves these settings use, as they were when a step or an adjustment layer was made with them, so that it gives the same result whatever the folder of imported curves comes to hold. The program fills it in; empty, the curves are read from the folder. |
 
 <!-- END GENERATED PARAMETERS broadband_star_colour -->
@@ -272,8 +272,11 @@ $$
 Code: `engine/src/processes/broadband_star_colour.cpp`, function `measured_colours`.
 Starbench's derivation: with the logarithm, a gain of a channel becomes an offset.
 
-Only stars with a signal to noise ratio of at least `lowest_signal_to_noise` in every channel are
-used.
+Only stars with a signal to noise ratio $F_j / \sqrt{\mathrm{var} F_j}$ of at least
+`lowest_signal_to_noise` in every channel are used. The variance holds the noise of the pixels in the
+circle and the [error of the curved
+background](../methods/aperture-photometry.md#the-form-in-broadband-star-colour). The second is about
+as large as the first, and for a saturated star about six times as large.
 
 The channels of the image may have been multiplied, so $m_j$ is off by a constant $g_j$, the gain.
 Three ways give it, tried in this order:
@@ -354,7 +357,8 @@ that much.
 The median goes over the matched stars whose fit finds no flat top, and $\Phi_{\text{min}}$ is the
 light of the faintest star found. The limit is rounded up to a tenth. With fewer than 3 stars for
 $Z$ it is the first limit plus 2, again at most 19. The second limit is used only if it lies deeper
-than the first.
+than the first. In a very dense field a single request does not bring all the stars; the program
+then asks for the part of the sky concerned in several requests.
 
 A star of the catalogue belongs to the nearest star of the image that is still free, within
 `search_radius`, the brightest first. If its $M$ differs from $Z - 2.5 \log_{10} \Phi$ by more than
@@ -446,9 +450,9 @@ error of a colour is given as a natural logarithm, so 0.01 is about 1 %.
 
 | Colour from | Stars | Error at most |
 |---|---|---|
-| spectrum | all | 0.005 with almost no noise, 0.02 with noise |
+| spectrum | all | 0.003, with and without noise |
 | relation of the field | along the main sequence, not reddened, 2600 to 10500 K | 0.08 |
-| colour index as a black body | black bodies, not reddened, 2600 to 10500 K | 0.03 |
+| colour index as a black body | black bodies, not reddened, 2600 to 10500 K | 0.0001 |
 | colour index as a black body | with strong lines or bands (types A and M), not reddened | 0.08 |
 | light in the image | black bodies below 30000 K, not reddened, signal to noise ratio of 50 or more | 0.03 |
 | light in the image | black bodies, not reddened, ratio from 15 to 30 | 0.06 as a root mean square |
@@ -462,9 +466,10 @@ error of a colour is given as a natural logarithm, so 0.01 is about 1 %.
 The rows of the light in the image are measured with the balance from the header. A star that dust
 makes redder than a black body of 2500 K takes the colour of that black body.
 
-For stars of type A the colour measured in the image stays off, and the test sets no bound. Their
-hydrogen line takes light out of H-alpha, and a gain for the whole channel cannot make up for what
-only these stars show.
+For stars of type A the colour measured in the image stays off. Their hydrogen line takes light out of
+H-alpha, and a gain for the whole channel cannot make up for what only these stars show. Computed from
+the spectra of the field, red over green comes out 0.11 too low and blue over green 0.25 too high, as
+natural logarithms. The test holds the mean of these stars to that within the noise, 0.02 and 0.04.
 
 On the CPU, the result does not depend on the number of threads.
 
@@ -494,7 +499,8 @@ checked too.
 - If a channel curve that the header names is gone, no colour is measured in the image, and a
   warning says so. The same holds if the channels give no signal in the range of the spectra. If the
   white that the header names is gone, **As the image's calibration** takes the average spiral
-  galaxy.
+  galaxy, and colours measured in the image without catalogue stars rest on the typical star; a
+  warning says each.
 - If the image was solved first, the solution is written into the header. The keywords of [Flux
   Calibration](flux_calibration.md) are removed.
 - Selection and mask: the stars are found in the whole image. A selection mixes the result with the

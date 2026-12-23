@@ -118,7 +118,7 @@ removed.
 
 | Keyword | Type | Meaning | Written by | Read by |
 |---|---|---|---|---|
-| `BAYERPAT` | text | colours of a raw colour frame: the top row and then the row below, `RGGB`, `BGGR`, `GRBG` or `GBRG` | camera raw files, Calibration, Make Master, defect maps; moved with the pixels by Crop and by the quarter turns and mirrors of Rotate; the graphical program for an XISF file that gives the pattern as an element | [Debayer](../procedures/debayer.md#the-bayer-pattern), Calibration, Cosmetic Correction, Star Alignment, Drizzle Integration, Preprocessing, Field Illumination, geometry processes, camera suggestions, File Browser |
+| `BAYERPAT` | text | colours of a raw colour frame: the top row and then the row below, `RGGB`, `BGGR`, `GRBG` or `GBRG` | camera raw files, Calibration, Make Master, defect maps; moved with the pixels by Crop and by the quarter turns and mirrors of Rotate; opening a frame whose file gives the pattern as an element or stores the rows bottom up | [Debayer](../procedures/debayer.md#the-bayer-pattern), Calibration, Cosmetic Correction, Star Alignment, Drizzle Integration, Preprocessing, Field Illumination, geometry processes, camera suggestions, File Browser |
 | `XBAYROFF`, `YBAYROFF` | whole number | columns and rows by which the pattern is moved; missing or not whole: 0 | | with `BAYERPAT` |
 | `COLORTYP` | text | kind of colour data; counts only where it names a pattern | | camera suggestions |
 | `FILTER` | text | filter in front of the camera | [Dual-Band Separation](../processes/dual_band_separation.md): `Ha`, `OIII` | Preprocessing, Combine Channels, filter suggestions, Gradient Removal by Reference, Field Illumination, Match Fields, Narrowband Studio |
@@ -142,8 +142,8 @@ What is taken first is explained in
 | `RA`, `DEC` | number or text; number: degrees; text `5 35 17.3`: hours for `RA`, degrees for `DEC` | approximate centre | | Plate Solve, catalogue download |
 | `OBJCTRA`, `OBJCTDEC` | text, hours and degrees | approximate centre | | the same, where `RA` and `DEC` are missing |
 | `FOCALLEN` | number, mm | focal length | camera raw files, if the lens gives its aperture | the same; Annotate, File Browser, Preprocessing if frames are kept apart by it |
-| `XPIXSZ`, `YPIXSZ`, `PIXSIZE1`, `PIXSIZE2` | number, µm | size of a pixel, binning included | adapted when an image is resampled, binned, drizzled or debayered as superpixels | Plate Solve and other uses of the pixel scale; `XPIXSZ` in the File Browser |
-| `PIXSCALE`, `SCALE` | number, arcseconds per pixel | scale, used where focal length or pixel size is missing | adapted likewise, but not by Debayer; removed if the pixels are no longer square | the same |
+| `XPIXSZ`, `YPIXSZ`, `PIXSIZE1`, `PIXSIZE2` | number, µm | size of a pixel, binning included | adapted when an image is resampled, binned, drizzled or debayered as superpixels, and by Star Alignment where [the scale differs](../procedures/star_alignment.md#frames-and-files) | Plate Solve and other uses of the pixel scale; `XPIXSZ` in the File Browser |
+| `PIXSCALE`, `SCALE` | number, arcseconds per pixel | scale, used where focal length or pixel size is missing | adapted likewise; removed if the pixels are no longer square, small differences by rounding to whole pixels aside | the same |
 
 ### Astrometric solution
 
@@ -170,8 +170,6 @@ is refused stands under
 | `AP_ORDER`, `BP_ORDER`, `AP_p_q`, `BP_p_q` | whole number; number | the way back [S5] | with a distortion, if known |
 | `WCSNAME`, `LATPOLE`, `CROTA1`, `A_DMAX`, `B_DMAX`, `PVi_j`, `PSi_j` | | | not read; removed with the solution |
 
-Star Alignment leaves `RADECSYS` and `PSi_j` of the frame in the header of its result.
-
 An edit of the header can move these keywords, change their comments or remove them all. It cannot
 change a part of a solution that Starbench reads.
 
@@ -180,8 +178,8 @@ change a part of a solution that Starbench reads.
 | Keyword | Type, unit | Meaning | Written by | Read by |
 |---|---|---|---|---|
 | `PEDESTAL` | number, data numbers of 16 bits | value added to every sample | Calibration with an output pedestal | [Calibration](../procedures/calibration.md#inputs), without its sign, unless another keyword is named |
-| `DEFHOT`, `DEFCOLD` | whole number | hot and cold pixels: replaced in a frame, marked in a defect map | Calibration, defect maps | |
-| `DEFNAN` | whole number | defective pixels without a usable neighbour, which became NaN | Calibration | |
+| `DEFHOT`, `DEFCOLD` | whole number | hot and cold pixels: replaced in a frame, marked in a defect map | Calibration, Cosmetic Correction, defect maps | |
+| `DEFNAN` | whole number | defective pixels without a usable neighbour, which became NaN | Calibration, Cosmetic Correction | |
 | `SBOVCNT` | whole number, 1 to 16 | number of the following fields | Make Master with an overscan correction | [Calibration](../procedures/calibration.md#inputs) |
 | `SBOV00`, `SBOV01` … | text, up to 56 characters | the overscan regions, cut into pieces | the same | the same |
 | `BIASMODL` | text | `superbias`: how the master bias was modelled | [superbias](../procedures/masters.md#the-superbias) | replaced by the next superbias |
@@ -262,7 +260,7 @@ by Reference read them. The page
 | `PHOTSYS` | text | system of the magnitudes, `AB` |
 | `FLUXCAL` | text | `ABSOLUTE` |
 | `FLUXCAT` | text | catalogue of the stars |
-| `FLUXPSCL` | number, arcseconds per pixel | scale at which the zero points hold |
+| `FLUXPSCL` | number, arcseconds per pixel | scale at which the zero points hold; Crop, Resample, Reproject to Sky Grid and Star Alignment [adapt both](../methods/flux-scale.md#when-the-image-is-resampled) to the new pixels |
 | `BUNIT` | text | unit of the samples: `Jy/arcsec**2` if they were scaled to it |
 
 ### Mosaics and sky surveys

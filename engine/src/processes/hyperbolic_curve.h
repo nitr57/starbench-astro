@@ -14,7 +14,7 @@ namespace starbench::detail {
 enum class CurveBase { generalised_hyperbolic, midtone_transfer, arcsinh, power_law };
 
 /// The generalised hyperbolic stretch of D. Payne and M. Cranfield, "Generalized Hyperbolic
-/// Stretch" (2021 to 2022), as the documentation of its equations describes it: a base function
+/// Stretch" (2021 to 2023), as the documentation of its equations describes it: a base function
 /// G with G(0) = 0, increasing and concave, mirrored at the symmetry point SP, continued by
 /// straight lines below the shadow protection LP and above the highlight protection HP, and
 /// normalised so that 0 and 1 stay in place. The documentation of version 3.0.4 (2023), section 5

@@ -21,7 +21,7 @@ namespace starbench::detail {
 /// without a dark), divided by the flat over its mean (flat null without a flat; mean_even in the
 /// even columns of the frame, mean_odd in the odd ones; a quotient below minimum_flat or not
 /// finite makes the result NaN), plus literal_pedestal, limited to 0 to 1 unless NaN (if clip),
-/// rounded to float.
+/// rounded to float; NaN where the result before the limit is infinite as a float.
 struct CalibrationRow {
     const float* input;
     /// May be input.

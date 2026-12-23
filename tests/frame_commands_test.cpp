@@ -88,6 +88,20 @@ template <typename Options, typename Output> struct Written {
 
 } // namespace
 
+TEST_CASE("the frame commands declare the least width of the sharpest stars", "[frame_commands]") {
+    for (const auto& [declaration, identifier] :
+         {std::pair{&starbench::calibration_declaration(), "star_fwhm"},
+          std::pair{&starbench::calibration_declaration(), "cosmetic_star_fwhm"},
+          std::pair{&starbench::cosmetic_correction_declaration(), "star_fwhm"}}) {
+        CAPTURE(declaration->identifier, identifier);
+        ParameterSet set(*declaration);
+        // 0 is Automatic; a run refuses any other width below half a pixel.
+        CHECK_THROWS_AS(set.set(identifier, 0.4), starbench::ParameterError);
+        set.set(identifier, 0.5);
+        set.set(identifier, 0.0);
+    }
+}
+
 TEST_CASE("frame commands: the declarations in their order", "[frame_commands]") {
     std::vector<std::string> identifiers;
     for (const ProcessDeclaration* declaration : frame_command_declarations()) {
@@ -613,6 +627,13 @@ shared_integration_changes(std::function<const IntegrationOptions&(const Convert
          }},
         {"sigma_low", 2.5, [=](const C& c) { return get(c).sigma_low == 2.5; }},
         {"sigma_high", 2.5, [=](const C& c) { return get(c).sigma_high == 2.5; }},
+        {"winsorisation_cutoff", 8.0,
+         [=](const C& c) { return get(c).winsorisation_cutoff == 8.0; }},
+        {"linear_fit_low", 3.0, [=](const C& c) { return get(c).linear_fit_low == 3.0; }},
+        {"linear_fit_high", 3.0, [=](const C& c) { return get(c).linear_fit_high == 3.0; }},
+        {"esd_outliers", 0.2, [=](const C& c) { return get(c).esd_outliers == 0.2; }},
+        {"esd_significance", 0.01, [=](const C& c) { return get(c).esd_significance == 0.01; }},
+        {"esd_low_relaxation", 2.0, [=](const C& c) { return get(c).esd_low_relaxation == 2.0; }},
         {"min_max_low", std::int64_t{2}, [=](const C& c) { return get(c).min_max_low == 2; }},
         {"min_max_high", std::int64_t{3}, [=](const C& c) { return get(c).min_max_high == 3; }},
         {"percentile_low", 0.4, [=](const C& c) { return get(c).percentile_low == 0.4; }},
@@ -727,12 +748,6 @@ TEST_CASE("frame commands: Integration", "[frame_commands]") {
         {"local_rejection", false, [](const C& c) { return !c.local_rejection; }},
         {"local_output", false, [](const C& c) { return !c.local_output; }},
         {"local_fallback", true, [](const C& c) { return c.local_fallback; }},
-        {"winsorisation_cutoff", 8.0, [](const C& c) { return c.winsorisation_cutoff == 8.0; }},
-        {"linear_fit_low", 3.0, [](const C& c) { return c.linear_fit_low == 3.0; }},
-        {"linear_fit_high", 3.0, [](const C& c) { return c.linear_fit_high == 3.0; }},
-        {"esd_outliers", 0.2, [](const C& c) { return c.esd_outliers == 0.2; }},
-        {"esd_significance", 0.01, [](const C& c) { return c.esd_significance == 0.01; }},
-        {"esd_low_relaxation", 2.0, [](const C& c) { return c.esd_low_relaxation == 2.0; }},
         {"large_scale", choice_of("low"),
          [](const C& c) { return c.large_scale_low && !c.large_scale_high; }},
         {"large_scale", choice_of("high"),
@@ -871,4 +886,20 @@ TEST_CASE("frame commands: Masters", "[frame_commands]") {
         {"percentile_high", 0.3, [](const C& c) { return c.percentile_high == 0.3; }},
     };
     check_changes(masters_declaration(), masters_options, changes);
+
+    // Integration's method of the same arithmetic has another identifier and the same name.
+    const auto label = [](const ProcessDeclaration& declaration, const char* identifier) {
+        const auto& choices =
+            std::get<ChoiceParameter>(declaration.find_parameter("rejection")->kind).options;
+        const auto found = std::find_if(choices.begin(), choices.end(), [&](const auto& option) {
+            return option.identifier == identifier;
+        });
+        REQUIRE(found != choices.end());
+        const std::string text = found->label;
+        return text.substr(text.find(':') + 1);
+    };
+    CHECK(label(masters_declaration(), "winsorised_sigma_clipping") ==
+          "Robust winsorised sigma clipping");
+    CHECK(label(integration_declaration(), "robust_winsorised_sigma_clipping") ==
+          label(masters_declaration(), "winsorised_sigma_clipping"));
 }

@@ -49,6 +49,7 @@ using starbench::ParameterSet;
 using starbench::PlacementGauge;
 using starbench::PlacementModel;
 using starbench::PlacementOptions;
+using starbench::PlacementScatter;
 using starbench::Process;
 using starbench::SkyGrid;
 using starbench::SkyPosition;
@@ -440,6 +441,111 @@ TEST_CASE("Placement: the models, a distortion left out and the reference gauge"
         CHECK_THAT(referenced.report.overlaps[o].rms_after,
                    WithinAbs(affine.report.overlaps[o].rms_after, 0.02));
     }
+}
+
+TEST_CASE("Placement: the mean of the curvature stays 0 for fields of 20000 pixels",
+          "[sky_mosaic][placement]") {
+    // Two fields 20000 pixels wide and 120 high, one above the other, with 150 stars along
+    // their overlap; the solution of the first leaves out a distortion.
+    TruthSky wide;
+    wide.centre = sky_centre;
+    wide.fwhm = 6.0;
+    const starbench::WorldCoordinates place = starbench::SkyGrid{sky_centre, 2.0, 0.0}.solution();
+    for (int k = 0; k < 150; ++k) {
+        const double x = -9800.0 + 131.0 * static_cast<double>(k);
+        const double y = static_cast<double>((k * 7) % 11) - 5.0;
+        wide.stars.push_back({place.pixel_to_sky({x, y}), 0.3 + 0.01 * ((k * 13) % 40)});
+    }
+    std::vector<FieldCut> cuts(2);
+    std::vector<Image> fields;
+    for (std::size_t k = 0; k < 2; ++k) {
+        cuts[k].name = "Field " + std::to_string(k + 1);
+        cuts[k].centre = place.pixel_to_sky({0.0, k == 0 ? -25.0 : 25.0});
+        cuts[k].width = 20000;
+        cuts[k].height = 120;
+        cuts[k].noise = 0.002;
+        cuts[k].seed = static_cast<unsigned>(k + 1);
+        cuts[k].distortion = k == 0 ? 3.0 : 0.0;
+        fields.push_back(starbench::test::render_field(wide, cuts[k]));
+    }
+    misplace(fields[0], 0.3, 0.0, 0.0, 1.0, true);
+    PlacementOptions options;
+    options.model = PlacementModel::second_degree;
+    options.gauge = PlacementGauge::mean;
+    const FieldPlacement placement = starbench::refine_placement(
+        field_images(fields, cuts), SkyGrid{sky_centre, 2.0, 0.0}, options);
+    REQUIRE(placement.corrections.size() == 2);
+    CAPTURE(placement.report.fields[0].pairs);
+    const auto& first = placement.corrections[0];
+    const auto& second = placement.corrections[1];
+    CAPTURE(first.x[0], first.x[1], first.x[3], second.x[0], second.x[1], second.x[3]);
+    CHECK(std::abs(first.x[3]) > 0.1);
+    CHECK_THAT(first.x[3] + second.x[3], WithinAbs(0.0, 1e-4));
+    CHECK_THAT(first.x[1] + second.x[1], WithinAbs(0.0, 1e-4));
+    CHECK_THAT(first.x[0] + second.x[0], WithinAbs(0.0, 1e-4));
+}
+
+TEST_CASE("Placement: a pair is measured by the scatter in both directions",
+          "[sky_mosaic][placement]") {
+    // Two fields without noise, whose stars agree far better than 0.05 pixel; the second sees one
+    // star of the overlap 0.28 pixel further north. That is more than 4.685 times the least
+    // scatter along one axis (0.23 pixel) and less than sqrt(2) times as much (0.33 pixel).
+    const std::vector<FieldCut> cuts =
+        starbench::test::layout(sky_centre, 2, 1, 0.3, 2.0, 0.0, false, 320, 240);
+    TruthSky other = sky();
+    const auto middle =
+        std::min_element(other.stars.begin(), other.stars.end(), [](const auto& a, const auto& b) {
+            // Bright ones near the centre first: they are surely measured.
+            const auto rank = [](const auto& star) {
+                return starbench::angular_distance(star.position, sky_centre) +
+                       (star.peak < 0.4 ? 10.0 : 0.0);
+            };
+            return rank(a) < rank(b);
+        });
+    middle->position = starbench::offset_position(middle->position, 0.0, 0.28 * 2.0 / 3600.0);
+    const std::vector<Image> fields{starbench::test::render_field(sky(), cuts[0]),
+                                    starbench::test::render_field(other, cuts[1])};
+    const SkyGrid grid = grid_of(fields, cuts);
+    const FieldPlacement placement =
+        starbench::refine_placement(field_images(fields, cuts), grid, {});
+    REQUIRE(placement.report.overlaps.size() == 1);
+    CAPTURE(placement.report.scatter, placement.report.overlaps[0].pairs);
+    CHECK(placement.report.scatter < 0.05);
+    CHECK(placement.report.overlaps[0].rejected == 0);
+    // By the scatter along one axis it is left out.
+    const FieldPlacement strict = starbench::refine_placement(
+        field_images(fields, cuts), grid, PlacementOptions{.scatter = PlacementScatter::one_axis});
+    CHECK(strict.report.overlaps[0].rejected == 1);
+    CHECK(strict.report.overlaps[0].pairs + 1 == placement.report.overlaps[0].pairs);
+
+    // The process has the same choice and the same default, and does not give the one solution
+    // for the other.
+    std::map<std::string, Image> images;
+    for (std::size_t i = 0; i < cuts.size(); ++i) {
+        images.emplace(cuts[i].name, fields[i]);
+    }
+    ExecutionContext context = with_images(images);
+    context.target_name = cuts[0].name;
+    ParameterSet parameters = reprojection().default_parameters();
+    CHECK(parameters.choice("placement_scatter") == "both_axes");
+    // A stored step or icon that does not name the choice takes the default too.
+    CHECK(reprojection().stored_parameters().choice("placement_scatter") == "both_axes");
+    parameters.set(std::string(starbench::fields_parameter), names_text(cuts));
+    parameters.set("placement", std::string("refined"));
+    parameters.set("grid", std::string("given"));
+    parameters.set("centre_ra", grid.centre.ra);
+    parameters.set("centre_dec", grid.centre.dec);
+    parameters.set("scale", grid.scale);
+    parameters.set("rotation", grid.rotation);
+    const auto corrections = [&](const ParameterSet& set) {
+        return reprojection()
+            .settle(fields[0], set, context)
+            .parameters.text("placement_corrections");
+    };
+    CHECK(corrections(parameters) ==
+          starbench::placement_solution_text(grid, placement.corrections));
+    parameters.set("placement_scatter", std::string("one_axis"));
+    CHECK(corrections(parameters) == starbench::placement_solution_text(grid, strict.corrections));
 }
 
 TEST_CASE("Placement: a chain of eight does not let the errors grow", "[sky_mosaic][placement]") {

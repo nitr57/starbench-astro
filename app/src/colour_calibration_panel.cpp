@@ -5,6 +5,7 @@
 #include <starbench/broadband_star_colour.h>
 #include <starbench/catalogue_colour_calibration.h>
 #include <starbench/flux_scale.h>
+#include <starbench/spectral_curves.h>
 
 #include "colour_calibration_panel.h"
 
@@ -17,11 +18,13 @@
 #include "parameter_form.h"
 #include "style.h"
 
+#include <QCoreApplication>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QLabel>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
@@ -30,11 +33,14 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <initializer_list>
 #include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
+#include <vector>
 
 namespace starbench::app {
 
@@ -643,7 +649,8 @@ ColourCalibrationPanel::ColourCalibrationPanel(ParameterForm& form, QWidget* par
     note_->set_possible_texts(notes);
     row->addWidget(note_, 1);
     layout->addLayout(row);
-    show_note(QString(), false);
+    const QString left_out = left_out_curves_note();
+    show_note(left_out, !left_out.isEmpty());
 
     summary_ = text_label(this, "colour_calibration_summary");
     layout->addWidget(summary_);
@@ -701,6 +708,16 @@ QString infrared_note(const ParameterSet& parameters, const ColourCameraParamete
         return {};
     }
     return infrared_note_text(to_qstring(coverage->name), coverage->last_wavelength);
+}
+
+QString left_out_curves_note() {
+    std::vector<std::string> problems;
+    for_each_available_curve([](const Curve&) {}, {}, &problems);
+    QStringList lines;
+    for (const std::string& problem : problems) {
+        lines << ColourCalibrationPanel::tr("Curves were left out: %1").arg(to_qstring(problem));
+    }
+    return lines.join(QLatin1Char('\n'));
 }
 
 QStringList infrared_notes(const ProcessDeclaration& declaration,
@@ -815,14 +832,106 @@ void ColourCalibrationPanel::choose_file(CurveKind kind) {
     }
 }
 
-bool ColourCalibrationPanel::import_curve(const QString& file, CurveKind kind) {
+namespace {
+
+/// The kind of a curve, as the menu of Import Curve names it.
+QString curve_kind_label(CurveKind kind) {
+    switch (kind) {
+    case CurveKind::filter:
+        return QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                           "Filter or Channel Response");
+    case CurveKind::sensor:
+        return QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                           "Sensor Quantum Efficiency");
+    case CurveKind::white_reference:
+        return QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                           "White Reference");
+    }
+    return {};
+}
+
+} // namespace
+
+std::optional<Curve> import_curve_or_ask(QWidget* parent, const QString& file, CurveKind kind) {
     CurveImportOptions options;
     options.kind = kind;
+    const std::filesystem::path path = to_path(file);
+    const Curve read = read_curve_file(path, options);
+    // The identifier of a curve that comes with Starbench is refused without a question, also where
+    // a curve of it was imported before.
+    const auto same = [&](const Curve& curve) { return curve.identifier() == read.identifier(); };
+    if (std::ranges::any_of(builtin_curves(), same) ||
+        std::ranges::any_of(collection_curves(), same)) {
+        return import_curve_file(path, options);
+    }
+    const std::vector<Curve> imported = imported_curves();
+    const auto old = std::find_if(imported.begin(), imported.end(), same);
+    const QString file_name = QFileInfo(file).fileName();
+    QString question;
+    if (old == imported.end()) {
+        // A file of the identifier that is not listed holds no curve that can be used.
+        const std::filesystem::path folder = curve_folder();
+        std::error_code error;
+        if (folder.empty() ||
+            !std::filesystem::exists(folder / (read.identifier() + ".csv"), error)) {
+            return import_curve_file(path, options);
+        }
+        question =
+            QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                        "The stored file of the imported curve %1 is damaged and "
+                                        "cannot be used. The curve in %2 has the same "
+                                        "identifier. Replace the damaged one?")
+                .arg(to_qstring(read.identifier()), file_name);
+    } else if (old->kind() != kind) {
+        question =
+            QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                        "The imported curve \"%1\" (%2) has the identifier of "
+                                        "the curve in %3, but is of another kind: \"%4\" would "
+                                        "be replaced by \"%5\". Replace it?")
+                .arg(to_qstring(old->name()), to_qstring(old->identifier()), file_name,
+                     curve_kind_label(old->kind()), curve_kind_label(kind));
+    } else {
+        question =
+            QCoreApplication::translate("starbench::app::ColourCalibrationPanel",
+                                        "The imported curve \"%1\" (%2) has the identifier of "
+                                        "the curve in %3. Replace it?")
+                .arg(to_qstring(old->name()), to_qstring(old->identifier()), file_name);
+    }
+    QMessageBox box(parent);
+    box.setObjectName(QStringLiteral("replace_curve_question"));
+    box.setIcon(QMessageBox::Question);
+    box.setWindowTitle(
+        QCoreApplication::translate("starbench::app::ColourCalibrationPanel", "Import Curve"));
+    box.setText(question);
+    QPushButton* replace = box.addButton(
+        QCoreApplication::translate("starbench::app::ColourCalibrationPanel", "Replace"),
+        QMessageBox::AcceptRole);
+    replace->setObjectName(QStringLiteral("replace_curve"));
+    box.setDefaultButton(box.addButton(QMessageBox::Cancel));
+    box.exec();
+    if (box.clickedButton() != replace) {
+        return std::nullopt;
+    }
+    return import_curve_file(path, options, true);
+}
+
+QString curve_kept_note(const QString& file) {
+    return QCoreApplication::translate(
+               "starbench::app::ColourCalibrationPanel",
+               "%1 was not imported; the curve imported before stays as it was.")
+        .arg(QFileInfo(file).fileName());
+}
+
+bool ColourCalibrationPanel::import_curve(const QString& file, CurveKind kind) {
     try {
-        const Curve curve = import_curve_file(to_path(file), options);
+        const std::optional<Curve> curve = import_curve_or_ask(this, file, kind);
+        if (!curve) {
+            show_note(curve_kept_note(file), false);
+            return false;
+        }
         form_.refresh_choices();
         show_note(tr("Imported \"%1\" (%2) from %3; it is among the choices now.")
-                      .arg(to_qstring(curve.name()), to_qstring(curve.identifier()),
+                      .arg(to_qstring(curve->name()), to_qstring(curve->identifier()),
                            QFileInfo(file).fileName()),
                   false);
         return true;

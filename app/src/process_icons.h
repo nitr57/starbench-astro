@@ -123,12 +123,16 @@ class ProcessIcons : public QObject {
     [[nodiscard]] static QString standard_store_file();
     /// Reads the icons kept in the file, adding them to the icons there are, and writes every
     /// change to it from now on. A missing file is not a problem; it is written at the first
-    /// change. An empty path stops writing. Returns what reading gave.
+    /// change. An empty path stops writing. Returns what reading gave. A file that is not read
+    /// whole is copied under another name beside it; while no copy succeeds it is not written
+    /// (store_failed), and each later write tries the copy again. A file of a newer format version
+    /// that is read without another problem is copied before the first write (store_kept_aside).
     ProcessIconReading set_store_file(const QString& path);
     /// Writes every change to the file from now on, as set_store_file does, without reading it:
     /// the icons there are replace what it holds, written soon if there are any; with none, the
-    /// file stays as it is until the first change. An empty path stops writing. For keeping
-    /// switched on while the program runs (keep_icons_as_set).
+    /// file stays as it is until the first change. A file with other contents is copied before
+    /// they are replaced, as in set_store_file (store_kept_aside). An empty path stops writing.
+    /// For keeping switched on while the program runs (keep_icons_as_set).
     void keep_in_store_file(const QString& path);
     [[nodiscard]] const QString& store_file() const noexcept { return store_file_; }
     /// Writes a pending change to the store file now.
@@ -161,6 +165,9 @@ class ProcessIcons : public QObject {
     void selection_changed();
     /// Writing the store file failed; the message says why.
     void store_failed(const QString& message);
+    /// The store file held what the icons here do not, and was copied to path before the icons
+    /// replaced its contents.
+    void store_kept_aside(const QString& path);
 
   private:
     [[nodiscard]] Entry* find_mutable(Id id);
@@ -182,6 +189,8 @@ class ProcessIcons : public QObject {
     std::function<std::vector<QRect>()> covered_;
     /// Whether a change waits to be written to the store file.
     bool store_pending_ = false;
+    /// Whether the store file may hold what neither the icons here nor a copy of it do.
+    bool store_unread_ = false;
 };
 
 /// Reads a file of process icons as ProcessIcons::load does, without adding anything; reads at

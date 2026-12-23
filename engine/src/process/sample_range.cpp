@@ -122,6 +122,25 @@ void report_limited_range(std::string_view label, std::string_view tool,
     report(std::move(findings), context);
 }
 
+void report_lost_values(std::string_view label, std::string_view tool, const Image& input,
+                        const Image& result, const ExecutionContext& context) {
+    if (!reports_heard(context)) {
+        return;
+    }
+    const auto before = input.samples();
+    const auto after = result.samples();
+    std::size_t lost = 0;
+    for (std::size_t i = 0; i < after.size(); ++i) {
+        lost += !std::isfinite(after[i]) && std::isfinite(before[i]) ? 1U : 0U;
+    }
+    if (lost > 0) {
+        context.report_caution(std::string(label) + ": the result of " + std::string(tool) +
+                               " has " + samples(lost) +
+                               " without a finite value where the image had one. The result keeps "
+                               "them as they are, and later steps can spread them.");
+    }
+}
+
 void report_computed_range(std::string_view label, const SampleRangeCount& count,
                            const ExecutionContext& context) {
     if (count.empty() || !reports_heard(context)) {

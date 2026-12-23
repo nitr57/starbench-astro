@@ -47,7 +47,9 @@ while you change the settings.
 ### The catalogues in the window
 
 A panel below the settings says whether the catalogue of objects is stored. While it is not, the
-panel has the buttons **Download...** and **From Files...**.
+panel has the button **Download...**. **From Files...** is there always, except during a download: it
+takes files of the catalogue and of the further catalogues below. The panel then names the catalogues
+that the files belong to, and those that still lack files. It ticks none of them.
 
 The menu **Catalogues** lists the further catalogues. A stored one can be ticked. One that is not
 stored has the size of its download behind its name:
@@ -78,7 +80,7 @@ appear only when switched on, and a photographer's name only when typed in.
 | Parameter | Identifier | Section | Type and values | Default | Used when | Meaning |
 |---|---|---|---|---|---|---|
 | Style | `style` | | one of `quiet`, `poster`, `chart` | `quiet` | | The look of the annotation: in the picture, quietly; as callouts in margins around it; or as a chart with atlas symbols.<br>`quiet` (Quiet): Thin markers coloured by kind, the labels beside them, the caption in a band. Sets `legend` to `false`, `constellation_borders` to `false`, `constellation_names` to `false`, `constellation_lines` to `false` unless given.<br>`poster` (Poster): Corner brackets in the picture, the names as callouts in dark margins around it, joined by lines that never cross; at most 16 callouts at Normal. Sets `legend` to `false`, `constellation_borders` to `false`, `constellation_names` to `false`, `constellation_lines` to `false` unless given.<br>`chart` (Chart): Atlas symbols and a colour for each kind, the grid, the constellations and the legend; switches on Legend, Constellation borders, Constellation names and Constellation lines unless they are given. Sets `legend` to `true`, `constellation_borders` to `true`, `constellation_names` to `true`, `constellation_lines` to `true` unless given. |
-| Labels | `labels` | | one of `few`, `normal`, `many` | `normal` | | How many objects get a label: the most important first.<br>`few` (Few): At most eight: Messier, Caldwell and named objects, named stars.<br>`normal` (Normal): About two dozen labels.<br>`many` (Many): About five dozen, with fainter stars and smaller objects. |
+| Labels | `labels` | | one of `few`, `normal`, `many` | `normal` | | How many objects get a label: the most important first.<br>`few` (Few): At most eight: Messier, Caldwell and named objects, named stars; where there are fewer than three, the most important others fill up to three.<br>`normal` (Normal): About two dozen labels.<br>`many` (Many): About five dozen, with fainter stars and smaller objects. |
 | Text size | `text_size` | | real number from 0.5 to 3 | `1` | | Scales every text and line. At 1 the letters are set at a sixtieth of the picture's shorter side, at least 11 pixels. |
 | Deep-sky objects | `deep_sky` | Labels | `true` or `false` | `true` | | Marks and names galaxies, nebulae and star clusters. |
 | Stars | `stars` | Labels | `true` or `false` | `true` | | Marks and names bright stars: their proper names and Bayer or Flamsteed designations. |
@@ -98,7 +100,7 @@ appear only when switched on, and a photographer's name only when typed in.
 | Constellation borders | `constellation_borders` | Grid | `true` or `false` | `false` | | Draws the borders of the constellations as the IAU drew them, dashed. Needs the catalogue of the boundaries, fetched once with your consent. |
 | Constellation names | `constellation_names` | Grid | `true` or `false` | `false` | `style` is `quiet` or `chart` | Names each constellation of the picture once, in spaced capitals, where it covers no label, marker or star; names give way to every label. |
 | Constellation lines | `constellation_lines` | Grid | `true` or `false` | `false` | | Draws the figures of the constellations: thin solid lines from star to star, under the markers and labels, each stopping short of the stars it joins. Needs the figure lines of the constellations, fetched once with your consent (Catalogues, below the settings); without them the picture is drawn without the lines and the message says so. |
-| Boundaries | `constellations` | Grid | text of at most 32000 bytes | empty | `constellation_borders` is `true` | The boundaries of the constellations about the picture's field, one constellation per line: its abbreviation and the corners of its outline at the equinox of B1875 (right ascension in hours, declination in degrees); filled in when the layer is made, so that it draws the same without the catalogue. Empty: they are read from the stored boundaries.<br>Examples: `ORI 4.68333 15.5, 6.21667 15.5, 6.21667 -11, 4.68333 -11` |
+| Boundaries | `constellations` | Grid | text of at most 32000 bytes | empty | `constellation_borders` is `true`, or (`constellation_names` is `true`, and `style` is `quiet` or `chart`) | The boundaries of the constellations about the picture's field, one constellation per line: its abbreviation and the corners of its outline at the equinox of B1875 (right ascension in hours, declination in degrees); filled in when the layer is made, so that it draws the same without the catalogue. Empty: they are read from the stored boundaries.<br>Examples: `ORI 4.68333 15.5, 6.21667 15.5, 6.21667 -11, 4.68333 -11` |
 | Figures | `figures` | Grid | text of at most 32000 bytes | empty | `constellation_lines` is `true` | The figure lines of the constellations about the picture's field, a row per line: the constellation's abbreviation and the stars the line joins, each right ascension in hours and declination in degrees (J2000), separated by commas; filled in when the layer is made, so that it draws the same without the stored lines. Empty: they are read from the stored figure lines.<br>Examples: `Ori 5.919529 7.407064, 5.418851 6.349703` |
 | Compass | `compass` | Grid | `true` or `false` | `true` | | Shows north and east. |
 | Scale bar | `scale_bar` | Grid | `true` or `false` | `true` | | Shows a bar of a round angular length. |
@@ -118,7 +120,9 @@ appear only when switched on, and a photographer's name only when typed in.
 - Choosing a style also sets Legend, Constellation borders, Constellation names and Constellation
   lines: Chart switches them on, Quiet and Poster off. In the window you can change them afterwards.
   On the command line and in Python, a value you give yourself is kept.
-- Poster does not use `colour_by_type`, `legend` and `constellation_names`.
+- Poster does not use `colour_by_type`, `legend` and `constellation_names`. For the names alone it
+  needs no boundaries and does not credit them. A picture too small for its margins is drawn as in
+  Quiet, with the names only if the borders are on too.
 - `objects`, `constellations` and `figures` are filled in by the program when it applies the step,
   makes a layer or changes the settings of a layer. Empty Objects to read the objects from the
   catalogues again.
@@ -204,7 +208,8 @@ Starbench's choice: the median of a linear picture is near black.
 
 $R$, $G$ and $B$ are the first three channels of a pixel; in a picture of fewer than three channels,
 $Y$ is the first channel. In a large picture the median goes over a regular sample of 20000 to 40000
-pixels. Pixels without a finite value are left out.
+pixels. Pixels without a finite value are left out; a picture without any finite value gets no
+warning.
 
 ## Edge cases, NaN and colour
 
@@ -214,9 +219,9 @@ pixels. Pixels without a finite value are left out.
   picture is drawn without its objects. On the command line and in Python a warning says what is
   missing.
 - The objects kept in the settings can come from other catalogues than `catalogues` names. On a
-  picture with a solution, Apply, New Adjustment Layer and a change of a layer's settings then read
-  the objects again. A preview, the command line and Python draw the kept ones; on the command line
-  and in Python a warning says to empty Objects.
+  picture with a solution, a preview, Apply, New Adjustment Layer and a change of a layer's settings
+  then read the objects again. The command line and Python draw the kept ones, and a warning says to
+  empty Objects.
 - If the lines of the constellations are not stored when the program applies the step or makes a
   layer, the settings keep that. No lines are drawn, and a warning says so. Once they are stored,
   empty Figures to have them drawn.

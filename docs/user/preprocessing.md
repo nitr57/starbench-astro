@@ -87,7 +87,7 @@ folder stays fixed once the run has started preparing.
   that step and the intermediate files that would not be kept are removed; the results of finished
   steps and the logs stay. **Resume** makes the stopped step and the steps not done yet, and makes
   removed intermediate files again where they are needed. Closing the window while it runs
-  cancels the run without a question; only a minimised window asks first.
+  asks whether to cancel the run; **Keep Running** leaves it open.
 - **Resume** goes on with the last run into the output folder, when it was cancelled, failed or did not end.
 - With **Review before integrating** switched on for Frame Review, the run stops after the lights are
   aligned and measured. **Review...** opens [Frame Review](../procedures/frame_review.md) on the
@@ -102,7 +102,8 @@ images with [Display Stretch](../procedures/display_stretch.md) or
 The frames, choices and settings together are the arrangement. **Save...** writes it to a file and
 **Load...** reads it. Loading `logs/arrangement.json` from a run's output folder that still has its
 `logs` opens that run, with Existing results set to Skip. The window also keeps it and brings it
-back when you open it again. An arrangement of the earlier window is refused. The command line reads
+back when you open it again. If the arrangement in the window is not saved in a file as it is, loading another asks
+first. An arrangement of the earlier window is refused. The command line reads
 the same file with `starbench-cli preprocess`, see [Command line](../cli.md).
 
 ## One step at a time

@@ -51,8 +51,9 @@ parts:
    - `parameters` is a dict from the identifiers of the parameters to their values.
    - `context.progress(fraction)` reports progress from 0 to 1, `context.message(text)` writes a
      line in the console, and `context.keywords` is a dict of the header keywords, name to value.
-     What the script prints on its standard output appears in the console too; its standard error is
-     not shown.
+     What the script prints on its standard output appears in the console too. Of its standard
+     error, where Python's warnings go, the last lines (at most 20) appear as one message after a
+     run that succeeds.
    - It returns an array of the same shape (an image of one channel may also come back as
      (height, width)).
 
@@ -125,8 +126,41 @@ the message says why:
   of another shape;
 - a script for Siril ends without calling `set_image_pixeldata`.
 
-A script runs in a temporary folder that is removed afterwards. Modules that lie beside the script
-in the script folder can be imported.
+A script runs in a temporary folder that is removed afterwards.
+
+### Modules beside the script
+
+A script can import Python files of the script folder: a file beside it (`import helper`), and a
+folder with its modules (`import tools.curves`). A module of that name that your Python has goes
+first. The modules belong to the script: the question before the first run shows them with it, each
+on a tab, and a change of one asks again. A module file that declares no process stands in the menu
+**Scripts** as such.
+
+Starbench finds the modules by the import statements in the texts, also those that a module imports
+itself; of a package, a folder with `__init__.py`, it takes every module. A module that the script
+imports in another way, by a name it puts together while it runs, is refused with a message. Name
+such a module in a plain statement; it need not run:
+
+```python
+if False:
+    import helper
+```
+
+Import a module by its name, as above, not by the path of its file (`runpy.run_path`,
+`importlib.util.spec_from_file_location`): that is refused also for a module that was shown, since the
+file can have changed.
+
+Compiled modules (`.so`, `.pyd`, `.pyc`) in the script folder are not imported, since they cannot be
+shown: install them as a package of your Python. Nor is a module larger than 1 MiB imported, nor
+what goes beyond 500 modules or 16 MiB for one script.
+
+A script can change into its folder and start further processes, for example with `multiprocessing`.
+With Python 3.10 or older, such a process can load a file of the folder that was not shown: use 3.11
+or newer if the folder holds files you have not read. A script that puts its folder into `PYTHONPATH`,
+or hands it to `site.addsitedir`, can also make Python run a file of the folder that was not shown
+(`sitecustomize.py`, a `.pth` file). A Python program that the script starts itself
+is not shown, and does not find modules beside it; if it needs them, start it with an environment
+without `PYTHONSAFEPATH`.
 
 ## The sample script Finishing
 
@@ -183,10 +217,15 @@ parameters and steps: the window follows the block.
 ## Trust
 
 A script is a program that runs with your rights. Before a script runs the first time, Starbench
-shows its whole text and asks; it runs only after **Allow**. When the file changes, it asks
-again. Starbench itself makes no network access for a script, and runs it in a separate process
-with a temporary folder that only you can read. The command line, Python and the MCP server run
-only scripts that you allowed in the program.
+shows its whole text and asks; it runs only after **Allow**. When the file changes, it asks again.
+In the question, characters that are not seen, or that change the direction of writing, are written
+as their numbers, such as `[U+202E]`. The modules of the script folder that the script imports are
+shown and asked for with it (see [Modules beside the script](#modules-beside-the-script)). The
+packages of your Python, and what a script loads from elsewhere on the computer or the network, are
+not shown: allow a script only if you trust its author or have read it. Starbench itself makes no
+network access for a script, and runs it in a separate process with a temporary folder that, on
+Linux and macOS, only you can read. The command line, Python and the MCP server run only scripts
+that you allowed in the program.
 
 ## Scripts written for Siril
 
@@ -201,13 +240,16 @@ authors of Siril, who are not connected with Starbench.
 
 ## Trust, history and samples
 
-- **Trust.** A script runs only after the user has seen its whole text and allowed that file with
-  that text (SHA-256), in a dialog whose default is Cancel; a changed file is asked for again.
+- **Trust.** A script runs only after the user was shown its whole text and that of the modules it
+  imports from the script folder, and allowed them (SHA-256 over all), in a dialog whose default is
+  Cancel; a change of one is asked for again. Any other file of the script folder is refused when
+  the script imports it.
   The allowances are a small JSON file beside the script folder. The command line, Python and the
   MCP server apply only scripts that the user allowed in the program.
 - **History.** A script's process is not repeatable: the document keeps its result. The step's
   description names the script's file and version (the first eight hexadecimal digits of the
-  SHA-256). Each version that was loaded lives as long as the program, so that a window or a step
+  SHA-256 of the text and its modules). Each version that was loaded lives as long as the program, so
+  that a window or a step
   of an earlier version stays valid. The window previews a script once it is allowed, running it
   again at each change.
 - **Samples.** The sample scripts are files of `scripts/samples` in the repository, embedded in

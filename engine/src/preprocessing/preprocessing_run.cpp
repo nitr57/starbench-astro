@@ -2,7 +2,6 @@
 
 #include <starbench/preprocessing_run.h>
 
-#include "frames/acquisition.h"
 #include "io/binary_file.h"
 #include "io/format.h"
 #include "preprocessing_journal_detail.h"
@@ -519,9 +518,10 @@ class Runner {
         return false;
     }
 
-    /// With RunStop::for_review, the steps after the measures of each stack whose review is on
+    /// Unless RunStop::never, the steps after the measures of each stack whose review is on
     /// (its local normalisation, integration and drizzle integration), where any of them is to
-    /// be made rather than taken: they wait for the review.
+    /// be made rather than taken: they wait for the review; with RunStop::continue_review only
+    /// where it was not accepted yet.
     std::set<std::size_t> steps_for_review() const {
         std::set<std::size_t> waiting;
         if (stop_ == RunStop::never) {
@@ -1355,6 +1355,9 @@ class Runner {
                 }
                 report.details.push_back(name + ": debayered into " +
                                          name_of(frame.outputs.front()));
+                for (const std::string& warning : frame.debayering.warnings) {
+                    report.warnings.push_back(name + ": " + warning);
+                }
             } else if (frame.status == DebayeredFrame::Status::failed) {
                 report.failures.push_back(name + ": " + frame.error);
             }
@@ -1545,8 +1548,7 @@ class Runner {
                 if (formula) {
                     const auto found = state_.measures.find(normal(inputs[i]));
                     auto values = found == state_.measures.end() ? FrameMeasures{} : found->second;
-                    values.exposure = starbench::detail::acquisition_settings(info.metadata)
-                                          .exposure.value_or(FrameMeasures::missing);
+                    values.exposure = review::formula_exposure(info.metadata);
                     values.psf_signal = header.psf_weight;
                     values.snr = header.psf_snr;
                     const double weight = formula->evaluate(values);
@@ -2029,6 +2031,11 @@ class Runner {
             report.summary += " " + std::to_string(done.invalid) + " marked invalid.";
         }
         report.warnings = done.warnings;
+        for (const NormalisedFrame& frame : done.frames) {
+            for (const std::string& warning : frame.warnings) {
+                report.warnings.push_back(name_of(frame.path) + ": " + warning);
+            }
+        }
         if (!done.reference_file.empty() && there(done.reference_file)) {
             report.results.push_back(done.reference_file);
         }

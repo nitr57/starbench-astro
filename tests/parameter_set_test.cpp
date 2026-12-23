@@ -665,6 +665,70 @@ TEST_CASE("former options of a choice are read as what they stand for now", "[pa
                !ContainsSubstring("off"));
 }
 
+TEST_CASE("an option that also sets an invalid value leaves the set as it was", "[parameters]") {
+    using namespace starbench;
+    ProcessDeclaration declaration;
+    declaration.identifier = "test_process";
+    declaration.label = "Test";
+    declaration.summary = "Exercises options that set other parameters.";
+    declaration.description = "Not a real process.";
+    declaration.parameters = {
+        ParameterDeclaration{.identifier = "glow",
+                             .label = "Glow",
+                             .help = "Help.",
+                             .kind = BooleanParameter{.default_value = true},
+                             .advanced = false},
+        ParameterDeclaration{
+            .identifier = "style",
+            .label = "Style",
+            .help = "Help.",
+            .kind =
+                ChoiceParameter{
+                    .options = {{.identifier = "plain", .label = "Plain", .help = "Help."},
+                                {.identifier = "dull",
+                                 .label = "Dull",
+                                 .help = "Help.",
+                                 .also_sets = {{"glow", ParameterValue(false)}}},
+                                {.identifier = "broken",
+                                 .label = "Broken",
+                                 .help = "Help.",
+                                 .also_sets = {{"glow", ParameterValue(0.5)}}},
+                                {.identifier = "unknown",
+                                 .label = "Unknown",
+                                 .help = "Help.",
+                                 .also_sets = {{"shine", ParameterValue(true)}}}},
+                    .default_value = "plain"},
+            .advanced = false},
+        ParameterDeclaration{
+            .identifier = "mode",
+            .label = "Mode",
+            .help = "Help.",
+            .kind =
+                ChoiceParameter{
+                    .options = {{"automatic", "Automatic", "Help."}, {"styled", "Styled", "Help."}},
+                    .default_value = "automatic",
+                    .implied_by = {ImpliedOption{.option = "styled", .by = {"style"}}}},
+            .advanced = false},
+    };
+
+    for (const char* option : {"broken", "unknown"}) {
+        CAPTURE(option);
+        ParameterSet set(declaration);
+        const ParameterSet before = set;
+        CHECK_THROWS_AS(set.set("style", std::string(option)), ParameterError);
+        CHECK(set == before);
+        CHECK_THROWS_AS(set.set_from_text("style", option), ParameterError);
+        CHECK(set == before);
+        // The refused option was not given either: what it implies stays off.
+        CHECK(set.choice("mode") == "automatic");
+    }
+
+    ParameterSet set(declaration);
+    set.set("style", std::string("dull"));
+    CHECK_FALSE(set.boolean("glow"));
+    CHECK(set.choice("mode") == "styled");
+}
+
 TEST_CASE("a condition of booleans and choices, combined with all and any", "[parameters]") {
     using namespace starbench;
     // The parameters of a deconvolution with a mode that pins everything and a mode without

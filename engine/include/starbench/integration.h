@@ -3,14 +3,18 @@
 // Integration: combining registered frames of equal size into one image, with normalisation
 // chosen separately for the pixel rejection and for the result, frame weights, a choice of
 // rejection methods and combinations, rejection maps, per-frame statistics and the noise of the
-// result. docs/architecture.md (section "Integration") gives every formula with its literature,
-// the memory model and the conventions; frames/integration_pixel.h holds the arithmetic of one
-// pixel.
+// result. See docs/procedures/integration.md for the formulas with their literature, with
+// docs/methods/normalisation-model.md, docs/methods/frame-weights.md and
+// docs/methods/pixel-rejection.md, and docs/developer/preprocessing.md for the memory model;
+// frames/integration_pixel.h holds the arithmetic of one pixel.
 //
 // combine_frames (starbench/frame_combination.h) stays as it is: it makes masters with a master
 // subtracted and its own automatic choice of rejection. Its sigma_clipping is the one here; its
 // robust_sigma_clipping and winsorised_sigma_clipping are offered here as robust_sigma_clipping
-// and robust_winsorised_sigma_clipping. Each gives the same samples on both sides.
+// and robust_winsorised_sigma_clipping. Each rejects the same samples on both sides, but for two
+// things: sigma_clipping here can reject every sample of a pixel, where the pass of the masters
+// that would do so rejects none, and clip_low and clip_high, which the masters do not have, can
+// switch a side off here.
 
 #pragma once
 
@@ -83,7 +87,8 @@ enum class ScaleEstimator {
 enum class IntegrationWeighting {
     /// Every frame counts alike.
     none,
-    /// The exposure time: EXPTIME, else EXPOSURE (for an integration, the total of its frames).
+    /// The exposure time: TEXPTIME (for an integration, the total of its frames), else EXPTIME,
+    /// else EXPOSURE.
     exposure_time,
     /// The number in a header keyword (IntegrationOptions::weight_keyword).
     keyword,
@@ -101,7 +106,10 @@ enum class IntegrationWeighting {
     /// The PSF signal to noise ratio of starbench/psf_signal.h, c3 (sum f)^2 / (c4 sigma_n^2):
     /// the light of the stars squared over the noise squared.
     psf_snr,
+    /// The value of IntegrationOptions::weight_formula for each channel, from the measures of the
+    /// frame.
     formula,
+    /// The weights stored for the frame: one per channel, else the keyword SSWEIGHT.
     stored,
 };
 
@@ -259,9 +267,9 @@ struct IntegrationOptions {
     /// (1 rejected, 0 not) is smoothed by its first layers starlet layers (the B3 spline of
     /// scales 1, 2, ..., 2^(layers - 1)); where the smoothed map reaches 1/2 the rejected area is
     /// large (a trail or a cloud at least about 2^layers pixels across, where an isolated
-    /// rejected pixel reaches 0.02), and that area grown by growth x 2^(layers - 1) pixels in
-    /// every direction (a square) is rejected on that side too: the faint edges and halo of a
-    /// trail that the pixel rejection keeps. The maps and the counts include the grown area.
+    /// rejected pixel reaches 0.03 with 2 layers), and that area grown by growth x 2^(layers - 1)
+    /// pixels in every direction (a square) is rejected on that side too: the faint edges and halo
+    /// of a trail that the pixel rejection keeps. The maps and the counts include the grown area.
     /// The frames are then read twice, and the rejection and combination run on the CPU. layers
     /// from 1 to 6, growth from 0 to 8.
     bool large_scale_low = false;
@@ -316,10 +324,12 @@ struct IntegrationOptions {
     /// normalisation. All data must be for frames of this size and name and be normalised to
     /// the same reference on the same grid, and hold what a file could (one value per channel,
     /// finite numbers, k above 0 everywhere in the frame); otherwise ProcessError names the
-    /// frame. A frame whose data are marked invalid is left out.
+    /// frame. A frame whose data are marked invalid is left out. Data that hold a fingerprint of
+    /// the samples they were made from (LocalNormalisationData::frame_fingerprint) are used also
+    /// where the frame now holds other samples; a warning of the report then names the frame.
     /// A frame without data, or a normalisation local without any data, is an error, or with
     /// local_fallback the whole run is normalised globally, additive_with_scaling in place of
-    /// local (the report says so).
+    /// local (the report says so); frames whose data are marked invalid are left out all the same.
     std::vector<std::shared_ptr<const LocalNormalisationData>> local_normalisation;
     bool local_rejection = true;
     bool local_output = true;
@@ -347,7 +357,8 @@ enum class NoiseSource {
 /// What integrate_frames found and did for one frame; the vectors hold one value per channel.
 struct IntegratedFrame {
     std::filesystem::path path;
-    /// False for a frame left out by the minimum weight; then it was not read for the result.
+    /// False for a frame left out, by the minimum weight, for a weight that overshoots or for
+    /// local normalisation data marked invalid; then it was not read for the result.
     bool included = true;
     /// The median and the scale (IntegrationOptions::scale_estimator), measured on evenly spaced
     /// rows of at most 2^21 samples per channel, finite and within the range rejection's limits.
@@ -439,9 +450,10 @@ struct IntegrationReport {
     std::vector<double> measured_noise;
     /// The effective noise reduction against the reference frame, sigma_ref / (k sigma), with
     /// sigma the propagated noise, k = s_ref / s the ratio of the scales of the reference frame
-    /// and of the result's signal, s the weighted mean of the frames' scales after the output
-    /// normalisation (1 for normalisations that scale; with a local k that changes across the
-    /// frame, k at the middle of the region). Empty without evaluate_noise.
+    /// and of the result's signal, s the mean of the frames' scales after the output
+    /// normalisation, weighted for the average and with equal weights otherwise (1 for
+    /// normalisations that scale; with a local k that changes across the frame, k at the middle of
+    /// the region). Empty without evaluate_noise.
     std::vector<double> noise_reduction;
     /// Rows per strip, strips, and the bytes of the strip buffer, as in FrameCombinationReport:
     /// the strips are read in two buffers of half as many rows, each while the other is combined.
@@ -502,7 +514,7 @@ struct Integration {
                                              const IntegrationOptions& options, unsigned threads);
 
 /// Integrates frames of equal size and channel count (see IntegrationOptions and
-/// docs/architecture.md, section "Integration"). The frames are read a strip of rows at a time
+/// docs/procedures/integration.md). The frames are read a strip of rows at a time
 /// within the memory budget, each strip while the one before is combined on the context's
 /// threads. The result is the same, bit for bit, for every memory budget and number of threads.
 ///
@@ -525,9 +537,10 @@ struct Integration {
 ///
 /// The noise of a frame is taken from its header keywords NOISE00, NOISE01, ... (one per
 /// channel, in sample units) where every channel has one, and is otherwise measured, when the
-/// weights or the evaluation of the result need it: by the starlet estimate of
-/// D. L. Donoho and I. M. Johnstone (Biometrika 81 (1994) 425) on a band of rows in the middle of
-/// the frame of at most 2^22 samples per channel. The result's noise is measured the same way.
+/// weights or the evaluation of the result need it: by the multiresolution support of J.-L. Starck
+/// and F. Murtagh (PASP 110 (1998) 193, multiscale/noise_estimate.h) on a band of rows in the
+/// middle of the frame of at most 2^22 samples per channel. The result's noise is measured the same
+/// way.
 ///
 /// The PSF signal of a frame is taken from its header keywords (read_psf_signal) where every
 /// channel has them, and is otherwise measured on the whole frame (measure_psf_signal) when the

@@ -732,7 +732,8 @@ told by its size and ring, so the accent is kept there.
   working and act on the active image. File › Close closes it. Next Image and Previous Image pass
   it over. File › Close All Process Windows closes every process and tool window at once,
   floating, held or minimised, and File › Close All Images every image, asking once about the
-  unsaved changes of all of them.
+  unsaved changes of all of them. A run or step that closing would cancel is named in the same one
+  question, whose default keeps it running.
 - Minimising a process window (the button of its bar, a double click on the bar, Minimise in the
   bar's menu, or View › Minimise Process Window, Ctrl+M, for the one in front) takes it off the
   screen and puts it on the workspace as a minimised window, in front of the images and of the

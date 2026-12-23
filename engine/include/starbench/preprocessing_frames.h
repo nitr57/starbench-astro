@@ -3,8 +3,8 @@
 // The frames of a preprocessing run and their groups, stacks and targets: what is recognised of
 // each file (its kind and its values, each with where it came from), the night it was taken in,
 // and how the files are sorted into groups of frames that are combined or calibrated together,
-// into targets and into stacks. docs/architecture.md (section "Frames, groups and masters of
-// preprocessing") gives the rules; preprocessing_masters.h assigns the masters to the groups.
+// into targets and into stacks. See docs/procedures/preprocess.md for the rules;
+// preprocessing_masters.h assigns the masters to the groups.
 //
 // Kind. In this order: what the user set (Frame::kind_choice); IMAGETYP; the words of the folder
 // names along the path, the nearest folder first; the words of the file name. The words are
@@ -34,7 +34,8 @@
 // Night. The date of the evening the frame began on: a night runs from noon to noon local time.
 // Local time is DATE-LOC where the header has it, else DATE-OBS (UTC) moved by the longitude of
 // the site (SITELONG, OBSGEO-L or LONG-OBS, east positive, at most 180 degrees) at 4 minutes per
-// degree, else DATE-OBS as it is. A date without a time counts as noon.
+// degree, else DATE-OBS as it is. A date without a time counts as noon local time, whatever the
+// longitude: the night is the one of that date.
 //
 // Groups. Frames are grouped by their kind, whether they are masters, the filter (flats and
 // lights), the exposure (not bias), the binning, the gain, the offset, the readout mode, the size

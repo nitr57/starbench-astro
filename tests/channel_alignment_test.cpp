@@ -282,7 +282,8 @@ TEST_CASE("each channel is brought onto the reference's green channel, with many
           "[registration][channel_alignment]") {
     // The fit of fit_channel (the frame's transformation, then a shift and a scale per channel)
     // against the truth and against the alternative of a full transformation per channel
-    // matched by itself; docs/architecture.md gives the table this prints.
+    // matched by itself; docs/developer/recorded-figures.md has the table this
+    // prints ("Stars and matching").
     for (const std::size_t count : {std::size_t{600}, std::size_t{30}}) {
         CAPTURE(count);
         const Image reference =
@@ -565,6 +566,39 @@ TEST_CASE("a channel with too few stars keeps the frame's transformation",
         starbench::register_frames(mono, options, output);
     REQUIRE(mono_report.registered == 2);
     CHECK(mono_report.frames[1].channels.empty());
+}
+
+TEST_CASE("a channel that cannot be fitted says how many pairs were found",
+          "[registration][channel_alignment]") {
+    const auto stars_at = [](const std::vector<Point>& points) {
+        starbench::StarMeasurement measurement;
+        for (const Point& p : points) {
+            starbench::MeasuredStar star;
+            star.x = p[0];
+            star.y = p[1];
+            star.signal_to_noise = 50.0;
+            measurement.stars.push_back(star);
+        }
+        return measurement;
+    };
+    const std::vector<Point> target{{60.0, 50.0},   {580.0, 70.0},  {330.0, 230.0}, {90.0, 420.0},
+                                    {560.0, 400.0}, {250.0, 120.0}, {420.0, 330.0}, {180.0, 300.0}};
+    // Four stars of the channel at their places, the others 30 pixels off: no star near by.
+    std::vector<Point> far = target;
+    // Or 8 pixels off to either side: found by the first search, but no pairs.
+    std::vector<Point> near = target;
+    for (std::size_t i = 4; i < target.size(); ++i) {
+        far[i][0] += 30.0;
+        near[i][0] += i % 2 == 0 ? 8.0 : -8.0;
+    }
+    for (const std::vector<Point>& points : {far, near}) {
+        const ChannelAlignment fitted = starbench::fit_channel(
+            stars_at(target), stars_at(points), FrameTransform::identity(), width, height);
+        CHECK(fitted.fit == ChannelAlignment::Fit::none);
+        CHECK(fitted.pairs == 4);
+        CHECK(fitted.shift_x == 0.0);
+        CHECK(fitted.scale == 1.0);
+    }
 }
 
 TEST_CASE("each channel resampled with its own transformation is interpolated once",

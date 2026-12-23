@@ -172,7 +172,7 @@ constexpr std::size_t setting_count = 23;
 constexpr std::size_t setting_words = 2 * setting_count;
 constexpr std::size_t frame_words = 16;
 constexpr std::size_t tap_words = 12;
-/// Counters before the list of pixels left to the CPU: four per frame and three.
+/// Counters before the list of pixels left to the CPU: frame_counters per frame and three.
 std::size_t counter_words(std::size_t frames) { return frame_counters * frames + 3; }
 
 /// The settings in the order of integration.comp.

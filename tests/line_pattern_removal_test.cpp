@@ -30,6 +30,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <limits>
 #include <numbers>
 #include <random>
 #include <string>
@@ -313,9 +314,19 @@ TEST_CASE("Line pattern removal takes rows, columns and partial lines off to a f
     CHECK(row_rms(before, 91) > 0.8);
     CHECK(column_rms(before, 137) > 0.35);
     // What is left of the pattern narrower than 16 lines: the noise of the measurement of each
-    // line. Of the white offsets the part broader than that stays, a sixth of the noise.
-    CHECK(row_rms(left, 91, 16) < 0.1);
-    CHECK(column_rms(left, 137, 16) < 0.1);
+    // line. The process takes a clipped mean over the pixels free of objects. The bound is what a
+    // plain median over the whole line would have, sqrt(pi / 2) / sqrt(n) of the noise with n
+    // pixels, and a fifth more, since the rms over some hundred lines scatters by 4 % itself and
+    // objects take pixels from some lines: 0.069 with the 480 pixels of a row, 0.079 with the 360
+    // of a column.
+    const auto median_noise = [](std::size_t n) {
+        return std::sqrt(0.5 * std::numbers::pi / static_cast<double>(n));
+    };
+    CHECK(row_rms(left, 91, 16) < 1.2 * median_noise(Sky::width));
+    CHECK(column_rms(left, 137, 16) < 1.2 * median_noise(Sky::height));
+    // Of the white offsets the part broader than 16 lines stays, a sixth of the offsets, 0.13 in
+    // the rows and 0.07 in the columns: 0.15 and 0.09 with the noise of the measurement. That part
+    // holds some twenty independent values and scatters by a sixth.
     CHECK(row_rms(left, 91) < 0.2);
     CHECK(column_rms(left, 137) < 0.12);
     REQUIRE(report.planes.size() == 1);
@@ -323,7 +334,8 @@ TEST_CASE("Line pattern removal takes rows, columns and partial lines off to a f
     CHECK(report.planes[0].columns_found);
     // The partial column and row: found, and both parts brought to the truth.
     CHECK(report.planes[0].partial_lines == 2);
-    // Each part against the lines beside it (four on each side).
+    // Each part against the lines beside it (four on each side). The noise of the measurement of
+    // the shortest part, 160 pixels, is 0.10.
     const auto column_part = [&](std::size_t y0, std::size_t y1) {
         return box_mean(left, 137, 138, y0, y1) -
                0.5 * (box_mean(left, 133, 137, y0, y1) + box_mean(left, 138, 142, y0, y1));
@@ -404,6 +416,34 @@ TEST_CASE("Line pattern removal leaves a frame without a pattern as it is", "[li
         CHECK(starbench::test::identical(out, sky.clean));
         CHECK_THAT(starbench::line_pattern_summary(report),
                    ContainsSubstring("rows not found, columns not found, 0 partial lines"));
+    }
+}
+
+TEST_CASE("Line pattern removal judges lines with samples in one half only by those samples",
+          "[line_pattern]") {
+    // Without values in the left half of the rows from first on, in half the rows and in all.
+    const auto cut = [](Image image, std::size_t first) {
+        for (std::size_t y = first; y < Sky::height; ++y) {
+            const auto row = image.plane(0).subspan(y * Sky::width, Sky::width / 2);
+            std::fill(row.begin(), row.end(), std::numeric_limits<float>::quiet_NaN());
+        }
+        return image;
+    };
+    for (const std::size_t first : {Sky::height / 2, std::size_t{0}}) {
+        CAPTURE(first);
+        const Sky plain = make_sky(
+            {.row_rms = 0.0, .row_wave = 0.0, .column_rms = 0.0, .partial = false, .seed = 5});
+        const Image input = cut(plain.clean, first);
+        Image out = input;
+        const LinePatternReport none = starbench::remove_line_pattern(out, {});
+        CHECK_FALSE(none.changed());
+        CHECK(starbench::test::identical(out, input));
+
+        // A pattern in such rows is still found.
+        const Sky banded = make_sky({.column_rms = 0.0, .partial = false, .seed = 5});
+        out = cut(banded.frame, first);
+        CHECK_THAT(starbench::line_pattern_summary(starbench::remove_line_pattern(out, {})),
+                   !ContainsSubstring("rows not found") && ContainsSubstring("columns not found"));
     }
 }
 

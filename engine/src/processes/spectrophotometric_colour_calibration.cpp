@@ -4,14 +4,14 @@
 // neutral, fitted to the stars of the image's field whose spectra the Gaia DR3 catalogue gives,
 // and their application (starbench/catalogue_colour_calibration.h).
 //
-// The method is that of starbench/spectral_calibration.h (docs/architecture.md, "Spectral colour
-// calibration"): synthetic photometry of each star's sampled spectrum through the camera's
-// curves (M. S. Bessell and S. Murphy, "Spectrophotometric Libraries, Revised Photonic Passbands,
-// and Zero Points for UBVRI, Hipparcos, and Tycho Photometry", PASP 124, 2012), aperture
-// photometry of the star in the image, and a robust line through the logarithms of the colour
-// ratios. The stars and their spectra come from Gaia DR3 (De Angeli et al., A&A 674, A2, 2023;
-// Montegriffo et al., A&A 674, A3, 2023); they are put into the image through its gnomonic
-// solution (Calabretta and Greisen, A&A 395, 1077, 2002).
+// The method is that of starbench/spectral_calibration.h
+// (docs/processes/spectrophotometric_colour_calibration.md): synthetic photometry of each star's
+// sampled spectrum through the camera's curves (M. S. Bessell and S. Murphy, "Spectrophotometric
+// Libraries, Revised Photonic Passbands, and Zero Points for UBVRI, Hipparcos, and Tycho
+// Photometry", PASP 124, 2012), aperture photometry of the star in the image, and a robust line
+// through the logarithms of the colour ratios. The stars and their spectra come from Gaia DR3 (De
+// Angeli et al., A&A 674, A2, 2023; Montegriffo et al., A&A 674, A3, 2023); they are put into the
+// image through its gnomonic solution (Calabretta and Greisen, A&A 395, 1077, 2002).
 //
 // What this file adds: the parameters (the curves are choices whose options are the curves
 // available when the choice is made, imported ones included), the query of the catalogue, the
@@ -292,8 +292,11 @@ ProcessDeclaration calibration_declaration() {
                 .identifier = "rejection",
                 .label = "Rejection",
                 .help =
-                    "How far from the line, in robust standard deviations, a star may lie before "
-                    "it is rejected (saturated, blended or variable stars, wrong matches).",
+                    "How far from the line a star may lie before it is rejected, in units of its "
+                    "own uncertainty: its measurement error and the scatter of the stars together "
+                    "(saturated, blended or variable stars, wrong matches). The "
+                    "relation that ties the stars without a spectrum to those with one has a fixed "
+                    "limit of its own, 4.685.",
                 .kind = RealParameter{.default_value = 4.685,
                                       .minimum = 2.0,
                                       .maximum = 10.0,
@@ -596,7 +599,7 @@ class SpectrophotometricColourCalibration final : public Process {
         if (fit.solved) {
             apply_plate_solution(metadata, *fit.solved);
         }
-        remember_calibration(metadata, remembered_settings(parameters));
+        remember_calibration_settings(metadata, parameters);
         Settlement settled{.parameters = *fit.parameters, .metadata = std::move(metadata)};
         context.report_findings(std::make_shared<const CatalogueColourCalibration>(std::move(fit)));
         return settled;
@@ -758,6 +761,11 @@ ParameterSet with_fitted_factors(const ParameterSet& settings,
     parameters.set("green_factor", factors[1]);
     parameters.set("blue_factor", factors[2]);
     return parameters;
+}
+
+void remember_calibration_settings(ImageMetadata& metadata, const ParameterSet& settings) {
+    check_own(settings);
+    remember_calibration(metadata, remembered_settings(settings));
 }
 
 std::string colour_calibration_summary(const CatalogueColourCalibration& fit) {

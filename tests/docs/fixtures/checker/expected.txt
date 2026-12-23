@@ -8,6 +8,13 @@ docs/processes/README.md:7: "dspx" stands in citations only (a section "Sources"
 docs/processes/example.md:5: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
 docs/processes/example.md:13: "deep sky colors" is not named in the documentation
 docs/processes/example.md:18: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/processes/places.md:7: "Montage" is an outside program: it is named under "Sources" only, and never on a page for users
+docs/processes/places.md:7: "SExtractor" is an outside program: it is named under "Sources" only, and never on a page for users
+docs/processes/places.md:7: "Star Removal (StarNet)" is the page of a bridge: it is linked under "See also" and in "Used by:" only
+docs/processes/places.md:8: the link to a bridge is not its title, "Star Removal (StarNet)"
+docs/processes/places.md:9: https://github.com/example/unheard-of: tests/docs/programs.tsv has no name of this program
+docs/processes/places.md:9: https://gitlab.com/example/unheard.git: tests/docs/programs.tsv has no name of this program
+docs/processes/places.md:25: the link to a bridge is not its title, "Star Removal (StarNet)"
 docs/provenance.md:5: "startools" is not named in the documentation
 docs/user/allowed.md:7: "other programs" may compare with another program
 docs/user/names.md:5: "astro pixel processor" is not named in the documentation
@@ -37,3 +44,5 @@ docs/user/page.md:9: "like another program" (like <program>) may compare with an
 docs/user/page.md:11: "another implementation" may compare with another program
 docs/user/page.md:11: "other software" may compare with another program
 docs/user/page.md:22: "dspx" stands in citations only (a section "Sources" of a process, procedure, method or developer page, or a legal document)
+docs/user/places.md:5: "SExtractor" is an outside program: it is named under "Sources" only, and never on a page for users
+docs/user/places.md:9: "SExtractor" is an outside program: it is named under "Sources" only, and never on a page for users

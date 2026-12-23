@@ -21,7 +21,8 @@
 // - factor: a factor of the median of the frame's group (stars below 0.6 of the median);
 // - sigmas: k robust sigmas from the median (noise above the median + 2 sigma; below, the median
 //   - k sigma);
-// - worst: the worst n % of the group: the floor of n % of its frames with the highest (above) or
+// - worst: the worst n % of the group: n % of its frames rounded down (a product within 1e-9 of a
+//   whole number counts as that number), with the highest (above) or
 //   lowest (below) values, frames equal to the last of them included only where they all fit.
 // A frame whose value is not finite (not measured, or not in its header) is never rejected by a
 // rule. Rules add up: a frame is rejected by the rules if any rule that is on rejects it. For each
@@ -75,9 +76,17 @@ inline constexpr int measure_count = 10;
 using MeasureTable = std::array<std::vector<double>, measure_count>;
 
 /// The airmass of the header: AIRMASS, else from the altitude in degrees (CENTALT, else
-/// OBJCTALT) by the formula of G. G. Pickering, "The Southern Limits of the Ancient Star
-/// Catalogues", DIO 12 (2002), 3-27; NaN without either.
+/// OBJCTALT) by the formula of K. A. Pickering, "The Southern Limits of the Ancient Star
+/// Catalog and the Commentary of Hipparchos", DIO 12 (2002), 3-27; NaN without either. The formula
+/// holds for the apparent altitude, with refraction, and the header does not say which altitude it
+/// gives: from a true altitude the airmass comes out too large, by 0.2 % at 20 degrees, 0.8 % at 10
+/// and 2.7 % at 5.
 [[nodiscard]] double airmass_of(const ImageMetadata& metadata);
+
+/// The exposure in seconds that a weight formula takes, as Integration does: the one the data of
+/// the file stand for, TEXPTIME, else EXPTIME, else EXPOSURE (for a stack the total of its
+/// frames); NaN without any.
+[[nodiscard]] double formula_exposure(const ImageMetadata& metadata);
 
 /// Header measures (from_header) include PSF signal weight and SNR. These use Integration's
 /// calculation from the PSF signal keywords (read_psf_signal of

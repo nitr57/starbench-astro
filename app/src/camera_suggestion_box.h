@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// What the target's header suggests for the camera (starbench/camera_suggestions.h), in the
-// panels of Spectrophotometric Colour Calibration and Dual-Band Separation: one quiet line per
-// finding ("From the header: sensor Sony IMX571 (camera ZWO ASI2600MC Pro).", "The header names
-// the camera X, which the camera table and the collections do not know."), what is suggested
+// What the target's header suggests for the camera (starbench/camera_suggestions.h), in the panels
+// of Spectrophotometric Colour Calibration, Flux Calibration and Dual-Band Separation: one quiet
+// line per finding ("From the header: sensor Sony IMX571 (camera ZWO ASI2600MC Pro).", "The header
+// names the camera X, which the camera table and the collections do not know."), what is suggested
 // first, in a place of one line that the window keeps on a small screen (the others follow an
 // ellipsis and stand in its tooltip), and one button, Take Suggestions, that sets the suggested
-// settings in the form. The button is off while the form
-// has them already or nothing is suggested; its tooltip lists what it would set.
+// settings in the form. The button is off while the form has them already or nothing is suggested,
+// and where the process would refuse the target with them (Flux Calibration a colour camera for one
+// channel); its tooltip lists what it would set, or says why there is nothing to take.
 //
 // When the window gets a target (it opens for an image, or the target changes), a suggestion
 // that is certain, the colour camera that a mosaic pattern or a debayer record shows, is taken
@@ -40,7 +41,8 @@ class ImageSession;
 class ParameterForm;
 
 /// The lines for the user, one per finding, through tr(): the suggested sensor first, then the
-/// other suggestions, then what is ambiguous, unknown or unusable.
+/// other suggestions, then a camera table that was left out, then what is ambiguous, unknown or
+/// unusable.
 [[nodiscard]] QStringList camera_suggestion_lines(const CameraSuggestions& suggestions);
 
 class CameraSuggestionBox : public QWidget {
@@ -67,6 +69,10 @@ class CameraSuggestionBox : public QWidget {
     /// form nobody has set.
     void update(bool take_certain);
     void update_button();
+    /// Takes the suggestions (only the certain ones, if certain_only) into the parameters, unless
+    /// the process would refuse the target with them and does not without: then the parameters
+    /// stay, and the reason is returned.
+    [[nodiscard]] QString take_into(ParameterSet& parameters, bool certain_only) const;
 
     ParameterForm& form_;
     QPointer<ImageSession> target_;

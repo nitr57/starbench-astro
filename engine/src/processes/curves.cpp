@@ -211,8 +211,6 @@
 // Pleiades Astrophoto, class description of RGBColorSystem, PixInsight Class Library
 // (descriptive text only),
 // https://pixinsight.com/developer/pcl/doc/html/classpcl_1_1RGBColorSystem.html.
-// See also Pleiades Astrophoto, CurvesTransformation, "Saturation Component", read 2026-12-17,
-// https://pixinsight.com/doc/tools/CurvesTransformation/CurvesTransformation.html.
 // How the lightness is put back and what happens out of range are this file's own choices.
 // No code was read or taken.
 //
@@ -282,16 +280,15 @@
 // The sources: the idea of limiting a curve to a range of tones within the tool is that of the
 // range masking of Siril's curves (GPL-3.0-or-later, https://gitlab.com/free-astro/siril,
 // src/filters/curve_transform.c), whose sigmoid falls off on both sides of each limit and which
-// reads the mean of the three channels of the pixel as each channel's curve leaves it; and of
-// the parametric masks of darktable (GPL-3.0-or-later, darktable user manual, "parametric
-// masks", https://docs.darktable.org/usermanual/stable/en/darkroom/masking-and-blending/masks/
-// parametric/), with a linear ramp between two markers on either side; a mask made from a range
-// apart from the curves is that of the mask creation of Seti Astro Suite Pro by F. Marek
-// (GPL-3.0, https://github.com/setiastro/setiastrosuitepro, mask_creation.py), with a linear
-// ramp outside the limits. See also Siril,
-// https://siril.readthedocs.io/en/latest/processing/masks.html,
-// on feathering outside two intensity thresholds. No code was taken from any of them.
-// The weight here is Range Selection's smooth step outside the limits, read from the input.
+// reads the mean of the three channels of the pixel as each channel's curve leaves it; and of the
+// parametric masks of darktable (GPL-3.0-or-later, darktable user manual, "parametric masks",
+// https://docs.darktable.org/usermanual/stable/en/darkroom/masking-and-blending/masks/parametric/),
+// with a linear ramp between two markers on either side. Read for comparison: the mask creation of
+// Seti Astro Suite Pro by F. Marek (GPL-3.0, https://github.com/setiastro/setiastrosuitepro,
+// mask_creation.py), a mask made from a range apart from the curves, with a linear ramp outside the
+// limits. No code was taken from any of them. The value, the transitions at the limits and the
+// defaults are Starbench's own: the weight here is Range Selection's smooth step outside the
+// limits, read from the input.
 //
 // On a GPU device the kernel curves.comp evaluates the same curve with the same coefficients,
 // operation for operation, in the prelude's 64-bit arithmetic, and gives the CPU's results
@@ -531,12 +528,12 @@ ProcessDeclaration curves_declaration() {
         "brightest channel (0 grey, 1 a colour with a channel at 0); dark pixels count as "
         "saturated with little colour. Use Chroma to change colours by how strong they look, "
         "Relative chroma to fill them up to the purest their lightness and hue allow, "
-        "Saturation for the saturation of HSV other programs use. After Hue and "
-        "Saturation each pixel gets its CIE lightness back, with its channels scaled together. "
-        "All of these take the image as sRGB, as Channels does; greys stay grey under Chroma, "
-        "Relative chroma, Hue and Saturation. Where the new colour would take a channel below 0 "
-        "or above 1, the pixel gets only as much colour as fits, with its lightness kept: a* and "
-        "b* keep the other axis, the others the hue.\n"
+        "Saturation for the saturation of HSV. After Hue and Saturation each pixel gets its CIE "
+        "lightness back, with its channels scaled together. All of these take the image as sRGB, "
+        "as Channels does; greys stay grey under Chroma, Relative chroma, Hue and Saturation. "
+        "Where the new colour would take a channel below 0 or above 1, the pixel gets only as much "
+        "colour as fits, with its lightness kept: a* and b* keep the other axis, the others the "
+        "hue.\n"
         "\n"
         "Range limits all curves by the original pixel values. Limit by chooses which value to "
         "use, initially luminance. Softness fades the effect outside the two limits by default. "
@@ -562,7 +559,16 @@ ProcessDeclaration curves_declaration() {
         "are three or more and on every channel where there are fewer. A mono image has no "
         "colour, so a curve on a*, b*, Chroma, Relative chroma, Hue or Saturation refuses it.";
     declaration.credits = {
-        detail::veralux_credit(CreditKind::idea, "VeraLux Curves", "lightness and chroma modes")};
+        detail::veralux_credit(CreditKind::idea, "VeraLux Curves", "lightness and chroma modes"),
+        detail::siril_credit(CreditKind::idea, "range masking of the curves", "range of tones"),
+        Credit{.kind = CreditKind::idea,
+               .work = "parametric masks",
+               .program = "darktable",
+               .author = "the darktable project",
+               .licence = "GPL-3.0-or-later",
+               .address = "https://docs.darktable.org/usermanual/stable/en/darkroom/"
+                          "masking-and-blending/masks/parametric/",
+               .part = "range of tones"}};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): pointwise, exact at stride 1 only.
     declaration.reduced_preview = ReducedPreview::exact;
@@ -661,9 +667,8 @@ ProcessDeclaration curves_declaration() {
              "Chroma it measures every colour against its own limit, so that a boost brings pale "
              "colours of every hue and lightness evenly towards their purest. Take Chroma for an "
              "even change of colour strength, this to fill colours up to their limit, "
-             "Saturation for the HSV saturation of other programs. Near black little colour "
-             "fits, so dark pixels count as fairly colourful here too, less than for "
-             "Saturation. A colour image only." +
+             "Saturation for the saturation of HSV. Near black little colour fits, so dark pixels "
+             "count as fairly colourful here too, less than for Saturation. A colour image only." +
                  points_help,
              strength_examples),
         list(10, "Hue (HSV), keep lightness",
@@ -835,7 +840,8 @@ ProcessDeclaration curves_declaration() {
                                   .step = 0.5,
                                   .scale = ControlScale::linear,
                                   .unit = "px",
-                                  .decimals = 1},
+                                  .decimals = 1,
+                                  .minimum_positive = 0.3},
             .advanced = false,
             .group = "Range",
         },
@@ -1819,10 +1825,6 @@ class Curves final : public Process {
             return "Lower limit of the range (" + detail::shortest_real_text(lower) +
                    ") must not be above its Upper limit (" + detail::shortest_real_text(upper) +
                    ").";
-        }
-        const double blur = parameters.real("range_blur");
-        if (blur > 0.0 && blur < 0.3) {
-            return "Blur must be 0 (off) or at least 0.3 pixels.";
         }
         return mask_strokes_problem(parameters.text(mask_strokes_key));
     }

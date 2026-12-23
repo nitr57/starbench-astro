@@ -13,11 +13,13 @@
 // FITS and XISF; and the pixel scale after a resample.
 
 #include "catalogue_test_support.h"
+#include "io/fits_format.h"
 #include "plate_test_support.h"
 #include "test_support.h"
 
 #include <starbench/document.h>
 #include <starbench/flux_scale.h>
+#include <starbench/header_keywords.h>
 #include <starbench/history.h>
 #include <starbench/image_io.h>
 #include <starbench/process.h>
@@ -585,6 +587,71 @@ TEST_CASE("stars without a spectrum take part through their colour index", "[flu
     CHECK(spectra.report.colour_index_used == 0);
 }
 
+TEST_CASE("stars without a spectrum are left out where no star with one has their colour",
+          "[flux_calibration]") {
+    // Spectra for three of four stars of the middle colours only.
+    ColourField field = invented_sky(400);
+    std::vector<double> colours;
+    for (const starbench::CatalogueSource& source : field.sky) {
+        colours.push_back(source.bp - source.rp);
+    }
+    std::sort(colours.begin(), colours.end());
+    const double bluest = colours[colours.size() / 5];
+    const double reddest = colours[colours.size() * 4 / 5];
+    for (std::size_t i = 0; i < field.sky.size(); ++i) {
+        starbench::CatalogueSource& source = field.sky[i];
+        const double colour = source.bp - source.rp;
+        if (colour < bluest || colour > reddest || i % 4 == 0) {
+            source.has_spectrum = false;
+            field.spectra.erase(source.source_id);
+        }
+    }
+    const MemoryCatalogue catalogue = catalogue_of(field);
+    Instrument rgb;
+    rgb.responses = ideal_rgb();
+    rgb.samples_per_jansky = {6.0, 8.0, 4.0};
+    const Image image = observe(field, rgb);
+    const FluxCalibration found =
+        starbench::fit_flux_to_catalogue(image, flux().default_parameters(), catalogue);
+    REQUIRE_FALSE(found.refusal);
+    const starbench::FluxScaleReport& report = found.report;
+    REQUIRE(report.relation.fitted);
+    std::size_t outside = 0;
+    std::size_t within = 0;
+    REQUIRE(found.stars.size() == report.stars.size());
+    for (std::size_t i = 0; i < report.stars.size(); ++i) {
+        const starbench::FluxStar& star = report.stars[i];
+        const double colour = found.stars[i].bp_rp;
+        if (star.from == starbench::ExpectedColour::spectrum) {
+            continue;
+        }
+        CAPTURE(i, colour, star.left_out);
+        if (colour < report.relation.lowest || colour > report.relation.highest) {
+            ++outside;
+            CHECK(star.left_out == "colour outside the relation");
+            CHECK(std::none_of(star.used.begin(), star.used.end(), [](bool used) { return used; }));
+        } else {
+            within += star.left_out.empty() ? 1U : 0U;
+            CHECK(star.left_out != "colour outside the relation");
+        }
+    }
+    CHECK(outside > 20);
+    CHECK(within > 3);
+    CHECK(report.colour_index_used == within);
+    for (std::size_t c = 0; c < 3; ++c) {
+        CHECK(std::abs(report.channels[c].zero_point - true_zero_point(rgb.samples_per_jansky[c])) <
+              0.015);
+    }
+
+    // They do not count for the fewest stars either.
+    ParameterSet more = flux().default_parameters();
+    more.set("fewest_stars", static_cast<std::int64_t>(report.used + report.rejected + 1));
+    const FluxCalibration refused = starbench::fit_flux_to_catalogue(image, more, catalogue);
+    REQUIRE(refused.refusal);
+    CHECK_THAT(*refused.refusal, ContainsSubstring("could be measured"));
+    CHECK_THAT(*refused.refusal, ContainsSubstring("not to be tied to the stars with one"));
+}
+
 TEST_CASE("the calibration refuses with what to do", "[flux_calibration]") {
     const ColourField field = invented_sky();
     const MemoryCatalogue catalogue = catalogue_of(field);
@@ -671,6 +738,38 @@ TEST_CASE("the calibration refuses with what to do", "[flux_calibration]") {
     }
 }
 
+TEST_CASE("The keywords of a flux calibration fit into their records and can be edited",
+          "[flux_calibration]") {
+    for (const std::size_t channels : {std::size_t{1}, std::size_t{3}}) {
+        starbench::FluxScale scale;
+        scale.channels.resize(channels);
+        for (starbench::FluxChannelScale& channel : scale.channels) {
+            channel.zero_point = 21.123456789012345;
+            channel.zero_point_error = 0.012345678901234567;
+            channel.pivot_wavelength = 612.3456789;
+            channel.passband = "invented";
+        }
+        scale.pixel_scale = 1.2345678901234567;
+        scale.catalogue = "invented";
+        scale.samples_scaled = true;
+        starbench::ImageMetadata metadata;
+        starbench::write_flux_scale(metadata, scale);
+        for (const starbench::HeaderKeyword& keyword : metadata.keywords) {
+            INFO(keyword.name << " / " << keyword.comment);
+            const auto back = starbench::detail::read_fits_keyword_records(
+                starbench::detail::fits_keyword_records(keyword));
+            REQUIRE(back.size() == 1);
+            CHECK(back.front().comment == keyword.comment);
+        }
+        const std::string name = channels == 1 ? "PHOTZP" : "PHOTZP_G";
+        const auto edits = starbench::read_header_edits("set " + name + " = 21.0");
+        REQUIRE_FALSE(edits.problem);
+        const auto result = starbench::apply_header_edits(metadata, edits.edits);
+        INFO(result.problem.value_or(""));
+        CHECK_FALSE(result.problem);
+    }
+}
+
 TEST_CASE("a step that changes the scale of the samples removes the calibration and says so",
           "[flux_calibration][document]") {
     Image image(48, 32, 3);
@@ -754,6 +853,72 @@ TEST_CASE("a step that changes the scale of the samples removes the calibration 
         starbench::report_flux_scale_removed(true, blurred.metadata(), "Gaussian Blur", context);
         CHECK(cautions.size() == 1);
     }
+}
+
+TEST_CASE("an edit of the header that changes a part of the flux calibration warns",
+          "[flux_calibration][document]") {
+    Image image(24, 16, 3);
+    starbench::FluxScale scale;
+    scale.channels.resize(3);
+    for (starbench::FluxChannelScale& channel : scale.channels) {
+        channel.zero_point = 22.0;
+        channel.zero_point_error = 0.02;
+        channel.pivot_wavelength = 600.0;
+        channel.passband = "invented";
+    }
+    scale.pixel_scale = 1.5;
+    scale.catalogue = "invented";
+    starbench::write_flux_scale(image.metadata(), scale);
+    image.metadata().keywords.push_back({"OBJECT", std::string("Field"), "made up"});
+
+    // The warnings of a step of Image Header with these edits, in a document.
+    const Process& editor = *starbench::find_process("image_header");
+    const auto warnings_of = [&](const Image& edited, const std::string& edits) {
+        std::vector<std::string> cautions;
+        ExecutionContext context;
+        context.cautions = [&cautions](std::string_view text) { cautions.emplace_back(text); };
+        starbench::Document document(edited);
+        ParameterSet parameters = editor.default_parameters();
+        parameters.set("edits", edits);
+        document.apply(editor, parameters, context);
+        // The edit is made all the same.
+        CHECK(document.history_position() == 1);
+        CHECK(document.metadata() != edited.metadata());
+        return cautions;
+    };
+    // Values changed, keywords removed, renamed or added: the warning names them.
+    for (const auto& [edits, names] : std::vector<std::pair<std::string, std::string>>{
+             {"set PHOTZP_G = 21.0 / by hand", "(PHOTZP_G)"},
+             {"remove PHOTZP_R", "(PHOTZP_R)"},
+             {"remove PHOTZP_R\nset FLUXPSCL = 2.0\nset OBJECT = 'X'", "(PHOTZP_R, FLUXPSCL)"},
+             {"rename PHPLAM_B to OLDPIVOT", "(PHPLAM_B)"},
+             {"set BUNIT = 'Jy/arcsec**2'", "(BUNIT)"}}) {
+        CAPTURE(edits);
+        const std::vector<std::string> cautions = warnings_of(image, edits);
+        REQUIRE(cautions.size() == 1);
+        CHECK_THAT(cautions[0], ContainsSubstring("Image Header changed a part of the flux "
+                                                  "calibration in the header " +
+                                                  names));
+    }
+    // Other keywords, comments and the order say nothing about the samples; without any of its
+    // keywords the image has no calibration.
+    std::string all;
+    for (const starbench::HeaderKeyword& keyword : image.metadata().keywords) {
+        if (keyword.name != "OBJECT") {
+            all += "remove " + keyword.name + "\n";
+        }
+    }
+    for (const std::string& edits :
+         {std::string("set OBJECT = 'Other'"), std::string("set PHOTZP_G / measured"),
+          std::string("set PHOTZP_G = 22 / measured"), std::string("move PHOTZP_B at start"),
+          std::string("set BUNIT = 'adu'"), all}) {
+        CAPTURE(edits);
+        CHECK(warnings_of(image, edits).empty());
+    }
+    // An image without a calibration.
+    Image plain = image;
+    starbench::remove_flux_scale(plain.metadata());
+    CHECK(warnings_of(plain, "set PHOTZP = 20.0").empty());
 }
 
 TEST_CASE("the history keeps the scale and replays it without the catalogue",

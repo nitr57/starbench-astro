@@ -119,6 +119,9 @@ class McpToolbox {
     virtual std::function<void()> call(const QString& name, const QJsonObject& arguments,
                                        const McpClient& client,
                                        std::function<void(McpToolResult)> done) = 0;
+
+    /// Hears of a call of a tool that is not in the list, which the protocol answers itself.
+    virtual void unknown_tool(const QString& /*name*/, const McpClient& /*client*/) {}
 };
 
 /// HTTP request headers: names in lower case, values as received.

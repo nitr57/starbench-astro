@@ -275,7 +275,7 @@ function(_starbench_notices_library id fetch_name title used_for licence licence
             message(WARNING "STARBENCH_PACKAGE: ${title} is used from the build machine, not "
                 "built from source. The package then needs it on the user's machine as well; "
                 "build it from source with the STARBENCH_FETCH_* option of ${title} (see "
-                "README.md).")
+                "docs/developer/building.md).")
         endif()
         set(_how "${used_for};\n             the library installed on the build machine")
         string(CONCAT _where "\n             (the text follows at the end of this file; it is the "
@@ -347,26 +347,10 @@ if(_starbench_qt_version OR (STARBENCH_WITH_APP AND _starbench_qt_built))
     set(_starbench_qt_release "qt/${_starbench_qt_series}/${_starbench_qt_version}/submodules/")
     set(_starbench_qt_texts "")
     if(_starbench_qt_packaged)
-        set(_starbench_qt_archives "")
-        foreach(_starbench_module IN LISTS _starbench_qt_modules)
-            list(APPEND _starbench_qt_archives
-                "${_starbench_module}-everywhere-src-${_starbench_qt_version}.tar.xz")
-        endforeach()
-        list(LENGTH _starbench_qt_archives _starbench_count)
-        if(_starbench_count GREATER 1)
-            list(POP_BACK _starbench_qt_archives _starbench_last)
-            list(JOIN _starbench_qt_archives ", " _starbench_qt_archives)
-            set(_starbench_qt_archives "${_starbench_qt_archives} and ${_starbench_last}")
-        endif()
-        string(CONCAT _starbench_text "${_starbench_qt_archives}, the source of the Qt "
-            "modules in this package, at "
-            "https://download.qt.io/official_releases/${_starbench_qt_release} or, once the "
-            "release is no longer current, at "
-            "https://download.qt.io/archive/${_starbench_qt_release}")
-        if(STARBENCH_PACKAGE_QT_SOURCE)
-            string(APPEND _starbench_text "; copies of these archives: "
-                "${STARBENCH_PACKAGE_QT_SOURCE}")
-        endif()
+        include("${CMAKE_CURRENT_LIST_DIR}/StarbenchPackageSource.cmake")
+        starbench_qt_source_text(_starbench_text "${_starbench_qt_modules}"
+            "${_starbench_qt_version}" "${_starbench_qt_release}"
+            "${STARBENCH_PACKAGE_QT_SOURCE}")
         _starbench_notices_wrap(_starbench_source "  Source:    " "             "
             "${_starbench_text}")
         string(CONCAT _starbench_text "The program uses the Qt libraries as shared libraries, "
@@ -399,6 +383,18 @@ if(_starbench_qt_version OR (STARBENCH_WITH_APP AND _starbench_qt_built))
         list(APPEND _starbench_qt_texts installed
             "Qt: code of third parties in Qt: qt/THIRD-PARTY-CODE-IN-QT.txt"
             "${STARBENCH_QT_LICENCE_FILE}")
+        # Qt's German translation, a file of qttranslations, has a licence of its own. Qt's bill
+        # of materials of the module names it ("BSD-3-Clause" beside Qt's commercial licence).
+        if("qttranslations" IN_LIST _starbench_qt_modules)
+            _starbench_notices_wrap(_starbench_text "  " "  "
+                "The German translation of Qt's own texts, the file qtbase_de.qm of the module "
+                "qttranslations, unchanged, is under another licence, BSD-3-Clause: "
+                "licenses/qt/BSD-3-Clause.txt.")
+            string(APPEND _starbench_qt_text "${_starbench_text}")
+            list(APPEND _starbench_qt_texts installed
+                "Qt: German translation of Qt's texts: qt/BSD-3-Clause.txt"
+                "${_starbench_notices_licences}/qt/BSD-3-Clause.txt")
+        endif()
     else()
         string(CONCAT _starbench_qt_text
             "Qt ${_starbench_qt_version}\n"

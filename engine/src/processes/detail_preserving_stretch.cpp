@@ -127,18 +127,18 @@
 // https://pixinsight.net/dev/index.php?articles/the-multiscaleadaptivestretch-tool.6/; and
 // V. Peris, "MultiscaleAdaptiveStretch Version 1.1 Released", same site, 27 January 2026,
 // https://pixinsight.net/dev/index.php?articles/multiscaleadaptivestretch-version-1-1-released.11/.
-// For comparison, WaveScale HDR and Statistical Stretch of Seti Astro Suite Pro
-// (Franklin Marek, GPL-3.0,
-// https://github.com/setiastro/setiastrosuitepro; nothing taken). The literature on local tone
-// mapping weighed and not followed: the base and detail of F. Durand and J. Dorsey, ACM
-// Transactions on Graphics 21 (2002), 257-266, and the multiscale retinex of D. J. Jobson,
-// Z. Rahman and G. A. Woodell, IEEE Transactions on Image Processing 6 (1997), 965-976, keep the
+// The measurement of the sky is that of Statistical Stretch; sky_measure.h names its origin. Also
+// compared, nothing else taken: WaveScale HDR and Statistical Stretch of Seti Astro Suite Pro
+// (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro). The literature on
+// local tone mapping weighed and not followed: the base and detail of F. Durand and J. Dorsey, ACM
+// Transactions on Graphics 21 (2002), 257-266, and the multiscale retinex of D. J. Jobson, Z.
+// Rahman and G. A. Woodell, IEEE Transactions on Image Processing 6 (1997), 965-976, keep the
 // detail at its ratio to its surroundings, which turns a star a thousand times brighter than the
-// sky white and darkens the sky around it; the local Laplacian filters of S. Paris, S. W.
-// Hasinoff and J. Kautz, ACM Transactions on Graphics 30 (2011), 68, are free of halos but
-// remap the image once per level of brightness; exposure fusion (T. Mertens, J. Kautz and
-// F. Van Reeth, Computer Graphics Forum 28 (2009), 161-171) blends several stretches by weights
-// whose seams follow the image.
+// sky white and darkens the sky around it; the local Laplacian filters of S. Paris, S. W. Hasinoff
+// and J. Kautz, ACM Transactions on Graphics 30 (2011), 68, are free of halos but remap the image
+// once per level of brightness; exposure fusion (T. Mertens, J. Kautz and F. Van Reeth, Computer
+// Graphics Forum 28 (2009), 161-171) blends several stretches by weights whose seams follow the
+// image.
 
 #include "processes/detail_preserving_stretch.h"
 
@@ -146,6 +146,7 @@
 #include "kernels/detail_preserving_stretch.comp.h"
 #include "multiscale/plane_filters.h"
 #include "multiscale/starlet.h"
+#include "process/credits.h"
 #include "process/float_result.h"
 #include "process/parallel.h"
 #include "processes/brightness.h"
@@ -218,7 +219,11 @@ ProcessDeclaration detail_preserving_stretch_declaration() {
         "whose sky is already at or above the target, such as one stretched before, is left as "
         "it is, with a message. It reports what it measured. Pixels without a value stay "
         "without a value; values above 1 become white. It stops with a message, and leaves the "
-        "image unchanged, if no sample is above 0 or if the sky is at or above 1.";
+        "image unchanged, if no sample is above 0 or if the sky is at or above 1. As an adjustment "
+        "layer it leaves the picture below as it is where that picture's sky is at or above 1, and "
+        "says so.";
+    declaration.credits = {detail::seti_astro_suite_pro_credit(
+        CreditKind::idea, "Statistical Stretch", "noise of the sky and the black point")};
     declaration.keeps_size = true;
     // A preview on a reduced copy (ReducedPreview): it measures the whole image.
     declaration.reduced_preview = ReducedPreview::full;
@@ -265,10 +270,11 @@ ProcessDeclaration detail_preserving_stretch_declaration() {
             .identifier = "highlight_protection",
             .label = "Highlight protection",
             .help = "How far the curve follows bright surroundings, so that bright cores and "
-                    "stars stay below white and keep their structure. 0 stretches every pixel "
-                    "with the same curve, as Histogram Stretch would; higher values compress "
-                    "bright areas more and bring out more inside them, at the cost of their "
-                    "brightness against the sky.",
+                    "stars stay below white and keep their structure. 0 stretches every pixel with "
+                    "the same curve, one of Histogram Stretch; in a colour image it acts on the "
+                    "brightness of the pixel, and all channels get the same factor. Higher values "
+                    "compress bright areas more and bring out more inside them, at the cost of "
+                    "their brightness against the sky.",
             .kind = RealParameter{.default_value = 0.6,
                                   .minimum = 0.0,
                                   .maximum = 1.0,
@@ -526,8 +532,9 @@ AdaptiveStretchPlan adaptive_stretch_plan(const Image& image, const ParameterSet
          processes::message_number(black) + "; the sky after it, " +
          processes::message_number(background) + ", goes to " + processes::message_number(target) +
          " (midtone " + processes::message_number(settings.midtone) + ")" +
-         (protection > 0.0 ? "; bright surroundings adapt the curve, fully from " +
-                                 processes::message_number(plan.knee) + " on."
+         (protection > 0.0 ? "; bright surroundings adapt the curve, by half of the full amount "
+                             "at " +
+                                 processes::message_number(plan.knee) + ", more above."
                            : "; every pixel takes that curve."));
     return plan;
 }
@@ -907,6 +914,7 @@ class DetailPreservingStretch final : public Process {
         }
         if (plan.masked) {
             // On the CPU (see Precision above).
+            context.report_processor();
             return detail::adaptive_stretch_on_cpu(input, plan, context.part(measuring_share, 1.0));
         }
         return detail::adaptive_stretch_on_gpu(input, plan, context.part(measuring_share, 1.0));

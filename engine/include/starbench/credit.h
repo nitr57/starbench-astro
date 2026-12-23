@@ -4,11 +4,11 @@
 // takes up (ProcessDeclaration::credits). A credit is short and structured: what was taken, the
 // tool or method it comes from, the program, the author, and the licence and address. The
 // process window shows it as a line of its own, the About window lists all of them, and the
-// command line, Python and MCP give it with the description. Papers and books stay in the
-// Sources comments of the code and in docs/architecture.md; programs that are not free software
-// are never credited here (docs/provenance.md). Data that a process fetches at run time and
-// works with, such as an all-sky survey it compares the image with, is credited the same way
-// (CreditKind::data).
+// command line, Python and MCP give it with the description. Papers and books stay in the Sources
+// comments of the code and under Sources on the pages of the processes and methods; programs that
+// are not free software are never credited here (docs/provenance.md). Data that a process fetches
+// at run time and works with, such as an all-sky survey it compares the image with, is credited the
+// same way (CreditKind::data).
 
 #pragma once
 

@@ -15,9 +15,10 @@
 //
 // Integer reduction combines each block of factor x factor pixels into one by their average,
 // median, minimum or maximum; columns and rows at the right and bottom edges that do not fill a
-// block are left out. Integer enlargement repeats each pixel factor x factor times. Both keep the
-// samples' statistics exactly: enlarging and then reducing by average or median gives the image
-// back bit for bit. The integer reduction also multiplies XBINNING and YBINNING by the factor.
+// block are left out. Integer enlargement repeats each pixel factor x factor times. Enlargement
+// keeps the samples' statistics exactly, a reduction does not; enlarging and then reducing by
+// average or median gives the image back bit for bit. The integer reduction also multiplies
+// XBINNING and YBINNING by the factor.
 
 #include "processes/geometry_core.h"
 
@@ -55,15 +56,15 @@ ProcessDeclaration resample_declaration() {
         "\n"
         "A scale, width or height computes new pixels with the chosen interpolation; when the "
         "image is reduced, each new pixel averages over the pixels it covers, so that noise and "
-        "fine detail do not turn into coarse patterns (aliasing). Integer reduction combines "
-        "blocks of pixels by their average, median, minimum or maximum without interpolating, "
-        "as binning on the camera does; integer enlargement repeats each pixel. Pixels without "
-        "a value are left out of the averages. In an image with layers, Resample acts on the "
-        "whole image: every layer, every mask and the selection. An astrometric solution in the "
-        "header is scaled with the pixels, its distortion included; the pixel size keywords "
-        "(XPIXSZ, YPIXSZ) follow the new pixels, and integer reduction multiplies the binning "
-        "keywords (XBINNING, YBINNING). Raw data of a colour filter array is refused: debayer it "
-        "first.";
+        "fine detail do not turn into coarse patterns (aliasing); only Nearest neighbour takes a "
+        "single pixel. Integer reduction combines blocks of pixels by their average, median, "
+        "minimum or maximum without interpolating, as binning on the camera does; integer "
+        "enlargement repeats each pixel. Pixels without a value are left out of the averages. In "
+        "an image with layers, Resample acts on the whole image: every layer, every mask and the "
+        "selection. An astrometric solution in the header is scaled with the pixels, its "
+        "distortion included; the pixel size keywords (XPIXSZ, YPIXSZ) follow the new pixels, and "
+        "integer reduction multiplies the binning keywords (XBINNING, YBINNING). Raw data of a "
+        "colour filter array is refused: debayer it first.";
     declaration.keeps_size = false;
     // A preview on a reduced copy (ReducedPreview): it changes the size.
     declaration.reduced_preview = ReducedPreview::full;

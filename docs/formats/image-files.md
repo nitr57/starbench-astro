@@ -50,25 +50,52 @@ This table is about saving an image and opening the file again.
 | Display function | **no** | yes | **no** |
 | Layers, masks, selection, history | **no** | only in a [project](project.md) | **no** |
 
-Saving gives no message about the parts that the format has no place for. For an image with layers the
-program asks first, see
-[Opening and saving](../user/opening-and-saving.md). Steps that write
+The command line and Python say after a save what the format does not hold of this image, and which
+format does: "TIFF does not hold 11 header keywords and the astrometric solution; save as FITS or XISF
+to keep them." The command line does so with a warning line and the exit status of a success, Python with a
+`UserWarning`. The same is said of keywords that are cut, of characters that are replaced and of the other
+[limits of a FITS record](#fits). Exports to PNG and JPEG and the commands that write frames or stacks say
+nothing. The window says it in the status line and as a warning in the console, once for an image until the
+loss or the format changes, and the MCP tool `save_image` returns it as `notes`. For an image with layers the
+window asks first, see [Opening and saving](../user/opening-and-saving.md). Steps that write
 frames, such as Calibration and Integration, need the header and write FITS and XISF only.
 
 Some parts of a file are lost as soon as Starbench opens it, because they never become part of the image:
 
-- **FITS:** all further images and tables of the file, and with them their keywords. If the first header
-  has no image, the keywords of the first header.
+- **FITS:** all further images, tables and other extensions of the file, and with them their keywords. If
+  the first header has no image, the keywords of the first header.
 - **XISF:** the id of the image, properties, previews and thumbnails, resolution, orientation and
   bounds. What is taken from properties is listed [below](#xisf).
 - **TIFF:** all further images, channels beyond grey or RGB, and all tags apart from the colour profile.
 - **Samples with more than 32 bits** and 32-bit integers are rounded to 32-bit floating point.
 
-If you save such an image over its file, these parts are gone from the file. The window warns of this in
-one case only: when you save an image over the XISF file it came from and that file holds several images.
-For the further images and tables of a FITS file and the further images of a TIFF file there is only
-the question of Save As whether to replace the existing file. `starbench-cli convert` and `apply` and Python's
-`save_image` replace an existing file without asking.
+If you save such an image over its file, these parts are gone from the file. What happens then depends on
+where you save:
+
+- **The window** says so in its question whether to replace the file, when that file holds several images or
+  tables beside its image, whether the image came from it or not, and when it is another Starbench project.
+  Images are counted in XISF, FITS and TIFF files. Export asks only whether to replace the file.
+- **The MCP tool `save_image`** replaces a file only with `overwrite`, and one with several images or tables
+  not even then. With `overwrite` it replaces a Starbench project.
+- **`starbench-cli convert`, `apply`, `solve`, the images of `illumination` and `aberration`, and Python's
+  `save_image`** replace an existing file without asking, but not one that holds several images, or tables
+  beside its image: "the file holds 2 images and 1 table, and saving would replace everything in it with one
+  image; choose another file name". A Starbench project is refused likewise: "the file is a Starbench project,
+  and saving would replace its layers with one image; choose another file name". Nothing is written then.
+  `save_project` in Python replaces a project.
+- **Any other part** that was in the replaced file is named after the save: "the file that was replaced also
+  held 57 properties and the resolution, now lost. Save under another name to keep such a file." The window
+  says it in similar words, for the layers of a project it replaced too.
+
+The same checks protect a file whose format Starbench recognises but whose header it cannot
+inspect, for example a FITS file whose first image has four axes.
+
+In a FITS file, an extension with an image of two axes or more counts as an image, compressed or not. The
+channels of a colour image are one image. In a TIFF file every page counts, except those marked as a reduced
+copy. An extension that cannot be read ends the count.
+
+Code: `engine/src/io/format_notes.cpp`, functions `format_losses`, `saving_notes` and
+`check_replaces_one_image`; `app/src/save_losses.cpp`, functions `format_loss_texts` and `replacing_text`.
 
 ## Samples
 
@@ -138,7 +165,8 @@ order.
 - A keyword whose name breaks the rules is left out.
 
 The window [Image Header](../processes/image_header.md#limits) refuses edits that would run into the last
-four. Keywords read from a file, a FITS file too, or set in Python can run into them, and no message says so.
+four. Keywords read from a file, a FITS file too, or set in Python can run into them. The command line and
+Python then name the keywords after the save.
 
 ## XISF
 
@@ -183,10 +211,16 @@ for three and more, the channels beyond being alpha channels. With it go the key
 the display function and the weights. The image type of the file follows `IMAGETYP`. Characters outside
 the printable ASCII range in keywords become `?`, as in FITS, but texts and comments are not cut. A keyword
 whose name breaks the rules is left out, and a number that is infinite or NaN is written without a value;
-no message says so.
+the command line and Python name such keywords after the save.
 
 **Compress losslessly** in Save As compresses the samples with zstd and byte shuffling, or with zlib if
 the build has no zstd. The command line and Python write without compression.
+
+**Add checksums**, beside it and off by default, gives each data block (the samples, the colour profile and
+the weights) a SHA-256 checksum [S5] of its bytes as stored, compressed if they are. A file damaged later is
+then refused when it is read, as said above, instead of giving wrong samples. Header keywords are not covered.
+`--checksums` of `starbench-cli convert` and `apply`, and `checksums=True` of `save_image` in Python, do the
+same. Writing and reading take a little longer.
 
 ### The display function
 
@@ -225,7 +259,7 @@ samples.
 
 Other colour models, such as palettes or CMYK, are refused: "the photometric interpretation … is not
 supported; only greyscale (MinIsBlack, MinIsWhite) and RGB images are". Channels beyond grey or RGB, such as
-an alpha channel, are left out without a message.
+an alpha channel, are left out; a message comes only when the file is [replaced](#what-a-file-keeps).
 
 **What is written.** One image without compression, grey or RGB, with the colour profile. Above 4 GiB the
 file is a BigTIFF. Other numbers of channels are refused: "TIFF files hold greyscale (1 channel) or RGB (3
@@ -269,16 +303,20 @@ Raw files are never written or replaced. A name with a raw extension is refused:
 be read, not written". So is a raw file under another name: "this is a camera raw file under another
 extension, which is never replaced; choose another file name".
 
-## Colour pattern on the command line and in Python
+## The colour pattern of a raw frame
 
-The pattern of a raw colour frame needs care when a file is converted without debayering:
+When a raw colour frame is opened, `BAYERPAT` is set to the colours of its pixels as they lie in the image,
+the top row first. Saved files keep it so. The window, the commands that read one image and write another,
+such as `starbench-cli convert` and `apply`, and Python's `load_image` all do this:
 
-- **A pattern given by `ColorFilterArray`** is not saved by `starbench-cli convert`, `apply` and the other
-  commands that read one image and write another, nor by Python. The saved file has `BAYERPAT` as it was: none,
-  or one that differs from the element. The window writes the pattern into `BAYERPAT` when it opens the file.
-- **A FITS file with `BOTTOM-UP` rows** is saved with the top row first. The window adapts `BAYERPAT` to that;
-  the same commands and Python leave the keyword as it was. With an even number of rows it then names the
-  wrong colours. Debayer the original file instead.
+- **A pattern given by `ColorFilterArray`** in an XISF file becomes `BAYERPAT`, also where the file has another
+  `BAYERPAT`.
+- **A FITS file with `BOTTOM-UP` rows** is loaded with the top row first, and `BAYERPAT` is moved with the rows.
+
+`XBAYROFF` and `YBAYROFF` are then counted in and removed. A keyword that names the pattern already stays as
+it is.
+
+Code: `engine/src/io/opened_image.cpp`, function `name_cfa_pattern_as_loaded`.
 
 ## Sources
 

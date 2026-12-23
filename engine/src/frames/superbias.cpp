@@ -218,6 +218,12 @@ std::vector<double> line_means(std::span<const float> plane, const std::vector<d
     return means;
 }
 
+/// "2 columns", "1 row"; empty for 0.
+std::string count_text(std::size_t count, const std::string& line) {
+    return count == 0 ? std::string()
+                      : std::to_string(count) + " " + line + (count == 1 ? "" : "s");
+}
+
 std::string percent_text(double share) { return detail::number_text(100.0 * share) + " %"; }
 
 } // namespace
@@ -302,6 +308,9 @@ Superbias make_superbias(const Image& master_bias, const SuperbiasOptions& optio
         auto target = result.image.plane(c);
         std::vector<double> left_out;
         left_out.reserve(plane.size());
+        // The columns and rows in which the model has a value.
+        std::vector<bool> column_known(width, false);
+        std::vector<bool> row_known(height, false);
         for (std::size_t y = 0; y < height; ++y) {
             for (std::size_t x = 0; x < width; ++x) {
                 const std::size_t i = y * width + x;
@@ -313,12 +322,29 @@ Superbias make_superbias(const Image& master_bias, const SuperbiasOptions& optio
                     value += row_pattern[y];
                 }
                 target[i] = static_cast<float>(value);
+                if (std::isfinite(target[i])) {
+                    column_known[x] = true;
+                    row_known[y] = true;
+                }
                 left_out.push_back(static_cast<double>(plane[i]) - static_cast<double>(target[i]));
             }
         }
         report.residual_noise.push_back(robust_spread(std::move(left_out)));
         report.column_spread.push_back(options.columns ? robust_spread(column_pattern) : 0.0);
         report.row_spread.push_back(options.rows ? robust_spread(row_pattern) : 0.0);
+        const auto unknown = [](const std::vector<bool>& known) {
+            return static_cast<std::size_t>(std::count(known.begin(), known.end(), false));
+        };
+        const std::string columns = count_text(unknown(column_known), "column");
+        const std::string rows = count_text(unknown(row_known), "row");
+        if (!columns.empty() || !rows.empty()) {
+            report.warnings.push_back(
+                "the master bias has no value in " + columns +
+                (columns.empty() || rows.empty() ? "" : " and ") + rows +
+                (channels == 1 ? std::string() : " of channel " + std::to_string(c + 1)) +
+                "; the superbias has none there either, and neither has a frame it is subtracted "
+                "from");
+        }
     }
 
     ImageMetadata metadata = master_bias.metadata();

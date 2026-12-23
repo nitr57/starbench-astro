@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The catalogue anchors of Match Fields (starbench/field_matching.h, catalogue_anchors): how
-// bright each field's stars are against what their catalogue spectra give. docs/architecture.md,
-// section "Mosaics", describes the method.
+// bright each field's stars are against what their catalogue spectra give.
+// docs/processes/field_match.md ("Catalogue stars") describes the method.
 //
 // The stars, their spectra and their photometry are those of the spectrophotometric colour
 // calibration (fit_colour_to_catalogue), asked with the camera not known (ideal red, green and
@@ -20,7 +20,8 @@
 // Sources: the tie of every tile of a mosaic to one flux scale through Gaia's spectra is the use
 // of SpectrophotometricFluxCalibration for mosaics that J. Conejero describes for PixInsight
 // (Pleiades Astrophoto), forum thread "The New MultiscaleGradientCorrection Tool", post of
-// 2024-12-03 (prose only; no code read).
+// 2024-12-03, https://pixinsight.com/forum/index.php?threads/
+// the-new-multiscalegradientcorrection-tool.24528/ (prose only; no code read).
 
 #include "mosaic/least_squares.h"
 

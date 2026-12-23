@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The measurement of the flux calibration (starbench/flux_scale.h, measure_flux_scale) and
-// the header keywords that keep it. docs/architecture.md, section "Flux calibration", derives
-// the unit and describes the fit.
+// the header keywords that keep it. docs/methods/flux-scale.md derives the unit,
+// docs/processes/flux_calibration.md describes the fit.
 //
 // The expected light of a star in a channel is its photon-weighted mean flux density <f_nu>:
 // with the weights w_k of SyntheticPhotometry (the integral of the response times lambda times
@@ -20,8 +20,9 @@
 // gives through the channel and B_ref its signal through a flat band over the grid (which stands
 // for Gaia's G up to what d absorbs), is a smooth function of BP - RP: fit_colour_relation fits
 // it robustly, as the colour calibration fits its field's relation, and a star without a spectrum
-// expects 10^(-0.4 G) B_c / B_ref exp(d(BP - RP)), with the relation's scatter as the uncertainty
-// of its logarithm.
+// expects 10^(-0.4 G) B_c / B_ref exp(d(BP - RP)), with the relation's scatter, at least 0.01, as
+// the uncertainty of its logarithm. Nothing ties a star bluer or redder than those that made the
+// relation, so it is left out.
 //
 // The aperture loses the light of a star's wings, a share that depends on the image's star
 // profile, not on the star. It is measured on the image: the median, over the bright stars with
@@ -401,15 +402,14 @@ FluxScaleReport measure_flux_scale(const Image& image, const SpectrumGrid& grid,
                 continue;
             }
             const double bp_rp = star.bp - star.rp;
+            if (bp_rp < report.relation.lowest || bp_rp > report.relation.highest) {
+                result.left_out = "colour outside the relation";
+                continue;
+            }
             const std::vector<double> logs = base(star);
-            const bool outside = bp_rp < report.relation.lowest || bp_rp > report.relation.highest;
             for (std::size_t c = 0; c < count_channels; ++c) {
                 result.expected[c] = std::exp(logs[c] + report.relation.difference(c, bp_rp));
-                double spread = std::max(report.relation.scatter[c], 0.01);
-                if (outside) {
-                    spread = std::max(spread, report.relation.black_body_scatter[c]);
-                }
-                expected_sigma[i][c] = spread;
+                expected_sigma[i][c] = std::max(report.relation.scatter[c], 0.01);
             }
             result.from = ExpectedColour::field_relation;
         }
@@ -453,8 +453,9 @@ FluxScaleReport measure_flux_scale(const Image& image, const SpectrumGrid& grid,
     if (taking.size() < options.fewest_stars) {
         report.refusal = "Only " + count(taking.size()) + " of the " + count(stars.size()) +
                          " catalogue stars could be measured (the others are left out: not "
-                         "found, saturated, blended, at the edge, faint or without a spectrum); "
-                         "the calibration needs at least " +
+                         "found, saturated, blended, at the edge, faint, or without a spectrum "
+                         "and not to be tied to the stars with one); the calibration needs at "
+                         "least " +
                          count(options.fewest_stars) + ".";
         return report;
     }
@@ -639,32 +640,36 @@ std::string flux_keyword(std::size_t quantity, std::size_t channel, std::size_t 
     return std::string(colour_stems.at(quantity)) + colour_letters.at(channel);
 }
 
-void remove_flux_scale(ImageMetadata& metadata) {
-    const auto ours = [](const HeaderKeyword& keyword) {
-        for (std::size_t quantity = 0; quantity < 4; ++quantity) {
-            if (keyword.name == mono_names[quantity]) {
-                return true;
-            }
-            for (const char letter : colour_letters) {
-                if (keyword.name == std::string(colour_stems[quantity]) + letter) {
-                    return true;
-                }
-            }
+namespace {
+
+/// Whether write_flux_scale writes a keyword of this name; BUNIT only where it names the flux
+/// unit: another unit stays.
+bool of_flux_scale(const HeaderKeyword& keyword) {
+    for (std::size_t quantity = 0; quantity < 4; ++quantity) {
+        if (keyword.name == mono_names[quantity]) {
+            return true;
         }
-        for (const char* name : common_names) {
-            if (keyword.name == name) {
-                // BUNIT only where it names the flux unit: another unit stays.
-                if (keyword.name == "BUNIT") {
-                    const auto* text = std::get_if<std::string>(&keyword.value);
-                    return text != nullptr && *text == flux_sample_unit;
-                }
+        for (const char letter : colour_letters) {
+            if (keyword.name == std::string(colour_stems[quantity]) + letter) {
                 return true;
             }
         }
-        return false;
-    };
-    std::erase_if(metadata.keywords, ours);
+    }
+    for (const char* name : common_names) {
+        if (keyword.name == name) {
+            if (keyword.name == "BUNIT") {
+                const auto* text = std::get_if<std::string>(&keyword.value);
+                return text != nullptr && *text == flux_sample_unit;
+            }
+            return true;
+        }
+    }
+    return false;
 }
+
+} // namespace
+
+void remove_flux_scale(ImageMetadata& metadata) { std::erase_if(metadata.keywords, of_flux_scale); }
 
 bool holds_flux_scale(const ImageMetadata& metadata) {
     ImageMetadata without;
@@ -699,6 +704,54 @@ void report_flux_scale_removed(bool held_before, const ImageMetadata& after, std
     }
 }
 
+std::string flux_scale_edited_message(const ImageMetadata& before, const ImageMetadata& after,
+                                      std::string_view label) {
+    if (!holds_flux_scale(before) || !holds_flux_scale(after)) {
+        return {};
+    }
+    // The values under a name, in the order of the header: the first is the one that is read.
+    const auto values = [](const ImageMetadata& metadata, const std::string& name) {
+        std::vector<HeaderValue> found;
+        for (const HeaderKeyword& keyword : metadata.keywords) {
+            if (keyword.name == name && of_flux_scale(keyword)) {
+                // 21 and 21.0 are the same value.
+                const auto* whole = std::get_if<std::int64_t>(&keyword.value);
+                found.push_back(whole != nullptr ? HeaderValue(static_cast<double>(*whole))
+                                                 : keyword.value);
+            }
+        }
+        return found;
+    };
+    std::vector<std::string> changed;
+    for (const ImageMetadata* metadata : {&before, &after}) {
+        for (const HeaderKeyword& keyword : metadata->keywords) {
+            if (of_flux_scale(keyword) &&
+                std::find(changed.begin(), changed.end(), keyword.name) == changed.end() &&
+                values(before, keyword.name) != values(after, keyword.name)) {
+                changed.push_back(keyword.name);
+            }
+        }
+    }
+    if (changed.empty()) {
+        return {};
+    }
+    std::string names;
+    for (const std::string& name : changed) {
+        names += (names.empty() ? "" : ", ") + name;
+    }
+    return std::string(label) + " changed a part of the flux calibration in the header (" + names +
+           "). The samples are as before, so the calibration may no longer fit them: a changed "
+           "zero point is used as it stands, and without the zero point of a channel the image "
+           "counts as not calibrated. Flux Calibration measures it anew.";
+}
+
+void report_flux_scale_edited(const ImageMetadata& before, const ImageMetadata& after,
+                              std::string_view label, const ExecutionContext& context) {
+    if (const std::string text = flux_scale_edited_message(before, after, label); !text.empty()) {
+        context.report_caution(text);
+    }
+}
+
 void write_flux_scale(ImageMetadata& metadata, const FluxScale& scale) {
     const std::size_t channels = scale.channels.size();
     if (channels != 1 && channels != 3) {
@@ -716,7 +769,7 @@ void write_flux_scale(ImageMetadata& metadata, const FluxScale& scale) {
         const std::string which =
             channels == 1 ? std::string() : std::string(" ") + colour_names[c];
         keywords.push_back({flux_keyword(0, c, channels), channel.zero_point,
-                            "[mag] AB zero point" + which + ", m = ZP - 2.5 log(sum)"});
+                            "[mag] AB zero point" + which + ", m = ZP-2.5 log(sum)"});
         keywords.push_back({flux_keyword(1, c, channels), channel.zero_point_error,
                             "[mag] error of the zero point" + which});
         keywords.push_back({flux_keyword(2, c, channels),
@@ -731,6 +784,31 @@ void write_flux_scale(ImageMetadata& metadata, const FluxScale& scale) {
     if (scale.samples_scaled) {
         keywords.push_back(
             {"BUNIT", std::string(flux_sample_unit), "samples scaled to surface brightness"});
+    }
+}
+
+void rescale_flux_scale(ImageMetadata& metadata, double factor) {
+    if (!std::isfinite(factor) || !(factor > 0.0) || std::abs(factor - 1.0) <= 1e-12) {
+        return;
+    }
+    for (HeaderKeyword& keyword : metadata.keywords) {
+        const bool zero_point =
+            keyword.name == mono_names[0] ||
+            std::any_of(colour_letters.begin(), colour_letters.end(), [&](char letter) {
+                return keyword.name == std::string(colour_stems[0]) + letter;
+            });
+        if (!zero_point && keyword.name != "FLUXPSCL") {
+            continue;
+        }
+        double value = 0.0;
+        if (const auto* real = std::get_if<double>(&keyword.value)) {
+            value = *real;
+        } else if (const auto* integer = std::get_if<std::int64_t>(&keyword.value)) {
+            value = static_cast<double>(*integer);
+        } else {
+            continue;
+        }
+        keyword.value = zero_point ? value - 5.0 * std::log10(factor) : value * factor;
     }
 }
 
@@ -757,8 +835,8 @@ std::optional<FluxScale> read_flux_scale(const ImageMetadata& metadata, std::siz
     scale.pixel_scale = keyword_number(metadata, "FLUXPSCL").value_or(nan);
     scale.catalogue = keyword_text(metadata, "FLUXCAT");
     scale.samples_scaled = keyword_text(metadata, "BUNIT") == flux_sample_unit;
-    // A resampled image keeps the surface brightness of its samples: its zero points move with
-    // the area of its pixels.
+    // Where the keywords did not follow a resampling, the zero points move with the area of the
+    // pixels: the samples keep their surface brightness.
     const WorldCoordinatesReading reading = read_world_coordinates(metadata);
     if (reading.solution) {
         const double present = reading.solution->pixel_scale();

@@ -2,8 +2,8 @@
 
 // The measurement, normalisation and weighting of the frames of integrate_frames
 // (starbench/integration.h), for another integration of the same frames that uses them as they
-// are: the drizzle integration (starbench/drizzle.h). docs/architecture.md, section "Integrating
-// frames", gives the methods; frames/integration.cpp implements them.
+// are: the drizzle integration (starbench/drizzle.h). See docs/procedures/integration.md
+// for the methods; frames/integration.cpp implements them.
 
 #pragma once
 
@@ -206,5 +206,30 @@ struct FrameWeighing {
 weight_overshoot_warnings(const IntegrationOptions& options,
                           const std::vector<IntegratedFrame>& frames,
                           std::span<const std::filesystem::path> paths);
+
+/// Warnings for the frames used whose measured weight (noise, snr, psf_signal, psf_snr, or a
+/// formula of measures) is more than 3 times the median weight of the frames used, in any channel;
+/// none for fewer than three frames or other weights, which the user gives.
+[[nodiscard]] std::vector<std::string>
+dominant_weight_warnings(IntegrationWeighting weighting, const std::vector<IntegratedFrame>& frames,
+                         const std::vector<std::size_t>& used, std::size_t channels,
+                         std::span<const std::filesystem::path> paths);
+
+/// The warning that the reference asked for is left out and which frame is the reference
+/// instead (FrameWeighing::replaced_reference); none where it was not replaced.
+[[nodiscard]] std::optional<std::string> replaced_reference_warning(
+    const IntegrationOptions& options, const std::vector<IntegratedFrame>& frames,
+    const FrameWeighing& weighing, std::span<const std::filesystem::path> paths);
+
+/// Removes the flux calibration from the header a stack takes over from one of its frames: the
+/// zero points hold for that frame, not for a mean of normalised frames. Returns the note for the
+/// report; none where the header holds no flux calibration.
+[[nodiscard]] std::optional<std::string> remove_frame_flux_scale(ImageMetadata& metadata);
+
+/// The warning that the PSF signal of frames used comes from their headers and was measured with
+/// an earlier profile than psf_signal_profile; none where no frame's was.
+[[nodiscard]] std::optional<std::string>
+earlier_profile_warning(const std::vector<IntegratedFrame>& frames,
+                        const std::vector<std::size_t>& used);
 
 } // namespace starbench::detail

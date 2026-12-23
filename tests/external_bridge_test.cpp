@@ -664,6 +664,33 @@ TEST_CASE("external tools: a bridge says what it limited to 0 to 1, and nothing 
     CHECK(said.findings == nullptr);
 }
 
+TEST_CASE("external tools: a bridge says when a result lost values", "[external][range]") {
+    FakeTool fake("graxpert", "lost-values", "invalid");
+    const Process& extraction = process("graxpert_background_extraction");
+    std::vector<std::string> cautions;
+    ExecutionContext context;
+    context.cautions = [&](std::string_view caution) { cautions.emplace_back(caution); };
+    const Image input = test_image(3);
+    REQUIRE(std::isfinite(input.at(2, 3, 0)));
+    REQUIRE(std::isfinite(input.at(4, 3, 0)));
+    Image image = input;
+    extraction.apply(image, extraction.default_parameters(), context);
+    CHECK(cautions == std::vector<std::string>{
+                          extraction.source_declaration().label +
+                          ": the result of GraXpert has 2 samples without a finite value where "
+                          "the image had one. The result keeps them as they are, and later steps "
+                          "can spread them."});
+    CHECK(std::isnan(image.at(2, 3, 0)));
+
+    // Where the image had none either, nothing is lost.
+    cautions.clear();
+    image = input;
+    image.at(2, 3, 0) = std::numeric_limits<float>::quiet_NaN();
+    image.at(4, 3, 0) = std::numeric_limits<float>::infinity();
+    extraction.apply(image, extraction.default_parameters(), context);
+    CHECK(cautions.empty());
+}
+
 TEST_CASE("external tools: GraXpert background extraction and denoising", "[external]") {
     FakeTool fake("graxpert", "graxpert");
     fake.set_options(notes_options(fake));
@@ -694,9 +721,13 @@ TEST_CASE("external tools: GraXpert background extraction and denoising", "[exte
         CAPTURE(version);
         ParameterSet bad = extraction.default_parameters();
         bad.set("ai_version", std::string(version));
-        if (std::string_view(version) != "1..2") {
-            CHECK(extraction.check(bad).has_value());
-        }
+        CHECK(extraction.check(bad).has_value());
+    }
+    for (const char* version : {"", "2", "1.0.1"}) {
+        CAPTURE(version);
+        ParameterSet good = extraction.default_parameters();
+        good.set("ai_version", std::string(version));
+        CHECK_FALSE(extraction.check(good).has_value());
     }
 
     const Process& denoising = process("graxpert_denoising");
@@ -1335,17 +1366,18 @@ TEST_CASE("external tools: every failure of a tool has its own message", "[exter
         {"graxpert",
          "graxpert_background_extraction",
          "fail=3",
-         {"GraXpert failed (exit code 3). GraXpert says: The model could not be loaded The image "
+         {"GraXpert failed (exit code 3). GraXpert says: The model could not be loaded. The image "
           "is unchanged."}},
         {"starnet",
          "starnet_star_removal",
          "fail=5",
-         {"StarNet2 failed (exit code 5). StarNet2 says: the input is not supported"}},
+         {"StarNet2 failed (exit code 5). StarNet2 says: the input is not supported "
+          "(RGBA). The image is unchanged."}},
         {"deepsnr",
          "deepsnr_noise_reduction",
          "fail=6",
          {"DeepSNR failed (exit code 6). DeepSNR says: Creating failed for FITS image: couldn't "
-          "create the named file The image is unchanged."}},
+          "create the named file. The image is unchanged."}},
         {"deepsnr",
          "deepsnr_noise_reduction",
          "no_output",
@@ -1354,7 +1386,7 @@ TEST_CASE("external tools: every failure of a tool has its own message", "[exter
          "siril_denoise",
          "fail=1",
          {"Siril failed (exit code 1). Its last output: log: Running script",
-          "log: Error in line 4: the command failed The image is unchanged."}},
+          "log: Error in line 4: the command failed. The image is unchanged."}},
         {"rc_astro",
          "rc_astro_deconvolution",
          "fail=1",
@@ -1421,6 +1453,18 @@ TEST_CASE("external tools: every failure of a tool has its own message", "[exter
         for (const char* part : each.parts) {
             CHECK_THAT(message, ContainsSubstring(part));
         }
+    }
+
+    {
+        // StarXTerminator that writes no stars image: the message holds its last output too.
+        FakeTool fake("rc_astro", "failure-stars", "no_stars_file");
+        const Process& bridge = process("rc_astro_star_removal");
+        ParameterSet parameters = bridge.default_parameters();
+        parameters.set("result", std::string("stars"));
+        CHECK_THAT(failure(bridge, parameters, fake),
+                   ContainsSubstring("StarXTerminator ended without reporting a stars image. Its "
+                                     "last output: The stars image could not be written. The image "
+                                     "is unchanged."));
     }
 
     // A program that cannot be started at all.

@@ -13,13 +13,16 @@
 #include <starbench/external_tool_licences.h>
 #include <starbench/external_tools.h>
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QFontMetrics>
 #include <QHelpEvent>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPlainTextEdit>
+#include <QPointer>
 #include <QPushButton>
 #include <QTest>
 #include <QTextDocumentFragment>
@@ -470,6 +473,54 @@ ParameterSet changed_parameters(const Process& process) {
     starbench::ParameterSet parameters = changed(false);
     const bool refused = process.check(parameters) && !process.check(process.default_parameters());
     return refused ? changed(true) : parameters;
+}
+
+QuestionAnswerer::QuestionAnswerer(QString answer) : button_(std::move(answer)) {
+    timer_.setInterval(10);
+    QObject::connect(&timer_, &QTimer::timeout, &timer_, [this] {
+        const QPointer<QMessageBox> box =
+            qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        if (box == nullptr) {
+            return;
+        }
+        texts_ << box->text();
+        const auto plain = [](const QAbstractButton* one) {
+            return one != nullptr ? one->text().remove(QLatin1Char('&')) : QString();
+        };
+        defaults_ << plain(box->defaultButton());
+        if (const auto meanwhile = std::exchange(meanwhile_, {})) {
+            meanwhile();
+        }
+        // What happened meanwhile may have closed it.
+        if (box == nullptr || !box->isVisible()) {
+            return;
+        }
+        for (QAbstractButton* button : box->buttons()) {
+            if (!button_.isEmpty() && plain(button) == button_) {
+                button->click();
+                return;
+            }
+        }
+        QTest::keyClick(box, Qt::Key_Escape);
+        // A box without an answer to Escape would hold the test for good.
+        if (box != nullptr && box->isVisible()) {
+            box->done(0);
+        }
+    });
+    timer_.start();
+}
+
+QStringList asked_on_closing(QWidget& window) {
+    QWidget main_window;
+    const QPointer<FloatingProcessWindow> frame =
+        new FloatingProcessWindow(window, true, main_window);
+    frame->show();
+    const QuestionAnswerer answers;
+    frame->close();
+    frame->take_contents();
+    delete frame.data();
+    window.show();
+    return answers.texts();
 }
 
 } // namespace starbench::app::test

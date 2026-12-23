@@ -15,8 +15,8 @@
 //
 // A channel whose weight is 0 stays as it is, bit for bit. The background level is measured on
 // the source (a clipped median, as neutral_background measures it) unless the source is declared
-// free of it. The method, its sources and the tests are in processes/add_narrowband.cpp and in
-// docs/architecture.md, section "Add Narrowband".
+// free of it. The method and its sources are in processes/add_narrowband.cpp and in
+// docs/processes/add_narrowband.md.
 //
 // The result depends on the source throughout: the process does not settle the image it reads
 // into other parameters (ProcessDeclaration::settles_images), so a document keeps the result of

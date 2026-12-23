@@ -20,6 +20,7 @@
 #include <starbench/field_matching.h>
 #include <starbench/flux_scale.h>
 #include <starbench/frame_combination.h>
+#include <starbench/frame_commands.h>
 #include <starbench/gpu.h>
 #include <starbench/header_keywords.h>
 #include <starbench/illumination.h>
@@ -190,8 +191,9 @@ constexpr std::array commands{
             "The median and the MAD are exact: no sample is skipped.",
             &run_stats},
     Command{"convert",
-            "convert <input> <output> [--samples u8|u16|u32|f32] [--quality <1-100>] "
-            "[--longest-side <pixels>] [--as-stored] [--image <index or id>]",
+            "convert <input> <output> [--samples u8|u16|u32|f32] [--checksums] "
+            "[--quality <1-100>] [--longest-side <pixels>] [--as-stored] "
+            "[--image <index or id>]",
             "Convert an image file. The output format follows the output file name extension;\n"
             "the samples are stored as 32-bit floating point unless --samples says otherwise.\n"
             "Integer samples (u8, u16, u32) hold 0 to 1 only: samples above 1 or below 0, and\n"
@@ -199,6 +201,12 @@ constexpr std::array commands{
             "error stream says how many there were, with the highest and lowest; the file is\n"
             "written all the same.\n"
             "The display function of an XISF file is kept when the output is XISF.\n"
+            "--checksums adds SHA-256 checksums to the data blocks of an XISF output, so that\n"
+            "damage to the file is noticed when it is read.\n"
+            "Warning lines name what the output format does not hold, such as the header\n"
+            "keywords in a TIFF file, and which format does. An existing output is replaced,\n"
+            "but not a Starbench project, nor one that holds several images, or tables beside\n"
+            "its image.\n"
             "A floating-point input whose samples are data numbers (more than half of them\n"
             "above 1) is divided by 65535 to the range 0 to 1, as the program opens it, with a\n"
             "note; --as-stored keeps the samples as the file has them.\n"
@@ -239,6 +247,8 @@ constexpr std::array commands{
             "  set HISTORY#2 'text'          add HISTORY [at start] 'text'\n"
             "  remove NAME[#n]               rename NAME to NEWNAME\n"
             "  move NAME before|after OTHER  move NAME at start|at end\n"
+            "Without #n, remove takes every record of the name and every other edit the first:\n"
+            "set HISTORY 'text' replaces the first HISTORY record, add HISTORY appends one.\n"
             "VALUE is 'text' (a quote inside doubled), T, F, a number, or nothing for an\n"
             "undefined value. 'starbench-cli describe image_header' explains them in full; an\n"
             "edit that cannot run stops with a message and nothing is written.",
@@ -250,11 +260,14 @@ constexpr std::array commands{
             &run_processes},
     Command{"describe", "describe <process>",
             "Show the description of a process and its parameters: command-line option, type,\n"
-            "allowed values, default and help, and whether it can run on a GPU device.",
+            "allowed values, default and help, and whether it can run on a GPU device. The\n"
+            "settings of the commands for frame files are shown by the names that the windows'\n"
+            "process icons use: calibration, cosmetic_correction, debayer, star_alignment,\n"
+            "local_normalisation, integration, drizzle_integration, plate_solve and masters.",
             &run_describe},
     Command{"apply",
             "apply <process> <input> <output> [--<parameter> <value>]... "
-            "[--samples u8|u16|u32|f32] [--device cpu|gpu|gpu:<index>] "
+            "[--samples u8|u16|u32|f32] [--checksums] [--device cpu|gpu|gpu:<index>] "
             "[--gpu-accuracy reference|fast] "
             "[--external-tool <tool>=<program>]... [--external-time-limit <seconds>] "
             "[--licence-file <file>] [--local <folder>] [--cache <folder>] [--offline] "
@@ -266,8 +279,10 @@ constexpr std::array commands{
             "stretches the image drops the display function, which would show the result\n"
             "stretched twice. The output format follows the output file name extension; the\n"
             "samples are stored as 32-bit floating point unless --samples says otherwise.\n"
+            "--checksums adds SHA-256 checksums to the data blocks of an XISF output.\n"
             "Integer samples limit those outside 0 to 1, with a warning line that says how\n"
-            "many; the output is written all the same.\n"
+            "many; the output is written all the same. An existing output is replaced, but not\n"
+            "a Starbench project, nor one that holds several images, or tables beside its image.\n"
             "\n"
             "--device chooses where the process runs:\n"
             "  cpu          on the processor, with all its cores (the default);\n"
@@ -277,7 +292,8 @@ constexpr std::array commands{
             "On a GPU device the result agrees with the CPU result within the tolerance that\n"
             "'starbench-cli describe <process>' states. A process that has no GPU implementation\n"
             "runs on the CPU, with a note. If the device fails, the command fails and writes no\n"
-            "output; it does not switch to the CPU by itself.\n"
+            "output; only where the device runs out of memory does the CPU compute the result,\n"
+            "with a warning.\n"
             "--gpu-accuracy fast runs the fast variant of a process that has one (see\n"
             "'starbench-cli describe <process>'), in 32-bit floating point within the tolerance\n"
             "stated there, as the program's previews do; the default, reference, gives the\n"
@@ -298,8 +314,10 @@ constexpr std::array commands{
             "--offline); what it finds, such as the fitted factors, goes to the error stream.\n"
             "\n"
             "A process that reads another image, such as linear_fit, reads it from the file\n"
-            "that its option names (--reference <file>), which must have the size of the input;\n"
-            "what it finds, such as the fitted lines, goes to the error stream.\n"
+            "that its option names (--reference <file>). It must have the size of the input,\n"
+            "except for a process that takes images of any size, such as\n"
+            "reference_gradient_removal, convolution or field_match. What the process finds,\n"
+            "such as the fitted lines, goes to the error stream.\n"
             "\n"
             "What a process warns about, such as a background model of gradient_removal that\n"
             "may hold light of an object, samples outside 0 to 1 that a bridge limited before\n"
@@ -400,7 +418,9 @@ constexpr std::array commands{
             "                             deviation as the spread: finds outliers among few\n"
             "                             frames, but leaves out more good samples;\n"
             "  winsorised_sigma_clipping  as robust_sigma_clipping, with centre and spread\n"
-            "                             measured on winsorised samples.\n"
+            "                             measured on winsorised samples; it is integrate's\n"
+            "                             robust_winsorised_sigma_clipping, not its\n"
+            "                             winsorised_sigma_clipping.\n"
             "--normalisation, how the frames are brought to the level of the first:\n"
             "  none                       as they are, for bias and dark frames (default);\n"
             "  multiplicative             scaled by the ratio of the medians, for flat frames;\n"
@@ -471,18 +491,18 @@ constexpr std::array commands{
             "stars inside their fitted profiles times its concentration, over the noise and\n"
             "the background spread), psf_snr (the stars' light squared over the noise\n"
             "squared), exposure_time, keyword, stored, formula or none. --weight-formula accepts\n"
-            "fwhm, eccentricity, stars (detected candidates), noise, background, psf_signal,\n"
-            "snr and exposure. Noise comes from NOISE00.., the PSF signal from PSFFLX00..\n"
-            "(calibration writes them for mono frames, debayer for colour frames); both are\n"
-            "measured where they are missing (on registered frames less exactly, which the\n"
-            "report cautions about). The frame table shows the PSF signal weight and ratio\n"
-            "of every frame that has them. Frames below --minimum-weight (0.005) of the\n"
-            "highest weight are left out; a reference among them gives its place to the frame\n"
-            "of the highest weight. A frame of more than 3 times the median weight is named in\n"
-            "a warning. --weight-overshoot median or leave_out protects against a weight that\n"
-            "overshoots, above --overshoot-limit (10) times the upper quartile of the weights\n"
-            "in a channel (from four frames with a weight): the frame counts with the median\n"
-            "weight, or is left out; none (default) keeps every weight.\n"
+            "fwhm, eccentricity, stars (detected candidates), noise, background (or median),\n"
+            "psf_signal, snr (or psf_snr) and exposure. Noise comes from NOISE00.., the PSF\n"
+            "signal from PSFFLX00.. (calibration writes them for mono frames, debayer for colour\n"
+            "frames); both are measured where they are missing (on registered frames less\n"
+            "exactly, which the report cautions about). The frame table shows the PSF signal\n"
+            "weight and ratio of every frame that has them. Frames below --minimum-weight (0.005)\n"
+            "of the highest weight are left out; a reference among them gives its place to the\n"
+            "frame of the highest weight. A frame of more than 3 times the median weight is named\n"
+            "in a warning. --weight-overshoot median or leave_out protects against a weight that\n"
+            "overshoots, above --overshoot-limit (10) times the upper quartile of the weights in\n"
+            "a channel (from four frames with a weight): the frame counts with the median weight,\n"
+            "or is left out; none (default) keeps every weight.\n"
             "--reference is the number of the frame the others are normalised to\n"
             "(1, the first, by default), or best for the highest weight.\n"
             "--rejection:\n"
@@ -568,7 +588,7 @@ constexpr std::array commands{
             "[--best-by star_signal|psf_signal_weight|stars] [--write-reference <file>] "
             "[--normalised-frames] [--suffix <text>] "
             "[--no-truncate] [--memory <MiB>] [--temporary-folder <folder>] "
-            "[--threads <count>] [--overwrite] [--quiet]",
+            "[--threads <count>] [--device cpu|gpu|gpu:<index>] [--overwrite] [--quiet]",
             "Normalise registered frames of equal size locally: for each frame and channel a\n"
             "map v' = k(x, y) (v - C) + B(x, y) that brings it to a reference pixel by pixel,\n"
             "written as <name>.sbnorm into the output folder for 'integrate\n"
@@ -614,7 +634,13 @@ constexpr std::array commands{
             "range of the offsets\n"
             "and the share of samples left out as outliers. A frame that fails is reported and the "
             "others go on; exit code 3 means\n"
-            "that some frames were not normalised. --memory MiB defaults to a quarter of the\n"
+            "that some frames were not normalised.\n"
+            "\n"
+            "--device chooses where the reference of best_frames is combined, as for integrate:\n"
+            "cpu (the default), gpu or gpu:<index>. Everything else runs on the CPU, and the\n"
+            "data written are the same, bit for bit.\n"
+            "\n"
+            "--memory MiB defaults to a quarter of the\n"
             "installed memory, at least 2048 and at most 32768; it, --temporary-folder,\n"
             "--threads, --overwrite and --quiet work as for combine; the results do not depend\n"
             "on --memory or --threads. Ctrl-C stops the command; the files written are complete.",
@@ -622,17 +648,21 @@ constexpr std::array commands{
     Command{"drizzle",
             "drizzle <output> <record> [--scale <number>] [--drop-shrink <number>] "
             "[--kernel <kernel>] [--normalisation <method>] [--rejection-normalisation <method>] "
-            "[--scale-estimator <estimator>] [--weights <method>] [--weight-keyword <name>] "
+            "[--scale-estimator <estimator>] [--reference record|best] [--weights <method>] "
+            "[--weight-keyword <name>] "
             "[--weight-formula <expression>] "
             "[--minimum-weight <number>] [--weight-overshoot none|median|leave_out] "
             "[--overshoot-limit <factor>] [--rejection <method>] [--sigma-low <number>] "
             "[--sigma-high <number>] [--min-max-low <count>] [--min-max-high <count>] "
-            "[--percentile-low <number>] [--percentile-high <number>] [--no-clip-low] "
+            "[--percentile-low <number>] [--percentile-high <number>] [--cutoff <number>] "
+            "[--fit-low <number>] [--fit-high <number>] [--esd-outliers <share>] "
+            "[--esd-significance <number>] [--esd-low-relaxation <number>] [--no-clip-low] "
             "[--no-clip-high] [--gain <e/DN>] [--read-noise <e>] [--scale-noise <number>] "
             "[--full-scale <DN>] [--range-low <number>|off] [--range-high <number>|off] "
             "[--tolerance <number>] [--no-grow] [--no-weight-map] [--common-area-share <share>] "
             "[--crop-to-common-area] [--memory <MiB>] "
-            "[--temporary-folder <folder>] [--threads <count>] [--overwrite] [--quiet]",
+            "[--temporary-folder <folder>] [--threads <count>] "
+            "[--device cpu|gpu|gpu:<index>] [--overwrite] [--quiet]",
             "Drizzle the frames of a registration record (written by register --record) onto a\n"
             "grid finer than the reference's: every pixel of a frame shrunk to a drop, the drop\n"
             "mapped through the frame's transformation and added to the output pixels it covers\n"
@@ -641,11 +671,11 @@ constexpr std::array commands{
             "image. The output is 32-bit floating point, FITS or XISF by its extension, with the\n"
             "reference frame's header keywords, its astrometric solution and pixel size scaled to\n"
             "the grid, NCOMBINE and HISTORY entries; output pixels no drop reached are NaN. The\n"
-            "weight map (the sum of the drops' areas times the frames' weights) is written\n"
-            "beside it with the suffix _weights unless --no-weight-map. A report goes to\n"
-            "standard output. Frames the record lists are found as it gives them or else in its\n"
-            "folder; frames that were not registered, are missing or do not fit are left out\n"
-            "with the reason.\n"
+            "weight map (the sum of the drops' areas times the frames' weights; with --kernel\n"
+            "point each sample counts 1 in place of an area) is written beside it with the suffix\n"
+            "_weights unless --no-weight-map. A report goes to standard output. Frames the record\n"
+            "lists are found as it gives them or else in its folder; frames that were not\n"
+            "registered, are missing or do not fit are left out with the reason.\n"
             "\n"
             "--scale: output pixels per reference pixel, 1 to 4 (2). --drop-shrink: the side of\n"
             "a drop in frame pixels, above 0 to 1 (0.8). --kernel: square (the exact overlap of\n"
@@ -655,15 +685,19 @@ constexpr std::array commands{
             "--normalisation, --rejection-normalisation, --weights, --weight-keyword,\n"
             "--minimum-weight, --weight-overshoot, --overshoot-limit, --rejection and its\n"
             "limits, --no-clip-low, --no-clip-high, the sensor options and --range-low,\n"
-            "--range-high work as for integrate, with the record's reference frame as the\n"
-            "reference; --scale-estimator is integrate's\n"
-            "--scale. The rejection compares every sample with the integration of the frames\n"
+            "--range-high work as for integrate; --scale-estimator is integrate's --scale.\n"
+            "--reference chooses the frame the others are normalised to and weighed against:\n"
+            "record (the record's reference frame; default) or best (the frame of the highest\n"
+            "weight). The rejection compares every sample with the integration of the frames\n"
             "registered by interpolation, mapped back into the frame; a sample is rejected\n"
             "beyond the limits of the rejection plus --tolerance (0.8) times what the shape of\n"
             "that integration allows there: its change across the sample's pixel plus its\n"
             "curvature times the larger of a pixel's area and the stars' variance (from the\n"
             "median FWHM the record gives), so that the cores of undersampled stars and of\n"
-            "stars whose FWHM varies by 30 % from frame to frame stay. The limits are at least\n"
+            "stars whose FWHM varies by 30 % from frame to frame stay. The limits of the\n"
+            "rejection are --sigma-low and --sigma-high there, whatever the method; those of the\n"
+            "methods that have their own (--cutoff, --fit-low, --fit-high, the ESD options, ...)\n"
+            "act when that integration is made. The limits are at least\n"
             "those of the spread of the samples that integration kept, so that groups of\n"
             "frames it keeps (the two sides of a meridian flip) stay too. The neighbours of a\n"
             "rejected sample go too beyond half their limits unless --no-grow. It needs 3\n"
@@ -675,12 +709,17 @@ constexpr std::array commands{
             "recorded as by integrate; --common-area-share and --crop-to-common-area work as\n"
             "there, the weight map cropped alike.\n"
             "\n"
+            "--device chooses where the integration for the rejection is combined, as for\n"
+            "integrate: cpu (the default), gpu or gpu:<index>. The drops run on the CPU, and the\n"
+            "result is the same, bit for bit.\n"
+            "\n"
             "--memory, --threads, --overwrite and --quiet work as for integrate. Ctrl-C stops\n"
             "the command; no output is written.",
             &run_drizzle},
     Command{"calibrate",
             "calibrate <output-folder> <frame>... [--list <file>] [--bias <master>] "
             "[--dark <master>] [--flat <master>] [--flat-dark <master>] [--dark-without-bias] "
+            "[--detect-dark-bias] "
             "[--dark-scaling automatic|optimise|exposure_time|none] [--scale-dark] "
             "[--optimisation-threshold <sigma>] [--optimisation-window <pixels>] "
             "[--overscan <rectangles>] "
@@ -688,7 +727,8 @@ constexpr std::array commands{
             "[--flat-trim <share>] [--minimum-flat <number>] "
             "[--input-pedestal none|keyword|literal] [--input-pedestal-keyword <name>] "
             "[--input-pedestal-value <DN>] [--pedestal <DN>|automatic] [--pedestal-limit <share>] "
-            "[--no-clip] [--keep-data-numbers] [--keep-empty] [--no-noise] [--defect-map <map>] "
+            "[--clip] [--no-clip] [--keep-data-numbers] [--keep-empty] [--no-noise] "
+            "[--defect-map <map>] "
             "[--detect-defects] [--series-defects] [--hot-sigma <number>] "
             "[--cold-sigma <number>] "
             "[--star-fwhm <pixels>|automatic] [--defect-neighbours automatic|adjacent|cfa] "
@@ -735,8 +775,9 @@ constexpr std::array commands{
             "              default) subtracts a dark that fits the light as it is (exposures\n"
             "              within 1 %, temperatures within 1 degree, the same gain, where both\n"
             "              headers record them) and optimises one that does not; for a dark that\n"
-            "              fits it measures the factor all the same, prints it and warns where it\n"
-            "              lies more than three standard errors and more than 0.1 from 1.\n"
+            "              fits it measures the factor all the same, if there is --bias or the\n"
+            "              dark is free of the bias, prints it and warns where it lies more than\n"
+            "              three standard errors and more than 0.1 from 1.\n"
             "              optimise finds for each light the factor that leaves the least noise,\n"
             "              measured on the pixels whose dark current lies more than\n"
             "              --optimisation-threshold (3) standard deviations above its median,\n"
@@ -798,8 +839,7 @@ constexpr std::array commands{
             "                    value there is replaced in every frame as a pixel of the\n"
             "                    defect map is. Finds hot pixels too faint for the test of a\n"
             "                    single frame; in raw colour data one brighter than\n"
-            "                    --hot-sigma in a frame, or one the other colours may carry,\n"
-            "                    is kept;\n"
+            "                    --hot-sigma in a frame is kept;\n"
             "  --star-fwhm       automatic (the default) measures the stars of each frame and\n"
             "                    takes 0.8 x the median FWHM along their shortest axis, at\n"
             "                    most 2; 1 with fewer than 10 stars; for raw data of a colour\n"
@@ -809,7 +849,7 @@ constexpr std::array commands{
             "  --defect-neighbours  the eight adjacent pixels, or those of the same colour two\n"
             "                    pixels away for raw data of a colour filter array; automatic\n"
             "                    (the default) chooses cfa for a single-channel frame whose\n"
-            "                    header has BAYERPAT.\n"
+            "                    header names a Bayer pattern (BAYERPAT).\n"
             "\n"
             "--cosmetic does the work of cosmetic-correction within the calibration, with its\n"
             "sources, limits and defaults, at the same place: after the bias, the dark, the flat\n"
@@ -859,10 +899,11 @@ constexpr std::array commands{
             "for combine; --csv writes the table into a file as well.\n"
             "\n"
             "Stars are found as star_selection finds them: --faintest is how far above the noise\n"
-            "a star must stand (5 noise widths by default), --largest the size in pixels from\n"
-            "which spots count as extended objects (16). Each star is measured by fitting an\n"
-            "elliptical Gaussian (--profile gaussian, the default) or Moffat profile (--profile\n"
-            "moffat, with --beta fixed from 1.5 to 10, or fitted per star without it).\n"
+            "a star must stand (5 noise widths by default), --largest the size in pixels beyond\n"
+            "which spots count as extended objects (16), unless they are round as a bright star\n"
+            "or thin as its spikes. Each star is measured by fitting an elliptical Gaussian\n"
+            "(--profile gaussian, the default) or Moffat profile (--profile moffat, with --beta\n"
+            "fixed from 1.5 to 10, or fitted per star without it).\n"
             "--brightest <count> lists that many of the brightest stars of each frame: position\n"
             "(x to the right, y downwards, the centre of the top left pixel at 0.5, 0.5), flux,\n"
             "FWHM, elongation, eccentricity, angle of the longest axis, signal to noise ratio and\n"
@@ -873,7 +914,7 @@ constexpr std::array commands{
         "aberration <file> [--faintest <sigma>] [--largest <pixels>] "
         "[--profile gaussian|moffat] [--beta <beta>] [--grid <count>] [--mosaic <output>] "
         "[--crop-size <pixels>] [--magnify <factor>] [--reduce <factor>] [--linear] "
-        "[--threads <count>] [--quiet]",
+        "[--separation <pixels>] [--threads <count>] [--quiet]",
         "Measure the stars of an image and tell what they say about the optics: the stars\n"
         "found, used and left out (saturated, faint, crowded, at the edge, poor fits); the\n"
         "median, mean and spread of FWHM, eccentricity, axis ratio and half flux diameter\n"
@@ -889,9 +930,10 @@ constexpr std::array commands{
         "\n"
         "--mosaic writes a mosaic of crops from a grid over the image (the corners, the\n"
         "middles of the edges and the centre for 3), --crop-size pixels square (256), magnified\n"
-        "(--magnify) or reduced (--reduce) by 1 to 8, with the display stretch that makes a\n"
-        "linear image visible (as the image windows apply it) unless --linear. Stars are\n"
-        "found and fitted as by the command stars.",
+        "(--magnify) or reduced (--reduce) by 1 to 8, --separation pixels apart (4, from 0 to\n"
+        "64), with the display stretch that makes a linear image visible (as the image\n"
+        "windows apply it) unless --linear. Stars are found and fitted as by the command\n"
+        "stars.",
         &run_aberration},
     Command{
         "illumination",
@@ -972,27 +1014,27 @@ constexpr std::array commands{
             "each star with its nearest neighbours are searched as well. With --distortion a\n"
             "smooth thin-plate spline follows what the stars show beyond the matrix (the\n"
             "distortion of a lens, as at the edges of a wide field); it is kept only where it\n"
-            "predicts pairs it was not fitted to better than the matrix alone. Where the stars at\n"
-            "the edges are lopsided (coma, a tilted sensor), it follows that across a meridian\n"
-            "flip as well and leaves the stack a little less sharp. Each frame is resampled onto\n"
-            "the reference's grid with --interpolation (lanczos3, limited to the range of the\n"
-            "samples it reads); --ringing-limit (0.3) narrows that range for bicubic and\n"
-            "lanczos3 towards the four nearest samples (more along an axis reduced by 2 or\n"
-            "more), against dark rings next to bright stars (0 allows no step beyond them, 1\n"
-            "the whole step). The light the limit changes is given back to the pixels near by,\n"
-            "so that stars keep their light. Pixels without a source are NaN, which combine\n"
-            "leaves out. The reference itself is written as it is.\n"
+            "predicts pairs it was not fitted to better than the matrix alone. On frames with\n"
+            "very little noise it can follow lopsided stars at the edges (coma, a tilted sensor)\n"
+            "across a meridian flip as well, and then the stack gets no sharper. Each frame is\n"
+            "resampled onto the reference's grid with --interpolation (lanczos3, limited to the\n"
+            "range of the samples it reads); --ringing-limit (0.3) narrows that range for bicubic\n"
+            "and lanczos3 towards the four nearest samples (more along an axis reduced by 2 or\n"
+            "more), against dark rings next to bright stars (0 allows no step beyond them, 1 the\n"
+            "whole step). The light the limit changes is given back to the pixels near by, so\n"
+            "that stars keep their light. Pixels without a source are NaN, which combine leaves\n"
+            "out. The reference itself is not resampled.\n"
             "\n"
             "With --align-channels the red, green and blue of colour frames are aligned each by\n"
-            "itself onto the reference's green, against the dispersion of the air and the\n"
-            "lateral colour of the optics, which leave coloured fringes on the stars of a stack:\n"
-            "the stars of every channel are measured, a shift and a scale of each channel\n"
-            "against the frame's transformation are fitted to them (the shift alone from fewer\n"
-            "than 8 pairs), and each channel is resampled once with its own transformation, the\n"
-            "reference's red and blue too. A channel with fewer pairs than --minimum-pairs,\n"
-            "such as blue through a narrowband filter, keeps the frame's transformation, with a\n"
-            "warning. Mono frames are aligned as a whole. The record then keeps each channel's\n"
-            "shift and scale (version 2), which drizzle uses.\n"
+            "itself onto the reference's green (all stars of a mono reference), against the\n"
+            "dispersion of the air and the lateral colour of the optics, which leave coloured\n"
+            "fringes on the stars of a stack: the stars of every channel are measured, a shift\n"
+            "and a scale of each channel against the frame's transformation are fitted to them\n"
+            "(the shift alone from fewer than 8 pairs), and each channel is resampled once with\n"
+            "its own transformation, the reference's red and blue too. A channel with fewer pairs\n"
+            "than --minimum-pairs, such as blue through a narrowband filter, keeps the frame's\n"
+            "transformation, with a warning. Mono frames are aligned as a whole. The record then\n"
+            "keeps each channel's shift and scale (version 2), which drizzle uses.\n"
             "\n"
             "Frames below a quality are left out (rejected): fewer stars than --minimum-stars,\n"
             "a median FWHM above --maximum-fwhm-ratio times the reference's, a median\n"
@@ -1056,8 +1098,9 @@ constexpr std::array commands{
             "takes the means of the master as it is and leaves the large scale out of the\n"
             "model. The model keeps the master's keywords and gets BIASMODL = 'superbias',\n"
             "BIASSRC (the master's name) and HISTORY entries; the noise it leaves out goes to\n"
-            "standard output. Fewer layers suit small sensors and masters of many frames. An\n"
-            "existing output is replaced only with --overwrite.",
+            "standard output. Fewer layers suit small sensors and masters of many frames. A\n"
+            "column or row in which the superbias has no value is named in a warning.\n"
+            "An existing output is replaced only with --overwrite.",
             &run_superbias},
     Command{"cosmetic-correction",
             "cosmetic-correction <output-folder> <frame>... [--list <file>] [--dark <master>] "
@@ -1119,11 +1162,11 @@ constexpr std::array commands{
             "Hot pixels of the dark or map that lie in a star keep their value unless they are\n"
             "too sharp for it. --neighbours chooses the neighbours: the eight adjacent pixels,\n"
             "or those of the same colour two pixels away for raw data of a colour filter array;\n"
-            "automatic (the default) chooses cfa for a single-channel frame whose header has\n"
-            "BAYERPAT. In raw colour data a pixel is also kept as part of a star when the\n"
-            "pixels of the other colours next to it carry the star's light, on both axes,\n"
-            "unless --no-cfa-star-test; a hot pixel lights none of them, a column only those\n"
-            "above and below.\n"
+            "automatic (the default) chooses cfa for a single-channel frame whose header names\n"
+            "a Bayer pattern (BAYERPAT). In raw colour data a pixel is also kept as part of a\n"
+            "star when the pixels of the other colours next to it carry the star's light, on\n"
+            "both axes, unless --no-cfa-star-test; a hot pixel lights none of them, a column\n"
+            "only those above and below.\n"
             "\n"
             "--line-pattern then removes the line pattern of each frame (see 'describe\n"
             "line_pattern_removal'): an offset of each row and column, measured against the sky\n"
@@ -1171,8 +1214,10 @@ constexpr std::array commands{
             "patterns are refused. --output writes the colour image, its red, green and blue\n"
             "channels as three files with _R, _G and _B after the suffix, or both. The noise of\n"
             "each colour, measured on its own samples before anything is interpolated, is\n"
-            "written as NOISE00 to NOISE02 unless --no-noise. A pixel whose sample is NaN is NaN\n"
-            "in every channel.\n"
+            "written as NOISE00 to NOISE02, and the PSF signal of the colour image as PSFFLX00\n"
+            "and the keywords beside it, unless --no-noise. A pixel whose sample is NaN is NaN in\n"
+            "every channel; with superpixel a colour is NaN only where no sample of it in the\n"
+            "cell has a value.\n"
             "\n"
             "Exit code 3 means that some frames were not debayered (such as a frame without a\n"
             "pattern, or one with several channels). Progress goes to standard error unless\n"
@@ -1226,9 +1271,9 @@ constexpr std::array commands{
         "                          (1). Meant for stretched images.\n"
         "  --colour <file>         replace the lightness of this colour image instead of\n"
         "                          combining channels; needs --luminance.\n"
-        "The result has the header keywords of the first image (without FILTER) and HISTORY\n"
-        "entries with the images and weights of every channel. An existing output is\n"
-        "replaced only with --overwrite.",
+        "The result has the header keywords on which the images that contribute agree\n"
+        "(without FILTER and NCOMBINE) and HISTORY entries with the images and weights of\n"
+        "every channel. An existing output is replaced only with --overwrite.",
         &run_combine_channels},
     Command{"lrgb",
             "lrgb <output> --red <file> --green <file> --blue <file> [--luminance <file>] "
@@ -1416,8 +1461,9 @@ constexpr std::array commands{
             "a file, spectra 13 to 77 MB, and a field needs one to a few of them, read once;\n"
             "the cache keeps what is used, in its own smaller form. A request that would read\n"
             "more than --bulk-limit megabytes of them (default 500, 0 for none) leaves them\n"
-            "out. Only the sky position, the radius and the magnitude limit are sent, as sky\n"
-            "positions, ranges of Gaia source_id and names of files; what comes back is kept\n"
+            "out. Sent are sky positions, the radius, the magnitude limit, ranges of Gaia\n"
+            "source_id, single source_id for spectra, and names of the files of Gaia DR3; the\n"
+            "services see your IP address and the version of Starbench. What comes back is kept\n"
             "in the cache (by default the cache folder of Starbench, which the program shares)\n"
             "so that a field is fetched once. With --offline nothing is sent. Ctrl-C stops a\n"
             "query.\n"
@@ -1430,7 +1476,8 @@ constexpr std::array commands{
             "requests, the stars and the bytes, estimated from a model of the sky's density. A\n"
             "download asks for one group of sky tiles at a time, each expected to bring up to\n"
             "40000 of the 50000 rows the archive returns at most (a group whose answer reaches\n"
-            "that is split and asked again), with a pause of a second after each answer;\n"
+            "that is split and asked again, a single tile in parts), with a pause of a second\n"
+            "after each answer;\n"
             "when no service could answer a request, for a fault of its own or in time, it\n"
             "waits a minute and asks again, and after three such failures in a row it stops.\n"
             "VizieR is asked for one sky tile per request. Every answer is stored at\n"
@@ -1449,7 +1496,8 @@ constexpr std::array commands{
             "copied from it.\n"
             "\n"
             "coverage shows what a catalogue folder holds (the cache without <folder>), and\n"
-            "clear-cache deletes the cached stars.",
+            "clear-cache deletes the cached stars. It refuses to delete the downloaded\n"
+            "catalogue in its standard folder.",
             &run_catalogue},
     Command{"objects",
             "objects status|sets|download|install <file>... [--set <names>] [--folder <folder>]",
@@ -1508,10 +1556,13 @@ constexpr std::array commands{
             "stars and those of the Gaia DR3 catalogue around an approximate centre. The\n"
             "solution is printed as 'info' prints one, with the stars matched and the residual;\n"
             "with <output>, the image is written there with the solution in its header keywords\n"
-            "(TAN with SIP distortion), which replaces an earlier solution.\n"
+            "(TAN with SIP distortion), which replaces an earlier solution. An existing output is\n"
+            "replaced, but not a Starbench project, nor one that holds several images, or tables\n"
+            "beside its image.\n"
             "\n"
-            "The approximate centre and pixel scale come from the header (RA and DEC or OBJCTRA\n"
-            "and OBJCTDEC; FOCALLEN and XPIXSZ, also tried times XBINNING) unless given:\n"
+            "The approximate centre and pixel scale come from an earlier solution of the image,\n"
+            "else from its header (RA and DEC or OBJCTRA and OBJCTDEC; FOCALLEN and XPIXSZ, also\n"
+            "tried times XBINNING), unless given:\n"
             "--centre in degrees (83.82,-5.39) or sexagesimal text with the right ascension in\n"
             "hours (05:35:17.3,-05:23:28), --scale in arcseconds per pixel, or --focal-length in\n"
             "millimetres with --pixel-size in micrometres. Without a scale, scales from 0.3 to\n"
@@ -1565,8 +1616,14 @@ std::vector<starbench::Credit> command_credits(std::string_view name) {
     if (name == "cosmetic-correction" || name == "calibrate") {
         return starbench::cosmetic_correction_credits();
     }
-    if (name == "integrate" || name == "drizzle") {
+    if (name == "integrate") {
         return starbench::common_area_credits();
+    }
+    if (name == "drizzle") {
+        return starbench::drizzle_credits();
+    }
+    if (name == "aberration") {
+        return starbench::star_field_credits();
     }
     if (name == "preprocess") {
         // Its runs correct defective pixels and debayer as those commands do.
@@ -1660,7 +1717,7 @@ starbench::Image open_image(const std::filesystem::path& path, bool as_stored,
     reading.cautions = [](std::string_view message) {
         std::cerr << "starbench-cli: warning: " << message << '\n';
     };
-    starbench::Image image = starbench::load_image(path, options, reading);
+    starbench::Image image = starbench::load_image_with_pattern(path, options, reading);
     if (!as_stored) {
         const starbench::DataNumberScaling scaling = starbench::scale_data_numbers(image);
         if (scaling.scaled()) {
@@ -1788,9 +1845,9 @@ std::string sexagesimal_text(const starbench::SkyPosition& position) {
 }
 
 /// The astrometric solution of an image, or why its keywords make none, and the pointing that
-/// acquisition keywords give.
+/// acquisition keywords give. file_note is ImageFileInfo::solution_note.
 void print_astrometry(const starbench::ImageMetadata& metadata, std::size_t width,
-                      std::size_t height) {
+                      std::size_t height, const std::string& file_note = {}) {
     const starbench::WorldCoordinatesReading reading = starbench::read_world_coordinates(metadata);
     if (reading.solution) {
         const starbench::WorldCoordinates& wcs = *reading.solution;
@@ -1805,6 +1862,10 @@ void print_astrometry(const starbench::ImageMetadata& metadata, std::size_t widt
                   << " degrees\n";
         if (!wcs.distortion.empty()) {
             std::cout << "sip order: " << wcs.distortion.a.order() << '\n';
+        }
+        if (const std::string& note = reading.note.empty() ? file_note : reading.note;
+            !note.empty()) {
+            std::cout << "note:      " << note << '\n';
         }
     } else if (!reading.problem.empty()) {
         std::cout << "solution:  none usable: " << reading.problem << '\n';
@@ -1868,7 +1929,7 @@ int run_info(Arguments arguments) {
     if (const auto& function = info.metadata.display_function) {
         std::cout << "display:   " << display_function_text(*function) << '\n';
     }
-    print_astrometry(info.metadata, info.width, info.height);
+    print_astrometry(info.metadata, info.width, info.height, info.solution_note);
     return EXIT_SUCCESS;
 }
 
@@ -2100,6 +2161,28 @@ starbench::ExecutionContext saving_context() {
     return context;
 }
 
+/// Saves an image a command made, and says on the error stream what the file does not hold
+/// (starbench::saving_notes), each a warning line. The exit status stays that of the save.
+void save_output(const starbench::Image& image, const std::filesystem::path& path,
+                 const starbench::SaveOptions& options = {}) {
+    const std::vector<std::string> notes = starbench::saving_notes(image, path, options);
+    starbench::save_image(image, path, options, saving_context());
+    for (const std::string& note : notes) {
+        std::cerr << "starbench-cli: warning: " << note << '\n';
+    }
+}
+
+/// Whether --checksums is given; a usage error for an output that is not XISF.
+bool checksums_option(const ParsedArguments& parsed, const std::filesystem::path& output) {
+    if (!parsed.flag("--checksums")) {
+        return false;
+    }
+    if (starbench::format_from_extension(output) != starbench::FileFormat::xisf) {
+        throw UsageError("--checksums is for XISF files only");
+    }
+    return true;
+}
+
 /// The options of convert for an export to PNG or JPEG (starbench/image_export.h).
 starbench::ExportOptions export_options(const ParsedArguments& parsed,
                                         starbench::ExportFormat format) {
@@ -2140,7 +2223,7 @@ int run_convert(Arguments arguments) {
     const Command& command = *find_command("convert");
     constexpr std::array<std::string_view, 4> value_options{"--samples", "--quality",
                                                             "--longest-side", "--image"};
-    constexpr std::array<std::string_view, 1> flag_options{"--as-stored"};
+    constexpr std::array<std::string_view, 2> flag_options{"--as-stored", "--checksums"};
     const ParsedArguments parsed = parse_arguments(arguments, value_options, flag_options);
     if (parsed.help) {
         print_command_usage(std::cout, command);
@@ -2149,6 +2232,8 @@ int run_convert(Arguments arguments) {
     expect_positional(parsed, 2, command);
 
     const std::filesystem::path output = path_from_argument(parsed.positional[1]);
+    const bool checksums = checksums_option(parsed, output);
+    starbench::check_replaces_one_image(output);
     if (const auto format = starbench::export_format_from_extension(output)) {
         const starbench::ExportOptions options = export_options(parsed, *format);
         const std::filesystem::path input = path_from_argument(parsed.positional[0]);
@@ -2168,13 +2253,14 @@ int run_convert(Arguments arguments) {
         throw UsageError("--quality and --longest-side are for PNG and JPEG files only");
     }
     starbench::SaveOptions options;
+    options.checksum_xisf = checksums;
     if (const auto samples = parsed.option("--samples")) {
         options.sample_format = parse_sample_format(*samples);
     }
     const std::filesystem::path input = path_from_argument(parsed.positional[0]);
     const starbench::Image image = open_image(input, parsed.flag("--as-stored"),
                                               chosen_image(input, parsed.option("--image")));
-    starbench::save_image(image, output, options, saving_context());
+    save_output(image, output, options);
     return EXIT_SUCCESS;
 }
 
@@ -2326,6 +2412,36 @@ std::string parameter_values_text(const starbench::ParameterDeclaration& paramet
         parameter.kind);
 }
 
+/// When a parameter is used, in words: "algorithm is gaussian or moffat, and refine is true". A
+/// condition's own test and those of its any joined by "or", then all of its all
+/// (ParameterCondition).
+std::string condition_text(const starbench::ParameterCondition& condition) {
+    std::string text = condition.parameter + " is ";
+    if (condition.options.empty()) {
+        text += condition.when_on ? "true" : "false";
+    }
+    for (std::size_t i = 0; i < condition.options.size(); ++i) {
+        text += (i == 0                              ? ""
+                 : i + 1 == condition.options.size() ? " or "
+                                                     : ", ") +
+                condition.options[i];
+    }
+    const auto part = [](const starbench::ParameterCondition& each) {
+        const bool joined = !each.any.empty() || !each.all.empty();
+        return joined ? "(" + condition_text(each) + ")" : condition_text(each);
+    };
+    for (const auto& each : condition.any) {
+        text += ", or " + part(each);
+    }
+    if (!condition.any.empty() && !condition.all.empty()) {
+        text = "(" + text + ")";
+    }
+    for (const auto& each : condition.all) {
+        text += ", and " + part(each);
+    }
+    return text;
+}
+
 /// The parameters of a declaration with their values, defaults and help, under their groups:
 /// each named by its option (--black-point) or by its identifier (black_point).
 void write_parameter_list(std::ostream& out, const starbench::ProcessDeclaration& declaration,
@@ -2357,6 +2473,10 @@ void write_parameter_list(std::ostream& out, const starbench::ProcessDeclaration
                           parameter_values_text(parameter),
                       "      ", "      ");
         write_wrapped(out, parameter.help, "      ", "      ");
+        if (parameter.used_when) {
+            write_wrapped(out, "Used when " + condition_text(*parameter.used_when) + ".", "      ",
+                          "      ");
+        }
         if (const auto* choice = std::get_if<starbench::ChoiceParameter>(&parameter.kind)) {
             for (const auto& option : choice_options(*choice)) {
                 if (!starbench::option_offered(option)) {
@@ -2382,6 +2502,26 @@ void write_parameter_list(std::ostream& out, const starbench::ProcessDeclaration
     }
 }
 
+/// The command line's name of a command of frame_command_declarations.
+std::string frame_command_name(std::string_view identifier) {
+    constexpr std::pair<std::string_view, std::string_view> names[] = {
+        {"calibration", "calibrate"},
+        {"cosmetic_correction", "cosmetic-correction"},
+        {"debayer", "debayer"},
+        {"star_alignment", "register"},
+        {"local_normalisation", "normalise"},
+        {"integration", "integrate"},
+        {"drizzle_integration", "drizzle"},
+        {"plate_solve", "solve"},
+        {"masters", "combine"}};
+    for (const auto& [declared, name] : names) {
+        if (declared == identifier) {
+            return std::string(name);
+        }
+    }
+    return {};
+}
+
 int run_describe(Arguments arguments) {
     const Command& command = *find_command("describe");
     const ParsedArguments parsed = parse_arguments(arguments, {});
@@ -2390,6 +2530,21 @@ int run_describe(Arguments arguments) {
         return EXIT_SUCCESS;
     }
     expect_positional(parsed, 1, command);
+    for (const starbench::ProcessDeclaration* frames : starbench::frame_command_declarations()) {
+        if (frames->identifier == parsed.positional[0]) {
+            // No process: its declaration has settings only.
+            std::cout << frames->label << " (" << frames->identifier << ")\n\n";
+            const std::string name = "starbench-cli " + frame_command_name(frames->identifier);
+            write_wrapped(std::cout,
+                          "The settings of the command '" + name +
+                              "', which works on files, as its window has them. The options of "
+                              "the command can have other names and units: '" +
+                              name + " --help' lists them.",
+                          "", "");
+            write_parameter_list(std::cout, *frames, false);
+            return EXIT_SUCCESS;
+        }
+    }
     const auto& declaration = process_argument(parsed.positional[0]).declaration();
 
     std::cout << declaration.label << " (" << declaration.identifier << ")\n\n";
@@ -2476,11 +2631,15 @@ std::string apply_synopsis(const starbench::ProcessDeclaration& declaration) {
         synopsis += " [" + option_name(parameter) + " <" +
                     std::string(starbench::parameter_type_name(parameter.type())) + ">]";
     }
-    synopsis += " [--samples u8|u16|u32|f32] [--device cpu|gpu|gpu:<index>]";
+    synopsis += " [--samples u8|u16|u32|f32] [--checksums] [--device cpu|gpu|gpu:<index>]";
     if (declaration.fast_gpu) {
         synopsis += " [--gpu-accuracy reference|fast]";
     }
     synopsis += " [--as-stored]";
+    if (declaration.identifier == "crop") {
+        synopsis += " [--common-area]";
+    }
+    synopsis += " [--image <index or id>]";
     if (!declaration.external_tool.empty()) {
         synopsis += " [--external-tool " + declaration.external_tool +
                     "=<program>] [--external-time-limit <seconds>]";
@@ -2495,8 +2654,8 @@ std::string apply_synopsis(const starbench::ProcessDeclaration& declaration) {
     return synopsis;
 }
 
-/// Arguments of the apply command: every option except --help and --offline takes a value,
-/// because the options depend on the process.
+/// Arguments of the apply command: every option except --help and the flags named here takes a
+/// value, because the options depend on the process.
 ParsedArguments parse_apply_arguments(Arguments arguments) {
     ParsedArguments parsed;
     for (std::size_t i = 0; i < arguments.size(); ++i) {
@@ -2504,7 +2663,7 @@ ParsedArguments parse_apply_arguments(Arguments arguments) {
         if (argument == "--help") {
             parsed.help = true;
         } else if (argument == "--offline" || argument == "--as-stored" ||
-                   argument == "--common-area") {
+                   argument == "--common-area" || argument == "--checksums") {
             parsed.flags.push_back(argument);
         } else if (argument.size() > 2 && argument.starts_with("--")) {
             if (i + 1 == arguments.size()) {
@@ -2527,8 +2686,9 @@ std::string allowed_options(const starbench::ProcessDeclaration& declaration) {
         list += option_name(parameter) + ", ";
     }
     // --gpu-accuracy is accepted for every process but matters for those with a fast variant.
-    list += declaration.fast_gpu ? "--samples, --device, --gpu-accuracy, --as-stored, --image"
-                                 : "--samples, --device, --as-stored, --image";
+    list += declaration.fast_gpu
+                ? "--samples, --checksums, --device, --gpu-accuracy, --as-stored, --image"
+                : "--samples, --checksums, --device, --as-stored, --image";
     // The options of external tools are accepted for every process but matter for bridges only.
     if (!declaration.external_tool.empty()) {
         list += ", --external-tool, --external-time-limit, --licence-file";
@@ -2770,6 +2930,7 @@ int run_apply(Arguments arguments) {
     if (common_area && declaration.identifier != "crop") {
         throw UsageError("--common-area is an option of crop only");
     }
+    save_options.checksum_xisf = checksums_option(parsed, path_from_argument(parsed.positional[2]));
     if (const auto problem = process.check(parameters)) {
         throw UsageError(*problem);
     }
@@ -2798,6 +2959,7 @@ int run_apply(Arguments arguments) {
 
     const bool as_stored = parsed.flag("--as-stored");
     const std::filesystem::path input = path_from_argument(parsed.positional[1]);
+    starbench::check_replaces_one_image(path_from_argument(parsed.positional[2]));
     starbench::Image image =
         open_image(input, as_stored, chosen_image(input, parsed.option("--image")));
     if (common_area) {
@@ -2833,6 +2995,8 @@ int run_apply(Arguments arguments) {
     // A flux calibration in the header goes with a process that does not keep what a sample unit
     // stands for; the error stream says so.
     const bool flux_calibrated = starbench::holds_flux_scale(image.metadata());
+    const starbench::ImageMetadata header_before =
+        declaration.header_only ? image.metadata() : starbench::ImageMetadata{};
     if (device) {
         context.gpu.device = &*device;
         context.gpu.accuracy =
@@ -2852,15 +3016,19 @@ int run_apply(Arguments arguments) {
     } else {
         process.apply(image, parameters, context);
     }
-    starbench::report_flux_scale_removed(flux_calibrated, image.metadata(), declaration.label,
-                                         context);
+    if (declaration.header_only) {
+        starbench::report_flux_scale_edited(header_before, image.metadata(), declaration.label,
+                                            context);
+    } else {
+        starbench::report_flux_scale_removed(flux_calibrated, image.metadata(), declaration.label,
+                                             context);
+    }
     if (!starbench::keeps_linearity_with(parameters)) {
         // A display function brightens a linear image for the screen; the stretched result
         // would be shown stretched twice. The program saves none for a stretched state either.
         image.metadata().display_function.reset();
     }
-    starbench::save_image(image, path_from_argument(parsed.positional[2]), save_options,
-                          saving_context());
+    save_output(image, path_from_argument(parsed.positional[2]), save_options);
     return EXIT_SUCCESS;
 }
 
@@ -4043,9 +4211,31 @@ int run_integrate(Arguments arguments) {
     return EXIT_SUCCESS;
 }
 
+/// Where a GPU device combined rows of the integration within a command (the first result of
+/// drizzle, the reference of normalise).
+template <typename Report> std::string device_text(const Report& report) {
+    std::string text = report.device + ", " + std::to_string(report.device_rows) + " of " +
+                       std::to_string(report.reference_height) + " rows (the others on the CPU)";
+    if (report.device_cpu_pixels > 0) {
+        text += ", " + std::to_string(report.device_cpu_pixels) + " pixels of them on the CPU";
+    }
+    return text;
+}
+
+/// Notes why the device asked for did not do all of that integration; reason says why there is
+/// none, where the command made none.
+template <typename Report>
+void print_device_note(const Report& report, bool integrated, std::string_view reason) {
+    if (!integrated) {
+        std::cerr << "starbench-cli: note: nothing ran on the GPU device: " << reason << '\n';
+    } else if (!report.device_note.empty()) {
+        std::cerr << "starbench-cli: note: " << report.device_note << '\n';
+    }
+}
+
 int run_normalise(Arguments arguments) {
     const Command& command = *find_command("normalise");
-    constexpr std::array<std::string_view, 24> value_options{"--list",
+    constexpr std::array<std::string_view, 25> value_options{"--list",
                                                              "--scale",
                                                              "--best-by",
                                                              "--samples-per-scale",
@@ -4068,7 +4258,8 @@ int run_normalise(Arguments arguments) {
                                                              "--suffix",
                                                              "--memory",
                                                              "--temporary-folder",
-                                                             "--threads"};
+                                                             "--threads",
+                                                             "--device"};
     constexpr std::array<std::string_view, 6> flag_options{
         "--no-brightness",     "--no-outlier-rejection",
         "--normalised-frames", "--no-truncate",
@@ -4145,13 +4336,25 @@ int run_normalise(Arguments arguments) {
         options.temporary_directory = path_from_argument(*folder);
     }
     const unsigned threads = threads_option(parsed);
+    const DeviceChoice device_choice =
+        parse_device(parsed.option("--device").value_or(std::string("cpu")));
     options.output_directory = path_from_argument(parsed.positional[0]);
     const std::vector<std::filesystem::path> frames = frame_list(parsed);
+
+    // The device is opened before the frames are read, so that a missing device is reported at
+    // once.
+    std::optional<starbench::GpuDevice> device;
+    if (device_choice.gpu) {
+        device.emplace(open_device(device_choice));
+    }
 
     ProgressPrinter progress("normalise", parsed.flag("--quiet"));
     starbench::ExecutionContext context;
     context.cancel = &interrupted;
     context.thread_limit = threads;
+    if (device) {
+        context.gpu.device = &*device;
+    }
     context.progress = [&](double fraction) { progress.report(fraction); };
     std::signal(SIGINT, &on_interrupt);
     std::signal(SIGTERM, &on_interrupt);
@@ -4162,13 +4365,21 @@ int run_normalise(Arguments arguments) {
         throw UsageError(failure.what());
     }
     progress.finish();
+    if (device) {
+        print_device_note(report,
+                          options.reference == starbench::NormalisationReference::best_frames,
+                          "the reference is not combined from frames");
+    }
 
     std::cout << "reference:  " << report.reference;
     if (!report.reference_file.empty()) {
         std::cout << " (" << path_text(report.reference_file) << ")";
     }
-    std::cout << '\n'
-              << "scale:      " << report.scale << " pixels, " << report.columns << " x "
+    std::cout << '\n';
+    if (!report.device.empty()) {
+        std::cout << "device:     " << device_text(report) << '\n';
+    }
+    std::cout << "scale:      " << report.scale << " pixels, " << report.columns << " x "
               << report.rows << " nodes\n";
     if (options.match_brightness) {
         std::cout << "stars:      " << report.reference_stars << " of the reference\n";
@@ -4236,7 +4447,7 @@ int run_normalise(Arguments arguments) {
 
 int run_drizzle(Arguments arguments) {
     const Command& command = *find_command("drizzle");
-    constexpr std::array<std::string_view, 30> value_options{"--scale",
+    constexpr std::array<std::string_view, 38> value_options{"--scale",
                                                              "--drop-shrink",
                                                              "--kernel",
                                                              "--weight-overshoot",
@@ -4265,7 +4476,15 @@ int run_drizzle(Arguments arguments) {
                                                              "--memory",
                                                              "--threads",
                                                              "--temporary-folder",
-                                                             "--common-area-share"};
+                                                             "--common-area-share",
+                                                             "--reference",
+                                                             "--cutoff",
+                                                             "--fit-low",
+                                                             "--fit-high",
+                                                             "--esd-outliers",
+                                                             "--esd-significance",
+                                                             "--esd-low-relaxation",
+                                                             "--device"};
     constexpr std::array<std::string_view, 7> flag_options{
         "--no-clip-low", "--no-clip-high",       "--no-grow", "--no-weight-map", "--overwrite",
         "--quiet",       "--crop-to-common-area"};
@@ -4310,6 +4529,13 @@ int run_drizzle(Arguments arguments) {
     integration.scale_estimator = choice_option(
         parsed, "--scale-estimator", integration.scale_estimator, &starbench::scale_estimator_from,
         join(starbench::scale_estimator_identifiers()));
+    if (const auto reference = parsed.option("--reference")) {
+        if (*reference != "record" && *reference != "best") {
+            throw UsageError("unknown value '" + *reference +
+                             "' of --reference (use record or best)");
+        }
+        integration.reference_highest_weight = *reference == "best";
+    }
     integration.weighting = choice_option(parsed, "--weights", integration.weighting,
                                           &starbench::integration_weighting_from,
                                           join(starbench::integration_weighting_identifiers()));
@@ -4337,6 +4563,15 @@ int run_drizzle(Arguments arguments) {
         real_option(parsed, "--percentile-low", integration.percentile_low);
     integration.percentile_high =
         real_option(parsed, "--percentile-high", integration.percentile_high);
+    integration.winsorisation_cutoff =
+        real_option(parsed, "--cutoff", integration.winsorisation_cutoff);
+    integration.linear_fit_low = real_option(parsed, "--fit-low", integration.linear_fit_low);
+    integration.linear_fit_high = real_option(parsed, "--fit-high", integration.linear_fit_high);
+    integration.esd_outliers = real_option(parsed, "--esd-outliers", integration.esd_outliers);
+    integration.esd_significance =
+        real_option(parsed, "--esd-significance", integration.esd_significance);
+    integration.esd_low_relaxation =
+        real_option(parsed, "--esd-low-relaxation", integration.esd_low_relaxation);
     integration.clip_low = !parsed.flag("--no-clip-low");
     integration.clip_high = !parsed.flag("--no-clip-high");
     integration.sensor_gain = real_option(parsed, "--gain", integration.sensor_gain);
@@ -4357,6 +4592,8 @@ int run_drizzle(Arguments arguments) {
         integration.temporary_directory = path_from_argument(*folder);
     }
     const unsigned threads = threads_option(parsed);
+    const DeviceChoice device_choice =
+        parse_device(parsed.option("--device").value_or(std::string("cpu")));
 
     const std::filesystem::path output = path_from_argument(parsed.positional[0]);
     const std::filesystem::path record_file = path_from_argument(parsed.positional[1]);
@@ -4388,10 +4625,20 @@ int run_drizzle(Arguments arguments) {
         }
     }
 
+    // The device is opened before the frames are read, so that a missing device is reported at
+    // once.
+    std::optional<starbench::GpuDevice> device;
+    if (device_choice.gpu) {
+        device.emplace(open_device(device_choice));
+    }
+
     ProgressPrinter progress("drizzle", parsed.flag("--quiet"));
     starbench::ExecutionContext context;
     context.cancel = &interrupted;
     context.thread_limit = threads;
+    if (device) {
+        context.gpu.device = &*device;
+    }
     context.progress = [&](double fraction) { progress.report(fraction); };
     std::signal(SIGINT, &on_interrupt);
     std::signal(SIGTERM, &on_interrupt);
@@ -4408,6 +4655,9 @@ int run_drizzle(Arguments arguments) {
     progress.finish();
 
     const starbench::DrizzleReport& report = drizzle.report;
+    if (device) {
+        print_device_note(report, report.first_pass, "no integration is made for the rejection");
+    }
     const std::size_t channels = report.channels;
     std::uint64_t samples = 0;
     for (const auto& frame : report.frames) {
@@ -4436,6 +4686,9 @@ int run_drizzle(Arguments arguments) {
                                                : std::string())
                                     : std::string(" (not applied)"))
               << '\n';
+    if (!report.device.empty()) {
+        std::cout << "device:         " << device_text(report) << '\n';
+    }
     for (std::size_t c = 0; c < channels; ++c) {
         const std::string name = channels == 1 ? "" : channel_name(c, channels) + ": ";
         std::cout << "rejected:       " << name << "low " << report.rejected_low[c] << ", high "
@@ -4819,13 +5072,16 @@ int run_calibrate(Arguments arguments) {
             if (!frame.calibration.noise.empty()) {
                 std::cout << " (noise " << values_text(frame.calibration.noise) << ')';
             }
-            if (options.defect_map || options.detect_defects || options.cosmetic_correction) {
+            if (options.defect_map || options.detect_defects || options.series_defects ||
+                options.cosmetic_correction) {
                 const auto& defects = frame.calibration.defects;
+                const char* marked =
+                    options.series_defects && !options.defect_map ? "series" : "map";
                 std::cout << " (defects: " << defects.hot << " hot, " << defects.cold << " cold, "
-                          << defects.from_map << " from the map, " << defects.found << " found, "
-                          << defects.replaced << " replaced, " << defects.without_neighbours
-                          << " without neighbours, " << defects.kept_in_stars
-                          << " of the map kept in stars)";
+                          << defects.from_map << " from the " << marked << ", " << defects.found
+                          << " found, " << defects.replaced << " replaced, "
+                          << defects.without_neighbours << " without neighbours, "
+                          << defects.kept_in_stars << " of the " << marked << " kept in stars)";
                 if (defects.star_width.source != starbench::StarWidthSource::none) {
                     std::cout << " (sharpest stars kept: "
                               << starbench::star_width_text(defects.star_width) << ')';
@@ -5114,6 +5370,9 @@ int run_aberration(Arguments arguments) {
     std::signal(SIGINT, &on_interrupt);
     std::signal(SIGTERM, &on_interrupt);
     const std::filesystem::path path = path_from_argument(parsed.positional[0]);
+    if (mosaic_path) {
+        starbench::check_replaces_one_image(path_from_argument(*mosaic_path));
+    }
     const starbench::Image image = starbench::load_image(path);
     starbench::StarFieldReport report;
     std::optional<starbench::Mosaic> mosaic;
@@ -5195,17 +5454,18 @@ int run_aberration(Arguments arguments) {
     }
     std::cout << "verdict:   " << evaluation.verdict << '\n';
     if (mosaic) {
-        starbench::save_image(mosaic->image, path_from_argument(*mosaic_path));
+        save_output(mosaic->image, path_from_argument(*mosaic_path));
         std::cout << "mosaic:    " << path_text(path_from_argument(*mosaic_path)) << '\n';
     }
     return EXIT_SUCCESS;
 }
 
-/// The figures of one part of an illumination report as a row of the table.
-std::vector<std::string> illumination_row(const starbench::IlluminationPart& part) {
+/// The figures of one part of an illumination report as a row of the table: its level alone where
+/// the falloff cannot be judged.
+std::vector<std::string> illumination_row(const starbench::IlluminationPart& part, bool judged) {
     const starbench::FalloffFit& fit = part.fit;
     const auto percent = [](double share) { return fixed_text(100.0 * share, 2); };
-    if (!fit.fitted) {
+    if (!judged || !fit.fitted) {
         return {part.name, statistic_text(part.level),
                 "-",       "-",
                 "-",       "-",
@@ -5276,6 +5536,11 @@ int run_illumination(Arguments arguments) {
     std::signal(SIGINT, &on_interrupt);
     std::signal(SIGTERM, &on_interrupt);
     const std::filesystem::path path = path_from_argument(parsed.positional[0]);
+    for (const std::string_view name : {"--background", "--flattened"}) {
+        if (const auto output = parsed.option(name)) {
+            starbench::check_replaces_one_image(path_from_argument(*output));
+        }
+    }
     const starbench::Image image = open_image(path, as_stored);
     const starbench::IlluminationHeader header =
         starbench::read_illumination_header(image.metadata());
@@ -5376,9 +5641,9 @@ int run_illumination(Arguments arguments) {
         {"part", "level", "falloff%", "error%", "mag", "top_left%", "top_right%", "bottom_left%",
          "bottom_right%", "tilt%", "towards", "centre_x", "error", "centre_y", "error", "scatter%",
          "cells"}};
-    parts.push_back(illumination_row(report.overall));
+    parts.push_back(illumination_row(report.overall, report.judged));
     for (const starbench::IlluminationPart& part : report.parts) {
-        parts.push_back(illumination_row(part));
+        parts.push_back(illumination_row(part, report.judged));
     }
     write_table(std::cout, parts);
     std::cout << "\ntiles (per cent of the centre tile):\n";
@@ -5455,12 +5720,12 @@ int run_illumination(Arguments arguments) {
         flattened = starbench::illumination_flattened(image, report, options.offset, context);
     }
     if (background) {
-        starbench::save_image(*background, path_from_argument(*parsed.option("--background")));
+        save_output(*background, path_from_argument(*parsed.option("--background")));
         std::cout << "background: " << path_text(path_from_argument(*parsed.option("--background")))
                   << '\n';
     }
     if (flattened) {
-        starbench::save_image(*flattened, path_from_argument(*parsed.option("--flattened")));
+        save_output(*flattened, path_from_argument(*parsed.option("--flattened")));
         std::cout << "flattened:  " << path_text(path_from_argument(*parsed.option("--flattened")))
                   << '\n';
     }
@@ -5733,6 +5998,7 @@ int run_superbias(Arguments arguments) {
     if (options.rows) {
         std::cout << "row pattern:     " << values_text(report.row_spread) << '\n';
     }
+    print_warnings(report.warnings);
     return EXIT_SUCCESS;
 }
 
@@ -5777,7 +6043,7 @@ int run_defect_map(Arguments arguments) {
                                  ": the file exists already; use --overwrite to replace it");
     }
 
-    const starbench::Image dark = starbench::load_image(dark_path);
+    const starbench::Image dark = starbench::load_image_with_pattern(dark_path);
     ProgressPrinter progress("defect-map", parsed.flag("--quiet"));
     starbench::ExecutionContext context;
     context.cancel = &interrupted;
@@ -5791,7 +6057,7 @@ int run_defect_map(Arguments arguments) {
     } catch (const starbench::ParameterError& failure) {
         throw UsageError(failure.what());
     }
-    starbench::save_image(map.image, output);
+    save_output(map.image, output);
     progress.finish();
 
     const starbench::DefectMapReport& report = map.report;
@@ -6462,12 +6728,12 @@ int run_combine_channels(Arguments arguments) {
     starbench::Image result;
     try {
         if (colour_text) {
-            result = starbench::load_image(path_from_argument(*colour_text));
+            result = starbench::load_image_with_pattern(path_from_argument(*colour_text));
         } else {
             std::vector<starbench::Image> images;
             images.reserve(sources.size());
             for (const SourceArgument& source : sources) {
-                images.push_back(starbench::load_image(source.path));
+                images.push_back(starbench::load_image_with_pattern(source.path));
             }
             std::vector<starbench::ChannelSource> channel_sources;
             std::vector<starbench::ChannelFilter> filters;
@@ -6491,7 +6757,7 @@ int run_combine_channels(Arguments arguments) {
         }
         if (luminance_text) {
             const std::filesystem::path luminance_path = path_from_argument(*luminance_text);
-            const starbench::Image luminance = starbench::load_image(luminance_path);
+            const starbench::Image luminance = starbench::load_image_with_pattern(luminance_path);
             const std::string colour_name =
                 colour_text ? path_text(path_from_argument(*colour_text).filename())
                             : std::string("the combined image");
@@ -6504,7 +6770,7 @@ int run_combine_channels(Arguments arguments) {
     } catch (const starbench::ParameterError& failure) {
         throw UsageError(failure.what());
     }
-    starbench::save_image(result, output);
+    save_output(result, output);
     std::cout << "size:      " << result.width() << " x " << result.height() << '\n';
     return EXIT_SUCCESS;
 }
@@ -6583,10 +6849,10 @@ int run_lrgb(Arguments arguments) {
     };
     context.images = [](std::string_view name) {
         return std::make_shared<const starbench::Image>(
-            starbench::load_image(path_from_argument(std::string(name))));
+            starbench::load_image_with_pattern(path_from_argument(std::string(name))));
     };
     const starbench::Image result = starbench::lrgb_combine(parameters, context);
-    starbench::save_image(result, output);
+    save_output(result, output);
     for (const std::string_view identifier :
          {starbench::lrgb_luminance_parameter, starbench::lrgb_red_parameter,
           starbench::lrgb_green_parameter, starbench::lrgb_blue_parameter}) {
@@ -6659,7 +6925,7 @@ int run_match_fields(Arguments arguments) {
         throw UsageError(*problem);
     }
     starbench::MatchOptions options = starbench::match_options(parameters);
-    if (!options.catalogue) {
+    if (parameters.choice("reference") != "catalogue") {
         for (const char* option : {"--local", "--cache", "--bulk-limit", "--offline"}) {
             if (parsed.option(option) || parsed.flag(option)) {
                 throw UsageError(std::string(option) +
@@ -6690,7 +6956,7 @@ int run_match_fields(Arguments arguments) {
     };
     context.images = [](std::string_view name) {
         return std::make_shared<const starbench::Image>(
-            starbench::load_image(path_from_argument(std::string(name))));
+            starbench::load_image_with_pattern(path_from_argument(std::string(name))));
     };
     const std::vector<starbench::FieldImage> fields =
         starbench::named_field_images(parameters, context);
@@ -6721,7 +6987,7 @@ int run_match_fields(Arguments arguments) {
             starbench::correct_field(*fields[k].image, match.solution,
                                      context.part(0.8 + share * static_cast<double>(k),
                                                   0.8 + share * static_cast<double>(k + 1)));
-        starbench::save_image(corrected, outputs[k]);
+        save_output(corrected, outputs[k]);
         std::cout << path_text(outputs[k]) << '\n';
     }
     return EXIT_SUCCESS;
@@ -6807,10 +7073,10 @@ int run_join_fields(Arguments arguments) {
     };
     context.images = [](std::string_view name) {
         return std::make_shared<const starbench::Image>(
-            starbench::load_image(path_from_argument(std::string(name))));
+            starbench::load_image_with_pattern(path_from_argument(std::string(name))));
     };
     const starbench::JoinedFields joined = starbench::join_named_fields(parameters, context);
-    starbench::save_image(joined.mosaic, output);
+    save_output(joined.mosaic, output);
     if (parsed.flag("--maps")) {
         starbench::save_image(joined.coverage, beside("_coverage"));
         starbench::save_image(joined.field_index, beside("_fields"));
@@ -6861,7 +7127,7 @@ int run_split_channels(Arguments arguments) {
         starbench::split_channels(colour, path_text(input.filename()), space);
     std::filesystem::create_directories(folder);
     for (std::size_t c = 0; c < channels.size(); ++c) {
-        starbench::save_image(channels[c], outputs[c]);
+        save_output(channels[c], outputs[c]);
         std::cout << name_column(space_info.components[c].identifier, 7) << path_text(outputs[c])
                   << '\n';
     }
@@ -6889,7 +7155,7 @@ int run_extract_luminance(Arguments arguments) {
     const starbench::Image colour = starbench::load_image(input);
     const starbench::Image result = starbench::extract_luminance(
         colour, path_text(input.filename()), kind, interruptible_context(threads));
-    starbench::save_image(result, output);
+    save_output(result, output);
     return EXIT_SUCCESS;
 }
 
@@ -6974,9 +7240,9 @@ int run_separate_dual_band(Arguments arguments) {
         std::cerr << sentence << '\n';
     }
     std::filesystem::create_directories(folder);
-    starbench::save_image(separated.h_alpha, outputs[0]);
+    save_output(separated.h_alpha, outputs[0]);
     std::cout << name_column("ha", 7) << path_text(outputs[0]) << '\n';
-    starbench::save_image(separated.oiii, outputs[1]);
+    save_output(separated.oiii, outputs[1]);
     std::cout << name_column("oiii", 7) << path_text(outputs[1]) << '\n';
     return EXIT_SUCCESS;
 }
@@ -7193,9 +7459,15 @@ int run_header(Arguments arguments) {
             options.sample_format = stored;
         }
     }
-    starbench::Image image = starbench::load_image(input);
+    starbench::Image image = starbench::load_image_with_pattern(input);
+    const starbench::ImageMetadata before = image.metadata();
     process.apply(image, parameters);
-    starbench::save_image(image, output, options, saving_context());
+    if (const std::string text = starbench::flux_scale_edited_message(before, image.metadata(),
+                                                                      process.declaration().label);
+        !text.empty()) {
+        std::cerr << "starbench-cli: warning: " << text << '\n';
+    }
+    save_output(image, output, options);
     return EXIT_SUCCESS;
 }
 
@@ -7527,6 +7799,28 @@ std::filesystem::path cache_option(const ParsedArguments& parsed) {
         throw std::runtime_error("cannot tell where the cache folder is; give one with --cache");
     }
     return folder;
+}
+
+/// Whether clear_catalogue on the folder would delete the downloaded catalogue at its standard
+/// place: it deletes the files below the subfolder "tiles". The folders are compared as they lie
+/// on the disk, so that a link, a trailing slash or a relative path names the same one, and a
+/// folder whose tiles hold the catalogue's folder counts too.
+bool clears_local_catalogue(const std::filesystem::path& folder) {
+    const std::filesystem::path local = starbench::standard_local_catalogue_folder();
+    if (local.empty()) {
+        return false;
+    }
+    const auto resolved = [](const std::filesystem::path& path) {
+        return std::filesystem::weakly_canonical(std::filesystem::absolute(path));
+    };
+    const std::filesystem::path cleared = resolved(folder / "tiles");
+    const std::filesystem::path kept = resolved(local / "tiles");
+    std::error_code error;
+    if (resolved(folder) == resolved(local) || std::filesystem::equivalent(cleared, kept, error)) {
+        return true;
+    }
+    return std::mismatch(cleared.begin(), cleared.end(), kept.begin(), kept.end()).first ==
+           cleared.end();
 }
 
 /// --bulk-limit in megabytes, as bytes: the most a request may read of the files of Gaia DR3 for
@@ -7979,13 +8273,12 @@ int run_catalogue(Arguments arguments) {
                 throw UsageError("catalogue clear-cache takes no folder; give it with --cache");
             }
             const std::filesystem::path folder = cache_option(parsed);
-            if (!parsed.option("--cache") &&
-                folder == starbench::standard_local_catalogue_folder()) {
-                // Where the cache and the data location are one folder, the cache is the
-                // downloaded catalogue, which clearing the cache must not delete.
-                throw std::runtime_error("the cache folder " + path_text(folder) +
-                                         " is the folder of the downloaded catalogue; it is not "
-                                         "cleared (give a folder with --cache to clear one)");
+            if (clears_local_catalogue(folder)) {
+                throw std::runtime_error("clearing " + path_text(folder) +
+                                         " would delete the downloaded catalogue in its "
+                                         "standard folder; to remove that catalogue, "
+                                         "delete its folder yourself: " +
+                                         path_text(starbench::standard_local_catalogue_folder()));
             }
             const std::uint64_t bytes = starbench::catalogue_size(folder);
             starbench::clear_catalogue(folder);
@@ -8170,9 +8463,18 @@ int run_solve(Arguments arguments) {
         set_tool_option(*value);
     }
 
-    // The hint: the header's, with what the options give instead.
-    starbench::Image image = starbench::load_image(path_from_argument(parsed.positional[0]));
+    if (parsed.positional.size() == 2) {
+        starbench::check_replaces_one_image(path_from_argument(parsed.positional[1]));
+    }
+    // The hint: that of an earlier solution, else the header's, with what the options give instead.
+    starbench::Image image =
+        starbench::load_image_with_pattern(path_from_argument(parsed.positional[0]));
     starbench::PlateSolveHint hint = starbench::hint_from_metadata(image.metadata());
+    if (const auto earlier = starbench::read_world_coordinates(image.metadata()).solution) {
+        hint.centre = earlier->field_centre(image.width(), image.height());
+        hint.pixel_scale = earlier->pixel_scale();
+        hint.scale_factors.clear();
+    }
     if (parsed.option("--centre")) {
         hint.centre = centre_option(parsed);
     }
@@ -8206,7 +8508,7 @@ int run_solve(Arguments arguments) {
     }
     if (!hint.centre && blind == starbench::BlindSolveMode::off) {
         throw UsageError("the image's header gives no centre (RA and DEC or OBJCTRA and "
-                         "OBJCTDEC); give one with --centre, or leave --blind on");
+                         "OBJCTDEC); give one with --centre, or do not give --blind off");
     }
 
     starbench::PlateSolveLimits limits;
@@ -8223,7 +8525,7 @@ int run_solve(Arguments arguments) {
         std::chrono::duration<double>(timeout));
     starbench::PlateSolveOptions options;
     const std::size_t order = count_option(parsed, "--order", 2);
-    if (order > 5) {
+    if (order == 1 || order > 5) {
         throw UsageError("--order takes the order of the distortion, 2 to 5, or 0 for none");
     }
     options.distortion_order = static_cast<int>(order);
@@ -8265,7 +8567,7 @@ int run_solve(Arguments arguments) {
         std::cout << "blind:     position from " << result.blind->solver << '\n';
     }
     if (parsed.positional.size() == 2) {
-        starbench::save_image(image, path_from_argument(parsed.positional[1]));
+        save_output(image, path_from_argument(parsed.positional[1]));
     }
     return EXIT_SUCCESS;
 }

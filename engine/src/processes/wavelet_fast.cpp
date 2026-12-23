@@ -10,6 +10,8 @@
 // of the latest images are kept (MeasurementCache below): while a preview follows the controls,
 // only the first update measures.
 //
+// (Source of the rounding rules: Vulkan specification, appendix "Vulkan Environment for SPIR-V",
+// "Precision and Operation of SPIR-V Instructions".)
 // Error bound, for input samples from 0 to 1 and the planes the processes treat (the channels,
 // or I1 from 0 to 1 and I2, I3 from -1/2 to 1/2), all within M = 1. u = 2^-24; Vulkan rounds
 // addition, subtraction and multiplication correctly (to nearest or towards zero), so each has a

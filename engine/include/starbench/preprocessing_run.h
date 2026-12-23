@@ -39,16 +39,17 @@
 // not run.
 //
 // The review before integrating (Frame Review's "Review before integrating", Step::review): with
-// RunStop::for_review, which only the Preprocessing window passes, a run stops for the review of
-// each stack whose review is on and whose steps after its measures (local normalisation,
-// integration, drizzle integration, and what needs them: colour images, plate solving) are to be
-// made rather than taken. Every other step runs; those wait (StepState::waiting) and nothing of
-// them is made. The run ends in a state of its own: RunReport::waiting names the stacks, the
-// journal's latest run is JournalRunState::waiting with them, the logs say so, the lock is freed,
-// and the intermediate files those steps read stay. What the review decides goes into the
-// arrangement (Arrangement::left_out) and so into the digests of those steps; a run that goes
-// on (Skip, RunStop::continue_review) checks the lights again before integrating, as for any
-// run that goes on. The command line, Python and MCP pass RunStop::never: their runs never stop.
+// RunStop::continue_review, which only the Preprocessing window passes, a run stops for the review
+// of each stack whose review is on and not accepted yet (JournalRun::accepted), and whose steps
+// after its measures (local normalisation, integration, drizzle integration, and what needs them:
+// colour images, plate solving) are to be made rather than taken. Every other step runs; those wait
+// (StepState::waiting) and nothing of them is made. The run ends in a state of its own:
+// RunReport::waiting names the stacks, the journal's latest run is JournalRunState::waiting with
+// them, the logs say so, the lock is freed, and the intermediate files those steps read stay. What
+// the review decides goes into the arrangement (Arrangement::left_out) and so into the digests of
+// those steps; a run that goes on (Skip, RunStop::continue_review) checks the lights again before
+// integrating, as for any run that goes on. The command line, Python and MCP pass RunStop::never:
+// their runs never stop.
 
 #pragma once
 
@@ -126,7 +127,7 @@ class RunObserver {
 struct RunReport {
     std::vector<StepReport> steps;
     bool cancelled = false;
-    /// A run that stopped for the review before integrating (RunStop::for_review): the keys of
+    /// A run that stopped for the review before integrating (RunStop): the keys of
     /// the stacks it waits for, in the order of the plan; empty otherwise.
     std::vector<std::string> waiting;
     /// How long the run took, in seconds: its own time, without that of the earlier runs whose
@@ -142,9 +143,11 @@ struct RunReport {
 enum class RunStop {
     /// It goes on to the end: the command line, Python, and MCP.
     never,
-    /// It stops for the review of the stacks whose Frame Review says so (Step::review).
+    /// It stops at every stack whose Frame Review says so (Step::review), also where the review
+    /// was accepted; no program passes it, the tests do.
     for_review,
-    /// Continue only the stacks whose successful lights were available for review.
+    /// It stops at every such stack but those whose review the journal has as accepted: the
+    /// Preprocessing window, for a new run and for one that goes on.
     continue_review,
 };
 

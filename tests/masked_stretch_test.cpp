@@ -415,6 +415,24 @@ TEST_CASE("masked_stretch keeps the order of the values of a mono image", "[mask
     // with a midtone of 0.005), so that brighter parts of a star end darker than fainter ones:
     // the rings that too few steps leave.
     CHECK_FALSE(increasing(stretched(ramp, parameters(0.25, 1))));
+    // What decides is the midtone, not the number of steps: below about 0.047 the curve falls
+    // somewhere. A high target takes it there with three steps and more. The midtones here,
+    // for a sky of 0.0013 above the black point: 0.028 and 0.073 for 3 and 4 steps to 0.75, 0.013
+    // and 0.083 for 6 and 10 steps to 0.9.
+    struct HighTarget {
+        double target;
+        std::int64_t steps;
+        bool rises;
+    };
+    for (const HighTarget& high : {HighTarget{0.75, 3, false}, HighTarget{0.75, 4, true},
+                                   HighTarget{0.9, 6, false}, HighTarget{0.9, 10, true}}) {
+        CAPTURE(high.target, high.steps);
+        const Image result = stretched(ramp, parameters(high.target, high.steps));
+        CHECK(increasing(result) == high.rises);
+        CHECK(largest_difference(result, reference_stretch(ramp, high.target,
+                                                           static_cast<std::size_t>(high.steps),
+                                                           false)) < 1e-6);
+    }
 }
 
 TEST_CASE("masked_stretch keeps bright stars below white and narrower than one stretch",

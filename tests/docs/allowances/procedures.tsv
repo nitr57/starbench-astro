@@ -8,3 +8,4 @@ allow	checker	docs/procedures/spectral_curves.md	("ASI Camera (1)"), {{other pro
 allow	checker	docs/procedures/spectral_curves.md	the keywords of {{other programs}} as headers show	-	the sources of the keywords: the headers of capture programs
 allow	code_references	docs/procedures/plate_solve.md	docs/CLI.md	-	a document of skyshot-solver, not of this repository
 allow	checker	docs/procedures/drizzle_integration.md	their mosaic. {{As in Seti Astro Suite Pro}}, an ordinary integration	-	statement of origin under Sources: says what the method shares with which program; wording approved by the project owner (2026-12-22, follow-up 3.22)
+allow	code_references	docs/procedures/common_area.md	\frac{1}{\sqrt{s}} - 1	-	an estimate for the reader, which the program does not compute, as the page says

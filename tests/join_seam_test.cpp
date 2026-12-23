@@ -251,7 +251,7 @@ TEST_CASE("Seam lines: each star comes from one field where the star sizes diffe
     CHECK(seamed.report.overlaps[0].difference == mean.report.overlaps[0].difference);
     const std::vector<std::string> lines = starbench::join_report_lines(seamed.report);
     CHECK_THAT(lines[0], ContainsSubstring("seam lines with a band of 8 px"));
-    CHECK_THAT(lines.back(), ContainsSubstring("% from one field alone"));
+    CHECK_THAT(lines.back(), ContainsSubstring("% from one field alone, 0 of its stars in a band"));
     bool recorded = false;
     for (const auto& keyword : seamed.mosaic.metadata().keywords) {
         recorded =
@@ -278,6 +278,11 @@ TEST_CASE("Seam lines: in a crowded overlap the line parts chains of stars betwe
     CHECK(in_seam.stars >= 25);
     CHECK(static_cast<double>(in_seam.whole) >= 0.9 * static_cast<double>(in_seam.stars));
     CHECK(seamed.report.seam_stars_in_band * 10 <= seamed.report.seam_stars);
+    // The console names for the overlap how many of its stars the band crosses.
+    REQUIRE(seamed.report.overlaps.size() == 1);
+    CHECK_THAT(starbench::join_report_lines(seamed.report).back(),
+               ContainsSubstring(std::to_string(seamed.report.seam_stars_in_band) +
+                                 " of its stars in a band"));
 }
 
 TEST_CASE("Seam lines: no step beyond the fields, no holes, in corners of 2 x 2 and 3 x 3",

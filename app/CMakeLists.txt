@@ -123,6 +123,8 @@ add_library(starbench_app_core STATIC
     src/file_io.h
     src/file_targets.cpp
     src/file_targets.h
+    src/file_writes.cpp
+    src/file_writes.h
     src/fine_adjustment.cpp
     src/fine_adjustment.h
     src/faint_star_panel.cpp
@@ -329,6 +331,10 @@ add_library(starbench_app_core STATIC
     src/recent_images.h
     src/render_cache_budget.cpp
     src/render_cache_budget.h
+    src/running_work.cpp
+    src/running_work.h
+    src/save_losses.cpp
+    src/save_losses.h
     src/saved_samples_text.cpp
     src/saved_samples_text.h
     src/scoped_parameter_form.cpp
@@ -463,7 +469,7 @@ qt_add_resources(starbench_app_core "program_logo"
 # reads them. Without STARBENCH_WITH_TRANSLATIONS the program shows English only.
 if(STARBENCH_WITH_TRANSLATIONS)
     # lupdate copies translations between texts by heuristics, which are switched off (see
-    # docs/architecture.md, "Language"). Earlier versions of the tool have a third one, number,
+    # docs/developer/translations.md). Earlier versions of the tool have a third one, number,
     # which later ones no longer know and refuse as a name: it is named where the tool lists it.
     set(_starbench_lupdate_options -no-obsolete -locations none
         -disable-heuristic sametext -disable-heuristic similartext)
@@ -481,6 +487,22 @@ if(STARBENCH_WITH_TRANSLATIONS)
         RESOURCE_PREFIX "/translations"
         LUPDATE_OPTIONS ${_starbench_lupdate_options}
     )
+    # The resource waits for the finished message file. Qt writes the file from two targets of the
+    # same directory, the one for lrelease and the one for the resource. With Makefiles each has a
+    # copy of the rule, so in a parallel build one of them could empty the file while rcc read it,
+    # and the program had no German texts, without a message. The target of the resource is there
+    # only once Qt's own deferred call has run (Qt 6.7 and newer), so this call is deferred to
+    # the same place, after it. Older versions compile the resource as a part of starbench_app_core.
+    function(_starbench_translations_before_resource)
+        foreach(_target IN ITEMS starbench_app_core
+                starbench_app_core_starbench_app_core_translations)
+            if(TARGET ${_target} AND TARGET release_translations)
+                add_dependencies(${_target} release_translations)
+            endif()
+        endforeach()
+    endfunction()
+    cmake_language(EVAL CODE "cmake_language(DEFER DIRECTORY [[${PROJECT_SOURCE_DIR}]]
+        CALL _starbench_translations_before_resource)")
 endif()
 # The changelog of the repository, which Help › What's New shows (whats_new.h).
 qt_add_resources(starbench_app_core "changelog"

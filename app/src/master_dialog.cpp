@@ -134,6 +134,7 @@ struct Made {
     std::vector<std::string> warnings;
     /// The noise the superbias left out, per channel; empty without one.
     std::vector<double> superbias_noise;
+    std::vector<std::string> superbias_warnings;
     /// Where the rejection and combination ran (device_report_lines), and why on the CPU
     /// although a device was chosen; empty if it is not so.
     QStringList device_lines;
@@ -171,7 +172,7 @@ QString rejection_text(FrameRejection rejection) {
     case FrameRejection::winsorised_sigma_clipping:
         break;
     }
-    return MakeMasterDialog::tr("Winsorised sigma clipping");
+    return MakeMasterDialog::tr("Robust winsorised sigma clipping");
 }
 
 } // namespace
@@ -265,8 +266,8 @@ MakeMasterDialog::MakeMasterDialog(Master kind, QThreadPool& pool, Log& log, con
     watch_for_help(rejection_,
                    tr("Rejection: Automatic chooses by the number of frames: none for 1 or 2, "
                       "for 3 to 5 percentile clipping, or min/max without a "
-                      "normalisation, robust sigma clipping for 6 to 9, winsorised "
-                      "sigma clipping for 10 and more."));
+                      "normalisation, robust sigma clipping for 6 to 9, robust winsorised "
+                      "sigma clipping for 10 and more; it is Integration's method of that name."));
     normalisation_ = new QComboBox(this);
     normalisation_->setObjectName(QStringLiteral("normalisation"));
     const std::initializer_list<std::pair<FrameNormalisation, QString>> normalisations{
@@ -297,7 +298,7 @@ MakeMasterDialog::MakeMasterDialog(Master kind, QThreadPool& pool, Log& log, con
         subtract_,
         tr("Subtract: a master subtracted from every frame first. A master dark made without the "
            "bias "
-           "holds the dark current only: switch Dark contains the bias off then. A master flat "
+           "holds the dark current only: set Contains the bias to No then. A master flat "
            "needs the bias taken off, here or by a master flat-dark in the calibration."));
 
     output_ = new QLineEdit(this);
@@ -891,6 +892,7 @@ bool MakeMasterDialog::make() {
                         auto result = make_superbias(combined.image, *superbias,
                                                      target.filename().string(), context);
                         made_master.superbias_noise = result.report.residual_noise;
+                        made_master.superbias_warnings = std::move(result.report.warnings);
                         if (options.io.write_files) {
                             save.replace_existing = replace_model;
                             save_image(result.image, model, save);
@@ -898,9 +900,10 @@ bool MakeMasterDialog::make() {
                         options.io.receive(0, target, std::move(combined.image));
                         options.io.receive(0, model, std::move(result.image));
                     } else {
-                        made_master.superbias_noise =
-                            write_superbias(target, model, *superbias, replace_model, context)
-                                .residual_noise;
+                        SuperbiasReport modelled =
+                            write_superbias(target, model, *superbias, replace_model, context);
+                        made_master.superbias_noise = std::move(modelled.residual_noise);
+                        made_master.superbias_warnings = std::move(modelled.warnings);
                     }
                     made_master.model = Made::Model::written;
                 } catch (const ProcessCancelled&) {
@@ -967,6 +970,11 @@ bool MakeMasterDialog::make() {
                                                       noise.join(QStringLiteral(", ")));
                     log_.info(QStringLiteral("%1: %2").arg(windowTitle(), modelled));
                     text += QLatin1Char(' ') + modelled;
+                    for (const std::string& warning : made_master.superbias_warnings) {
+                        text += QLatin1Char(' ') + tr("Warning: %1").arg(to_qstring(warning));
+                        log_.warning(
+                            QStringLiteral("%1: %2").arg(windowTitle(), to_qstring(warning)));
+                    }
                     break;
                 }
                 case Made::Model::cancelled:
@@ -989,7 +997,9 @@ bool MakeMasterDialog::make() {
                     log_.warning(QStringLiteral("%1: %2").arg(windowTitle(), model_problem));
                     text += QLatin1Char(' ') + model_problem;
                 }
-                show_message(text, !made_master.warnings.empty() || !model_problem.isEmpty());
+                show_message(text, !made_master.warnings.empty() ||
+                                       !made_master.superbias_warnings.empty() ||
+                                       !model_problem.isEmpty());
                 // The master, or its model where that was written.
                 if (workspace_->files()) {
                     emit made(kind_, made_master.model == Made::Model::written ? superbias_file : file);

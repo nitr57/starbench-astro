@@ -75,17 +75,7 @@ namespace starbench::app {
 [[nodiscard]] QString implausible_samples_text(const QString& file_name,
                                                const ImplausibleSamples& samples);
 
-/// For a single-channel image whose file records the pattern of its colour filter array in a way
-/// that its header alone does not give (the ColorFilterArray element of an XISF file, BAYERPAT of
-/// a FITS file stored bottom up): BAYERPAT set to the pattern of the image as loaded, without
-/// XBAYROFF and YBAYROFF. The header then names the pattern of the pixels as they are, as the
-/// program's steps read it and as every file written of the image keeps it, and the steps that
-/// move the pixels move it with them. Where the file's ColorFilterArray element names a pattern
-/// that is no Bayer pattern known (and overrides any BAYERPAT of the header), BAYERPAT is set to
-/// that element's pattern, without the offsets: the image has no pattern, as its file has none,
-/// and is read as a mosaic of a pattern not known, as its file is. file is the description of
-/// the file (inspect_image). Whether the header was changed.
-bool name_cfa_pattern_as_loaded(Image& image, const ImageFileInfo& file);
+using starbench::name_cfa_pattern_as_loaded;
 
 /// An image read from a file: the document made from it, with its render and the render's
 /// statistics.
@@ -106,15 +96,16 @@ struct LoadedImage {
     /// What the file holds: a picture, or a Starbench project read with its layers or opened as
     /// its composite (problem says why).
     FileContents contents = FileContents::picture;
-    /// For a project opened as its composite: why its layers were not read, with the process
-    /// and parameter this build does not know.
-    ProjectProblem problem = ProjectProblem::none;
-    QString process;
-    QString parameter;
+    /// What of a project was not read, for the question before the file is replaced.
+    UnreadParts unread;
+    /// Which distortion terms of the header are not in its astrometric solution
+    /// (WorldCoordinatesReading::note), for the console; empty for none.
+    QString solution_note;
     /// For a project read with its layers: whether another program changed its picture (see
     /// ProjectReading::composite_changed); the layers are as saved.
     bool composite_changed = false;
     bool xisf_compressed = false;
+    bool xisf_checksums = false;
     /// The reader divided the stored samples by the data number full scale.
     bool data_numbers_scaled = false;
     /// The view settings the project keeps (ProjectViewSettings).
@@ -155,9 +146,11 @@ struct OpenRequest {
 /// data numbers are divided by 65535 to the range 0 to 1 first (scale_data_numbers of
 /// starbench/data_numbers.h), and LoadedImage::notice says so. A Starbench project
 /// (starbench/project_file.h) opens with its layers unless request.as_picture asks for its
-/// composite, and as its composite where this build cannot read its layers (LoadedImage::
-/// problem); its samples are never scaled. on_progress, if given, receives the share of the
-/// file read (for a project: its layers read, then its first render) on receiver's thread.
+/// composite, and as its composite where this build cannot read its layers or they are damaged
+/// (LoadedImage::unread), unless memory ran out for them; its samples are never scaled. A file
+/// whose composite cannot be read either fails with the first error. on_progress, if given,
+/// receives the share of the file read (for a project: its layers read, then its first render) on
+/// receiver's thread.
 void load_in_background(QThreadPool& pool, QObject* receiver, const QString& file_path,
                         std::function<void(Outcome<LoadedImage>)> done,
                         bool scale_data_numbers = true, OpenRequest request = {},
@@ -175,9 +168,12 @@ inline constexpr std::size_t images_opened_without_asking = 8;
 /// or "M42 (image 2)".
 [[nodiscard]] QString file_image_name(const QString& file_path, const FileImage& image);
 
-/// The sentence for the console and the message of a project opened as its composite, as
-/// LoadedImage says why; empty when its layers were read.
-[[nodiscard]] QString unread_project_text(const LoadedImage& loaded);
+/// The sentences for the console and the message of a project that was opened as its composite, or
+/// without parts of it: why, and that saving over the file loses them; empty when all was read.
+[[nodiscard]] QString unread_project_text(const QString& file_path, const UnreadParts& unread);
+
+/// The names of the first snapshots and variants left out, as a list for a sentence.
+[[nodiscard]] QString left_out_names(const UnreadParts& unread);
 
 /// A format offered by Save As: a file format with a sample format.
 struct SaveFormat {
@@ -191,6 +187,7 @@ struct SaveFormat {
     /// rather than an image file that holds the composite.
     bool project = false;
     bool compress_xisf = false;
+    bool checksum_xisf = false;
 };
 
 /// The formats this build can write.

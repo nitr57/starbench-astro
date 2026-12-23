@@ -2,8 +2,8 @@
 
 // reference_gradient_removal: removes from a plate-solved linear image what differs at large
 // scales from a reference image of the same sky, so that large faint nebulae that the reference
-// shows stay. docs/architecture.md, section "Gradient removal by reference", derives the method
-// and states its limits.
+// shows stay. docs/processes/reference_gradient_removal.md derives the method and states its
+// limits.
 //
 // Method.
 //
@@ -143,22 +143,21 @@
 // is left out, there being no stars to compare. An open reference image whose header states a
 // resolution is taken alike, so that the same data as an open image give the same model.
 //
-// Sources besides the papers above: the published description of a multiscale gradient
-// correction with a wide-field reference by V. Peris, "Multiscale Gradient Correction",
-// PixInsight tutorial (Pleiades Astrophoto), 8 April 2020,
-// https://pixinsight.com/tutorials/multiscale-gradient-correction/, and the announcement
-// "The New MultiscaleGradientCorrection Tool" by V. Peris and J. Conejero, PixInsight Forum, from
-// 30 November 2024,
-// https://pixinsight.com/forum/index.php?threads/the-new-multiscalegradientcorrection-tool.24528/
-// (the idea of comparing at large scales after a multiscale median transform, and that a scale
-// fitted from flux calibrations brings the two together); "Survey Reference Gradient Correction"
-// of Seti Astro Suite Pro by Franklin Marek (GPL-3.0, src/setiastro/saspro/survey_gradient.py,
-// https://github.com/setiastro/setiastrosuitepro), read for the study, which fits a polynomial
-// and a reference scale jointly and stops below a quarter of coverage (the value taken here); no
-// code of either is used. For the survey: D. P. Finkbeiner, "A Full-Sky H-alpha Template for
-// Microwave Foreground Prediction", ApJS 146, 407 (2003), and J. E. Gaustad et al., "A Robotic
-// Wide-Angle H-alpha Survey of the Southern Sky", PASP 113, 1326 (2001), section 2.2 (the [N II]
-// lines within the filter).
+// Sources besides the papers above. The comparison at large scales after a multiscale median
+// transform: V. Peris, "Multiscale Gradient Correction", PixInsight tutorial (Pleiades Astrophoto),
+// 8 April 2020, https://pixinsight.com/tutorials/multiscale-gradient-correction/. The idea of
+// bringing image and reference to one scale through their flux calibrations: posts by V. Peris of
+// 30 November 2024 in "The New MultiscaleGradientCorrection Tool", PixInsight Forum,
+// https://pixinsight.com/forum/index.php?threads/the-new-multiscalegradientcorrection-tool.24528/;
+// here the scale is fitted from the structures both images show, and the ratio of the flux factors
+// is taken only where these do not fix it. The least coverage of a quarter of the field is a value
+// taken from "Survey Reference Gradient Correction" of Seti Astro Suite Pro by Franklin Marek
+// (GPL-3.0, src/setiastro/saspro/survey_gradient.py,
+// https://github.com/setiastro/setiastrosuitepro), read for the study, which fits a polynomial and
+// a reference scale jointly. No code of either is used. For the survey: D. P. Finkbeiner, "A
+// Full-Sky H-alpha Template for Microwave Foreground Prediction", ApJS 146, 407 (2003), and J. E.
+// Gaustad et al., "A Robotic Wide-Angle H-alpha Survey of the Southern Sky", PASP 113, 1326 (2001),
+// section 2.2 (the [N II] lines within the filter).
 // Read as well, nothing taken: V. Peris, J. Conejero et al., "The Multiscale All-Sky Reference
 // Survey Project", 12 November 2023, https://pixinsight.com/doc/docs/MARS/MARS.html.
 // Read as well, nothing taken: Pleiades Astrophoto, "MARS DR2", 21 June 2026,
@@ -400,9 +399,10 @@ ProcessDeclaration declaration_of_process() {
         "message where the reference covers less than a quarter of the image, where the stars "
         "of the two do not lie on each other (another field, or an image mirrored or turned "
         "after it was solved), and where the structures do not fix the scale; then give it in "
-        "Reference scale. When the step is applied, the fitted surface is written into it, so "
-        "that undo, redo and a process icon correct without the reference. Use it on the "
-        "linear image, after cropping and before stretching.\n"
+        "Reference scale. When the step is applied, the fitted surface is written into it, so that "
+        "undo, redo and a process icon made from the step correct without the reference; an icon "
+        "made from the settings of the window fits again and needs it. Use it on the linear image, "
+        "after cropping and before stretching.\n"
         "\n"
         "Reference: H-alpha all-sky map takes the map of D. P. Finkbeiner (2003) instead of an "
         "open image, for an H-alpha image of a wide field. It is fetched for the image's field "
@@ -663,7 +663,7 @@ struct SettledModel {
     bool vignetting = false;
     struct Channel {
         double level = 0.0;
-        /// The scale B / mean(B) in the Legendre terms (vignetting part only).
+        /// The scale B / mean(B) in the terms of gain_basis (vignetting part only).
         std::array<double, gain_terms> gains{1.0, 0.0, 0.0, 0.0};
         /// C = S - L at the nodes, row after row.
         std::vector<float> correction;
@@ -992,10 +992,10 @@ struct ReferenceInput {
 };
 
 /// The cutout of the survey for the image's field, after the refusals and cautions of what it
-/// can be a reference for (docs/architecture.md, "Gradient removal by reference"): one channel,
-/// through an H-alpha filter where the header names one, a field wide enough for what the map
-/// resolves there, the map's values over the field. Its header states the resolution (BMAJ,
-/// BMIN) that the fit matches the image to.
+/// can be a reference for (docs/processes/reference_gradient_removal.md): one channel, through an
+/// H-alpha filter where the header names one, a field wide enough for what the map resolves there,
+/// the map's values over the field. Its header states the resolution (BMAJ, BMIN) that the fit
+/// matches the image to.
 ReferenceInput survey_reference(const Image& input, const WorldCoordinates& solution,
                                 const SkySurvey& survey, const ExecutionContext& context) {
     const std::string map = "the " + std::string(survey.label);
@@ -1679,7 +1679,7 @@ struct CellLayout {
     std::vector<double> y;
     detail::SurfaceGrid shape;
     double lambda = 0.0;
-    /// The Legendre terms at every cell.
+    /// The terms of gain_basis at every cell.
     std::vector<std::array<double, gain_terms>> basis;
 };
 
@@ -1777,7 +1777,8 @@ ChannelFit fit_channel(const Cells& image_cells, const Cells& reference_cells,
     std::vector<std::vector<double>> probe_vectors(probes, std::vector<double>(n, 0.0));
     for (std::size_t p = 0; p < probes; ++p) {
         for (std::size_t i = 0; i < n; ++i) {
-            // SplitMix64 (S. Vigna) of the index: one bit of a well mixed number.
+            // splitmix64 (S. Vigna, public domain, https://prng.di.unimi.it/splitmix64.c) of the
+            // index: one bit of a well mixed number.
             std::uint64_t z = static_cast<std::uint64_t>(p * n + i) + 0x9E3779B97F4A7C15ULL;
             z = (z ^ (z >> 30U)) * 0xBF58476D1CE4E5B9ULL;
             z = (z ^ (z >> 27U)) * 0x94D049BB133111EBULL;
@@ -2344,6 +2345,13 @@ class ReferenceGradientRemoval final : public Process {
                                                   reference->channels(), name)) {
             throw ProcessError(std::string(label) + ": " + *problem);
         }
+        for (const auto& [whose, reading] :
+             {std::pair{std::string("the image"), &own}, std::pair{name, &theirs}}) {
+            if (!reading->note.empty()) {
+                context.report_caution(std::string(label) + ", solution of " + whose + ": " +
+                                       reading->note + ".");
+            }
+        }
         const WorldCoordinates& image_solution = *own.solution;
         const WorldCoordinates& reference_solution = *theirs.solution;
         const std::size_t width = input.width();
@@ -2697,17 +2705,22 @@ class ReferenceGradientRemoval final : public Process {
                 if (matters &&
                     (!(fit.scale > 0.0) || fit.scale_error > pinned_error * std::abs(fit.scale))) {
                     if (!header_ratio || options.vignetting) {
+                        // The vignetting part takes no scale that is the same all over the image.
+                        const char* help =
+                            options.vignetting
+                                ? "with the vignetting part no other scale can take its place: "
+                                  "raise Gradient scale, or switch Vignetting part off."
+                            : survey != nullptr
+                                ? "the map's rayleighs have no flux factor of the image to fall "
+                                  "back on. Give the scale in Reference scale: Given, or raise "
+                                  "Gradient scale."
+                                : "the headers hold no flux factors. Give the scale in Reference "
+                                  "scale: Given, or raise Gradient scale.";
                         throw ProcessError(
                             std::string(label) +
                             ": the structures that both images show do not fix the scale of " +
                             channel + " (" + number_text(fit.scale) + " +- " +
-                            number_text(fit.scale_error, 2) + "), and " +
-                            (survey != nullptr
-                                 ? "the map's rayleighs have no flux factor of the image to "
-                                   "fall back on. "
-                                 : "the headers hold no flux factors. ") +
-                            "Give the scale in Reference scale: Given, or raise Gradient "
-                            "scale.");
+                            number_text(fit.scale_error, 2) + "), and " + help);
                     }
                     context.report_message(
                         capitalised(channel) + ": the structures do not fix the scale (" +

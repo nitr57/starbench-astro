@@ -243,8 +243,7 @@ PYBIND11_MODULE(_engine, m) {
     m.doc() = "The compiled part of the package starbench: the engine and its bindings. Use the "
               "package starbench rather than this module.";
     // Freed working memory goes back to the system rather than staying with the arenas of the
-    // engine's worker threads over a long script (docs/architecture.md, "Memory over a long
-    // session").
+    // engine's worker threads over a long script (docs/developer/compute-layer.md).
     starbench::configure_memory_allocator();
     python::register_errors(m);
     // Classes and functions take the module's name as theirs, and the signatures in docstrings

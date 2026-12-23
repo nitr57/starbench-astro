@@ -8,7 +8,7 @@
 #   - starbench --version and starbench-cli --version print the version,
 #   - starbench-cli processes runs the engine,
 #   - starbench --self-test starts the graphical program on Qt's offscreen platform, with the
-#     plugins of the package,
+#     plugins of the package, and finds Qt's German translation there if the package has one,
 #   - on Linux, no Qt or ICU library resolves outside the package: ldd of the programs, and the
 #     libraries the dynamic loader really loaded during the self-test (LD_DEBUG),
 #   - a separate copy starts with a replaced Qt Core on each system. Linux release builds
@@ -170,6 +170,11 @@ output=$(tr -d '\r' <"$work/self-test.out")
     fail "starbench --self-test printed '$output'"
 [[ $output == *"plugins from $qt_path/"* ]] ||
     fail "the plugins did not come from the package ($qt_path)"
+german=$(find "$root" -name qtbase_de.qm)
+if [[ -n $german ]]; then
+    [[ $output == *"Qt's German translation: $qt_path/"*"qtbase_de.qm"* ]] ||
+        fail "the program does not find Qt's German translation of the package (${german#"$root"/})"
+fi
 outside=$(grep -E "checking directory path" "$work/self-test.err" | grep -vF "$qt_path" || true)
 [[ -z $outside ]] || fail "Qt looked for plugins outside the package: $outside"
 

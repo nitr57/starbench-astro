@@ -729,6 +729,41 @@ TEST_CASE("Frame Review measures, sorts and rejects beyond a value", "[frame_rev
     CHECK(std::isfinite(measured.weight));
 }
 
+TEST_CASE("Frame Review takes the total exposure of a stack in a weight formula",
+          "[frame_review]") {
+    fresh_session();
+    TestSettings settings(QStringLiteral("frame_review_exposure"));
+    // A single exposure, a stack of equal exposures and one of several, and no exposure at all.
+    QStringList paths;
+    const std::vector<std::vector<std::pair<const char*, double>>> headers{
+        {{"EXPTIME", 300.0}},
+        {{"EXPTIME", 1200.0}, {"TEXPTIME", 1200.0}, {"DIT", 60.0}},
+        {{"EXPTIME", 600.0}, {"TEXPTIME", 600.0}},
+        {}};
+    for (std::size_t k = 0; k < headers.size(); ++k) {
+        Image image = level_frame(64, 48, {0.1F}, static_cast<unsigned>(k + 1));
+        for (const auto& [name, seconds] : headers[k]) {
+            image.metadata().keywords.push_back({name, seconds, "[s]"});
+        }
+        paths << save(image, settings.directory / ("frame_" + std::to_string(k) + ".fits"));
+    }
+    FrameReviewWindow window(nullptr);
+    window.set_frames(paths);
+    REQUIRE(wait_until([&] { return window.frame(3).facts.has_value(); }));
+    auto* formula = window.findChild<QLineEdit*>(QStringLiteral("review_weight_formula"));
+    REQUIRE(formula);
+    formula->setText(QStringLiteral("exposure"));
+    const auto& model = window.model();
+    CHECK(model.relative_weight(0) == 0.25);
+    CHECK(model.relative_weight(1) == 1.0);
+    CHECK(model.relative_weight(2) == 0.5);
+    CHECK(std::isnan(model.relative_weight(3)));
+    // The column still shows the exposure of one frame.
+    CHECK(model.number(1, review::exposure_column) == 60.0);
+    CHECK(std::isnan(model.number(2, review::exposure_column)));
+    formula->clear();
+}
+
 TEST_CASE("Frame Review stops reading and measuring, and closes while they run", "[frame_review]") {
     fresh_session();
     auto measuring = std::make_shared<std::atomic<int>>(0);
@@ -759,6 +794,10 @@ TEST_CASE("Frame Review stops reading and measuring, and closes while they run",
         REQUIRE(wait_until([&] { return readers.stopped->load() >= 2; }));
         window.measure();
         REQUIRE(wait_until([&] { return measuring->load() == 1; }));
+        // Closing its frame meanwhile asks first, and Escape keeps the measuring.
+        CHECK(starbench::app::test::asked_on_closing(window) ==
+              QStringList{QStringLiteral("Frame Review is running. Cancel the run?")});
+        CHECK(window.measuring());
         window.stop_measuring();
         REQUIRE(wait_until([&] { return ended->load() == 1; }));
         CHECK_FALSE(window.measuring());

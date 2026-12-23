@@ -386,6 +386,41 @@ TEST_CASE("Poster: an object whose every leader would pass another marker is lef
     CHECK_THAT(all, ContainsSubstring("left out, its marker too: NGC 3002."));
 }
 
+TEST_CASE("Poster: of two objects whose leaders cannot part, the less important one is left out, "
+          "and no other object",
+          "[annotation][annotation_styles]") {
+    // A star at the place of a planetary nebula: their leaders meet at the objects in every
+    // order. A fainter star stands in the same margin or in the other one.
+    const std::size_t width = 1800;
+    const std::size_t height = 1400;
+    const auto solution =
+        WorldCoordinates::from_pointing({150.0, 20.0}, width, height, 4.0, 0.0, false);
+    for (const double x : {450.0, 1400.0}) {
+        for (const double other_x : {600.0, 1250.0}) {
+            INFO("the two at x " << x << ", the other at x " << other_x);
+            const SkyPosition shared = solution.pixel_to_sky({x, 1000.0});
+            const SkyPosition other = solution.pixel_to_sky({other_x, 600.0});
+            std::vector<SkyObject> objects{
+                object(SkyObjectKind::star, "HD 1005", shared.ra, shared.dec, 0.0),
+                object(SkyObjectKind::planetary_nebula, "NGC 1009", shared.ra, shared.dec, 0.4),
+                object(SkyObjectKind::star, "HD 1011", other.ra, other.dec, 0.0)};
+            objects[0].magnitude = 4.5;
+            objects[1].magnitude = 9.9;
+            objects[2].magnitude = 5.1;
+            Image image = sky(width, height);
+            const Outcome outcome = draw(image, solution, objects, poster());
+            CHECK(outcome.dropped == std::vector<std::string>{"NGC 1009"});
+            CHECK(outcome.blocked.empty());
+            std::set<std::string> shown;
+            for (const auto& callout : outcome.callouts) {
+                shown.insert(callout.designation);
+            }
+            CHECK(shown == std::set<std::string>{"HD 1005", "HD 1011"});
+            check_poster_layout(outcome, width);
+        }
+    }
+}
+
 TEST_CASE("Poster: overlapping markers of one kind join into one callout",
           "[annotation][annotation_styles]") {
     const SkyPosition centre{150.0, 20.0};
@@ -680,6 +715,25 @@ TEST_CASE("the style brings its legend and constellations unless they are given"
             CHECK_FALSE(parameter_used(parameter, poster));
             CHECK(parameter_used(parameter, chart));
         }
+    }
+    // The boundaries serve the borders and, where the style draws them, the names.
+    const auto declared = process->declaration().parameters;
+    const auto boundaries = std::find_if(declared.begin(), declared.end(), [](const auto& p) {
+        return p.identifier == "constellations";
+    });
+    REQUIRE(boundaries != declared.end());
+    CHECK_FALSE(parameter_used(*boundaries, quiet));
+    CHECK(parameter_used(*boundaries, chart));
+    for (const std::string look : {"quiet", "poster", "chart"}) {
+        INFO(look);
+        ParameterSet names = process->default_parameters();
+        names.set("style", look);
+        names.set("constellation_borders", false);
+        names.set("constellation_names", true);
+        CHECK(parameter_used(*boundaries, names) == (look != "poster"));
+        names.set("constellation_borders", true);
+        names.set("constellation_names", false);
+        CHECK(parameter_used(*boundaries, names));
     }
     // The summary of a step names a style other than Quiet.
     CHECK(process->change_summary(poster) == "poster, normal labels");

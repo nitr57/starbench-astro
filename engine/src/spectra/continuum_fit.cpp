@@ -7,21 +7,21 @@
 // measured by aperture photometry in it and at the same places in every continuum image
 // (detail::measure_fluxes_at), each image with the aperture and background ring scaled to its
 // own median FWHM, so that every star loses the same share of its light in an image and stars of
-// another size in the other image do not change the ratio (docs/architecture.md, section
-// "Spectral colour calibration", gives the radii). A star of the narrowband image is found in a
-// continuum image when a star of that image lies within the search radius; the median shift of
-// the centres is the alignment check.
+// another size in the other image do not change the ratio (docs/methods/aperture-photometry.md
+// gives the radii). A star of the narrowband image is found in a continuum image when a star of
+// that image lies within the search radius; the median shift of the centres is the alignment check.
 //
 // The model: a star has no emission line, so its narrowband flux is a sum of its continuum
 // fluxes, y = sum_j w_j x_j with w_j >= 0 (one candidate per grey continuum image, one per chosen
 // channel of a colour one). The method of the literature with one candidate is the median, or a
-// robust mean, of the ratios of matched unsaturated stars: N. A. James et al., A&A 414 (2004) 23,
+// robust mean, of the ratios of matched unsaturated stars: P. A. James et al., A&A 414 (2004) 23,
 // section 4.1; E. Schinnerer et al., ApJ 887 (2019) 49, section 2.2; for several candidates the
-// weights of a blend fitted by non-negative least squares, as Seti Astro Suite Pro (Franklin
-// Marek, GPL-3.0) describes its blend of references in src/setiastro/saspro/docs/
-// continuum_subtract.html. No code of either program is used. The fit here follows the steps of
-// the fit of the colour lines (colour_fit.cpp) in the residual r = ln(y / sum_j w_j x_j), which
-// treats faint and bright stars alike as the ratio of fluxes does:
+// weights of a blend, not negative and fitted to the stars, as in Seti Astro Suite Pro (Franklin
+// Marek, GPL-3.0), which describes its blend of references in src/setiastro/saspro/docs/
+// continuum_subtract.html and computes it by non-negative least squares in
+// src/setiastro/saspro/imageops/continuum_calibration.py. No code of it is used. The fit here
+// follows the steps of the fit of the colour lines (colour_fit.cpp) in the residual r = ln(y /
+// sum_j w_j x_j), which treats faint and bright stars alike as the ratio of fluxes does:
 // 1. Start: for each candidate on its own the median ratio y / x_j, and of those the one whose
 //    log residuals have the least robust spread; its weight is that median, the others 0. A
 //    median is not moved by up to half of the stars being outliers.
@@ -73,6 +73,10 @@ const double nan = std::numeric_limits<double>::quiet_NaN();
 /// 1 / Phi^-1(3/4): the standard deviation of a Gaussian over its median absolute deviation.
 constexpr double mad_scale = 1.482602218505602;
 
+/// sqrt(2 ln 2): the median of the lengths of vectors whose two parts are Gaussian of standard
+/// deviation 1 (the median of the Rayleigh distribution).
+constexpr double rayleigh_median = 1.1774100225154747;
+
 /// The efficiency of the median relative to the mean for Gaussian data: the standard error of a
 /// median is about this times that of a mean (sqrt(pi / 2)).
 constexpr double median_error_factor = 1.2533141373155003;
@@ -86,7 +90,8 @@ constexpr double largest_shift = 0.5;
 constexpr double least_matched_share = 1.0 / 3.0;
 
 /// A ratio of the brighter to the fainter half of the stars that differs from 1 by more than this
-/// (in natural logarithms, and by more than three standard errors) is a caution.
+/// (in natural logarithms, and by more than three standard errors) is a caution: about 10 %,
+/// Starbench's choice.
 constexpr double brightness_trend = 0.1;
 constexpr std::size_t fewest_for_trend = 10;
 
@@ -532,7 +537,7 @@ ContinuumReport measure_continuum(const Image& narrowband,
                 distances.push_back(
                     std::hypot(dx[i] - alignment.shift_x, dy[i] - alignment.shift_y));
             }
-            alignment.spread = mad_scale * median_of(std::move(distances));
+            alignment.spread = median_of(std::move(distances)) / rayleigh_median;
         }
         report.alignment.push_back(alignment);
     }

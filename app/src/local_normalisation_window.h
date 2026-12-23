@@ -40,6 +40,7 @@
 #include "command_icons.h"
 #include "local_normalisation_run.h"
 #include "open_image_input.h"
+#include "running_work.h"
 #include "steady_text.h"
 
 #include <QString>
@@ -47,8 +48,10 @@
 #include <QWidget>
 
 #include <atomic>
+#include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 class QLabel;
@@ -68,7 +71,7 @@ class HelpTip;
 class Log;
 class ParameterForm;
 
-class LocalNormalisationWindow : public QWidget, public CommandIconWindow {
+class LocalNormalisationWindow : public QWidget, public CommandIconWindow, public RunningWork {
     Q_OBJECT
 
   public:
@@ -123,6 +126,12 @@ class LocalNormalisationWindow : public QWidget, public CommandIconWindow {
     /// The open images changed: an open image chosen as the reference follows.
     void open_images_changed();
 
+    /// Where runs combine the reference of the best frames: the device of the Device menu when a
+    /// run starts. Without a source, the CPU.
+    void set_device_source(std::function<IntegrationDevice()> source) {
+        device_source_ = std::move(source);
+    }
+
     /// The engine's options as the window has them now.
     [[nodiscard]] LocalNormalisationOptions options() const;
     /// What keeps the run from starting, for the user; empty if nothing does.
@@ -132,6 +141,9 @@ class LocalNormalisationWindow : public QWidget, public CommandIconWindow {
     bool run();
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
+    /// The run, until it is cancelled (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override;
+    void end_work() override;
     /// The report of the last run that finished, if there was one.
     [[nodiscard]] const std::optional<LocalNormalisationReport>& report() const noexcept {
         return report_;
@@ -178,6 +190,7 @@ class LocalNormalisationWindow : public QWidget, public CommandIconWindow {
 
   private:
     FrameWorkspace* workspace_ = nullptr;
+    std::function<IntegrationDevice()> device_source_;
     struct Frame {
         QString path;
         bool used = true;

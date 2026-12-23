@@ -25,19 +25,22 @@
 // Scripts written for Siril's Python module (sirilpy) are scripts too: a file that imports
 // sirilpy runs with a stand-in of that module that Starbench writes beside it, which serves the
 // image's pixels and header, progress and log messages, and refuses every other call by its name
-// (see "Scripts" in docs/architecture.md). Such a script needs no block; its label comes from the
+// (see docs/developer/script-host.md). Such a script needs no block; its label comes from the
 // file name.
 //
 // Trust. A script is a program that runs with the user's rights. It runs only once the user has
 // allowed that file with that content (approve_script, which the program asks for after showing
-// the whole text); a changed file must be allowed again. Allowances are kept in a small file of
-// the user's (default_script_approval_file); without one nothing is allowed.
+// the whole text); a changed file must be allowed again. The modules that the script imports from
+// its own folder are part of it (ScriptSource::modules): they are shown with it, a change of one
+// needs a new allowance, and any other file of the folder is refused when it is imported.
+// Allowances are kept in a small file of the user's (default_script_approval_file); without one
+// nothing is allowed.
 //
 // History. A script's result can differ when it runs again (another Python, another numpy, a
 // changed file), so a script process is not repeatable (ProcessDeclaration::repeatable): a
 // document keeps the result of its step and never computes it again. The step's description names
-// the script's file and version, the first eight hexadecimal digits of the SHA-256 of the text
-// that ran.
+// the script's file and version, the first eight hexadecimal digits of the SHA-256 of what ran
+// (ScriptSource::sha256).
 //
 // Threads. Every function may be called from any thread. The processes load_scripts makes live as
 // long as the program, also after the folder is loaded again: a window or a step that refers to
@@ -101,15 +104,29 @@ struct ScriptHeader {
 /// choice without options).
 [[nodiscard]] ScriptHeader read_script_header(std::string_view text, std::string_view file_name);
 
+/// A module in the folder of a script that the script, or a module it imports, may import.
+struct ScriptModule {
+    /// The name it is imported by, such as "tools.curves".
+    std::string name;
+    std::filesystem::path file;
+    /// The text that was read and that runs.
+    std::string text;
+    /// The SHA-256 of the text in lower-case hexadecimal.
+    std::string sha256;
+};
+
 /// The script behind a process that load_scripts made.
 struct ScriptSource {
     std::filesystem::path file;
     /// The text that was read and that the process runs.
     std::string text;
-    /// The SHA-256 of the text in lower-case hexadecimal.
+    /// The SHA-256 in lower-case hexadecimal of the text; for a script with modules, of a list
+    /// of the SHA-256 of the text and the name and SHA-256 of each module.
     std::string sha256;
     ScriptKind kind = ScriptKind::starbench;
     std::vector<std::string> dependencies;
+    /// The modules of its folder that it imports, in the order of their names.
+    std::vector<ScriptModule> modules;
 
     /// The first eight hexadecimal digits of the SHA-256: the version named in the history.
     [[nodiscard]] std::string version() const { return sha256.substr(0, 8); }
@@ -145,7 +162,8 @@ struct ScriptFolderScan {
 /// Reads the files ending in .py directly in the folder (not in folders below it, none whose name
 /// begins with a dot, and none larger than 1 MiB) and makes the processes of those that declare
 /// one, which then are the script processes (script_processes, find_process). Replaces the
-/// processes of an earlier call; a file whose text did not change keeps its process. A file whose
+/// processes of an earlier call; a file that did not change, nor a module it imports, keeps its
+/// process. A file whose
 /// identifier another file of the folder took first, or one of Starbench's own processes has,
 /// declares none.
 ScriptFolderScan load_scripts(const std::filesystem::path& folder);
@@ -166,10 +184,11 @@ void set_script_approval_file(const std::filesystem::path& file);
 [[nodiscard]] std::filesystem::path default_script_approval_file();
 
 /// Whether the user has allowed the script of the process to run: its file with exactly its
-/// text. False for a process that no script declares.
+/// text and the texts of its modules. False for a process that no script declares.
 [[nodiscard]] bool script_approved(const Process& process);
 
-/// Records that the user allowed the script of the process, after they saw its text. Throws
+/// Records that the user allowed the script of the process, after they saw its text and those of
+/// its modules. Throws
 /// ScriptError if the process is no script's or the allowance cannot be written.
 void approve_script(const Process& process);
 

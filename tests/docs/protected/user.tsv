@@ -9,7 +9,7 @@ P-R09	A	docs/user/settings.md	words	1	403	b3eb012ddec7ef5490322c7b201130267a0355
 P-R10	A	docs/user/file-browser.md	words	1	339	28eeffb30d69c17aa9868effbcf7fa74125c3b90cfcac2c840ba949631fed1fc	-	-	Scripts › Add Sample Scripts copies the sample	shipped
 P-R11	A	docs/user/external-tools.md	words	1	3496	c964d454a41a2fd972abf1ccb4c252ab80c0c6ece9b737aa857da030afd7a788	-	-	Some processes run a program of another author:	licence
 P-R23	A	docs/user/star-catalogue.md	words	1	1476	0cd3572c84cb2ba9a193e4e008596df0d5ef5e13be2748eb9acd575f5f11313d	-	-	To work without a network, download the stars	consent
-P-R24	A	docs/user/star-catalogue.md	words	1	1124	b4e6bc2c5dcf8198b9610d5c53840b2e953c6a23ac841c4876aa88bcb50d9fa4	-	-	The archive is asked politely: one request at	service
+P-R24	A	docs/user/star-catalogue.md	words	1	1152	1d65ad23c20dbaf0b4fb741a482667189f790fed3f7984f40f794b7723457748	-	-	The archive is asked politely: one request at	service
 P-R42	A	docs/user/assistants.md	words	1	441	c421f758e2ff5218ff234f7759917ac81f09bcce5bb58ec50b7eef2877a6db5d	-	-	The server is off until you tick "Let	consent
 P-R42b	A	docs/user/assistants.md	words	1	448	e4a762d823a0570b99d157bc67655a1bff22e5d6a86148e873540bcfeeaa21cf	docs/privacy.md	-	The server listens only on this computer's loopback	consent
 P-R55	A	docs/user/star-catalogue.md	words	1	382	8d6f612175d6eaa7d5b015f9ec829af757dd7bdea12937ed6384fce2e300639a	-	-	The downloaded catalogue is the folder `catalogue` in	stored

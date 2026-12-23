@@ -16,9 +16,11 @@
 #include "image_window.h"
 #include "integration_run.h"
 #include "licence_dialog.h"
+#include "local_normalisation_run.h"
 #include "log.h"
 #include "mcp_schema.h"
 #include "mcp_workspace.h"
+#include "save_losses.h"
 #include "selection_overlay.h"
 #include "source_texts.h"
 #include "star_alignment_run.h"
@@ -966,11 +968,13 @@ std::variant<McpImage, QString> find_image(const QJsonValue& value, const char* 
     return *found;
 }
 
+/// open_world: the tool may ask online services or run an external program or a script, as the
+/// user's settings allow.
 QJsonObject annotations(const QString& title, bool read_only, bool destructive = false,
-                        bool idempotent = false) {
+                        bool idempotent = false, bool open_world = false) {
     QJsonObject result{{QStringLiteral("title"), title},
                        {QStringLiteral("readOnlyHint"), read_only},
-                       {QStringLiteral("openWorldHint"), false}};
+                       {QStringLiteral("openWorldHint"), open_world}};
     if (!read_only) {
         result.insert(QStringLiteral("destructiveHint"), destructive);
         result.insert(QStringLiteral("idempotentHint"), idempotent);
@@ -1228,9 +1232,12 @@ QJsonObject drizzle_frames_definition() {
             "(empty_share) and the median weight, the area all frames cover (common_area: found, "
             "x, y, width, height, frames, required, kept_share, cropped and the limiting frames "
             "by their index in frames, with the sides they limit), the stars' FWHM the "
-            "rejection's tolerance was scaled to (rejection_fwhm, null without), with warnings. "
+            "rejection's tolerance was scaled to (rejection_fwhm, null without), the GPU device "
+            "that combined rows of the first integration (device, device_rows) or why the CPU did "
+            "(device_note), with warnings. That integration runs on the device chosen in "
+            "Starbench's Device menu, with the same result, bit for bit, as on the CPU. "
             "Takes a few seconds per frame, about three times as long with rejection.") +
-            mcp_credits_text(common_area_credits()),
+            mcp_credits_text(drizzle_credits()),
         schema, annotations(QStringLiteral("Drizzle the frames of a record"), false, true));
 }
 
@@ -1317,6 +1324,9 @@ QJsonObject drizzle_report_json(const DrizzleResult& made) {
                        {QStringLiteral("included"), static_cast<qint64>(report.included)},
                        {QStringLiteral("rejection_applied"), report.first_pass},
                        {QStringLiteral("rejection_fwhm"), finite_json(report.rejection_fwhm)},
+                       {QStringLiteral("device"), to_qstring(report.device)},
+                       {QStringLiteral("device_rows"), static_cast<qint64>(report.device_rows)},
+                       {QStringLiteral("device_note"), to_qstring(report.device_note)},
                        {QStringLiteral("empty_share"), numbers(report.empty_share)},
                        {QStringLiteral("median_weight"), numbers(report.median_weight)},
                        {QStringLiteral("common_area"),
@@ -1394,7 +1404,8 @@ QJsonObject make_superbias_definition() {
                        "trimmed means of the columns (and rows) of what remains. Writes the model "
                        "as 32-bit floating point with BIASMODL, BIASSRC and HISTORY; give it to "
                        "calibrate_frames as master_bias. Returns per channel the noise left out "
-                       "and the spread of the column and row patterns. Takes seconds."),
+                       "and the spread of the column and row patterns, with warnings (columns or "
+                       "rows in which the superbias has no value). Takes seconds."),
         schema, annotations(QStringLiteral("Make a superbias"), false, true));
 }
 
@@ -1478,7 +1489,8 @@ QJsonObject calibrate_frames_definition() {
                      "that fits the light as it is (exposures within 1 %, temperatures within 1 "
                      "degree, the same gain, where both headers record them) and optimises one "
                      "that does not; for a dark that fits it measures the factor all the same "
-                     "(measured_dark_scale) and warns where it lies more than three standard "
+                     "(measured_dark_scale), if there is a master bias or the dark is free of "
+                     "the bias, and warns where it lies more than three standard "
                      "errors and more than 0.1 from 1; optimise finds "
                      "for each light the factor that leaves the least noise, on the "
                      "pixels of strong dark current, each less the median of its "
@@ -1578,8 +1590,7 @@ QJsonObject calibrate_frames_definition() {
                                      "pixels that stand out at the same place in nine of ten "
                                      "of the lights with a value there are replaced in every "
                                      "light. In raw colour data a hot pixel brighter than "
-                                     "hot_sigma in a light, or one the other colours may carry, "
-                                     "is kept."))},
+                                     "hot_sigma in a light is kept."))},
          {QStringLiteral("cosmetic_correction"),
           with(object_schema(merged(
                    QJsonObject{{QStringLiteral("from_master_dark"),
@@ -1958,7 +1969,10 @@ QJsonObject normalise_frames_definition() {
             "corner to corner, as a share of k; 0 where it is the same everywhere), stars, "
             "aperture_correction (the factor for the stars' light outside the aperture, null "
             "where it was not measured) and aperture_corrected (whether k holds it), the "
-            "offsets' range, the share of outliers, data_file and warnings. Takes seconds per "
+            "offsets' range, the share of outliers, data_file and warnings. The reference of "
+            "best_frames is combined on the device chosen in Starbench's Device menu (device, "
+            "device_rows, device_note), with the same data, bit for bit, as on the CPU. Takes "
+            "seconds per "
             "frame."),
         schema, annotations(QStringLiteral("Normalise frames locally"), false, true));
 }
@@ -2021,6 +2035,9 @@ QJsonObject normalisation_report_json(const LocalNormalisationReport& report) {
     return QJsonObject{
         {QStringLiteral("reference"), to_qstring(report.reference)},
         {QStringLiteral("reference_file"), path_value(report.reference_file)},
+        {QStringLiteral("device"), to_qstring(report.device)},
+        {QStringLiteral("device_rows"), static_cast<qint64>(report.device_rows)},
+        {QStringLiteral("device_note"), to_qstring(report.device_note)},
         {QStringLiteral("reference_frames"), numbers(report.reference_frames)},
         {QStringLiteral("reference_stars"), static_cast<qint64>(report.reference_stars)},
         {QStringLiteral("scale"), static_cast<qint64>(report.scale)},
@@ -2188,8 +2205,9 @@ QJsonObject cosmetic_correct_frames_definition() {
             "not_started), output, error, the counts of the samples replaced with star_width "
             "(the sharpest stars kept: fwhm, source given, measured, too_few_stars or "
             "raw_colour, the stars' measured width, their number and a text), warnings and, with "
-            "line_pattern, what was found of it. Takes about a second per frame, twice that with "
-            "the series.") +
+            "line_pattern, what was found of it. Refuses a call with detect false and none of "
+            "master_dark, defect_map, defect_list and line_pattern: there is nothing to correct "
+            "then. Takes about a second per frame, twice that with the series.") +
             mcp_credits_text(cosmetic_correction_credits()),
         object_schema(merged(frame_batch_properties(QStringLiteral("_cc")), own),
                       {QStringLiteral("frames"), QStringLiteral("folder")}),
@@ -2270,7 +2288,8 @@ QJsonObject cosmetic_option_properties() {
          schema_choice(neighbours, neighbours.front(),
                        QStringLiteral("adjacent: the eight adjacent pixels; cfa: the eight of the "
                                       "same colour, two pixels away; automatic: cfa for a "
-                                      "one-channel frame with BAYERPAT."))}};
+                                      "one-channel frame whose BAYERPAT names a Bayer "
+                                      "pattern."))}};
 }
 
 QJsonObject debayer_frames_definition() {
@@ -2302,7 +2321,8 @@ QJsonObject debayer_frames_definition() {
                                       "blue channels as three files (_R, _G, _B); both."))},
         {QStringLiteral("measure_noise"),
          schema_flag(true, QStringLiteral("Measure the noise of each colour on its own samples "
-                                          "(NOISE00 to NOISE02)."))}};
+                                          "(NOISE00 to NOISE02), and the PSF signal of the "
+                                          "colour image."))}};
     return tool(
         QStringLiteral("debayer_frames"), QStringLiteral("Debayer raw colour frames"),
         QStringLiteral(
@@ -2794,8 +2814,11 @@ QJsonObject preprocessing_arrangement_definition() {
             "local_normalisation, integration, drizzle_integration, combine_channels and "
             "plate_solve. Writes it to file if given (never over an existing file unless "
             "replace_file). Returns the arrangement (the object to pass to preprocessing_check "
-            "and preprocessing_run, or to change again) and its plan as preprocessing_check "
-            "gives it. Reads the headers of the frames; runs nothing."),
+            "and preprocessing_run, or to change again), its plan as preprocessing_check gives "
+            "it, and remarks: a sentence for each value of the given arrangement that did not fit "
+            "and was left at its default. Reads the headers of the frames, and writes "
+            "a small file into the output folder and removes it again, as preprocessing_check "
+            "does; runs nothing."),
         object_schema(properties),
         annotations(QStringLiteral("Make or change an arrangement of preprocessing"), false, false,
                     true));
@@ -2816,7 +2839,9 @@ QJsonObject preprocessing_check_definition() {
             "little room or results that exist; warnings are doubts the run carries out anyway. "
             "With existing skip the findings say how many steps are taken from the earlier run "
             "into the output folder. To see whether the output folder can be written, a small "
-            "file is written there and removed again. Takes arrangement or resume."),
+            "file is written there and removed again. remarks has a sentence for each value of the "
+            "arrangement that did not fit and was left at its default. Takes arrangement or "
+            "resume."),
         object_schema({{QStringLiteral("arrangement"),
                         arrangement_property(QStringLiteral("The arrangement to check."))},
                        {QStringLiteral("resume"), resume_property()},
@@ -2859,7 +2884,7 @@ QJsonObject preprocessing_run_definition() {
                        {QStringLiteral("resume"), resume_property()},
                        {QStringLiteral("left_out"), left_out_property()},
                        {QStringLiteral("taken_back"), taken_back_property()}}),
-        annotations(QStringLiteral("Run preprocessing"), false, false, false));
+        annotations(QStringLiteral("Run preprocessing"), false, false, false, true));
 }
 
 /// A path of an arrangement: absolute, UTF-8, with '/' as separator.
@@ -3381,7 +3406,8 @@ QJsonArray make_definitions() {
                  "answer says how many (file_images, each with its "
                  "index and id), and \"image\" chooses the one to open, the first by default. "
                  "A Starbench project (XISF with layers) opens with its layers; \"file\" says "
-                 "what the image's file holds."),
+                 "what the image's file holds, and file_not_read what of a project was not read, "
+                 "such as damaged layers, which saving over the file loses."),
              object_schema(
                  {{QStringLiteral("path"),
                    QJsonObject{{QStringLiteral("type"), QStringLiteral("string")},
@@ -3406,9 +3432,13 @@ QJsonArray make_definitions() {
             "at the saved state. Compatible XISF readers can open the composite. "
             "Compressed composites require Zstandard with byte shuffling (zstd+sh). "
             "FITS (.fits/.fit/.fts), TIFF (.tif/.tiff), integer XISF and project false write "
-            "only the composite. When layers are flattened, flattened_layers gives their count "
-            "and the image stays modified until saved as a project. XISF records the display "
-            "stretch. An existing file is replaced only with overwrite true. "
+            "only the composite. When layers are flattened, flattened_layers gives their count. An "
+            "image with layers, a selection, applied steps, snapshots or a workflow then stays "
+            "modified until saved as a project. XISF records the display "
+            "stretch. An existing file is replaced only with overwrite true, and never one that "
+            "holds several images, or tables beside its image. notes, not given for exports, says "
+            "what the format does not hold of the image, with the formats that do, and what the "
+            "replaced file held beside its image. "
             "Integer sample formats map 0..1 to the full range of the type and clip values outside "
             "it; "
             "float32 keeps every value. Where the integers clipped samples, the result holds "
@@ -3444,6 +3474,13 @@ QJsonArray make_definitions() {
                           {QStringLiteral("default"), false},
                           {QStringLiteral("description"),
                            QStringLiteral("Replace a file that exists at the path.")}}},
+             {QStringLiteral("checksums"),
+              QJsonObject{{QStringLiteral("type"), QStringLiteral("boolean")},
+                          {QStringLiteral("default"), false},
+                          {QStringLiteral("description"),
+                           QStringLiteral("XISF only: add SHA-256 checksums to the data blocks, "
+                                          "so that damage to the file is noticed when it is "
+                                          "read.")}}},
              {QStringLiteral("quality"),
               QJsonObject{{QStringLiteral("type"), QStringLiteral("integer")},
                           {QStringLiteral("minimum"), 1},
@@ -3685,7 +3722,8 @@ QJsonArray make_definitions() {
             "spectrophotometric_colour_calibration (camera_suggestions: per finding its topic, "
             "status suggested, ambiguous, unknown or unusable, whether it is certain, the "
             "keywords read, the text, and the parameters that take it, to give to "
-            "apply_process). Change the header with edit_image_header."),
+            "apply_process; camera_table_problems names a camera table that was left out, with "
+            "the line and the reason). Change the header with edit_image_header."),
         object_schema({{QStringLiteral("image"), image_property()}}, {QStringLiteral("image")}),
         annotations(QStringLiteral("Image header"), true)));
 
@@ -3700,7 +3738,9 @@ QJsonArray make_definitions() {
             "NAME[#n]] = VALUE [/ COMMENT]; add HISTORY 'TEXT'; remove NAME[#n] (all records of "
             "the name without #n); rename NAME[#n] to NEWNAME; move NAME[#n] PLACE. VALUE as a "
             "FITS record writes it: 'text' (a quote inside doubled), T or F, an integer, a real, "
-            "or nothing for undefined. #n counts the records of a name from 1. Edits run in "
+            "or nothing for undefined. #n counts the records of a name from 1; without it "
+            "every edit but remove changes the first, so set HISTORY 'TEXT' replaces the first "
+            "HISTORY record and add HISTORY 'TEXT' appends one. Edits run in "
             "order; when one cannot run (a missing record, a name twice, a value or comment that "
             "does not fit a FITS record, a keyword the file writer writes itself, a change of "
             "part of the astrometric solution) none is applied and the reason is returned. "
@@ -3740,7 +3780,8 @@ QJsonArray make_definitions() {
             "strength, size, share, direction; a finding needs 10 % of the median FWHM or an "
             "eccentricity of 0.4, and 3 standard errors) and \"verdict\" in plain English. "
             "\"stars\" lists the brightest stars, as many as asked. One frame in focus cannot "
-            "tell on which side of the focus a part of the field lies."),
+            "tell on which side of the focus a part of the field lies.") +
+            mcp_credits_text(star_field_credits()),
         object_schema(
             {{QStringLiteral("image"), image_property()},
              {QStringLiteral("profile"),
@@ -4172,7 +4213,8 @@ QJsonArray make_definitions() {
             "samples or samples without a value where the samples it names had values; the "
             "warnings say how to keep the result within 0 to 1. With new_image the result of "
             "pixel_math holds sample_range too."),
-        apply_tool_schema, annotations(QStringLiteral("Apply a process"), false)));
+        apply_tool_schema,
+        annotations(QStringLiteral("Apply a process"), false, false, false, true)));
 
     QJsonArray selecting;
     for (const Process* process : all_processes()) {
@@ -4476,7 +4518,8 @@ QJsonArray make_definitions() {
             "point was counted, count 0). cross_at adds cross, the profile of a line "
             "cross_length long at right angles to the path at that distance along it, centred "
             "on it, from the left of the path to its right as one looks along it on the screen, "
-            "with the same width, spacing and selection.")
+            "with the same width, spacing and selection. Refuses an image that is shown reduced "
+            "until its full image is ready.")
             .arg(McpTools::default_profile_samples),
         object_schema(
             {{QStringLiteral("image"), image_property()},
@@ -5099,7 +5142,7 @@ QJsonArray make_definitions() {
                                           "catalogue; by default the field with the most "
                                           "overlaps.")}}}},
             {QStringLiteral("images")}),
-        annotations(QStringLiteral("Match the fields of a mosaic"), false)));
+        annotations(QStringLiteral("Match the fields of a mosaic"), false, false, false, true)));
     const auto brush_number = [](double minimum, double maximum, double fallback,
                                  const QString& description) {
         return QJsonObject{{QStringLiteral("type"), QStringLiteral("number")},
@@ -5437,9 +5480,6 @@ QJsonArray make_definitions() {
                             QJsonArray{QStringLiteral("number"), QStringLiteral("string")}},
                            {QStringLiteral("description"), description}};
     };
-    QJsonObject solve_annotations = annotations(QStringLiteral("Plate solve an image"), false);
-    // The stars may come from the online services over the network, as the user's settings allow.
-    solve_annotations.insert(QStringLiteral("openWorldHint"), true);
     definitions.append(tool(
         QStringLiteral("plate_solve"), QStringLiteral("Plate solve an image"),
         QStringLiteral(
@@ -5499,7 +5539,7 @@ QJsonArray make_definitions() {
                                           "alone: when there is no centre or nothing is found "
                                           "around it, always first, or never.")}}}},
             {QStringLiteral("image")}),
-        solve_annotations));
+        annotations(QStringLiteral("Plate solve an image"), false, false, false, true)));
     definitions.append(combine_frames_definition());
     definitions.append(make_superbias_definition());
     definitions.append(calibrate_frames_definition());
@@ -5615,7 +5655,8 @@ QJsonArray make_definitions() {
                                     "and the background spread (keywords PSFFLX00.. written by "
                                     "calibration and debayering, else measured); psf_snr: the "
                                     "stars' light squared over the noise squared; "
-                                    "exposure_time: EXPTIME or EXPOSURE; keyword: "
+                                    "exposure_time: TEXPTIME, else EXPTIME, else "
+                                    "EXPOSURE; keyword: "
                                     "the number in weight_keyword; stored: channel weights or "
                                     "SSWEIGHT; formula: weight_formula; none: equal."))},
              {QStringLiteral("weight_formula"),
@@ -5752,7 +5793,7 @@ QJsonArray make_definitions() {
                                    "pixels."))},
              {QStringLiteral("range_low"),
               limit(QStringLiteral("Samples at or below this value are left out before "
-                                   "anything else (default 0, the black edges of registered "
+                                   "anything else (default 0, as edges of 0 around registered "
                                    "frames); null for none."))},
              {QStringLiteral("range_high"),
               limit(QStringLiteral("Samples at or above this value are left out before "
@@ -5873,24 +5914,29 @@ QJsonArray make_definitions() {
 
 /// An image's astrometric solution for image_info and plate_solve, or nothing.
 std::optional<QJsonObject> solution_info(const Document& document) {
-    const auto solution = read_world_coordinates(document.metadata()).solution;
+    const WorldCoordinatesReading reading = read_world_coordinates(document.metadata());
+    const auto& solution = reading.solution;
     if (!solution) {
         return std::nullopt;
     }
     const SkyPosition centre = solution->field_centre(document.width(), document.height());
-    return QJsonObject{
-        {QStringLiteral("ra"), centre.ra},
-        {QStringLiteral("dec"), centre.dec},
-        {QStringLiteral("centre"),
-         right_ascension_text(centre.ra) + QLatin1Char(' ') + declination_text(centre.dec)},
-        {QStringLiteral("pixel_scale"), solution->pixel_scale()},
-        {QStringLiteral("rotation"), solution->rotation()},
-        {QStringLiteral("mirrored"), solution->mirrored()},
-        {QStringLiteral("field_width"),
-         static_cast<double>(document.width()) * solution->pixel_scale() / 3600.0},
-        {QStringLiteral("field_height"),
-         static_cast<double>(document.height()) * solution->pixel_scale() / 3600.0},
-        {QStringLiteral("distortion_order"), solution->distortion.a.order()}};
+    auto info =
+        QJsonObject{{QStringLiteral("ra"), centre.ra},
+                    {QStringLiteral("dec"), centre.dec},
+                    {QStringLiteral("centre"), right_ascension_text(centre.ra) + QLatin1Char(' ') +
+                                                   declination_text(centre.dec)},
+                    {QStringLiteral("pixel_scale"), solution->pixel_scale()},
+                    {QStringLiteral("rotation"), solution->rotation()},
+                    {QStringLiteral("mirrored"), solution->mirrored()},
+                    {QStringLiteral("field_width"),
+                     static_cast<double>(document.width()) * solution->pixel_scale() / 3600.0},
+                    {QStringLiteral("field_height"),
+                     static_cast<double>(document.height()) * solution->pixel_scale() / 3600.0},
+                    {QStringLiteral("distortion_order"), solution->distortion.a.order()}};
+    if (!reading.note.empty()) {
+        info.insert(QStringLiteral("note"), to_qstring(reading.note));
+    }
+    return info;
 }
 
 /// Whether the program shows its own texts in English: then the messages of its steps are
@@ -6487,6 +6533,7 @@ std::function<void()> McpTools::call(const QString& name, const QJsonObject& arg
                                      std::function<void(McpToolResult)> done) {
     const auto found = tools_.find(name);
     if (found == tools_.end()) {
+        unknown_tool(name, client);
         done(McpToolResult::failure(QStringLiteral("Unknown tool: %1").arg(name)));
         return {};
     }
@@ -6496,6 +6543,7 @@ std::function<void()> McpTools::call(const QString& name, const QJsonObject& arg
         Arguments options(arguments);
         file_run = options.boolean("background", false);
         if (!options.ok()) {
+            log_refusal(client, name, options.error);
             done(McpToolResult::failure(options.error));
             return {};
         }
@@ -6532,6 +6580,18 @@ std::function<void()> McpTools::call(const QString& name, const QJsonObject& arg
             guarded->on_cancel();
         }
     };
+}
+
+void McpTools::unknown_tool(const QString& name, const McpClient& client) {
+    // The name is the client's text: one line of bounded length.
+    constexpr qsizetype longest_name = 80;
+    log_refusal(client, name.simplified().left(longest_name),
+                QStringLiteral("there is no tool of this name."));
+}
+
+void McpTools::log_refusal(const McpClient& client, const QString& tool, const QString& reason) {
+    workspace_.log().warning(
+        tr("%1 called %2, which was refused: %3").arg(who(client), tool, reason));
 }
 
 McpToolResult McpTools::FileRun::status() const {
@@ -6596,13 +6656,31 @@ void McpTools::run_result(Call& call) {
         return;
     }
     const auto run = found->second;
-    if (stop && run->cancel && !run->stopping) {
-        run->stopping = true;
-        run->cancel();
+    if (stop) {
+        const bool stops = run->cancel && !run->stopping;
+        workspace_.log().info((stops ? tr("%1 stops %2 (run %3).")
+                                     : tr("%1 asks to stop %2 (run %3), which has ended or is "
+                                          "stopping already."))
+                                  .arg(who(call.client), run->tool, run->id));
+        if (stops) {
+            run->stopping = true;
+            run->cancel();
+        }
+    } else if (!run->answer && run->asked.insert(call.client.name).second) {
+        // An assistant can ask every second for hours.
+        workspace_.log().info(tr("%1 asks for the answer of %2 (run %3). Further questions while "
+                                 "it runs are not written here.")
+                                  .arg(who(call.client), run->tool, run->id));
     }
-    const auto reply = [&call, run] {
-        if (!call.finished())
-            call.finish(run->answer ? *run->answer : run->status());
+    const auto reply = [this, &call, run, stop] {
+        if (call.finished()) {
+            return;
+        }
+        if (run->answer && !stop) {
+            workspace_.log().info(
+                tr("%1 gets the answer of %2 (run %3).").arg(who(call.client), run->tool, run->id));
+        }
+        call.finish(run->answer ? *run->answer : run->status());
     };
     if (stop || run->answer || wait == 0) {
         reply();
@@ -6647,8 +6725,7 @@ void McpTools::contain(Call& call, const std::function<void()>& work) {
 }
 
 void McpTools::refuse(Call& call, const QString& reason) {
-    workspace_.log().warning(
-        tr("%1 called %2, which was refused: %3").arg(who(call.client), call.name, reason));
+    log_refusal(call.client, call.name, reason);
     call.finish(McpToolResult::failure(reason));
 }
 
@@ -6702,6 +6779,11 @@ QJsonObject McpTools::image_info(const McpImage& image) {
         if (session.file_image_count() > 1) {
             info.insert(QStringLiteral("file_image_count"),
                         static_cast<qint64>(session.file_image_count()));
+        }
+        const SourceTexts english;
+        if (const QString unread = unread_project_text(session.file_path(), session.file_unread());
+            !unread.isEmpty()) {
+            info.insert(QStringLiteral("file_not_read"), unread);
         }
     }
     if (session.history_copied()) {
@@ -6835,6 +6917,10 @@ void McpTools::open_image(Call& call) {
                                           "opens another.")
                                .arg(images.size());
                 }
+                if (const QString unread = data.value(QStringLiteral("file_not_read")).toString();
+                    !unread.isEmpty()) {
+                    text += QLatin1Char(' ') + unread;
+                }
                 guarded->finish(McpToolResult::data(with_opened_text(text, {image}), data));
                 return;
             }
@@ -6854,7 +6940,7 @@ QJsonObject sample_range_json(const std::any& findings);
 void McpTools::save_image(Call& call) {
     Arguments arguments(call.arguments);
     arguments.only({"image", "path", "sample_format", "overwrite", "quality", "longest_side",
-                    "as_shown", "background", "project"});
+                    "as_shown", "background", "project", "checksums"});
     const bool requested_project = arguments.boolean("project", false);
     call.background = arguments.boolean("background", false);
     const QString path = arguments.string("path", std::nullopt);
@@ -6869,6 +6955,7 @@ void McpTools::save_image(Call& call) {
     const qint64 longest_side =
         arguments.integer("longest_side", 0, 1, static_cast<qint64>(largest_export_side));
     const bool as_shown = arguments.boolean("as_shown", false);
+    const bool checksums = arguments.boolean("checksums", false);
     if (!arguments.ok()) {
         refuse(call, arguments.error);
         return;
@@ -6928,6 +7015,10 @@ void McpTools::save_image(Call& call) {
             return;
         }
     }
+    if (checksums && format != FileFormat::xisf) {
+        refuse(call, QStringLiteral("checksums is for .xisf files only."));
+        return;
+    }
     const QFileInfo info(clean);
     if (!info.absoluteDir().exists()) {
         refuse(call, QStringLiteral("The folder %1 does not exist.")
@@ -6939,13 +7030,30 @@ void McpTools::save_image(Call& call) {
         return;
     }
     const bool replaces = info.exists();
+    ImageSession& session = *image->session;
+    if (replaces) {
+        // Nobody is asked here, so overwrite does not cover the other contents of such a file. It
+        // covers a project, which this tool also writes.
+        try {
+            check_replaces_one_image(to_path(clean), false);
+        } catch (const ImageIoError& error) {
+            refuse(call, QStringLiteral("Nothing was written: %1.")
+                             .arg(to_qstring(std::string_view(error.what()))));
+            return;
+        }
+    }
     if (replaces && !overwrite) {
-        refuse(call, QStringLiteral("%1 exists. Choose another path, or pass overwrite true to "
-                                    "replace it.")
-                         .arg(shown));
+        QString refusal = QStringLiteral("%1 exists. Choose another path, or pass overwrite true "
+                                         "to replace it.")
+                              .arg(shown);
+        // What the window asks about first (MainWindow::confirm_replacing).
+        const SourceTexts english;
+        if (const QString loss = replacing_text(session, clean, false); !loss.isEmpty()) {
+            refusal += QLatin1Char(' ') + loss;
+        }
+        refuse(call, refusal);
         return;
     }
-    ImageSession& session = *image->session;
     const int id = image->id;
     const bool can_project = format == FileFormat::xisf && sample->format == SampleFormat::float32;
     if (requested_project && !can_project) {
@@ -6983,6 +7091,9 @@ void McpTools::save_image(Call& call) {
             if (const QJsonObject range = sample_range_json(result.findings); !range.isEmpty()) {
                 saved.insert(QStringLiteral("sample_range"), range);
             }
+            if (!result.notes.isEmpty()) {
+                saved.insert(QStringLiteral("notes"), QJsonArray::fromStringList(result.notes));
+            }
             call.finish(McpToolResult::data(result.message, saved));
         };
     };
@@ -7019,6 +7130,7 @@ void McpTools::save_image(Call& call) {
     SaveOptions options;
     options.format = *format;
     options.sample_format = sample->format;
+    options.checksum_xisf = checksums;
     // Also against a file that appears while the save runs.
     options.replace_existing = overwrite;
     follow_steps(call, session,
@@ -7046,7 +7158,17 @@ void McpTools::close_image(Call& call) {
         return;
     }
     ImageSession& session = *image->session;
-    if (session.modified() && !discard) {
+    // As the window asks before it closes an image (MainWindow::confirm_discard).
+    const ImageSession::ClosingLoss loss = session.closing_loss();
+    if (loss == ImageSession::ClosingLoss::more_than_picture && !discard) {
+        refuse(call, QStringLiteral("Only the picture of %1 is saved, not its steps, layers and "
+                                    "other parts, which are unsaved changes. Save it as a project "
+                                    "with save_image (a .xisf path, project true), or pass "
+                                    "discard_changes true to close it and lose them.")
+                         .arg(session.name()));
+        return;
+    }
+    if (loss != ImageSession::ClosingLoss::nothing && !discard) {
         refuse(call, QStringLiteral("%1 has unsaved changes. Save it with save_image first, or "
                                     "pass discard_changes true to close it and lose them.")
                          .arg(session.name()));
@@ -7105,7 +7227,7 @@ void McpTools::close_image(Call& call) {
                 return;
             }
             // The step may have finished by itself after all and changed the image.
-            if (guarded->modified() && !discard) {
+            if (guarded->closing_loss() != ImageSession::ClosingLoss::nothing && !discard) {
                 refuse(call, QStringLiteral("The step on %1 ended (%2) and the image has unsaved "
                                             "changes now. Save it with save_image first, or "
                                             "pass discard_changes true to close it and lose "
@@ -7120,10 +7242,9 @@ void McpTools::close_image(Call& call) {
 }
 
 void McpTools::close_session(Call& call, int id, ImageSession& session, bool discard) {
-    const bool modified = session.modified();
-    workspace_.log().info((modified && discard
-                               ? tr("%1 closes %2 and discards its unsaved changes.")
-                               : tr("%1 closes %2."))
+    const bool loses = session.closing_loss() != ImageSession::ClosingLoss::nothing;
+    workspace_.log().info((loses && discard ? tr("%1 closes %2 and discards its unsaved changes.")
+                                            : tr("%1 closes %2."))
                               .arg(who(call.client), session.name()));
     const QString name = session.name();
     connect(&session, &QObject::destroyed, &call, [&call, id, name] {
@@ -8111,7 +8232,8 @@ QJsonObject header_info(int id, const ImageSession& session) {
     static constexpr std::array<const char*, 4> states{"suggested", "ambiguous", "unknown",
                                                        "unusable"};
     QJsonArray suggestions;
-    for (const CameraSuggestion& finding : suggest_camera(metadata, document.channels()).findings) {
+    const CameraSuggestions suggested = suggest_camera(metadata, document.channels());
+    for (const CameraSuggestion& finding : suggested.findings) {
         QJsonArray keywords;
         for (const std::string& keyword : finding.keywords) {
             keywords.append(to_qstring(keyword));
@@ -8137,11 +8259,19 @@ QJsonObject header_info(int id, const ImageSession& session) {
         }
         suggestions.append(entry);
     }
-    return QJsonObject{{QStringLiteral("image"), id},
+    QJsonObject answer{{QStringLiteral("image"), id},
                        {QStringLiteral("records"), records},
                        {QStringLiteral("written_by_writer"), written},
                        {QStringLiteral("properties"), properties},
                        {QStringLiteral("camera_suggestions"), suggestions}};
+    if (!suggested.table_problems.empty()) {
+        QJsonArray problems;
+        for (const std::string& problem : suggested.table_problems) {
+            problems.append(to_qstring(problem));
+        }
+        answer.insert(QStringLiteral("camera_table_problems"), problems);
+    }
+    return answer;
 }
 
 } // namespace
@@ -12037,7 +12167,7 @@ void McpTools::integrate_frames(Call& call) {
     const QPointer<Call> guarded(&call);
     workspace_.integrate(
         std::move(frames), options, cancel,
-        [this, self = QPointer<McpTools>(this), guarded](McpIntegrated done) {
+        [this, self = QPointer<McpTools>(this), guarded, client = call.client](McpIntegrated done) {
             // The tools (and their workspace) may be gone before the integration ends.
             if (self == nullptr) {
                 return;
@@ -12048,14 +12178,14 @@ void McpTools::integrate_frames(Call& call) {
                     done.failure->kind == Failure::Kind::cancelled
                         ? QStringLiteral("The integration was cancelled; nothing was opened.")
                         : QStringLiteral("The integration failed: %1").arg(done.failure->message);
-                workspace_.log().warning(text);
+                workspace_.log().warning(tr("Integration for %1: %2").arg(who(client), text));
                 if (guarded != nullptr && !guarded->finished()) {
                     guarded->finish(McpToolResult::failure(text));
                 }
                 return;
             }
             const QString summary = integration_summary(*done.report, done.seconds);
-            workspace_.log().info(summary);
+            workspace_.log().info(tr("Integration for %1: %2").arg(who(client), summary));
             for (const QString& line : integration_report_lines(*done.report)) {
                 workspace_.log().info(line);
             }
@@ -12149,6 +12279,18 @@ void McpTools::drizzle_frames(Call& call) {
         refuse(call, QStringLiteral("The record cannot be read: %1").arg(to_qstring(error.what())));
         return;
     }
+    if (const QString why = drizzle_input_problem(output, record_file, job.record);
+        !why.isEmpty()) {
+        refuse(call, QStringLiteral("output: %1").arg(why));
+        return;
+    }
+    if (job.options.weight_map) {
+        if (const QString why = drizzle_input_problem(weight_map, record_file, job.record);
+            !why.isEmpty()) {
+            refuse(call, QStringLiteral("weight_map_file: %1").arg(why));
+            return;
+        }
+    }
     job.record_folder = to_path(QDir::cleanPath(record_file)).parent_path();
     job.output = to_path(QDir::cleanPath(output));
     job.overwrite = overwrite;
@@ -12160,7 +12302,8 @@ void McpTools::drizzle_frames(Call& call) {
     auto cancel = std::make_shared<std::atomic<bool>>(false);
     call.on_cancel = [cancel] { cancel->store(true); };
     run_drizzle(
-        workspace_.pool(), &call, std::move(job), cancel, [this, &call](DrizzleOutcome outcome) {
+        workspace_.pool(), &call, std::move(job), cancel,
+        [this, &call](DrizzleOutcome outcome) {
             const SourceTexts english;
             if (const auto* failure = std::get_if<Failure>(&outcome)) {
                 const QString text =
@@ -12180,7 +12323,8 @@ void McpTools::drizzle_frames(Call& call) {
                 workspace_.log().info(line);
             }
             call.finish(McpToolResult::data(summary, drizzle_report_json(made)));
-        });
+        },
+        {}, IntegrationDevice{workspace_.devices().current(), workspace_.devices().pool()});
 }
 
 // --- Astrometry ---------------------------------------------------------------------------------
@@ -12586,6 +12730,9 @@ void McpTools::combine_frames(Call& call) {
         return;
     }
     IntegrationDevice device{workspace_.devices().current(), workspace_.devices().pool()};
+    workspace_.log().info(
+        tr("%1 combines %n frame(s) into %2.", nullptr, static_cast<int>(inputs.size()))
+            .arg(who(call.client), QDir::toNativeSeparators(output)));
     auto cancel = std::make_shared<std::atomic<bool>>(false);
     call.on_cancel = [cancel] { cancel->store(true); };
     run_in_background<FrameCombinationReport>(
@@ -12614,14 +12761,16 @@ void McpTools::combine_frames(Call& call) {
                 const auto message = failure->kind == Failure::Kind::cancelled
                                          ? QStringLiteral("The frame combination was cancelled.")
                                          : failure->message;
-                workspace_.log().warning(message);
+                workspace_.log().warning(
+                    tr("Frame combination for %1: %2").arg(who(call.client), message));
                 call.finish(McpToolResult::failure(message));
                 return;
             }
             const auto& report = std::get<FrameCombinationReport>(outcome);
             const auto summary =
                 QStringLiteral("Combined %1 frames into %2.").arg(report.frames.size()).arg(output);
-            workspace_.log().info(summary);
+            workspace_.log().info(
+                tr("Frame combination for %1: %2").arg(who(call.client), summary));
             call.finish(McpToolResult::data(
                 summary, {{QStringLiteral("output"), output},
                           {QStringLiteral("combined"), static_cast<qint64>(report.frames.size())},
@@ -12717,12 +12866,19 @@ void McpTools::make_superbias(Call& call) {
             };
             const QString summary = QStringLiteral("Wrote the superbias %1.").arg(shown);
             workspace_.log().info(tr("Superbias for %1: %2").arg(who(call.client), summary));
+            QJsonArray warnings;
+            for (const std::string& warning : report.warnings) {
+                warnings.append(to_qstring(warning));
+                workspace_.log().warning(
+                    tr("Superbias for %1: %2").arg(who(call.client), to_qstring(warning)));
+            }
             call.finish(McpToolResult::data(
                 summary,
                 QJsonObject{{QStringLiteral("output"), shown},
                             {QStringLiteral("residual_noise"), numbers(report.residual_noise)},
                             {QStringLiteral("column_spread"), numbers(report.column_spread)},
-                            {QStringLiteral("row_spread"), numbers(report.row_spread)}}));
+                            {QStringLiteral("row_spread"), numbers(report.row_spread)},
+                            {QStringLiteral("warnings"), warnings}}));
         });
 }
 
@@ -13185,11 +13341,13 @@ void McpTools::normalise_frames(Call& call) {
     call.on_cancel = [cancel] { cancel->store(true); };
     run_in_background<LocalNormalisationReport>(
         workspace_.pool(), &call,
-        [frames = std::move(frames), options, cancel](const std::function<void(double)>& progress) {
+        [frames = std::move(frames), options, cancel,
+         device = IntegrationDevice{workspace_.devices().current(), workspace_.devices().pool()}](
+            const std::function<void(double)>& progress) {
             ExecutionContext context;
             context.cancel = cancel.get();
             context.progress = progress;
-            return compute_local_normalisation(frames, options, context);
+            return normalise_on_device(frames, options, context, device);
         },
         [this, &call, shown_folder](Outcome<LocalNormalisationReport> outcome) {
             const SourceTexts english;
@@ -13530,6 +13688,10 @@ void McpTools::preprocessing_arrangement(Call& call) {
         }
         workspace_.log().info(tr("%1 wrote an arrangement of Preprocessing to %2.")
                                   .arg(who(call.client), QDir::toNativeSeparators(file)));
+    } else {
+        workspace_.log().info(tr("%1 plans an arrangement of Preprocessing with %n frame(s).",
+                                 nullptr, static_cast<int>(arrangement.frames.size()))
+                                  .arg(who(call.client)));
     }
     run_in_background<pre::Plan>(
         workspace_.pool(), &call,
@@ -13580,6 +13742,9 @@ void McpTools::preprocessing_check(Call& call) {
         refuse(call, *why);
         return;
     }
+    workspace_.log().info(tr("%1 checks an arrangement of Preprocessing with %n frame(s).", nullptr,
+                             static_cast<int>(arrangement.frames.size()))
+                              .arg(who(call.client)));
     run_in_background<pre::Plan>(
         workspace_.pool(), &call,
         [arrangement](const std::function<void(double)>& /*progress*/) {

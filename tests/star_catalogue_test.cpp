@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <bit>
 #include <chrono>
 #include <cmath>
@@ -683,14 +684,48 @@ TEST_CASE("Requests cover whole tiles, as many as one answer allows", "[catalogu
 }
 
 TEST_CASE("The density of the sky by the model", "[catalogue]") {
-    // The mean over the sphere is 1 at every limit: the mean over the centres of the tiles.
+    // The mean over the sphere is 1 at every limit: the mean over the centres of the tiles. Nowhere
+    // is it more than the model's value in the galactic centre at G = 16, 6.931 by its formula.
     for (const double limit : {6.0, 9.0, 12.0, 13.5, 16.0, 19.0}) {
         double sum = 0.0;
+        double most = 0.0;
         for (std::int64_t tile = 0; tile < 49152; ++tile) {
-            sum += detail::relative_sky_density(detail::healpix_centre(6, tile), limit);
+            const double density =
+                detail::relative_sky_density(detail::healpix_centre(6, tile), limit);
+            sum += density;
+            most = std::max(most, density);
         }
         CAPTURE(limit);
         CHECK(sum / 49152.0 == Catch::Approx(1.0).epsilon(1e-3));
+        CHECK(most <= 6.931);
+    }
+    // The model in single directions, computed apart in NumPy from the formula of
+    // docs/methods/catalogue-geometry.md and the galactic pole at 192.85948, +27.12825 with the
+    // pole of the sky at the galactic longitude 122.93192; given to four decimals. The galactic
+    // latitudes run from 20 to 65 degrees on both sides, where sky_density.h says that the model
+    // agrees with counts of Gaia sources, and through the plane. The counts are not in the
+    // repository: this holds the model to its formula, not to the sky.
+    struct Direction {
+        SkyPosition position;
+        std::array<double, 4> densities; // at G = 9, 12, 13 and 16
+    };
+    const std::vector<Direction> directions{
+        {{248.6, -17.4}, {1.1369, 1.1328, 1.0859, 0.9960}}, // l 0, b 20
+        {{263.9, 35.4}, {0.9460, 0.8289, 0.7427, 0.5775}},  // l 60, b 30
+        {{10.7, 17.8}, {0.7431, 0.5714, 0.4990, 0.3601}},   // l 120, b -45
+        {{136.3, 26.5}, {0.8015, 0.6391, 0.5580, 0.4025}},  // l 200, b 40
+        {{103.6, -69.3}, {1.0350, 0.9536, 0.8647, 0.6943}}, // l 280, b -25
+        {{204.0, 4.5}, {0.5897, 0.4051, 0.3532, 0.2535}},   // l 330, b 65
+        {{318.0, 48.3}, {1.6910, 2.5946, 3.3408, 4.7710}},  // l 90, b 0
+        {{86.4, 28.9}, {1.6908, 2.1950, 2.3422, 2.6242}},   // l 180, b 0
+    };
+    constexpr std::array<double, 4> limits{9.0, 12.0, 13.0, 16.0};
+    for (const Direction& direction : directions) {
+        for (std::size_t k = 0; k < limits.size(); ++k) {
+            CAPTURE(direction.position.ra, direction.position.dec, limits[k]);
+            CHECK(detail::relative_sky_density(direction.position, limits[k]) ==
+                  Catch::Approx(direction.densities[k]).margin(1e-4));
+        }
     }
     // Densest in the plane towards the galactic centre, thinnest at the galactic poles, the more
     // so the fainter the limit.
@@ -770,42 +805,173 @@ TEST_CASE("A request whose answer reaches the row limit is split and asked again
     CHECK(fake->requests() == 0);
 }
 
-TEST_CASE("Where the archive limits the rows of a tile, the answer says how complete it is",
-          "[catalogue]") {
-    // One tile with more sources than one request returns, inside a field of ordinary tiles.
-    const SkyPosition dense{150.0, 30.0};
-    auto sky = starbench::test::random_cone(dense, 1.5, 3000, 5, 0);
-    const std::int64_t tile = detail::healpix_pixel(6, dense);
-    const SkyPosition tile_centre = detail::healpix_centre(6, tile);
-    constexpr std::size_t row_limit = 2000;
-    constexpr std::size_t cluster = row_limit + 500;
-    for (std::size_t i = 0; i < cluster; ++i) {
-        // A small cluster around the tile's centre, G from 10 to 17.
-        const SkyPosition position = starbench::offset_position(
-            tile_centre, static_cast<double>(i % 360), 0.05 * static_cast<double>(i % 97) / 97.0);
-        sky.push_back(starbench::test::make_source(
-            position, 10.0F + 7.0F * static_cast<float>(i) / static_cast<float>(cluster),
-            100'000 + static_cast<std::int64_t>(i)));
+/// Ordinary stars around a sky tile (order 6) that holds 2500 more than the archive returns rows
+/// (2000): within spread degrees of the tile's centre, G from 10 to 17.
+struct DenseTile {
+    static constexpr std::size_t row_limit = 2000;
+    std::vector<CatalogueSource> sky;
+    SkyPosition centre;
+
+    explicit DenseTile(double spread) {
+        const SkyPosition dense{150.0, 30.0};
+        sky = starbench::test::random_cone(dense, 1.5, 3000, 5, 0);
+        centre = detail::healpix_centre(6, detail::healpix_pixel(6, dense));
+        constexpr std::size_t cluster = row_limit + 500;
+        for (std::size_t i = 0; i < cluster; ++i) {
+            const SkyPosition position = starbench::offset_position(
+                centre, static_cast<double>(i % 360), spread * static_cast<double>(i % 97) / 97.0);
+            sky.push_back(starbench::test::make_source(
+                position, 10.0F + 7.0F * static_cast<float>(i) / static_cast<float>(cluster),
+                100'000 + static_cast<std::int64_t>(i)));
+        }
     }
-    const auto fake = std::make_shared<FakeArchive>(sky);
-    fake->set_row_limit(row_limit);
+
+    [[nodiscard]] std::shared_ptr<FakeArchive> archive() const {
+        auto fake = std::make_shared<FakeArchive>(sky);
+        fake->set_row_limit(row_limit);
+        return fake;
+    }
+};
+
+TEST_CASE("A tile with more stars than the archive returns rows is asked for in parts",
+          "[catalogue]") {
+    const DenseTile dense(0.05);
+    const auto fake = dense.archive();
+    const auto cache = starbench::test::fresh_directory("catalogue_parts");
+    const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+
+    // The brightest 100 are in the first answer: nothing more is asked for.
+    const ConeQuery brightest = cone(dense.centre, 0.3, 18.0, 100);
+    const ConeResult top = catalogue->query(brightest);
+    CHECK(ids_of(top) == starbench::test::expected_ids(dense.sky, brightest));
+    CHECK(top.complete_through < 18.0);
+    CHECK(top.complete_through > 14.0);
+    CHECK(fake->ranges().size() == fake->requested_tiles().size());
+
+    // Every star down to the limit, although no answer holds more than 2000.
+    fake->reset_counts();
+    const ConeQuery all = cone(dense.centre, 0.3, 18.0);
+    const ConeResult result = catalogue->query(all);
+    CHECK(result.complete_through == 18.0);
+    CHECK(ids_of(result) == starbench::test::expected_ids(dense.sky, all));
+    CHECK(result.requests == fake->requests());
+    // The tile once as a whole, and then in ranges that follow each other and make it up, each
+    // of whole pixels of order 12.
+    const auto ranges = fake->ranges();
+    REQUIRE(ranges.size() >= 3);
+    const std::int64_t tile = detail::healpix_pixel(6, dense.centre);
+    CHECK(ranges[0] ==
+          std::pair{detail::first_source_id(6, tile), detail::last_source_id(6, tile)});
+    std::int64_t next = detail::first_source_id(6, tile);
+    for (std::size_t i = 1; i < ranges.size(); ++i) {
+        CAPTURE(i);
+        CHECK(ranges[i].first == next);
+        next = ranges[i].second + 1;
+        CHECK(next % (std::int64_t{1} << 35) == 0);
+    }
+    CHECK(next == detail::last_source_id(6, tile) + 1);
+
+    // Asked again, the cache has it all.
+    fake->reset_counts();
+    CHECK(ids_of(catalogue->query(all)) == ids_of(result));
+    CHECK(fake->requests() == 0);
+}
+
+TEST_CASE("The parts of a dense tile come from the other services too", "[catalogue]") {
+    const DenseTile dense(0.05);
+    const ConeQuery all = cone(dense.centre, 0.3, 18.0);
+    // Answered from the first requests; the tiles around the dense one are then stored.
+    const ConeQuery brightest = cone(dense.centre, 0.3, 18.0, 100);
+    const auto expected = starbench::test::expected_ids(dense.sky, all);
+
+    SECTION("VizieR gives them all") {
+        const auto fake = dense.archive();
+        fake->set_host_mode("gea.esac.esa.int", FakeArchive::Mode::unreachable);
+        const auto cache = starbench::test::fresh_directory("catalogue_parts_vizier");
+        const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+        const ConeResult result = catalogue->query(all);
+        CHECK(result.complete_through == 18.0);
+        CHECK(ids_of(result) == expected);
+        CHECK(fake->vizier_tile_requests() >= 3);
+        fake->reset_counts();
+        CHECK(ids_of(catalogue->query(all)) == expected);
+        CHECK(fake->requests() == 0);
+    }
+    SECTION("VizieR gives those that the archive did not answer") {
+        const auto fake = dense.archive();
+        const auto cache = starbench::test::fresh_directory("catalogue_parts_both");
+        const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+        (void)catalogue->query(brightest);
+        // The archive answers for the tile and for its first part.
+        fake->reset_counts();
+        fake->time_out(3, 1);
+        const ConeResult result = catalogue->query(all);
+        CHECK(result.complete_through == 18.0);
+        CHECK(ids_of(result) == expected);
+        CHECK(fake->tile_requests() == 3);
+        CHECK(fake->vizier_tile_requests() >= 1);
+    }
+    SECTION("the files of Gaia DR3 give the whole tile") {
+        const auto fake = dense.archive();
+        fake->serve_files(true);
+        const auto cache = starbench::test::fresh_directory("catalogue_parts_files");
+        const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+        (void)catalogue->query(brightest);
+        fake->reset_counts();
+        fake->time_out(3, 1);
+        const ConeResult result = catalogue->query(all);
+        CHECK(result.complete_through == 18.0);
+        CHECK(ids_of(result) == expected);
+        CHECK(fake->tile_requests() == 3);
+        CHECK(fake->vizier_tile_requests() == 0);
+        CHECK(fake->part_requests_for("GaiaSource_") > 0);
+    }
+}
+
+TEST_CASE("A dense tile keeps its brighter stars when a part of it fails", "[catalogue]") {
+    const DenseTile dense(0.05);
+    const auto fake = dense.archive();
+    const auto cache = starbench::test::fresh_directory("catalogue_parts_failed");
+    const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+    const ConeQuery all = cone(dense.centre, 0.3, 18.0);
+    // The tiles around the dense one are stored first.
+    (void)catalogue->query(cone(dense.centre, 0.3, 18.0, 100));
+    fake->reset_counts();
+    fake->set_mode_from(3, FakeArchive::Mode::unreachable);
+    CHECK_THROWS_WITH(catalogue->query(all),
+                      ContainsSubstring("of a dense sky tile") &&
+                          ContainsSubstring("(1 sky tile) is kept in the cache"));
+    fake->set_mode_from(0, FakeArchive::Mode::normal);
+    fake->reset_counts();
+    // What was stored answers without a request, as deep as the archive's first answer went.
+    ConeQuery stored = all;
+    stored.stored_only = true;
+    const ConeResult kept = catalogue->query(stored);
+    CHECK(fake->requests() == 0);
+    CHECK(kept.complete_through > 14.0);
+    CHECK(kept.complete_through < 18.0);
+    ConeQuery complete = all;
+    complete.magnitude_limit = kept.complete_through;
+    CHECK(ids_of(kept) == starbench::test::expected_ids(dense.sky, complete));
+}
+
+TEST_CASE("Where the archive limits the rows of the smallest part, the answer says how complete "
+          "it is",
+          "[catalogue]") {
+    // All the stars of the cluster at one point: no range of source_id parts them.
+    const DenseTile dense(0.0);
+    const auto fake = dense.archive();
     const auto cache = starbench::test::fresh_directory("catalogue_capped");
     const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
 
-    const ConeQuery all = cone(tile_centre, 0.3, 18.0);
+    const ConeQuery all = cone(dense.centre, 0.3, 18.0);
     const ConeResult result = catalogue->query(all);
     CHECK(result.complete_through < 18.0);
     CHECK(result.complete_through > 14.0);
     // Every source up to the completeness, and none fainter.
     ConeQuery complete = all;
     complete.magnitude_limit = result.complete_through;
-    CHECK(ids_of(result) == starbench::test::expected_ids(sky, complete));
-
-    // Asking for the brightest 100 is answered exactly.
-    const ConeQuery brightest = cone(tile_centre, 0.3, 18.0, 100);
-    const ConeResult top = catalogue->query(brightest);
-    CHECK(ids_of(top) == starbench::test::expected_ids(sky, brightest));
-    CHECK(top.complete_through < 18.0);
+    CHECK(ids_of(result) == starbench::test::expected_ids(dense.sky, complete));
 }
 
 TEST_CASE("Local data wins over online", "[catalogue]") {
@@ -1257,6 +1423,75 @@ TEST_CASE("A service without an answer in time is left out, and the next one of 
     CHECK(silent->vizier_tile_requests() == 0);
 }
 
+TEST_CASE("Each sky tile and each spectrum that VizieR gave is kept when a later one fails",
+          "[catalogue]") {
+    const auto cache = starbench::test::fresh_directory("catalogue_vizier_kept");
+    const auto fake = archive();
+    const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+    // One request for all the tiles, which only VizieR at the CDS answers, one tile at a time.
+    // From its fourth tile on it does not answer either.
+    for (const detail::CatalogueService& service : detail::catalogue_services()) {
+        if (service.host != "vizier.cds.unistra.fr") {
+            fake->set_host_mode(std::string(service.host), FakeArchive::Mode::unreachable);
+        }
+    }
+    ConeQuery query = cone({83.8, -5.4}, 1.5, 14.0);
+    fake->set_mode_from(1 + 3 + 1, FakeArchive::Mode::unreachable);
+    CHECK_THROWS_WITH(catalogue->query(query),
+                      ContainsSubstring("The request 1 of 1, ") &&
+                          ContainsSubstring("(3 sky tiles) is kept in the cache"));
+    CHECK(fake->requests_to("vizier.cds.unistra.fr") == 4);
+    CHECK(starbench::describe_catalogue(cache).tiles == 3);
+
+    // The mirror asked next in the same query is asked only for the rest.
+    const auto mirror_cache = starbench::test::fresh_directory("catalogue_vizier_kept_mirror");
+    const auto mirrored = archive();
+    mirrored->set_host_mode("gea.esac.esa.int", FakeArchive::Mode::unreachable);
+    mirrored->time_out(1 + 3 + 1, 1);
+    const auto tiles = starbench::open_star_catalogue(online_settings(mirror_cache, mirrored));
+    const ConeResult result = tiles->query(query);
+    CHECK(ids_of(result) == starbench::test::expected_ids(mirrored->sky(), query));
+    CHECK(result.fetched_tiles > 4);
+    CHECK(mirrored->requests_to("vizier.cds.unistra.fr") == 4);
+    CHECK(mirrored->requests_to("vizier.cfa.harvard.edu") == result.fetched_tiles - 3);
+    CHECK(result.requests == result.fetched_tiles);
+
+    // A star at a time for the spectra: the stars are stored, and VizieR answers for seven.
+    query = cone({83.8, -5.4}, 1.0, 14.0);
+    query.spectra = true;
+    for (const detail::CatalogueService& service : detail::catalogue_services()) {
+        if (service.host != "vizier.cds.unistra.fr") {
+            mirrored->set_host_mode(std::string(service.host), FakeArchive::Mode::unreachable);
+        }
+    }
+    mirrored->reset_counts();
+    std::size_t stored = 0;
+    starbench::QueryControl control;
+    std::atomic<bool> cancel{false};
+    control.cancel = &cancel;
+    control.figures = [&](const starbench::CatalogueProgress& figures) {
+        stored = figures.spectra_fetched;
+        cancel = cancel || stored == 7;
+    };
+    CHECK_THROWS_AS(tiles->query(query, control), starbench::CatalogueCancelled);
+    CHECK(stored == 7);
+    CHECK(starbench::describe_catalogue(mirror_cache).spectra == 7);
+}
+
+TEST_CASE("A tile that cannot be stored ends the query, and no service is blamed", "[catalogue]") {
+    const auto cache = starbench::test::fresh_directory("catalogue_not_stored");
+    // A file where the folder of the tiles would be.
+    starbench::test::write_file(cache / "tiles", "in the way");
+    const auto fake = archive();
+    fake->set_host_mode("gea.esac.esa.int", FakeArchive::Mode::unreachable);
+    const auto catalogue = starbench::open_star_catalogue(online_settings(cache, fake));
+    CHECK_THROWS_WITH(catalogue->query(cone({83.8, -5.4}, 0.7, 12.0)),
+                      ContainsSubstring("cannot create the catalogue folder") &&
+                          !ContainsSubstring("no online service"));
+    CHECK(fake->requests_to("vizier.cds.unistra.fr") >= 1);
+    CHECK(fake->requests_to("vizier.cfa.harvard.edu") == 0);
+}
+
 TEST_CASE("The requests carry time limits for their size", "[catalogue]") {
     const auto cache = starbench::test::fresh_directory("catalogue_limits");
     const auto fake = archive();
@@ -1630,6 +1865,39 @@ TEST_CASE("A query can be cancelled", "[catalogue]") {
                     starbench::CatalogueCancelled);
     canceller.join();
     CHECK(starbench::describe_catalogue(cache).tiles == 0);
+
+    // While the request of another query, which goes on, holds the network.
+    std::atomic<bool> other_cancel{false};
+    std::atomic<bool> second_cancelled{false};
+    fake->reset_counts();
+    const auto ends_cancelled = [&](const SkyPosition& centre, const std::atomic<bool>& flag) {
+        starbench::QueryControl own;
+        own.cancel = &flag;
+        try {
+            (void)catalogue->query(cone(centre, 0.7, 12.0), own);
+        } catch (const starbench::CatalogueCancelled&) {
+            return true;
+        }
+        return false;
+    };
+    std::thread other([&] { (void)ends_cancelled({83.8, -5.4}, other_cancel); });
+    while (fake->requests() == 0) {
+        std::this_thread::yield();
+    }
+    cancel = false;
+    std::thread second([&] { second_cancelled = ends_cancelled({0.1, 20.0}, cancel); });
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    cancel = true;
+    const auto asked = std::chrono::steady_clock::now();
+    while (!second_cancelled &&
+           std::chrono::steady_clock::now() - asked < std::chrono::seconds(5)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    CHECK(second_cancelled);
+    CHECK(fake->requests() == 1);
+    other_cancel = true;
+    other.join();
+    second.join();
 
     // Between two requests: what was fetched before stays in the cache. An archive whose answers
     // stop at 500 rows: down to G = 16, one sky tile per request.

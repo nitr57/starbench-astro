@@ -113,12 +113,10 @@ tooltip says why, if the step could not give this picture:
 - The image has several layers: the step would act on one of them, but the picture shows all.
 - The display function of the file widens the range of the picture. Move a point first.
 - A point lies beyond the ranges of Histogram Stretch.
+- With Automatic, Auto Stretch would refuse the image: the median of a channel is 1 or more, as in an
+  image in [data numbers](#edge-cases-nan-and-colour), or, with the channels apart, 0 or less. Bring
+  the image to the range from 0 to 1 first.
 - Another step is running.
-
-One case is not caught by this. With Automatic, the button also works for an image in [data
-numbers](#edge-cases-nan-and-colour) and, with the channels apart, for one where the median of only
-some channels is 1 or more. Auto Stretch then refuses the step. Bring the image to the range from 0
-to 1 first.
 
 ### In XISF files
 
@@ -142,7 +140,7 @@ the samples of the file it writes.
 
 ## Method
 
-1. The median of each channel is taken as the brightness of the background, and its
+1. The median of each channel shown is taken as the brightness of the background, and its
    [median absolute deviation](../methods/robust-statistics.md#median-absolute-deviation) as the
    measure of its noise.
 2. The black point is set some noise widths below the background, and the midtone so that the
@@ -168,7 +166,7 @@ every state, and if you invert an image twice you see the picture from before.
 | $k$ | Shadow clipping, in noise widths |
 | $t$ | Background target |
 | $b_c$ | black point of channel $c$ by itself |
-| $n$ | number of channels with a finite sample |
+| $n$ | number of channels shown with a finite sample |
 | $b$, $w$, $M$ | black point, white point and brightness of the background that enter the curve |
 | $x$ | the background between black and white point |
 | $\sigma$ | noise width, $1.4826 \thinspace D_c$ |
@@ -270,16 +268,17 @@ the picture stays within one of the 256 levels (`app/tests/display_stretch_windo
   out, NaN samples are left out of the mean. Infinite samples are shown black or white, or
 as the ends of the range expansion if a stored display function has one.
 - Colour: an image with three or more channels shows its first three as red, green and blue. One with
-  fewer shows its first channel in grey.
+  fewer shows its first channel in grey. Only the channels shown are measured, so an alpha channel
+  does not change the picture.
 - Background at or above the target, at or below 0, or at or above 1: the samples are shown as they
   are, while the switch stays on. With the channels together one channel at or above 1 is enough.
   For data numbers, see below, 65535 stands in place of 1, and the target is multiplied by it.
   Apart, each channel decides for itself.
 - A channel without a finite sample is not measured and is shown without the curve.
 - No measurable noise (MAD 0): the black point is 0.
-- Data numbers: if every channel with finite samples has its median at or above 1 and below 65535, the
-  image counts as kept in data numbers. The white point is then 65535. Such a stretch cannot be stored
-  in an XISF file, which allows points from 0 to 1.
+- Data numbers: if every channel shown that has finite samples has its median at or above 1 and below
+  65535, the image counts as kept in data numbers. The white point is then 65535. Such a stretch
+  cannot be stored in an XISF file, which allows points from 0 to 1.
 - A preview that shows another number of channels than the image is measured by itself.
 - A display function that shows nothing of the image (equal clipping points, or a midtone of 0 or 1)
   or changes nothing leaves the automatic stretch to decide. Its part for the lightness is ignored.

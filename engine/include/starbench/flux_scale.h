@@ -24,7 +24,8 @@
 // astrometric solution: the surface brightness of a sample value v is
 // mu = PHOTZP - 2.5 log10(v / s^2) mag/arcsec^2 for a pixel of s arcseconds.
 //
-// docs/architecture.md (section "Flux calibration") gives the derivation, the fit and its limits.
+// docs/methods/flux-scale.md gives the derivation of the unit, docs/processes/flux_calibration.md
+// the fit and its limits.
 //
 //     const starbench::Process& flux =
 //         *starbench::find_process(starbench::flux_calibration_identifier);
@@ -69,8 +70,9 @@ inline constexpr double ab_magnitude_of_jansky = 8.900065622282230;
 /// How the stars are measured and the factors fitted.
 struct FluxScaleOptions {
     StarPhotometryOptions photometry;
-    /// Tukey's biweight tuning constant in robust standard deviations: stars further from the
-    /// relation are rejected. From 2 to 10.
+    /// Tukey's biweight tuning constant in units of each star's own uncertainty (its measurement
+    /// error and the intrinsic scatter of the stars together): stars further from the relation are
+    /// rejected. From 2 to 10.
     double rejection = 4.685;
     /// Fewer stars used in a channel are a refusal. At least 5.
     std::size_t fewest_stars = 10;
@@ -104,8 +106,9 @@ struct FluxStar {
     /// Where the expected light comes from.
     ExpectedColour from = ExpectedColour::none;
     /// Why it was left out before the fit ("not found", "saturated", "blended", "at the edge",
-    /// "faint", "no spectrum", "unreliable colour index", "no relation"), or "off the relation"
-    /// when the fit rejected it in a channel; empty for a star used in every channel.
+    /// "faint", "no spectrum", "unreliable colour index", "no relation", "colour outside the
+    /// relation"), or "off the relation" when the fit rejected it in a channel; empty for a star
+    /// used in every channel.
     std::string left_out;
     /// Per channel: whether the fit used it, and ln(measured) - ln(expected) - the fitted
     /// intercept (NaN where not in the fit).
@@ -183,7 +186,8 @@ struct FluxScaleReport {
 /// with a spectrum and a trusted colour index give, per channel, the relation of
 /// ln(<f_nu> / 10^(-0.4 G)) to BP - RP (fit_colour_relation), whose value at the star's colour
 /// gives its expected light, with the relation's scatter as its uncertainty; without such a
-/// relation they are left out ("no relation").
+/// relation they are left out ("no relation"), and so is one bluer or redder than the stars that
+/// made it ("colour outside the relation").
 ///
 /// Per channel, a robust line of ln(measured) against ln(expected) with the slope 1 (the
 /// robust line of the colour fit: repeated median start, Tukey's biweight) gives the factor
@@ -277,11 +281,34 @@ bool remove_stale_flux_scale(ImageMetadata& metadata, const ProcessDeclaration& 
 void report_flux_scale_removed(bool held_before, const ImageMetadata& after, std::string_view label,
                                const ExecutionContext& context);
 
+/// Moves a recorded flux calibration to pixels whose side is factor times as long on the sky,
+/// for a resampling that keeps the surface brightness of the samples: every zero point becomes
+/// zero_point - 5 log10(factor), since the sum over a star falls with the area of a pixel, and
+/// the pixel scale beside them (FLUXPSCL) is multiplied by factor. A factor that is 1 but for
+/// rounding (1e-12), or that is not finite and above 0, changes nothing.
+void rescale_flux_scale(ImageMetadata& metadata, double factor);
+
+/// What to tell the user after a step that edits the header (ProcessDeclaration::header_only)
+/// changed a part of its flux calibration: values of keywords that write_flux_scale writes are
+/// others than before, or some of these keywords were removed or added. It names them. Empty
+/// where the header held no calibration before or none of its keywords is left, and where only
+/// comments or the order changed.
+[[nodiscard]] std::string flux_scale_edited_message(const ImageMetadata& before,
+                                                    const ImageMetadata& after,
+                                                    std::string_view label);
+
+/// Says flux_scale_edited_message, if there is one, through the context
+/// (ExecutionContext::report_caution). For whoever runs such a step for a user, as with
+/// report_flux_scale_removed.
+void report_flux_scale_edited(const ImageMetadata& before, const ImageMetadata& after,
+                              std::string_view label, const ExecutionContext& context);
+
 /// The calibration the header holds for an image of the number of channels, if it holds one
 /// whole (a zero point for every channel). Where the image's astrometric solution has another
-/// pixel scale than the one recorded (the image was resampled since, which keeps the surface
-/// brightness of the samples), the zero points are moved to the present scale,
-/// zero_point + 5 log10(recorded / present), and pixel_scale is the present one.
+/// pixel scale than the one recorded (a file resampled by a version that left the keywords as
+/// they were, or by another program that keeps the surface brightness), the zero points are
+/// moved to the present scale, zero_point + 5 log10(recorded / present), and pixel_scale is the
+/// present one.
 [[nodiscard]] std::optional<FluxScale> read_flux_scale(const ImageMetadata& metadata,
                                                        std::size_t channels);
 

@@ -42,6 +42,13 @@ class TestToolbox : public McpToolbox {
         bool cancelled = false;
     };
 
+    void unknown_tool(const QString& name, const McpClient& /*client*/) override {
+        unknown << name;
+    }
+
+    /// The names of unknown_tool.
+    QStringList unknown;
+
     [[nodiscard]] QJsonArray definitions() const override {
         QJsonArray tools;
         for (const char* name : {"echo", "fail", "slow", "throw"}) {
@@ -303,6 +310,8 @@ TEST_CASE("mcp protocol: tools/list and tools/call of revision 2026-07-28", "[ap
         post(protocol, modern_headers("tools/call", "nope"),
              json(modern(6, QStringLiteral("tools/call"), call_params(QStringLiteral("nope"))))),
         200, mcp_error::invalid_params);
+    // The tools hear of it, for the console.
+    CHECK(tools.unknown == QStringList{QStringLiteral("nope")});
     QJsonObject bad_arguments = modern(7, QStringLiteral("tools/call"),
                                        QJsonObject{{QStringLiteral("name"), QStringLiteral("echo")},
                                                    {QStringLiteral("arguments"), 3}});

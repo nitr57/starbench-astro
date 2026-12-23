@@ -2,8 +2,7 @@
 
 // A superbias: a model of the fixed pattern of a master bias (its columns, its rows and its
 // large-scale structure) without the random noise that a master of few frames carries into every
-// frame it calibrates. docs/architecture.md (section "Superbias") gives the method, the defaults
-// and the sources.
+// frame it calibrates. See docs/procedures/masters.md for the method, the defaults and the sources.
 
 #pragma once
 
@@ -76,6 +75,9 @@ struct SuperbiasReport {
     /// that is not modelled).
     std::vector<double> column_spread;
     std::vector<double> row_spread;
+    /// Remarks that do not stop the model: columns and rows in which neither the master nor the
+    /// superbias has a value.
+    std::vector<std::string> warnings;
 };
 
 struct Superbias {

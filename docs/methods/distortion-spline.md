@@ -46,7 +46,9 @@ of a wide field: a star then lies in another part of the distortion in every fra
 The option is off by default. Of the presets of Preprocessing, only **Thorough** switches it on. The
 reason is that the spline cannot tell a distortion from the shift that lopsided stars give the
 measured positions, as coma or a tilted sensor makes them at the edges. A meridian flip turns this
-shift round. The spline follows it across the flip as well, and the stack gets a little less sharp.
+shift round. On frames with very little noise the spline follows it across the flip as well, and the
+stack gets no sharper. At a usual noise the test below leaves the matrix alone there. A test shows both on
+stars with coma (`tests/star_alignment_test.cpp`).
 
 The spline is kept only where the stars show that it helps. Otherwise the matrix stands alone, and
 the result is the same as with the option off.

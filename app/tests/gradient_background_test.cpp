@@ -6,6 +6,7 @@
 // Icon".
 
 #include "app_test_support.h"
+#include "compute_devices.h"
 #include "history_panel.h"
 #include "image_session.h"
 #include "image_view.h"
@@ -18,6 +19,7 @@
 #include "process_window.h"
 #include "test_support.h"
 
+#include <starbench/background_model_check.h>
 #include <starbench/document.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
@@ -36,10 +38,12 @@
 #include <QThreadPool>
 
 #include <algorithm>
+#include <any>
 #include <cmath>
 #include <cstddef>
 #include <cstring>
 #include <filesystem>
+#include <memory>
 #include <random>
 #include <span>
 #include <string>
@@ -315,4 +319,132 @@ TEST_CASE("gradient removal edits the sampling grid of the exact preview",
     const auto& step = session.document().history().back();
     REQUIRE(step.process);
     CHECK(step.process->parameter_set(removal) == kept);
+}
+
+TEST_CASE("gradient removal shows and edits the sampling grid of an adjustment layer",
+          "[app][process_window][gradient_removal][layers]") {
+    using Findings = std::shared_ptr<const starbench::GradientRemovalFindings>;
+    const auto directory = starbench::test::fresh_directory("app_gradient_grid_layer");
+    starbench::save_image(gradient_sky(240, 160), directory / "field.fits");
+    QThreadPool pool;
+    TestSettings settings(QStringLiteral("gradient-grid-layer"));
+    MainWindow window(pool, settings.settings);
+    window.set_confirm_discard(false);
+    window.resize(1366, 768);
+    window.show();
+    window.open_files({QString::fromStdString((directory / "field.fits").string())});
+    REQUIRE(wait_until([&] { return window.files_opening() == 0; }));
+    auto* field = window.active_image_window();
+    REQUIRE(field);
+    auto& session = field->session();
+    auto& view = field->view();
+    const auto& removal = starbench::app::test::process("gradient_removal");
+    const auto idle = [&] { return wait_until([&] { return !session.busy(); }); };
+    REQUIRE(session.add_adjustment_layer(&session, removal, removal.default_parameters()));
+    REQUIRE(idle());
+    const auto layer = session.document().active_layer();
+    // A layer above it changes the picture, but not what the layer fits.
+    const auto& invert = starbench::app::test::process("invert");
+    REQUIRE(session.add_adjustment_layer(&session, invert, invert.default_parameters()));
+    REQUIRE(idle());
+
+    auto* panel = window.open_adjustment_window(session, layer);
+    REQUIRE(panel);
+    panel->set_settle_delay(30);
+    auto* show = panel->findChild<QCheckBox*>(QStringLiteral("samplingGrid"));
+    auto* edit = panel->findChild<QCheckBox*>(QStringLiteral("editSamplingCells"));
+    auto* clear = panel->findChild<QPushButton*>(QStringLiteral("clearSamplingCells"));
+    auto* report = panel->findChild<QLabel*>(QStringLiteral("samplingReport"));
+    REQUIRE(show);
+    REQUIRE(edit);
+    REQUIRE(clear);
+    REQUIRE(report);
+    REQUIRE(wait_until([&] { return show->isVisible(); }));
+    REQUIRE(show->isEnabled());
+
+    // What the layer finds in the image below it with its settings, in the words of the report.
+    const auto parameters = [&] { return *session.document().layer(layer).parameters(); };
+    const auto expected = [&] {
+        starbench::Document copy = session.document().copy_of_current_state();
+        const auto input = copy.adjustment_input(layer);
+        REQUIRE(input);
+        Findings found;
+        starbench::ExecutionContext context;
+        context.findings = [&](const std::any& given) { found = std::any_cast<Findings>(given); };
+        Image image = *input;
+        removal.apply(image, parameters(), context);
+        REQUIRE(found);
+        return QStringLiteral("%1 of %2 sampling cells used · median absolute residual %3")
+            .arg(found->samples.front().used)
+            .arg(found->samples.front().cells.size())
+            .arg(QString::number(found->samples.front().median_absolute_residual, 'g', 3));
+    };
+    const auto overlay = [&] {
+        return view.findChild<QWidget*>(QStringLiteral("gradientOverlay"));
+    };
+    const auto shows = [&](const QString& text) {
+        return wait_until(
+            [&] { return overlay() && overlay()->isVisible() && report->text().startsWith(text); });
+    };
+    const auto steps = session.document().history().size();
+    show->click();
+    const QString whole = expected();
+    CHECK(shows(whole));
+    INFO(report->text().toStdString());
+    // Looking at it changes nothing.
+    CHECK_FALSE(panel->preview_on());
+    CHECK(session.preview_owner() == nullptr);
+    CHECK(session.document().history().size() == steps);
+
+    // A stroke becomes one step of the layer.
+    edit->click();
+    const auto mouse = [&](QEvent::Type type, double x) {
+        const auto p = view.widget_point_of({x, 85.0});
+        QMouseEvent event(type, p, overlay()->mapToGlobal(p), Qt::LeftButton,
+                          type == QEvent::MouseButtonPress ? Qt::LeftButton : Qt::NoButton,
+                          Qt::NoModifier);
+        QApplication::sendEvent(overlay(), &event);
+    };
+    mouse(QEvent::MouseButtonPress, 105);
+    mouse(QEvent::MouseButtonRelease, 135);
+    const auto excluded = [&] { return parameters().text("excluded_cells"); };
+    REQUIRE(wait_until([&] { return !session.busy() && !excluded().empty(); }));
+    CHECK(excluded().substr(6 + 8 * 24 + 10, 4) == "1111");
+    CHECK(session.document().history().size() == steps + 1);
+    const QString without = expected();
+    CHECK(without != whole);
+    CHECK(shows(without));
+    CHECK(edit->isChecked());
+
+    // It follows undo, a change of what lies below the layer, and Clear exclusions.
+    REQUIRE(session.undo(&session));
+    REQUIRE(idle());
+    CHECK(shows(whole));
+    REQUIRE(session.redo(&session));
+    REQUIRE(idle());
+    CHECK(shows(without));
+    clear->click();
+    REQUIRE(wait_until([&] { return !session.busy() && excluded().empty(); }));
+    CHECK(shows(whole));
+    REQUIRE(session.set_active_layer(&session, session.document().layer_at(0).id()));
+    REQUIRE(idle());
+    const auto& stretch = starbench::app::test::process("midtone_stretch");
+    auto brighter = stretch.default_parameters();
+    brighter.set("midtone", 0.3);
+    REQUIRE(session.apply(&session, stretch, brighter, starbench::app::ComputeDevices::cpu()));
+    REQUIRE(idle());
+    const QString stretched = expected();
+    CHECK(stretched != whole);
+    CHECK(shows(stretched));
+
+    // Another window's preview may have another size: the grid waits until it has gone.
+    auto* other = window.open_process_window(stretch);
+    other->set_preview(true);
+    CHECK(wait_until([&] { return !overlay() || !overlay()->isVisible(); }));
+    other->set_preview(false);
+    CHECK(shows(stretched));
+
+    show->click();
+    CHECK_FALSE((overlay() && overlay()->isVisible()));
+    CHECK(report->text().isEmpty());
 }

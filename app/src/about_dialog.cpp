@@ -14,10 +14,12 @@
 #include <starbench/gpu.h>
 #include <starbench/notices.h>
 #include <starbench/process.h>
+#include <starbench/star_field.h>
 #include <starbench/version.h>
 
 #include <QApplication>
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QEvent>
 #include <QFile>
@@ -462,6 +464,8 @@ QString credits_html() {
     for (const IconCommand& command : icon_commands()) {
         add(command.label(), command.declaration().credits);
     }
+    add(QCoreApplication::translate("starbench::app::StarMeasurementWindow", "Star Measurement"),
+        star_field_credits());
     if (items.isEmpty()) {
         return {};
     }
@@ -470,8 +474,8 @@ QString credits_html() {
            QStringLiteral("</h3><p>") +
            AboutDialog::tr("These processes take up a method, an idea, default settings or code "
                            "of another free program, or work with data they fetch. Their windows "
-                           "say so in a line above the settings; ported code keeps its notice "
-                           "and licence on the Licences tab.")
+                           "name a method, code or data in a line above the settings; ported code "
+                           "keeps its notice and licence on the Licences tab.")
                .toHtmlEscaped() +
            QStringLiteral("</p><ul>") + items.join(QString()) + QStringLiteral("</ul>");
 }
@@ -902,8 +906,8 @@ void AboutDialog::fill_acknowledgements() {
 
     html += QStringLiteral("<h3>") + tr("Methods").toHtmlEscaped() + QStringLiteral("</h3><p>") +
             tr("The processes follow published methods. The documentation of the source code "
-               "(docs/architecture.md) names the papers and books each follows, and so does the "
-               "code next to each implementation; this window does not repeat them.")
+               "(docs/) names the papers and books on the pages of the processes and methods, and "
+               "so does the code next to each implementation; this window does not repeat them.")
                 .toHtmlEscaped() +
             QStringLiteral("</p>");
 

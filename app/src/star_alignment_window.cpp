@@ -794,6 +794,7 @@ bool StarAlignmentWindow::run() {
     RegistrationOutput written = output();
     result_names_.clear();
     run_reference_.clear();
+    run_reference_key_.clear();
     const auto capture = [&](const std::filesystem::path& key, const ImageSession& session) {
         settings.io.images.emplace(key, frame_snapshot(session));
     };
@@ -826,6 +827,7 @@ bool StarAlignmentWindow::run() {
                                  to_path(open_image_file_name(image.name()));
             capture(*settings.reference, *image.session());
         }
+        run_reference_key_ = QString::fromStdU16String(settings.reference->u16string());
         written.reference_image = image.name().toStdString();
     }
     running_ = true;
@@ -888,7 +890,11 @@ void StarAlignmentWindow::run_done(const StarAlignmentOutcome& outcome,
                                        "in the output folder; none is left half written.");
             log_.warning(result_message_);
         } else {
-            result_message_ = tr("The alignment could not run: %1").arg(failure->message);
+            QString reason = failure->message;
+            if (!run_reference_key_.isEmpty()) {
+                reason.replace(run_reference_key_, open_image_text(run_reference_));
+            }
+            result_message_ = tr("The alignment could not run: %1").arg(reason);
             log_.error(result_message_);
         }
         result_problem_ = true;
@@ -1003,12 +1009,19 @@ void StarAlignmentWindow::dropEvent(QDropEvent* event) {
     event->acceptProposedAction();
 }
 
-void StarAlignmentWindow::closeEvent(QCloseEvent* event) {
-    if (running_ && cancel_) {
+bool StarAlignmentWindow::closing_ends_work() const {
+    return running_ && cancel_ && !cancel_->load();
+}
+
+void StarAlignmentWindow::end_work() {
+    if (closing_ends_work()) {
         cancel_->store(true);
         log_.warning(tr("The alignment was cancelled: its window was closed."));
     }
-    event->accept();
+}
+
+void StarAlignmentWindow::closeEvent(QCloseEvent* event) {
+    event->setAccepted(may_close(*this, *this));
 }
 
 const IconCommand& StarAlignmentWindow::icon_command() const {

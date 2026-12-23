@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <numbers>
 #include <set>
@@ -1078,6 +1079,13 @@ TEST_CASE("annotate draws the objects it is given and warns of a linear picture"
     process->apply(linear, parameters, context);
     REQUIRE(cautions.size() == 1);
     CHECK_THAT(cautions[0], ContainsSubstring("linear"));
+
+    // A picture without a finite pixel has no median, so nothing is said of it.
+    cautions.clear();
+    Image empty = sky(600, 400, std::numeric_limits<double>::quiet_NaN());
+    write_world_coordinates(empty.metadata(), solution);
+    process->apply(empty, parameters, context);
+    CHECK(cautions.empty());
 
     // A mistake in the objects is found by the check, at its line.
     parameters.set("objects", std::string("galaxy | NGC 1 | | | 1 | 1 | | | | |\ncloud | x\n"));

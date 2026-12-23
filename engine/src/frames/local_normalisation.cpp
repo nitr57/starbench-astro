@@ -22,8 +22,7 @@
 // 102 (1990), 932); the star-signal weight follows J. Conejero, E. L. Radice and R. Sartori, "New
 // Image Weighting Algorithms in PixInsight", PixInsight Reference Documentation, Pleiades
 // Astrophoto 2022, https://pixinsight.com/doc/docs/ImageWeighting/ImageWeighting.html.
-// docs/architecture.md, section "Normalising frames locally", says which steps rest on these
-// descriptions rather than on a published algorithm.
+// See docs/methods/normalisation-model.md for which source each step rests on.
 
 #include "io/format.h"
 #include <starbench/local_normalisation.h>
@@ -31,6 +30,7 @@
 #include "external/json.h"
 #include "external/sha256.h"
 #include "frames/acquisition.h"
+#include "frames/integration_frames.h"
 #include "frames/normalisation_model.h"
 #include "process/parallel.h"
 #include "spectra/star_photometry_detail.h"
@@ -74,10 +74,11 @@ constexpr double pairing_radius = 4.0;
 constexpr std::size_t star_signal_background_scale = 256;
 
 /// The format of the data files: 2.0 adds the slopes of the brightness scale, which a reader of
-/// 1.x would leave out; it reads 1.x as a constant scale.
+/// 1.x would leave out; it reads 1.x as a constant scale. 2.1 adds the fingerprint of the frame,
+/// which a reader of 2.0 leaves out and a file may lack.
 constexpr std::string_view data_format_name = "starbench-local-normalisation";
 constexpr int format_major = 2;
-constexpr int format_minor = 0;
+constexpr int format_minor = 1;
 constexpr int oldest_major = 1;
 /// What a file may hold: the most pixels each way, channels, pixels of the scale, nodes per
 /// scale and stars.
@@ -319,16 +320,32 @@ struct ReferenceModel {
     std::vector<double> nearest;
 };
 
+/// The size of an image as its digests begin with it.
+std::string size_prefix(std::size_t width, std::size_t height, std::size_t channels) {
+    return std::to_string(width) + "x" + std::to_string(height) + "x" + std::to_string(channels) +
+           ":";
+}
+
+std::string_view sample_bytes(std::span<const float> samples) {
+    return {reinterpret_cast<const char*>(samples.data()), samples.size_bytes()};
+}
+
 /// The digest of an image's size and samples that identifies a reference.
 std::string image_identity(const Image& image) {
     detail::Sha256 digest;
-    const std::string size = std::to_string(image.width()) + "x" + std::to_string(image.height()) +
-                             "x" + std::to_string(image.channels()) + ":";
-    digest.add(size);
-    const std::span<const float> samples = image.samples();
-    digest.add(
-        std::string_view(reinterpret_cast<const char*>(samples.data()), samples.size_bytes()));
+    digest.add(size_prefix(image.width(), image.height(), image.channels()));
+    digest.add(sample_bytes(image.samples()));
     return digest.hex_digest().substr(0, 32);
+}
+
+/// The digest of the frame that its data hold (LocalNormalisationData::frame_fingerprint).
+std::string frame_fingerprint(const Image& frame) {
+    const std::vector<std::size_t> rows =
+        detail::integration_statistics_rows(frame.width(), frame.height());
+    return detail::local_frame_fingerprint(
+        frame.width(), frame.height(), frame.channels(), [&](std::size_t c, std::size_t k) {
+            return frame.plane(c).subspan(rows[k] * frame.width(), frame.width());
+        });
 }
 
 // --- The data file ----------------------------------------------------------------------------
@@ -381,7 +398,11 @@ std::string data_text(const LocalNormalisationData& data) {
     text += "    \"frame\": {\"name\": " + json_string(data.frame) +
             ", \"width\": " + std::to_string(data.width) +
             ", \"height\": " + std::to_string(data.height) +
-            ", \"channels\": " + std::to_string(data.channels) + "},\n";
+            ", \"channels\": " + std::to_string(data.channels);
+    if (!data.frame_fingerprint.empty()) {
+        text += ", \"fingerprint\": " + json_string(data.frame_fingerprint);
+    }
+    text += "},\n";
     text += "    \"reference\": {\"description\": " + json_string(data.reference) +
             ", \"identity\": " + json_string(data.reference_identity) + "},\n";
     text += "    \"scale\": " + std::to_string(data.scale) + ",\n";
@@ -494,10 +515,8 @@ std::string file_problem(const LocalNormalisationData& data) {
     return {};
 }
 
-/// Writes the text under a temporary name in the folder of path and returns that name; throws
-/// ProcessError, leaving nothing behind, if it cannot.
-std::filesystem::path write_temporary_text(const std::filesystem::path& path,
-                                           const std::string& text) {
+/// A temporary name in the folder of path.
+std::filesystem::path temporary_name(const std::filesystem::path& path) {
     static std::mutex random_mutex;
     std::uint64_t token = 0;
     {
@@ -507,6 +526,14 @@ std::filesystem::path write_temporary_text(const std::filesystem::path& path,
     }
     std::filesystem::path temporary = path;
     temporary += ".tmp-" + std::to_string(token);
+    return temporary;
+}
+
+/// Writes the text under a temporary name in the folder of path and returns that name; throws
+/// ProcessError, leaving nothing behind, if it cannot.
+std::filesystem::path write_temporary_text(const std::filesystem::path& path,
+                                           const std::string& text) {
+    const std::filesystem::path temporary = temporary_name(path);
     std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
     file << text;
     file.close();
@@ -540,6 +567,22 @@ void put_in_place(const std::filesystem::path& temporary, const std::filesystem:
     }
 }
 
+/// Gives the file at path a temporary name, from which it can be brought back, and returns that
+/// name; empty if there is no file to keep. Throws ProcessError if it cannot.
+std::filesystem::path set_aside(const std::filesystem::path& path) {
+    std::error_code error;
+    const std::filesystem::file_status status = std::filesystem::symlink_status(path, error);
+    if (!std::filesystem::exists(status) || std::filesystem::is_directory(status)) {
+        return {};
+    }
+    std::filesystem::path aside = temporary_name(path);
+    std::filesystem::rename(path, aside, error);
+    if (error) {
+        throw ProcessError("cannot replace " + detail::path_text(path) + ": " + error.message());
+    }
+    return aside;
+}
+
 /// The smallest, median and largest of values.
 std::array<double, 3> spread_of(std::vector<double> values) {
     if (values.empty()) {
@@ -564,12 +607,13 @@ bool bright_enough(const StarPhotometry& star, double faintest) {
 /// fitted Gaussian follows the width of a star only in part (pixels that sample it coarsely,
 /// wings), and pixels cut by the edge of the aperture count with the share of their area. So the
 /// scale is corrected by the ratio of the shares, measured on single stars in a wide aperture
-/// (docs/architecture.md, "Normalising frames locally", gives the measurements behind the
-/// numbers): its radius in FWHMs (at least half a FWHM beyond the aperture of the ratios), the
-/// least signal to noise ratio of a star in it in the reference, the fewest single stars and the
-/// least share of single stars among the reference's usable ones (below it the field is too
-/// crowded: the light of neighbours that the star finding does not separate reaches the wide
-/// annulus), and the largest correction applied.
+/// (see docs/developer/recorded-figures.md, "Normalisation, weights and integration", for the
+/// measurements behind the numbers): its radius in FWHMs (at least half a FWHM beyond the aperture
+/// of the ratios), the least signal to noise ratio of a star in it in the reference, the fewest
+/// single stars and the least share of single stars among the stars usable in all four measurements
+/// that reach that signal to noise ratio (below it the field is too crowded: the light of
+/// neighbours that the star finding does not separate reaches the wide annulus), and the largest
+/// correction applied.
 constexpr double correction_aperture = 2.5;
 constexpr double correction_snr = 40.0;
 constexpr std::size_t fewest_correction_stars = 10;
@@ -816,17 +860,15 @@ std::filesystem::path output_folder(const std::filesystem::path& frame,
     return options.output_directory.empty() ? frame.parent_path() : options.output_directory;
 }
 
-/// The rejection that suits an integration of n frames: none up to 2, min/max up to 5, sigma
-/// clipping up to 9, winsorised sigma clipping from 10.
+/// The rejection that suits an integration of n frames: none up to 2, min/max up to 5,
+/// winsorised sigma clipping from 6. Plain sigma clipping would leave a single outlier among 6 to
+/// 9 samples, which widens their standard deviation too far.
 IntegrationRejection rejection_for(std::size_t n) {
     if (n <= 2) {
         return IntegrationRejection::none;
     }
     if (n <= 5) {
         return IntegrationRejection::min_max;
-    }
-    if (n <= 9) {
-        return IntegrationRejection::sigma_clipping;
     }
     return IntegrationRejection::winsorised_sigma_clipping;
 }
@@ -998,6 +1040,20 @@ std::string local_data_problem(const LocalNormalisationData& data) {
     return {};
 }
 
+std::string local_frame_fingerprint(
+    std::size_t width, std::size_t height, std::size_t channels,
+    const std::function<std::span<const float>(std::size_t c, std::size_t k)>& row) {
+    Sha256 digest;
+    digest.add(size_prefix(width, height, channels));
+    const std::size_t rows = integration_statistics_rows(width, height).size();
+    for (std::size_t c = 0; c < channels; ++c) {
+        for (std::size_t k = 0; k < rows; ++k) {
+            digest.add(sample_bytes(row(c, k)));
+        }
+    }
+    return digest.hex_digest().substr(0, 32);
+}
+
 } // namespace detail
 
 StarSignal measure_star_signal(const Image& frame, const StarSignalOptions& options,
@@ -1116,6 +1172,9 @@ LocalNormalisationData load_local_normalisation(const std::filesystem::path& pat
     data.channels = read.count(frame, "channels", most_file_channels);
     if (data.width == 0 || data.height == 0 || data.channels == 0) {
         bad_file(path, "names a frame without pixels");
+    }
+    if (frame.member("fingerprint") != nullptr) {
+        data.frame_fingerprint = read.text(frame, "fingerprint");
     }
     const detail::JsonValue& reference = read.member(root, "reference");
     data.reference = read.text(reference, "description");
@@ -1348,11 +1407,18 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
         }
     }
     // Two frames must not write the same files, nor a file be one of the frames.
+    // Compared with links resolved, since a folder can have several names.
+    const auto place = [](const std::filesystem::path& path) {
+        std::error_code error;
+        std::filesystem::path resolved =
+            std::filesystem::weakly_canonical(std::filesystem::absolute(path), error);
+        return error ? std::filesystem::absolute(path).lexically_normal() : resolved;
+    };
+    std::set<std::filesystem::path> inputs;
     {
         std::map<std::filesystem::path, std::size_t> outputs;
-        std::set<std::filesystem::path> inputs;
         for (const std::filesystem::path& path : paths) {
-            inputs.insert(std::filesystem::absolute(path).lexically_normal());
+            inputs.insert(place(path));
         }
         for (std::size_t i = 0; i < count; ++i) {
             for (const std::filesystem::path* file :
@@ -1360,8 +1426,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                 if (file->empty()) {
                     continue;
                 }
-                const std::filesystem::path key =
-                    std::filesystem::absolute(*file).lexically_normal();
+                const std::filesystem::path key = place(*file);
                 if (inputs.contains(key)) {
                     throw ParameterError("the file " + detail::path_text(*file) + " of the frame " +
                                          detail::path_text(paths[i]) + " would replace a frame");
@@ -1372,6 +1437,23 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                                          " and " + detail::path_text(paths[i]) +
                                          " would both write " + detail::path_text(*file));
                 }
+            }
+        }
+        if (io.write_files && !options.reference_output.empty()) {
+            // Its name is free, so it may also be a hard link to a frame.
+            const auto is_output = [&](const std::filesystem::path& path) {
+                std::error_code error;
+                return std::filesystem::equivalent(path, options.reference_output, error) && !error;
+            };
+            const std::filesystem::path key = place(options.reference_output);
+            if (inputs.contains(key) || std::any_of(paths.begin(), paths.end(), is_output)) {
+                throw ParameterError("the file " + detail::path_text(options.reference_output) +
+                                     " of the reference would replace a frame");
+            }
+            if (const auto at = outputs.find(key); at != outputs.end()) {
+                throw ParameterError("the reference and the frame " +
+                                     detail::path_text(paths[at->second]) + " would both write " +
+                                     detail::path_text(options.reference_output));
             }
         }
     }
@@ -1569,6 +1651,10 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
         Integration made =
             integrate_frames(best, integration, context.part(signal_end, reference_end));
         reference = std::move(made.image);
+        report.device = std::move(made.report.device);
+        report.device_rows = made.report.device_rows;
+        report.device_cpu_pixels = made.report.device_cpu_pixels;
+        report.device_note = std::move(made.report.device_note);
         report.reference = "an integration of the " + std::to_string(n) + " frames " +
                            best_frames_text(options.reference_criterion);
     }
@@ -1580,6 +1666,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                            std::to_string(channels));
     }
     report.reference_identity = image_identity(reference);
+    report.reference_height = reference.height();
     if (io.write_files && !options.reference_output.empty()) {
         std::error_code error;
         if (!options.overwrite && std::filesystem::exists(options.reference_output, error)) {
@@ -1693,6 +1780,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                 data->width = width;
                 data->height = height;
                 data->channels = channels;
+                data->frame_fingerprint = frame_fingerprint(frame);
                 data->reference = report.reference;
                 data->reference_identity = report.reference_identity;
                 data->scale = report.scale;
@@ -1875,12 +1963,37 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                 const std::filesystem::path pending =
                     io.write_files ? write_temporary_text(out.data_file, data_text(*data))
                                    : std::filesystem::path();
+                // The normalised frame of an earlier run, under a temporary name from the moment
+                // this run's takes its place until the data file is in place too.
+                std::filesystem::path earlier;
+                const auto restore_earlier = [&] {
+                    if (earlier.empty()) {
+                        return;
+                    }
+                    std::error_code failed;
+                    std::filesystem::rename(earlier, out.normalised_file, failed);
+                    if (failed) {
+                        throw ProcessError("the normalised frame of an earlier run cannot be "
+                                           "brought back to " +
+                                           detail::path_text(out.normalised_file) + " and is now " +
+                                           detail::path_text(earlier) + ": " + failed.message());
+                    }
+                    image_written = false;
+                };
                 try {
                     if (io.write_files && data->valid && options.write_normalised_frames) {
                         SaveOptions save;
                         save.replace_existing = options.overwrite;
-                        detail::save_frame(options.before_publish, normalised,
-                                           out.normalised_file, save);
+                        const BeforePublish keep_earlier = [&](const auto& temporary,
+                                                               const auto& file) {
+                            if (options.before_publish) {
+                                options.before_publish(temporary, file);
+                            }
+                            if (options.overwrite) {
+                                earlier = set_aside(file);
+                            }
+                        };
+                        detail::save_frame(keep_earlier, normalised, out.normalised_file, save);
                         image_written = true;
                     } else {
                         out.normalised_file.clear();
@@ -1888,6 +2001,7 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                 } catch (...) {
                     std::error_code ignored;
                     std::filesystem::remove(pending, ignored);
+                    restore_earlier();
                     throw;
                 }
                 try {
@@ -1901,14 +2015,19 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
                     std::error_code cleanup;
                     std::filesystem::remove(pending, cleanup);
                     // The normalised frame written in this run goes again, so that none is left
-                    // without the data it was normalised with; an earlier one it replaced is gone
-                    // either way. One that cannot be removed stays, and the report names it.
+                    // without the data it was normalised with, and an earlier one it replaced
+                    // comes back. One that cannot be removed stays, and the report names it.
+                    restore_earlier();
                     if (image_written) {
                         std::error_code ignored;
                         image_written = !std::filesystem::remove(out.normalised_file, ignored) &&
                                         std::filesystem::exists(out.normalised_file, ignored);
                     }
                     throw;
+                }
+                if (!earlier.empty()) {
+                    std::error_code ignored;
+                    std::filesystem::remove(earlier, ignored);
                 }
                 if (io.receive && data->valid) {
                     io.receive(i, normalised_path(paths[i], options), std::move(normalised));
@@ -1945,6 +2064,27 @@ LocalNormalisationReport compute_local_normalisation(std::span<const std::filesy
         case NormalisationStatus::failed:
             ++report.failed;
             break;
+        }
+    }
+    // A normalised frame of an earlier run beside the data written now can be out of date. It is
+    // named and left alone: nothing tells safely that nobody has worked on it since.
+    if (io.write_files && !options.normalised_suffix.empty()) {
+        std::set<std::filesystem::path> known = inputs;
+        if (!options.reference_output.empty()) {
+            known.insert(place(options.reference_output));
+        }
+        for (const NormalisedFrame& frame : report.frames) {
+            if (frame.status == NormalisationStatus::failed || !frame.normalised_file.empty()) {
+                continue;
+            }
+            const std::filesystem::path beside = normalised_path(frame.path, options);
+            std::error_code error;
+            if (std::filesystem::is_regular_file(beside, error) && !known.contains(place(beside))) {
+                report.warnings.push_back("the file " + detail::path_text(beside) +
+                                          " was not written by this run and may not match the new "
+                                          "data of its frame; it can be a normalised frame of an "
+                                          "earlier run, and is left as it is");
+            }
         }
     }
     // A field too crowded for the aperture correction is so in every frame: said once.

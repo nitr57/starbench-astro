@@ -9,12 +9,12 @@
 // order a file system lists its entries in), and at most illumination_flat_most_headers headers
 // read. A candidate must fit the image; of several that fit, none is taken.
 //
-// Sources, for the comparison of how other programs find masters (docs/architecture.md, "Field
-// Illumination"): Siril (the Free-Astro team, GPL-3.0-or-later, https://gitlab.com/free-astro/
-// siril), path parsing of master files (siril.readthedocs.io, Pathparsing.html) and its
-// preprocessing scripts (scripts/*.ssf: folders biases, flats, darks, lights, process, masters);
-// Seti Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro),
-// stacking_suite.py (the folder Master_Calibration_Files). Nothing of their code is used.
+// Sources, for the comparison of how other programs find masters: Siril (the Free-Astro team,
+// GPL-3.0-or-later, https://gitlab.com/free-astro/siril), path parsing of master files
+// (siril.readthedocs.io, Pathparsing.html) and its preprocessing scripts (scripts/*.ssf: folders
+// biases, flats, darks, lights, process, masters); Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+// https://github.com/setiastro/setiastrosuitepro), stacking_suite.py (the folder
+// Master_Calibration_Files). Nothing of their code is used.
 
 #include <starbench/illumination.h>
 

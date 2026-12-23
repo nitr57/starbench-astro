@@ -187,8 +187,8 @@ struct DetailPreservingSettings {
     /// function of Histogram Stretch with that midtone is the curve of every pixel whose
     /// surroundings are as dark as the sky.
     double midtone = 0.0;
-    /// The brightness after the black point from which bright areas take their full adaptation
-    /// (Contrast recovery moves it up); 0 where all are adapted alike.
+    /// The brightness after the black point at which bright areas take half of their full
+    /// adaptation (Contrast recovery moves it up); 0 where all are adapted alike.
     double knee = 0.0;
     /// The sky after the black point lies at or above Background target: the image looks
     /// stretched already and is left as it is.

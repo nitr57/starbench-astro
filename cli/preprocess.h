@@ -14,9 +14,10 @@
 namespace starbench::cli {
 
 inline constexpr std::string_view preprocess_synopsis =
-    "preprocess [<arrangement>] [--frames <file or folder>]... [--output <folder>] "
+    "preprocess [<arrangement>] [--frames <file or folder>]... "
+    "[--bias|--darks|--flats|--lights <file or folder>]... [--output <folder>] "
     "[--preset quick|balanced|thorough] [--set <process>.<parameter>=<value>[@<scope>]]... "
-    "[--on|--off <process>[@<scope>]]... [--check | --plan | --write <file>] "
+    "[--on|--off <process>[@<scope>]]... [--check | --plan] [--write <file>] "
     "[--leave-out <light>]... [--take-back <light>]... [--resume <output folder>] [<options>]";
 
 inline constexpr std::string_view preprocess_description =
@@ -114,14 +115,15 @@ inline constexpr std::string_view preprocess_description =
     "anyway (a master that fits with a doubt, files that cannot be read or are of unknown\n"
     "kind), and notes. --plan prints, besides, the steps of the run and the keys of the\n"
     "groups, targets and stacks. --write writes the arrangement into a file and runs\n"
-    "nothing, unless --check or --plan is given too. Without any of them the command runs\n"
-    "the arrangement: progress and the lines of the run's log go to the error stream, the\n"
-    "report to the output (--json for the report as JSON, with whether it was cancelled\n"
-    "and the lines of the log; for --check the findings alone, for --plan the steps too);\n"
-    "--report writes it into a file as well (JSON for a name ending in .json). --quiet\n"
-    "shows neither progress nor the lines of the log (logs/run.log keeps them). Ctrl-C\n"
-    "cancels the run: the results of the steps done stay, those of the step it stopped in\n"
-    "and the intermediate files are removed, and the logs are written; --resume goes on.\n"
+    "nothing; with --check or --plan the findings or the plan are printed as well.\n"
+    "Without any of them the command runs the arrangement: progress and the lines of the\n"
+    "run's log go to the error stream, the report to the output (--json for the report as\n"
+    "JSON, with whether it was cancelled and the lines of the log; for --check the\n"
+    "findings alone, for --plan the steps too); --report writes it into a file as well\n"
+    "(JSON for a name ending in .json). --quiet shows neither progress nor the lines of\n"
+    "the log (logs/run.log keeps them). Ctrl-C cancels the run: the results of the steps\n"
+    "done stay, those of the step it stopped in and the intermediate files are removed,\n"
+    "and the logs are written; --resume goes on.\n"
     "\n"
     "Exit codes: 0 when every step was done (and for --check and --plan when nothing keeps\n"
     "the run from starting); 1 when a file could not be read or written; 2 for wrong\n"

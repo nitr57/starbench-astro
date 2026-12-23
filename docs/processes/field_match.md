@@ -75,7 +75,7 @@ Catalogue stars brings such groups to one brightness.
 | Fields | `fields` | | text of at most 32000 bytes: the names of images, one per line | empty | | The fields of the mosaic, among the open images on one sky grid (one name per line on the command line), the image the process acts on among them. Match every field of one mosaic together: one filter at a time. |
 | Gains from stars | `gains` | | `true` or `false` | `true` | `solution` is `solve` | On (the default), each field's gain is measured, channel by channel, from the stars of its overlaps. Off, every gain stays 1 and only the backgrounds are matched: for fields of one night through one sky. |
 | Background | `background` | | one of `constant`, `plane`, `curved` | `plane` | `solution` is `solve` | The background each field may differ by: a constant, a plane (the default), or a gently curved surface for fields whose overlaps surround them.<br>`constant` (Constant): An offset per field.<br>`plane` (Plane): An offset and a slope along each axis; a slope the overlaps cannot show stays 0.<br>`curved` (Curved): A plane and a second-degree bend, held gently towards the plane: for fields with overlaps all round. |
-| Reference | `reference` | | one of `most_connected`, `field`, `mean`, `catalogue` | `most_connected` | `solution` is `solve` | Which field keeps its values: the one with the most overlaps (the default), the field named below, or none, so that the corrections are 0 on average; or the star catalogue ties the gains.<br>`most_connected` (Most overlaps): The field with the most overlaps keeps its values.<br>`field` (Field): The field named in Reference field.<br>`mean` (None (mean of all)): No field keeps its values; the corrections are 0 on average.<br>`catalogue` (Catalogue stars): The spectra of the catalogue's stars tie every field's gain; the mean gain is 1, the backgrounds 0 on average. Asks the star catalogue. |
+| Reference | `reference` | | one of `most_connected`, `field`, `mean`, `catalogue` | `most_connected` | `solution` is `solve` | Which field keeps its values: the one with the most overlaps (the default), the field named below, or none, so that the corrections are 0 on average; or the star catalogue ties the gains.<br>`most_connected` (Most overlaps): The field with the most overlaps keeps its values.<br>`field` (Field): The field named in Reference field.<br>`mean` (None (mean of all)): No field keeps its values; the corrections are 0 on average.<br>`catalogue` (Catalogue stars): The spectra of the catalogue's stars tie every field's gain; the mean gain is 1, the backgrounds 0 on average. Asks the star catalogue if Gains from stars is on. |
 | Reference field | `reference_field` | | text of at most 1024 bytes: the name of an image | empty | `reference` is `field`, and `solution` is `solve` | The field that keeps its values, one of the fields. Used with Reference: Field.<br>Examples: `Panel 1` |
 | Given solution | `given_solution` | Fine tuning | text of at most 32000 bytes | empty | `solution` is `given` | The corrections of every field of a mosaic, as a step stores them: the grid on the first line, then one line per field with its box on the grid, per channel its gain and six background terms, and its name. |
 
@@ -86,7 +86,8 @@ When a step is applied, it stores the corrections of all fields: `solution` turn
 any field of the same mosaic without reading the others or the catalogue, because each field is
 recognised by its box on the grid.
 
-With `gains` off, every gain stays 1, also with Reference at Catalogue stars.
+With `gains` off, every gain stays 1, also with Reference at Catalogue stars. The catalogue is then not
+asked, and the setting gives what None (mean of all) gives.
 
 ## Method
 
@@ -162,10 +163,14 @@ whose overlaps surround them.
 ### Star pairs
 
 The stars of an overlap are [found](../methods/star-detection.md) in the first field and measured in
-both fields at the same places. A star counts if it is usable in both (not saturated, not blended,
-not at an edge), if both measured centres lie within half a star width (FWHM) or 1 pixel of each
-other, whichever is more, and if its surroundings have data in both fields. In each channel its
-light must be more than three times its uncertainty in both. It then gives
+both fields at the same places, with the same circle and the same ring for the background. Both
+follow the star width (FWHM) of the field with the wider stars, up to 2.5 times what the narrower
+ones would ask for. On a nebula the background from the ring is not quite right; with the same ring
+the error is nearly the same in both fields and drops out of the ratio. A star counts if it is
+usable in both (not saturated, not blended, not at an edge), if both measured centres lie within
+half a star width (FWHM) or 1 pixel of each other, whichever is more, and if its surroundings have
+data in both fields. In each channel its light must be more than three times its uncertainty in
+both. It then gives
 
 $$
 r_i = \ln F_{p,i} - \ln F_{q,i}, \qquad
@@ -244,9 +249,9 @@ priors; [S4] and [S5] for the weights $\omega_j$; the widths $P_k$ are Starbench
 pin a term outweigh them.
 
 Here $k$ is the number of the term, with $P_0 = 10^6$, $P_1 = P_2 = 10$ and
-$P_3 = P_4 = P_5 = 3$: the solution expects slopes of up to about ten times the noise, and smaller
+$P_3 = P_4 = P_5 = 3$: the solution expects slopes of up to about ten times $L_f$, and smaller
 bends. A term that the overlaps of a field cannot show is held at 0. The cells of the first channel
-decide:
+decide for all channels, so that every channel of a field has the same terms:
 
 | Term | Free if the field has |
 |---|---|
@@ -263,7 +268,8 @@ from which a cell counts as lying on one side is the same as there, and the numb
 Starbench's choice: the code gives no reason.
 
 A field at the end of a row, with its cells on one side only, therefore has no slope along the row.
-The report names held gains and held slopes, but not held bends.
+The report names the held gains, the held slopes and, with Curved, the held bends as `x^2`, `x y` and
+`y^2`.
 
 ### What stays in place
 
@@ -349,10 +355,18 @@ of the grid. If it is large, refine the placement in
 
 ### Accuracy
 
+Where the seeing of the fields differs, the common circle holds a little more of the light of the
+narrower stars, because real stars have wide wings. The gains between such fields are then off by
+1 % to 4 % with widths of 3 and 4 pixels, also without a nebula. This is a calculation for Moffat
+profiles with exponents from 4 (1 %) down to 2.5 (4 %); where the widths differ more, so do the
+gains. Fields of equal star width have no such error.
+
 Tests on made-up fields, on the CPU:
 
 - `tests/field_match_test.cpp`: in a mosaic of nine fields every gain is found to better than 1 %,
   and the steps that are left are below 0.1 times the noise.
+- The same file: over a bright nebula of narrow knots, with Gaussian stars of 3 and of 4 pixels, the
+  gains are found to better than 2 %.
 - The same file: in a row of eight fields the error of the last one is less than a quarter of what it
   is when each field is matched to the one before it.
 - `tests/field_anchor_test.cpp`: groups without a common overlap, tied by made-up catalogue stars,

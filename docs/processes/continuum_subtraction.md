@@ -91,7 +91,7 @@ also keeps the result. The process cannot be an adjustment layer.
 | Given blur | `given_blur` | Recorded Weights | text of at most 200 bytes | empty | `weights` is `given`, and `match_star_sizes` is `true` | With Match star sizes: the standard deviation in pixels of the Gaussian that blurs the narrowband image, then each continuum image, separated by semicolons (0 for none); empty for no blur.<br>Examples: `0; 0.8` |
 | Faintest star (S/N) | `faintest_snr` | Fine tuning | real number from 1 to 1000 | `20` | `weights` is `measure` | A star takes part when its signal to noise ratio reaches this in the narrowband image and in a continuum image. Lower it for a field with few bright stars; 20 by default. |
 | Most stars | `most_stars` | Fine tuning | whole number from 10 to 100000 | `500` | `weights` is `measure` | The brightest stars of the narrowband image that are measured, at most. |
-| Rejection | `rejection` | Fine tuning | real number from 2 to 10 | `4.685` | `weights` is `measure` | How far from the fit, in robust standard deviations, a star is rejected (Tukey's biweight); 4.685 by default. Lower rejects more. |
+| Rejection | `rejection` | Fine tuning | real number from 2 to 10 | `4.685` | `weights` is `measure` | How far from the fit a star is rejected (Tukey's biweight), in units of its own uncertainty: its measurement error and the scatter of the stars together; 4.685 by default. Lower rejects more. |
 | Fewest stars | `fewest_stars` | Fine tuning | whole number from 3 to 10000 | `10` | `weights` is `measure` | The process refuses when fewer stars can be used, or when fewer stars of the narrowband image are found in a continuum image. |
 | Line correction | `line_correction` | Line in the Continuum | one of `none`, `from_curves`, `given` | `none` | | Whether the line image is divided by 1 - f for the share f of the line that the broadband filters pass and the subtraction takes away.<br>`none` (None): No correction (f = 0).<br>`from_curves` (From the filter curves): f from the narrowband width and the curves of the continuum filters, with the weights measured from the stars.<br>`given` (Given): f as given in Line share. |
 | Emission line | `emission_line` | Line in the Continuum | one of `h_alpha`, `oiii`, `sii` | `h_alpha` | `line_correction` is `from_curves` | The line of the narrowband image.<br>`h_alpha` (H-alpha 656.3 nm): Hydrogen-alpha.<br>`oiii` (O III 500.7 nm): Doubly ionised oxygen.<br>`sii` (S II 671.6 nm): Singly ionised sulphur. |
@@ -285,7 +285,7 @@ filters in the collection. $T_j$ is `continuum_filter`, `second_continuum_filter
 |---|---|
 | fewer than `fewest_stars` stars, or fewer than a third, are found again in a continuum image | refused: the images are not registered |
 | fewer than `fewest_stars` stars can be used, or all measured weights are 0 | refused |
-| the median shift of the stars is above 0.5 pixels, or the shifts scatter by more than 0.5 pixels | warning |
+| the median shift of the stars is above 0.5 pixels, or the shifts scatter by more than 0.5 pixels (standard deviation along one axis) | warning |
 | the brighter and the fainter half of at least 10 stars give ratios that differ by more than about 10 % and three standard errors | warning: linear images do not do that |
 | the sky level of an image lies from 0.2 to 1 | warning: the image looks stretched |
 
@@ -314,7 +314,7 @@ measurement, bit for bit on the CPU, with any number of threads.
 - Mono images: the narrowband image must have one channel. Take the channel of the line out of a
   colour image with [Split Channels](../procedures/channels.md) first.
 - A continuum image has one channel or three, and the size of the narrowband image. The process does
-  not resample. At least one of the three colour channels must be switched on.
+  not resample. For an image with three channels at least one of them must be switched on.
 - Starless images must have the size and the channels of the images they were made from. Every
   continuum image that is named needs one, also if its weight turns out to be 0.
 - Star removal that is not installed or not set up: the step stops with the message of that process,

@@ -3,8 +3,8 @@
 // The colour channels of a frame aligned each by itself (starbench/registration.h,
 // ChannelAlignment): the shift and scale of a channel against the frame's transformation, fitted
 // to the pairs of its stars with the stars of the reference's channel, the transformation of a
-// channel, and the resampling of each channel with its own. docs/architecture.md ("Registering
-// frames", Colour channels) describes the method, the measurements and the sources.
+// channel, and the resampling of each channel with its own. See
+// docs/methods/channel-alignment.md for the method and the sources.
 
 #include <starbench/registration.h>
 
@@ -50,7 +50,8 @@ constexpr int refinement_rounds = 20;
 const double rayleigh_median = std::sqrt(2.0 * std::numbers::ln2);
 /// The fewest pairs the scale is fitted to; with fewer only the shift is. On synthetic colour
 /// frames with a lateral colour of 4e-4 and 6e-4 the fit with the scale was off the truth by half
-/// as much as the shift alone already from 10 pairs (docs/architecture.md).
+/// as much as the shift alone already from 10 pairs (docs/developer/recorded-figures.md, "Stars and
+/// matching").
 constexpr std::size_t least_scale_pairs = 8;
 
 double position_variance(const MeasuredStar& star) {
@@ -371,6 +372,7 @@ ChannelAlignment fit_channel(const StarMeasurement& reference_channel,
         }
     }
     if (offsets_x.size() < least_pairs) {
+        result.pairs = offsets_x.size();
         return result;
     }
     ShiftScale estimate{median_of(offsets_x), median_of(offsets_y), 0.0};
@@ -434,7 +436,8 @@ ChannelAlignment fit_channel(const StarMeasurement& reference_channel,
             distances.push_back(std::hypot(r[0], r[1]));
         }
         const double scatter = median_of(distances) / rayleigh_median;
-        radius = std::clamp(scatter_radius * scatter, least_radius, options.match_radius);
+        radius = std::clamp(scatter_radius * scatter, std::min(least_radius, options.match_radius),
+                            options.match_radius);
         const bool same = pairs.size() == previous.size() &&
                           std::equal(pairs.begin(), pairs.end(), previous.begin(),
                                      [](const ChannelPair& a, const ChannelPair& b) {
@@ -446,6 +449,7 @@ ChannelAlignment fit_channel(const StarMeasurement& reference_channel,
         previous = pairs;
     }
     if (!fitted) {
+        result.pairs = pairs.size();
         return result;
     }
     const bool with_scale = pairs.size() >= least_scale_pairs;

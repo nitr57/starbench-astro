@@ -782,6 +782,42 @@ TEST_CASE("Reading Gaia's files stops when the query is cancelled", "[catalogue]
     CHECK(starbench::describe_catalogue(cache).tiles == 0);
 }
 
+TEST_CASE("The tiles of a file of Gaia that was read are kept when the next file is not",
+          "[catalogue]") {
+    const auto cache = starbench::test::fresh_directory("bulk_kept");
+    const auto fake = files_archive(true);
+    // A field about the last tile that begins in the first of the fake files: it reaches into the
+    // second file.
+    const std::int64_t last = starbench::test::fake_bulk_file_pixels / 16;
+    ConeQuery query;
+    query.centre = detail::healpix_centre(detail::catalogue_tile_order, last);
+    query.radius = 1.0;
+    query.magnitude_limit = 12.0;
+    std::vector<std::int64_t> whole;
+    for (const std::int64_t tile : detail::healpix_cone(detail::catalogue_tile_order, query.centre,
+                                                        query.radius + 2.0 / 60.0)) {
+        if (tile < last) {
+            whole.push_back(tile);
+        }
+    }
+    REQUIRE_FALSE(whole.empty());
+    std::atomic<bool> cancel{false};
+    starbench::QueryControl control;
+    control.cancel = &cancel;
+    control.figures = [&](const starbench::CatalogueProgress& figures) {
+        cancel = cancel || figures.bulk_file_number == 2;
+    };
+    CHECK_THROWS_AS(
+        starbench::open_star_catalogue(settings_for(cache, fake))->query(query, control),
+        starbench::CatalogueCancelled);
+    CHECK(cancel);
+    const detail::TileStore store(cache);
+    for (const std::int64_t tile : whole) {
+        CAPTURE(tile);
+        CHECK(store.read_tile(tile));
+    }
+}
+
 TEST_CASE("Gaia's files give the archive's stars and spectra today", "[catalogue][live]") {
     if (!starbench::detail::test_variable_set("STARBENCH_LIVE_CATALOGUE_TESTS")) {
         SKIP("reads real files; set STARBENCH_LIVE_CATALOGUE_TESTS to run it");

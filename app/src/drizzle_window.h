@@ -9,8 +9,8 @@
 // frames are used, the weight-map file and the output file, as a process icon (command_icons.h);
 // such an icon opened again brings them back here.
 //
-// At the top left is the registration record (written by Star Alignment with Write: Frames and
-// record or Record only), chosen with Choose... or dropped on the window, and below it the list
+// At the top left is the registration record (written by Star Alignment with Destination: Frames
+// and record or Record only), chosen with Choose... or dropped on the window, and below it the list
 // of its frames: each with a check box that says whether it is used, its stars, their FWHM and
 // the residual of its registration from the record, and what the record says of it (registered,
 // the reference, failed, left out, or that the file is not there). After a run the list shows
@@ -39,6 +39,7 @@
 
 #include "command_icons.h"
 #include "drizzle_run.h"
+#include "running_work.h"
 #include "steady_text.h"
 
 #include <starbench/registration_record.h>
@@ -49,8 +50,10 @@
 
 #include <atomic>
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 class QLabel;
@@ -68,7 +71,7 @@ class HelpTip;
 class Log;
 class ParameterForm;
 
-class DrizzleWindow : public QWidget, public CommandIconWindow {
+class DrizzleWindow : public QWidget, public CommandIconWindow, public RunningWork {
     Q_OBJECT
 
   public:
@@ -116,6 +119,12 @@ class DrizzleWindow : public QWidget, public CommandIconWindow {
     /// The weight map's file: the field, or beside the output file if it is empty.
     [[nodiscard]] QString weight_map_file() const;
 
+    /// Where runs combine the first result: the device of the Device menu when a run starts.
+    /// Without a source, the CPU.
+    void set_device_source(std::function<IntegrationDevice()> source) {
+        device_source_ = std::move(source);
+    }
+
     /// The engine's options as the window has them now.
     [[nodiscard]] DrizzleOptions options() const;
     /// What keeps the drizzle from running, for the user; empty if nothing does.
@@ -125,6 +134,9 @@ class DrizzleWindow : public QWidget, public CommandIconWindow {
     bool run();
     void cancel();
     [[nodiscard]] bool running() const noexcept { return running_; }
+    /// The run, until it is cancelled (running_work.h).
+    [[nodiscard]] bool closing_ends_work() const override;
+    void end_work() override;
     /// The report of the last run that finished, if there was one.
     [[nodiscard]] const std::optional<DrizzleReport>& report() const noexcept { return report_; }
 
@@ -167,6 +179,7 @@ class DrizzleWindow : public QWidget, public CommandIconWindow {
 
   private:
     FrameWorkspace* workspace_ = nullptr;
+    std::function<IntegrationDevice()> device_source_;
     std::shared_ptr<const AlignmentSource> alignment_;
     QPushButton* alignment_button_ = nullptr;
     struct Frame {

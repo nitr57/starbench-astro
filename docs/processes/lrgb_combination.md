@@ -295,8 +295,8 @@ protected layers, and only 2.2 without them.
 - Protected layers: more protected than smoothed layers are refused while the noise reduction is on.
 - Selection and mask: a selection mixes the combined sample with the old one by its weight, and a
   pixel outside it keeps its bits.
-- Stretched or not: the program counts the result as stretched, also after the luminance ratio on a
-  linear image. The image itself is then still linear.
+- Stretched or not: with **Luminance ratio** a linear image stays linear, and the program counts it so.
+  With **CIE L\*a\*b\*** the result counts as stretched.
 - Flux calibration: the process does not count as one that keeps the scale, so the keywords of [Flux
   Calibration](flux_calibration.md) are removed from the result.
 

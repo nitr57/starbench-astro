@@ -18,15 +18,20 @@
 #include <QFontDatabase>
 #include <QFontMetrics>
 #include <QLabel>
+#include <QList>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QTabWidget>
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <algorithm>
+#include <array>
 #include <exception>
 #include <system_error>
+#include <utility>
 
 namespace starbench::app {
 
@@ -47,9 +52,89 @@ QString shown_path(const std::filesystem::path& path) {
 QLabel* text_label(const QString& text, QWidget* parent, const QString& name) {
     auto* label = new QLabel(text, parent);
     label->setObjectName(name);
+    // The texts name what a script says of itself: no HTML.
+    label->setTextFormat(Qt::PlainText);
     label->setWordWrap(true);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
     return label;
+}
+
+/// Whether a letter, mark or unassigned character has no picture (Default_Ignorable_Code_Point of
+/// the Unicode Character Database, without the format characters): Python takes some of them in
+/// names, so that two names can look the same.
+bool without_picture(char32_t c) {
+    constexpr std::array<std::pair<char32_t, char32_t>, 10> ranges{{{0x034F, 0x034F},
+                                                                    {0x115F, 0x1160},
+                                                                    {0x17B4, 0x17B5},
+                                                                    {0x180B, 0x180F},
+                                                                    {0x2065, 0x2065},
+                                                                    {0x3164, 0x3164},
+                                                                    {0xFE00, 0xFE0F},
+                                                                    {0xFFA0, 0xFFA0},
+                                                                    {0xFFF0, 0xFFF8},
+                                                                    {0xE0000, 0xE0FFF}}};
+    return std::any_of(ranges.begin(), ranges.end(),
+                       [c](const auto& range) { return c >= range.first && c <= range.second; });
+}
+
+/// The text with every character that is not seen, or that changes how the text around it reads
+/// (marks of the writing direction, separators of lines that Python does not end a line at),
+/// written as its number, such as [U+202E]. Line feeds, carriage returns and tabs stay, and a byte
+/// order mark at the start is left out.
+QString readable(const QString& text) {
+    QString shown;
+    shown.reserve(text.size());
+    const QList<char32_t> characters = [&text] {
+        const auto wide = text.toUcs4();
+        return QList<char32_t>(wide.begin(), wide.end());
+    }();
+    for (qsizetype i = 0; i < characters.size(); ++i) {
+        const char32_t c = characters[i];
+        if (c == U'\uFEFF' && i == 0) {
+            continue;
+        }
+        const QChar::Category category = QChar::category(c);
+        const bool hidden =
+            without_picture(c) || category == QChar::Other_Format ||
+            category == QChar::Separator_Line || category == QChar::Separator_Paragraph ||
+            (category == QChar::Other_Control && c != U'\n' && c != U'\r' && c != U'\t');
+        shown += hidden ? QStringLiteral("[U+%1]")
+                              .arg(static_cast<uint>(c), 4, 16, QLatin1Char('0'))
+                              .toUpper()
+                        : QString::fromUcs4(&c, 1);
+    }
+    return shown;
+}
+
+/// The same for a name in a sentence, where the end of a line has no place either: it could push
+/// the rest of the question out of sight.
+QString readable_name(const QString& text) {
+    return readable(text)
+        .replace(QLatin1Char('\n'), QStringLiteral("[U+000A]"))
+        .replace(QLatin1Char('\r'), QStringLiteral("[U+000D]"))
+        .replace(QLatin1Char('\t'), QStringLiteral("[U+0009]"));
+}
+
+/// Whether readable writes a character of the text as its number.
+bool has_hidden(const std::string& source) {
+    const QString text = QString::fromUtf8(source.data(), static_cast<qsizetype>(source.size()));
+    return readable(text).size() > text.size();
+}
+
+/// A view of the text of a file: the text that runs, with what is not seen made readable.
+QPlainTextEdit* source_view(const std::string& source, QWidget* parent, const QString& name) {
+    auto* text = new QPlainTextEdit(parent);
+    text->setObjectName(name);
+    text->setReadOnly(true);
+    text->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
+    text->setLineWrapMode(QPlainTextEdit::NoWrap);
+    text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    text->setPlainText(
+        readable(QString::fromUtf8(source.data(), static_cast<qsizetype>(source.size()))));
+    const QFontMetrics metrics(text->font());
+    text->setMinimumSize(metrics.horizontalAdvance(QLatin1Char('x')) * visible_columns,
+                         metrics.lineSpacing() * visible_lines);
+    return text;
 }
 
 } // namespace
@@ -99,11 +184,22 @@ void ScriptLibrary::watch() {
     if (folder_.empty() || !std::filesystem::is_directory(folder_, error)) {
         return;
     }
-    // The folder tells of files added, removed and renamed; each file of the changes of its text.
+    // A folder tells of files added, removed and renamed; each file of the changes of its text.
+    // The modules a script imports can lie in folders below.
     QStringList paths{QString::fromStdU16String(folder_.u16string())};
     for (const ScriptFileState& file : scan_.files) {
         paths << QString::fromStdU16String(file.file.u16string());
+        const ScriptSource* source =
+            file.process != nullptr ? script_source(*file.process) : nullptr;
+        if (source == nullptr) {
+            continue;
+        }
+        for (const ScriptModule& module : source->modules) {
+            paths << QString::fromStdU16String(module.file.u16string())
+                  << QString::fromStdU16String(module.file.parent_path().u16string());
+        }
     }
+    paths.removeDuplicates();
     watcher_->addPaths(paths);
 }
 
@@ -249,34 +345,62 @@ ScriptApprovalDialog::ScriptApprovalDialog(const Process& process, QWidget* pare
     : QDialog(parent) {
     setObjectName(QStringLiteral("script_approval_dialog"));
     const ScriptSource& source = *script_source(process);
-    const QString label = to_qstring(process.declaration().label);
-    const QString file = shown_path(source.file.filename());
+    const QString label = readable_name(to_qstring(process.declaration().label));
+    const QString file = readable_name(shown_path(source.file.filename()));
     setWindowTitle(tr("Allow the Script %1?").arg(file));
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(text_label(
         tr("%1 is the script %2 (version %3) from %4. A script is a program: it runs in your "
            "Python with your rights and can do anything you can do, also with your files and the "
            "network. Allow it only if you trust its author, or have read it below.")
-            .arg(label, file, to_qstring(source.version()), shown_path(source.file.parent_path())),
+            .arg(label, file, to_qstring(source.version()),
+                 readable_name(shown_path(source.file.parent_path()))),
         this, QStringLiteral("script_approval_intro")));
-    auto* text = new QPlainTextEdit(this);
-    text->setObjectName(QStringLiteral("script_approval_text"));
-    text->setReadOnly(true);
-    text->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
-    text->setLineWrapMode(QPlainTextEdit::NoWrap);
-    text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    // The text as the file holds it, the one that runs.
-    text->setPlainText(
-        QString::fromUtf8(source.text.data(), static_cast<qsizetype>(source.text.size())));
-    const QFontMetrics metrics(text->font());
-    text->setMinimumSize(metrics.horizontalAdvance(QLatin1Char('x')) * visible_columns,
-                         metrics.lineSpacing() * visible_lines);
-    layout->addWidget(text, 1);
-    layout->addWidget(text_label(
-        tr("Allow lets this text of the script run, now and whenever you apply %1 again. If the "
-           "file changes, Starbench asks again. Cancel runs nothing.")
-            .arg(label),
-        this, QStringLiteral("script_approval_choice")));
+    if (has_hidden(source.text) ||
+        std::any_of(source.modules.begin(), source.modules.end(),
+                    [](const ScriptModule& module) { return has_hidden(module.text); })) {
+        layout->addWidget(text_label(
+            tr("The text holds characters that are not seen or that change how it reads. They are "
+               "written here as their numbers, such as [U+202E]. Few scripts need them: look at "
+               "these places closely."),
+            this, QStringLiteral("script_approval_hidden")));
+    }
+    auto* text = source_view(source.text, this, QStringLiteral("script_approval_text"));
+    if (source.modules.empty()) {
+        layout->addWidget(text, 1);
+        layout->addWidget(text_label(
+            tr("Allow lets this text of the script run, now and whenever you apply %1 again. If "
+               "the file changes, Starbench asks again. Cancel runs nothing.")
+                .arg(label),
+            this, QStringLiteral("script_approval_choice")));
+    } else {
+        // The modules of the script folder that run with it, each on a tab of its own.
+        layout->addWidget(text_label(
+            tr("It imports %n file(s) of the script folder, which run with it. Each has a tab "
+               "below: read them too.",
+               nullptr, static_cast<int>(source.modules.size())),
+            this, QStringLiteral("script_approval_modules")));
+        auto* files = new QTabWidget(this);
+        files->setObjectName(QStringLiteral("script_approval_files"));
+        const auto add = [files](QWidget* view, const std::filesystem::path& path) {
+            // An ampersand in a file name is no mnemonic.
+            files->addTab(
+                view,
+                readable_name(shown_path(path)).replace(QLatin1Char('&'), QStringLiteral("&&")));
+        };
+        add(text, source.file.filename());
+        const std::filesystem::path folder = std::filesystem::absolute(source.file).parent_path();
+        for (const ScriptModule& module : source.modules) {
+            add(source_view(module.text, files, QStringLiteral("script_approval_module_text")),
+                module.file.lexically_relative(folder));
+        }
+        layout->addWidget(files, 1);
+        layout->addWidget(text_label(
+            tr("Allow lets these texts run, now and whenever you apply %1 again. If one of the "
+               "files changes, Starbench asks again. Cancel runs nothing.")
+                .arg(label),
+            this, QStringLiteral("script_approval_choice")));
+    }
     auto* buttons = new QDialogButtonBox(this);
     QPushButton* allow = buttons->addButton(tr("Allow"), QDialogButtonBox::AcceptRole);
     allow->setObjectName(QStringLiteral("script_allow"));

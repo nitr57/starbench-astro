@@ -12,18 +12,22 @@
 // when the clamp's light was first given back with the ringing limit 0.3 as the default).
 
 #include "frame_test_support.h"
+#include "frames/drizzle_geometry.h"
 #include "star_field_support.h"
 #include "test_support.h"
 
 #include <starbench/calibration.h>
 #include <starbench/cosmetic_correction.h>
 #include <starbench/debayer.h>
+#include <starbench/document.h>
 #include <starbench/drizzle.h>
-#include <starbench/integration.h>
 #include <starbench/frame_combination.h>
-#include <starbench/local_normalisation.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
+#include <starbench/integration.h>
+#include <starbench/layer.h>
+#include <starbench/layer_transform.h>
+#include <starbench/local_normalisation.h>
 #include <starbench/process.h>
 #include <starbench/registration.h>
 #include <starbench/registration_record.h>
@@ -46,6 +50,7 @@
 #include <iterator>
 #include <limits>
 #include <memory>
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -374,6 +379,70 @@ TEST_CASE("no distortion model is fitted where the stars show none",
     }
 }
 
+namespace {
+
+/// The stars of the wide field as a sensor shows them through a map, each with coma: a quarter of
+/// its light lies away from the axis of the optics, further out by reach pixels at the farthest
+/// corner and by the square of the distance from the axis elsewhere. The axis stands still on the
+/// sensor, off its centre.
+std::vector<FieldStar> stars_with_coma(const Map& map, double reach) {
+    constexpr double axis_x = 0.42 * static_cast<double>(wide_width);
+    constexpr double axis_y = 0.56 * static_cast<double>(wide_height);
+    const double corner = std::hypot(static_cast<double>(wide_width) - axis_x, axis_y);
+    std::vector<FieldStar> stars;
+    for (const FieldStar& star : wide_field()) {
+        const auto at = map(star.x, star.y);
+        const double dx = (at[0] - axis_x) / corner;
+        const double dy = (at[1] - axis_y) / corner;
+        const double r = std::hypot(dx, dy);
+        stars.push_back({at[0], at[1], 0.75 * star.flux});
+        stars.push_back({at[0] + reach * r * dx, at[1] + reach * r * dy, 0.25 * star.flux});
+    }
+    return stars;
+}
+
+} // namespace
+
+TEST_CASE("the distortion model follows lopsided stars across a meridian flip only without noise",
+          "[registration][star_alignment]") {
+    const Map turn = starbench::test::matrix_transform(
+        starbench::test::similarity_matrix(wide_width, wide_height, 180.0, 1.0, 6.0, -4.0));
+    const auto aligned = [&](double noise, bool distortion) {
+        FrameSettings settings;
+        settings.noise = noise;
+        const Image reference = render(stars_with_coma(identity_map(), 2.0), wide_width,
+                                       wide_height, identity_map(), 30, settings);
+        const Image frame = render(stars_with_coma(turn, 2.0), wide_width, wide_height,
+                                   identity_map(), 31, settings);
+        starbench::RegistrationOptions options;
+        options.matching.distortion = distortion;
+        return starbench::align_image(reference, frame, options);
+    };
+    const auto error = [&](const starbench::ImageAlignment& alignment) {
+        return map_error(alignment.match.transform, turn, wide_width, wide_height, 40.0);
+    };
+
+    // Coma pulls the measured places outwards on the sensor, and after the turn the other way.
+    // At a usual noise the held-out pairs do not show it: the matrix alone, bit for bit.
+    const starbench::ImageAlignment plain = aligned(0.004, false);
+    const starbench::ImageAlignment tried = aligned(0.004, true);
+    CHECK_FALSE(tried.match.transform.distortion);
+    CHECK(tried.match.transform.matrix == plain.match.transform.matrix);
+
+    // Hardly any noise: the model is kept, and it follows the coma, not the sky, so that the map
+    // is no nearer to the true one on the whole.
+    const starbench::ImageAlignment clean = aligned(0.0001, false);
+    const starbench::ImageAlignment followed = aligned(0.0001, true);
+    REQUIRE(followed.match.transform.distortion);
+    const auto clean_error = error(clean);
+    const auto followed_error = error(followed);
+    UNSCOPED_INFO("matrix alone: largest " << clean_error[0] << ", RMS " << clean_error[1]);
+    UNSCOPED_INFO("with the model: largest " << followed_error[0] << ", RMS " << followed_error[1]);
+    CHECK(followed.match.rms_residual < clean.match.rms_residual);
+    CHECK(clean_error[1] > 0.05);
+    CHECK(followed_error[1] > clean_error[1]);
+}
+
 TEST_CASE("resampling keeps the flux of stars", "[registration][star_alignment]") {
     // Isolated bright stars on a flat sky.
     std::vector<FieldStar> stars;
@@ -579,10 +648,74 @@ TEST_CASE("the ringing limit keeps dark rings next to bright stars shallow",
 
     SECTION("a limit of 1 is the clamp alone, bit for bit") {
         FrameSettings settings;
+        settings.noise = 0.002;
+        settings.fwhm = 1.3;
         const Image frame = render(stars, width, height, identity_map(), 9, settings);
+        const starbench::ResamplingOptions one{starbench::Interpolation::lanczos3, 1.0};
+
+        // The first pass, before the clamp's light is given back, against Lanczos-3 written out
+        // here: 6 x 6 samples about the corner of four pixels, the weights divided by their sum,
+        // the value held to the range of the 36 samples. 1e-6 is some units in the last place of
+        // these samples, of up to about 2.
+        const auto lanczos = [](double t) {
+            const double p = std::numbers::pi * t;
+            return 3.0 * std::sin(p) * std::sin(p / 3.0) / (p * p);
+        };
+        std::array<double, 6> weights{};
+        double weight_sum = 0.0;
+        for (std::size_t k = 0; k < 6; ++k) {
+            weights[k] = lanczos(static_cast<double>(k) - 2.5);
+            weight_sum += weights[k];
+        }
+        const Image first =
+            starbench::detail::resample_frame_plain_clamp(frame, half, width, height, one, {});
+        double largest = 0.0;
+        std::size_t held = 0;
+        for (std::size_t j = 2; j + 3 < height; ++j) {
+            for (std::size_t i = 2; i + 3 < width; ++i) {
+                double sum = 0.0;
+                double lowest = std::numeric_limits<double>::infinity();
+                double highest = -lowest;
+                for (std::size_t l = 0; l < 6; ++l) {
+                    for (std::size_t k = 0; k < 6; ++k) {
+                        const double sample = frame.at(i + k - 2, j + l - 2);
+                        sum += weights[k] * weights[l] * sample;
+                        lowest = std::min(lowest, sample);
+                        highest = std::max(highest, sample);
+                    }
+                }
+                sum /= weight_sum * weight_sum;
+                const double expected = std::clamp(sum, lowest, highest);
+                held += expected != sum ? 1U : 0U;
+                largest = std::max(largest, std::abs(first.at(i, j) - expected));
+            }
+        }
+        CHECK(held > 100);
+        CHECK(largest < 1e-6);
+
+        // The whole, with the light given back, has the bits of the layer transform, which knows
+        // no ringing limit, away from the edges, where the two treat what lies beyond the image
+        // differently: the kernel and the reach of the light take 3 pixels each.
+        const Image limited_to_all = starbench::resample_frame(frame, half, width, height, one);
+        starbench::Document document(frame);
+        REQUIRE(document.transform_layer(document.active_layer(),
+                                         starbench::LayerTransform::translation(-0.5, -0.5),
+                                         starbench::Interpolation::lanczos3));
+        const Image& moved = *document.layer_at(0).pixels();
+        std::size_t different = 0;
+        for (std::size_t j = 8; j < height - 8; ++j) {
+            for (std::size_t i = 8; i < width - 8; ++i) {
+                different += limited_to_all.at(i, j) != moved.at(i, j) ? 1U : 0U;
+            }
+        }
+        CHECK(different == 0);
+
+        // The default options are those of a call without any, and limit more than the clamp.
+        const Image by_default = starbench::resample_frame(frame, half, width, height);
         CHECK(starbench::test::identical(
-            starbench::resample_frame(frame, half, width, height),
+            by_default,
             starbench::resample_frame(frame, half, width, height, starbench::ResamplingOptions{})));
+        CHECK_FALSE(starbench::test::identical(by_default, limited_to_all));
         CHECK_THROWS_AS(starbench::resample_frame(
                             frame, half, width, height,
                             starbench::ResamplingOptions{starbench::Interpolation::lanczos3, 1.5}),

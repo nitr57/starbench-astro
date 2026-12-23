@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The colour filter array (CFA) of raw data from a one-shot colour sensor: which filter colour
-// each pixel of a single-channel frame saw. docs/architecture.md (section "Calibrating frames",
-// "Colour filter array") gives the keywords read and the rule for files stored bottom up.
+// each pixel of a single-channel frame saw. See docs/procedures/debayer.md for the
+// keywords read and the rule for files stored bottom up.
 
 #pragma once
 

@@ -7,7 +7,7 @@
 // positions around a point and their order of preference (above right first, then above left,
 // below left, below right, right, above, left, below) are those of J. Christensen, J. Marks and
 // S. Shieber, "An Empirical Study of Algorithms for Point-Feature Label Placement", ACM
-// Transactions on Graphics 14 (1995) 203-232, section 2, after E. Imhof, "Positioning Names on
+// Transactions on Graphics 14 (1995) 203-232, after E. Imhof, "Positioning Names on
 // Maps", The American Cartographer 2 (1975) 128-144. Candidates further away with a leader line
 // come after those. A candidate is free when it overlaps no other label, no marker's line, no
 // star's core and stays inside the picture; among the free ones the cost adds the rank, the
@@ -878,7 +878,7 @@ void build_marker(Shown& shown, double em, double scale) {
     switch (kind) {
     case SkyObjectKind::galaxy: {
         // The ellipse broken at the ends of its axes, which leaves the light of the galaxy's
-        // tips free and makes the line lighter; closed where it is smaller than an em across,
+        // tips free and makes the line lighter; closed where its largest radius is below an em,
         // where the gaps would leave only two brackets.
         double largest = 0.0;
         for (const Point& p : outline) {
@@ -2599,8 +2599,8 @@ std::vector<std::vector<Point>> clipped(const std::vector<Point>& points, const 
 }
 
 /// The figure lines as drawn: each piece shortened at the stars it ends on (figure_gap, with the
-/// marker drawn there, if any: one whose centre lies within 0.3 em of the star and that is at
-/// most 3 em across), then clipped at the frame.
+/// marker drawn there, if any: one whose centre lies within 0.3 em of the star and whose radius is
+/// at most 3 em), then clipped at the frame.
 std::vector<std::vector<Point>> finished_figure_lines(const std::vector<FigureRun>& runs,
                                                       const std::vector<DrawnMarker>& markers,
                                                       double em, double marker_scale,
@@ -3146,8 +3146,9 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
     // would meet them, its shadow), with the object kept in its place in the order or moved to
     // where its port now lies; the stack is placed again as near the wished heights as these
     // bounds let it (stacked_tops_within), and of the ways without a crossing or an overlong
-    // leader the one with the fewest leaders over markers, then the shortest, is kept, as long
-    // as it has fewer than before. What remains is the rule's (below).
+    // leader the one that is clearest (clearer: a more important object counts before the number
+    // of leaders over markers), then the shortest, is kept, as long as it is clearer than before.
+    // What remains is the rule's (below).
     const auto clear_markers = [&](std::vector<std::size_t> order, int side) {
         // The objects whose leaders pass another marker, by importance.
         const auto hits_in = [&](const std::vector<std::size_t>& in_order) {
@@ -3322,10 +3323,12 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
             items[order[i]].port = kept[i].second;
         }
     };
-    // Places the callouts of one side; false where a crossing could not be undone.
-    const auto place_side = [&](std::vector<std::size_t> order, int side) {
+    // Places the callouts of one side. Where a crossing could not be undone, the least important
+    // of the objects whose leaders cross.
+    const auto place_side = [&](std::vector<std::size_t> order,
+                                int side) -> std::optional<std::size_t> {
         if (order.empty()) {
-            return true;
+            return std::nullopt;
         }
         const double edge_x = side == 0 ? frame.left : frame.right;
         std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
@@ -3388,18 +3391,29 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
             }
             if (!crossed) {
                 clear_markers(order, side);
-                return true;
+                return std::nullopt;
             }
             if (attempt >= order.size() * order.size()) {
-                return false;
+                std::size_t least = 0;
+                for (const std::size_t i : order) {
+                    for (const std::size_t j : order) {
+                        if (i < j && segments_cross(items[i].shown.centre, items[i].port,
+                                                    items[j].shown.centre, items[j].port)) {
+                            least = std::max(least, j);
+                        }
+                    }
+                }
+                return least;
             }
             std::swap(order[crossed->first], order[crossed->second]);
             place(order);
         }
     };
     // Places every callout: false where the margins do not hold them. tidy is cleared where a
-    // crossing stayed, worst set to an object whose leader is longer than the bound.
+    // crossing stayed; crossed_leader is then the least important object whose leader crosses
+    // another, worst the least important one whose leader is longer than the bound.
     bool tidy = true;
+    std::optional<std::size_t> crossed_leader;
     std::optional<std::size_t> worst;
     const auto place_all = [&] {
         // Split at one x: the objects nearer the left edge go left, as far as the margins hold;
@@ -3444,7 +3458,11 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
             return false;
         }
         const auto [left, right] = margins_at(static_cast<long>(*split));
-        tidy = place_side(left, 0) && place_side(right, 1);
+        const std::optional<std::size_t> crossing_left = place_side(left, 0);
+        const std::optional<std::size_t> crossing_right = place_side(right, 1);
+        // No object is less than any.
+        crossed_leader = std::max(crossing_left, crossing_right);
+        tidy = !crossed_leader;
         // An object sent across the split may cross a leader of the other margin.
         for (const std::size_t a : left) {
             for (const std::size_t b : right) {
@@ -3452,6 +3470,7 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
                     segments_cross(items[a].shown.centre, items[a].port, items[b].shown.centre,
                                    items[b].port)) {
                     tidy = false;
+                    crossed_leader = std::max(a, b);
                 }
             }
         }
@@ -3506,8 +3525,8 @@ bool draw_poster(Image& image, const WorldCoordinates& solution, const Settings&
         }
         // A leader longer than the bound, or a crossing that stayed: the least important of
         // those objects goes, and the callouts are placed again.
-        if (!tidy && !worst) {
-            worst = items.size() - 1;
+        if (!worst) {
+            worst = crossed_leader;
         }
         // A leader that still passes another marker: the less important of the two objects goes,
         // its marker with it, and the callouts are placed again (each round leaves one out, so
@@ -4902,8 +4921,8 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
     // --- Markers and labels ---------------------------------------------------------------------
     // A marker and its label live together: an object whose label finds no free place is left
     // out, marker and all, and the labels are placed again without it, so that its marker's room
-    // goes to the others; after the third placement what finds no place still goes, with the
-    // stars that share its label. Every object left out is named in the outcome.
+    // goes to the others; after the fourth and last placement what finds no place still goes, with
+    // the stars that share its label. Every object left out is named in the outcome.
     const auto joint_designation = [](const Shown& item) {
         std::string text = item.designation;
         const std::size_t space = item.designation.rfind(' ');
@@ -5321,6 +5340,28 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
                 }
             }
         }
+        // Whether the box lies wholly in the outline: its edge does, looked at in steps of
+        // 0.1 em (no outline has another inside it).
+        const auto holds = [&](const ConstellationOutline& outline, const Box& box) {
+            const auto in = [&](double x, double y) {
+                return outline_contains(outline, solution.pixel_to_sky({x, y}));
+            };
+            const auto along = std::ceil(box.width() / (0.1 * em));
+            const auto down = std::ceil(box.height() / (0.1 * em));
+            for (double i = 0.0; i <= along; ++i) {
+                const double x = box.left + box.width() * i / along;
+                if (!in(x, box.top) || !in(x, box.bottom)) {
+                    return false;
+                }
+            }
+            for (double i = 1.0; i < down; ++i) {
+                const double y = box.top + box.height() * i / down;
+                if (!in(box.left, y) || !in(box.right, y)) {
+                    return false;
+                }
+            }
+            return true;
+        };
         std::vector<std::size_t> order(outlines.size());
         std::iota(order.begin(), order.end(), std::size_t{0});
         std::stable_sort(order.begin(), order.end(), [&](std::size_t a, std::size_t b) {
@@ -5349,17 +5390,9 @@ Outcome draw(Image& image, const WorldCoordinates& solution, std::span<const Sky
                                          Cells::spaced)) {
                     continue;
                 }
-                const std::array<Point, 4> corners{{{box.left, box.top},
-                                                    {box.right, box.top},
-                                                    {box.right, box.bottom},
-                                                    {box.left, box.bottom}}};
-                if (std::any_of(corners.begin(), corners.end(),
-                                [&](Point c) { return outline_at(c) != k; })) {
-                    continue;
-                }
                 const double cost =
                     std::hypot(p.x - middle.x, p.y - middle.y) / em + 6.0 * cells.brightness(box);
-                if (!best || cost < best->first) {
+                if ((!best || cost < best->first) && holds(outlines[k], box)) {
                     best = {cost, box};
                 }
             }

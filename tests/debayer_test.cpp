@@ -12,11 +12,15 @@
 #include "test_support.h"
 
 #include <starbench/colour_filter_array.h>
+#include <starbench/cosmetic_correction.h>
 #include <starbench/debayer.h>
+#include <starbench/frame_combination.h>
 #include <starbench/frame_weight.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
 #include <starbench/process.h>
+#include <starbench/psf_signal.h>
+#include <starbench/star_field.h>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -401,6 +405,20 @@ TEST_CASE("Debayering takes NaN samples out and marks their pixels", "[debayer]"
         Debayering report;
         const Image result = starbench::debayer_image(mosaic, pattern, method, report);
         CHECK(report.non_finite == 3);
+        // The HISTORY says what the method makes of them.
+        std::size_t entries = 0;
+        for (const starbench::HeaderKeyword& keyword : result.metadata().keywords) {
+            entries += keyword.name == "HISTORY" &&
+                               keyword.comment ==
+                                   (method == DebayerMethod::superpixel
+                                        ? "3 samples without a value: NaN where a cell has none of "
+                                          "a colour"
+                                        : "3 samples without a value: their pixels are NaN in "
+                                          "every channel")
+                           ? 1U
+                           : 0U;
+        }
+        CHECK(entries == 1);
         if (method == DebayerMethod::superpixel) {
             // Cell (20, 15) lost one green and its blue (GBRG: top right is blue).
             CHECK(std::isfinite(result.at(20, 15, 0)));
@@ -492,6 +510,23 @@ TEST_CASE("Debayering records the noise of each colour, the method and the patte
         starbench::debayer_image(mosaic, pattern, DebayerMethod::bilinear, quiet, false);
     CHECK(find_keyword(unmeasured, "NOISE00") == nullptr);
     CHECK(quiet.noise.empty());
+}
+
+TEST_CASE("Superpixel doubles the pixel size and the pixel scale", "[debayer]") {
+    const CfaPattern pattern = pattern_of("RGGB");
+    Image mosaic(32, 24, 1);
+    for (const char* name : {"XPIXSZ", "YPIXSZ", "PIXSIZE1", "PIXSIZE2", "PIXSCALE", "SCALE"}) {
+        starbench::test::set_keyword(mosaic, name, 1.5);
+    }
+    const Image half = debayer(mosaic, pattern, DebayerMethod::superpixel);
+    const Image full = debayer(mosaic, pattern, DebayerMethod::bilinear);
+    for (const char* name : {"XPIXSZ", "YPIXSZ", "PIXSIZE1", "PIXSIZE2", "PIXSCALE", "SCALE"}) {
+        CAPTURE(name);
+        CHECK(keyword_number(half, name) == 3.0);
+        CHECK(keyword_number(full, name) == 1.5);
+    }
+    // The scale Plate Solve starts from.
+    CHECK(starbench::find_pixel_scale(half.metadata())->arcsec_per_pixel == 3.0);
 }
 
 TEST_CASE("Debayering gives each colour the stored weight of the mosaic", "[debayer]") {
@@ -737,6 +772,46 @@ TEST_CASE("A batch writes colour images or channels, the same for any threads an
     CHECK(frame.limited.above <= both.frames[0].limited.above);
 }
 
+TEST_CASE("A file of one channel has the PSF signal of that channel", "[debayer]") {
+    const auto directory = starbench::test::fresh_directory("debayer_channel_psf_signal");
+    Scene scene;
+    scene.width = 240;
+    scene.height = 200;
+    for (std::size_t k = 0; k < 20; ++k) {
+        scene.stars.push_back({30.0 + 45.0 * static_cast<double>(k % 5),
+                               25.0 + 48.0 * static_cast<double>(k / 5),
+                               0.5,
+                               {1.0, 0.6, 0.3}});
+    }
+    const std::vector<std::filesystem::path> frames{
+        save_mosaic(scene.mosaic(pattern_of("RGGB")), directory / "light.fits", "RGGB", 0, 0)};
+    auto output = output_in(directory / "out");
+    output.kind = starbench::DebayerOutputKind::both;
+    const auto report = starbench::debayer_frames(frames, {}, output);
+    REQUIRE(report.debayered == 1);
+    const auto& paths = report.frames[0].outputs;
+    REQUIRE(paths.size() == 4);
+    const Image colour = starbench::load_image(paths[0]);
+    const auto all = starbench::read_psf_signal(colour.metadata(), 3);
+    REQUIRE(all.has_value());
+    REQUIRE(all->channels[0].flux > 1.2 * all->channels[1].flux);
+    REQUIRE(all->channels[1].flux > 1.2 * all->channels[2].flux);
+    for (std::size_t c = 0; c < 3; ++c) {
+        CAPTURE(c);
+        const Image channel = starbench::load_image(paths[1 + c]);
+        const auto own = starbench::read_psf_signal(channel.metadata(), 1);
+        REQUIRE(own.has_value());
+        CHECK(own->channels[0].flux == all->channels[c].flux);
+        CHECK(own->channels[0].mean_flux == all->channels[c].mean_flux);
+        CHECK(own->channels[0].background == all->channels[c].background);
+        CHECK(own->channels[0].background_noise == all->channels[c].background_noise);
+        CHECK(own->channels[0].stars == all->channels[c].stars);
+        CHECK(own->profile == all->profile);
+        CHECK(find_keyword(channel, "PSFFLX01") == nullptr);
+        CHECK(find_keyword(channel, "PSFSGN02") == nullptr);
+    }
+}
+
 TEST_CASE("A cancelled debayer batch leaves no partial results", "[debayer]") {
     const auto directory = starbench::test::fresh_directory("debayer_cancel");
     Scene scene;
@@ -773,6 +848,12 @@ TEST_CASE("A cancelled debayer batch leaves no partial results", "[debayer]") {
         CHECK(name.ends_with("_debayered.fits"));
         CHECK(starbench::load_image(output.directory / name).channels() == 3);
     }
+}
+
+TEST_CASE("The memory budget of a debayer or cosmetic batch is that of the other commands",
+          "[debayer][cosmetic]") {
+    CHECK(starbench::DebayerOutput{}.memory_budget == starbench::default_frame_memory_budget());
+    CHECK(starbench::CosmeticOutput{}.memory_budget == starbench::default_frame_memory_budget());
 }
 
 TEST_CASE("Debayering gives the same image for any number of threads", "[debayer]") {

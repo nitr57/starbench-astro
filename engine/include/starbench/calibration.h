@@ -2,8 +2,8 @@
 
 // Calibrating frames with master bias, dark, flat and flat-dark frames: the light minus the bias
 // and the dark current, divided by the flat scaled to a mean of 1, with the pedestals of the
-// inputs taken off and an output pedestal added. docs/architecture.md (section "Calibrating
-// frames") gives the formulas, the conventions and the literature.
+// inputs taken off and an output pedestal added. See
+// docs/procedures/calibration.md for the formulas, the conventions and the literature.
 
 #pragma once
 
@@ -35,7 +35,8 @@ namespace starbench {
 /// p / 65535 to the samples, whose range is 0 to 1.
 inline constexpr double pedestal_data_numbers = 65535.0;
 
-/// The largest automatic output pedestal, in data numbers.
+/// The largest automatic output pedestal, in data numbers: so that a frame with a wrong master,
+/// far below 0, does not get a pedestal that hides the mistake.
 inline constexpr double maximum_automatic_pedestal = 1000.0;
 
 /// How the master flat is scaled to a mean of 1: each group of samples is divided by its own
@@ -98,8 +99,8 @@ enum class OutputPedestal {
 enum class DarkScaling {
     /// Subtracted as it is (factor 1).
     none,
-    /// By the ratio of the light's dark time to the dark's: DARKTIME, else EXPTIME, else EXPOSURE
-    /// of each header.
+    /// By the ratio of the light's dark time to the dark's: DARKTIME, else the exposure of one
+    /// frame (DIT, else EXPTIME or EXPOSURE where no TEXPTIME marks a total) of each header.
     exposure_time,
     /// For each light the factor k that leaves the least noise of the dark current: the k that
     /// minimises the variance of the small-scale part of light - k x dark current over the
@@ -142,8 +143,9 @@ enum class DarkScaling {
     /// dark_fits where the caller knows it (the assignment of masters of preprocessing decides it
     /// for a group of lights, DarkMatch of starbench/preprocessing_masters.h), else
     /// dark_fits_light of the light's and the dark's headers, by the same rules. For a dark that
-    /// fits, the factor of optimise is measured all the same, but not applied
-    /// (FrameCalibration::measured_dark_scale); where it differs clearly from 1
+    /// fits, the factor of optimise is measured all the same, with a master bias or a dark that is
+    /// free of the bias, but not applied (FrameCalibration::measured_dark_scale); where it differs
+    /// clearly from 1
     /// (dark_scale_differs_clearly) a warning names it, since the dark then fits by its header
     /// only.
     automatic,
@@ -235,7 +237,8 @@ struct CalibrationOptions {
     std::optional<std::filesystem::path> master_dark;
     /// A master flat. Without master_flat_dark it must be free of bias and dark signal: made from
     /// flat frames from which a master bias or a master flat-dark was subtracted (see
-    /// FrameCombinationOptions::subtract).
+    /// FrameCombinationOptions::subtract). One whose HISTORY says that combine_frames made it
+    /// with nothing subtracted gives a warning.
     std::optional<std::filesystem::path> master_flat;
     /// A master dark of the flats' exposure (a flat-dark), subtracted from the master flat before
     /// it is scaled. Needs a master flat.
@@ -298,7 +301,8 @@ struct CalibrationOptions {
 
     /// Limits the results to 0 to 1 (on by default; integer output formats limit them anyway,
     /// see CalibrationOutput::sample_format). Off, the results keep their values below 0 and
-    /// above 1, so that the mean of a dark background is not raised.
+    /// above 1, so that the mean of a dark background is not raised. An infinite result is NaN
+    /// either way.
     bool clip = true;
 
     /// Takes an input whose samples are in data numbers rather than in 0 to 1 back to 0 to 1:
@@ -329,7 +333,7 @@ struct CalibrationOptions {
     bool detect_defects = false;
     DefectDetectionOptions defect_detection;
     /// Which neighbours judge and replace a defect; automatic chooses those of the same CFA
-    /// colour for a single-channel light whose header has BAYERPAT.
+    /// colour for a single-channel light whose header names the filters of a 2 x 2 cell (BAYERPAT).
     DefectNeighbours defect_neighbours = DefectNeighbours::automatic;
     /// Finds the defects that recur in the series of lights (SeriesDefectFinder, with the limits,
     /// sharpest stars and test across the colours of defect_detection) and replaces them as the
@@ -410,7 +414,7 @@ struct FrameCalibration {
     /// recorded in NOISE00, NOISE01, ...: the standard deviation of the finest starlet detail
     /// layer, over its noise factor, where no layer holds significant structure (the
     /// multiresolution support of J.-L. Starck and F. Murtagh, PASP 110 (1998) 193; the engine's
-    /// estimator, docs/architecture.md), measured on the calibrated frame
+    /// estimator, see docs/methods/noise-estimation.md), measured on the calibrated frame
     /// before the clipping; for a single-channel frame with a CFA, on each of the four planes of
     /// the places of the cell, combined as the root of the mean of their squares. Empty without
     /// CalibrationOptions::measure_noise.
@@ -453,8 +457,8 @@ class CalibrationMasters {
     /// masters, empty or overlapping targets; limits of the defect correction that are not valid,
     /// see check_defect_correction) and ProcessError for masters of different sizes (the defect
     /// map among them, which may have one channel), an empty master, a master above the range of
-    /// data numbers, a flat whose mean is not above 0, or scaling per CFA colour without a
-    /// pattern.
+    /// data numbers (with detect_data_numbers), a flat whose mean is not above 0, or scaling per
+    /// CFA colour without a pattern.
     explicit CalibrationMasters(CalibrationOptions options, const ExecutionContext& context = {});
 
     [[nodiscard]] const CalibrationOptions& options() const noexcept { return options_; }
@@ -520,9 +524,9 @@ class CalibrationMasters {
     /// 32-bit integer data numbers; without it the image is taken as loaded from a top-down file
     /// of floating-point samples. Throws ProcessError if the image does not have the masters'
     /// size and channels, if the dark is to be scaled and a dark time is missing, or if the image
-    /// is above the range of data numbers, and ProcessCancelled; in these cases the image is left
-    /// as it was. An empty image (skip_empty_frames) is left as it was too. The result is the
-    /// same with any number of threads.
+    /// is above the range of data numbers (with detect_data_numbers), and ProcessCancelled; in
+    /// these cases the image is left as it was. An empty image (skip_empty_frames) is left as it
+    /// was too. The result is the same with any number of threads.
     FrameCalibration calibrate(Image& light, std::string_view light_name,
                                const ExecutionContext& context = {},
                                const ImageFileInfo* file = nullptr) const;

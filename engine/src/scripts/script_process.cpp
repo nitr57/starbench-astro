@@ -17,9 +17,12 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <string>
+#include <system_error>
 
 namespace starbench::detail {
 
@@ -152,12 +155,103 @@ std::string duration_text(double seconds) {
     return plural(whole, "second");
 }
 
+/// The last lines of a script's error output as one message, or nothing if it wrote none; empty
+/// lines are left out.
+std::string error_output_message(const std::vector<std::string>& lines) {
+    constexpr std::size_t most_lines = 20;
+    std::vector<std::string_view> written;
+    for (const std::string& line : lines) {
+        if (!trimmed(line).empty()) {
+            written.emplace_back(line);
+        }
+    }
+    if (written.empty()) {
+        return {};
+    }
+    std::string text = "error output:";
+    std::size_t first = 0;
+    if (written.size() > most_lines) {
+        text = "the last " + std::to_string(most_lines) + " lines of the error output:";
+        first = written.size() - most_lines;
+    }
+    for (std::size_t i = first; i < written.size(); ++i) {
+        text += "\n";
+        text += written[i];
+    }
+    return text;
+}
+
 /// What the runner said while the script ran.
 struct RunnerState {
     std::optional<double> progress;
     std::string error;
     std::string missing;
 };
+
+/// The value of an environment variable that lists folders; empty if it is not set.
+std::filesystem::path environment_paths(const char* name) {
+#if defined(_WIN32)
+    const std::wstring wide(name, name + std::char_traits<char>::length(name));
+#if defined(__MINGW32__)
+    const wchar_t* found = _wgetenv(wide.c_str());
+    return found != nullptr ? std::filesystem::path(found) : std::filesystem::path();
+#else
+    wchar_t* value = nullptr;
+    std::size_t size = 0;
+    if (_wdupenv_s(&value, &size, wide.c_str()) != 0 || value == nullptr) {
+        return {};
+    }
+    std::filesystem::path result(value);
+    std::free(value);
+    return result;
+#endif
+#else
+    const char* value = std::getenv(name);
+    return value != nullptr ? std::filesystem::path(value) : std::filesystem::path();
+#endif
+}
+
+/// The list of folders without the script folder and the folders in it: Python looks through this
+/// list for its own modules before the runner can refuse a file (script_runner.py).
+std::filesystem::path without_folder(const std::filesystem::path& list,
+                                     const std::filesystem::path& folder) {
+#if defined(_WIN32)
+    constexpr std::filesystem::path::value_type separator = L';';
+#else
+    constexpr std::filesystem::path::value_type separator = ':';
+#endif
+    const auto inside = [&folder](std::filesystem::path place) {
+        std::error_code error;
+        place = std::filesystem::weakly_canonical(std::filesystem::absolute(place, error), error);
+        while (!error) {
+            if (std::filesystem::equivalent(place, folder, error)) {
+                return true;
+            }
+            // A folder that is not there has a parent that may be.
+            error.clear();
+            if (place == place.parent_path()) {
+                break;
+            }
+            place = place.parent_path();
+        }
+        return false;
+    };
+    const std::filesystem::path::string_type& text = list.native();
+    std::filesystem::path::string_type kept;
+    std::size_t start = 0;
+    while (start <= text.size()) {
+        const std::size_t end = std::min(text.find(separator, start), text.size());
+        const std::filesystem::path::string_type part = text.substr(start, end - start);
+        if (!part.empty() && !inside(part)) {
+            if (!kept.empty()) {
+                kept += separator;
+            }
+            kept += part;
+        }
+        start = end + 1;
+    }
+    return {kept};
+}
 
 class ScriptProcess final : public Process {
   public:
@@ -173,9 +267,15 @@ class ScriptProcess final : public Process {
             return declaration().label + " is a script, which runs in Python: " + python.problem;
         }
         if (!script_approved(*this)) {
+            std::string modules;
+            for (const ScriptModule& module : source_.modules) {
+                modules += (modules.empty() ? " and the modules it imports from the script folder, "
+                                            : ", ") +
+                           module.name + (&module == &source_.modules.back() ? "," : "");
+            }
             return declaration().label + " runs only after you have allowed its script " +
-                   file_name() + " (version " + source_.version() +
-                   ") to run: a script is a program with your rights. The program shows the "
+                   file_name() + " (version " + source_.version() + ")" + modules +
+                   " to run: a script is a program with your rights. The program shows the "
                    "script and asks when you apply it.";
         }
         return std::nullopt;
@@ -204,6 +304,9 @@ class ScriptProcess final : public Process {
         const ExchangeFolder folder("script");
         write_npy(input, folder.file("input.npy"));
         write_text(folder.file("script.py"), source_.text, file_name());
+        for (std::size_t i = 0; i < source_.modules.size(); ++i) {
+            write_text(folder.file(module_file(i)), source_.modules[i].text, file_name());
+        }
         write_text(folder.file("starbench_runner.py"), kernels::script_runner, file_name());
         if (source_.kind == ScriptKind::siril) {
             std::filesystem::create_directory(folder.file("sirilpy"));
@@ -226,12 +329,19 @@ class ScriptProcess final : public Process {
                            {"PYTHONUTF8", "1"},
                            {"PYTHONDONTWRITEBYTECODE", "1"},
                            {"SIRIL_PYTHON_CLI", "1"}};
+        const std::filesystem::path modules = environment_paths("PYTHONPATH");
+        if (!modules.empty()) {
+            run.environment.emplace_back(
+                "PYTHONPATH", path_argument(without_folder(modules, source_.file.parent_path())));
+        }
         const double limit = external_time_limit();
         run.time_limit =
             std::chrono::milliseconds(std::llround(std::min(limit, 365.0 * 86400.0) * 1000.0));
         run.cancel = context.cancel;
         run.on_line = [&](OutputStream stream, std::string_view line) {
             if (stream == OutputStream::standard_error) {
+                // Told once the script has ended: many write a progress bar there, of which every
+                // redrawing is a line.
                 return;
             }
             constexpr std::string_view protocol = "starbench:";
@@ -305,7 +415,11 @@ class ScriptProcess final : public Process {
         if (context.cancel_requested()) {
             throw ProcessCancelled();
         }
-        return read_npy(folder.file("output.npy"), input, label + " (" + file_name() + ")");
+        Image output = read_npy(folder.file("output.npy"), input, label + " (" + file_name() + ")");
+        if (const std::string text = error_output_message(result.error_lines); !text.empty()) {
+            context.report_message(label + ": " + text);
+        }
+        return output;
     }
 
   private:
@@ -324,13 +438,26 @@ class ScriptProcess final : public Process {
         return declaration;
     }
 
+    /// The file in the exchange folder that holds the text of a module; no name Python imports.
+    [[nodiscard]] static std::string module_file(std::size_t index) {
+        return "module_" + std::to_string(index) + ".txt";
+    }
+
     [[nodiscard]] std::string file_name() const { return path_text(source_.file.filename()); }
 
     [[nodiscard]] std::string request(const Image& input, const ParameterSet& parameters) const {
         std::string text = "{\"api\": 1, \"kind\": ";
         text += source_.kind == ScriptKind::siril ? "\"siril\"" : "\"starbench\"";
         text += ", \"script_name\": " + json_text(file_name());
-        text += ", \"script_folder\": " + json_text(path_text(source_.file.parent_path()));
+        text += ", \"script_folder\": " +
+                json_text(path_text(std::filesystem::absolute(source_.file).parent_path()));
+        text += ", \"modules\": [";
+        for (std::size_t i = 0; i < source_.modules.size(); ++i) {
+            const ScriptModule& module = source_.modules[i];
+            text += (i > 0 ? ", [" : "[") + json_text(module.name) + ", " +
+                    json_text(path_text(module.file)) + ", " + json_text(module_file(i)) + "]";
+        }
+        text += "]";
         text += ", \"parameters\": {";
         const auto& declared = declaration().parameters;
         for (std::size_t i = 0; i < declared.size(); ++i) {

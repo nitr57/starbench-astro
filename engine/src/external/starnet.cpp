@@ -7,9 +7,10 @@
 //     starnet2 --input <image> --output <starless> [--mask <stars>] [--unscreen <stars>]
 //         [--stride <even, 2..512>] [--upsample] [--linear] [--machine-progress]
 //
-// Float FITS input must lie in 0..1 without --linear and must not hold NaN or infinities; images
-// must be at least 512 x 512 pixels (256 x 256 with --upsample). FITS output from FITS input keeps
-// the sample type, here 32-bit floating point. --mask writes the stars as the positive difference
+// Float FITS input must lie in 0..1 without --linear and must not hold NaN or infinities; the
+// bridge limits the samples to 0..1 with --linear too (input_form). Images must be at least
+// 512 x 512 pixels (256 x 256 with --upsample). FITS output from FITS input keeps the sample
+// type, here 32-bit floating point. --mask writes the stars as the positive difference
 // input - starless, limited to 0..1; --unscreen writes a star layer for screen blending, with
 // which 1 - (1 - starless) (1 - stars) gives the input back. --machine-progress prints progress
 // events as JSON lines on standard error; their fields are not documented, so the bridge takes
@@ -58,7 +59,9 @@ class StarnetStarRemoval final : public Bridge {
             "the image with its neural network. Starbench hands StarNet2 the image as a 32-bit "
             "FITS file in a temporary folder, runs it and takes its result back: the starless "
             "image, or the stars alone. Header keywords stay those of the image. It needs the "
-            "command-line program starnet2 of StarNet2 2.6 or newer.\n\n"
+            "command-line program starnet2 of StarNet2 2.6 or newer; Starbench does not check the "
+            "version.\n"
+            "\n"
             "StarNet2 works on stretched images. For a linear image, switch on \"Linear image\": "
             "StarNet2 then brightens the image for its network and reverses that afterwards, so "
             "that the result is linear too. StarNet2 takes samples from 0 to 1 only: Starbench "
@@ -75,7 +78,8 @@ class StarnetStarRemoval final : public Bridge {
             "instead of running StarNet2 again for undo and redo.\n\n"
             "StarNet2 comes with a licence agreement of its own, which you accept once: before "
             "StarNet2 first runs, Starbench shows the agreement of your copy and asks you to "
-            "accept it, and asks again only when its terms change.";
+            "accept it. It asks again if the terms or their path change, or if the program "
+            "changes after you selected the file of the agreement yourself.";
         declaration.external_tool = "starnet";
         declaration.keeps_size = true;
         // A reduced preview would mislead: another program judges the pixels.

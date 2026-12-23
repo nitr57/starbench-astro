@@ -18,17 +18,18 @@
 //   fx = max(1, |row 1 of the matrix of to_source|), the number of image pixels along x that one
 //   result pixel spans (fy alike), so that the kernel averages over the footprint of the result
 //   pixel instead of skipping samples (P. S. Heckbert, "Fundamentals of Texture Mapping and Image
-//   Warping", Master's thesis, UC Berkeley, 1989, sections 3 and 4: the resampling filter as the
-//   reconstruction filter convolved with the prefilter, approximated by the reconstruction filter
-//   scaled to the footprint). Without reduction fx = fy = 1 and the kernel interpolates. For maps
-//   that do not turn the image (resampling, crops), the weights of every column and every row are
-//   computed once; for turned maps once per pixel.
+//   Warping", Master's thesis, UC Berkeley, 1989: the resampling filter as the reconstruction
+//   filter convolved with the prefilter, approximated by the reconstruction filter scaled to the
+//   footprint). Without reduction fx = fy = 1 and the kernel interpolates. For maps that do not
+//   turn the image (resampling, crops), the weights of every column and every row are computed
+//   once; for turned maps once per pixel.
 //   Kernels (t in units of the widened pixel):
 //     bilinear       1 - |t| (|t| < 1);
 //     bicubic        Keys' cubic convolution with a = -1/2 (R. G. Keys, "Cubic convolution
 //                    interpolation for digital image processing", IEEE Trans. ASSP 29 (1981)
 //                    1153-1160), which is also the Catmull-Rom spline;
-//     bspline        the cubic B-spline, (4 - 6t^2 + 3|t|^3) / 6 and (2 - |t|)^3 / 6;
+//     bspline        the cubic B-spline, (4 - 6t^2 + 3|t|^3) / 6 and (2 - |t|)^3 / 6: the filter
+//                    of Mitchell and Netravali (next) with B = 1 and C = 0;
 //     mitchell       the cubic filter of D. P. Mitchell and A. N. Netravali, "Reconstruction
 //                    filters in computer graphics", Computer Graphics 22(4) (SIGGRAPH 88),
 //                    221-228, with B = C = 1/3, the pair they recommend;
@@ -77,6 +78,7 @@
 
 #include <starbench/colour_filter_array.h>
 #include <starbench/common_area.h>
+#include <starbench/flux_scale.h>
 #include <starbench/geometry.h>
 #include <starbench/world_coordinates.h>
 
@@ -221,9 +223,10 @@ ParameterDeclaration interpolation_parameter(std::optional<ParameterCondition> u
         .identifier = "interpolation",
         .label = "Interpolation",
         .help = "How the new pixels are computed from the pixels of the image" + help_condition +
-                ". When the image is reduced, every method averages over the pixels that one new "
-                "pixel covers, so that fine detail and noise do not alias. Crops by whole pixels, "
-                "quarter turns and mirror images copy the pixels exactly whatever is chosen.",
+                ". When the image is reduced, every method but Nearest neighbour averages over the "
+                "pixels that one new pixel covers, so that fine detail and noise do not alias. "
+                "Crops by whole pixels, quarter turns and mirror images copy the pixels exactly "
+                "whatever is chosen.",
         .kind = ChoiceParameter{.options = std::move(options), .default_value = "auto"},
         .advanced = false,
         .used_when = std::move(used_when),
@@ -476,6 +479,7 @@ double kernel_weight(ResamplingKernel kernel, double t) {
         }
         return 0.0;
     case ResamplingKernel::bspline:
+        // B = 1, C = 0 in the general form of Mitchell and Netravali (their equation 8).
         if (a < 1.0) {
             return (4.0 + a * a * (3.0 * a - 6.0)) / 6.0;
         }
@@ -869,6 +873,10 @@ void move_world_coordinates(ImageMetadata& metadata, const GeometryPlan& plan,
     }
     const WorldCoordinatesReading reading = read_world_coordinates(metadata);
     if (reading.solution) {
+        if (!reading.note.empty()) {
+            context.report_caution(label + ": " + reading.note +
+                                   ", and they are gone from the header of the result.");
+        }
         write_world_coordinates(metadata,
                                 with_pixels_moved(*reading.solution, map.matrix, map.offset));
         return;
@@ -884,6 +892,16 @@ void move_world_coordinates(ImageMetadata& metadata, const GeometryPlan& plan,
             ", which it cannot move with the pixels; a wrong solution is worse "
             "than none. Solve the result again if it needs one.");
     }
+}
+
+/// Whether sides that shrink or grow by one number, each then rounded to a whole pixel, give the
+/// result of the plan: the two ranges of numbers that round to its width and to its height have
+/// one in common. along_x and along_y are the width and the height of a result pixel in image
+/// pixels.
+bool rounded_from_one_scale(const GeometryPlan& plan, double along_x, double along_y) {
+    const double half_x = 0.5 / (along_x * static_cast<double>(plan.width));
+    const double half_y = 0.5 / (along_y * static_cast<double>(plan.height));
+    return std::abs(1.0 / along_x - 1.0 / along_y) <= half_x + half_y;
 }
 
 void scale_pixel_keywords(ImageMetadata& metadata, const GeometryPlan& plan,
@@ -919,14 +937,20 @@ void scale_pixel_keywords(ImageMetadata& metadata, const GeometryPlan& plan,
             scale_keyword(*y, along_y);
         }
     }
-    const bool square = std::abs(along_x - along_y) <= 1e-12 * std::max(along_x, along_y);
+    // The side of a square of a result pixel's area, in image pixels.
+    const double side = along_x == along_y ? along_x : std::sqrt(along_x * along_y);
+    rescale_flux_scale(metadata, side);
+    // Pixels that differ from squares only because both sides are whole numbers of pixels still
+    // have one pixel scale, the mean of the two.
+    const bool one_scale = std::abs(along_x - along_y) <= 1e-12 * std::max(along_x, along_y) ||
+                           rounded_from_one_scale(plan, along_x, along_y);
     for (const std::string_view name : {std::string_view("PIXSCALE"), std::string_view("SCALE")}) {
         HeaderKeyword* keyword = find(metadata, name);
         if (keyword == nullptr || !numeric(*keyword)) {
             continue;
         }
-        if (square) {
-            scale_keyword(*keyword, along_x);
+        if (one_scale) {
+            scale_keyword(*keyword, side);
         } else {
             erase(metadata, name);
             context.report_caution(label + " removed " + std::string(name) +
@@ -1010,11 +1034,12 @@ void follow_colour_filter_array(const Image& input, ImageMetadata& metadata,
 
 } // namespace
 
-void move_header(ImageMetadata& metadata, const GeometryPlan& plan, const std::string& label,
+void move_header(ImageMetadata& metadata, std::size_t width, std::size_t height,
+                 const GeometryPlan& plan, const std::string& label,
                  const ExecutionContext& context) {
     move_world_coordinates(metadata, plan, label, context);
     scale_pixel_keywords(metadata, plan, label, context);
-    move_common_area(metadata, plan);
+    move_common_area(metadata, width, height, plan);
 }
 
 Image apply_geometry(const Image& input, const GeometryPlan& plan, const std::string& label,
@@ -1039,7 +1064,7 @@ Image apply_geometry(const Image& input, const GeometryPlan& plan, const std::st
     }
     move_world_coordinates(metadata, plan, label, context);
     scale_pixel_keywords(metadata, plan, label, context);
-    move_common_area(metadata, plan);
+    move_common_area(metadata, input.width(), input.height(), plan);
     output.metadata() = std::move(metadata);
     return output;
 }

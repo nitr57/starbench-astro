@@ -105,8 +105,9 @@ whatever the file declares). Its attributes:
   `"1.1"` for ordinary projects and `"1.2"` for projects containing variants.
 - `reader`: the oldest format version that renders the file correctly; missing, it is `format`. A reader
   whose format version is at least that reads the file and ignores the elements and attributes it does
-  not know. They are gone when it saves the project again. One whose version is older opens the composite
-  only (see [Reading](#reading)).
+  not know. They are gone when it saves the project again; Python's `read_project` warns of that when
+  `format` is newer than its own. One whose version is older opens the composite only (see
+  [Reading](#reading)).
 - `program`: the version of Starbench that wrote the file. Processes have no version of their
   own, so this says which program's settings the adjustment layers have.
 - `active`: the id of the active layer, required; `active-mask="true"` when its mask is chosen.
@@ -174,13 +175,21 @@ form a valid compressed frame of the same size would otherwise be read as someth
 sample comes back bit for bit, values outside 0 to 1, infinities and NaN with its payload
 included.
 
-A block may carry a `checksum` (section 10.5), which the writer does not write and which another
-program may add: `sha-1`, `sha-256`, `sha-512`, `sha3-256` or `sha3-512` (and the names without the
-hyphen), with the digest in hexadecimal over the block as stored. The reader verifies it before
-it decodes the block ([S3]) and refuses a project whose block does not match with a message naming the
-block, such as "sb:Pixels of sb:Layer '1'"; a block with a checksum of another algorithm is
-refused too, since it cannot be verified. Other XISF images are verified the same way, and an
-image with a checksum of an unknown algorithm is unavailable, as the specification asks.
+A block may carry a `checksum` (section 10.5). With **Add checksums** in Save As, or `checksums=True` of
+Python's `save_project`, the writer gives one to every data block: the composite, its ICC profile, and
+each layer, mask, selection and snapshot. It is `sha-256:` and the digest of the bytes as stored,
+compressed if they are. Without the option, which is off by default, the file has none. The attribute is
+the specification's own, so the format version stays the same. The program keeps the setting of an opened
+project when it saves it. What stands in the header itself, such as keywords, steps, settings and the ICC
+profile of a snapshot, is not covered.
+
+The reader takes checksums with any of these algorithms, whoever wrote the file: `sha-1`, `sha-256`,
+`sha-512`, `sha3-256` or `sha3-512` (and the names without the hyphen), with the digest in hexadecimal
+over the block as stored. The reader verifies it before it decodes the block ([S3]) and refuses a project
+whose block does not match with a message naming the block, such as "sb:Pixels of sb:Layer '1'"; a block
+with a checksum of another algorithm is refused too, since it cannot be verified. Other XISF images are
+verified the same way, and an image with a checksum of an unknown algorithm is unavailable, as the
+specification asks.
 
 ### History, workflows and snapshots
 
@@ -218,9 +227,8 @@ The numbers of `kind`:
 - 22 paint, 23 gradient, 24 fill
 - 26 add a group, 27 group, 28 ungroup, 29 merge a group; 30 clip a layer, 31 release it
 
-A new kind gets a new number; those given keep theirs. A reader refuses the whole file when it meets a number
-it does not know, unless the file is opened as a flat picture for one of the reasons under
-[Reading](#reading).
+A new kind gets a new number; those given keep theirs. A file with a number that the reader does not know,
+also in a snapshot, opens as a flat picture (see [Reading](#reading)).
 
 The optional pair of attributes `hidden` and `disabled-masks` on a process step lists the space-separated
 layer identifiers whose visibility or mask was switched off when the process started. An empty list means
@@ -248,26 +256,25 @@ Its attributes are `name`, `ms`, `active`, `active-mask` and `next-layer`, and t
 [variant](#variants).
 Its `sb:Composite` is a compressed Float32 block with its own geometry, FITS keywords, display
 function if present and optional `sb:Profile` (its attribute `hex` holds the ICC bytes in lower-case
-hexadecimal). A reader takes snapshots of one or three channels only; what that means for a project is under
-[Reading](#reading). Pixel layers, masks
+hexadecimal). A snapshot can have any number of channels, as the document can. Pixel layers, masks
 and selections use the same block format as the main document. The application opens this
 picture and stack as an independent unsaved image. Further edits can render adjustment layers
 with the installed process implementations. Layers and snapshots sharing immutable pixels
-can reference the same attachment. The reader shares these pixels when geometry and decoding
-instructions agree. The application opens the current stack and the history of each snapshot.
+can reference the same attachment. The reader shares these pixels when geometry, decoding
+instructions and checksum agree. The application opens the current stack and the history of each snapshot.
 Snapshot pixels are read on demand from the original open file, even if its path has since
 been replaced. Opening or restoring a snapshot decodes its stack on a worker. When saving an
 opened project, the writer sizes the header from the recorded dimensions and layer structure
 without decoding snapshot pixels. It processes deferred blocks one at a time. References to
-the same attachment with matching geometry and decoding instructions share one read and
-one write. Checksummed blocks are verified separately. Masks and selections are checked for
+the same attachment with matching geometry, decoding instructions and checksum share one read and
+one write. A reference with another checksum is verified separately. Masks and selections are checked for
 values outside the unit interval even when a pixel layer uses the same attachment.
 
-After decoding and validating a block, the writer can reuse its original compressed bytes
-when the codec, shuffle and subblock sizes match the project format. Otherwise it compresses
-the decoded samples. The progress estimate counts shared attachments once and removes the
-cost of any further duplicate as soon as the writer identifies it. A damaged snapshot block
-can be reported on use or save. A failed save leaves the destination unchanged.
+After decoding and validating a block, the writer can reuse its original compressed bytes when the codec,
+shuffle and subblock sizes match the project format. Otherwise it compresses the decoded samples. The
+progress estimate counts shared attachments once and removes the cost of any further duplicate as soon as
+the writer identifies it. The checksum of a reused block is computed anew from the bytes written. A
+damaged snapshot block can be reported on use or save. A failed save leaves the destination unchanged.
 
 ### Variants
 
@@ -308,35 +315,41 @@ leaves an existing file as it was. The program saves on a worker thread from a c
 
 - **A newer format.** A file whose `reader` version is newer than the reader's opens as its composite. The
   program says "… is a Starbench project written by a newer Starbench; it was opened as a flat picture. Its
-  layers are not kept if you save it here."
-- **An unknown process.** The same happens when an adjustment layer has a process, a parameter or a value that
-  the reader does not know or refuses, since leaving the layer out would change the picture. One such layer
-  is enough, also in a snapshot or a variant: then the whole project opens as a flat picture. The message
-  names the process.
-- **Saving such a picture** to the same file asks first: "… is a Starbench project that was opened as a flat
-  picture. Saving here replaces its layers with this image." Save it under another name to keep the project.
+  layers are not kept if you save it here." The same happens when a step, also one of a snapshot or a
+  variant, has a number of its `kind` that the reader does not know.
+- **An unknown process.** A project also opens as a flat picture when one of its current layers is an
+  adjustment layer with a process, a parameter or a value that the reader does not know or refuses, since
+  leaving the layer out would change the picture. The message names the process.
+- **An unknown process in a snapshot or a variant.** Only that snapshot or variant is left out; the current
+  layers and the others are read. The tree of variants is joined as if it had been deleted: its children move
+  to its parent, the first child of a root takes its place, and for the main variant the open one becomes the
+  main one. The next save writes the project without it. The program and Python's `read_project` name it. If it
+  is the variant that is open, the project opens as a flat picture.
+- **A newer `format` that this reader may read** (its `reader` version is not newer): the layers are read and
+  what the reader does not know is passed over. The program and Python's `read_project` say so.
+- **Saving over a file that was not read whole** asks first, with Cancel as the default: for a flat picture "…
+  is a Starbench project that was opened as a flat picture. Saving here replaces its layers with this image.",
+  for the others that the parts left out are removed from the file. Save under another name to keep the project.
+  The MCP tool `open_image` gives what was not read as `file_not_read`; `save_image` replaces the file only with
+  `overwrite`.
 - **A changed composite.** If the hash differs from the one written, another program changed the picture and
   kept the project element. The program says so and lets the user open the layers as saved or the changed
   picture alone. The layers do not have that change, and saving them drops it from the file.
-- **Snapshots or variants with two, four or more channels.** The program saves such a project with all
-  its layers, steps, snapshots and variants, but cannot open it again. One snapshot or variant is enough:
-  File › Open and Python's `read_project` then refuse the whole file with "invalid snapshot size", the
-  current layers included. Saving does not check this. The composite can still be read by the
-  command-line tool and Python's `load_image`. Projects of one or three channels, and projects without
-  snapshots and variants, are not affected.
 - **Damaged files.** A file is refused when its header is damaged, or when the composite or a block of
   the current layers is cut off, does not decode or does not match its size or its checksum. So is one
-  with an unknown number of a step, also in a snapshot, or with current layers that break the rules of
+  with a step whose `kind` is no number, also in a snapshot, or with current layers that break the rules of
   the document (sizes, mask values, identifiers, the order of groups, clipping without a base, an active
-  layer that is not there). File › Open does not fall back to the picture. If the header and the
-  composite are whole, the command-line tool and Python's `load_image` still read it.
+  layer that is not there). If the header and the composite are whole, File › Open and the MCP tool
+  `open_image` then open the composite as a flat picture and say why the layers could not be read; they do not
+  when memory ran out. The command-line tool and Python's `load_image` read the composite too.
 - **Damaged snapshots and variants.** The blocks they do not share with the current layers lie behind
-  those, and are checked only when the snapshot or variant is used or the project is saved. A file cut
-  off there opens without a message. The error comes when the snapshot or variant is used, and saving the
-  project fails; the file that was there stays.
-- **Damage that is not found.** Starbench writes no checksums. If changed bytes in a layer still decode, the
-  wrong values are read without a message; in a mask or a selection only values outside 0 to 1 are noticed.
-  In the composite such damage changes the hash and is reported as a change by another program.
+  those, and are checked, their checksums included, only when the snapshot or variant is used or the
+  project is saved. A file cut off or damaged there opens without a message. The error comes when the
+  snapshot or variant is used, and saving the project fails; the file that was there stays.
+- **Damage that is not found.** This concerns projects saved without checksums. If changed bytes in a
+  layer still decode, the wrong values are read without a message; in a mask or a selection only values
+  outside 0 to 1 are noticed. In the composite such damage changes the hash and is reported as a change
+  by another program.
 - Saved steps appear before the saved state. Live undo and redo start at that state.
   A 1.0 project has an empty archive.
 
@@ -344,8 +357,8 @@ leaves an existing file as it was. The program saves on a worker thread from a c
 
 The File Browser marks a project as such and previews its composite. The command-line tool reads
 the composite (`info` says that the file is a project), Python's `load_image` too, while
-`read_project` reads the layers. For a newer format or an unknown process `read_project` raises an error, and
-for a changed composite it gives a warning. The MCP server's `open_image` opens a project with its layers, as
+`read_project` reads the layers. Where a project would open as a flat picture, `read_project` raises an error,
+and for a changed composite it gives a warning. The MCP server's `open_image` opens a project with its layers, as
 File › Open does, and says what kind of file an image has. Its `save_image` accepts
 `project: true` for float32 XISF, the default for a layered image, a selection, edits or an
 existing project. With `project: false` it writes the composite. If the file omits layers, the

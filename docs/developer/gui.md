@@ -410,15 +410,27 @@ window starts at `standard_removed_part`, a layer above in mode Screen. The form
 **Unsaved changes.** The session compares the current state with the position at which the image
 was opened or saved, and also the visibility of layers and the switches of masks, which are no
 steps. Changes of snapshots, variants, comments of steps and the workflow count as well
-(`project_changed`).
+(`project_changed`). An image with more than a picture (`has_project_data`, layers) stays modified
+after a save as a plain picture.
 
-**Closing.** Closing an image asks a question only if the image has unsaved changes
-(`MainWindow::confirm_discard`). Quitting (`MainWindow::closeEvent`) asks about a running download
-of the star catalogue, about process icons changed since the open workspace was saved, and about
-images with unsaved changes. Neither asks about a running step. The destructor of the session sets
-the cancel flags of the step and of the preview, and nothing that still runs is delivered, so the
-result of the step is lost. Saving, exporting and opening a snapshot have no cancel flag. They run
-to their end, and `main` waits for them, but an error is no longer reported. An image with unsaved
+**Closing.** `MainWindow::confirm_discard` asks one question for all windows that close together. It
+names the steps and runs that closing cancels, the images with unsaved changes and the images of
+which only the picture is saved (`ImageSession::closing_loss`). `closing_loss` also finds that
+nothing is lost where another unchanged file holds the state shown, such as the file the image was
+opened from. Quitting (`MainWindow::closeEvent`) asks before that about a running download of the star
+catalogue and about process icons changed since the open workspace was saved.
+
+A tool window whose work ends with it is a `RunningWork` (`app/src/running_work.h`): Preprocessing,
+the windows that work on frame files, the measuring of Frame Review and the Frames page of Star
+Measurement. It asks in its own `closeEvent`; its frame closes its contents first and stays if they
+refuse. `confirm_discard` cancels the work before the windows close, so none of them asks again.
+Measurements that start by themselves for the active image, such as Statistics, ask nothing.
+
+The destructor of the session sets the cancel flags of the step and of the preview, and nothing that
+still runs is delivered, so the result of the step is lost. Saving and exporting have no cancel flag.
+Their end is delivered to `FileWrites` (`app/src/file_writes.h`), which outlives the session: a
+failure after the image was closed goes to the console and to a message box. Quitting waits for these
+writes first (`MainWindow::wait_for_writes`) and does not go on if one fails. An image with unsaved
 changes counts as changed until the end of its save arrives, so closing it before that still asks.
 
 **Saving.** Saving and exporting write the render that is shown and do not render again, because
@@ -429,9 +441,16 @@ target against the identity of the file recorded at the last opening or saving.
 and `with_save_extension` choose the name and the format. A layered image is saved as a project or,
 on request, as its composite.
 
+`MainWindow::confirm_replacing` asks once before a file is replaced, whatever the reasons: the file was
+chosen in Save As, it changed on disk, or more than its image is lost with it (`replacing_text` in
+`app/src/save_losses.cpp`). What the format does not hold and what the replaced file held is found in the
+background work of `save_as` and told with its end: always in `StepResult::notes`, and in the message and
+the console, where a loss of the format that the image already heard with its last save is left out.
+
 **Opening.** `load_in_background` reads a file on the pool. `MainWindow::open_files` calls it for
-each file. A project gets the whole budget of the render cache for its first render; see
-[Settings](#settings-and-help).
+each file. What of a project was not read goes with the image (`UnreadParts`,
+`ImageSession::file_unread`) until a save succeeds. A project gets the whole budget of the render
+cache for its first render; see [Settings](#settings-and-help).
 
 ### New images from an image
 

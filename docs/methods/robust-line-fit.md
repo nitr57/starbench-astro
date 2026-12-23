@@ -207,7 +207,9 @@ The sky, nebulae and vignetting are nearly equal in a pixel and its neighbours, 
 $y$. What is left grows with the dark current. A pixel counts as strong if its dark current lies
 more than Strong dark current (`dark_optimisation_threshold`) times $1.4826\ldots$ MAD above the
 median of the measured square (Optimisation square, `dark_optimisation_window`), and it needs at
-least 3 neighbours of weak dark current. In a raw image
+least 3 neighbours of weak dark current. If more than half of the values are equal, as in a master
+made by a median of whole numbers, the MAD is 0: every pixel above the median then counts as strong,
+whatever the threshold, and the scale is less exact. In a raw image
 with a known colour filter pattern the neighbours are those of the same colour. Pixels whose
 neighbours in the light frame spread more than 3 times as widely as at the typical pixel are left
 out, because a star lies there; if fewer than 16 remain, all are kept.

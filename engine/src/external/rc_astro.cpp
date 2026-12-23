@@ -62,14 +62,15 @@ using detail::ToolRunState;
 constexpr std::string_view common_description =
     "Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a "
     "temporary folder, runs it and takes its result back; header keywords stay those of the "
-    "image. The tools take samples from 0 to 1 only: Starbench limits samples outside that "
-    "range to it, and sets samples without a value to 0, before the tool sees them, and says "
-    "after the step how many it changed and the highest and lowest.\n\n"
+    "image. The tools rescale an image with samples outside 0 to 1 into that range. So that they "
+    "do not, Starbench limits such samples to it, and sets samples without a value to 0, before "
+    "the tool sees them, and says after the step how many it changed and the highest and lowest.\n"
+    "\n"
     "The RC-Astro command line downloads its AI models from RC Astro the first time it needs "
-    "them; Starbench downloads nothing and does not handle licences. A run can take minutes "
-    "without a graphics card and cannot be previewed. The history keeps the result instead of "
-    "running the tool again for undo and redo, since another version or model can give a "
-    "different result.";
+    "them. Starbench downloads nothing and neither activates nor stores a licence; it asks the "
+    "tool which model versions your licence covers. A run can take minutes without a graphics "
+    "card and cannot be previewed. The history keeps the result instead of running the tool "
+    "again for undo and redo, since another version or model can give a different result.";
 
 /// The option of the newest model version the licence covers.
 constexpr std::string_view newest_version = "newest";
@@ -183,10 +184,10 @@ ParameterDeclaration model_version_parameter(const std::string& product,
             .label = "Model version",
             .help = "Which version of the AI model of " + product_name +
                     " runs: the newest that its licence covers, or an earlier one, such as the "
-                    "one an earlier result was made with. The versions are listed once Starbench "
-                    "has asked the RC-Astro command line (Test in the settings of External "
-                    "Tools, or starbench-cli tools); a version the licence does not cover is "
-                    "refused.",
+                    "one an earlier result was made with. Test in the settings of External Tools "
+                    "asks the RC-Astro command line for the versions; they are then listed here "
+                    "until Starbench closes, and one that the licence does not cover is refused. "
+                    "Without that answer the version is passed on as it is.",
             .kind = std::move(choice),
             .advanced = true};
 }
@@ -569,8 +570,9 @@ class RcAstroStarRemoval final : public RcAstroBridge {
                 return file;
             }
         }
-        throw ProcessError(product_name() +
-                           " ended without reporting a stars image. The image is unchanged.");
+        throw ProcessError(product_name() + " ended without reporting a stars image." +
+                           (state.last_words.empty() ? "" : " " + state.last_words) +
+                           " The image is unchanged.");
     }
 };
 
@@ -854,12 +856,12 @@ class RcAstroDeconvolution final : public RcAstroBridge {
         }
         const double diameter = parameters.real("psf_diameter");
         if (parameters.boolean("lunar_planetary")) {
-            // The program accepts 0 there, and then leaves the details nearly as they are.
+            // The program accepts 0 there, but then hardly sharpens (the message says so).
             if (diameter == 0.0) {
                 return "psf_diameter: in lunar/planetary mode there are no stars to measure the "
                        "blur from, and BlurXTerminator sharpens details by the PSF diameter you "
                        "give: the FWHM in pixels that stars would have with the same telescope, "
-                       "camera and processing. With 0 it does not sharpen them.";
+                       "camera and processing. With 0 it leaves them nearly as they are.";
             }
             return std::nullopt;
         }

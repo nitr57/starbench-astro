@@ -4,15 +4,15 @@
 //
 // Other programs: Siril (GPL-3.0-or-later, https://gitlab.com/free-astro/siril, file
 // src/io/image_format_fits.c) divides the samples of a floating-point FITS file by 65535 when
-// its DATAMAX keyword, or failing that its largest sample, is above 10, and by 255 when the file
-// says it was 8-bit before. Seti Astro Suite Pro (GPL-3.0, https://github.com/setiastro/
-// setiastrosuitepro) keeps floating-point samples as they are when it opens a file; one of its
-// readers of FITS extensions divides by the largest sample. Scaling a file by its extremes would
-// move its zero point with its darkest sample. Here the factor is fixed, as in Siril, so that the
-// zero point and the linearity are kept, but the rule
-// is the median, not the largest sample or a keyword: one hot pixel, a saturated star or an HDR
-// composition with bright stars above 1 does not scale an image, and DATAMAX is written by some
-// programs as the largest sample and by others as the full scale.
+// its largest sample, which takes the place of the DATAMAX keyword in the files of other
+// programs, is above 10, and by 255 only those of a file stored in 8 bits. Seti Astro Suite Pro
+// (GPL-3.0, https://github.com/setiastro/setiastrosuitepro) divides by the largest sample when it
+// opens a file, if that is above 1. No code was taken from either. Here the factor is fixed, as
+// in Siril, so that the zero point and the linearity are kept: scaling a file by its extremes
+// would move its zero point with its darkest sample. The rule is Starbench's own, the median and
+// not the largest sample or a keyword: one hot pixel, a saturated star or an HDR composition with
+// bright stars above 1 does not scale an image, and DATAMAX is written by some programs as the
+// largest sample and by others as the full scale.
 
 #include <starbench/data_numbers.h>
 

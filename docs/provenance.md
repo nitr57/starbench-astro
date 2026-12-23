@@ -640,7 +640,8 @@ rules apply to maintainers, contributors and to any tools used to write code.
   https://siril.readthedocs.io/en/latest/), Seti Astro Suite Pro (GPL-3.0, Franklin Marek, commit
   f7ae9f47, `src/setiastro/saspro/stacking_suite.py`, whose share of the frames, largest rectangle
   of a count of the frames per pixel and equal crop of the drizzled result are taken as ideas; the
-  share is credited in the two processes) and DeepSkyStacker (BSD-3-Clause,
+  share and the rectangle are credited in both processes, the crop in Drizzle Integration) and
+  DeepSkyStacker (BSD-3-Clause,
   https://github.com/deepskystacker/DSS, commit 51b86ddb, `DeepSkyStackerKernel/StackingEngine.cpp`,
   function `computeSmallestRectangle`). Read as well, nothing taken: Pleiades Astrophoto,
   "ImageIntegration", generated 2014-02-18, copy of 2024-04-19,

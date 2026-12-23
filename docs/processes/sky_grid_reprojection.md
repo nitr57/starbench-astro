@@ -72,13 +72,14 @@ reproject it again.
 | Placement | `placement` | | one of `solved`, `refined`, `recorded` | `solved` | | Where each field lands: as its solution puts it, or refined from the stars the fields share in their overlaps (all fields solved together, each resampled once). Applying a step turns Refined into Recorded.<br>`solved` (As solved): By the field's astrometric solution alone.<br>`refined` (Refined from overlap stars): A small correction per field that brings the stars of the overlaps together; needs the fields named.<br>`recorded` (Recorded): The corrections written by an applied step. |
 | Correction | `placement_model` | | one of `shift`, `affine`, `second_degree` | `affine` | `placement` is `refined` | What each field's correction may hold. Affine, the default, corrects scale and rotation as well as the shift; Second degree also a distortion the solutions left. A slope or curvature that a field's overlaps do not pin stays 0.<br>`shift` (Shift): A shift of the whole field.<br>`affine` (Affine): A shift, scale, rotation and shear.<br>`second_degree` (Second degree): Also terms of the second degree, for a distortion. |
 | Keep in place | `placement_gauge` | | one of `mean`, `most_connected` | `mean` | `placement` is `refined` | A correction common to all fields moves the whole mosaic, which the overlaps cannot tell: either the corrections average to none, or the field with the most star pairs keeps its solution.<br>`mean` (Mean of the fields): The mean shift, scale and rotation of the corrections is none.<br>`most_connected` (Most connected field): The field with the most star pairs is not moved. |
+| Weigh star pairs by | `placement_scatter` | Fine tuning | one of `both_axes`, `one_axis` | `both_axes` | `placement` is `refined` | The further a star pair lies from the fit, the less it counts. Its distance is measured in units of the scatter of all pairs: in both directions together, or along one direction, which is a stricter limit.<br>`both_axes` (Scatter in both directions): The square root of 2 times the scatter along one direction: pairs that scatter as the others do keep nearly their full weight.<br>`one_axis` (Scatter along one direction): Pairs far off lose their weight sooner: safer where many pairs join two different stars. |
 | Centre RA | `centre_ra` | Given Grid | real number from 0 to 360 ° | `0` ° | `grid` is `given` | The right ascension of the grid's centre, its tangent point, in degrees (0 to 360). Used with Given. |
 | Centre Dec | `centre_dec` | Given Grid | real number from -90 to 90 ° | `0` ° | `grid` is `given` | The declination of the grid's centre in degrees (-90 to 90). Used with Given. |
 | Scale | `scale` | Given Grid | real number from 0.001 to 36000 arcsec/px | `1` arcsec/px | `grid` is `given` | The pixel scale of the grid in arcseconds per pixel. Used with Given. |
 | Rotation | `rotation` | Given Grid | real number from 0 to 360 ° | `0` ° | `grid` is `given` | The direction of the grid's up, in degrees from north towards east (0 to 360): 0 is north up. Used with Given. |
 | Recorded corrections | `placement_corrections` | Fine tuning | text of at most 32000 bytes | empty | `placement` is `recorded` | The corrections of all fields, written when a step with the placement refined is applied: the grid, then per field its box on the grid, six terms along x and six along y in pixels of the grid, and its name. |
-| Interpolation | `interpolation` | Fine tuning | one of `lanczos3`, `bicubic`, `bilinear`, `nearest` | `lanczos3` | | How the field is sampled at the places of the grid's pixels. Where the grid is coarser than the field, every method averages over the pixels one grid pixel covers.<br>`lanczos3` (Lanczos-3): Keeps stars and fine detail sharpest; held within the range of its pixels so that no dark rings appear around stars.<br>`bicubic` (Bicubic): A little softer than Lanczos-3, held within its range in the same way.<br>`bilinear` (Bilinear): Mixes the four nearest pixels: smooth, a little soft.<br>`nearest` (Nearest neighbour): The value of the nearest pixel unchanged; stars shift by up to half a pixel. |
-| Ringing limit | `ringing_limit` | Fine tuning | real number from 0 to 1 | `0.3` | `interpolation` is `lanczos3` or `bicubic` | How far Lanczos-3 and Bicubic may leave the four pixels around a place: 1 only to the range of all the pixels they use; lower values keep the dark rings next to bright stars shallower; 0 holds every value within its four nearest pixels. 0.3 by default, as Star Alignment uses. |
+| Interpolation | `interpolation` | Fine tuning | one of `lanczos3`, `bicubic`, `bilinear`, `nearest` | `lanczos3` | | How the field is sampled at the places of the grid's pixels. Where the grid is coarser than the field, every method but Nearest neighbour averages over the pixels one grid pixel covers.<br>`lanczos3` (Lanczos-3): Keeps stars and fine detail sharpest; held within the range of its pixels so that no dark rings appear around stars.<br>`bicubic` (Bicubic): A little softer than Lanczos-3, held within its range in the same way.<br>`bilinear` (Bilinear): Mixes the four nearest pixels: smooth, a little soft.<br>`nearest` (Nearest neighbour): The value of the nearest pixel unchanged; stars shift by up to half a pixel. |
+| Ringing limit | `ringing_limit` | Fine tuning | real number from 0 to 1 | `0.3` | `interpolation` is `lanczos3` or `bicubic` | How far Lanczos-3 and Bicubic may leave the four pixels around a place (more where the image is reduced by 2 or more): 1 only to the range of all the pixels they use; lower values keep the dark rings next to bright stars shallower; 0 holds every value within its four nearest pixels. 0.3 by default, as Star Alignment uses. |
 | Without data | `no_data` | Fine tuning | one of `nan`, `zero` | `nan` | | The value of the pixels of the box that the field does not cover: no value (NaN), which Join Fields and the statistics leave out, or 0.<br>`nan` (No value): NaN, the program's mark for a pixel without data.<br>`zero` (0): Zero. |
 
 <!-- END GENERATED PARAMETERS sky_grid_reprojection -->
@@ -117,7 +118,8 @@ corrections that belong to another grid.
    Code: `engine/src/mosaic/reprojection.cpp`, functions `resample_into_box` and `copy_into_box`.
 
 5. The header gets the solution of the box, a record of the grid, and lines in the history that say
-   what was done. Pixel sizes and pixel scales in the header follow the grid.
+   what was done. Pixel sizes and pixel scales in the header follow the grid, and so do the zero
+   points of a flux calibration.
 
    Code: `engine/src/mosaic/reprojection.cpp`, function `reproject_to_sky_grid`;
    `engine/src/mosaic/sky_grid.cpp`, function `write_sky_grid`.
@@ -289,7 +291,8 @@ What happens to the pixels:
 - Layers, mask and selection: the process acts on the whole image, with every layer, every mask and
   the selection. A selection does not limit it. Masks and the selection get 0 outside the field, and
   their values stay within 0 to 1.
-- A [flux calibration](flux_calibration.md) in the header stays valid.
+- A [flux calibration](flux_calibration.md) in the header stays valid: its zero points and
+  `FLUXPSCL` are [brought to the pixels of the grid](../methods/flux-scale.md#when-the-image-is-resampled).
 
 ## GPU
 

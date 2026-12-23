@@ -68,11 +68,14 @@ A list that names a pixel outside the frames is refused before any frame is read
 is refused before any frame is read if there is nothing to correct with, if a result would replace a
 frame, or if two frames would give the same file. A cancelled run leaves no partial file.
 
-**Header.** The result keeps the header of the frame. HISTORY gives the number of samples replaced, how many of
-them the sources marked and how many were found in the frame, the kind of neighbours, the width of the
-sharpest stars kept, and what the series and the line pattern gave. It names neither the files of the sources
-nor the limits; Calibration does, if it corrects the defects within its run. After Remove line pattern the
-noise keywords NOISEnn, if the frame has them, are measured again.
+**Header.** The result keeps the header of the frame, with these changes:
+
+- HISTORY gives the number of samples replaced, how many of them the sources marked and how many were found
+  in the frame, the kind of neighbours, the files of the sources, the limits, the width of the sharpest stars
+  kept, and what the series and the line pattern gave.
+- DEFHOT and DEFCOLD count the hot and cold pixels, and DEFNAN those without a valid neighbour, which became
+  NaN. They take the place of the counts of an earlier correction.
+- After Remove line pattern the noise keywords NOISEnn, if the frame has them, are measured again.
 
 ## Parameters
 
@@ -86,7 +89,7 @@ noise keywords NOISEnn, if the frame has them, are measured again.
 | Find defects that recur in the frames | `series` | Detection | `true` or `false` | `true` | | Averages the frames, each against its own noise, and finds the pixels that stand above or below their neighbours at the same place in nine frames of ten: hot pixels too faint to be told from a star in one frame. They are replaced in every frame. Reads the frames once more; needs at least 8 frames, with fewer it finds nothing and says so. |
 | Hot limit | `hot_sigma` | Detection | real number from 2 to 50 σ | `5` σ | | Pixels more than this many noise units above the median of their neighbours, and too sharp for a star, are hot. |
 | Cold limit | `cold_sigma` | Detection | real number from 2 to 50 σ | `5` σ | | Pixels more than this many noise units below the median of their neighbours, and below the darker quarter of the pixels around, are cold. |
-| Sharpest stars | `star_fwhm` | Detection | real number from 0 to 5 px | `0` px | | The FWHM of the cores of the sharpest stars, in pixels: nothing as wide is taken for a defect. Automatic (0) measures the stars of each frame and takes 0.8 × their median FWHM, at most 2 px; 1 px with fewer than 10 stars; for raw colour frames 2 px where defects are found with Look at the other colours, else 1 px. A value set by hand from 0.5 px on gets a warning where it lies above the stars' width, since their cores are then taken for defects. |
+| Sharpest stars | `star_fwhm` | Detection | 0, or a real number from 0.5 to 5 px | `0` px | | The FWHM of the cores of the sharpest stars, in pixels: nothing as wide is taken for a defect. Automatic (0) measures the stars of each frame and takes 0.8 × their median FWHM, at most 2 px; 1 px with fewer than 10 stars; for raw colour frames 2 px where defects are found with Look at the other colours, else 1 px. A value set by hand from 0.5 px on gets a warning where it lies above the stars' width, since their cores are then taken for defects. |
 | Look at the other colours | `cfa_star_test` | Detection | `true` or `false` | `true` | | In raw colour frames a pixel is kept as part of a star when the pixels of the other colours next to it carry the star's light on both axes; a hot pixel lights none of them. |
 | Neighbours | `neighbours` | Detection | one of `automatic`, `adjacent`, `cfa` | `automatic` | | The pixels a defect is compared with and replaced by the median of.<br>`automatic` (Automatic): of the same colour for a raw colour frame whose header names its Bayer pattern, adjacent otherwise.<br>`adjacent` (Adjacent): the eight adjacent pixels.<br>`cfa` (Same colour): the eight pixels of the same colour, two pixels away, for raw colour frames. |
 | Hot limit | `dark_hot_sigma` | Master Dark | real number from 0 to 200 σ | `20` σ | | Pixels of the master dark more than this many noise units above the median of their neighbours are hot; 0 leaves the test out. |
@@ -100,7 +103,7 @@ noise keywords NOISEnn, if the frame has them, are measured again.
 | Partly defective lines | `line_partial` | Line Pattern | `true` or `false` | `true` | `line_pattern` is `true` | Also finds lines whose offset changes part way, such as a column that sits higher from one row on, and corrects each part on its own. |
 | Step limit | `line_partial_limit` | Line Pattern | real number from 4 to 50 σ | `8` σ | `line_partial` is `true`, and `line_pattern` is `true` | How certain a change of offset along a line must be, in units of its uncertainty; higher finds fewer. |
 | Pieces along a line | `line_pieces` | Line Pattern | whole number from 1 to 16 | `1` | `line_pattern` is `true` | Measures each line in this many pieces, joined smoothly, for an offset that changes gradually along it; 1 gives each line one offset. |
-| Object limit | `line_protection` | Line Pattern | real number from 1.5 to 10 σ | `3` σ | `line_pattern` is `true` | Areas that stand out from the smoothed background by more than this many noise units are left out of the measurement of their lines. |
+| Object limit | `line_protection` | Line Pattern | real number from 1.5 to 10 σ | `3` σ | `line_pattern` is `true` | Areas brighter than the smoothed background by more than this many noise units, or darker by more than twice as many, are left out of the measurement of their lines. |
 | Background scale | `line_scale` | Line Pattern | real number from 16 to 1024 px | `64` px | `line_pattern` is `true` | The size of the cells of the background surface, in pixels; a pattern that changes over fewer lines than about half of this is removed. |
 | Each colour on its own | `line_per_colour` | Line Pattern | `true` or `false` | `true` | `line_pattern` is `true` | Raw colour frames whose header names the Bayer pattern are measured colour by colour. |
 | File format | `file_format` | Output | one of `input`, `fits`, `xisf` | `input` | | The format of the results; the name of each is the frame's with the suffix and the format's extension.<br>`input` (As the frame): FITS or XISF as the frame is; frames of other formats give FITS.<br>`fits` (FITS): always FITS.<br>`xisf` (XISF): always XISF. |
@@ -156,7 +159,9 @@ type `SeriesDefectFinder`.
 
 `neighbours` chooses $N$: the eight adjacent pixels, or in raw colour frames the eight pixels of the same
 colour two pixels away. In the second case each of the four places of the Bayer cell is worked on as an
-image of its own, and all distances below count its pixels.
+image of its own, and all distances below count its pixels. `automatic` takes a frame for a raw colour frame
+if BAYERPAT names the colours of a cell of 2 × 2 pixels, such as RGGB. Other values do not count, such as
+NONE for a monochrome camera, or the 36 letters of a cell of 6 × 6.
 
 $$
 d = v - \mathrm{med}(N), \qquad \sigma = 1.4826 \cdot \mathrm{MAD}(d)

@@ -52,19 +52,14 @@ in the folders `output` under `tests`, `app/tests` and `python/tests`.
 Programs and tests read and write the user's folders for settings, data and caches. On Linux the XDG
 variables name these folders. A file in the build folder points them elsewhere, so that no run touches
 the settings, the downloaded catalogue or the scripts of the person who develops. The repository does
-not hold the file, because `build/` is ignored by git. Make it once, at the top of the repository:
+not hold the file, because `build/` is ignored by git. A script makes it, with the folders it names:
 
 ```sh
-mkdir -p build/xdg/runtime && chmod 700 build/xdg/runtime
-cat > build/xdg/env.sh <<END
-export XDG_CONFIG_HOME="$PWD/build/xdg/config"
-export XDG_DATA_HOME="$PWD/build/xdg/data"
-export XDG_CACHE_HOME="$PWD/build/xdg/cache"
-export XDG_STATE_HOME="$PWD/build/xdg/state"
-export XDG_RUNTIME_DIR="$PWD/build/xdg/runtime"
-export STARBENCH_EXTERNAL_TOOL_DISCOVERY=0
-END
+sh tests/make_environment.sh
 ```
+
+It sets `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME` and `XDG_RUNTIME_DIR` to
+folders under `build/xdg/`, and `STARBENCH_EXTERNAL_TOOL_DISCOVERY` to 0.
 
 Read it with `. build/xdg/env.sh` in every shell that runs `ctest`, a test program or the program itself.
 
@@ -128,6 +123,9 @@ references have files of their own:
 
 - `tests/make_dynamic_range_compression_reference.py` is an implementation of the method in NumPy. It
   writes `tests/dynamic_range_compression_reference.h`.
+- `tests/make_noise_narrowing_reference.py` computes with NumPy the factors by which the
+  [noise estimate](../methods/noise-estimation.md) corrects for what it leaves out, and compares them with
+  those in the code. No test runs it.
 - `tests/multiscale_reference.h` has the wavelet decomposition and the convolution in their direct form.
 - `tests/export_reading.h` reads PNG and JPEG files with libpng and libjpeg, not through the engine.
 - `tests/raw_test_support.h` builds DNG files byte by byte, `FitsBuilder` in `tests/test_support.h` FITS
@@ -321,7 +319,7 @@ The same file checks local normalisation inside the integration:
   depend on the mathematical library, so they are compared on Linux on x86-64 only.
 - `tests/drizzle_test.cpp` compares the overlap of a drop with a pixel with a count by brute force, and
   colour mosaics with the truth the frames were made from. The way through a distortion model to the frame
-  stays within 0.001 pixels of the exact inverse on a frame of 6000 × 4000 pixels, and within 0.1 on a
+  stays within 0.0001 pixels of the exact inverse on a frame of 6000 × 4000 pixels, and within 0.07 on a
   small frame with a distortion that is strong for its size.
 - `tests/world_coordinates_test.cpp` maps known positions through a solution before and after it is moved
   with the image. The pixels agree within 1e-6.
@@ -332,7 +330,8 @@ The same file checks local normalisation inside the integration:
 
 - `tests/dark_optimisation_test.cpp` finds the factor of the dark on synthetic nights with moving stars, a
   nebula and a gradient within 1 % of the true 0.72, and other factors (0.5, 1 and 3) within 2 %. The
-  plain slope, computed for comparison, scatters by more than 0.1 there.
+  plain slope, computed for comparison, scatters by more than 0.1 there. The errors of the factor fit the
+  standard errors it states.
 - `tests/defect_test.cpp`, `tests/cosmetic_correction_test.cpp` and `tests/series_defects_test.cpp` plant
   hot and cold pixels in synthetic frames and check that they are found and that stars stay. The first
   covers a single frame and the defect map, the second the sources and the batch, the third a series.
@@ -342,7 +341,8 @@ galaxy and a nebula:
 
 | What is left of the pattern, or changed | Bound |
 |---|---|
-| Rows, and columns, narrower than 16 lines, root mean square | 0.10 σ |
+| Rows narrower than 16 lines, root mean square | 0.07 σ |
+| Columns narrower than 16 lines, root mean square | 0.08 σ |
 | Rows in all | 0.20 σ |
 | A partial column and a partial row, against their neighbours | 0.25 σ |
 | Dark band in the rows beside the galaxy | 0.05 σ; a plain median per row makes more than 1 σ |
@@ -383,7 +383,7 @@ untouched.
 | `tests/channel_colours_test.cpp` | Hues to weights and back, and the presets as colours, equal to the presets as weights bit for bit |
 | `tests/dual_band_test.cpp` | The matrix against a computation by hand within 1e-12. The noise of the lines within 4 %, the stated noise within 8 %, the background within 0.15 σ. No trace of one line in the other beyond 4 standard errors. The leaks of a plain split equal the matrix within 5 %. No ring around stars deeper than the plain split's by more than 1 % of the peak |
 | `tests/continuum_subtraction_test.cpp` | A known weight within 3 standard errors or 0.3 %, whichever is larger; with two continuum images 4 standard errors or 0.5 %. A channel that does not belong gets less than 0.01. Stars with a line of their own are left out. Matching the star sizes at least halves the residual. The recorded weights repeat the step bit for bit. Star removal runs through the stand-in |
-| `tests/broadband_star_colour_test.cpp` | A field of stars with known spectra: spectra within 0.005, or 0.02 with noise; black bodies within 0.03, other types within 0.08; measured colours of bright stars within 0.03, of faint ones 0.06 as root mean square |
+| `tests/broadband_star_colour_test.cpp` | A field of stars with known spectra: spectra within 0.003, with noise too; black bodies within 0.0001, other types within 0.08; measured colours of bright stars within 0.03, of faint ones 0.06 as root mean square, and those of type A off by what their hydrogen line makes |
 
 **Tests.** `tests/camera_suggestions_test.cpp` checks the normalisation, the spellings of capture
 programs and drivers against a table of its own, names that fit cameras with different sensors
@@ -427,7 +427,7 @@ windows on the `offscreen` platform and send them mouse and key events.
 | Main window, look and texts | `about_dialog`, `accent_scheme`, `icons`, `language`, `learning_panel`, `list_rows`, `main_tool_bar`, `main_window`, `numbers`, `panel_dock`, `process_symbols`, `program_font`, `program_icon`, `program_log`, `section_title`, `settings`, `spacing`, `start_picture`, `status_line`, `steady_text`, `step_feedback`, `style`, `theme`, `tool_panel`, `update_checker`, `whats_new`, `workspace_background` |
 | Image windows and display | `display_function`, `display_stretch`, `display_stretch_channels`, `display_stretch_window`, `histogram_panel`, `image_comparison`, `image_drops`, `image_scroll_bars`, `image_view`, `image_window`, `live_comparison`, `minimised_windows`, `size_change`, `stretch_editor` |
 | Arrangement of windows | `floating_windows`, `window_arrangement`, `window_edge_grip`, `window_snap`, `workspace_file` |
-| Files | `camera_raw`, `command_line`, `export`, `file_browser`, `file_browser_uses`, `file_choosing`, `file_requests`, `project_open`, `recent_images`, `saved_samples` |
+| Files | `camera_raw`, `command_line`, `export`, `file_browser`, `file_browser_uses`, `file_choosing`, `file_requests`, `project_open`, `recent_images`, `saved_samples`, `saving_losses` |
 | Sessions, history and layers | `copy_history`, `history_move`, `history_panel`, `history_text`, `image_session`, `layer_cache`, `layer_device`, `layer_from_image`, `layers`, `mask_images`, `mask_switch`, `new_image_from_layer`, `render_cache_budget`, `variants` |
 | Previews and devices | `compute_devices`, `fast_preview`, `preview_keep`, `preview_resolution`, `quick_preview`, `quick_preview_layers` |
 | Tools on the image | `clone_stamp`, `free_transform`, `gradient_tools`, `move_tool`, `paint_tools`, `selection`, `selection_tools` |
@@ -465,7 +465,7 @@ Calibration, Star Alignment, Local Normalisation, Integration and Drizzle Integr
 as it is when the run starts: `FrameNames::add` in `app/src/open_image_input.cpp` keeps its samples and
 its header in memory, and later changes to the image do not enter the run. The test checks that
 
-- the messages, and the HISTORY of a calibrated frame, name the image and no intermediate file;
+- the messages, and the HISTORY of a calibrated frame, name the image and not the key it has in a run;
 - a run is refused while a step works on the image, and after the image was closed;
 - a cancelled Calibration writes no result;
 - the choice follows an image that is renamed;

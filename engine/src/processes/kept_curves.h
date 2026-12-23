@@ -9,7 +9,7 @@
 // Used by Dual-Band Separation, which can be an adjustment layer, and Broadband Star Colour,
 // whose steps without the catalogue are computed again; the colour calibrations settle their
 // curves into the factors they fit, and Continuum Subtraction into the share of the line it
-// subtracts (see docs/architecture.md, "Settled curves"): they keep no curves, but their choices
+// subtracts (see docs/developer/process-declarations.md): they keep no curves, but their choices
 // are keepable too, so that a settled step that still names a curve removed since reads and
 // replays, and their checks refuse such a value while the curves are read (unavailable_curve).
 //

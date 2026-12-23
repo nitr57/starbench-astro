@@ -539,12 +539,13 @@ struct ParameterDeclaration {
 /// How a process runs on a GPU device, for processes that have a GPU implementation.
 ///
 /// The CPU implementation is the reference. The GPU implementation computes in 32-bit floating
-/// point, or repeats the CPU's 64-bit operations exactly with the 64-bit arithmetic of the
-/// kernels' prelude (gpu/float64_way.h), and its result is compared with the CPU result sample
-/// by sample: a
-/// sample that is NaN in one result is NaN in the other (the bits of a NaN may differ), a sample
-/// that is infinite in one is the same infinity in the other, and finite samples differ by at
-/// most the tolerance (a zero of either sign counts as 0).
+/// point; or repeats the CPU's 64-bit operations exactly with the 64-bit arithmetic of the
+/// kernels' prelude (gpu/float64_way.h); or computes in that arithmetic with functions of its own
+/// (logarithm, exponential) whose results differ from the C library's within the tolerance
+/// (Arcsinh Stretch, Star Stretch, Dynamic Range Compression). Its result is compared with the CPU
+/// result sample by sample: a sample that is NaN in one result is NaN in the other (the bits of a
+/// NaN may differ), a sample that is infinite in one is the same infinity in the other, and finite
+/// samples differ by at most the tolerance (a zero of either sign counts as 0).
 struct GpuImplementation {
     /// Largest absolute difference between a finite sample of the CPU result and the same sample
     /// of the GPU result, for every input and every valid parameter set. Derived from an error
@@ -582,7 +583,8 @@ struct FastGpuImplementation {
     /// copies of the image to the device and back. False for processes that change each sample
     /// on its own, which the processor does at the speed of its memory. A program may run
     /// previews of the processes for which it is true on a GPU also while the user has chosen
-    /// the processor for steps.
+    /// the processor for steps. The program does not do so for a variant that may be kept
+    /// (may_be_kept), whose previews show the bits of the step.
     bool outweighs_copying = false;
     /// Whether a program may compute the steps it keeps with the fast variant as well, not only
     /// its previews, while a GPU device is chosen: true only where the tolerance is far below

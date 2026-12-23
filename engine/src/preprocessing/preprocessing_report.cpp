@@ -48,6 +48,14 @@ constexpr auto message_forms = std::to_array<std::string_view>({
     "The lights {1} are not calibrated: Calibration is off for them.",
     // Settings of the processes.
     "{1}: the setting {2} does not fit: {3}",
+    "{1}: the setting {2} has no effect in Preprocessing; the file format of the run decides.",
+    "{1}: the setting {2} has no effect in Preprocessing; the run's choice for existing results "
+    "decides.",
+    "{1}: the setting {2} has no effect in Preprocessing; a frame that fails never stops the "
+    "others.",
+    "{1}: the setting {2} has no effect in Preprocessing; calibrated lights are always 32-bit "
+    "floating point.",
+    "{1}: the setting {2} has no effect while Cosmetic Correction is on, whose settings decide.",
     "{1} has own settings of {2}, which is not among the frames of the plan; they are not used.",
     "{1} takes no own settings of a {3}: those of {2} are not used.",
     "Lights {1}: only {2} light(s); rejection needs at least {3}.",
@@ -86,6 +94,9 @@ constexpr auto message_forms = std::to_array<std::string_view>({
     "fits {4} x {5} px.",
     "{1}: the lights of {2} x {3} px are smaller than twice the least scale of Local "
     "Normalisation; the stack is integrated without it.",
+    // Drizzled stacks.
+    "{1} weights the lights by {2}, {3} by {4}: a stack and its drizzled stack are weighted "
+    "differently.",
     // Colour images.
     "{1} has several stacks of {2}; the colour images take the one whose integration holds the "
     "most exposure, by the plan {3}.",

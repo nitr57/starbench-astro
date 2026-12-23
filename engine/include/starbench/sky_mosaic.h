@@ -5,7 +5,8 @@
 // use them: "Reproject to Sky Grid" (sky_grid_identifier) resamples the image it acts on onto
 // the sky grid of the chosen fields, keeping only its own bounding box there, and "Join Fields"
 // (join_fields_identifier) makes one image of fields on one grid by a weighted mean.
-// docs/architecture.md, section "Mosaics", describes the method and its sources.
+// docs/processes/sky_grid_reprojection.md and docs/processes/field_join.md describe the methods and
+// their sources.
 //
 // The sky grid. A grid is a gnomonic (TAN) projection without distortion: its tangent point
 // (centre), its pixel scale and its rotation (the position angle of its up direction, degrees
@@ -275,13 +276,15 @@ enum class JoinSeam {
 /// side are mixed (by a smooth step, each field's share 1/2 on the line): wider than the
 /// correlation length of resampled noise (Lanczos-3 correlates neighbours over two to three
 /// pixels), so that the change from one field's noise to the other's shows no edge, and
-/// narrower than the gaps between the stars that the line passes, so that none of them falls
-/// into it.
+/// narrower than most gaps between the stars that the line passes, so that as a rule none of them
+/// falls into it; where stars are crowded some do.
 inline constexpr double seam_band = 8.0;
 
-/// How far a seam line may leave the middle of its overlap, in pixels of the grid: the middle
-/// being where the two fields' data are equally far from their edges. Room enough to pass round
-/// bright stars and their halos.
+/// How much farther inside its data one field may be than the other where a seam line runs, in
+/// pixels of the grid. In the middle of an overlap both are equally far from the edges of their
+/// data; between two fields side by side one distance grows as the other falls, so a line may leave
+/// the middle by half of this, 64 pixels, to either side. Room enough to pass round bright stars
+/// and their halos.
 inline constexpr double seam_reach = 128.0;
 
 /// How join_fields weighs the fields.

@@ -648,6 +648,15 @@ starbench_cli_test(convert_unknown_option EXIT_CODE 2
     ARGS convert "${_cli_dir}/input.fits" "${_cli_dir}/never.fits" --fast
     OPTIONS "-DSTDERR_MATCHES=unknown argument '--fast'")
 
+# --checksums is for XISF outputs only, checked before anything is read. That it writes them is in
+# python/tests/test_io.py.
+starbench_cli_test(convert_checksums_not_xisf EXIT_CODE 2
+    ARGS convert "${_cli_dir}/missing.fits" "${_cli_dir}/never.fits" --checksums
+    OPTIONS "-DSTDERR_MATCHES=--checksums is for XISF files only" -DSTDOUT_EMPTY=ON)
+starbench_cli_test(apply_checksums_not_xisf EXIT_CODE 2
+    ARGS apply midtone_stretch "${_cli_dir}/missing.fits" "${_cli_dir}/never.tif" --checksums
+    OPTIONS "-DSTDERR_MATCHES=--checksums is for XISF files only" -DSTDOUT_EMPTY=ON)
+
 starbench_cli_test(convert_unknown_extension EXIT_CODE 1
     ARGS convert "${_cli_dir}/input.fits" "${_cli_dir}/never.bmp"
     OPTIONS "-DSTDERR_MATCHES=never\\.bmp: cannot tell the file format" -DSTDERR_ONE_LINE=ON)
@@ -757,6 +766,15 @@ starbench_cli_test(describe_linearity_with_settings EXIT_CODE 0
     ARGS describe convolution
     OPTIONS "-DSTDOUT_MATCHES=\nA linear image stays linear, except with the")
 
+# When a parameter is used, by the values of the others: a choice, and a boolean with another that
+# is enough in its place.
+starbench_cli_test(describe_used_when_choice EXIT_CODE 0
+    ARGS describe convolution
+    OPTIONS "-DSTDOUT_MATCHES=  --matrix <text>[^$]*Used when kernel is matrix\\.")
+starbench_cli_test(describe_used_when_boolean EXIT_CODE 0
+    ARGS describe annotate
+    OPTIONS "-DSTDOUT_MATCHES=Used when constellation_borders is true, or[ \n]+constellation_names is[ \n]+true\\.")
+
 # A script of the user's script folder (docs/scripts/local_contrast.py, the example of
 # docs/scripts.md) is found by its identifier and described; nothing of it runs. The folder is that
 # of the data folder given by XDG_DATA_HOME, so the test is for Linux and the other systems that
@@ -773,6 +791,28 @@ if(UNIX AND NOT APPLE)
     unset(_script_data)
 endif()
 
+# The commands for frame files: their settings by the names of the declarations, and the command
+# that takes them.
+foreach(_command
+    "calibration|calibrate|Calibration|dark_optimisation"
+    "cosmetic_correction|cosmetic-correction|Cosmetic Correction|hot_sigma"
+    "debayer|debayer|Debayer|method"
+    "star_alignment|register|Star Alignment|interpolation"
+    "local_normalisation|normalise|Local Normalisation|scale"
+    "integration|integrate|Integration|rejection"
+    "drizzle_integration|drizzle|Drizzle Integration|kernel"
+    "plate_solve|solve|Plate Solve|distortion_order"
+    "masters|combine|Masters|percentile_high")
+    string(REPLACE "|" ";" _command "${_command}")
+    list(GET _command 0 _identifier)
+    list(GET _command 1 _name)
+    list(GET _command 2 _label)
+    list(GET _command 3 _parameter)
+    starbench_cli_test(describe_${_identifier} EXIT_CODE 0
+        ARGS describe ${_identifier}
+        OPTIONS "-DSTDOUT_MATCHES=^${_label} \\(${_identifier}\\).*starbench-cli[ \n]+${_name}[ \n]+--help.*\nParameters:.*\n  ${_parameter} <")
+endforeach()
+
 starbench_cli_test(describe_unknown_process EXIT_CODE 2
     ARGS describe no_such_process
     OPTIONS "-DSTDERR_MATCHES=unknown process 'no_such_process'" -DSTDOUT_EMPTY=ON)
@@ -784,6 +824,14 @@ starbench_cli_test(describe_without_process EXIT_CODE 2
 starbench_cli_test(apply_help EXIT_CODE 0
     ARGS apply midtone_stretch --help
     OPTIONS "-DSTDOUT_MATCHES=^Usage: starbench-cli apply midtone_stretch <input> <output> \\[--black-point <real>\\] \\[--midtone <real>\\] \\[--white-point <real>\\]")
+
+# Every option apply takes is named; --common-area belongs to crop alone.
+starbench_cli_test(apply_help_crop EXIT_CODE 0
+    ARGS apply crop --help
+    OPTIONS "-DSTDOUT_MATCHES=\\[--as-stored\\] \\[--common-area\\] \\[--image <index or id>\\]")
+starbench_cli_test(apply_help_image EXIT_CODE 0
+    ARGS apply invert --help
+    OPTIONS "-DSTDOUT_MATCHES=\\[--as-stored\\] \\[--image <index or id>\\]")
 
 starbench_cli_test(apply EXIT_CODE 0
     ARGS apply midtone_stretch "${_cli_dir}/input.fits" "${_cli_dir}/stretched.fits"
@@ -825,13 +873,16 @@ set_tests_properties(cli.apply_pixel_math_outside_range_kept PROPERTIES
     FIXTURES_REQUIRED cli_pixel_math_outside)
 
 # Saved with integer samples, the same samples (as stored: most lie above 1, which opening would
-# take for data numbers) are limited, with one warning line that counts them; floating point keeps
-# them and says nothing.
+# take for data numbers) are limited, with one warning line that counts them, and one for the header
+# keywords, which TIFF does not hold; floating point keeps the samples and FITS and XISF the
+# keywords, so that nothing is said.
 string(CONCAT _saved_outside_warning
     "^starbench-cli: warning: pixel_math_outside_u16\\.tif: written with integer samples \\(u16\\), "
     "which hold 0 to 1 only, so saving limited 74 samples above 1 \\(the highest 9\\) to 1 and 10 "
     "below 0 \\(the lowest -3\\) to 0\\. Written all the same; a floating-point format \\(f32\\) "
-    "keeps such samples\\.\n$")
+    "keeps such samples\\.\n"
+    "starbench-cli: warning: pixel_math_outside_u16\\.tif: TIFF does not hold 4 header keywords; "
+    "save as FITS( or XISF)? to keep them\\.\n$")
 starbench_cli_test(convert_outside_range_u16 EXIT_CODE 0
     ARGS convert "${_cli_dir}/pixel_math_outside.fits" "${_cli_dir}/pixel_math_outside_u16.tif"
         --samples u16 --as-stored
@@ -901,7 +952,7 @@ starbench_cli_test(apply_value_not_a_number EXIT_CODE 2
 starbench_cli_test(apply_unknown_parameter EXIT_CODE 2
     ARGS apply midtone_stretch "${_cli_dir}/input.fits" "${_cli_dir}/never.fits" --gamma 2
     OPTIONS
-        "-DSTDERR_MATCHES=unknown option '--gamma' for midtone_stretch \\(allowed: --black-point, --midtone, --white-point, --channels-apart, --green-black-point, .*, --blue-white-point, --black-point-red, .*, --white-point-blue, --samples, --device, --as-stored, --image\\)"
+        "-DSTDERR_MATCHES=unknown option '--gamma' for midtone_stretch \\(allowed: --black-point, --midtone, --white-point, --channels-apart, --green-black-point, .*, --blue-white-point, --black-point-red, .*, --white-point-blue, --samples, --checksums, --device, --as-stored, --image\\)"
         -DSTDOUT_EMPTY=ON)
 
 starbench_cli_test(apply_identifier_with_underscore EXIT_CODE 2
@@ -1049,7 +1100,7 @@ starbench_cli_test(solve_bad_blind EXIT_CODE 2
     OPTIONS "-DSTDERR_MATCHES=--blind takes when_needed, always or off")
 starbench_cli_test(solve_blind_off_without_centre EXIT_CODE 2
     ARGS solve "${_cli_dir}/input.fits" --blind off --offline
-    OPTIONS "-DSTDERR_MATCHES=give one with --centre, or leave --blind on")
+    OPTIONS "-DSTDERR_MATCHES=give one with --centre, or do not give --blind off")
 set_tests_properties(cli.solve_bad_blind cli.solve_blind_off_without_centre
     PROPERTIES FIXTURES_REQUIRED cli_input)
 
@@ -1775,6 +1826,16 @@ starbench_cli_test(calibrate_failed_frame EXIT_CODE 3
 set_tests_properties(cli.calibrate_failed_frame PROPERTIES
     FIXTURES_REQUIRED "cli_master;cli_cropped")
 
+# The defects of the series count for each frame too; one frame alone has none.
+string(CONCAT _calibrate_series_output
+    "^calibrated +[^\n]*input_series\\.fits [^\n]*\\(defects: 0 hot, 0 cold, 0 from the series, "
+    "0 found, 0 replaced, 0 without neighbours, 0 of the series kept in stars\\)")
+starbench_cli_test(calibrate_series_defects EXIT_CODE 0
+    ARGS calibrate "${_cli_dir}/calibrated" "${_cli_dir}/input.fits"
+        --bias "${_cli_dir}/master.fits" --series-defects --suffix _series --overwrite --quiet
+    OPTIONS "-DSTDOUT_MATCHES=${_calibrate_series_output}")
+set_tests_properties(cli.calibrate_series_defects PROPERTIES FIXTURES_REQUIRED cli_master)
+
 # Overscan alone, as for the frames of a master bias: 7 x 5 pixels cut to 6 x 5, and the
 # corrected frame combines into a master.
 starbench_cli_test(calibrate_overscan_alone EXIT_CODE 0
@@ -2146,6 +2207,10 @@ starbench_cli_test(aberration_uniform EXIT_CODE 0
     OPTIONS "-DSTDOUT_MATCHES=${_aberration_uniform}")
 set_tests_properties(cli.aberration_uniform PROPERTIES FIXTURES_REQUIRED cli_star_fields)
 
+starbench_cli_test(aberration_help EXIT_CODE 0
+    ARGS aberration --help
+    OPTIONS "-DSTDOUT_MATCHES=\\[--separation <pixels>\\]")
+
 starbench_cli_test(aberration_tilted EXIT_CODE 0
     ARGS aberration "${_star_dir}/tilted.fits" --profile moffat --mosaic
         "${_star_dir}/mosaic.fits" --crop-size 96 --magnify 2 --quiet
@@ -2216,6 +2281,12 @@ starbench_cli_test(illumination_stack_bias EXIT_CODE 2
         --quiet
     OPTIONS "-DSTDERR_MATCHES=not from a stack" -DSTDOUT_EMPTY=ON)
 set_tests_properties(cli.illumination_stack_bias PROPERTIES FIXTURES_REQUIRED cli_illumination)
+
+# The falloff of a mosaic is not judged: the table has its level and no figures.
+starbench_cli_test(illumination_mosaic EXIT_CODE 0
+    ARGS illumination "${_illumination_dir}/mosaic.fits" --quiet
+    OPTIONS "-DSTDOUT_MATCHES=\nthe image +0\.0[0-9]+( +-)+\n[^$]*mosaic of several fields")
+set_tests_properties(cli.illumination_mosaic PROPERTIES FIXTURES_REQUIRED cli_illumination)
 
 # The master flat looked for: named by the HISTORY in the folder masters above; two that fit.
 string(CONCAT _illumination_above
@@ -2390,6 +2461,11 @@ starbench_cli_test(normalise_failed_frame EXIT_CODE 3
         "-DSTDERR_MATCHES=1 of 2 frames were not normalised")
 set_tests_properties(cli.normalise_failed_frame PROPERTIES FIXTURES_REQUIRED cli_star_fields)
 
+starbench_cli_test(normalise_unknown_device EXIT_CODE 2
+    ARGS normalise "${_star_dir}/never" "${_star_dir}/light_1.fits" --device graphics --quiet
+    OPTIONS "-DSTDERR_MATCHES=unknown device 'graphics' \\(use cpu, gpu or gpu:<index>\\)"
+        -DSTDOUT_EMPTY=ON)
+
 starbench_cli_test(normalise_unknown_choice EXIT_CODE 2
     ARGS normalise "${_star_dir}/never" "${_star_dir}/light_1.fits" --unmeasured drop
     OPTIONS "-DSTDERR_MATCHES=unknown value 'drop' of --unmeasured" -DSTDOUT_EMPTY=ON)
@@ -2495,6 +2571,42 @@ starbench_cli_test(drizzle_bad_scale EXIT_CODE 2
     OPTIONS "-DSTDERR_MATCHES=scale" -DSTDOUT_EMPTY=ON)
 set_tests_properties(cli.drizzle_bad_scale PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
 
+# The frame of the highest weight as the reference, and the limits of the methods that have their
+# own: the linear fit's, and beyond their range the cutoff's and the ESD test's.
+starbench_cli_test(drizzle_best_reference EXIT_CODE 0
+    ARGS drizzle "${_star_dir}/drizzled_best.fits" "${_star_dir}/drizzle_record/registration.json"
+        --reference best --rejection linear_fit_clipping --fit-low 6 --fit-high 5
+        --no-weight-map --overwrite --quiet
+    OPTIONS "-DSTDOUT_MATCHES=^frames: +3 of 3 drizzled\nreference: +[^\n]*light_[123]\\.fits\n.*rejection: +linear_fit_clipping, ")
+set_tests_properties(cli.drizzle_best_reference PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
+
+starbench_cli_test(drizzle_unknown_reference EXIT_CODE 2
+    ARGS drizzle "${_star_dir}/never.fits" "${_star_dir}/drizzle_record/registration.json"
+        --reference first --quiet
+    OPTIONS "-DSTDERR_MATCHES=unknown value 'first' of --reference" -DSTDOUT_EMPTY=ON)
+set_tests_properties(cli.drizzle_unknown_reference PROPERTIES
+    FIXTURES_REQUIRED cli_drizzle_record)
+
+starbench_cli_test(drizzle_cutoff EXIT_CODE 2
+    ARGS drizzle "${_star_dir}/never.fits" "${_star_dir}/drizzle_record/registration.json"
+        --cutoff 0.5 --quiet
+    OPTIONS "-DSTDERR_MATCHES=winsorisation_cutoff" -DSTDOUT_EMPTY=ON)
+set_tests_properties(cli.drizzle_cutoff PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
+
+starbench_cli_test(drizzle_esd EXIT_CODE 2
+    ARGS drizzle "${_star_dir}/never.fits" "${_star_dir}/drizzle_record/registration.json"
+        --rejection generalised_esd --esd-outliers 0.2 --esd-low-relaxation 1.5
+        --esd-significance 2 --quiet
+    OPTIONS "-DSTDERR_MATCHES=esd_significance" -DSTDOUT_EMPTY=ON)
+set_tests_properties(cli.drizzle_esd PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
+
+starbench_cli_test(drizzle_unknown_device EXIT_CODE 2
+    ARGS drizzle "${_star_dir}/never.fits" "${_star_dir}/drizzle_record/registration.json"
+        --device graphics --quiet
+    OPTIONS "-DSTDERR_MATCHES=unknown device 'graphics' \\(use cpu, gpu or gpu:<index>\\)"
+        -DSTDOUT_EMPTY=ON)
+set_tests_properties(cli.drizzle_unknown_device PROPERTIES FIXTURES_REQUIRED cli_drizzle_record)
+
 # Circular drops at the largest scale, with the median for weights that overshoot.
 string(CONCAT _drizzle_circular_output
     "\noutput: +1280 x 960 pixels, scale 4, drop shrink 0\\.80*, kernel circular\n.*\n"
@@ -2596,7 +2708,9 @@ starbench_cli_test(separate_dual_band_overlapping_bands EXIT_CODE 2
 starbench_cli_test(apply_dual_band_separation EXIT_CODE 0
     ARGS apply dual_band_separation "${_cli_dir}/input.fits" "${_dual_band_dir}/hoo.fits"
     OPTIONS "-DSTDERR_MATCHES=Noise of the results: H-alpha")
-set_tests_properties(cli.apply_dual_band_separation PROPERTIES FIXTURES_REQUIRED cli_input)
+# It writes into the folder that separate_dual_band makes.
+set_tests_properties(cli.apply_dual_band_separation PROPERTIES
+    FIXTURES_REQUIRED "cli_input;cli_dual_band")
 
 # An imported filter curve: the command reads the folder of imported curves at the call (that of
 # the data folder given by XDG_DATA_HOME, here a folder of the test's own, so the tests are for
@@ -2779,7 +2893,7 @@ file(WRITE "${_curve_dir}/own/cameras.tsv"
     "ZWO\tASI2600MC Pro\tSony IMX585\tcolour\tmy own\n")
 starbench_cli_test(curves_suggest_own_table EXIT_CODE 0
     ARGS curves --suggest "${_curve_dir}/named.fits" --folder "${_curve_dir}/own"
-    OPTIONS "-DSTDOUT_MATCHES=sensor: ambiguous: INSTRUME 'ZWO CCD ASI2600MC Pro' fits cameras")
+    OPTIONS "-DSTDOUT_MATCHES=ZWO ASI2600MC Pro, a colour camera with the sensor Sony IMX585")
 set_tests_properties(cli.curves_suggest_own_table PROPERTIES FIXTURES_REQUIRED cli_suggest)
 starbench_cli_test(curves_suggest_with_search EXIT_CODE 2
     ARGS curves --suggest "${_curve_dir}/named.fits" --search red
@@ -3074,6 +3188,14 @@ starbench_cli_test(match_fields_catalogue_offline EXIT_CODE 1
     OPTIONS "-DSTDERR_MATCHES=cannot give the stars of the field.*Choose another Reference")
 set_tests_properties(cli.match_fields_catalogue_offline PROPERTIES
     FIXTURES_REQUIRED cli_fields_on_grid)
+# Without gains there is nothing to ask the catalogue for.
+starbench_cli_test(match_fields_catalogue_without_gains EXIT_CODE 0
+    ARGS match-fields "${_cli_dir}/matched_without_gains" "${_cli_dir}/field_1_grid.fits"
+        "${_cli_dir}/field_2_grid.fits" --gains off --reference catalogue --offline --overwrite
+        --local "${_cli_dir}/no_catalogue" --cache "${_cli_dir}/no_catalogue_cache"
+    OPTIONS "-DSTDERR_MATCHES=gains held at 1")
+set_tests_properties(cli.match_fields_catalogue_without_gains PROPERTIES
+    FIXTURES_REQUIRED cli_fields_on_grid)
 starbench_cli_test(match_fields_local_without_catalogue EXIT_CODE 2
     ARGS match-fields "${_cli_dir}/never_matched" "${_cli_dir}/field_1_grid.fits"
         "${_cli_dir}/field_2_grid.fits" --local "${_cli_dir}/no_catalogue"
@@ -3113,6 +3235,28 @@ set_tests_properties(cli.header_edit PROPERTIES
 string(CONCAT _header_edited_output
     "^FILTER  = 'Ha' / filter used[\r\n]+OBJECT  = 'test pattern'[\r\n]+"
     "EXPTIME = 120\\.0 / \\[s\\][\r\n]+GAIN    = 100[\r\n]+$")
+# A part of a flux calibration changed: both commands that edit a header make the edit and warn.
+string(CONCAT _flux_edited_warning
+    "^starbench-cli: warning: Image Header changed a part of the flux calibration in the header "
+    "\\(PHOTZP\\)")
+starbench_cli_test(header_flux_prepare EXIT_CODE 0
+    ARGS header "${_cli_dir}/input.fits" "${_cli_dir}/header_flux.${_f32}"
+        --edit "set PHOTZP = 21.5" --edit "set FLUXCAL = 'ABSOLUTE'"
+    OPTIONS -DSTDOUT_EMPTY=ON "-DREMOVE_FIRST=${_cli_dir}/header_flux.${_f32}")
+set_tests_properties(cli.header_flux_prepare PROPERTIES
+    FIXTURES_REQUIRED cli_input FIXTURES_SETUP cli_header_flux)
+starbench_cli_test(header_flux_edited EXIT_CODE 0
+    ARGS header "${_cli_dir}/header_flux.${_f32}" "${_cli_dir}/header_flux_edited.${_f32}"
+        --edit "set PHOTZP = 20.0"
+    OPTIONS "-DSTDERR_MATCHES=${_flux_edited_warning}" -DSTDERR_ONE_LINE=ON
+            "-DREMOVE_FIRST=${_cli_dir}/header_flux_edited.${_f32}")
+set_tests_properties(cli.header_flux_edited PROPERTIES FIXTURES_REQUIRED cli_header_flux)
+starbench_cli_test(apply_header_flux_edited EXIT_CODE 0
+    ARGS apply image_header "${_cli_dir}/header_flux.${_f32}"
+        "${_cli_dir}/header_flux_applied.${_f32}" --edits "remove PHOTZP"
+    OPTIONS "-DSTDERR_MATCHES=${_flux_edited_warning}" -DSTDERR_ONE_LINE=ON
+            "-DREMOVE_FIRST=${_cli_dir}/header_flux_applied.${_f32}")
+set_tests_properties(cli.apply_header_flux_edited PROPERTIES FIXTURES_REQUIRED cli_header_flux)
 starbench_cli_test(header_edited EXIT_CODE 0
     ARGS header "${_cli_dir}/header_edited.${_f32}"
     OPTIONS "-DSTDOUT_MATCHES=${_header_edited_output}")
@@ -3253,6 +3397,28 @@ starbench_cli_test(solve_options EXIT_CODE 0
         "-DSTDERR_MATCHES=Trying the field")
 set_tests_properties(cli.solve_options PROPERTIES FIXTURES_REQUIRED cli_plate_field)
 
+# An image solved before, whose other keywords give a centre 5 degrees off and twice the scale: the
+# search starts from its solution, and a centre or a scale given goes before that.
+starbench_cli_test(solve_misled_header EXIT_CODE 0
+    ARGS header "${_plate_dir}/solved.${_f32}" "${_plate_dir}/misled.${_f32}"
+        --edit "set OBJCTRA = '10 20 00'" --edit "set FOCALLEN = 200.0"
+    OPTIONS -DSTDOUT_EMPTY=ON "-DREMOVE_FIRST=${_plate_dir}/misled.${_f32}")
+set_tests_properties(cli.solve_misled_header PROPERTIES
+    FIXTURES_REQUIRED "cli_plate_field;cli_plate_solved" FIXTURES_SETUP cli_plate_misled)
+starbench_cli_test(solve_again EXIT_CODE 0
+    ARGS solve "${_plate_dir}/misled.${_f32}" --radius 0 --local "${_plate_dir}/catalogue" --offline
+    OPTIONS "-DSTDOUT_MATCHES=hint off: +0\\.0000 degrees, scale x (1\\.0000|0\\.9999)")
+starbench_cli_test(solve_again_centre EXIT_CODE 1
+    ARGS solve "${_plate_dir}/misled.${_f32}" --centre 150.5,30 --radius 0
+        --local "${_plate_dir}/catalogue" --offline
+    OPTIONS "-DSTDERR_MATCHES=no solution: no match within 0\\.00 degrees of the hint at")
+starbench_cli_test(solve_again_scale EXIT_CODE 0
+    ARGS solve "${_plate_dir}/misled.${_f32}" --scale 2.1 --radius 0
+        --local "${_plate_dir}/catalogue" --offline
+    OPTIONS "-DSTDOUT_MATCHES=hint off: +0\\.0000 degrees, scale x 0\\.952")
+set_tests_properties(cli.solve_again cli.solve_again_centre cli.solve_again_scale PROPERTIES
+    FIXTURES_REQUIRED "cli_plate_field;cli_plate_misled")
+
 starbench_cli_test(solve_no_match EXIT_CODE 1
     ARGS solve "${_plate_dir}/field.fits" --centre 150.5,30 --radius 0 --local
         "${_plate_dir}/catalogue" --offline
@@ -3263,6 +3429,12 @@ starbench_cli_test(solve_no_catalogue EXIT_CODE 1
     ARGS solve "${_plate_dir}/field.fits" --offline --cache "${_plate_dir}/empty_cache"
     OPTIONS "-DSTDERR_MATCHES=no solution: the catalogue has no stars for the field: ")
 set_tests_properties(cli.solve_no_catalogue PROPERTIES FIXTURES_REQUIRED cli_plate_field)
+
+# The order 1 is the linear solution, which 0 asks for.
+starbench_cli_test(solve_order_one EXIT_CODE 2
+    ARGS solve "${_plate_dir}/field.fits" --order 1 --local "${_plate_dir}/catalogue" --offline
+    OPTIONS "-DSTDERR_MATCHES=--order takes the order of the distortion, 2 to 5, or 0 for none")
+set_tests_properties(cli.solve_order_one PROPERTIES FIXTURES_REQUIRED cli_plate_field)
 
 starbench_cli_test(solve_scale_twice EXIT_CODE 2
     ARGS solve "${_plate_dir}/field.fits" --scale 2 --focal-length 400 --pixel-size 4

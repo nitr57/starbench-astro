@@ -116,8 +116,8 @@ struct ChannelStatistics {
     /// standard deviation of the first detail layer of the starlet transform, over the layer's
     /// factor for white noise, where none of the first four layers holds significant structure
     /// (the multiresolution support; Starck and Murtagh, PASP 110 (1998) 193;
-    /// docs/architecture.md). It assumes noise that is independent from pixel to pixel. 0 if no
-    /// coefficient is usable or the samples show no noise.
+    /// docs/methods/noise-estimation.md). It assumes noise that is independent from pixel to pixel.
+    /// 0 if no coefficient is usable or the samples show no noise.
     double noise = std::numeric_limits<double>::quiet_NaN();
     /// The first pixel in row-major order (top row first, each from the left) whose sample
     /// equals minimum, and the same for maximum; none unless asked for or without samples.

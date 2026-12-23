@@ -5,9 +5,10 @@
 // lane of the same width is deepened, the noise of a flat field nearly untouched, no sample
 // brighter or below 0, colours kept, the borders, special values, the caution for a linear image
 // and the threads. The hidden case "[dark_structure_study]" is the study of
-// docs/architecture.md: made-up scenes against the plain starlet form, printed as a table. The
-// reduced preview against the block means of the exact result is bounded at the end; the hidden
-// cases "[dark_structure_preview_study]" and "[dark_structure_preview_time]" print its numbers.
+// docs/developer/recorded-figures.md: made-up scenes against the plain starlet form, printed as a
+// table. The reduced preview against the block means of the exact result is bounded at the end; the
+// hidden cases "[dark_structure_preview_study]" and "[dark_structure_preview_time]" print its
+// numbers.
 
 #include "multiscale/median_transform.h"
 #include "multiscale/plane_filters.h"
@@ -286,7 +287,8 @@ TEST_CASE("dark_structure_enhancement leaves no dark ring around a star but deep
           "[dark_structure_enhancement]") {
     // A star of FWHM 4 on a flat sky of 0.1, and far from it a lane of the same width (FWHM 4)
     // in a bright band: the lane is deepened, the sky around the star not, or by far less than
-    // the plain starlet form would (several hundredths; the study in docs/architecture.md).
+    // the plain starlet form would (several hundredths; the study in
+    // docs/developer/recorded-figures.md).
     const PlaneSize size{.width = 400, .height = 160};
     std::vector<float> plane(size.count(), 0.1F);
     for (std::size_t y = 0; y < size.height; ++y) {
@@ -331,10 +333,10 @@ TEST_CASE("dark_structure_enhancement leaves no dark ring around a star but deep
         // (measured: 1e-5), a two-hundredth of a noise width of 0.01.
         CHECK(ring <= (std::string_view(layers) == "median" ? 1e-6 : 5e-5));
         // The lane lies 0.2 below its surroundings of 0.5 at its middle; at the default Amount
-        // of 1.5 more than half its depth is added (measured: 0.74 with medians, 0.69 with
+        // of 1 more than half its depth is added (measured: 0.55 with medians, 0.51 with
         // median-wavelet layers), less than the Amount itself.
         CHECK(added > 0.5 * depth);
-        CHECK(added < 1.5 * depth);
+        CHECK(added < 1.0 * depth);
     }
 }
 
@@ -1000,7 +1002,6 @@ TEST_CASE("dark structure: study", "[.][dark_structure_study]") {
             return out;
         };
     };
-    const std::string env = starbench::test::environment("DSE_METHODS");
     const char* mw = "median_wavelet";
     std::vector<Method> methods{
         {"starlet plain 2..64",

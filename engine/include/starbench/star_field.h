@@ -8,13 +8,14 @@
 // grid over the image that shows the stars of the corners, the edges and the centre side by
 // side. Nothing here changes the image.
 //
-// The stars are those of measure_stars (starbench/star_measurement.h). docs/architecture.md,
-// "Star measurement and aberrations", gives the definitions, the stars left out, the fits and
-// their limits. Every result is computed in a fixed order from the measurement, so it does not
-// depend on the number of threads.
+// The stars are those of measure_stars (starbench/star_measurement.h).
+// docs/procedures/star_measurement.md gives the definitions, the stars left out, the fits and their
+// limits. Every result is computed in a fixed order from the measurement, so it does not depend on
+// the number of threads.
 
 #pragma once
 
+#include <starbench/credit.h>
 #include <starbench/display.h>
 #include <starbench/image.h>
 #include <starbench/process.h>
@@ -184,7 +185,7 @@ enum class FieldFindingKind {
     curvature,
     /// FWHM is larger on two opposite sides than on the other two.
     two_sides,
-    /// Every star is elongated the same way.
+    /// The stars of the whole field are stretched along one common direction.
     shared_elongation,
     /// Stars away from the centre are elongated along the radius.
     radial_elongation,
@@ -200,7 +201,8 @@ struct FieldFinding {
     /// The size: for the FWHM findings in pixels, for the elongations the eccentricity of the
     /// elongation (shared, or at the corners).
     double size = 0.0;
-    /// For the FWHM findings the size over the median FWHM.
+    /// For the FWHM findings the size over the median FWHM, for the elongations the ellipticity
+    /// (e as below).
     double share = 0.0;
     /// The direction in degrees from the x axis towards the y axis (clockwise as shown): where
     /// FWHM grows (tilt), the axis of the worse sides (two_sides), the shared elongation.
@@ -232,8 +234,8 @@ struct StarFieldEvaluation {
     /// bottom right.
     double centre_fwhm = 0.0;
     std::array<double, 4> corner_fwhm{};
-    /// The plane: the difference between the best and the worst corner, its standard error, and
-    /// the direction in which FWHM grows.
+    /// The plane: its highest less its lowest corner, the standard error of that, and the direction
+    /// in which FWHM grows.
     double tilt = 0.0;
     double tilt_error = 0.0;
     double tilt_direction = 0.0;
@@ -268,6 +270,10 @@ inline constexpr double field_strong_eccentricity = 0.55;
 
 [[nodiscard]] StarFieldEvaluation evaluate_star_field(const StarMeasurement& measurement,
                                                       std::span<const StarUse> uses);
+
+/// The credits of the evaluation (starbench/credit.h): the split of the elongations is an idea of
+/// Seti Astro Suite Pro's analysis of the focal plane.
+[[nodiscard]] std::vector<Credit> star_field_credits();
 
 /// The eccentricity of a star whose e = (a^2 - b^2) / (a^2 + b^2) is given: sqrt(2e / (1 + e)).
 [[nodiscard]] double eccentricity_of_ellipticity(double ellipticity) noexcept;

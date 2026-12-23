@@ -314,6 +314,14 @@
         <translation>%1 existiert bereits; erlauben Sie Dateien ersetzen, um es zu ersetzen.</translation>
     </message>
     <message>
+        <source>%1 is the registration record; choose another file.</source>
+        <translation>%1 ist das Registrierungsprotokoll; wählen Sie eine andere Datei.</translation>
+    </message>
+    <message>
+        <source>%1 is one of the frames; choose another file.</source>
+        <translation>%1 ist eine der Aufnahmen; wählen Sie eine andere Datei.</translation>
+    </message>
+    <message>
         <source>Drizzled %1 of %2 frame(s) in %3 s onto %4 × %5 pixels: scale %6, drop shrink %7, drop %8, rejection %9.</source>
         <translation>%1 von %2 Aufnahme(n) in %3 s auf %4 × %5 Pixel gedrizzlet: Skalierung %6, Tropfenverkleinerung %7, Tropfen %8, Verwerfung %9.</translation>
     </message>
@@ -340,6 +348,10 @@
     <message>
         <source>Output pixels no drop reached: %1; median weight %2.</source>
         <translation>Ausgabepixel, die kein Tropfen erreicht hat: %1; mittleres Gewicht %2.</translation>
+    </message>
+    <message>
+        <source>First result: %1</source>
+        <translation>Erstes Ergebnis: %1</translation>
     </message>
 </context>
 <context>
@@ -986,6 +998,10 @@
         <translation>%1%2: ausgelassen, ihre Daten der lokalen Normalisierung sind als ungültig markiert.</translation>
     </message>
     <message>
+        <source>%1%2: left out, its weight lies far above the others&apos;.</source>
+        <translation>%1%2: ausgelassen, ihr Gewicht liegt weit über dem der anderen.</translation>
+    </message>
+    <message>
         <source>%1%2: left out, its weight %3 is below the least weight.</source>
         <translation>%1%2: ausgelassen, ihr Gewicht %3 liegt unter dem kleinsten Gewicht.</translation>
     </message>
@@ -1073,6 +1089,10 @@
     <message>
         <source>Star signal</source>
         <translation>Sternsignal</translation>
+    </message>
+    <message>
+        <source>Reference: %1</source>
+        <translation>Referenz: %1</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -2026,8 +2046,8 @@
         <translation>%1 erkennbar: eine Mitte, die um %2 px (%3 %) breiter ist als die Ecken: Der Fokus liegt näher an den Ecken als an der Mitte, oder das Feld wölbt sich in die andere Richtung.</translation>
     </message>
     <message>
-        <source>%1 two opposite sides worse: the stars along the axis %2 are %3 px (%4 %) wider than across it. Astigmatism, or optics held under strain.</source>
-        <translation>%1 erkennbar: zwei gegenüberliegende Seiten schlechter: Die Sterne entlang der Achse %2 sind %3 px (%4 %) breiter als quer dazu. Astigmatismus oder verspannt gehaltene Optik.</translation>
+        <source>%1 two opposite sides worse: the stars along the axis %2 are %3 px (%4 %) wider than across it. A tilt with the best focus in the middle of the field, astigmatism, or optics held under strain.</source>
+        <translation>%1 erkennbar: zwei gegenüberliegende Seiten schlechter: Die Sterne entlang der Achse %2 sind %3 px (%4 %) breiter als quer dazu. Eine Verkippung mit dem besten Fokus in der Mitte des Feldes, Astigmatismus oder verspannt gehaltene Optik.</translation>
     </message>
     <message>
         <source>%1 elongated stars all the same way, from %2 (eccentricity %3): tracking, guiding, wind or flexure rather than the optics.</source>
@@ -2069,8 +2089,8 @@
         <translation>Methoden und Code aus anderen Projekten</translation>
     </message>
     <message>
-        <source>These processes take up a method, an idea, default settings or code of another free program, or work with data they fetch. Their windows say so in a line above the settings; ported code keeps its notice and licence on the Licences tab.</source>
-        <translation>Diese Prozesse übernehmen eine Methode, eine Idee, Standardeinstellungen oder Code eines anderen freien Programms oder arbeiten mit Daten, die sie holen. Ihre Fenster sagen es in einer Zeile über den Einstellungen; portierter Code behält seinen Hinweis und seine Lizenz im Reiter Lizenzen.</translation>
+        <source>These processes take up a method, an idea, default settings or code of another free program, or work with data they fetch. Their windows name a method, code or data in a line above the settings; ported code keeps its notice and licence on the Licences tab.</source>
+        <translation>Diese Prozesse übernehmen eine Methode, eine Idee, Standardeinstellungen oder Code eines anderen freien Programms oder arbeiten mit Daten, die sie holen. Ihre Fenster nennen eine Methode, Code oder Daten in einer Zeile über den Einstellungen; portierter Code behält seinen Hinweis und seine Lizenz im Reiter Lizenzen.</translation>
     </message>
     <message>
         <source>Starbench</source>
@@ -2309,8 +2329,8 @@
         <translation>Methoden</translation>
     </message>
     <message>
-        <source>The processes follow published methods. The documentation of the source code (docs/architecture.md) names the papers and books each follows, and so does the code next to each implementation; this window does not repeat them.</source>
-        <translation>Die Prozesse folgen veröffentlichten Methoden. Die Dokumentation des Quellcodes (docs/architecture.md) nennt die Arbeiten und Bücher, denen jeder folgt, ebenso der Code neben jeder Implementierung; dieses Fenster wiederholt sie nicht.</translation>
+        <source>The processes follow published methods. The documentation of the source code (docs/) names the papers and books on the pages of the processes and methods, and so does the code next to each implementation; this window does not repeat them.</source>
+        <translation>Die Prozesse folgen veröffentlichten Methoden. Die Dokumentation des Quellcodes (docs/) nennt die Arbeiten und Bücher auf den Seiten der Prozesse und Methoden, ebenso der Code neben jeder Implementierung; dieses Fenster wiederholt sie nicht.</translation>
     </message>
     <message>
         <source>Other programs</source>
@@ -2758,6 +2778,10 @@
     <message>
         <source>Vignetting stays in part: without a master bias or a master dark, the flat divides the bias with the light.</source>
         <translation>Vignettierung bleibt zum Teil: Ohne Master-Bias oder Master-Dark teilt das Flat den Bias mit dem Licht.</translation>
+    </message>
+    <message>
+        <source>Vignetting stays in part: the master flat still holds its bias. Its HISTORY says that nothing was subtracted from its frames. Give a master flat-dark, or make the flat again with a bias or dark subtracted.</source>
+        <translation>Vignettierung bleibt zum Teil: Das Master-Flat enthält noch seinen Bias. Laut seiner HISTORY wurde von seinen Aufnahmen nichts abgezogen. Geben Sie ein Master-Flat-Dark an, oder erstellen Sie das Flat neu und ziehen Sie dabei einen Bias oder ein Dark ab.</translation>
     </message>
     <message>
         <source>Part of the bias stays in the results: the master dark seems to hold no bias (median {1}, the master bias {2}), but is taken as containing it.</source>
@@ -3885,12 +3909,20 @@
         <translation>Der Header nennt die Filter der Kanäle %1, die hier nicht zusammen beschrieben werden können.</translation>
     </message>
     <message>
+        <source>A camera table was left out: %1</source>
+        <translation>Eine Kameratabelle wurde ausgelassen: %1</translation>
+    </message>
+    <message>
         <source>Take Suggestions</source>
         <translation>Vorschläge übernehmen</translation>
     </message>
     <message>
         <source>Sets what the header suggests: %1.</source>
         <translation>Setzt, was der Header vorschlägt: %1.</translation>
+    </message>
+    <message>
+        <source>Nothing to take: the process would refuse this image with what the header suggests. %1</source>
+        <translation>Nichts zu übernehmen: Mit dem, was der Header vorschlägt, würde der Prozess dieses Bild ablehnen. %1</translation>
     </message>
     <message>
         <source>Nothing to take: the header suggests no setting that the form does not have already.</source>
@@ -4321,6 +4353,10 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
         <translation>Ungültige lokale Tabelle. Die Formel wird verwendet. %1</translation>
     </message>
     <message>
+        <source>Plate solving and colour calibration need stars of the Gaia catalogue. Where the local catalogue and the cache below do not have them, Starbench can ask the Gaia archive of the European Space Agency (gea.esac.esa.int) over HTTPS. When the archive does not answer in time, it reads the files of Gaia DR3 that the agency publishes for bulk download (cdn.gea.esac.esa.int), then asks VizieR at the CDS in Strasbourg (vizier.cds.unistra.fr) and the VizieR mirrors at CfA (USA), IDIA (South Africa) and IUCAA (India), which serve the same data, and leaves a service that did not answer out for ten minutes. Each of the files covers a region of the sky: a first run in a new region can download hundreds of megabytes (stars about 210 to 235 MB a file, spectra 13 to 77 MB a file), once, and the cache keeps only what Starbench uses. Above the size set here Starbench asks first (0 asks every time); only the window Download the Star Catalogue does not ask, but leaves out files above it. The default, 500 MB, lets a typical field through and asks for a field in the Milky Way, which can touch several files. A query can include a position, a radius and the faintest magnitude, Gaia source numbers or regional file names. This setting also covers H-alpha cutouts from CDS, which require the field centre, size, scale and orientation. Services see your IP address and the Starbench version. Images and local file names stay on your computer.</source>
+        <translation>Plate Solving und Farbkalibrierung brauchen Sterne des Gaia-Katalogs. Wo der lokale Katalog und der Cache unten sie nicht haben, kann Starbench das Gaia-Archiv der Europäischen Weltraumorganisation (gea.esac.esa.int) über HTTPS fragen. Wenn das Archiv nicht rechtzeitig antwortet, liest es die Dateien von Gaia DR3, die die Organisation zum Massendownload veröffentlicht (cdn.gea.esac.esa.int), fragt dann VizieR am CDS in Straßburg (vizier.cds.unistra.fr) und die VizieR-Spiegel am CfA (USA), IDIA (Südafrika) und IUCAA (Indien), die dieselben Daten anbieten, und lässt einen Dienst, der nicht geantwortet hat, zehn Minuten lang aus. Jede der Dateien deckt eine Himmelsregion ab: Ein erster Lauf in einer neuen Region kann einmalig Hunderte Megabyte herunterladen (Sterne etwa 210 bis 235 MB je Datei, Spektren 13 bis 77 MB je Datei), und der Cache behält nur, was Starbench verwendet. Oberhalb der hier eingestellten Größe fragt Starbench zuerst (0 fragt jedes Mal); nur das Fenster „Sternkatalog herunterladen“ fragt nicht, lässt aber größere Dateien aus. Der Standard, 500 MB, lässt ein typisches Feld durch und fragt bei einem Feld in der Milchstraße, das mehrere Dateien berühren kann. Eine Anfrage kann Position, Radius und Grenzgröße, Gaia-Quellnummern oder regionale Katalogdateinamen enthalten. Diese Einstellung gilt auch für H-alpha-Ausschnitte vom CDS. Dafür werden Feldmitte, Größe, Maßstab und Ausrichtung übermittelt. Die Dienste sehen Ihre IP-Adresse und die Starbench-Version. Bilder und lokale Dateinamen bleiben auf Ihrem Computer.</translation>
+    </message>
+    <message>
         <source>Import Colour Temperature Table</source>
         <translation>Farbtemperaturtabelle importieren</translation>
     </message>
@@ -4416,10 +4452,6 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
     <message>
         <source>Ask before downloading more than:</source>
         <translation>Fragen, bevor mehr heruntergeladen wird als:</translation>
-    </message>
-    <message>
-        <source>Plate solving and colour calibration need stars of the Gaia catalogue. Where the local catalogue and the cache below do not have them, Starbench can ask the Gaia archive of the European Space Agency (gea.esac.esa.int) over HTTPS. When the archive does not answer in time, it reads the files of Gaia DR3 that the agency publishes for bulk download (cdn.gea.esac.esa.int), then asks VizieR at the CDS in Strasbourg (vizier.cds.unistra.fr) and the VizieR mirrors at CfA (USA), IDIA (South Africa) and IUCAA (India), which serve the same data, and leaves a service that did not answer out for ten minutes. Each of the files covers a region of the sky: a first run in a new region can download hundreds of megabytes (stars about 210 to 235 MB a file, spectra 13 to 77 MB a file), once, and the cache keeps only what Starbench uses. Above the size set here Starbench asks first (0 asks every time); the default, 500 MB, lets a typical field through and asks for a field in the Milky Way, which can touch several files. A query can include a position, a radius and the faintest magnitude, Gaia source numbers or regional file names. This setting also covers H-alpha cutouts from CDS, which require the field centre, size, scale and orientation. Services see your IP address and the Starbench version. Images and local file names stay on your computer.</source>
-        <translation>Plate Solving und Farbkalibrierung brauchen Sterne des Gaia-Katalogs. Wo der lokale Katalog und der Cache unten sie nicht haben, kann Starbench das Gaia-Archiv der Europäischen Weltraumorganisation (gea.esac.esa.int) über HTTPS fragen. Wenn das Archiv nicht rechtzeitig antwortet, liest es die Dateien von Gaia DR3, die die Organisation zum Massendownload veröffentlicht (cdn.gea.esac.esa.int), fragt dann VizieR am CDS in Straßburg (vizier.cds.unistra.fr) und die VizieR-Spiegel am CfA (USA), IDIA (Südafrika) und IUCAA (Indien), die dieselben Daten anbieten, und lässt einen Dienst, der nicht geantwortet hat, zehn Minuten lang aus. Jede der Dateien deckt eine Himmelsregion ab: Ein erster Lauf in einer neuen Region kann einmalig Hunderte Megabyte herunterladen (Sterne etwa 210 bis 235 MB je Datei, Spektren 13 bis 77 MB je Datei), und der Cache behält nur, was Starbench verwendet. Oberhalb der hier eingestellten Größe fragt Starbench zuerst (0 fragt jedes Mal); der Standard, 500 MB, lässt ein typisches Feld durch und fragt bei einem Feld in der Milchstraße, das mehrere Dateien berühren kann. Eine Anfrage kann Position, Radius und Grenzgröße, Gaia-Quellnummern oder regionale Katalogdateinamen enthalten. Diese Einstellung gilt auch für H-alpha-Ausschnitte vom CDS. Dafür werden Feldmitte, Größe, Maßstab und Ausrichtung übermittelt. Die Dienste sehen Ihre IP-Adresse und die Starbench-Version. Bilder und lokale Dateinamen bleiben auf Ihrem Computer.</translation>
     </message>
     <message>
         <source>Local Catalogue</source>
@@ -5508,12 +5540,48 @@ Ohne sie fragt Starbench VizieR am CDS, das langsamer ist und oft nicht antworte
         <translation>Weißreferenz...</translation>
     </message>
     <message>
+        <source>Curves were left out: %1</source>
+        <translation>Kurven wurden ausgelassen: %1</translation>
+    </message>
+    <message>
         <source>Import Curve</source>
         <translation>Kurve importieren</translation>
     </message>
     <message>
         <source>Curves (*.csv *.txt *.dat *.tsv);;All Files (*)</source>
         <translation>Kurven (*.csv *.txt *.dat *.tsv);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Filter or Channel Response</source>
+        <translation>Filter- oder Kanalempfindlichkeit</translation>
+    </message>
+    <message>
+        <source>Sensor Quantum Efficiency</source>
+        <translation>Quanteneffizienz des Sensors</translation>
+    </message>
+    <message>
+        <source>White Reference</source>
+        <translation>Weißreferenz</translation>
+    </message>
+    <message>
+        <source>The stored file of the imported curve %1 is damaged and cannot be used. The curve in %2 has the same identifier. Replace the damaged one?</source>
+        <translation>Die gespeicherte Datei der importierten Kurve %1 ist beschädigt und nicht verwendbar. Die Kurve in %2 hat dieselbe Kennung. Soll die beschädigte ersetzt werden?</translation>
+    </message>
+    <message>
+        <source>The imported curve &quot;%1&quot; (%2) has the identifier of the curve in %3, but is of another kind: &quot;%4&quot; would be replaced by &quot;%5&quot;. Replace it?</source>
+        <translation>Die importierte Kurve „%1“ (%2) hat die Kennung der Kurve in %3, ist aber von anderer Art: „%4“ würde durch „%5“ ersetzt. Soll sie ersetzt werden?</translation>
+    </message>
+    <message>
+        <source>The imported curve &quot;%1&quot; (%2) has the identifier of the curve in %3. Replace it?</source>
+        <translation>Die importierte Kurve „%1“ (%2) hat die Kennung der Kurve in %3. Soll sie ersetzt werden?</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Ersetzen</translation>
+    </message>
+    <message>
+        <source>%1 was not imported; the curve imported before stays as it was.</source>
+        <translation>%1 wurde nicht importiert; die früher importierte Kurve bleibt, wie sie war.</translation>
     </message>
     <message>
         <source>Imported &quot;%1&quot; (%2) from %3; it is among the choices now.</source>
@@ -6738,6 +6806,10 @@ Optionen:
         <translation>Auf das Bild anwenden</translation>
     </message>
     <message>
+        <source>Stretches the image as it is shown now, as a step of the history (Auto Stretch for an automatic stretch, Histogram Stretch for one set by hand or read from the file), and switches the display stretch off, so that the picture stays.</source>
+        <translation>Stretcht das Bild so, wie es jetzt gezeigt wird, als Schritt im Protokoll (Auto-Stretch für einen automatischen Stretch, Histogramm-Stretch für einen von Hand gesetzten oder aus der Datei gelesenen), und schaltet den Anzeige-Stretch aus, sodass das Bild gleich aussieht.</translation>
+    </message>
+    <message>
         <source>Stretches the image as it is shown now, as a step of the history (Auto Stretch for an automatic stretch, Histogram Stretch for one set by hand), and switches the display stretch off, so that the picture stays.</source>
         <translation>Stretcht das Bild so, wie es jetzt gezeigt wird, als Schritt im Protokoll (Auto-Stretch für einen automatischen Stretch, Histogramm-Stretch für einen von Hand gesetzten), und schaltet den Anzeige-Stretch aus, sodass das Bild gleich aussieht.</translation>
     </message>
@@ -6779,6 +6851,14 @@ Optionen:
     <message>
         <source>The image has a selection that is on: the step would stretch only what it selects. Switch the selection off first.</source>
         <translation>Das Bild hat eine eingeschaltete Auswahl: Der Schritt würde nur stretchen, was sie auswählt. Schalten Sie die Auswahl zuerst aus.</translation>
+    </message>
+    <message>
+        <source>The median of a channel is 1 or more, which Auto Stretch refuses. Bring the image to the range 0 to 1 first.</source>
+        <translation>Der Median eines Kanals ist 1 oder mehr, was Auto Stretch ablehnt. Bringen Sie das Bild zuerst in den Bereich 0 bis 1.</translation>
+    </message>
+    <message>
+        <source>The median of a channel is at or below 0, which Auto Stretch refuses with the channels stretched apart. Stretch the channels together, or raise the channel above 0 first.</source>
+        <translation>Der Median eines Kanals liegt bei 0 oder darunter, was Auto Stretch bei getrennt gestreckten Kanälen ablehnt. Strecken Sie die Kanäle gemeinsam, oder heben Sie den Kanal zuerst über 0.</translation>
     </message>
     <message>
         <source>Applying %1 to %2.</source>
@@ -6874,10 +6954,6 @@ Optionen:
     <message>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
-    </message>
-    <message>
-        <source>Registration record: the transformations of the frames, written by Star Alignment with Write: Frames and record or Record only. Choose it, or drop it on the window. The frames are read from where it says, or else from its folder.</source>
-        <translation>Registrierungsprotokoll: die Transformationen der Aufnahmen, geschrieben von der Sternausrichtung mit Schreiben: Aufnahmen und Protokoll oder Nur Protokoll. Wählen Sie es, oder ziehen Sie es auf das Fenster. Die Aufnahmen werden von dort gelesen, wo es angibt, sonst aus seinem Ordner.</translation>
     </message>
     <message>
         <source>The frames of the record: the check box says whether a frame is used. Each shows its stars, their median FWHM and the residual of its registration, and what the record says of it. After a run each frame shows its weight, the share of its samples rejected and what happened to it.</source>
@@ -7062,6 +7138,10 @@ Optionen:
     <message>
         <source>Use last Star Alignment</source>
         <translation>Letzte Sternausrichtung übernehmen</translation>
+    </message>
+    <message>
+        <source>Registration record: the transformations of the frames, written by Star Alignment with Destination: Frames and record or Record only. Choose it, or drop it on the window. The frames are read from where it says, or else from its folder.</source>
+        <translation>Registrierungsprotokoll: die Transformationen der Aufnahmen, geschrieben von der Sternausrichtung mit Ausgabeziel: Aufnahmen und Protokoll oder Nur Protokoll. Wählen Sie es, oder ziehen Sie es auf das Fenster. Die Aufnahmen werden von dort gelesen, wo es angibt, sonst aus seinem Ordner.</translation>
     </message>
     <message>
         <source>Run Star Alignment first and keep its window open.</source>
@@ -7824,6 +7904,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Die Ausleuchtung ist gleichmäßig: Die Ecken sind im Mittel %1 ± %2 % heller als die Mitte.</translation>
     </message>
     <message>
+        <source>In the flat, the corners are on average %1 ± %2 % brighter than the centre.</source>
+        <translation>Im Flat sind die Ecken im Mittel %1 ± %2 % heller als die Mitte.</translation>
+    </message>
+    <message>
+        <source>The corners are on average %1 ± %2 % brighter than the centre.</source>
+        <translation>Die Ecken sind im Mittel %1 ± %2 % heller als die Mitte.</translation>
+    </message>
+    <message>
         <source>The corners are on average %1 ± %2 % (%3 mag) darker than the centre, %4: %5 in the flat.</source>
         <translation>Die Ecken sind im Mittel %1 ± %2 % (%3 mag) dunkler als die Mitte, %4: %5 im Flat.</translation>
     </message>
@@ -8556,6 +8644,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Komprimiert das XISF-Bild, ohne die gespeicherten Pixelwerte zu ändern. Ebenen und Masken eines Projekts werden immer komprimiert.</translation>
     </message>
     <message>
+        <source>Add checksums</source>
+        <translation>Prüfsummen hinzufügen</translation>
+    </message>
+    <message>
+        <source>Add SHA-256 checksums to the data blocks of the XISF file, so that damage to the file is noticed when it is read.</source>
+        <translation>Fügt den Datenblöcken der XISF-Datei SHA-256-Prüfsummen hinzu, damit Schäden an der Datei beim Lesen bemerkt werden.</translation>
+    </message>
+    <message>
         <source>Stop</source>
         <translation>Stopp</translation>
     </message>
@@ -9238,6 +9334,13 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Bilder</translation>
     </message>
     <message numerus="yes">
+        <source>%n image(s); this describes the first, the only one Open opens</source>
+        <translation>
+            <numerusform>%n Bild; dies beschreibt das erste, das einzige, das Öffnen öffnet</numerusform>
+            <numerusform>%n Bilder; dies beschreibt das erste, das einzige, das Öffnen öffnet</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%n image(s); this describes the first, and Open opens each</source>
         <translation>
             <numerusform>%n Bild; dies beschreibt das erste, und Öffnen öffnet jedes</numerusform>
@@ -9264,6 +9367,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>%1 (%2)</translation>
     </message>
     <message>
+        <source>The layers of the Starbench project %1 could not be read; its picture was opened instead, as a flat picture. Saving over the file loses what might still be recovered of the layers. The problem: %2</source>
+        <translation>Die Ebenen des Starbench-Projekts %1 ließen sich nicht lesen; stattdessen wurde sein Bild als flaches Bild geöffnet. Wenn Sie über die Datei speichern, geht verloren, was sich von den Ebenen vielleicht noch retten lässt. Das Problem: %2</translation>
+    </message>
+    <message>
         <source>%1 is a Starbench project written by a newer Starbench; it was opened as a flat picture. Its layers are not kept if you save it here.</source>
         <translation>%1 ist ein Starbench-Projekt, das ein neueres Starbench geschrieben hat; es wurde als flaches Bild geöffnet. Seine Ebenen bleiben nicht erhalten, wenn Sie es hier speichern.</translation>
     </message>
@@ -9274,6 +9381,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>%1 is a Starbench project with an adjustment layer whose setting &quot;%3&quot; of the process &quot;%2&quot; this Starbench does not know or refuses; it was opened as a flat picture. Its layers are not kept if you save it here.</source>
         <translation>%1 ist ein Starbench-Projekt mit einer Einstellungsebene, deren Einstellung &quot;%3&quot; des Prozesses &quot;%2&quot; dieses Starbench nicht kennt oder ablehnt; es wurde als flaches Bild geöffnet. Seine Ebenen bleiben nicht erhalten, wenn Sie es hier speichern.</translation>
+    </message>
+    <message>
+        <source>%1 was written by a newer Starbench. What this one does not know of it was passed over, and is lost if you save the project here.</source>
+        <translation>%1 wurde von einem neueren Starbench geschrieben. Was dieses davon nicht kennt, wurde übergangen und geht verloren, wenn Sie das Projekt hier speichern.</translation>
+    </message>
+    <message>
+        <source>%1 has snapshots or variants with a process or setting that this Starbench does not know: %2. They were left out, and are lost if you save the project here.</source>
+        <translation>%1 hat Zwischenstände oder Varianten mit einem Prozess oder einer Einstellung, die dieses Starbench nicht kennt: %2. Sie wurden weggelassen und gehen verloren, wenn Sie das Projekt hier speichern.</translation>
     </message>
 </context>
 <context>
@@ -10642,8 +10757,8 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Messraster</translation>
     </message>
     <message>
-        <source>Show the full preview&apos;s grid. Green circles mark sky, red crosses automatic rejection or reduced weight, orange dashes exclusions and grey cells insufficient data.</source>
-        <translation>Messraster der vollständigen Vorschau anzeigen. Grüne Kreise kennzeichnen Himmel, rote Kreuze automatisch verworfene oder schwächer gewichtete Zellen, orange Striche ausgeschlossene Zellen und Grau zu wenige Daten.</translation>
+        <source>Show the grid of the full preview or of the adjustment layer. Green circles mark sky, red crosses automatic rejection or reduced weight, orange dashes exclusions and grey cells insufficient data.</source>
+        <translation>Messraster der vollständigen Vorschau oder der Einstellungsebene anzeigen. Grüne Kreise kennzeichnen Himmel, rote Kreuze automatisch verworfene oder schwächer gewichtete Zellen, orange Striche ausgeschlossene Zellen und Grau zu wenige Daten.</translation>
     </message>
     <message>
         <source>Red</source>
@@ -10684,6 +10799,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source> · median absolute residual %1</source>
         <translation> · Median der absoluten Abweichungen %1</translation>
+    </message>
+    <message>
+        <source>The sampling grid waits while another window shows its preview.</source>
+        <translation>Das Messraster wartet, solange ein anderes Fenster seine Vorschau zeigt.</translation>
+    </message>
+    <message>
+        <source>Computing the sampling grid...</source>
+        <translation>Messraster wird berechnet ...</translation>
     </message>
     <message>
         <source>The sampling grid needs a full preview.</source>
@@ -11434,8 +11557,8 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Zwischenstand löschen</translation>
     </message>
     <message>
-        <source>Delete this snapshot?</source>
-        <translation>Diesen Zwischenstand löschen?</translation>
+        <source>Delete this snapshot? This cannot be undone.</source>
+        <translation>Diesen Zwischenstand löschen? Das lässt sich nicht rückgängig machen.</translation>
     </message>
     <message>
         <source>There is no earlier snapshot on this branch.</source>
@@ -13511,6 +13634,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Left out: its local normalisation data are marked invalid.</source>
         <translation>Ausgelassen: Ihre Daten der lokalen Normalisierung sind als ungültig markiert.</translation>
+    </message>
+    <message>
+        <source>Left out: its weight lies far above the others&apos;.</source>
+        <translation>Ausgelassen: Ihr Gewicht liegt weit über dem der anderen.</translation>
     </message>
     <message>
         <source>Left out: its weight %1 is below the least weight.</source>
@@ -16024,17 +16151,6 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Das reduzierte Bild speichern?</translation>
     </message>
     <message>
-        <source>%1 is a Starbench project that was opened as a flat picture. Saving here replaces its layers with this image.</source>
-        <translation>%1 ist ein Starbench-Projekt, das als flaches Bild geöffnet wurde. Wenn Sie hier speichern, werden seine Ebenen durch dieses Bild ersetzt.</translation>
-    </message>
-    <message numerus="yes">
-        <source>%1 holds %n images. Saving here replaces all of them with this one image.</source>
-        <translation>
-            <numerusform>%1 enthält %n Bild. Wenn Sie hier speichern, wird es durch dieses eine Bild ersetzt.</numerusform>
-            <numerusform>%1 enthält %n Bilder. Wenn Sie hier speichern, werden sie alle durch dieses eine Bild ersetzt.</numerusform>
-        </translation>
-    </message>
-    <message>
         <source>Save anyway?</source>
         <translation>Trotzdem speichern?</translation>
     </message>
@@ -16045,6 +16161,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>&amp;Process</source>
         <translation>&amp;Prozess</translation>
+    </message>
+    <message>
+        <source>File Not Written</source>
+        <translation>Datei nicht geschrieben</translation>
     </message>
     <message>
         <source>Close All &amp;Images</source>
@@ -16227,6 +16347,10 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Opened %1 (%2, %3 × %4, %5) in %6 s.</source>
         <translation>%1 geöffnet (%2, %3 × %4, %5) in %6 s.</translation>
+    </message>
+    <message>
+        <source>The astrometric solution of %1 was read without its distortion: %2.</source>
+        <translation>Die astrometrische Lösung von %1 wurde ohne ihre Verzeichnung gelesen: %2.</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -16434,18 +16558,30 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>%1 minimierte Fenster sind ausgewählt: Das Menü jedes von ihnen stellt alle wieder her oder schließt alle.</translation>
     </message>
     <message>
-        <source>Unsaved Changes</source>
-        <translation>Ungespeicherte Änderungen</translation>
+        <source>Closing cancels what is still running:
+%1</source>
+        <translation>Beim Schließen wird abgebrochen, was noch läuft:
+%1</translation>
     </message>
     <message>
         <source>These images have changes that are not saved:
-%1
-
-Close them anyway?</source>
+%1</source>
         <translation>Diese Bilder haben Änderungen, die nicht gespeichert sind:
-%1
-
-Trotzdem schließen?</translation>
+%1</translation>
+    </message>
+    <message>
+        <source>Of these images only the picture is saved, not the steps, layers and other parts that a Starbench project keeps:
+%1</source>
+        <translation>Von diesen Bildern ist nur das Bild gespeichert, nicht die Schritte, Ebenen und anderen Teile, die ein Starbench-Projekt behält:
+%1</translation>
+    </message>
+    <message>
+        <source>Close anyway?</source>
+        <translation>Trotzdem schließen?</translation>
+    </message>
+    <message>
+        <source>Unsaved Changes</source>
+        <translation>Ungespeicherte Änderungen</translation>
     </message>
     <message>
         <source>Stop the Download?</source>
@@ -16462,6 +16598,32 @@ Trotzdem schließen?</translation>
     <message>
         <source>Keep Running</source>
         <translation>Weiterlaufen lassen</translation>
+    </message>
+    <message>
+        <source>Still Running</source>
+        <translation>Läuft noch</translation>
+    </message>
+    <message>
+        <source>Cancel and Close</source>
+        <translation>Abbrechen und schließen</translation>
+    </message>
+    <message>
+        <source>Saving</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Starbench closes when these files are written:
+%1</source>
+        <translation>Starbench schließt, sobald diese Dateien geschrieben sind:
+%1</translation>
+    </message>
+    <message>
+        <source>Keep Open</source>
+        <translation>Geöffnet lassen</translation>
+    </message>
+    <message>
+        <source>Starbench stays open.</source>
+        <translation>Starbench bleibt geöffnet.</translation>
     </message>
     <message>
         <source>Simulated nebula</source>
@@ -16572,6 +16734,10 @@ Trotzdem schließen?</translation>
         <translation>Arbeitsbereich speichern unter</translation>
     </message>
     <message>
+        <source>The process icons in “%1” were written by a newer version of Starbench (format version %2). Saving here loses what this version does not know of them. Save As lets you keep both files.</source>
+        <translation>Die Prozess-Symbole in „%1“ wurden von einer neueren Version von Starbench geschrieben (Formatversion %2). Beim Speichern geht verloren, was diese Version davon nicht kennt. Mit „Speichern unter“ können Sie beide Dateien behalten.</translation>
+    </message>
+    <message>
         <source>Close Workspace</source>
         <translation>Arbeitsbereich schließen</translation>
     </message>
@@ -16604,8 +16770,8 @@ Trotzdem schließen?</translation>
         <translation>Arbeitsbereich speichern unter…</translation>
     </message>
     <message>
-        <source>Finish running tasks and save edited images before closing the workspace.</source>
-        <translation>Beenden Sie laufende Aufgaben und speichern Sie bearbeitete Bilder, bevor Sie den Arbeitsbereich schließen.</translation>
+        <source>Finish running tasks and save edited images before closing the workspace. An image with steps or layers is saved whole only as a Starbench project.</source>
+        <translation>Beenden Sie laufende Aufgaben und speichern Sie bearbeitete Bilder, bevor Sie den Arbeitsbereich schließen. Ein Bild mit Schritten oder Ebenen wird nur als Starbench-Projekt ganz gespeichert.</translation>
     </message>
     <message>
         <source>Save Workspace…</source>
@@ -16634,6 +16800,10 @@ Trotzdem schließen?</translation>
     <message>
         <source>The workspace has changed on disk. Save it under another name.</source>
         <translation>Der Arbeitsbereich wurde auf dem Datenträger geändert. Speichern Sie ihn unter einem anderen Namen.</translation>
+    </message>
+    <message>
+        <source>Save “%1” as a Starbench project first. Its file holds only the picture, not the steps and layers, and a workspace only refers to saved files.</source>
+        <translation>Speichern Sie „%1“ zuerst als Starbench-Projekt. Die Datei enthält nur das Bild, nicht die Schritte und Ebenen, und ein Arbeitsbereich verweist nur auf gespeicherte Dateien.</translation>
     </message>
     <message>
         <source>Save “%1” first. A workspace only refers to saved files.</source>
@@ -16751,10 +16921,6 @@ Trotzdem schließen?</translation>
         <translation>Robustes Sigma-Clipping</translation>
     </message>
     <message>
-        <source>Winsorised sigma clipping</source>
-        <translation>Winsorisiertes Sigma-Clipping</translation>
-    </message>
-    <message>
         <source>Combines the frames into their mean, with the rejection of samples that do not belong to the others, and writes it with 32-bit floating-point samples.</source>
         <translation>Kombiniert die Aufnahmen zu ihrem Mittelwert, mit Verwerfung von Werten, die nicht zu den anderen passen, und schreibt ihn mit 32-Bit-Gleitkommawerten.</translation>
     </message>
@@ -16779,16 +16945,8 @@ Trotzdem schließen?</translation>
         <translation>Leeren</translation>
     </message>
     <message>
-        <source>Rejection: Automatic chooses by the number of frames: none for 1 or 2, for 3 to 5 percentile clipping, or min/max without a normalisation, robust sigma clipping for 6 to 9, winsorised sigma clipping for 10 and more.</source>
-        <translation>Verwerfung: Automatisch wählt nach der Zahl der Aufnahmen: keine für 1 oder 2, für 3 bis 5 Perzentil-Clipping oder Min/Max ohne Normalisierung, robustes Sigma-Clipping für 6 bis 9, winsorisiertes Sigma-Clipping für 10 und mehr.</translation>
-    </message>
-    <message>
         <source>Normalisation: flats are brought to the level of the first by a factor, since their light changes from frame to frame; bias and dark frames are used as they are.</source>
         <translation>Normalisierung: Flats werden mit einem Faktor auf das Niveau des ersten gebracht, da ihr Licht von Aufnahme zu Aufnahme wechselt; Bias- und Dark-Aufnahmen werden genommen, wie sie sind.</translation>
-    </message>
-    <message>
-        <source>Subtract: a master subtracted from every frame first. A master dark made without the bias holds the dark current only: switch Dark contains the bias off then. A master flat needs the bias taken off, here or by a master flat-dark in the calibration.</source>
-        <translation>Abziehen: ein Master, der zuerst von jeder Aufnahme abgezogen wird. Ein ohne Bias erstelltes Master-Dark hält nur den Dunkelstrom: Stellen Sie dann Enthält den Bias auf Nein. Ein Master-Flat braucht den Bias abgezogen, hier oder durch ein Master-Flat-Dark in der Kalibrierung.</translation>
     </message>
     <message>
         <source>Superbias: models the master bias without its noise: its large-scale structure, from a multiscale median transform, plus the trimmed means of its columns, rows or both. The model is written next to the master, named after it with _superbias, and taken as the master bias.</source>
@@ -16819,6 +16977,14 @@ Trotzdem schließen?</translation>
         <translation>Behalten</translation>
     </message>
     <message>
+        <source>Robust winsorised sigma clipping</source>
+        <translation>Robustes winsorisiertes Sigma-Clipping</translation>
+    </message>
+    <message>
+        <source>Rejection: Automatic chooses by the number of frames: none for 1 or 2, for 3 to 5 percentile clipping, or min/max without a normalisation, robust sigma clipping for 6 to 9, robust winsorised sigma clipping for 10 and more; it is Integration&apos;s method of that name.</source>
+        <translation>Verwerfung: Automatisch wählt nach der Zahl der Aufnahmen: keine für 1 oder 2, für 3 bis 5 Perzentil-Clipping oder Min/Max ohne Normalisierung, robustes Sigma-Clipping für 6 bis 9, robustes winsorisiertes Sigma-Clipping für 10 und mehr; es ist das Verfahren dieses Namens in Integration.</translation>
+    </message>
+    <message>
         <source>Additive</source>
         <translation>Additiv</translation>
     </message>
@@ -16833,6 +16999,10 @@ Trotzdem schließen?</translation>
     <message>
         <source>Master bias: %1</source>
         <translation>Master-Bias: %1</translation>
+    </message>
+    <message>
+        <source>Subtract: a master subtracted from every frame first. A master dark made without the bias holds the dark current only: set Contains the bias to No then. A master flat needs the bias taken off, here or by a master flat-dark in the calibration.</source>
+        <translation>Abziehen: ein Master, der zuerst von jeder Aufnahme abgezogen wird. Ein ohne Bias erstelltes Master-Dark hält nur den Dunkelstrom: Stellen Sie dann Enthält den Bias auf Nein. Ein Master-Flat braucht den Bias abgezogen, hier oder durch ein Master-Flat-Dark in der Kalibrierung.</translation>
     </message>
     <message>
         <source>Choose...</source>
@@ -17500,6 +17670,22 @@ Trotzdem schließen?</translation>
         <translation>%1 lässt den Schritt auf %2 im Hintergrund laufen: %3.</translation>
     </message>
     <message>
+        <source>%1 stops %2 (run %3).</source>
+        <translation>%1 bricht %2 ab (Lauf %3).</translation>
+    </message>
+    <message>
+        <source>%1 asks to stop %2 (run %3), which has ended or is stopping already.</source>
+        <translation>%1 will %2 abbrechen (Lauf %3), was schon beendet ist oder gerade abbricht.</translation>
+    </message>
+    <message>
+        <source>%1 asks for the answer of %2 (run %3). Further questions while it runs are not written here.</source>
+        <translation>%1 fragt nach der Antwort von %2 (Lauf %3). Weitere Fragen, solange es läuft, stehen hier nicht.</translation>
+    </message>
+    <message>
+        <source>%1 gets the answer of %2 (run %3).</source>
+        <translation>%1 erhält die Antwort von %2 (Lauf %3).</translation>
+    </message>
+    <message>
         <source>%1 renames %2 to %3.</source>
         <translation>%1 benennt %2 in %3 um.</translation>
     </message>
@@ -17722,6 +17908,10 @@ Trotzdem schließen?</translation>
             <numerusform>%1 bittet um die Integration von %n Aufnahmen.</numerusform>
         </translation>
     </message>
+    <message>
+        <source>Integration for %1: %2</source>
+        <translation>Integration für %1: %2</translation>
+    </message>
     <message numerus="yes">
         <source>%1 drizzles %n frame(s) into %2.</source>
         <translation>
@@ -17747,6 +17937,17 @@ Trotzdem schließen?</translation>
     <message>
         <source>Star Alignment for %1: %2</source>
         <translation>Sternausrichtung für %1: %2</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 combines %n frame(s) into %2.</source>
+        <translation>
+            <numerusform>%1 kombiniert %n Aufnahme zu %2.</numerusform>
+            <numerusform>%1 kombiniert %n Aufnahmen zu %2.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Frame combination for %1: %2</source>
+        <translation>Kombination der Aufnahmen für %1: %2</translation>
     </message>
     <message>
         <source>%1 makes the superbias %2.</source>
@@ -17803,6 +18004,20 @@ Trotzdem schließen?</translation>
     <message>
         <source>%1 wrote an arrangement of Preprocessing to %2.</source>
         <translation>%1 schrieb eine Anordnung der Vorverarbeitung nach %2.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 plans an arrangement of Preprocessing with %n frame(s).</source>
+        <translation>
+            <numerusform>%1 plant eine Anordnung der Vorverarbeitung mit %n Aufnahme.</numerusform>
+            <numerusform>%1 plant eine Anordnung der Vorverarbeitung mit %n Aufnahmen.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 checks an arrangement of Preprocessing with %n frame(s).</source>
+        <translation>
+            <numerusform>%1 prüft eine Anordnung der Vorverarbeitung mit %n Aufnahme.</numerusform>
+            <numerusform>%1 prüft eine Anordnung der Vorverarbeitung mit %n Aufnahmen.</numerusform>
+        </translation>
     </message>
     <message numerus="yes">
         <source>%1 runs Preprocessing of %n frame(s) into %2.</source>
@@ -18217,6 +18432,18 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Ein Bild, das ihn verwendet, nennt ihn in seiner Quellenzeile.</translation>
     </message>
     <message>
+        <source>Objects and star names</source>
+        <translation>Objekte und Sternnamen</translation>
+    </message>
+    <message>
+        <source>Taken from the files: %1.</source>
+        <translation>Aus den Dateien übernommen: %1.</translation>
+    </message>
+    <message>
+        <source>Files are still missing for: %1.</source>
+        <translation>Es fehlen noch Dateien für: %1.</translation>
+    </message>
+    <message>
         <source>Download...</source>
         <translation>Herunterladen...</translation>
     </message>
@@ -18229,8 +18456,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Aus Dateien...</translation>
     </message>
     <message>
-        <source>Takes catalogue files fetched by other means; they are recognised by their checksums, whatever their names.</source>
-        <translation>Übernimmt Katalogdateien, die auf anderem Weg geholt wurden; sie werden an ihren Prüfsummen erkannt, wie auch immer sie heißen.</translation>
+        <source>Takes files of the catalogue and of the sets under Catalogues that were fetched by other means; they are recognised by their checksums, whatever their names.</source>
+        <translation>Übernimmt Dateien des Katalogs und der Sammlungen unter Kataloge, die auf anderem Weg geholt wurden; sie werden an ihren Prüfsummen erkannt, wie auch immer sie heißen.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -18273,8 +18500,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Die Sternbildlinien sind nicht gespeichert: Holen Sie „%1“ (%2) unter Kataloge; ohne sie wird das Bild ohne seine Linien gezeichnet.</translation>
     </message>
     <message>
-        <source>The catalogue of objects and star names is not stored yet (%1 to download). Without it, Annotation draws only the grid, the compass and the scale bar.</source>
-        <translation>Der Katalog der Objekte und Sternnamen ist noch nicht gespeichert (%1 herunterzuladen). Ohne ihn zeichnet die Beschriftung nur das Koordinatennetz, den Kompass und den Maßstab.</translation>
+        <source>The catalogue of objects and star names is not stored yet (%1 to download). Without it, the preview shows only the grid, the compass and the scale bar, and Apply and New Adjustment Layer are refused.</source>
+        <translation>Der Katalog der Objekte und Sternnamen ist noch nicht gespeichert (%1 herunterzuladen). Ohne ihn zeigt die Vorschau nur das Koordinatennetz, den Kompass und den Maßstab, und Anwenden und Neue Einstellungsebene werden abgelehnt.</translation>
     </message>
     <message>
         <source>The catalogue was downloaded and checked.</source>
@@ -18295,10 +18522,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>The download was cancelled; the files complete are kept.</source>
         <translation>Das Herunterladen wurde abgebrochen; die vollständigen Dateien werden behalten.</translation>
-    </message>
-    <message>
-        <source>Taken: %1. Files of the catalogue are still missing.</source>
-        <translation>Übernommen: %1. Dateien des Katalogs fehlen noch.</translation>
     </message>
 </context>
 <context>
@@ -19397,18 +19620,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Warnung: %1</translation>
     </message>
     <message>
-        <source>Preprocessing is running. Cancel the run?</source>
-        <translation>Die Vorverarbeitung läuft. Den Lauf abbrechen?</translation>
-    </message>
-    <message>
-        <source>Cancel Run</source>
-        <translation>Lauf abbrechen</translation>
-    </message>
-    <message>
-        <source>Keep Running</source>
-        <translation>Weiterlaufen lassen</translation>
-    </message>
-    <message>
         <source>FRAMES</source>
         <translation>AUFNAHMEN</translation>
     </message>
@@ -19499,10 +19710,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Run: carries out the plan in the background, step by step. The line above says what keeps it from running.</source>
         <translation>Ausführen: führt den Plan im Hintergrund Schritt für Schritt aus. Die Zeile darüber sagt, was ihn vom Start abhält.</translation>
-    </message>
-    <message>
-        <source>Cancel: stops the run after the step that runs; what the steps done wrote stays. Before the run starts, while the content of the frames is read, it withdraws the run.</source>
-        <translation>Abbrechen: hält den Lauf nach dem laufenden Schritt an; was die fertigen Schritte geschrieben haben, bleibt. Bevor der Lauf startet, während der Inhalt der Aufnahmen gelesen wird, nimmt es den Lauf zurück.</translation>
     </message>
     <message>
         <source>The first problem of the check; a click opens Check.</source>
@@ -19606,6 +19813,14 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Anordnungen (*.json);;Alle Dateien (*)</translation>
     </message>
     <message>
+        <source>The frames, choices and settings in Preprocessing are not saved as an arrangement. Replace them with %1?</source>
+        <translation>Die Aufnahmen, Auswahlen und Einstellungen in der Vorverarbeitung sind nicht als Anordnung gespeichert. Durch %1 ersetzen?</translation>
+    </message>
+    <message>
+        <source>The arrangement was kept; %1 was not loaded.</source>
+        <translation>Die Anordnung wurde behalten; %1 wurde nicht geladen.</translation>
+    </message>
+    <message>
         <source>Save Arrangement</source>
         <translation>Anordnung speichern</translation>
     </message>
@@ -19667,10 +19882,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Der angeforderte Lauf ist zurückgenommen; der Inhalt der Aufnahmen wird für den nächsten weiter gelesen.</translation>
     </message>
     <message>
-        <source>Cancelling: the run stops after the step that runs.</source>
-        <translation>Wird abgebrochen: Der Lauf hält nach dem laufenden Schritt an.</translation>
-    </message>
-    <message>
         <source>Preprocessing: %1</source>
         <translation>Vorverarbeitung: %1</translation>
     </message>
@@ -19708,6 +19919,14 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Makes masters, calibrates, registers and integrates frames into stacks and colour images in an output folder.</source>
         <translation>Macht Master, kalibriert, registriert und integriert Aufnahmen zu Stacks und Farbbildern in einem Ausgabeordner.</translation>
+    </message>
+    <message>
+        <source>Cancel: stops the step that runs as soon as it can, and the run with it. The new files of that step are removed; what the steps done wrote stays. Before the run starts, while the content of the frames is read, it withdraws the run.</source>
+        <translation>Abbrechen: hält den laufenden Schritt an, sobald es geht, und mit ihm den Lauf. Die neuen Dateien dieses Schritts werden entfernt; was die fertigen Schritte geschrieben haben, bleibt. Bevor der Lauf startet, während der Inhalt der Aufnahmen gelesen wird, nimmt es den Lauf zurück.</translation>
+    </message>
+    <message>
+        <source>Cancelling: the run stops as soon as it can.</source>
+        <translation>Wird abgebrochen: Der Lauf hält an, sobald es geht.</translation>
     </message>
     <message>
         <source>The drop holds no icon.</source>
@@ -20311,6 +20530,26 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>{1}: die Einstellung {2} passt nicht: {3}</translation>
     </message>
     <message>
+        <source>{1}: the setting {2} has no effect in Preprocessing; the file format of the run decides.</source>
+        <translation>{1}: Die Einstellung {2} wirkt in der Vorverarbeitung nicht; es gilt das Dateiformat des Laufs.</translation>
+    </message>
+    <message>
+        <source>{1}: the setting {2} has no effect in Preprocessing; the run&apos;s choice for existing results decides.</source>
+        <translation>{1}: Die Einstellung {2} wirkt in der Vorverarbeitung nicht; es gilt, was der Lauf für vorhandene Ergebnisse vorgibt.</translation>
+    </message>
+    <message>
+        <source>{1}: the setting {2} has no effect in Preprocessing; a frame that fails never stops the others.</source>
+        <translation>{1}: Die Einstellung {2} wirkt in der Vorverarbeitung nicht; eine fehlgeschlagene Aufnahme hält die anderen nie auf.</translation>
+    </message>
+    <message>
+        <source>{1}: the setting {2} has no effect in Preprocessing; calibrated lights are always 32-bit floating point.</source>
+        <translation>{1}: Die Einstellung {2} wirkt in der Vorverarbeitung nicht; kalibrierte Lights haben immer 32-Bit-Gleitkommawerte.</translation>
+    </message>
+    <message>
+        <source>{1}: the setting {2} has no effect while Cosmetic Correction is on, whose settings decide.</source>
+        <translation>{1}: Die Einstellung {2} wirkt nicht, solange die Kosmetische Korrektur an ist; es gelten deren Einstellungen.</translation>
+    </message>
+    <message>
         <source>{1} has own settings of {2}, which is not among the frames of the plan; they are not used.</source>
         <translation>{1} hat eigene Einstellungen für {2}, das nicht unter den Aufnahmen des Plans ist; sie werden nicht verwendet.</translation>
     </message>
@@ -20417,6 +20656,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>{1}: the lights of {2} x {3} px are smaller than twice the least scale of Local Normalisation; the stack is integrated without it.</source>
         <translation>{1}: die Lights von {2} x {3} px sind kleiner als das Doppelte des kleinsten Maßstabs der Lokalen Normalisierung; der Stack wird ohne sie integriert.</translation>
+    </message>
+    <message>
+        <source>{1} weights the lights by {2}, {3} by {4}: a stack and its drizzled stack are weighted differently.</source>
+        <translation>{1} gewichtet die Lights nach {2}, {3} nach {4}: Ein Stack und sein gedrizzelter Stack sind verschieden gewichtet.</translation>
     </message>
     <message>
         <source>{1} has several stacks of {2}; the colour images take the one whose integration holds the most exposure, by the plan {3}.</source>
@@ -21415,6 +21658,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>die Liste %1 markiert mehr als eine Datei</translation>
     </message>
     <message>
+        <source>%1: %2 was raised from %3 to %4, its least value above 0.</source>
+        <translation>%1: %2 wurde von %3 auf %4 angehoben, den kleinsten Wert über 0.</translation>
+    </message>
+    <message>
         <source>%1 was left out: the files of its window are not lists of files and paths.</source>
         <translation>%1 wurde ausgelassen: Die Dateien seines Fensters sind keine Listen von Dateien und Pfaden.</translation>
     </message>
@@ -21485,6 +21732,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>The file has %1 icons; at most %2 can be read.</source>
         <translation>Die Datei hat %1 Symbole; höchstens %2 können gelesen werden.</translation>
+    </message>
+    <message>
+        <source>The file was written by a newer version of Starbench (format version %1). What this version does not know of it was passed over, and is lost if the icons are saved over the file.</source>
+        <translation>Die Datei wurde von einer neueren Version von Starbench geschrieben (Formatversion %1). Was diese Version davon nicht kennt, wurde übergangen und geht verloren, wenn die Symbole über die Datei gespeichert werden.</translation>
     </message>
     <message>
         <source>%1: %2 instead of %3</source>
@@ -21832,6 +22083,14 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Prozess-Symbole speichern</translation>
     </message>
     <message>
+        <source>“%1” was written by a newer version of Starbench (format version %2). Saving here loses what this version does not know of it. Save As lets you keep both files.</source>
+        <translation>„%1“ wurde von einer neueren Version von Starbench geschrieben (Formatversion %2). Beim Speichern geht verloren, was diese Version davon nicht kennt. Mit „Speichern unter“ können Sie beide Dateien behalten.</translation>
+    </message>
+    <message>
+        <source>Save &amp;As...</source>
+        <translation>Speichern u&amp;nter...</translation>
+    </message>
+    <message>
         <source>The process icons were not saved: %1</source>
         <translation>Die Prozess-Symbole wurden nicht gespeichert: %1</translation>
     </message>
@@ -21885,6 +22144,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>The file as it was is kept as %1.</source>
         <translation>Die Datei, wie sie war, wird als %1 aufbewahrt.</translation>
+    </message>
+    <message>
+        <source>%1 holds process icons that were not read, and no copy of it could be made. It is left as it is.</source>
+        <translation>%1 enthält Prozess-Symbole, die nicht gelesen wurden, und es konnte keine Kopie davon angelegt werden. Die Datei bleibt, wie sie ist.</translation>
     </message>
     <message>
         <source>The folder %1 cannot be made.</source>
@@ -22823,8 +23086,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Protokollordner öffnen</translation>
     </message>
     <message>
-        <source>Shows the folder of the log files in the File Browser: %1. The newest is starbench.log; the last %2 runs are kept.</source>
-        <translation>Zeigt den Ordner der Protokolldateien im Dateibrowser: %1. Die neueste ist starbench.log; die letzten %2 Läufe werden behalten.</translation>
+        <source>Shows the folder of the log files in the File Browser: %1. The newest is starbench.log; the last %2 files are kept. A long run can fill more than one.</source>
+        <translation>Zeigt den Ordner der Protokolldateien im Dateibrowser: %1. Die neueste ist starbench.log; die letzten %2 Dateien werden behalten. Ein langer Lauf kann mehr als eine füllen.</translation>
     </message>
     <message>
         <source>Clear</source>
@@ -22988,6 +23251,21 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     </message>
 </context>
 <context>
+    <name>starbench::app::RunningWork</name>
+    <message>
+        <source>%1 is running. Cancel the run?</source>
+        <translation>„%1“ läuft. Den Lauf abbrechen?</translation>
+    </message>
+    <message>
+        <source>Cancel Run</source>
+        <translation>Lauf abbrechen</translation>
+    </message>
+    <message>
+        <source>Keep Running</source>
+        <translation>Weiterlaufen lassen</translation>
+    </message>
+</context>
+<context>
     <name>starbench::app::SaveFormats</name>
     <message>
         <source>FITS, 32-bit floating point (*.fits *.fit *.fts)</source>
@@ -23016,6 +23294,190 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>TIFF, 32-bit floating point (*.tif *.tiff)</source>
         <translation>TIFF, 32-Bit-Gleitkomma (*.tif *.tiff)</translation>
+    </message>
+</context>
+<context>
+    <name>starbench::app::SaveLosses</name>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 und %2</translation>
+    </message>
+    <message>
+        <source>Formats that keep it whole: %1.</source>
+        <translation>Formate, die es ganz behalten: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n header keyword(s)</source>
+        <translation>
+            <numerusform>%n Header-Schlüsselwort</numerusform>
+            <numerusform>%n Header-Schlüsselwörter</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>the astrometric solution</source>
+        <translation>die astrometrische Lösung</translation>
+    </message>
+    <message>
+        <source>the image weights</source>
+        <translation>die Bildgewichte</translation>
+    </message>
+    <message>
+        <source>the display function</source>
+        <translation>die Anzeigefunktion</translation>
+    </message>
+    <message>
+        <source>the ICC profile</source>
+        <translation>das ICC-Profil</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 has no room for the whole text of %n header keyword(s), which is cut: %2.</source>
+        <translation>
+            <numerusform>%1 hat nicht genug Platz für den Text von %n Header-Schlüsselwort; er wird gekürzt: %2.</numerusform>
+            <numerusform>%1 hat nicht genug Platz für die Texte von %n Header-Schlüsselwörtern; sie werden gekürzt: %2.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 has no room for the whole comment of %n header keyword(s), which is cut: %2.</source>
+        <translation>
+            <numerusform>%1 hat nicht genug Platz für den Kommentar von %n Header-Schlüsselwort; er wird gekürzt: %2.</numerusform>
+            <numerusform>%1 hat nicht genug Platz für die Kommentare von %n Header-Schlüsselwörtern; sie werden gekürzt: %2.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n header keyword(s) not written: %1. A name has at most 8 characters, only the letters A to Z, digits, - and _. Rename a keyword to keep it.</source>
+        <translation>
+            <numerusform>%n Header-Schlüsselwort nicht geschrieben: %1. Ein Name hat höchstens 8 Zeichen, nur die Buchstaben A bis Z, Ziffern, - und _. Benennen Sie ein Schlüsselwort um, um es zu behalten.</numerusform>
+            <numerusform>%n Header-Schlüsselwörter nicht geschrieben: %1. Ein Name hat höchstens 8 Zeichen, nur die Buchstaben A bis Z, Ziffern, - und _. Benennen Sie ein Schlüsselwort um, um es zu behalten.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n header keyword(s) written without a value: %1. A header holds no infinite or undefined numbers.</source>
+        <translation>
+            <numerusform>%n Header-Schlüsselwort ohne Wert geschrieben: %1. Ein Header fasst keine unendlichen oder undefinierten Zahlen.</numerusform>
+            <numerusform>%n Header-Schlüsselwörter ohne Wert geschrieben: %1. Ein Header fasst keine unendlichen oder undefinierten Zahlen.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Characters other than plain ASCII are written as &apos;?&apos; in %n header keyword(s): %1. A header holds no others.</source>
+        <translation>
+            <numerusform>Andere Zeichen als reines ASCII werden in %n Header-Schlüsselwort als &apos;?&apos; geschrieben: %1. Ein Header fasst keine anderen.</numerusform>
+            <numerusform>Andere Zeichen als reines ASCII werden in %n Header-Schlüsselwörtern als &apos;?&apos; geschrieben: %1. Ein Header fasst keine anderen.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 does not hold %2.</source>
+        <translation>%1 speichert Folgendes nicht: %2.</translation>
+    </message>
+    <message>
+        <source>Formats that do: %1.</source>
+        <translation>Formate, die es speichern: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n further image(s)</source>
+        <translation>
+            <numerusform>%n weiteres Bild</numerusform>
+            <numerusform>%n weitere Bilder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n table(s)</source>
+        <translation>
+            <numerusform>%n Tabelle</numerusform>
+            <numerusform>%n Tabellen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n other extension(s)</source>
+        <translation>
+            <numerusform>%n andere Erweiterung</numerusform>
+            <numerusform>%n andere Erweiterungen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n keyword(s) of the primary header</source>
+        <translation>
+            <numerusform>%n Schlüsselwort des ersten Headers</numerusform>
+            <numerusform>%n Schlüsselwörter des ersten Headers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>an astrometric solution that cannot be read</source>
+        <translation>eine astrometrische Lösung, die sich nicht lesen lässt</translation>
+    </message>
+    <message>
+        <source>the layers of a Starbench project</source>
+        <translation>die Ebenen eines Starbench-Projekts</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n preview(s)</source>
+        <translation>
+            <numerusform>%n Vorschaubild</numerusform>
+            <numerusform>%n Vorschaubilder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n extra channel(s)</source>
+        <translation>
+            <numerusform>%n zusätzlichen Kanal</numerusform>
+            <numerusform>%n zusätzliche Kanäle</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n XISF property value(s)</source>
+        <translation>
+            <numerusform>%n XISF-Eigenschaft</numerusform>
+            <numerusform>%n XISF-Eigenschaften</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>the id of the image</source>
+        <translation>die Kennung (id) des Bildes</translation>
+    </message>
+    <message>
+        <source>the resolution</source>
+        <translation>die Auflösung</translation>
+    </message>
+    <message>
+        <source>the orientation</source>
+        <translation>die Ausrichtung</translation>
+    </message>
+    <message>
+        <source>the bounds of the samples</source>
+        <translation>die Grenzen der Werte</translation>
+    </message>
+    <message>
+        <source>The replaced file also held %1, which is lost.</source>
+        <translation>Die ersetzte Datei enthielt außerdem %1; das ist verloren.</translation>
+    </message>
+    <message>
+        <source>%1 is a Starbench project that was opened as a flat picture. Saving here replaces its layers with this image.</source>
+        <translation>%1 ist ein Starbench-Projekt, das als flaches Bild geöffnet wurde. Wenn Sie hier speichern, werden seine Ebenen durch dieses Bild ersetzt.</translation>
+    </message>
+    <message>
+        <source>%1 was written by a newer Starbench. Saving here loses what this one does not know of it.</source>
+        <translation>%1 wurde von einem neueren Starbench geschrieben. Wenn Sie hier speichern, geht verloren, was dieses davon nicht kennt.</translation>
+    </message>
+    <message>
+        <source>%1 has snapshots or variants that this Starbench could not read: %2. Saving here removes them from the file.</source>
+        <translation>%1 hat Zwischenstände oder Varianten, die dieses Starbench nicht lesen konnte: %2. Wenn Sie hier speichern, verschwinden sie aus der Datei.</translation>
+    </message>
+    <message>
+        <source>%1 is a Starbench project. Saving here loses its layers.</source>
+        <translation>%1 ist ein Starbench-Projekt. Wenn Sie hier speichern, gehen seine Ebenen verloren.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 holds %n images. Saving here replaces all of them with this one image.</source>
+        <translation>
+            <numerusform>%1 enthält %n Bild. Wenn Sie hier speichern, wird es durch dieses eine Bild ersetzt.</numerusform>
+            <numerusform>%1 enthält %n Bilder. Wenn Sie hier speichern, werden sie alle durch dieses eine Bild ersetzt.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 holds %n table(s) beside its image. Saving here removes them.</source>
+        <translation>
+            <numerusform>%1 enthält neben dem Bild %n Tabelle. Wenn Sie hier speichern, geht sie verloren.</numerusform>
+            <numerusform>%1 enthält neben dem Bild %n Tabellen. Wenn Sie hier speichern, gehen sie verloren.</numerusform>
+        </translation>
     </message>
 </context>
 <context>
@@ -23087,8 +23549,23 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>%1 ist das Skript %2 (Version %3) aus %4. Ein Skript ist ein Programm: Es läuft in Ihrem Python mit Ihren Rechten und kann alles tun, was Sie tun können, auch mit Ihren Dateien und im Netzwerk. Erlauben Sie es nur, wenn Sie seinem Autor vertrauen oder es unten gelesen haben.</translation>
     </message>
     <message>
+        <source>The text holds characters that are not seen or that change how it reads. They are written here as their numbers, such as [U+202E]. Few scripts need them: look at these places closely.</source>
+        <translation>Der Text enthält Zeichen, die man nicht sieht oder die ändern, wie er sich liest. Sie stehen hier als ihre Nummern, etwa [U+202E]. Wenige Skripte brauchen sie: Sehen Sie sich diese Stellen genau an.</translation>
+    </message>
+    <message>
         <source>Allow lets this text of the script run, now and whenever you apply %1 again. If the file changes, Starbench asks again. Cancel runs nothing.</source>
         <translation>Erlauben lässt diesen Text des Skripts laufen, jetzt und jedes Mal, wenn Sie %1 erneut anwenden. Ändert sich die Datei, fragt Starbench erneut. Abbrechen führt nichts aus.</translation>
+    </message>
+    <message numerus="yes">
+        <source>It imports %n file(s) of the script folder, which run with it. Each has a tab below: read them too.</source>
+        <translation>
+            <numerusform>Es importiert %n Datei des Skriptordners, die mit ihm läuft. Sie hat unten einen eigenen Reiter: Lesen Sie auch sie.</numerusform>
+            <numerusform>Es importiert %n Dateien des Skriptordners, die mit ihm laufen. Jede hat unten einen eigenen Reiter: Lesen Sie auch sie.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Allow lets these texts run, now and whenever you apply %1 again. If one of the files changes, Starbench asks again. Cancel runs nothing.</source>
+        <translation>Erlauben lässt diese Texte laufen, jetzt und jedes Mal, wenn Sie %1 erneut anwenden. Ändert sich eine der Dateien, fragt Starbench erneut. Abbrechen führt nichts aus.</translation>
     </message>
     <message>
         <source>Allow</source>
@@ -23652,6 +24129,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>In use now: %1 GiB of memory and %2 GiB in the folder.</source>
         <translation>Derzeit belegt: %1 GiB Arbeitsspeicher und %2 GiB im Ordner.</translation>
+    </message>
+    <message>
+        <source>Puts back the history settings, the memory for layer composites, the scaling of data numbers and the choices for updates. The other settings stay as they are.</source>
+        <translation>Setzt die Einstellungen des Protokolls, den Speicher für Ebenen-Gesamtbilder, das Skalieren von Datenwerten und die Auswahl für Updates zurück. Die übrigen Einstellungen bleiben, wie sie sind.</translation>
     </message>
     <message>
         <source>Opening Files</source>
@@ -24326,10 +24807,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Skala</translation>
     </message>
     <message>
-        <source>Stars found</source>
-        <translation>Gefundene Sterne</translation>
-    </message>
-    <message>
         <source>Used</source>
         <translation>Verwendet</translation>
     </message>
@@ -24646,6 +25123,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Die Einheit von FWHM und Halbflussdurchmesser in den Werten, der Karte und den Tabellen. Bogensekunden brauchen den Maßstab des Bildes aus seinem Header; wo er unbekannt ist, bleiben die Breiten in Pixeln, und ihre Beschriftungen sagen es.</translation>
     </message>
     <message>
+        <source>Stars fitted</source>
+        <translation>Angepasste Sterne</translation>
+    </message>
+    <message>
         <source>HFD (px)</source>
         <translation>HFD (px)</translation>
     </message>
@@ -24808,10 +25289,6 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>The sharpest stars to keep, %1 px, are wider than the stars measure (%2 px): the cores of sharp stars may be taken for defects.</source>
         <translation>Die schärfsten zu erhaltenden Sterne, %1 px, sind breiter, als die Sterne messen (%2 px): Die Kerne scharfer Sterne können als Defekte gelten.</translation>
-    </message>
-    <message>
-        <source>Sharpest stars: Automatic (0) or a FWHM of 0.5 px or more.</source>
-        <translation>Schärfste Sterne: Automatisch (0) oder eine FWHM ab 0,5 px.</translation>
     </message>
 </context>
 <context>
@@ -25544,8 +26021,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Der gezeigte Helligkeitsbereich.</translation>
     </message>
     <message>
-        <source>Clipped: how many samples become pure black or pure white, counted over all channels, from the histogram.</source>
-        <translation>Beschnitten: wie viele Werte rein schwarz oder rein weiß werden, über alle Kanäle gezählt, aus dem Histogramm.</translation>
+        <source>Clipped: how many samples lie at or below the black point and at or above the white point, counted over all channels, from the histogram.</source>
+        <translation>Beschnitten: wie viele Werte auf oder unter dem Schwarzpunkt und auf oder über dem Weißpunkt liegen, über alle Kanäle gezählt, aus dem Histogramm.</translation>
     </message>
     <message>
         <source>Targets: the stretch of every channel alike (RGB) or of the red, green or blue channel alone (R, G, B), which acts before it. The plot and the settings are those of the target chosen; the changed stretches of the others are drawn pale. Underlined: changed.</source>
@@ -25719,8 +26196,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Prozesse suchen</translation>
     </message>
     <message>
-        <source>Lists only the processes whose name or summary contains every word typed here. Enter opens the first one; the down arrow goes to the list.</source>
-        <translation>Listet nur die Prozesse auf, deren Name oder Kurzbeschreibung jedes hier eingegebene Wort enthält. Eingabe öffnet den ersten; die Pfeiltaste nach unten wechselt in die Liste.</translation>
+        <source>Lists only the processes in whose name, identifier or summary every word typed here is found; a process that shares its window with others is found by their names too. Enter opens the first one; the down arrow goes to the list.</source>
+        <translation>Listet nur die Prozesse auf, in deren Name, Kennung oder Kurzbeschreibung jedes hier eingegebene Wort vorkommt; ein Prozess, der sein Fenster mit anderen teilt, wird auch unter deren Namen gefunden. Eingabe öffnet den ersten; die Pfeiltaste nach unten wechselt in die Liste.</translation>
     </message>
     <message>
         <source>Clear Search</source>
@@ -26295,8 +26772,8 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Variante löschen</translation>
     </message>
     <message>
-        <source>Delete “%1”? Its branches will be kept.</source>
-        <translation>„%1“ löschen? Die davon abgezweigten Varianten bleiben erhalten.</translation>
+        <source>Delete “%1”? Its branches will be kept. This cannot be undone, and the variant&apos;s own undo history goes with it.</source>
+        <translation>„%1“ löschen? Die davon abgezweigten Varianten bleiben erhalten. Das lässt sich nicht rückgängig machen, und das eigene Protokoll der Variante geht mit verloren.</translation>
     </message>
     <message>
         <source>Current · Main</source>
@@ -26926,7 +27403,7 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
 
 Hue and Strength give the colour, as in Combine Channels: 0 is red, 60 yellow, 120 green, 180 cyan, 240 blue, 300 magenta; the source goes into each channel with the strength times that channel&apos;s share of the colour (red: 1, 0, 0; cyan: 0, 1, 1; the hue 30, orange: 1, 0.5, 0). A strength of 1 adds the source as it is to the strongest channel of its colour; more brightens it, which a faint line often needs. Saturation, under Fine tuning, mixes the colour towards white.
 
-The source&apos;s sky would tint the whole image, so its background level is measured (a median of the sky, with stars and nebula left out) and taken off before it is added; its noise stays. Choose None for a source whose background is removed already, such as a continuum-subtracted line.
+The source&apos;s sky would tint the whole image, so its background level is measured (a median of the sky, with stars and nebula left out) and taken off before it is added; its noise stays. Choose None only for a source whose sky is at 0 already, for example after Gradient Removal with Keep background level off. A line from Continuum Subtraction keeps the sky level of its narrowband image, so leave Measured for it.
 
 Add, the default, is for linear images: light adds, so the line&apos;s light adds to the channels, and the image is stretched afterwards. Bright parts may go above 1, which the stretch takes. Screen is for stretched images: the image and the coloured source are combined like two exposures on one frame, and a result never goes above white. Lighten takes the coloured source only where it is brighter than the channel, so that a broadband channel that already holds the line&apos;s light does not count it twice; it suits both.
 
@@ -26935,7 +27412,7 @@ Without a source the image stays as it is. A channel to which the colour gives n
 
 Farbton und Stärke geben die Farbe an, wie in Kanäle kombinieren: 0 ist Rot, 60 Gelb, 120 Grün, 180 Cyan, 240 Blau, 300 Magenta; die Quelle geht in jeden Kanal mit der Stärke mal dem Anteil dieses Kanals an der Farbe ein (Rot: 1, 0, 0; Cyan: 0, 1, 1; der Farbton 30, Orange: 1, 0.5, 0). Eine Stärke von 1 addiert die Quelle, wie sie ist, zum stärksten Kanal ihrer Farbe; mehr hellt sie auf, was eine schwache Linie oft braucht. Sättigung, unter Feinabstimmung, mischt die Farbe zu Weiß hin.
 
-Der Himmel der Quelle würde das ganze Bild tönen, daher wird ihr Hintergrundniveau gemessen (ein Median des Himmels, ohne Sterne und Nebel) und vor dem Addieren abgezogen; ihr Rauschen bleibt. Wählen Sie Keiner für eine Quelle, deren Hintergrund bereits entfernt ist, etwa eine Linie nach einer Kontinuumsubtraktion.
+Der Himmel der Quelle würde das ganze Bild tönen, daher wird ihr Hintergrundniveau gemessen (ein Median des Himmels, ohne Sterne und Nebel) und vor dem Addieren abgezogen; ihr Rauschen bleibt. Wählen Sie Keiner nur für eine Quelle, deren Himmel bereits bei 0 liegt, zum Beispiel nach Gradientenentfernung mit ausgeschaltetem Hintergrundniveau behalten. Eine Linie aus Kontinuumsubtraktion behält das Himmelsniveau ihres Schmalbandbilds, lassen Sie für sie also Gemessen stehen.
 
 Addieren, der Standard, ist für lineare Bilder: Licht addiert sich, also addiert sich das Licht der Linie zu den Kanälen, und das Bild wird danach gestretcht. Helle Teile können über 1 steigen, was der Stretch auffängt. Negativ multiplizieren ist für gestretchte Bilder: Das Bild und die gefärbte Quelle werden wie zwei Belichtungen auf demselben Bild kombiniert, und ein Ergebnis geht nie über Weiß hinaus. Aufhellen nimmt die gefärbte Quelle nur dort, wo sie heller als der Kanal ist, sodass ein Breitbandkanal, der das Licht der Linie bereits enthält, es nicht doppelt zählt; es passt zu beiden.
 
@@ -27006,8 +27483,8 @@ Ohne Quelle bleibt das Bild, wie es ist. Ein Kanal, dem die Farbe nichts gibt, b
         <translation>Quellhintergrund</translation>
     </message>
     <message>
-        <source>Measured (the default): the source&apos;s sky level is measured and taken off, so that it does not tint the image. None: the source is used as it is, for one whose background is removed already.</source>
-        <translation>Gemessen (Standard): Das Himmelsniveau der Quelle wird gemessen und abgezogen, sodass es das Bild nicht tönt. Keiner: Die Quelle wird verwendet, wie sie ist, für eine, deren Hintergrund bereits entfernt ist.</translation>
+        <source>Measured (the default): the source&apos;s sky level is measured and taken off, so that it does not tint the image. None: the source is used as it is, for one whose sky is at 0 already.</source>
+        <translation>Gemessen (Standard): Das Himmelsniveau der Quelle wird gemessen und abgezogen, sodass es das Bild nicht tönt. Keiner: Die Quelle wird verwendet, wie sie ist, für eine, deren Himmel bereits bei 0 liegt.</translation>
     </message>
     <message>
         <source>Fine tuning</source>
@@ -27047,26 +27524,6 @@ Ohne Quelle bleibt das Bild, wie es ist. Ein Kanal, dem die Farbe nichts gibt, b
     <message>
         <source>Marks and names the galaxies, nebulae, clusters and bright stars of a plate-solved picture, with a coordinate grid, a compass, a scale bar and a caption.</source>
         <translation>Markiert und benennt die Galaxien, Nebel, Sternhaufen und hellen Sterne eines per Plate Solving gelösten Bildes, mit Koordinatennetz, Kompass, Maßstab und Bildunterschrift.</translation>
-    </message>
-    <message>
-        <source>Draws into a picture that has an astrometric solution (from Plate Solve) what it shows: a marker for each object, its shape telling the kind (an ellipse for a galaxy, a dotted circle for an open cluster, a circle with inner ticks for a globular cluster, a small circle with outer ticks for a planetary nebula, corners for an emission nebula and grey ones for a nebula of unknown kind, the corners of a diamond for a reflection nebula, a broken ring for a supernova remnant, ticks for a star) and its colour the same, with a legend if you wish; an object larger than the picture is named across it in spaced capitals instead; nebulae or clusters of about one size whose markers overlap share one marker and one label, and the lines of a larger marker give way to a smaller one, so that no two markers run into each other; a label with the object&apos;s designation and its common name, placed beside the marker where it covers no star and as little bright sky as possible, nearer to its own marker than to any other, joined by a line where it has to stand further away; the coordinate grid of right ascension and declination with its values at the edges; the borders, names and figure lines of the constellations if you wish, the lines stopping short of the stars they join; a compass that shows north and east; a scale bar; and a caption with the field&apos;s centre, size and orientation in a band across the bottom or the top of the picture, whichever hides less of the main objects. The picture keeps its size.
-
-Style chooses the look. Quiet draws thin markers in the colours of their kinds and the labels beside them, in the picture. Poster keeps the picture nearly clean: small corner brackets mark the objects, and their names stand in dark margins around the picture as callouts, each joined to its marker by a line that bends once at the frame and never crosses another; overlapping objects share one callout; the coordinates are ticks on the frame, and the caption sets its data in columns below the picture. Poster holds at most 8 callouts at Few, 16 at Normal and 24 at Many, as far as its margins have room; an object beyond that is left out, its marker too, and the message names it and says how many are shown. Its margins lie over the picture&apos;s edges, so that the picture keeps its size; where the picture already has room of one plain colour at its edges, as Crop adds it in its mode Margins, Poster takes that room as its margins, and the message says how much of the picture they cover. Chart draws the symbols of a star atlas, one colour per kind of object, with the coordinate grid, the borders, names and figure lines of the constellations and the legend, and the caption in a strip; choosing it switches the legend and the constellations on.
-
-Annotation is meant as an adjustment layer at the top of a finished, stretched picture (Layer &gt; New Adjustment Layer): the picture below stays as it is, the layer can be switched off, changed or removed at any time, and the exported picture carries the annotation. Drawn into a linear picture, the display stretch would brighten the markers and letters along with the sky; Annotation then says so.
-
-Labels chooses how many objects get a label: Few at most eight of the notable ones (Messier, Caldwell and named objects, named stars), Normal two dozen, Many five dozen with fainter stars and smaller objects. The most important come first: Messier objects, then objects with a common name, then the largest and brightest. An object whose label finds no free place is left out, its marker too, rather than drawn over another; the message says which. Text size scales every text and line, whose size follows the picture&apos;s size otherwise, so that a picture shows the same at every resolution.
-
-The objects come from the object catalogue, which Starbench does not ship: OpenNGC (NGC, IC, Messier and more, with common names), the IAU Catalog of Star Names and the Bright Star Catalogue. It is downloaded once, about 4.5 MB, after you agree; on a computer without network it can be given as files. Further catalogues can be ticked one by one (Catalogues), each fetched once after you agree: Sharpless&apos;s H II regions, Lynds&apos;s bright and dark nebulae, Barnard&apos;s dark nebulae, van den Bergh&apos;s reflection nebulae, Arp&apos;s peculiar galaxies, Hickson&apos;s compact groups, the Uppsala catalogue of galaxies, Abell&apos;s clusters of galaxies and the Strasbourg-ESO planetary nebulae; an object listed in several is drawn once, labelled by its best-known designation. The borders and names of the constellations need their boundaries, and their figure lines the lines of the IAU&apos;s charts as d3-celestial gives them, each fetched the same way. The layer keeps the objects of its field, so it draws the same picture again without the catalogue, on another computer too. The caption says nothing about where the picture was taken; the photographer&apos;s name appears only when you type it in, and the date, optics and exposure only when you switch them on. The credit line names the catalogues; their licences ask for it.</source>
-        <translation>Zeichnet in ein Bild mit astrometrischer Lösung (aus Plate Solving) ein, was es zeigt: eine Markierung für jedes Objekt, deren Form die Art angibt (eine Ellipse für eine Galaxie, ein gepunkteter Kreis für einen offenen Sternhaufen, ein Kreis mit Strichen nach innen für einen Kugelsternhaufen, ein kleiner Kreis mit Strichen nach außen für einen planetarischen Nebel, Ecken für einen Emissionsnebel und graue Ecken für einen Nebel unbekannter Art, die Ecken einer Raute für einen Reflexionsnebel, ein unterbrochener Ring für einen Supernovaüberrest, Striche für einen Stern) und deren Farbe ebenso, auf Wunsch mit einer Legende; ein Objekt, das größer als das Bild ist, wird stattdessen in gesperrten Großbuchstaben quer darüber benannt; Nebel oder Sternhaufen etwa gleicher Größe, deren Markierungen sich überlappen, teilen sich eine Markierung und eine Bezeichnung, und die Linien einer größeren Markierung weichen einer kleineren, sodass keine zwei Markierungen ineinanderlaufen; eine Bezeichnung mit der Katalogbezeichnung des Objekts und seinem gebräuchlichen Namen, neben die Markierung gesetzt, wo sie keinen Stern und so wenig hellen Himmel wie möglich verdeckt, näher an ihrer eigenen Markierung als an jeder anderen, durch eine Hinweislinie verbunden, wo sie weiter entfernt stehen muss; das Koordinatennetz aus Rektaszension und Deklination mit seinen Werten an den Rändern; auf Wunsch die Grenzen, Namen und Figurenlinien der Sternbilder, wobei die Linien kurz vor den Sternen enden, die sie verbinden; einen Kompass, der Norden und Osten zeigt; einen Maßstab; und eine Bildunterschrift mit Mitte, Größe und Ausrichtung des Feldes in einem Band am unteren oder oberen Rand des Bildes, je nachdem, wo es weniger von den Hauptobjekten verdeckt. Das Bild behält seine Größe.
-
-Stil wählt das Aussehen. Ruhig zeichnet dünne Markierungen in den Farben ihrer Arten und die Bezeichnungen daneben, im Bild. Plakat hält das Bild fast frei: Kleine Eckklammern markieren die Objekte, und ihre Namen stehen als Randbeschriftungen in dunklen Rändern um das Bild, jede mit ihrer Markierung durch eine Hinweislinie verbunden, die einmal am Bildrahmen abknickt und nie eine andere kreuzt; überlappende Objekte teilen sich eine Randbeschriftung; die Koordinaten sind Teilstriche am Bildrahmen, und die Bildunterschrift setzt ihre Daten in Spalten unter das Bild. Plakat fasst höchstens 8 Randbeschriftungen bei Wenige, 16 bei Normal und 24 bei Viele, soweit seine Ränder Platz haben; ein Objekt darüber hinaus wird ausgelassen, auch seine Markierung, und die Meldung nennt es und sagt, wie viele gezeigt werden. Seine Ränder liegen über den Kanten des Bildes, sodass das Bild seine Größe behält; wo das Bild an seinen Kanten bereits Platz in einer einheitlichen Farbe hat, wie Zuschneiden ihn im Modus Ränder hinzufügt, nimmt Plakat diesen Platz als seine Ränder, und die Meldung sagt, wie viel vom Bild sie bedecken. Karte zeichnet die Symbole eines Sternatlas, eine Farbe je Objektart, mit dem Koordinatennetz, den Grenzen, Namen und Figurenlinien der Sternbilder und der Legende, und die Bildunterschrift in einem Streifen; wird Karte gewählt, schaltet das die Legende und die Sternbilder ein.
-
-Beschriftung ist als Einstellungsebene oben auf einem fertigen, gestretchten Bild gedacht (Ebene &gt; Neue Einstellungsebene): Das Bild darunter bleibt, wie es ist, die Ebene kann jederzeit ausgeschaltet, geändert oder entfernt werden, und das exportierte Bild trägt die Beschriftung. In ein lineares Bild gezeichnet, würde der Anzeige-Stretch die Markierungen und Buchstaben zusammen mit dem Himmel aufhellen; Beschriftung weist dann darauf hin.
-
-Bezeichnungen wählt, wie viele Objekte eine Bezeichnung erhalten: Wenige höchstens acht der bemerkenswerten (Messier-, Caldwell- und benannte Objekte, benannte Sterne), Normal zwei Dutzend, Viele fünf Dutzend mit schwächeren Sternen und kleineren Objekten. Die wichtigsten kommen zuerst: Messier-Objekte, dann Objekte mit gebräuchlichem Namen, dann die größten und hellsten. Ein Objekt, dessen Bezeichnung keinen freien Platz findet, wird ausgelassen, auch seine Markierung, statt über ein anderes gezeichnet zu werden; die Meldung sagt, welches. Textgröße skaliert jeden Text und jede Linie, deren Größe sonst der Größe des Bildes folgt, sodass ein Bild bei jeder Auflösung gleich aussieht.
-
-Die Objekte kommen aus dem Objektkatalog, den Starbench nicht mitliefert: OpenNGC (NGC, IC, Messier und mehr, mit gebräuchlichen Namen), der IAU Catalog of Star Names und der Bright Star Catalogue. Er wird einmal heruntergeladen, etwa 4.5 MB, nachdem Sie zugestimmt haben; auf einem Computer ohne Netzwerk kann er als Dateien angegeben werden. Weitere Kataloge können einzeln angehakt werden (Kataloge), jeder einmal geholt, nachdem Sie zugestimmt haben: die H-II-Regionen von Sharpless, die hellen und dunklen Nebel von Lynds, die Dunkelnebel von Barnard, die Reflexionsnebel von van den Bergh, die pekuliaren Galaxien von Arp, die kompakten Gruppen von Hickson, der Uppsala-Katalog der Galaxien, die Galaxienhaufen von Abell und die planetarischen Nebel des Strasbourg-ESO-Katalogs; ein Objekt, das in mehreren steht, wird einmal gezeichnet und mit seiner bekanntesten Katalogbezeichnung beschriftet. Die Grenzen und Namen der Sternbilder brauchen deren Grenzverläufe, und ihre Figurenlinien die Linien der Karten der IAU, wie d3-celestial sie liefert, jeweils auf dieselbe Weise geholt. Die Ebene behält die Objekte ihres Feldes, sodass sie dasselbe Bild auch ohne den Katalog wieder zeichnet, auch auf einem anderen Computer. Die Bildunterschrift sagt nichts darüber, wo das Bild aufgenommen wurde; der Name des Fotografen erscheint nur, wenn Sie ihn eintippen, und Datum, Optik und Belichtung nur, wenn Sie sie einschalten. Die Quellenangabe nennt die Kataloge; deren Lizenzen verlangen das.</translation>
     </message>
     <message>
         <source>Style</source>
@@ -27113,8 +27570,28 @@ Die Objekte kommen aus dem Objektkatalog, den Starbench nicht mitliefert: OpenNG
         <translation>Wenige</translation>
     </message>
     <message>
-        <source>At most eight: Messier, Caldwell and named objects, named stars.</source>
-        <translation>Höchstens acht: Messier-, Caldwell- und benannte Objekte, benannte Sterne.</translation>
+        <source>Draws into a picture that has an astrometric solution (from Plate Solve) what it shows: a marker for each object, its shape telling the kind (an ellipse for a galaxy, a dotted circle for an open cluster, a circle with inner ticks for a globular cluster, a small circle with outer ticks for a planetary nebula, corners for an emission nebula and grey ones for a nebula of unknown kind, the corners of a diamond for a reflection nebula, a broken ring for a supernova remnant, ticks for a star) and its colour the same, with a legend if you wish; an object larger than the picture is named across it in spaced capitals instead; nebulae or clusters of about one size whose markers overlap share one marker and one label, and the lines of a larger marker give way to a smaller one, so that no two markers run into each other; a label with the object&apos;s designation and its common name, placed beside the marker where it covers no star and as little bright sky as possible, nearer to its own marker than to any other, joined by a line where it has to stand further away; the coordinate grid of right ascension and declination with its values at the edges; the borders, names and figure lines of the constellations if you wish, the lines stopping short of the stars they join; a compass that shows north and east; a scale bar; and a caption with the field&apos;s centre, size and orientation in a band across the bottom or the top of the picture, whichever hides less of the main objects. The picture keeps its size.
+
+Style chooses the look. Quiet draws thin markers in the colours of their kinds and the labels beside them, in the picture. Poster keeps the picture nearly clean: small corner brackets mark the objects, and their names stand in dark margins around the picture as callouts, each joined to its marker by a line that bends once at the frame and never crosses another; overlapping objects share one callout; the coordinates are ticks on the frame, and the caption sets its data in columns below the picture. Poster holds at most 8 callouts at Few, 16 at Normal and 24 at Many, as far as its margins have room; an object beyond that is left out, its marker too, and the message names it and says how many are shown. Its margins lie over the picture&apos;s edges, so that the picture keeps its size; where the picture already has room of one plain colour at its edges, as Crop adds it in its mode Margins, Poster takes that room as its margins, and the message says how much of the picture they cover. Chart draws the symbols of a star atlas, one colour per kind of object, with the coordinate grid, the borders, names and figure lines of the constellations and the legend, and the caption in a strip; choosing it switches the legend and the constellations on.
+
+Annotation is meant as an adjustment layer at the top of a finished, stretched picture (Layer &gt; New Adjustment Layer): the picture below stays as it is, the layer can be switched off, changed or removed at any time, and the exported picture carries the annotation. Drawn into a linear picture, the display stretch would brighten the markers and letters along with the sky; Annotation then says so.
+
+Labels chooses how many objects get a label: Few at most eight of the notable ones (Messier, Caldwell and named objects, named stars), filled up to three with the most important others where the field has fewer; Normal two dozen, Many five dozen with fainter stars and smaller objects. The most important come first: Messier objects, then objects with a common name, then the largest and brightest. An object whose label finds no free place is left out, its marker too, rather than drawn over another; the message says which. Text size scales every text and line, whose size follows the picture&apos;s size otherwise, so that a picture shows the same at every resolution.
+
+The objects come from the object catalogue, which Starbench does not ship: OpenNGC (NGC, IC, Messier and more, with common names), the IAU Catalog of Star Names and the Bright Star Catalogue. It is downloaded once, about 4.5 MB, after you agree; on a computer without network it can be given as files. Further catalogues can be ticked one by one (Catalogues), each fetched once after you agree: Sharpless&apos;s H II regions, Lynds&apos;s bright and dark nebulae, Barnard&apos;s dark nebulae, van den Bergh&apos;s reflection nebulae, Arp&apos;s peculiar galaxies, Hickson&apos;s compact groups, the Uppsala catalogue of galaxies, Abell&apos;s clusters of galaxies and the Strasbourg-ESO planetary nebulae; an object listed in several is drawn once, labelled by its best-known designation. The borders and names of the constellations need their boundaries, and their figure lines the lines of the IAU&apos;s charts as d3-celestial gives them, each fetched the same way. The layer keeps the objects of its field, so it draws the same picture again without the catalogue, on another computer too. The caption says nothing about where the picture was taken; the photographer&apos;s name appears only when you type it in, and the date, optics and exposure only when you switch them on. The credit line names the catalogues; their licences ask for it.</source>
+        <translation>Zeichnet in ein Bild mit astrometrischer Lösung (aus Plate Solving) ein, was es zeigt: eine Markierung für jedes Objekt, deren Form die Art angibt (eine Ellipse für eine Galaxie, ein gepunkteter Kreis für einen offenen Sternhaufen, ein Kreis mit Strichen nach innen für einen Kugelsternhaufen, ein kleiner Kreis mit Strichen nach außen für einen planetarischen Nebel, Ecken für einen Emissionsnebel und graue Ecken für einen Nebel unbekannter Art, die Ecken einer Raute für einen Reflexionsnebel, ein unterbrochener Ring für einen Supernovaüberrest, Striche für einen Stern) und deren Farbe ebenso, auf Wunsch mit einer Legende; ein Objekt, das größer als das Bild ist, wird stattdessen in gesperrten Großbuchstaben quer darüber benannt; Nebel oder Sternhaufen etwa gleicher Größe, deren Markierungen sich überlappen, teilen sich eine Markierung und eine Bezeichnung, und die Linien einer größeren Markierung weichen einer kleineren, sodass keine zwei Markierungen ineinanderlaufen; eine Bezeichnung mit der Katalogbezeichnung des Objekts und seinem gebräuchlichen Namen, neben die Markierung gesetzt, wo sie keinen Stern und so wenig hellen Himmel wie möglich verdeckt, näher an ihrer eigenen Markierung als an jeder anderen, durch eine Hinweislinie verbunden, wo sie weiter entfernt stehen muss; das Koordinatennetz aus Rektaszension und Deklination mit seinen Werten an den Rändern; auf Wunsch die Grenzen, Namen und Figurenlinien der Sternbilder, wobei die Linien kurz vor den Sternen enden, die sie verbinden; einen Kompass, der Norden und Osten zeigt; einen Maßstab; und eine Bildunterschrift mit Mitte, Größe und Ausrichtung des Feldes in einem Band am unteren oder oberen Rand des Bildes, je nachdem, wo es weniger von den Hauptobjekten verdeckt. Das Bild behält seine Größe.
+
+Stil wählt das Aussehen. Ruhig zeichnet dünne Markierungen in den Farben ihrer Arten und die Bezeichnungen daneben, im Bild. Plakat hält das Bild fast frei: Kleine Eckklammern markieren die Objekte, und ihre Namen stehen als Randbeschriftungen in dunklen Rändern um das Bild, jede mit ihrer Markierung durch eine Hinweislinie verbunden, die einmal am Bildrahmen abknickt und nie eine andere kreuzt; überlappende Objekte teilen sich eine Randbeschriftung; die Koordinaten sind Teilstriche am Bildrahmen, und die Bildunterschrift setzt ihre Daten in Spalten unter das Bild. Plakat fasst höchstens 8 Randbeschriftungen bei Wenige, 16 bei Normal und 24 bei Viele, soweit seine Ränder Platz haben; ein Objekt darüber hinaus wird ausgelassen, auch seine Markierung, und die Meldung nennt es und sagt, wie viele gezeigt werden. Seine Ränder liegen über den Kanten des Bildes, sodass das Bild seine Größe behält; wo das Bild an seinen Kanten bereits Platz in einer einheitlichen Farbe hat, wie Zuschneiden ihn im Modus Ränder hinzufügt, nimmt Plakat diesen Platz als seine Ränder, und die Meldung sagt, wie viel vom Bild sie bedecken. Karte zeichnet die Symbole eines Sternatlas, eine Farbe je Objektart, mit dem Koordinatennetz, den Grenzen, Namen und Figurenlinien der Sternbilder und der Legende, und die Bildunterschrift in einem Streifen; wird Karte gewählt, schaltet das die Legende und die Sternbilder ein.
+
+Beschriftung ist als Einstellungsebene oben auf einem fertigen, gestretchten Bild gedacht (Ebene &gt; Neue Einstellungsebene): Das Bild darunter bleibt, wie es ist, die Ebene kann jederzeit ausgeschaltet, geändert oder entfernt werden, und das exportierte Bild trägt die Beschriftung. In ein lineares Bild gezeichnet, würde der Anzeige-Stretch die Markierungen und Buchstaben zusammen mit dem Himmel aufhellen; Beschriftung weist dann darauf hin.
+
+Bezeichnungen wählt, wie viele Objekte eine Bezeichnung erhalten: Wenige höchstens acht der bemerkenswerten (Messier-, Caldwell- und benannte Objekte, benannte Sterne), wo das Feld weniger als drei hat, mit den wichtigsten anderen auf drei aufgefüllt; Normal zwei Dutzend, Viele fünf Dutzend mit schwächeren Sternen und kleineren Objekten. Die wichtigsten kommen zuerst: Messier-Objekte, dann Objekte mit gebräuchlichem Namen, dann die größten und hellsten. Ein Objekt, dessen Bezeichnung keinen freien Platz findet, wird ausgelassen, auch seine Markierung, statt über ein anderes gezeichnet zu werden; die Meldung sagt, welches. Textgröße skaliert jeden Text und jede Linie, deren Größe sonst der Größe des Bildes folgt, sodass ein Bild bei jeder Auflösung gleich aussieht.
+
+Die Objekte kommen aus dem Objektkatalog, den Starbench nicht mitliefert: OpenNGC (NGC, IC, Messier und mehr, mit gebräuchlichen Namen), der IAU Catalog of Star Names und der Bright Star Catalogue. Er wird einmal heruntergeladen, etwa 4.5 MB, nachdem Sie zugestimmt haben; auf einem Computer ohne Netzwerk kann er als Dateien angegeben werden. Weitere Kataloge können einzeln angehakt werden (Kataloge), jeder einmal geholt, nachdem Sie zugestimmt haben: die H-II-Regionen von Sharpless, die hellen und dunklen Nebel von Lynds, die Dunkelnebel von Barnard, die Reflexionsnebel von van den Bergh, die pekuliaren Galaxien von Arp, die kompakten Gruppen von Hickson, der Uppsala-Katalog der Galaxien, die Galaxienhaufen von Abell und die planetarischen Nebel des Strasbourg-ESO-Katalogs; ein Objekt, das in mehreren steht, wird einmal gezeichnet und mit seiner bekanntesten Katalogbezeichnung beschriftet. Die Grenzen und Namen der Sternbilder brauchen deren Grenzverläufe, und ihre Figurenlinien die Linien der Karten der IAU, wie d3-celestial sie liefert, jeweils auf dieselbe Weise geholt. Die Ebene behält die Objekte ihres Feldes, sodass sie dasselbe Bild auch ohne den Katalog wieder zeichnet, auch auf einem anderen Computer. Die Bildunterschrift sagt nichts darüber, wo das Bild aufgenommen wurde; der Name des Fotografen erscheint nur, wenn Sie ihn eintippen, und Datum, Optik und Belichtung nur, wenn Sie sie einschalten. Die Quellenangabe nennt die Kataloge; deren Lizenzen verlangen das.</translation>
+    </message>
+    <message>
+        <source>At most eight: Messier, Caldwell and named objects, named stars; where there are fewer than three, the most important others fill up to three.</source>
+        <translation>Höchstens acht: Messier-, Caldwell- und benannte Objekte, benannte Sterne; wo es weniger als drei sind, füllen die wichtigsten anderen auf drei auf.</translation>
     </message>
     <message>
         <source>Normal</source>
@@ -27476,32 +27953,8 @@ Die Objekte kommen aus dem Objektkatalog, den Starbench nicht mitliefert: OpenNG
         <translation>Hellt schwaches Signal stark auf und staucht helle Teile mit einer Areasinus-hyperbolicus-Kurve, wobei die Farbe von Sternen und Nebeln erhalten bleibt.</translation>
     </message>
     <message>
-        <source>Makes a linear image, as it comes from stacking, visible in two steps. First the black point is subtracted: values at or below it become black, and the values above it are spread so that white stays white. Then an inverse hyperbolic sine (arcsinh) curve brightens the image. The curve is nearly a straight line for the faintest values, so faint signal is lifted by a constant factor and keeps its shape, and it bends into a logarithm for brighter values, so bright parts such as galaxy cores and stars are compressed instead of burnt out. Black stays black and white stays white.
-
-In a colour image the curve is normally applied to the brightness of each pixel, the mean of its channels, and all channels of the pixel are multiplied by the same factor. The ratios between the channels, and with them the colour, stay as they were, so stars keep their colour instead of turning white. Where that would make a channel brighter than white, the whole pixel is darkened until its brightest channel is white, which again keeps the colour. Switch off &quot;Keep colour&quot; to stretch every channel on its own instead; this saturates bright parts towards white, as most stretches do. Images with any number of channels are handled the same way; with one channel both modes give the same result.
-
-The process can find its own settings. With Strength from &quot;Background target&quot; it chooses the strength that brings the median brightness of the image, after the black point, to the target; with Black point from &quot;Sky background&quot; it puts the black point a few noise widths (Shadow clipping) below the sky. Both measure the whole image before the stretch, round what they find to the decimals of Strength and Black point and say what they found. In the program the buttons &quot;Black point&quot; and &quot;Strength&quot; below the histogram fill in the same values, so that they can be seen and changed.
-
-Under Colour: the brightness can be the luminance of BT.709 instead of the mean; the brightest parts can turn white instead of keeping a colour that would clip (Highlights); and the colour-keeping result can be mixed with the stretch of each channel on its own (Colour keeping), more so in the shadows with Shadow falloff, which calms colour noise in the background. Their defaults give the result the process has always given.
-
-The method is the one of Lupton et al. (2004), &quot;Preparing Red-Green-Blue Images from CCD Data&quot;; the automatic settings, the white highlights and the mix follow the method of VeraLux HyperMetric Stretch by Riccardo Paterniti. Pixels without a value stay without a value.</source>
-        <translation>Macht ein lineares Bild, wie es aus dem Stacking kommt, in zwei Schritten sichtbar. Zuerst wird der Schwarzpunkt abgezogen: Werte bei oder unter ihm werden schwarz, und die Werte darüber werden so gespreizt, dass Weiß weiß bleibt. Dann hellt eine Areasinus-hyperbolicus-Kurve (arcsinh) das Bild auf. Die Kurve ist für die schwächsten Werte fast eine Gerade, sodass schwaches Signal um einen festen Faktor angehoben wird und seine Form behält, und sie geht für hellere Werte in einen Logarithmus über, sodass helle Teile wie Galaxienkerne und Sterne gestaucht statt ausgebrannt werden. Schwarz bleibt schwarz und Weiß bleibt weiß.
-
-In einem Farbbild wird die Kurve normalerweise auf die Helligkeit jedes Pixels angewendet, den Mittelwert seiner Kanäle, und alle Kanäle des Pixels werden mit demselben Faktor multipliziert. Die Verhältnisse zwischen den Kanälen und damit die Farbe bleiben, wie sie waren, sodass Sterne ihre Farbe behalten, statt weiß zu werden. Wo dadurch ein Kanal heller als Weiß würde, wird das ganze Pixel abgedunkelt, bis sein hellster Kanal weiß ist, was die Farbe wieder erhält. Schalten Sie „Farbe erhalten“ aus, um stattdessen jeden Kanal für sich zu stretchen; das sättigt helle Teile zu Weiß hin, wie die meisten Stretches. Bilder mit beliebig vielen Kanälen werden gleich behandelt; bei einem Kanal geben beide Modi dasselbe Ergebnis.
-
-Der Prozess kann seine Einstellungen selbst finden. Mit Stärke aus „Hintergrundziel“ wählt er die Stärke, die die mittlere Helligkeit des Bildes nach dem Schwarzpunkt auf das Ziel bringt; mit Schwarzpunkt aus „Himmelshintergrund“ legt er den Schwarzpunkt einige Rauschbreiten (Schattenbeschnitt) unter den Himmel. Beide messen das ganze Bild vor dem Stretch, runden das Gefundene auf die Nachkommastellen von Stärke und Schwarzpunkt und melden, was sie gefunden haben. Im Programm tragen die Schaltflächen „Schwarzpunkt“ und „Stärke“ unter dem Histogramm dieselben Werte ein, sodass sie sichtbar sind und geändert werden können.
-
-Unter Farbe: Die Helligkeit kann die Luminanz nach BT.709 statt des Mittelwerts sein; die hellsten Teile können weiß werden, statt eine Farbe zu behalten, die beschnitten würde (Lichter); und das farberhaltende Ergebnis kann mit dem Stretch jedes einzelnen Kanals gemischt werden (Farberhaltung), in den Schatten stärker mit Schattenabfall, was das Farbrauschen im Hintergrund beruhigt. Ihre Standardwerte geben das Ergebnis, das der Prozess immer gegeben hat.
-
-Die Methode ist die von Lupton et al. (2004), „Preparing Red-Green-Blue Images from CCD Data“; die automatischen Einstellungen, die weißen Lichter und die Mischung folgen der Methode von VeraLux HyperMetric Stretch von Riccardo Paterniti. Pixel ohne Wert bleiben ohne Wert.</translation>
-    </message>
-    <message>
         <source>Strength from</source>
         <translation>Stärke aus</translation>
-    </message>
-    <message>
-        <source>Given value: Strength is used as it is. Background target: the strength is found from the image, so that its median brightness after the black point becomes Background target; the value found is reported.</source>
-        <translation>Fester Wert: Stärke wird so verwendet, wie sie ist. Hintergrundziel: Die Stärke wird aus dem Bild gefunden, sodass seine mittlere Helligkeit nach dem Schwarzpunkt Hintergrundziel wird; der gefundene Wert wird gemeldet.</translation>
     </message>
     <message>
         <source>Given value</source>
@@ -27516,8 +27969,32 @@ Die Methode ist die von Lupton et al. (2004), „Preparing Red-Green-Blue Images
         <translation>Hintergrundziel</translation>
     </message>
     <message>
-        <source>The strength that brings the median brightness to Background target.</source>
-        <translation>Die Stärke, die die mittlere Helligkeit auf Hintergrundziel bringt.</translation>
+        <source>Makes a linear image, as it comes from stacking, visible in two steps. First the black point is subtracted: values at or below it become black, and the values above it are spread so that white stays white. Then an inverse hyperbolic sine (arcsinh) curve brightens the image. The curve is nearly a straight line for the faintest values, so faint signal is lifted by a constant factor and keeps its shape, and it bends into a logarithm for brighter values, so bright parts such as galaxy cores and stars are compressed instead of burnt out. Black stays black and white stays white.
+
+In a colour image the curve is normally applied to the brightness of each pixel, the mean of its channels, and all channels of the pixel are multiplied by the same factor. The ratios between the channels, and with them the colour, stay as they were, so stars keep their colour instead of turning white. Where that would make a channel brighter than white, the whole pixel is darkened until its brightest channel is white, which again keeps the colour. Switch off &quot;Keep colour&quot; to stretch every channel on its own instead; this saturates bright parts towards white, as most stretches do. Images with any number of channels are handled the same way; with one channel both modes give the same result.
+
+The process can find its own settings. With Strength from &quot;Background target&quot; it chooses the strength whose curve takes the median brightness of the image, after the black point, to the target; with Black point from &quot;Sky background&quot; it puts the black point a few noise widths (Shadow clipping) below the sky. Both measure the whole image before the stretch, round what they find to the decimals of Strength and Black point and say what they found. In the program the buttons &quot;Black point&quot; and &quot;Strength&quot; below the histogram fill in the same values, so that they can be seen and changed.
+
+Under Colour: the brightness can be the luminance of BT.709 instead of the mean; the brightest parts can turn white instead of keeping a colour that would clip (Highlights); and the colour-keeping result can be mixed with the stretch of each channel on its own (Colour keeping), more so in the shadows with Shadow falloff, which calms colour noise in the background. Their defaults give the result the process has always given.
+
+The method is the one of Lupton et al. (2004), &quot;Preparing Red-Green-Blue Images from CCD Data&quot;; the automatic settings, the white highlights and the mix follow the method of VeraLux HyperMetric Stretch by Riccardo Paterniti. Pixels without a value stay without a value.</source>
+        <translation>Macht ein lineares Bild, wie es aus dem Stacking kommt, in zwei Schritten sichtbar. Zuerst wird der Schwarzpunkt abgezogen: Werte bei oder unter ihm werden schwarz, und die Werte darüber werden so gespreizt, dass Weiß weiß bleibt. Dann hellt eine Areasinus-hyperbolicus-Kurve (arcsinh) das Bild auf. Die Kurve ist für die schwächsten Werte fast eine Gerade, sodass schwaches Signal um einen festen Faktor angehoben wird und seine Form behält, und sie geht für hellere Werte in einen Logarithmus über, sodass helle Teile wie Galaxienkerne und Sterne gestaucht statt ausgebrannt werden. Schwarz bleibt schwarz und Weiß bleibt weiß.
+
+In einem Farbbild wird die Kurve normalerweise auf die Helligkeit jedes Pixels angewendet, den Mittelwert seiner Kanäle, und alle Kanäle des Pixels werden mit demselben Faktor multipliziert. Die Verhältnisse zwischen den Kanälen und damit die Farbe bleiben, wie sie waren, sodass Sterne ihre Farbe behalten, statt weiß zu werden. Wo dadurch ein Kanal heller als Weiß würde, wird das ganze Pixel abgedunkelt, bis sein hellster Kanal weiß ist, was die Farbe wieder erhält. Schalten Sie „Farbe erhalten“ aus, um stattdessen jeden Kanal für sich zu stretchen; das sättigt helle Teile zu Weiß hin, wie die meisten Stretches. Bilder mit beliebig vielen Kanälen werden gleich behandelt; bei einem Kanal geben beide Modi dasselbe Ergebnis.
+
+Der Prozess kann seine Einstellungen selbst finden. Mit Stärke aus „Hintergrundziel“ wählt er die Stärke, deren Kurve die mittlere Helligkeit des Bildes nach dem Schwarzpunkt auf das Ziel bringt; mit Schwarzpunkt aus „Himmelshintergrund“ legt er den Schwarzpunkt einige Rauschbreiten (Schattenbeschnitt) unter den Himmel. Beide messen das ganze Bild vor dem Stretch, runden das Gefundene auf die Nachkommastellen von Stärke und Schwarzpunkt und melden, was sie gefunden haben. Im Programm tragen die Schaltflächen „Schwarzpunkt“ und „Stärke“ unter dem Histogramm dieselben Werte ein, sodass sie sichtbar sind und geändert werden können.
+
+Unter Farbe: Die Helligkeit kann die Luminanz nach BT.709 statt des Mittelwerts sein; die hellsten Teile können weiß werden, statt eine Farbe zu behalten, die beschnitten würde (Lichter); und das farberhaltende Ergebnis kann mit dem Stretch jedes einzelnen Kanals gemischt werden (Farberhaltung), in den Schatten stärker mit Schattenabfall, was das Farbrauschen im Hintergrund beruhigt. Ihre Standardwerte geben das Ergebnis, das der Prozess immer gegeben hat.
+
+Die Methode ist die von Lupton et al. (2004), „Preparing Red-Green-Blue Images from CCD Data“; die automatischen Einstellungen, die weißen Lichter und die Mischung folgen der Methode von VeraLux HyperMetric Stretch von Riccardo Paterniti. Pixel ohne Wert bleiben ohne Wert.</translation>
+    </message>
+    <message>
+        <source>Given value: Strength is used as it is. Background target: the strength is found from the image, so that the curve takes its median brightness after the black point to Background target; the value found is reported. The median of the result can lie beside the target in a colour image: below it where strong colours are darkened at white, and on either side where the channels are stretched on their own.</source>
+        <translation>Fester Wert: Stärke wird so verwendet, wie sie ist. Hintergrundziel: Die Stärke wird aus dem Bild gefunden, sodass die Kurve seine mittlere Helligkeit nach dem Schwarzpunkt auf Hintergrundziel bringt; der gefundene Wert wird gemeldet. Bei einem Farbbild kann der Median des Ergebnisses neben dem Ziel liegen: darunter, wo kräftige Farben an der Weißgrenze abgedunkelt werden, und darüber oder darunter, wo die Kanäle einzeln gestreckt werden.</translation>
+    </message>
+    <message>
+        <source>The strength whose curve takes the median brightness to Background target.</source>
+        <translation>Die Stärke, deren Kurve die mittlere Helligkeit auf Hintergrundziel bringt.</translation>
     </message>
     <message>
         <source>Brightness the background should have after the stretch, from 0 (black) to 1 (white): the median brightness after the black point, leaving out pixels at 0 or below (empty borders). For Strength from Background target and the button Strength below the histogram. 0.15 leaves room for curves.</source>
@@ -27576,8 +28053,8 @@ Die Methode ist die von Lupton et al. (2004), „Preparing Red-Green-Blue Images
         <translation>Farbe erhalten</translation>
     </message>
     <message>
-        <source>On: every channel of a pixel is brightened by the same factor, taken from its brightness, so colours stay as they are and stars keep their colour. Off: every channel is stretched on its own, which turns bright, colourful parts paler and saturated stars white; the other settings under Colour then have no effect. Has no effect on images with one channel.</source>
-        <translation>Ein: Jeder Kanal eines Pixels wird um denselben Faktor aufgehellt, der aus seiner Helligkeit stammt, sodass Farben bleiben, wie sie sind, und Sterne ihre Farbe behalten. Aus: Jeder Kanal wird für sich gestretcht, was helle, farbige Teile blasser und gesättigte Sterne weiß macht; die übrigen Einstellungen unter Farbe wirken dann nicht. Wirkt nicht bei Bildern mit einem Kanal.</translation>
+        <source>On: every channel of a pixel is brightened by the same factor, taken from its brightness, so colours stay as they are and stars keep their colour. Off: every channel is stretched on its own, which turns bright, colourful parts paler and saturated stars white; of the other settings under Colour only Brightness then has an effect, on what Background target measures. Has no effect on images with one channel.</source>
+        <translation>Ein: Jeder Kanal eines Pixels wird um denselben Faktor aufgehellt, der aus seiner Helligkeit stammt, sodass Farben bleiben, wie sie sind, und Sterne ihre Farbe behalten. Aus: Jeder Kanal wird für sich gestretcht, was helle, farbige Teile blasser und gesättigte Sterne weiß macht; von den übrigen Einstellungen unter Farbe wirkt dann nur Helligkeit, und zwar auf das, was Hintergrundziel misst. Wirkt nicht bei Bildern mit einem Kanal.</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -27669,14 +28146,14 @@ The black point lies a few noise widths below the background (Shadow clipping), 
 
 With Link channels on, all colour channels get the same black point and midtone, so the colour balance of the image is kept, including a colour cast of the background. The black point is then the lowest of the channels&apos; own black points, so that no channel loses more of its background than Shadow clipping allows, and the average of the channels&apos; backgrounds is brought to the target. With Link channels off, each channel gets its own black point and midtone and its background is brought to the target, which makes the background neutral grey. A mono image gives the same result either way.
 
-Special cases. A background that is already at or above the target, as in an image that was stretched before, is not darkened: the image (or the channel, when the channels are not linked) is left as it is. If the background has no measurable noise, as in a constant image, the black point is 0. A channel without any pixel value is left as it is. As in Histogram Stretch, values below the black point become black, values above 1 become white, and pixels without a value stay without a value. The process stops with a message, and leaves the image unchanged, if the background is at or below 0, if it is at or above 1 (the image is not scaled to the range 0 to 1), or if the image has no pixel value at all.</source>
+Special cases. A background that is already at or above the target, as in an image that was stretched before, is not darkened: the image (or the channel, when the channels are not linked) gets no curve. If the background has no measurable noise, as in a constant image, the black point is 0. A channel without any finite value is not measured. Channels after the third, or after the first of a grey image, such as an alpha channel, are not measured: linked, they get the common curve, otherwise none. As in Histogram Stretch, values below the black point become black and values above 1 white; where there is no curve, values below 0 and above 1 are clipped all the same. Pixels without a value stay without a value. The process stops with a message, and leaves the image unchanged, if the background is at or below 0, if it is at or above 1 (the image is not scaled to the range 0 to 1), or if the measured channels have no pixel value at all.</source>
         <translation>Hellt ein lineares Bild, wie es aus dem Stacking kommt, auf, ohne nach Zahlen zu fragen. Er misst den Himmelshintergrund jedes Farbkanals: seine typische Helligkeit (den Median) und wie stark er schwankt (die mittlere absolute Abweichung, ein Maß für das Rauschen, das Sterne kaum beeinflussen). Daraus wählt er einen Schwarzpunkt und einen Mittelton und wendet dieselbe Kurve wie Histogramm-Stretch an, mit dem Weißpunkt bei 1.
 
 Der Schwarzpunkt liegt einige Rauschbreiten unter dem Hintergrund (Schattenbeschnitt), sodass der Hintergrund dunkel wird, ohne sein schwaches Detail zu verlieren. Der Mittelton wird so gewählt, dass der Hintergrund genau so hell wird wie Hintergrundziel.
 
 Mit Kanäle koppeln ein erhalten alle Farbkanäle denselben Schwarzpunkt und Mittelton, sodass die Farbbalance des Bildes erhalten bleibt, einschließlich eines Farbstichs des Hintergrunds. Der Schwarzpunkt ist dann der niedrigste der eigenen Schwarzpunkte der Kanäle, sodass kein Kanal mehr von seinem Hintergrund verliert, als Schattenbeschnitt erlaubt, und der Mittelwert der Hintergründe der Kanäle wird auf das Ziel gebracht. Mit Kanäle koppeln aus erhält jeder Kanal seinen eigenen Schwarzpunkt und Mittelton, und sein Hintergrund wird auf das Ziel gebracht, was den Hintergrund neutral grau macht. Ein Monobild gibt in beiden Fällen dasselbe Ergebnis.
 
-Sonderfälle. Ein Hintergrund, der bereits bei oder über dem Ziel liegt, wie in einem zuvor gestretchten Bild, wird nicht abgedunkelt: Das Bild (oder der Kanal, wenn die Kanäle nicht gekoppelt sind) bleibt, wie es ist. Hat der Hintergrund kein messbares Rauschen, wie in einem konstanten Bild, ist der Schwarzpunkt 0. Ein Kanal ohne jeden Pixelwert bleibt, wie er ist. Wie bei Histogramm-Stretch werden Werte unter dem Schwarzpunkt schwarz, Werte über 1 weiß, und Pixel ohne Wert bleiben ohne Wert. Der Prozess hält mit einer Meldung an und lässt das Bild unverändert, wenn der Hintergrund bei oder unter 0 liegt, bei oder über 1 (das Bild ist nicht auf den Bereich 0 bis 1 skaliert), oder wenn das Bild überhaupt keinen Pixelwert hat.</translation>
+Sonderfälle. Ein Hintergrund, der bereits bei oder über dem Ziel liegt, wie in einem zuvor gestretchten Bild, wird nicht abgedunkelt: Das Bild (oder der Kanal, wenn die Kanäle nicht gekoppelt sind) erhält keine Kurve. Hat der Hintergrund kein messbares Rauschen, wie in einem konstanten Bild, ist der Schwarzpunkt 0. Ein Kanal ohne jeden endlichen Wert wird nicht gemessen. Kanäle nach dem dritten, oder nach dem ersten eines Graubilds, etwa ein Alphakanal, werden nicht gemessen: Gekoppelt erhalten sie die gemeinsame Kurve, sonst keine. Wie bei Histogramm-Stretch werden Werte unter dem Schwarzpunkt schwarz und Werte über 1 weiß; wo es keine Kurve gibt, werden Werte unter 0 und über 1 trotzdem abgeschnitten. Pixel ohne Wert bleiben ohne Wert. Der Prozess hält mit einer Meldung an und lässt das Bild unverändert, wenn der Hintergrund bei oder unter 0 liegt, bei oder über 1 (das Bild ist nicht auf den Bereich 0 bis 1 skaliert), oder wenn die gemessenen Kanäle überhaupt keinen Pixelwert haben.</translation>
     </message>
     <message>
         <source>Background target</source>
@@ -27897,8 +28374,8 @@ Nach Wert skalieren multipliziert die Auswahl mit dem Wert, sodass innerhalb des
         <translation>Weichzeichnen</translation>
     </message>
     <message>
-        <source>Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur.</source>
-        <translation>Zeichnet die Auswahl mit einer Gaußkurve dieses Radius in Pixeln weich, was ihre Kanten im Bild weicher macht. 0 (Standard) zeichnet nicht weich.</translation>
+        <source>Blurs the selection with a Gaussian of this radius in pixels, which softens its edges in the image. 0 (the default) does not blur; otherwise it must be at least 0.3.</source>
+        <translation>Zeichnet die Auswahl mit einer Gaußkurve dieses Radius in Pixeln weich, was ihre Kanten im Bild weicher macht. 0 (Standard) zeichnet nicht weich; sonst muss der Wert mindestens 0.3 sein.</translation>
     </message>
     <message>
         <source>px</source>
@@ -27946,6 +28423,22 @@ Nach Wert skalieren multipliziert die Auswahl mit dem Wert, sodass innerhalb des
     <message>
         <source>Estimates broadband star colours from Gaia or the measured starlight. Applies them to a narrowband colour image while preserving stellar brightness.</source>
         <translation>Schätzt die Breitbandfarben der Sterne aus Gaia-Daten oder dem gemessenen Sternlicht. Überträgt sie auf ein Schmalband-Farbbild und erhält dabei die Helligkeit der Sterne.</translation>
+    </message>
+    <message>
+        <source>In a narrowband image (H-alpha, O III, S II, or a colour camera behind a dual-band filter) the stars take the colours of the lines, not their own: most look pink, teal or white. The selected broadband filters determine the target RGB ratios for each star. The correction preserves stellar brightness. Pixels between stars remain bit-for-bit unchanged.
+
+Each star&apos;s colour comes from the first of these that applies: its Gaia spectrum through the broadband curves; its Gaia colour BP - RP through the relation the field&apos;s stars with a spectrum show; that colour as a black body of the temperature it gives; or its own light in the image&apos;s channels, turned into the temperature of the black body that gives the same colour through the channels&apos; curves. For that last one the channels&apos; balance is taken from the catalogue stars of the same image, or from the image&apos;s colour calibration, or from a typical star of the temperature chosen. Stars whose BP and RP disagree with G (a neighbour or nebula in Gaia&apos;s window) take no colour from BP - RP. Saturated stars take their colour from the catalogue or from their wings, never from their flat core, which stays white where all its channels are at 1. Stars that get no colour are left as they are, or take the median colour of the others, or white (Other stars).
+
+The light of each star above its local background takes the new colour at the luminance it has; overlapping stars share it by their fitted profiles, and the colour fades out at the edge of each star (Reach). It works on a linear image with its background and on an image of the stars alone, such as a star removal leaves.
+
+The catalogue stars need an astrometric solution: solve the image first (Process &gt; Astrometry &gt; Plate Solve), or turn on Solve first. Without one, the stars take their colours from their own light. The catalogue is asked for the stars inside the image down to the faintest star found (G 19 at most), from a local catalogue, the cache, or the Gaia archive of ESA over the network, which the program asks about first. Apply takes seconds to minutes, so there is no live preview; the history keeps the result, so undo and redo need neither the catalogue nor the network. A step keeps the imported curves it read as they were, so a curve imported again or removed afterwards changes nothing of it.</source>
+        <translation>In einem Schmalbandbild (H-alpha, O III, S II oder eine Farbkamera hinter einem Dual-Band-Filter) nehmen die Sterne die Farben der Linien an, nicht ihre eigenen: Die meisten wirken rosa, petrolfarben oder weiß. Die gewählten Breitbandfilter bestimmen für jeden Stern das angestrebte Verhältnis von Rot, Grün und Blau. Die Korrektur erhält die Helligkeit der Sterne. Die Pixel zwischen den Sternen bleiben bitgenau unverändert.
+
+Die Farbe jedes Sterns kommt aus dem ersten Zutreffenden: seinem Gaia-Spektrum durch die Breitbandkurven; seiner Gaia-Farbe BP - RP über die Beziehung, die die Sterne des Feldes mit Spektrum zeigen; dieser Farbe als Schwarzkörper der Temperatur, die sie ergibt; oder seinem eigenen Licht in den Kanälen des Bildes, umgerechnet in die Temperatur des Schwarzkörpers, der durch die Kurven der Kanäle dieselbe Farbe ergibt. Für das Letzte wird die Balance der Kanäle aus den Katalogsternen desselben Bildes genommen, oder aus der Farbkalibrierung des Bildes, oder aus einem typischen Stern der gewählten Temperatur. Sterne, deren BP und RP nicht zu G passen (ein Nachbar oder Nebel im Fenster von Gaia), nehmen keine Farbe aus BP - RP. Gesättigte Sterne nehmen ihre Farbe aus dem Katalog oder aus ihren Flanken, nie aus ihrem flachen Kern, der weiß bleibt, wo alle seine Kanäle bei 1 liegen. Sterne, die keine Farbe erhalten, bleiben, wie sie sind, nehmen die mittlere Farbe der anderen an oder werden weiß (Andere Sterne).
+
+Das Licht jedes Sterns über seinem lokalen Hintergrund nimmt die neue Farbe bei der Luminanz an, die es hat; überlappende Sterne teilen es nach ihren angepassten Profilen auf, und die Farbe läuft am Rand jedes Sterns aus (Reichweite). Der Prozess arbeitet mit einem linearen Bild mit seinem Hintergrund und mit einem Bild nur der Sterne, wie es eine Sternentfernung hinterlässt.
+
+Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuerst (Prozess &gt; Astrometrie &gt; Plate Solving), oder schalten Sie Zuerst lösen ein. Ohne Lösung nehmen die Sterne ihre Farben aus ihrem eigenen Licht. Der Katalog wird nach den Sternen im Bild bis zum schwächsten gefundenen Stern (höchstens G 19) gefragt, aus einem lokalen Katalog, dem Cache oder dem Gaia-Archiv der ESA über das Netzwerk, wofür das Programm zuerst um Erlaubnis fragt. Anwenden dauert Sekunden bis Minuten, daher gibt es keine Live-Vorschau; das Protokoll behält das Ergebnis, sodass Rückgängig und Wiederherstellen weder den Katalog noch das Netzwerk brauchen. Ein Schritt behält die importierten Kurven, die er gelesen hat, so, wie sie waren, sodass eine danach erneut importierte oder entfernte Kurve nichts an ihm ändert.</translation>
     </message>
     <message>
         <source>Strength</source>
@@ -28156,20 +28649,12 @@ Nach Wert skalieren multipliziert die Auswahl mit dem Wert, sodass innerhalb des
         <translation>Blaufilter</translation>
     </message>
     <message>
-        <source>In a narrowband image (H-alpha, O III, S II, or a colour camera behind a dual-band filter) the stars take the colours of the lines, not their own: most look pink, teal or white. The selected broadband filters determine the target RGB ratios for each star. The correction preserves stellar brightness. Pixels between stars remain bit-for-bit unchanged.
-
-Each star&apos;s colour comes from the first of these that applies: its Gaia spectrum through the broadband curves; its Gaia colour BP - RP through the relation the field&apos;s stars with a spectrum show; that colour as a black body of the temperature it gives; or its own light in the image&apos;s channels, turned into the temperature of the black body that gives the same colour through the channels&apos; curves. For that last one the channels&apos; balance is taken from the catalogue stars of the same image, or from the image&apos;s colour calibration, or from a typical star of the temperature chosen. Stars whose BP and RP disagree with G (a neighbour or nebula in Gaia&apos;s window) take no colour from BP - RP. Saturated stars take their colour from the catalogue or from their wings, never from their flat core, which stays white. Stars that get no colour are left as they are, or take the median colour of the others, or white (Other stars).
-
-The light of each star above its local background takes the new colour at the luminance it has; overlapping stars share it by their fitted profiles, and the colour fades out at the edge of each star (Reach). It works on a linear image with its background and on an image of the stars alone, such as a star removal leaves.
-
-The catalogue stars need an astrometric solution: solve the image first (Process &gt; Astrometry &gt; Plate Solve), or turn on Solve first. Without one, the stars take their colours from their own light. The catalogue is asked for the stars inside the image down to the faintest star found (G 19 at most), from a local catalogue, the cache, or the Gaia archive of ESA over the network, which the program asks about first. Apply takes seconds to minutes, so there is no live preview; the history keeps the result, so undo and redo need neither the catalogue nor the network. A step keeps the imported curves it read as they were, so a curve imported again or removed afterwards changes nothing of it.</source>
-        <translation>In einem Schmalbandbild (H-alpha, O III, S II oder eine Farbkamera hinter einem Dual-Band-Filter) nehmen die Sterne die Farben der Linien an, nicht ihre eigenen: Die meisten wirken rosa, petrolfarben oder weiß. Die gewählten Breitbandfilter bestimmen für jeden Stern das angestrebte Verhältnis von Rot, Grün und Blau. Die Korrektur erhält die Helligkeit der Sterne. Die Pixel zwischen den Sternen bleiben bitgenau unverändert.
-
-Die Farbe jedes Sterns kommt aus dem ersten Zutreffenden: seinem Gaia-Spektrum durch die Breitbandkurven; seiner Gaia-Farbe BP - RP über die Beziehung, die die Sterne des Feldes mit Spektrum zeigen; dieser Farbe als Schwarzkörper der Temperatur, die sie ergibt; oder seinem eigenen Licht in den Kanälen des Bildes, umgerechnet in die Temperatur des Schwarzkörpers, der durch die Kurven der Kanäle dieselbe Farbe ergibt. Für das Letzte wird die Balance der Kanäle aus den Katalogsternen desselben Bildes genommen, oder aus der Farbkalibrierung des Bildes, oder aus einem typischen Stern der gewählten Temperatur. Sterne, deren BP und RP nicht zu G passen (ein Nachbar oder Nebel im Fenster von Gaia), nehmen keine Farbe aus BP - RP. Gesättigte Sterne nehmen ihre Farbe aus dem Katalog oder aus ihren Flanken, nie aus ihrem flachen Kern, der weiß bleibt. Sterne, die keine Farbe erhalten, bleiben, wie sie sind, nehmen die mittlere Farbe der anderen an oder werden weiß (Andere Sterne).
-
-Das Licht jedes Sterns über seinem lokalen Hintergrund nimmt die neue Farbe bei der Luminanz an, die es hat; überlappende Sterne teilen es nach ihren angepassten Profilen auf, und die Farbe läuft am Rand jedes Sterns aus (Reichweite). Der Prozess arbeitet mit einem linearen Bild mit seinem Hintergrund und mit einem Bild nur der Sterne, wie es eine Sternentfernung hinterlässt.
-
-Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuerst (Prozess &gt; Astrometrie &gt; Plate Solving), oder schalten Sie Zuerst lösen ein. Ohne Lösung nehmen die Sterne ihre Farben aus ihrem eigenen Licht. Der Katalog wird nach den Sternen im Bild bis zum schwächsten gefundenen Stern (höchstens G 19) gefragt, aus einem lokalen Katalog, dem Cache oder dem Gaia-Archiv der ESA über das Netzwerk, wofür das Programm zuerst um Erlaubnis fragt. Anwenden dauert Sekunden bis Minuten, daher gibt es keine Live-Vorschau; das Protokoll behält das Ergebnis, sodass Rückgängig und Wiederherstellen weder den Katalog noch das Netzwerk brauchen. Ein Schritt behält die importierten Kurven, die er gelesen hat, so, wie sie waren, sodass eine danach erneut importierte oder entfernte Kurve nichts an ihm ändert.</translation>
+        <source>The sample value at which the sensor clips; samples at or above it are not measured. With 0 a star counts as saturated if its top is flat or two pixels of its circle reach the largest value of the image.</source>
+        <translation>Der Wert, bei dem der Sensor beschneidet; Werte bei oder über ihm werden nicht gemessen. Mit 0 gilt ein Stern als gesättigt, wenn seine Spitze flach ist oder zwei Pixel seines Kreises den größten Wert des Bildes erreichen.</translation>
+    </message>
+    <message>
+        <source>The size beyond which bright spots count as extended objects, not stars, unless they are round as a bright star or thin as its spikes.</source>
+        <translation>Die Größe, über der helle Flecken als ausgedehnte Objekte gelten, nicht als Sterne, außer sie sind rund wie ein heller Stern oder schmal wie seine Spikes.</translation>
     </message>
     <message>
         <source>Camera</source>
@@ -28380,10 +28865,6 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Sättigungsniveau</translation>
     </message>
     <message>
-        <source>The sample value at which the sensor clips; samples at or above it are not measured. 0 recognises saturated stars by their flat top alone.</source>
-        <translation>Der Wert, bei dem der Sensor beschneidet; Werte bei oder über ihm werden nicht gemessen. 0 erkennt gesättigte Sterne allein an ihrer flachen Spitze.</translation>
-    </message>
-    <message>
         <source>Faintest</source>
         <translation>Schwächste</translation>
     </message>
@@ -28394,10 +28875,6 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
     <message>
         <source>Largest</source>
         <translation>Größte</translation>
-    </message>
-    <message>
-        <source>The size from which bright spots count as extended objects, not stars.</source>
-        <translation>Die Größe, ab der helle Flecken als ausgedehnte Objekte gelten, nicht als Sterne.</translation>
     </message>
     <message>
         <source>Kept curves</source>
@@ -28455,6 +28932,10 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>nur der Dunkelstrom; das Master-Bias wird ebenfalls abgezogen.</translation>
     </message>
     <message>
+        <source>a dark that fits the lights by exposure, temperature and gain is subtracted as it is, one that does not fit is optimised. For a dark that fits, the factor is measured all the same if there is a master bias or the dark is free of the bias, and a warning names it where it lies more than three of its standard errors and more than 0.1 from 1: the dark then fits by its header only.</source>
+        <translation>ein Dark, das nach Belichtung, Temperatur und Gain zu den Lights passt, wird abgezogen, wie es ist, eines, das nicht passt, wird optimiert. Für ein passendes Dark wird der Faktor trotzdem gemessen, wenn es ein Master-Bias gibt oder das Dark frei vom Bias ist, und eine Warnung nennt ihn, wo er mehr als drei seiner Standardfehler und mehr als 0.1 von 1 entfernt liegt: Das Dark passt dann nur nach seinem Header.</translation>
+    </message>
+    <message>
         <source>for each light the factor that leaves the least noise of the dark current, measured on the pixels of strong dark current (warm and hot pixels), each less the median of its neighbours, so that stars, nebulae, gradients and vignetting do not move it; pixels in stars and outliers are left out. A factor whose uncertainty exceeds both 5 % of it and 0.025 is not used: the dark is then subtracted as it is, with a warning. It needs the dark current apart from the bias: a dark that contains the bias needs a master bias, without one it is subtracted as it is.</source>
         <translation>für jedes Light der Faktor, der am wenigsten Rauschen des Dunkelstroms hinterlässt, gemessen an den Pixeln mit starkem Dunkelstrom (warme und heiße Pixel), jeweils abzüglich des Medians ihrer Nachbarn, sodass Sterne, Nebel, Gradienten und Vignettierung ihn nicht verschieben; Pixel in Sternen und Ausreißer werden ausgelassen. Ein Faktor, dessen Unsicherheit sowohl 5 % von ihm als auch 0.025 übersteigt, wird nicht verwendet: Das Dark wird dann abgezogen, wie es ist, mit einer Warnung. Er braucht den Dunkelstrom getrennt vom Bias: Ein Dark, das den Bias enthält, braucht ein Master-Bias; ohne eines wird es abgezogen, wie es ist.</translation>
     </message>
@@ -28465,10 +28946,6 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
     <message>
         <source>Whether the dark current of the master dark is fitted to each light by a factor.</source>
         <translation>Ob der Dunkelstrom des Master-Darks mit einem Faktor an jedes Light angepasst wird.</translation>
-    </message>
-    <message>
-        <source>a dark that fits the lights by exposure, temperature and gain is subtracted as it is, one that does not fit is optimised. For a dark that fits, the factor is measured all the same, and a warning names it where it lies more than three of its standard errors and more than 0.1 from 1: the dark then fits by its header only.</source>
-        <translation>ein Dark, das nach Belichtung, Temperatur und Gain zu den Lights passt, wird abgezogen, wie es ist, eines, das nicht passt, wird optimiert. Für ein passendes Dark wird der Faktor trotzdem gemessen, und eine Warnung nennt ihn, wo er mehr als drei seiner Standardfehler und mehr als 0.1 von 1 entfernt liegt: Das Dark passt dann nur nach seinem Header.</translation>
     </message>
     <message>
         <source>Always</source>
@@ -28527,8 +29004,8 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Flat</translation>
     </message>
     <message>
-        <source>per CFA colour for raw colour data whose pattern the header names, per CFA site for raw data with a pattern of another kind, per channel otherwise.</source>
-        <translation>je CFA-Farbe bei Rohfarbdaten, deren Muster der Header nennt, je CFA-Position bei Rohdaten mit einem Muster anderer Art, sonst je Kanal.</translation>
+        <source>per CFA colour for raw colour data whose pattern the header or the XISF file names, per CFA site for raw data with a pattern of another kind, per channel otherwise.</source>
+        <translation>je CFA-Farbe bei Rohfarbdaten, deren Muster der Header oder die XISF-Datei nennt, je CFA-Position bei Rohdaten mit einem Muster anderer Art, sonst je Kanal.</translation>
     </message>
     <message>
         <source>Per channel</source>
@@ -28955,8 +29432,8 @@ Die Katalogsterne brauchen eine astrometrische Lösung: Lösen Sie das Bild zuer
         <translation>Pixel, die mehr als so viele Rauscheinheiten über dem Median ihrer Nachbarn liegen und für einen Stern zu scharf sind, sind heiß; verwendet, wenn Defekte in den Lights gesucht werden.</translation>
     </message>
     <message>
-        <source>Pixels more than this many noise units below the median of their neighbours are cold; used when defects are found in the lights.</source>
-        <translation>Pixel, die mehr als so viele Rauscheinheiten unter dem Median ihrer Nachbarn liegen, sind kalt; verwendet, wenn Defekte in den Lights gesucht werden.</translation>
+        <source>Pixels more than this many noise units below the median of their neighbours, and below the darker quarter of the pixels around, are cold; used when defects are found in the lights.</source>
+        <translation>Pixel, die mehr als so viele Rauscheinheiten unter dem Median ihrer Nachbarn und unter dem dunkleren Viertel der Pixel ringsum liegen, sind kalt; verwendet, wenn Defekte in den Lights gesucht werden.</translation>
     </message>
     <message>
         <source>The FWHM of the cores of the sharpest stars, in pixels: nothing as wide is taken for a defect, and hot pixels of the defect map that lie in such a star keep their values. Automatic (0) chooses it for each light as in the cosmetic correction; otherwise from 0.5 px.</source>
@@ -29603,8 +30080,8 @@ Das Protokoll speichert die gemessenen Gewichte, die Weichzeichnung und den Ante
         <translation>Verwerfung</translation>
     </message>
     <message>
-        <source>How far from the fit, in robust standard deviations, a star is rejected (Tukey&apos;s biweight); 4.685 by default. Lower rejects more.</source>
-        <translation>Ab welchem Abstand von der Anpassung, in robusten Standardabweichungen, ein Stern verworfen wird (Biweight nach Tukey); standardmäßig 4.685. Niedriger verwirft mehr.</translation>
+        <source>How far from the fit a star is rejected (Tukey&apos;s biweight), in units of its own uncertainty: its measurement error and the scatter of the stars together; 4.685 by default. Lower rejects more.</source>
+        <translation>Ab welchem Abstand von der Anpassung ein Stern verworfen wird (Biweight nach Tukey), in Einheiten seiner eigenen Unsicherheit: seines Messfehlers und der Streuung der Sterne zusammen; standardmäßig 4,685. Niedriger verwirft mehr.</translation>
     </message>
     <message>
         <source>Fewest stars</source>
@@ -29760,7 +30237,7 @@ Result (matrix and image): As computed keeps the result as it is, also below 0; 
 
 Each channel is convolved on its own. At the borders the image is mirrored, also where the kernel is larger than the image. Pixels without a value (NaN) or with an infinite value keep their value; around them, a kernel of weights of at least 0 takes the weighted mean of the pixels with a value, and a kernel with negative weights counts a pixel without a value as the pixel at the centre, so that a level area stays level.
 
-Small kernels are summed directly, on a graphics card where one is chosen, with the same results as on the processor; whether a kernel counts as small depends on its number of weights other than 0, the size of the image and the spread of its values (with up to 120 such weights it always does; a kernel image of several channels decides for each channel&apos;s kernel), and a graphics card takes those of up to 4096 where every channel&apos;s kernel is summed directly. Large kernels are computed by Fourier transform in tiles of up to 4096 x 4096 pixels, on the processor also where a graphics card is chosen, which takes working memory of up to about 750 MB besides the image and its result; each result then differs from the exact convolution by at most its own rounding to the precision of the samples plus 4e-8 times the sum of the magnitudes of the weights times the largest value within the kernel&apos;s reach, so that a bright star elsewhere does not disturb a faint result, and pixels with nothing but 0 within the reach stay exactly 0. Next to pixels without a value, the allowance of a kernel of weights of at least 0 is divided by the share of the weights that falls on pixels with a value; where that share is at most about a thousandth, the pixel is summed directly.</source>
+Small kernels are summed directly, on a graphics card where one is chosen, with the same results as on the processor; whether a kernel counts as small depends on its number of weights other than 0, the size of the image and the spread of its values (with up to 120 such weights it always does; a kernel image of several channels decides for each channel&apos;s kernel), and a graphics card takes those of up to 4096 where every channel&apos;s kernel is summed directly. Shape 2 with Aspect ratio 1 is computed as in Gaussian Blur, with its accuracy. Other large kernels are computed by Fourier transform in tiles of up to 4096 x 4096 pixels, on the processor also where a graphics card is chosen, which takes working memory of up to about 750 MB besides the image and its result; each result then differs from the exact convolution by at most its own rounding to the precision of the samples plus 4e-8 times the sum of the magnitudes of the weights times the largest value within the kernel&apos;s reach, so that a bright star elsewhere does not disturb a faint result, and pixels with nothing but 0 within the reach stay exactly 0. Next to pixels without a value, the allowance of a kernel of weights of at least 0 is divided by the share of the weights that falls on pixels with a value; where that share is at most about a thousandth, the pixel is summed directly.</source>
         <translation>Ersetzt jedes Pixel durch eine gewichtete Summe der Pixel um es herum, mit den Gewichten eines Kerns. Kern gibt an, woher die Gewichte kommen.
 
 Form: ein weicher Fleck mit dem angegebenen Radius. Form 2 ist eine Gaußsche Glocke, deren Standardabweichung der Radius ist; eine kleinere Form ergibt eine schärfere Spitze mit breiteren Ausläufern, eine größere eine flache Kuppe mit steilem Rand (dort ist der Radius nicht mehr die Standardabweichung). Ein Seitenverhältnis unter 1 macht den Fleck zu einer Ellipse, deren kurze Achse dieser Anteil der langen ist, gedreht um die Drehung gegen den Uhrzeigersinn von der Waagerechten aus, wie das Bild angezeigt wird. Der Kern reicht bei Form 2 etwa vier Radien weit, bei einer kleineren Form weiter und bei einer größeren weniger, höchstens 1024 Pixel nach jeder Seite. Form 2 mit Seitenverhältnis 1 ergibt genau das, was die Gaußsche Weichzeichnung mit demselben Radius ergibt.
@@ -29775,7 +30252,7 @@ Ergebnis (Matrix und Bild): Wie berechnet behält das Ergebnis, wie es ist, auch
 
 Jeder Kanal wird für sich gefaltet. An den Rändern wird das Bild gespiegelt, auch wo der Kern größer als das Bild ist. Pixel ohne Wert (NaN) oder mit unendlichem Wert behalten ihren Wert; um sie herum nimmt ein Kern mit Gewichten von mindestens 0 das gewichtete Mittel der Pixel mit Wert, und ein Kern mit negativen Gewichten zählt ein Pixel ohne Wert wie das Pixel in der Mitte, damit eine ebene Fläche eben bleibt.
 
-Kleine Kerne werden direkt summiert, auf der Grafikkarte, wenn eine gewählt ist, mit denselben Ergebnissen wie auf dem Prozessor; ob ein Kern als klein gilt, hängt von der Anzahl seiner Gewichte ungleich 0, der Größe des Bildes und der Streuung seiner Werte ab (mit bis zu 120 solchen Gewichten immer; ein Kernbild mit mehreren Kanälen entscheidet für den Kern jedes Kanals), und eine Grafikkarte übernimmt solche mit bis zu 4096, wenn der Kern jedes Kanals direkt summiert wird. Große Kerne werden per Fourier-Transformation in Kacheln von bis zu 4096 x 4096 Pixeln berechnet, und zwar auf dem Prozessor, auch wenn eine Grafikkarte gewählt ist, was Arbeitsspeicher von bis zu etwa 750 MB neben dem Bild und seinem Ergebnis braucht; jedes Ergebnis weicht dann von der exakten Faltung höchstens um seine eigene Rundung auf die Genauigkeit der Werte plus das 4e-8-Fache der Summe der Beträge der Gewichte mal den größten Wert innerhalb der Reichweite des Kerns ab, sodass ein heller Stern anderswo ein schwaches Ergebnis nicht stört, und Pixel mit nichts als 0 innerhalb der Reichweite bleiben genau 0. Neben Pixeln ohne Wert wird die Toleranz eines Kerns mit Gewichten von mindestens 0 durch den Anteil der Gewichte geteilt, der auf Pixel mit Wert fällt; wo dieser Anteil höchstens etwa ein Tausendstel beträgt, wird das Pixel direkt summiert.</translation>
+Kleine Kerne werden direkt summiert, auf der Grafikkarte, wenn eine gewählt ist, mit denselben Ergebnissen wie auf dem Prozessor; ob ein Kern als klein gilt, hängt von der Anzahl seiner Gewichte ungleich 0, der Größe des Bildes und der Streuung seiner Werte ab (mit bis zu 120 solchen Gewichten immer; ein Kernbild mit mehreren Kanälen entscheidet für den Kern jedes Kanals), und eine Grafikkarte übernimmt solche mit bis zu 4096, wenn der Kern jedes Kanals direkt summiert wird. Form 2 mit Seitenverhältnis 1 wird wie in Gaußsche Weichzeichnung berechnet, mit deren Genauigkeit. Andere große Kerne werden per Fourier-Transformation in Kacheln von bis zu 4096 x 4096 Pixeln berechnet, und zwar auf dem Prozessor, auch wenn eine Grafikkarte gewählt ist, was Arbeitsspeicher von bis zu etwa 750 MB neben dem Bild und seinem Ergebnis braucht; jedes Ergebnis weicht dann von der exakten Faltung höchstens um seine eigene Rundung auf die Genauigkeit der Werte plus das 4e-8-Fache der Summe der Beträge der Gewichte mal den größten Wert innerhalb der Reichweite des Kerns ab, sodass ein heller Stern anderswo ein schwaches Ergebnis nicht stört, und Pixel mit nichts als 0 innerhalb der Reichweite bleiben genau 0. Neben Pixeln ohne Wert wird die Toleranz eines Kerns mit Gewichten von mindestens 0 durch den Anteil der Gewichte geteilt, der auf Pixel mit Wert fällt; wo dieser Anteil höchstens etwa ein Tausendstel beträgt, wird das Pixel direkt summiert.</translation>
     </message>
     <message>
         <source>Kernel</source>
@@ -29854,8 +30331,8 @@ Kleine Kerne werden direkt summiert, auf der Grafikkarte, wenn eine gewählt ist
         <translation>Kernbild</translation>
     </message>
     <message>
-        <source>The image that is the kernel: in the program the name of an open image, on the command line the path of a file. One channel, or as many as the image; at most 2049 x 2049 pixels. Only for Kernel Image.</source>
-        <translation>Das Bild, das der Kern ist: im Programm der Name eines geöffneten Bildes, auf der Kommandozeile der Pfad einer Datei. Ein Kanal oder so viele wie das Bild; höchstens 2049 x 2049 Pixel. Nur für Kern Bild.</translation>
+        <source>The image that is the kernel: in the program the name of an open image, on the command line the path of a file; in Python, starbench.convolve_with_image takes the image itself. One channel, or as many as the image; at most 2049 x 2049 pixels. Only for Kernel Image.</source>
+        <translation>Das Bild, das der Kern ist: im Programm der Name eines geöffneten Bildes, auf der Kommandozeile der Pfad einer Datei; in Python nimmt starbench.convolve_with_image das Bild selbst. Ein Kanal oder so viele wie das Bild; höchstens 2049 x 2049 Pixel. Nur für Kern Bild.</translation>
     </message>
     <message>
         <source>Centre</source>
@@ -30153,8 +30630,8 @@ Kleine Kerne werden direkt summiert, auf der Grafikkarte, wenn eine gewählt ist
         <translation>Objektgrenze</translation>
     </message>
     <message>
-        <source>Areas that stand out from the smoothed background by more than this many noise units are left out of the measurement of their lines.</source>
-        <translation>Bereiche, die um mehr als so viele Rauscheinheiten aus dem geglätteten Hintergrund herausragen, werden bei der Messung ihrer Linien ausgelassen.</translation>
+        <source>Areas brighter than the smoothed background by more than this many noise units, or darker by more than twice as many, are left out of the measurement of their lines.</source>
+        <translation>Bereiche, die um mehr als so viele Rauscheinheiten heller als der geglättete Hintergrund sind oder um mehr als doppelt so viele dunkler, werden bei der Messung ihrer Linien ausgelassen.</translation>
     </message>
     <message>
         <source>Background scale</source>
@@ -30612,8 +31089,8 @@ Ein Rechteck in Pixeln muss im Bild liegen; andernfalls bricht der Prozess mit e
         <translation>Interpolation</translation>
     </message>
     <message>
-        <source>How the new pixels are computed from the pixels of the image for a turned or scaled rectangle (used with Turned rectangle). When the image is reduced, every method averages over the pixels that one new pixel covers, so that fine detail and noise do not alias. Crops by whole pixels, quarter turns and mirror images copy the pixels exactly whatever is chosen.</source>
-        <translation>Wie die neuen Pixel für ein gedrehtes oder skaliertes Rechteck aus den Pixeln des Bildes berechnet werden (wird bei Gedrehtes Rechteck verwendet). Beim Verkleinern mittelt jede Methode über die Pixel, die ein neues Pixel abdeckt, sodass feines Detail und Rauschen kein Aliasing ergeben. Zuschnitte um ganze Pixel, Vierteldrehungen und Spiegelungen kopieren die Pixel exakt, was auch immer gewählt ist.</translation>
+        <source>How the new pixels are computed from the pixels of the image for a turned or scaled rectangle (used with Turned rectangle). When the image is reduced, every method but Nearest neighbour averages over the pixels that one new pixel covers, so that fine detail and noise do not alias. Crops by whole pixels, quarter turns and mirror images copy the pixels exactly whatever is chosen.</source>
+        <translation>Wie die neuen Pixel für ein gedrehtes oder skaliertes Rechteck aus den Pixeln des Bildes berechnet werden (wird bei Gedrehtes Rechteck verwendet). Beim Verkleinern mittelt jede Methode außer Nächster Nachbar über die Pixel, die ein neues Pixel abdeckt, sodass feines Detail und Rauschen kein Aliasing ergeben. Zuschnitte um ganze Pixel, Vierteldrehungen und Spiegelungen kopieren die Pixel exakt, was auch immer gewählt ist.</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -30755,14 +31232,6 @@ Ein Rechteck in Pixeln muss im Bild liegen; andernfalls bricht der Prozess mit e
         <translation>Kurven</translation>
     </message>
     <message>
-        <source>Curve shape</source>
-        <translation>Kurvenform</translation>
-    </message>
-    <message>
-        <source>Changes brightness, contrast and colour with smooth curves through points you place.</source>
-        <translation>Ändert Helligkeit, Kontrast und Farbe mit glatten Kurven durch Punkte, die Sie setzen.</translation>
-    </message>
-    <message>
         <source>Maps every brightness of the image to a new one through a curve. Each point says: this input brightness (x) becomes that output brightness (y), both from 0 (black) to 1 (white). The curve runs smoothly from point to point. The default, a straight line from 0,0 to 1,1, changes nothing.
 
 Each of twelve targets has a curve of its own: RGB, Red, Green and Blue (the channels); Luminance and Lightness L* (the brightness, colour kept); a*, b*, Chroma, Relative chroma, Hue and Saturation (the colour, lightness kept). One step applies every curve that is not the straight line, one after the other in this order: Red, Green and Blue, then RGB, then Luminance, then Lightness, a*, b*, Chroma and Relative chroma (each on the colour the ones before made), then Hue and Saturation, after which each pixel gets back the lightness it had before them. A step with several curves gives exactly what the single curves applied one after another in this order give.
@@ -30773,7 +31242,7 @@ Use it on a stretched image to fine-tune it: lift the midtones with a point abov
 
 RGB passes every colour channel through its curve alike (the one channel of a grey image), which also changes colour saturation (a contrast curve makes colours stronger). Red, Green and Blue pass that channel alone through the curve and leave the other two as they are, to balance the colour of the shadows or the highlights. Luminance, keep colour applies the curve to the brightness of each pixel (its luminance by the weights of ITU-R BT.709) and scales the pixel&apos;s channels together, so its colour stays; where that would push a channel above white, the pixel becomes a little less saturated instead. Lightness, keep colour applies the curve to the CIE lightness L* of each pixel (L* / 100 on both axes), a brightness on a scale even to the eye, while its colour (a* and b*) stays.
 
-a* and b* apply the curve to the two CIE colour axes, green to red and blue to yellow (0.5 + a* / 256 on both axes, grey at 0.5): a curve through the middle keeps greys grey, one above the straight line at the middle warms them towards red or yellow; the other axis and the lightness stay. Chroma, keep lightness applies the curve to how colourful each pixel looks, its CIE chroma C* (C* / 200 on both axes, 0 for grey), one scale for dark and bright colours alike: above the straight line colours become stronger, below it weaker, while lightness and hue stay. Relative chroma, keep lightness and hue applies the curve to the chroma as a share of the most a colour of the pixel&apos;s lightness and hue can have within 0 to 1 (0 grey, 1 the purest such colour): it fills colours of every hue evenly up to their limit and never beyond. Hue, keep lightness moves the hue of HSV (H / 360 on both axes, 0 and 1 both red): a point above the straight line turns that hue towards the next one round the circle. Saturation, keep lightness applies the curve to the saturation of HSV, the distance from grey relative to the brightest channel (0 grey, 1 a colour with a channel at 0); dark pixels count as saturated with little colour. Use Chroma to change colours by how strong they look, Relative chroma to fill them up to the purest their lightness and hue allow, Saturation for the saturation of HSV other programs use. After Hue and Saturation each pixel gets its CIE lightness back, with its channels scaled together. All of these take the image as sRGB, as Channels does; greys stay grey under Chroma, Relative chroma, Hue and Saturation. Where the new colour would take a channel below 0 or above 1, the pixel gets only as much colour as fits, with its lightness kept: a* and b* keep the other axis, the others the hue.
+a* and b* apply the curve to the two CIE colour axes, green to red and blue to yellow (0.5 + a* / 256 on both axes, grey at 0.5): a curve through the middle keeps greys grey, one above the straight line at the middle warms them towards red or yellow; the other axis and the lightness stay. Chroma, keep lightness applies the curve to how colourful each pixel looks, its CIE chroma C* (C* / 200 on both axes, 0 for grey), one scale for dark and bright colours alike: above the straight line colours become stronger, below it weaker, while lightness and hue stay. Relative chroma, keep lightness and hue applies the curve to the chroma as a share of the most a colour of the pixel&apos;s lightness and hue can have within 0 to 1 (0 grey, 1 the purest such colour): it fills colours of every hue evenly up to their limit and never beyond. Hue, keep lightness moves the hue of HSV (H / 360 on both axes, 0 and 1 both red): a point above the straight line turns that hue towards the next one round the circle. Saturation, keep lightness applies the curve to the saturation of HSV, the distance from grey relative to the brightest channel (0 grey, 1 a colour with a channel at 0); dark pixels count as saturated with little colour. Use Chroma to change colours by how strong they look, Relative chroma to fill them up to the purest their lightness and hue allow, Saturation for the saturation of HSV. After Hue and Saturation each pixel gets its CIE lightness back, with its channels scaled together. All of these take the image as sRGB, as Channels does; greys stay grey under Chroma, Relative chroma, Hue and Saturation. Where the new colour would take a channel below 0 or above 1, the pixel gets only as much colour as fits, with its lightness kept: a* and b* keep the other axis, the others the hue.
 
 Range limits all curves by the original pixel values. Limit by chooses which value to use, initially luminance. Softness fades the effect outside the two limits by default. Inward softness keeps the transition inside them. Gaussian blur smooths the resulting mask across neighbouring pixels before inversion and brush edits. The plot shows the tonal transition. Show Range shows the mask on the image.
 
@@ -30790,13 +31259,25 @@ Verwenden Sie Kurven auf einem gestretchten Bild, um es fein abzustimmen: Heben 
 
 RGB führt jeden Farbkanal gleich durch seine Kurve (den einen Kanal eines Graubildes), was auch die Farbsättigung ändert (eine Kontrastkurve macht Farben kräftiger). Rot, Grün und Blau führen nur diesen Kanal durch die Kurve und lassen die anderen beiden, wie sie sind, um die Farbe der Schatten oder der Lichter auszugleichen. Luminanz, Farbe erhalten wendet die Kurve auf die Helligkeit jedes Pixels an (seine Luminanz nach den Gewichten von ITU-R BT.709) und skaliert die Kanäle des Pixels gemeinsam, sodass seine Farbe bleibt; wo das einen Kanal über Weiß schieben würde, wird das Pixel stattdessen etwas weniger gesättigt. Helligkeit, Farbe erhalten wendet die Kurve auf die CIE-Helligkeit L* jedes Pixels an (L* / 100 auf beiden Achsen), eine Helligkeit auf einer für das Auge gleichmäßigen Skala, während seine Farbe (a* und b*) bleibt.
 
-a* und b* wenden die Kurve auf die beiden CIE-Farbachsen an, Grün nach Rot und Blau nach Gelb (0.5 + a* / 256 auf beiden Achsen, Grau bei 0.5): Eine Kurve durch die Mitte hält Grautöne grau, eine über der Geraden in der Mitte wärmt sie zu Rot oder Gelb hin; die andere Achse und die Helligkeit bleiben. Buntheit, Helligkeit erhalten wendet die Kurve darauf an, wie farbig jedes Pixel wirkt, seine CIE-Buntheit C* (C* / 200 auf beiden Achsen, 0 für Grau), eine Skala für dunkle und helle Farben gleichermaßen: Über der Geraden werden Farben kräftiger, darunter schwächer, während Helligkeit und Farbton bleiben. Relative Buntheit, Helligkeit und Farbton erhalten wendet die Kurve auf die Buntheit als Anteil des Höchsten an, das eine Farbe der Helligkeit und des Farbtons des Pixels innerhalb von 0 bis 1 haben kann (0 Grau, 1 die reinste solche Farbe): Sie füllt Farben jedes Farbtons gleichmäßig bis zu ihrer Grenze auf und nie darüber hinaus. Farbton, Helligkeit erhalten verschiebt den Farbton von HSV (H / 360 auf beiden Achsen, 0 und 1 beide Rot): Ein Punkt über der Geraden dreht diesen Farbton zum nächsten im Farbkreis hin. Sättigung, Helligkeit erhalten wendet die Kurve auf die Sättigung von HSV an, den Abstand von Grau relativ zum hellsten Kanal (0 Grau, 1 eine Farbe mit einem Kanal bei 0); dunkle Pixel gelten als gesättigt mit wenig Farbe. Nehmen Sie Buntheit, um Farben danach zu ändern, wie kräftig sie wirken, Relative Buntheit, um sie bis zum Reinsten aufzufüllen, das ihre Helligkeit und ihr Farbton erlauben, und Sättigung für die HSV-Sättigung, die andere Programme verwenden. Nach Farbton und Sättigung erhält jedes Pixel seine CIE-Helligkeit zurück, mit gemeinsam skalierten Kanälen. All diese nehmen das Bild als sRGB, wie es die Befehle unter Kanäle tun; Grautöne bleiben unter Buntheit, Relative Buntheit, Farbton und Sättigung grau. Wo die neue Farbe einen Kanal unter 0 oder über 1 bringen würde, erhält das Pixel nur so viel Farbe, wie passt, bei erhaltener Helligkeit: a* und b* erhalten die andere Achse, die übrigen den Farbton.
+a* und b* wenden die Kurve auf die beiden CIE-Farbachsen an, Grün nach Rot und Blau nach Gelb (0.5 + a* / 256 auf beiden Achsen, Grau bei 0.5): Eine Kurve durch die Mitte hält Grautöne grau, eine über der Geraden in der Mitte wärmt sie zu Rot oder Gelb hin; die andere Achse und die Helligkeit bleiben. Buntheit, Helligkeit erhalten wendet die Kurve darauf an, wie farbig jedes Pixel wirkt, seine CIE-Buntheit C* (C* / 200 auf beiden Achsen, 0 für Grau), eine Skala für dunkle und helle Farben gleichermaßen: Über der Geraden werden Farben kräftiger, darunter schwächer, während Helligkeit und Farbton bleiben. Relative Buntheit, Helligkeit und Farbton erhalten wendet die Kurve auf die Buntheit als Anteil des Höchsten an, das eine Farbe der Helligkeit und des Farbtons des Pixels innerhalb von 0 bis 1 haben kann (0 Grau, 1 die reinste solche Farbe): Sie füllt Farben jedes Farbtons gleichmäßig bis zu ihrer Grenze auf und nie darüber hinaus. Farbton, Helligkeit erhalten verschiebt den Farbton von HSV (H / 360 auf beiden Achsen, 0 und 1 beide Rot): Ein Punkt über der Geraden dreht diesen Farbton zum nächsten im Farbkreis hin. Sättigung, Helligkeit erhalten wendet die Kurve auf die Sättigung von HSV an, den Abstand von Grau relativ zum hellsten Kanal (0 Grau, 1 eine Farbe mit einem Kanal bei 0); dunkle Pixel gelten als gesättigt mit wenig Farbe. Nehmen Sie Buntheit, um Farben danach zu ändern, wie kräftig sie wirken, Relative Buntheit, um sie bis zum Reinsten aufzufüllen, das ihre Helligkeit und ihr Farbton erlauben, und Sättigung für die Sättigung von HSV. Nach Farbton und Sättigung erhält jedes Pixel seine CIE-Helligkeit zurück, mit gemeinsam skalierten Kanälen. All diese nehmen das Bild als sRGB, wie es die Befehle unter Kanäle tun; Grautöne bleiben unter Buntheit, Relative Buntheit, Farbton und Sättigung grau. Wo die neue Farbe einen Kanal unter 0 oder über 1 bringen würde, erhält das Pixel nur so viel Farbe, wie passt, bei erhaltener Helligkeit: a* und b* erhalten die andere Achse, die übrigen den Farbton.
 
 Bereich begrenzt alle Kurven anhand der ursprünglichen Pixelwerte. Begrenzen nach wählt den Messwert, anfangs die Luminanz. Weichheit lässt die Wirkung standardmäßig außerhalb der Grenzen auslaufen. Weichheit nach innen verlegt den Übergang in den Bereich. Der Gaußsche Weichzeichner glättet die Maske über benachbarte Pixel hinweg, bevor sie umgekehrt und mit dem Pinsel bearbeitet wird. Das Diagramm zeigt den Tonwertübergang. Bereich anzeigen zeigt die Maske im Bild.
 
 points ist die Kurve von RGB; points_red bis points_saturation sind die der anderen Ziele. Wirkt auf nennt das Ziel, dessen Kurve points angibt, RGB, sofern es nicht angegeben ist: Einstellungen, die geschrieben wurden, bevor jedes Ziel eine eigene Kurve hatte, nennen auf diese Weise eine Kurve. Ist dort ein anderes Ziel genannt, behält RGB die Gerade, und die eigene Liste dieses Ziels muss die Gerade bleiben.
 
 Werte unter 0 und über 1 werden nicht beschnitten: Dort setzt sich die Kurve unter 45 Grad fort, sodass sie ihren Abstand vom Wert der Kurve bei 0 oder 1 behalten. Pixel ohne Wert bleiben ohne Wert, und unendliche Werte bleiben unendlich; in den Modi Luminanz und Helligkeit hat ein Pixel mit einem solchen Kanal keine eigene Helligkeit, und jeder seiner Kanäle geht allein durch die Kurve; in den Modi der Farbe bleibt es, wie es ist, ebenso ein Pixel mit einem Kanal unter 0 bei Farbton und Sättigung und eines, dessen Luminanz nicht zwischen 0 und 1 liegt, bei Relative Buntheit. Ein Monobild und ein Bild mit anderen als drei Kanälen werden Kanal für Kanal behandelt; für die Helligkeit zählt jeder Wert als Grau, und Rot, Grün oder Blau wirken auf ihren Kanal, wo es drei oder mehr gibt, und auf jeden Kanal, wo es weniger gibt. Ein Monobild hat keine Farbe, daher lehnt eine Kurve auf a*, b*, Buntheit, Relative Buntheit, Farbton oder Sättigung es ab.</translation>
+    </message>
+    <message>
+        <source>The curve of how much of its possible colour each pixel has: its CIE chroma as a share of the most a colour of its lightness and hue can have within 0 to 1 (0 grey, 1 the purest such colour), applied after Chroma. Unlike Saturation it keeps the CIE hue as well as the lightness and cannot take a colour out of range; unlike Chroma it measures every colour against its own limit, so that a boost brings pale colours of every hue and lightness evenly towards their purest. Take Chroma for an even change of colour strength, this to fill colours up to their limit, Saturation for the saturation of HSV. Near black little colour fits, so dark pixels count as fairly colourful here too, less than for Saturation. A colour image only. From 2 to 16 points, each as input x and output y from 0 to 1, with x increasing from point to point; the straight line from 0,0 to 1,1 changes nothing.</source>
+        <translation>Die Kurve dafür, wie viel seiner möglichen Farbe jedes Pixel hat: seine CIE-Buntheit als Anteil des Höchsten, das eine Farbe seiner Helligkeit und seines Farbtons innerhalb von 0 bis 1 haben kann (0 Grau, 1 die reinste solche Farbe), nach Buntheit angewendet. Anders als Sättigung erhält sie den CIE-Farbton wie die Helligkeit und kann keine Farbe aus dem Bereich bringen; anders als Buntheit misst sie jede Farbe an ihrer eigenen Grenze, sodass eine Verstärkung blasse Farben jedes Farbtons und jeder Helligkeit gleichmäßig zu ihrer reinsten hin bringt. Nehmen Sie Buntheit für eine gleichmäßige Änderung der Farbstärke, diese, um Farben bis zu ihrer Grenze aufzufüllen, und Sättigung für die Sättigung von HSV. Nahe Schwarz passt wenig Farbe hinein, daher gelten dunkle Pixel auch hier als recht farbig, weniger als bei Sättigung. Nur für Farbbilder. 2 bis 16 Punkte, jeder als Eingabe x und Ausgabe y von 0 bis 1, mit von Punkt zu Punkt steigendem x; die Gerade von 0,0 bis 1,1 ändert nichts.</translation>
+    </message>
+    <message>
+        <source>Curve shape</source>
+        <translation>Kurvenform</translation>
+    </message>
+    <message>
+        <source>Changes brightness, contrast and colour with smooth curves through points you place.</source>
+        <translation>Ändert Helligkeit, Kontrast und Farbe mit glatten Kurven durch Punkte, die Sie setzen.</translation>
     </message>
     <message>
         <source>RGB, every channel alike</source>
@@ -30869,10 +31350,6 @@ Werte unter 0 und über 1 werden nicht beschnitten: Dort setzt sich die Kurve un
     <message>
         <source>Relative chroma (CIE), keep lightness and hue</source>
         <translation>Relative Buntheit (CIE), Helligkeit und Farbton erhalten</translation>
-    </message>
-    <message>
-        <source>The curve of how much of its possible colour each pixel has: its CIE chroma as a share of the most a colour of its lightness and hue can have within 0 to 1 (0 grey, 1 the purest such colour), applied after Chroma. Unlike Saturation it keeps the CIE hue as well as the lightness and cannot take a colour out of range; unlike Chroma it measures every colour against its own limit, so that a boost brings pale colours of every hue and lightness evenly towards their purest. Take Chroma for an even change of colour strength, this to fill colours up to their limit, Saturation for the HSV saturation of other programs. Near black little colour fits, so dark pixels count as fairly colourful here too, less than for Saturation. A colour image only. From 2 to 16 points, each as input x and output y from 0 to 1, with x increasing from point to point; the straight line from 0,0 to 1,1 changes nothing.</source>
-        <translation>Die Kurve dafür, wie viel seiner möglichen Farbe jedes Pixel hat: seine CIE-Buntheit als Anteil des Höchsten, das eine Farbe seiner Helligkeit und seines Farbtons innerhalb von 0 bis 1 haben kann (0 Grau, 1 die reinste solche Farbe), nach Buntheit angewendet. Anders als Sättigung erhält sie den CIE-Farbton wie die Helligkeit und kann keine Farbe aus dem Bereich bringen; anders als Buntheit misst sie jede Farbe an ihrer eigenen Grenze, sodass eine Verstärkung blasse Farben jedes Farbtons und jeder Helligkeit gleichmäßig zu ihrer reinsten hin bringt. Nehmen Sie Buntheit für eine gleichmäßige Änderung der Farbstärke, diese, um Farben bis zu ihrer Grenze aufzufüllen, und Sättigung für die HSV-Sättigung anderer Programme. Nahe Schwarz passt wenig Farbe hinein, daher gelten dunkle Pixel auch hier als recht farbig, weniger als bei Sättigung. Nur für Farbbilder. 2 bis 16 Punkte, jeder als Eingabe x und Ausgabe y von 0 bis 1, mit von Punkt zu Punkt steigendem x; die Gerade von 0,0 bis 1,1 ändert nichts.</translation>
     </message>
     <message>
         <source>Hue (HSV), keep lightness</source>
@@ -31182,10 +31659,6 @@ Auf ein gestrecktes Bild anwenden, nach der Rauschminderung. Eine Skala von s Pi
         <translation>Kleinste Skala</translation>
     </message>
     <message>
-        <source>The smallest structures that are deepened, in pixels: a scale of s pixels holds dark structures up to about s pixels across. Scales double from 1 (2 with Median-wavelet) to 256; a size between two of them takes a share of the larger.</source>
-        <translation>Die kleinsten Strukturen, die vertieft werden, in Pixeln: Eine Skala von s Pixeln enthält dunkle Strukturen bis etwa s Pixel Breite. Die Skalen verdoppeln sich von 1 (2 bei Median-Wavelet) bis 256; eine Größe zwischen zweien nimmt einen Anteil der größeren.</translation>
-    </message>
-    <message>
         <source>px</source>
         <translation>px</translation>
     </message>
@@ -31194,8 +31667,12 @@ Auf ein gestrecktes Bild anwenden, nach der Rauschminderung. Eine Skala von s Pi
         <translation>Größte Skala</translation>
     </message>
     <message>
-        <source>The largest structures that are deepened, in pixels, as for Smallest scale; at least Smallest scale. Each doubling about doubles the time.</source>
-        <translation>Die größten Strukturen, die vertieft werden, in Pixeln, wie bei Kleinste Skala; mindestens Kleinste Skala. Jede Verdopplung verdoppelt etwa die Zeit.</translation>
+        <source>The smallest structures that are deepened, in pixels: a scale of s pixels holds dark structures up to about s pixels across. Scales double from 1 (2 with Median-wavelet) to 256; at a size between two of them the smaller one counts in part and the larger one in full.</source>
+        <translation>Die kleinsten Strukturen, die vertieft werden, in Pixeln: Eine Skala von s Pixeln enthält dunkle Strukturen bis etwa s Pixel Breite. Die Skalen verdoppeln sich von 1 (2 bei Median-Wavelet) bis 256; bei einer Größe zwischen zweien zählt die kleinere zum Teil und die größere ganz.</translation>
+    </message>
+    <message>
+        <source>The largest structures that are deepened, in pixels; at least Smallest scale. At a size between two scales the larger one counts in part and the smaller one in full. With Median-wavelet 1 changes nothing, since its scales start at 2. Each doubling about doubles the time.</source>
+        <translation>Die größten Strukturen, die vertieft werden, in Pixeln; mindestens Kleinste Skala. Bei einer Größe zwischen zwei Skalen zählt die größere zum Teil und die kleinere ganz. Bei Median-Wavelet ändert 1 nichts, da dessen Skalen bei 2 beginnen. Jede Verdopplung verdoppelt etwa die Zeit.</translation>
     </message>
     <message>
         <source>Noise threshold</source>
@@ -31409,8 +31886,8 @@ Auf ein gestrecktes Bild anwenden, nach der Rauschminderung. Eine Skala von s Pi
         <translation>Rauschen messen</translation>
     </message>
     <message>
-        <source>Measures the noise of each colour on its own samples, before anything is interpolated, and records it as NOISE00 to NOISE02.</source>
-        <translation>Misst das Rauschen jeder Farbe an ihren eigenen Werten, bevor etwas interpoliert wird, und vermerkt es als NOISE00 bis NOISE02.</translation>
+        <source>Measures the noise of each colour on its own samples, before anything is interpolated, and records it as NOISE00 to NOISE02. Also measures the PSF signal of the colour image, for the weights of Integration, and records it as PSFFLX00 and the keywords beside it.</source>
+        <translation>Misst das Rauschen jeder Farbe an ihren eigenen Werten, bevor etwas interpoliert wird, und vermerkt es als NOISE00 bis NOISE02. Misst auch das PSF-Signal des Farbbilds, für die Gewichte der Integration, und vermerkt es als PSFFLX00 und in den Schlüsselwörtern daneben.</translation>
     </message>
     <message>
         <source>File format</source>
@@ -31508,20 +31985,20 @@ Auf ein gestrecktes Bild anwenden, nach der Rauschminderung. Eine Skala von s Pi
 
 DeepSNR works on stretched images. For a linear image, switch on &quot;Linear image&quot;: DeepSNR then brightens each channel for its network and reverses that afterwards, so that the result is linear too. DeepSNR takes samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before DeepSNR sees them, and says after the step how many it changed and the highest and lowest.
 
-DeepSNR is made for noise that changes from pixel to pixel, as in a stack of many frames; noise that is correlated over several pixels, such as walking noise, gives poor results. It takes colour and mono images of at least 512 x 512 pixels. Model 1 takes colour images only, and DeepSNR counts a colour image whose three channels are equal as mono. It has no setting for the strength of the reduction.
+DeepSNR is made for noise that changes from pixel to pixel, as in a stack of many frames, not for noise that is correlated over several pixels, such as walking noise. It takes colour and mono images of at least 512 x 512 pixels. Model 1 takes colour images only, and DeepSNR counts a colour image whose three channels are equal as mono. It has no setting for the strength of the reduction.
 
 A run can take minutes on a large image and cannot be previewed. The history keeps the result instead of running DeepSNR again for undo and redo.
 
-DeepSNR comes with a licence agreement of its own, which you accept once: before DeepSNR first runs, Starbench shows the agreement of your copy and asks you to accept it, and asks again only when its terms change.</source>
+DeepSNR comes with a licence agreement of its own, which you accept once: before DeepSNR first runs, Starbench shows the agreement of your copy and asks you to accept it. It asks again if the terms or their path change, or if the program changes after you selected the file of the agreement yourself.</source>
         <translation>DeepSNR, ein eigenständiges Programm des Autors von StarNet2, das nicht Teil von Starbench ist, mindert das Rauschen des Bildes mit seinem neuronalen Netz. Starbench übergibt DeepSNR das Bild als 32-Bit-FITS-Datei in einem temporären Ordner, führt es aus und nimmt sein Ergebnis zurück; die Header-Schlüsselwörter bleiben die des Bildes. Es braucht das Kommandozeilenprogramm deepsnr.
 
 DeepSNR arbeitet mit gestretchten Bildern. Schalten Sie für ein lineares Bild „Lineares Bild“ ein: DeepSNR hellt dann jeden Kanal für sein Netz auf und kehrt das danach um, sodass auch das Ergebnis linear ist. DeepSNR nimmt nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Wert auf 0, bevor DeepSNR sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
 
-DeepSNR ist für Rauschen gemacht, das sich von Pixel zu Pixel ändert, wie in einem Stack vieler Aufnahmen; Rauschen, das über mehrere Pixel korreliert ist, etwa Walking Noise, gibt schlechte Ergebnisse. Es nimmt Farb- und Monobilder von mindestens 512 x 512 Pixeln. Modell 1 nimmt nur Farbbilder, und DeepSNR zählt ein Farbbild, dessen drei Kanäle gleich sind, als Mono. Es hat keine Einstellung für die Stärke der Minderung.
+DeepSNR ist für Rauschen gemacht, das sich von Pixel zu Pixel ändert, wie in einem Stack vieler Aufnahmen, nicht für Rauschen, das über mehrere Pixel korreliert ist, etwa Walking Noise. Es nimmt Farb- und Monobilder von mindestens 512 x 512 Pixeln. Modell 1 nimmt nur Farbbilder, und DeepSNR zählt ein Farbbild, dessen drei Kanäle gleich sind, als Mono. Es hat keine Einstellung für die Stärke der Minderung.
 
 Ein Lauf kann bei einem großen Bild Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt DeepSNR für Rückgängig und Wiederherstellen erneut auszuführen.
 
-DeepSNR hat eine eigene Lizenzvereinbarung, die Sie einmal annehmen: Bevor DeepSNR zum ersten Mal läuft, zeigt Starbench die Vereinbarung Ihrer Kopie und bittet Sie, sie anzunehmen, und fragt erst wieder, wenn sich ihre Bedingungen ändern.</translation>
+DeepSNR hat eine eigene Lizenzvereinbarung, die Sie einmal annehmen: Bevor DeepSNR zum ersten Mal läuft, zeigt Starbench die Vereinbarung Ihrer Kopie und bittet Sie, sie anzunehmen. Es fragt erneut, wenn sich die Bedingungen oder ihr Pfad ändern oder wenn sich das Programm ändert, nachdem Sie die Datei der Vereinbarung selbst ausgewählt haben.</translation>
     </message>
     <message>
         <source>Model</source>
@@ -31599,22 +32076,6 @@ DeepSNR hat eine eigene Lizenzvereinbarung, die Sie einmal annehmen: Bevor DeepS
         <translation>Bringt ein lineares Bild in einem Schritt zu fertigen Tonwerten: den Himmel auf eine gewählte Helligkeit, helle Kerne und Sterne in den Bereich, ohne auszubrennen, wobei sich die Kurve der Umgebung jedes Pixels anpasst.</translation>
     </message>
     <message>
-        <source>Makes a linear image, as it comes from stacking, into a finished picture in one step. It measures the sky and its noise, puts the black point a few noise widths below the sky, and brings the sky to Background target with the midtone curve of Histogram Stretch. Where the surroundings of a pixel are brighter than the sky, the curve moves up with them: the core of a galaxy, a bright nebula and the stars are pressed into the range instead of burning out to white, and the structure inside them stays visible. The surroundings are found at several scales, up to Scale separation, and stop where a much brighter structure begins, so that the sky next to a star or a core keeps its brightness and no dark ring forms around them. Faint structure keeps the contrast the plain stretch gives it, and the noise of the sky is not lifted more than by that stretch.
-
-Highlight protection says how far bright areas are adapted: 0 gives the plain midtone stretch of the whole image to the target, 1 the strongest compression. Contrast recovery keeps the contrast between large areas of medium brightness, such as the arms and the disc of a galaxy against the sky, closer to that of the plain stretch, and leaves the adaptation to the brightest parts.
-
-Colour images: the brightness of each pixel is stretched and every channel is multiplied by the same factor, so the colours of the linear image are kept, also in the stars; Colour saturation weakens or strengthens them. A colour that would go beyond white turns towards white. Neutral background first lowers each channel so that the sky is grey; calibrate the colours beforehand, since a colour cast of the stars and the objects stays.
-
-Use it on the linear image after gradient removal and colour calibration. An image whose sky is already at or above the target, such as one stretched before, is left as it is, with a message. It reports what it measured. Pixels without a value stay without a value; values above 1 become white. It stops with a message, and leaves the image unchanged, if no sample is above 0 or if the sky is at or above 1.</source>
-        <translation>Macht aus einem linearen Bild, wie es aus dem Stacking kommt, in einem Schritt ein fertiges Bild. Er misst den Himmel und sein Rauschen, setzt den Schwarzpunkt einige Rauschbreiten unter den Himmel und bringt den Himmel mit der Mitteltonkurve von Histogramm-Stretch auf Hintergrundziel. Wo die Umgebung eines Pixels heller als der Himmel ist, steigt die Kurve mit ihr: Der Kern einer Galaxie, ein heller Nebel und die Sterne werden in den Bereich gedrückt, statt zu Weiß auszubrennen, und die Struktur in ihnen bleibt sichtbar. Die Umgebung wird auf mehreren Skalen gefunden, bis zu Skalentrennung, und endet dort, wo eine viel hellere Struktur beginnt, sodass der Himmel neben einem Stern oder einem Kern seine Helligkeit behält und sich kein dunkler Ring um sie bildet. Schwache Struktur behält den Kontrast, den ihr der einfache Stretch gibt, und das Rauschen des Himmels wird nicht stärker angehoben als durch diesen Stretch.
-
-Lichterschutz sagt, wie weit helle Bereiche angepasst werden: 0 gibt den einfachen Mittelton-Stretch des ganzen Bildes auf das Ziel, 1 die stärkste Kompression. Kontrastrückgewinnung hält den Kontrast zwischen großen Flächen mittlerer Helligkeit, etwa den Armen und der Scheibe einer Galaxie gegen den Himmel, näher an dem des einfachen Stretchs und überlässt die Anpassung den hellsten Teilen.
-
-Farbbilder: Die Helligkeit jedes Pixels wird gestretcht, und jeder Kanal wird mit demselben Faktor multipliziert, sodass die Farben des linearen Bildes erhalten bleiben, auch in den Sternen; Farbsättigung schwächt oder verstärkt sie. Eine Farbe, die über Weiß hinausgehen würde, wendet sich zu Weiß hin. Neutraler Hintergrund senkt zuerst jeden Kanal so, dass der Himmel grau ist; kalibrieren Sie die Farben vorher, da ein Farbstich der Sterne und der Objekte bleibt.
-
-Verwenden Sie ihn auf dem linearen Bild nach Gradientenentfernung und Farbkalibrierung. Ein Bild, dessen Himmel bereits beim Ziel oder darüber liegt, etwa ein schon gestretchtes, bleibt, wie es ist, mit einer Meldung. Er meldet, was er gemessen hat. Pixel ohne Wert bleiben ohne Wert; Werte über 1 werden weiß. Er bricht mit einer Meldung ab und lässt das Bild unverändert, wenn kein Wert über 0 liegt oder wenn der Himmel bei oder über 1 liegt.</translation>
-    </message>
-    <message>
         <source>Background target</source>
         <translation>Hintergrundziel</translation>
     </message>
@@ -31639,8 +32100,24 @@ Verwenden Sie ihn auf dem linearen Bild nach Gradientenentfernung und Farbkalibr
         <translation>Lichterschutz</translation>
     </message>
     <message>
-        <source>How far the curve follows bright surroundings, so that bright cores and stars stay below white and keep their structure. 0 stretches every pixel with the same curve, as Histogram Stretch would; higher values compress bright areas more and bring out more inside them, at the cost of their brightness against the sky.</source>
-        <translation>Wie weit die Kurve heller Umgebung folgt, sodass helle Kerne und Sterne unter Weiß bleiben und ihre Struktur behalten. 0 stretcht jedes Pixel mit derselben Kurve, wie Histogramm-Stretch es täte; höhere Werte komprimieren helle Bereiche stärker und holen mehr in ihnen hervor, auf Kosten ihrer Helligkeit gegenüber dem Himmel.</translation>
+        <source>Makes a linear image, as it comes from stacking, into a finished picture in one step. It measures the sky and its noise, puts the black point a few noise widths below the sky, and brings the sky to Background target with the midtone curve of Histogram Stretch. Where the surroundings of a pixel are brighter than the sky, the curve moves up with them: the core of a galaxy, a bright nebula and the stars are pressed into the range instead of burning out to white, and the structure inside them stays visible. The surroundings are found at several scales, up to Scale separation, and stop where a much brighter structure begins, so that the sky next to a star or a core keeps its brightness and no dark ring forms around them. Faint structure keeps the contrast the plain stretch gives it, and the noise of the sky is not lifted more than by that stretch.
+
+Highlight protection says how far bright areas are adapted: 0 gives the plain midtone stretch of the whole image to the target, 1 the strongest compression. Contrast recovery keeps the contrast between large areas of medium brightness, such as the arms and the disc of a galaxy against the sky, closer to that of the plain stretch, and leaves the adaptation to the brightest parts.
+
+Colour images: the brightness of each pixel is stretched and every channel is multiplied by the same factor, so the colours of the linear image are kept, also in the stars; Colour saturation weakens or strengthens them. A colour that would go beyond white turns towards white. Neutral background first lowers each channel so that the sky is grey; calibrate the colours beforehand, since a colour cast of the stars and the objects stays.
+
+Use it on the linear image after gradient removal and colour calibration. An image whose sky is already at or above the target, such as one stretched before, is left as it is, with a message. It reports what it measured. Pixels without a value stay without a value; values above 1 become white. It stops with a message, and leaves the image unchanged, if no sample is above 0 or if the sky is at or above 1. As an adjustment layer it leaves the picture below as it is where that picture&apos;s sky is at or above 1, and says so.</source>
+        <translation>Macht aus einem linearen Bild, wie es aus dem Stacking kommt, in einem Schritt ein fertiges Bild. Er misst den Himmel und sein Rauschen, setzt den Schwarzpunkt einige Rauschbreiten unter den Himmel und bringt den Himmel mit der Mitteltonkurve von Histogramm-Stretch auf Hintergrundziel. Wo die Umgebung eines Pixels heller als der Himmel ist, steigt die Kurve mit ihr: Der Kern einer Galaxie, ein heller Nebel und die Sterne werden in den Bereich gedrückt, statt zu Weiß auszubrennen, und die Struktur in ihnen bleibt sichtbar. Die Umgebung wird auf mehreren Skalen gefunden, bis zu Skalentrennung, und endet dort, wo eine viel hellere Struktur beginnt, sodass der Himmel neben einem Stern oder einem Kern seine Helligkeit behält und sich kein dunkler Ring um sie bildet. Schwache Struktur behält den Kontrast, den ihr der einfache Stretch gibt, und das Rauschen des Himmels wird nicht stärker angehoben als durch diesen Stretch.
+
+Lichterschutz sagt, wie weit helle Bereiche angepasst werden: 0 gibt den einfachen Mittelton-Stretch des ganzen Bildes auf das Ziel, 1 die stärkste Kompression. Kontrastrückgewinnung hält den Kontrast zwischen großen Flächen mittlerer Helligkeit, etwa den Armen und der Scheibe einer Galaxie gegen den Himmel, näher an dem des einfachen Stretchs und überlässt die Anpassung den hellsten Teilen.
+
+Farbbilder: Die Helligkeit jedes Pixels wird gestretcht, und jeder Kanal wird mit demselben Faktor multipliziert, sodass die Farben des linearen Bildes erhalten bleiben, auch in den Sternen; Farbsättigung schwächt oder verstärkt sie. Eine Farbe, die über Weiß hinausgehen würde, wendet sich zu Weiß hin. Neutraler Hintergrund senkt zuerst jeden Kanal so, dass der Himmel grau ist; kalibrieren Sie die Farben vorher, da ein Farbstich der Sterne und der Objekte bleibt.
+
+Verwenden Sie ihn auf dem linearen Bild nach Gradientenentfernung und Farbkalibrierung. Ein Bild, dessen Himmel bereits beim Ziel oder darüber liegt, etwa ein schon gestretchtes, bleibt, wie es ist, mit einer Meldung. Er meldet, was er gemessen hat. Pixel ohne Wert bleiben ohne Wert; Werte über 1 werden weiß. Er bricht mit einer Meldung ab und lässt das Bild unverändert, wenn kein Wert über 0 liegt oder wenn der Himmel bei oder über 1 liegt. Als Einstellungsebene lässt er das Bild darunter, wie es ist, wo dessen Himmel bei oder über 1 liegt, und sagt es.</translation>
+    </message>
+    <message>
+        <source>How far the curve follows bright surroundings, so that bright cores and stars stay below white and keep their structure. 0 stretches every pixel with the same curve, one of Histogram Stretch; in a colour image it acts on the brightness of the pixel, and all channels get the same factor. Higher values compress bright areas more and bring out more inside them, at the cost of their brightness against the sky.</source>
+        <translation>Wie weit die Kurve heller Umgebung folgt, sodass helle Kerne und Sterne unter Weiß bleiben und ihre Struktur behalten. 0 stretcht jedes Pixel mit derselben Kurve, einer von Histogramm-Stretch; in einem Farbbild wirkt sie auf die Helligkeit des Pixels, und alle Kanäle erhalten denselben Faktor. Höhere Werte komprimieren helle Bereiche stärker und holen mehr in ihnen hervor, auf Kosten ihrer Helligkeit gegenüber dem Himmel.</translation>
     </message>
     <message>
         <source>Contrast recovery</source>
@@ -31792,6 +32269,22 @@ Verwenden Sie ihn auf dem linearen Bild nach Gradientenentfernung und Farbkalibr
     <message>
         <source>Tolerance</source>
         <translation>Toleranz</translation>
+    </message>
+    <message>
+        <source>Low fit limit</source>
+        <translation>Untere Grenze der Anpassung</translation>
+    </message>
+    <message>
+        <source>In the first result, samples further below the fitted line than this many spreads are left out.</source>
+        <translation>Im ersten Ergebnis werden Werte ausgelassen, die um mehr als so viele Streuungen unter der angepassten Geraden liegen.</translation>
+    </message>
+    <message>
+        <source>High fit limit</source>
+        <translation>Obere Grenze der Anpassung</translation>
+    </message>
+    <message>
+        <source>In the first result, samples further above the fitted line than this many spreads are left out.</source>
+        <translation>Im ersten Ergebnis werden Werte ausgelassen, die um mehr als so viele Streuungen über der angepassten Geraden liegen.</translation>
     </message>
     <message>
         <source>Also leaves out the neighbours of a rejected sample that differ by more than half the limits: the edges of trails and cosmic-ray hits.</source>
@@ -32160,6 +32653,22 @@ Koeffizienten gibt die sechs Empfindlichkeiten direkt an. Ihre Standardwerte neh
         <translation>Holt die Struktur im hellen Kern einer Galaxie oder eines Nebels hervor, indem es den lokalen Kontrast auf mehreren Skalen verstärkt, am meisten nahe Weiß.</translation>
     </message>
     <message>
+        <source>On a stretched image the core of a galaxy or of a bright nebula is often a white, featureless blob: the stretch pressed everything near white together. This process brings the structure inside such areas back. At every pixel and at a series of scales it measures how much closer to white the pixel is than its surroundings, relative to its own distance from white, and adds these measures up. That sum, scaled to the range from black to white over the whole image, multiplies the image: smooth areas are all scaled down alike, except pure white ones, which stay the brightest, while local structure stands out, the more the closer to white it lies. A midtones balance then brings the background back to its brightness.
+
+The result depends on the whole image: the strongest local structure of the image, often a star core, or the inside of a pure white area sets the scale, and the automatic midtones balance measures the median of the whole image. A single hot pixel can therefore change the result everywhere; remove such pixels first. Previews are computed on the whole image.
+
+Use it on the stretched image. Start with the defaults. Raise Layers to bring out larger structures, lower it to act on fine structure only. For a stronger effect use two iterations or raise Overdrive. Noise on the sky is enlarged as well: reduce the noise first, or use Lightness mask, which keeps dark parts as they are. Dark rims around stars and a dark halo around a bright core can be lifted with the fine and the broad ringing correction.
+
+Colour images are treated by default through red, green and blue together, with one scale for all three; Lightness and Intensity treat one brightness of each pixel and keep its colour. Samples below 0 count as 0 and samples above 1 as 1. Pixels without a value (NaN) or with an infinite value keep their value and do not affect the others.</source>
+        <translation>In einem gestretchten Bild ist der Kern einer Galaxie oder eines hellen Nebels oft ein weißer, strukturloser Fleck: Der Stretch hat alles nahe Weiß zusammengedrückt. Dieser Prozess holt die Struktur in solchen Bereichen zurück. An jedem Pixel und auf einer Reihe von Skalen misst er, wie viel näher an Weiß das Pixel als seine Umgebung ist, relativ zu seinem eigenen Abstand von Weiß, und addiert diese Maße auf. Diese Summe, über das ganze Bild auf den Bereich von Schwarz bis Weiß skaliert, multipliziert das Bild: Glatte Bereiche werden alle gleich herunterskaliert, außer rein weißen, die am hellsten bleiben, während lokale Struktur hervortritt, umso mehr, je näher an Weiß sie liegt. Ein Mitteltonausgleich bringt dann den Hintergrund auf seine Helligkeit zurück.
+
+Das Ergebnis hängt vom ganzen Bild ab: Die stärkste lokale Struktur des Bildes, oft ein Sternkern, oder das Innere einer rein weißen Fläche legt die Skala fest, und der automatische Mitteltonausgleich misst den Median des ganzen Bildes. Ein einzelnes heißes Pixel kann daher das Ergebnis überall verändern; entfernen Sie solche Pixel zuerst. Vorschauen werden auf dem ganzen Bild berechnet.
+
+Verwenden Sie den Prozess auf dem gestretchten Bild. Beginnen Sie mit den Standardwerten. Erhöhen Sie Ebenen, um größere Strukturen hervorzuholen, senken Sie den Wert, um nur auf feine Struktur zu wirken. Für einen stärkeren Effekt verwenden Sie zwei Iterationen oder erhöhen Sie Overdrive. Rauschen am Himmel wird ebenfalls verstärkt: Mindern Sie zuerst das Rauschen, oder verwenden Sie Helligkeitsmaske, die dunkle Teile lässt, wie sie sind. Dunkle Säume um Sterne und ein dunkler Halo um einen hellen Kern lassen sich mit der feinen und der großräumigen Überschwingkorrektur aufhellen.
+
+Farbbilder werden standardmäßig über Rot, Grün und Blau gemeinsam behandelt, mit einer Skala für alle drei; Helligkeit L* und Intensität behandeln eine Helligkeit jedes Pixels und erhalten seine Farbe. Werte unter 0 zählen als 0 und Werte über 1 als 1. Pixel ohne Wert (NaN) oder mit einem unendlichen Wert behalten ihren Wert und beeinflussen die anderen nicht.</translation>
+    </message>
+    <message>
         <source>Layers</source>
         <translation>Ebenen</translation>
     </message>
@@ -32198,22 +32707,6 @@ Koeffizienten gibt die sechs Empfindlichkeiten direkt an. Ihre Standardwerte neh
     <message>
         <source>Manual</source>
         <translation>Manuell</translation>
-    </message>
-    <message>
-        <source>On a stretched image the core of a galaxy or of a bright nebula is often a white, featureless blob: the stretch pressed everything near white together. This process brings the structure inside such areas back. At every pixel and at a series of scales it measures how much closer to white the pixel is than its surroundings, relative to its own distance from white, and adds these measures up. That sum, scaled to the range from black to white over the whole image, multiplies the image: smooth areas are all scaled down alike, while local structure stands out, the more the closer to white it lies. A midtones balance then brings the background back to its brightness.
-
-The result depends on the whole image: the strongest local structure of the image, often a star core, sets the scale, and the automatic midtones balance measures the median of the whole image. A single hot pixel can therefore change the result everywhere; remove such pixels first. Previews are computed on the whole image.
-
-Use it on the stretched image. Start with the defaults. Raise Layers to bring out larger structures, lower it to act on fine structure only. For a stronger effect use two iterations or raise Overdrive. Noise on the sky is enlarged as well: reduce the noise first, or use Lightness mask, which keeps dark parts as they are. Dark rims around stars and a dark halo around a bright core can be lifted with the fine and the broad ringing correction.
-
-Colour images are treated by default through red, green and blue together, with one scale for all three; Lightness and Intensity treat one brightness of each pixel and keep its colour. Samples below 0 count as 0 and samples above 1 as 1. Pixels without a value (NaN) or with an infinite value keep their value and do not affect the others.</source>
-        <translation>In einem gestretchten Bild ist der Kern einer Galaxie oder eines hellen Nebels oft ein weißer, strukturloser Fleck: Der Stretch hat alles nahe Weiß zusammengedrückt. Dieser Prozess holt die Struktur in solchen Bereichen zurück. An jedem Pixel und auf einer Reihe von Skalen misst er, wie viel näher an Weiß das Pixel als seine Umgebung ist, relativ zu seinem eigenen Abstand von Weiß, und addiert diese Maße auf. Diese Summe, über das ganze Bild auf den Bereich von Schwarz bis Weiß skaliert, multipliziert das Bild: Glatte Bereiche werden alle gleich herunterskaliert, während lokale Struktur hervortritt, umso mehr, je näher an Weiß sie liegt. Ein Mitteltonausgleich bringt dann den Hintergrund auf seine Helligkeit zurück.
-
-Das Ergebnis hängt vom ganzen Bild ab: Die stärkste lokale Struktur des Bildes, oft ein Sternkern, legt die Skala fest, und der automatische Mitteltonausgleich misst den Median des ganzen Bildes. Ein einzelnes heißes Pixel kann daher das Ergebnis überall verändern; entfernen Sie solche Pixel zuerst. Vorschauen werden auf dem ganzen Bild berechnet.
-
-Verwenden Sie den Prozess auf dem gestretchten Bild. Beginnen Sie mit den Standardwerten. Erhöhen Sie Ebenen, um größere Strukturen hervorzuholen, senken Sie den Wert, um nur auf feine Struktur zu wirken. Für einen stärkeren Effekt verwenden Sie zwei Iterationen oder erhöhen Sie Overdrive. Rauschen am Himmel wird ebenfalls verstärkt: Mindern Sie zuerst das Rauschen, oder verwenden Sie Helligkeitsmaske, die dunkle Teile lässt, wie sie sind. Dunkle Säume um Sterne und ein dunkler Halo um einen hellen Kern lassen sich mit der feinen und der großräumigen Überschwingkorrektur aufhellen.
-
-Farbbilder werden standardmäßig über Rot, Grün und Blau gemeinsam behandelt, mit einer Skala für alle drei; Helligkeit L* und Intensität behandeln eine Helligkeit jedes Pixels und erhalten seine Farbe. Werte unter 0 zählen als 0 und Werte über 1 als 1. Pixel ohne Wert (NaN) oder mit einem unendlichen Wert behalten ihren Wert und beeinflussen die anderen nicht.</translation>
     </message>
     <message>
         <source>How many scales take part: structures up to about 2 to the power of Layers pixels across gain contrast against their surroundings, larger ones are scaled down with the rest of the image. 6 (the default) reaches about 64 pixels. Raise it for a large core in a large image, lower it to act on fine structure only. The shorter side of the image needs at least 33 pixels for 4 layers, 129 for 6, 513 for 8 and 2049 for 10; with more layers than it has room for, the result follows only its large-scale brightness and loses the local structure. This holds for Wavelets; Medians have no such limit.</source>
@@ -32308,8 +32801,8 @@ Farbbilder werden standardmäßig über Rot, Grün und Blau gemeinsam behandelt,
         <translation>Farbe</translation>
     </message>
     <message>
-        <source>How a colour image is treated. Red, green and blue (the default) treats the three channels together, with one scale for all, which also brings back the colours of a core that the stretch made white; Lightness treats the CIE lightness and keeps a* and b*; Intensity treats the mean of the brightest and the darkest channel and keeps hue and saturation. Mono images and images with other than three channels are treated channel by channel, with one scale for all.</source>
-        <translation>Wie ein Farbbild behandelt wird. Rot, Grün und Blau (Standard) behandelt die drei Kanäle gemeinsam, mit einer Skala für alle, was auch die Farben eines Kerns zurückholt, den der Stretch weiß gemacht hat; Helligkeit L* behandelt die CIE-Helligkeit und erhält a* und b*; Intensität behandelt den Mittelwert des hellsten und des dunkelsten Kanals und erhält Farbton und Sättigung. Monobilder und Bilder mit anderen als drei Kanälen werden Kanal für Kanal behandelt, mit einer Skala für alle.</translation>
+        <source>How a colour image is treated. Red, green and blue (the default) treats the three channels together, with one scale for all, which also brings back the colours of a core that the stretch made white; Lightness treats the CIE lightness and keeps a* and b*; Intensity treats the mean of the brightest and the darkest channel and keeps hue and saturation. Mono images and images with other than three channels are treated as Red, green and blue is: all channels together, with one scale for all.</source>
+        <translation>Wie ein Farbbild behandelt wird. Rot, Grün und Blau (Standard) behandelt die drei Kanäle gemeinsam, mit einer Skala für alle, was auch die Farben eines Kerns zurückholt, den der Stretch weiß gemacht hat; Helligkeit L* behandelt die CIE-Helligkeit und erhält a* und b*; Intensität behandelt den Mittelwert des hellsten und des dunkelsten Kanals und erhält Farbton und Sättigung. Monobilder und Bilder mit anderen als drei Kanälen werden wie bei Rot, Grün und Blau behandelt: alle Kanäle gemeinsam, mit einer Skala für alle.</translation>
     </message>
     <message>
         <source>Red, green and blue</source>
@@ -32340,8 +32833,8 @@ Farbbilder werden standardmäßig über Rot, Grün und Blau gemeinsam behandelt,
         <translation>Farbton erhalten</translation>
     </message>
     <message>
-        <source>Used with Red, green and blue: every pixel gets back the hue it had (the hue angle of CIE LCh) with its new lightness and chroma, so that colours do not shift. Off by default.</source>
-        <translation>Bei Rot, Grün und Blau verwendet: Jedes Pixel erhält den Farbton zurück, den es hatte (den Farbtonwinkel von CIE LCh), mit seiner neuen Helligkeit und Buntheit, sodass sich Farben nicht verschieben. Standardmäßig aus.</translation>
+        <source>Used with Red, green and blue: every pixel gets back the hue it had (the hue angle of CIE LCh) with its new lightness and chroma, so that colours do not shift. A grey or white pixel has no hue and stays without colour; a nearly grey one gets little. Off by default.</source>
+        <translation>Bei Rot, Grün und Blau verwendet: Jedes Pixel erhält den Farbton zurück, den es hatte (den Farbtonwinkel von CIE LCh), mit seiner neuen Helligkeit und Buntheit, sodass sich Farben nicht verschieben. Ein graues oder weißes Pixel hat keinen Farbton und bleibt ohne Farbe; ein fast graues erhält nur wenig. Standardmäßig aus.</translation>
     </message>
 </context>
 <context>
@@ -32444,7 +32937,7 @@ The mean is linear and keeps the brightness of fields that agree; it does not ma
 
 The fields must lie on one grid and have the same number of channels. For mono data make one mosaic per filter, on one grid, and combine the channels afterwards. The window shows the size of the result and the memory it takes before it joins, and refuses a mosaic that would not fit; Coverage and field maps adds an image of how many fields cover each pixel and one of the field that counts most there.
 
-Seam (off by default, Feathered mean): Seam lines instead lays a line through every overlap, where the fields agree and round every star, so that each pixel away from the lines, and each star whole, comes from one field; across a line the two fields are mixed over a narrow band of 8 pixels, by their noise weights. This keeps stars sharp where the fields differ in star size or placement, and shows no seam where the fields agree. The price is signal to noise ratio: where the mean would average two fields of equal noise, a pixel now has one field&apos;s noise, sqrt(2) = 1.41 times as much as the mean&apos;s (2 times where four fields meet at a corner). The console gives for every overlap the noise of the result there, the share of it taken from one field, and how many of its stars a band crosses.
+Seam (off by default, Feathered mean): Seam lines instead lays a line through every overlap, where the fields agree and round every star, so that each pixel away from the lines, and as a rule each star whole, comes from one field; across a line the two fields are mixed over a narrow band of 8 pixels, by their noise weights. This keeps stars sharp where the fields differ in star size or placement, and shows no seam where the fields agree. The price is signal to noise ratio: where the mean would average two fields of equal noise, a pixel now has one field&apos;s noise, sqrt(2) = 1.41 times as much as the mean&apos;s (2 times where four fields meet at a corner). The console gives for every overlap the noise of the result there, the share of it taken from one field, and how many of its stars a band crosses.
 
 Applied to an image, the process joins the image with the fields named and the image becomes the mosaic.</source>
         <translation>Der letzte Schritt eines Mosaiks. Bringen Sie die Felder zuerst mit Auf Himmelsraster reprojizieren auf ein Himmelsraster; wählen Sie sie dann hier und erstellen Sie ein neues Bild. Jedes Pixel des Ergebnisses ist das Mittel der Felder, die dort Daten haben, zweifach gewichtet: Das Gewicht jedes Feldes steigt in einem sanften Übergang von 0 am Rand seiner Daten über Überblendbreite Pixel des Rasters auf das volle Gewicht, sodass sich kein Rand zeigt; und mit Gewichte nach Rauschen zählt jedes Feld mit dem Kehrwert des Quadrats seines Rauschens, sodass dort, wo sich Felder überlappen, ein tieferes Feld stärker zählt. Ein Pixel, das nur ein Feld abdeckt, behält den Wert dieses Feldes, und Pixel, die kein Feld abdeckt, haben keinen Wert (NaN).
@@ -32453,7 +32946,7 @@ Das Mittel ist linear und erhält die Helligkeit von Feldern, die übereinstimme
 
 Die Felder müssen auf einem Raster liegen und dieselbe Zahl von Kanälen haben. Erstellen Sie bei Monodaten ein Mosaik je Filter, auf einem Raster, und kombinieren Sie die Kanäle danach. Das Fenster zeigt vor dem Zusammenfügen die Größe des Ergebnisses und den Speicher, den es braucht, und lehnt ein Mosaik ab, das nicht in den Speicher passen würde; Abdeckungs- und Feldkarten fügt ein Bild hinzu, wie viele Felder jedes Pixel abdecken, und eines des Feldes, das dort am meisten zählt.
 
-Naht (standardmäßig aus, also Gewichtetes Mittel): Nahtlinien legt stattdessen eine Linie durch jede Überlappung, wo die Felder übereinstimmen, und um jeden Stern herum, sodass jedes Pixel abseits der Linien, und jeder Stern ganz, aus einem Feld stammt; quer zu einer Linie werden die beiden Felder über ein schmales Band von 8 Pixeln gemischt, nach ihren Rauschgewichten. Das hält Sterne scharf, wo sich die Felder in Sterngröße oder Sternlage unterscheiden, und zeigt keine Naht, wo die Felder übereinstimmen. Der Preis ist das Signal-Rausch-Verhältnis: Wo das Mittel zwei Felder gleichen Rauschens mitteln würde, hat ein Pixel nun das Rauschen eines Feldes, sqrt(2) = 1.41-mal so viel wie das Mittel (2-mal, wo sich vier Felder an einer Ecke treffen). Die Konsole gibt für jede Überlappung das Rauschen des Ergebnisses dort an, den Anteil davon, der aus einem Feld stammt, und wie viele ihrer Sterne ein Band kreuzt.
+Naht (standardmäßig aus, also Gewichtetes Mittel): Nahtlinien legt stattdessen eine Linie durch jede Überlappung, wo die Felder übereinstimmen, und um jeden Stern herum, sodass jedes Pixel abseits der Linien, und in der Regel jeder Stern ganz, aus einem Feld stammt; quer zu einer Linie werden die beiden Felder über ein schmales Band von 8 Pixeln gemischt, nach ihren Rauschgewichten. Das hält Sterne scharf, wo sich die Felder in Sterngröße oder Sternlage unterscheiden, und zeigt keine Naht, wo die Felder übereinstimmen. Der Preis ist das Signal-Rausch-Verhältnis: Wo das Mittel zwei Felder gleichen Rauschens mitteln würde, hat ein Pixel nun das Rauschen eines Feldes, sqrt(2) = 1.41-mal so viel wie das Mittel (2-mal, wo sich vier Felder an einer Ecke treffen). Die Konsole gibt für jede Überlappung das Rauschen des Ergebnisses dort an, den Anteil davon, der aus einem Feld stammt, und wie viele ihrer Sterne ein Band kreuzt.
 
 Auf ein Bild angewendet, fügt der Prozess das Bild mit den genannten Feldern zusammen, und das Bild wird zum Mosaik.</translation>
     </message>
@@ -32486,8 +32979,8 @@ Auf ein Bild angewendet, fügt der Prozess das Bild mit den genannten Feldern zu
         <translation>Nahtlinien</translation>
     </message>
     <message>
-        <source>Each pixel and each star from one field; a band of 8 pixels across each line.</source>
-        <translation>Jedes Pixel und jeder Stern aus einem Feld; ein Band von 8 Pixeln quer zu jeder Linie.</translation>
+        <source>Each pixel and, as a rule, each star from one field; a band of 8 pixels across each line.</source>
+        <translation>Jedes Pixel und in der Regel jeder Stern aus einem Feld; ein Band von 8 Pixeln quer zu jeder Linie.</translation>
     </message>
     <message>
         <source>Feather width</source>
@@ -32533,7 +33026,7 @@ Auf ein Bild angewendet, fügt der Prozess das Bild mit den genannten Feldern zu
 
 First the gains, channel by channel: every star in an overlap is measured in both fields at the same place of the grid, and the ratios of their light give the gains. A gain the stars do not pin to 2 % stays 1, and the console says so: narrowband fields with few stars are matched in their background only. Saturated and blended stars are left out. Then the backgrounds, with the gains: the differences of the fields in small cells of every overlap, stars masked, give a constant, a plane (the default) or a gently curved surface per field. A field whose overlaps lie on one side only cannot show its slope across: that slope stays 0, and the console names it.
 
-Reference: one field keeps its values, by default the one with the most overlaps; or none, and the corrections are 0 on average; or the stars of the star catalogue, whose spectra give how bright each field&apos;s stars should be. That measures each field&apos;s gain once more, so gains the overlaps cannot pin are found and groups of fields apart share one brightness; the mean gain stays 1. Each field needs an astrometric solution (the sky grid gives one) and at least 10 catalogue stars with a spectrum that it shows unsaturated; fields taken through a narrowband filter are refused, as are fields whose stars the catalogue cannot give (offline, without them stored): choose another reference then. Fields that hang together through no overlap are matched as groups of their own, with a warning. The console reports for every field its gain with its error and stars, its background and what was held, and for every overlap the step between its fields in units of the noise before and after, the figure Join Fields reports; a field that fits none of its neighbours is named.
+Reference: one field keeps its values, by default the one with the most overlaps; or none, and the corrections are 0 on average; or the stars of the star catalogue, whose spectra give how bright each field&apos;s stars should be. That measures each field&apos;s gain once more, so gains the overlaps cannot pin are found and groups of fields apart share one brightness; the mean gain stays 1. Each field needs an astrometric solution (the sky grid gives one) and at least 10 catalogue stars with a spectrum that it shows unsaturated; fields whose header names a narrowband filter are refused, as are fields whose stars the catalogue cannot give (offline, without them stored): choose another reference then. Fields that hang together through no overlap are matched as groups of their own, with a warning. The console reports for every field its gain with its error and stars, its background and what was held, and for every overlap the step between its fields in units of the noise before and after, the figure Join Fields reports; a field that fits none of its neighbours is named.
 
 Apply to All Fields corrects every chosen field, each in its own history. The whole solution is written into the step, so that undo and redo, a saved history and a process icon made of the step correct the fields without reading the others again: the icon dropped on any field of the same mosaic gives that field its own correction. The correction belongs to the whole field: switch a selection off first.
 
@@ -32542,7 +33035,7 @@ What overlaps cannot see stays: a gradient that all fields share. Join the field
 
 Zuerst die Verstärkungen, Kanal für Kanal: Jeder Stern in einer Überlappung wird in beiden Feldern an derselben Stelle des Rasters gemessen, und die Verhältnisse ihres Lichts ergeben die Verstärkungen. Eine Verstärkung, die die Sterne nicht auf 2 % genau festlegen, bleibt 1, und die Konsole sagt es: Schmalbandfelder mit wenigen Sternen werden nur in ihrem Hintergrund angeglichen. Gesättigte und überlagerte Sterne werden ausgelassen. Dann die Hintergründe, mit den Verstärkungen: Die Unterschiede der Felder in kleinen Zellen jeder Überlappung, Sterne maskiert, ergeben je Feld eine Konstante, eine Ebene (Standard) oder eine sanft gekrümmte Fläche. Ein Feld, dessen Überlappungen nur auf einer Seite liegen, kann seine Neigung quer dazu nicht zeigen: Diese Neigung bleibt 0, und die Konsole nennt sie.
 
-Referenz: Ein Feld behält seine Werte, standardmäßig das mit den meisten Überlappungen; oder keines, und die Korrekturen sind im Mittel 0; oder die Sterne des Sternkatalogs, deren Spektren angeben, wie hell die Sterne jedes Feldes sein sollten. Das misst die Verstärkung jedes Feldes ein weiteres Mal, sodass Verstärkungen, die die Überlappungen nicht festlegen können, gefunden werden und getrennte Gruppen von Feldern eine Helligkeit teilen; die mittlere Verstärkung bleibt 1. Jedes Feld braucht eine astrometrische Lösung (das Himmelsraster gibt eine) und mindestens 10 Katalogsterne mit Spektrum, die es ungesättigt zeigt; Felder, die durch einen Schmalbandfilter aufgenommen wurden, werden abgelehnt, ebenso Felder, deren Sterne der Katalog nicht liefern kann (offline, ohne gespeicherte Sterne): Wählen Sie dann eine andere Referenz. Felder, die über keine Überlappung zusammenhängen, werden als eigene Gruppen angeglichen, mit einer Warnung. Die Konsole meldet für jedes Feld seine Verstärkung mit ihrem Fehler und ihren Sternen, seinen Hintergrund und was festgehalten wurde, und für jede Überlappung die Stufe zwischen ihren Feldern in Einheiten des Rauschens vorher und nachher, dieselbe Zahl, die Felder zusammenfügen meldet; ein Feld, das zu keinem seiner Nachbarn passt, wird genannt.
+Referenz: Ein Feld behält seine Werte, standardmäßig das mit den meisten Überlappungen; oder keines, und die Korrekturen sind im Mittel 0; oder die Sterne des Sternkatalogs, deren Spektren angeben, wie hell die Sterne jedes Feldes sein sollten. Das misst die Verstärkung jedes Feldes ein weiteres Mal, sodass Verstärkungen, die die Überlappungen nicht festlegen können, gefunden werden und getrennte Gruppen von Feldern eine Helligkeit teilen; die mittlere Verstärkung bleibt 1. Jedes Feld braucht eine astrometrische Lösung (das Himmelsraster gibt eine) und mindestens 10 Katalogsterne mit Spektrum, die es ungesättigt zeigt; Felder, deren Header einen Schmalbandfilter nennt, werden abgelehnt, ebenso Felder, deren Sterne der Katalog nicht liefern kann (offline, ohne gespeicherte Sterne): Wählen Sie dann eine andere Referenz. Felder, die über keine Überlappung zusammenhängen, werden als eigene Gruppen angeglichen, mit einer Warnung. Die Konsole meldet für jedes Feld seine Verstärkung mit ihrem Fehler und ihren Sternen, seinen Hintergrund und was festgehalten wurde, und für jede Überlappung die Stufe zwischen ihren Feldern in Einheiten des Rauschens vorher und nachher, dieselbe Zahl, die Felder zusammenfügen meldet; ein Feld, das zu keinem seiner Nachbarn passt, wird genannt.
 
 Auf alle Felder anwenden korrigiert jedes gewählte Feld, jedes in seinem eigenen Verlauf. Die ganze Lösung wird in den Schritt geschrieben, sodass Rückgängig und Wiederherstellen, ein gespeicherter Verlauf und ein aus dem Schritt erstelltes Prozess-Symbol die Felder korrigieren, ohne die anderen erneut zu lesen: Das Symbol, auf ein beliebiges Feld desselben Mosaiks gezogen, gibt diesem Feld seine eigene Korrektur. Die Korrektur gehört zum ganzen Feld: Schalten Sie eine Auswahl zuvor aus.
 
@@ -32657,8 +33150,8 @@ Was Überlappungen nicht sehen können, bleibt: ein Gradient, den alle Felder te
         <translation>Katalogsterne</translation>
     </message>
     <message>
-        <source>The spectra of the catalogue&apos;s stars tie every field&apos;s gain; the mean gain is 1, the backgrounds 0 on average. Asks the star catalogue.</source>
-        <translation>Die Spektren der Sterne des Katalogs binden die Verstärkung jedes Feldes; die mittlere Verstärkung ist 1, die Hintergründe sind im Mittel 0. Fragt den Sternkatalog ab.</translation>
+        <source>The spectra of the catalogue&apos;s stars tie every field&apos;s gain; the mean gain is 1, the backgrounds 0 on average. Asks the star catalogue if Gains from stars is on.</source>
+        <translation>Die Spektren der Sterne des Katalogs binden die Verstärkung jedes Feldes; die mittlere Verstärkung ist 1, die Hintergründe sind im Mittel 0. Fragt den Sternkatalog ab, wenn Verstärkungen aus Sternen eingeschaltet ist.</translation>
     </message>
     <message>
         <source>Reference field</source>
@@ -32836,16 +33329,20 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Grünfilter</translation>
     </message>
     <message>
-        <source>The transmission of the green filter, by maker and model: the green filters of filter sets and imported curves, any other filter under Other curves. Used with Filters: Filter curves.</source>
-        <translation>Die Transmission des Grünfilters, nach Hersteller und Modell: die Grünfilter von Filtersätzen und importierte Kurven, jeder andere Filter unter Andere Kurven. Wird bei Filter: Filterkurven verwendet.</translation>
-    </message>
-    <message>
         <source>Blue filter</source>
         <translation>Blaufilter</translation>
     </message>
     <message>
+        <source>On: catalogue stars without a spectrum take part too, through their G magnitude and colour BP - RP, tied to the light of the field&apos;s stars with a spectrum of the same colour (at least 20 of them); they count less, and one bluer or redder than all of those is left out. Off: only stars with a spectrum.</source>
+        <translation>Ein: Katalogsterne ohne Spektrum nehmen ebenfalls teil, über ihre G-Helligkeit und Farbe BP - RP, gebunden an das Licht der Sterne des Feldes mit Spektrum derselben Farbe (mindestens 20 davon); sie zählen weniger, und einer, der blauer oder röter als alle diese ist, wird ausgelassen. Aus: nur Sterne mit Spektrum.</translation>
+    </message>
+    <message>
         <source>The transmission of the red filter, by maker and model: the red filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves.</source>
         <translation>Die Transmission des Rotfilters, nach Hersteller und Modell: die Rotfilter von Filtersätzen und importierte Kurven, jeder andere Filter unter Weitere. Wird bei Filter: Filterkurven verwendet.</translation>
+    </message>
+    <message>
+        <source>The transmission of the green filter, by maker and model: the green filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves.</source>
+        <translation>Die Transmission des Grünfilters, nach Hersteller und Modell: die Grünfilter von Filtersätzen und importierte Kurven, jeder andere Filter unter Weitere. Wird bei Filter: Filterkurven verwendet.</translation>
     </message>
     <message>
         <source>The transmission of the blue filter, by maker and model: the blue filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves.</source>
@@ -32968,10 +33465,6 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Sterne ohne Spektrum verwenden</translation>
     </message>
     <message>
-        <source>On: catalogue stars without a spectrum take part too, through their G magnitude and colour BP - RP, tied to the light of the field&apos;s stars with a spectrum of the same colour (at least 20 of them); they count less. Off: only stars with a spectrum.</source>
-        <translation>Ein: Katalogsterne ohne Spektrum nehmen ebenfalls teil, über ihre G-Helligkeit und Farbe BP - RP, gebunden an das Licht der Sterne des Feldes mit Spektrum derselben Farbe (mindestens 20 davon); sie zählen weniger. Aus: nur Sterne mit Spektrum.</translation>
-    </message>
-    <message>
         <source>Solve first if the image has no solution</source>
         <translation>Zuerst lösen, wenn das Bild keine Lösung hat</translation>
     </message>
@@ -33024,8 +33517,8 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Verwerfung</translation>
     </message>
     <message>
-        <source>How far from the fit, in robust standard deviations, a star may lie before it is rejected (variable stars, wrong matches, a neighbour the photometry missed).</source>
-        <translation>Wie weit von der Anpassung, in robusten Standardabweichungen, ein Stern liegen darf, bevor er verworfen wird (veränderliche Sterne, falsche Zuordnungen, ein Nachbar, den die Photometrie übersehen hat).</translation>
+        <source>How far from the fit a star may lie before it is rejected, in units of its own uncertainty: its measurement error and the scatter of the stars together (variable stars, wrong matches, a neighbour the photometry missed). The relation that ties the stars without a spectrum to those with one has a fixed limit of its own, 4.685.</source>
+        <translation>Wie weit von der Anpassung ein Stern liegen darf, bevor er verworfen wird, in Einheiten seiner eigenen Unsicherheit: seines Messfehlers und der Streuung der Sterne zusammen (veränderliche Sterne, falsche Zuordnungen, ein Nachbar, den die Photometrie übersehen hat). Die Beziehung, die Sterne ohne Spektrum an die mit Spektrum bindet, hat eine eigene feste Grenze, 4,685.</translation>
     </message>
     <message>
         <source>Fewest stars</source>
@@ -33604,16 +34097,8 @@ Die Methode und ihre Kurven sind die des generalisierten hyperbolischen Stretchs
         <translation>Grad</translation>
     </message>
     <message>
-        <source>How complex the removed gradient may be. 1 removes a plain slope from one side to the other; 2 (the default) also a gentle curve, such as light pollution near the horizon or a brighter middle; 3 to 4 more complex shapes. Higher degrees follow the background more closely, but can also eat into large faint nebulae. Only for the Polynomial model.</source>
-        <translation>Wie komplex der entfernte Gradient sein darf. 1 entfernt eine einfache Neigung von einer Seite zur anderen; 2 (Standard) auch eine sanfte Wölbung, etwa Lichtverschmutzung nahe dem Horizont oder eine hellere Mitte; 3 bis 4 komplexere Formen. Höhere Grade folgen dem Hintergrund enger, können aber auch große schwache Nebel anfressen. Nur für das Modell Polynom.</translation>
-    </message>
-    <message>
         <source>Stiffness</source>
         <translation>Steifigkeit</translation>
-    </message>
-    <message>
-        <source>How stiff the flexible surface is: the size, in per cent of the longer side of the image, of the smallest bumps and dips of the background that it follows (with half their height; larger ones closely). 20 % (the default) follows a light dome and the corners of vignetting. Raise it when nebulae lose their faint parts; lower it when a gradient is left. At 100 % it follows only shapes about as large as the image, such as vignetting. Only for the Flexible surface model.</source>
-        <translation>Wie steif die flexible Fläche ist: die Größe, in Prozent der längeren Seite des Bildes, der kleinsten Beulen und Senken des Hintergrunds, denen sie folgt (mit der Hälfte ihrer Höhe; größeren eng). 20 % (Standard) folgt einer Lichtglocke und den Ecken einer Vignettierung. Erhöhen Sie sie, wenn Nebel ihre schwachen Teile verlieren; senken Sie sie, wenn ein Gradient bleibt. Bei 100 % folgt sie nur Formen etwa so groß wie das Bild, etwa Vignettierung. Nur für das Modell Flexible Fläche.</translation>
     </message>
     <message>
         <source>%</source>
@@ -33710,6 +34195,14 @@ Modell wählt die Art der Fläche. Ein Polynom ist überall steif: Es erhält gr
 Abziehen entfernt Gradienten, die Licht hinzufügen, etwa Lichtverschmutzung und Mondlicht; das ist die übliche Wahl. Teilen entfernt Gradienten, die das Licht abschwächen, etwa Vignettierung, die die Flats nicht korrigiert haben. Hintergrundniveau behalten fügt nach dem Abziehen die frühere mittlere Hintergrundhelligkeit wieder hinzu, sodass das Bild seine Helligkeit behält; ohne es landet der Hintergrund um 0.
 
 Die Fläche ist absichtlich glatt: Allem, was kleiner als einige Rasterzellen ist, kann sie nicht folgen, und daher entfernt sie es nicht. Ein großer Nebel, der einen großen Teil des Bildes füllt, kann für Hintergrund gehalten werden; senken Sie dann den Grad oder Toleranz, oder erhöhen Sie die Steifigkeit. Das Polynom warnt nach dem Schritt, wenn die dunkelsten Zellen des Rasters deutlich darunter liegen, das Zeichen eines solchen Nebels (oder eines Gradienten, dem es nicht folgen kann), mit den Zahlen und dem, was zu versuchen ist; das Bild wird trotzdem korrigiert. Werte werden nicht beschnitten: Pixel, die dunkler als der Hintergrund sind, können unter 0 gehen. Pixel ohne Wert bleiben ohne Wert, und unendliche Werte bleiben unendlich; keine von beiden werden gemessen. Ein Kanal ohne jeden endlichen Wert bleibt, wie er ist. Der Prozess bricht mit einer Meldung ab und lässt das Bild, wie es war, wenn zu wenige Zellen nach Himmel aussehen, um die Fläche festzulegen (wie in sehr kleinen Bildern), oder wenn die Fläche mit Teilen 0 oder weniger erreicht.</translation>
+    </message>
+    <message>
+        <source>How complex the removed gradient may be. 1 removes a plain slope from one side to the other; 2 (the default) also a gentle curve, such as light pollution near the horizon or a brighter middle; 3 to 6 more and more complex shapes. Higher degrees follow the background more closely, but can also eat into large faint nebulae. Only for the Polynomial model.</source>
+        <translation>Wie komplex der entfernte Gradient sein darf. 1 entfernt eine einfache Neigung von einer Seite zur anderen; 2 (Standard) auch eine sanfte Wölbung, etwa Lichtverschmutzung nahe dem Horizont oder eine hellere Mitte; 3 bis 6 immer komplexere Formen. Höhere Grade folgen dem Hintergrund enger, können aber auch große schwache Nebel anfressen. Nur für das Modell Polynom.</translation>
+    </message>
+    <message>
+        <source>How stiff the flexible surface is: the size, in per cent of the longer side of the image, of the smallest bumps and dips of the background that it follows (with about half their height, less exactly near the edges of the image; larger ones closely). 20 % (the default) follows a light dome and the corners of vignetting. Raise it when nebulae lose their faint parts; lower it when a gradient is left. At 100 % it follows only shapes about as large as the image, such as vignetting. Only for the Flexible surface model.</source>
+        <translation>Wie steif die flexible Fläche ist: die Größe, in Prozent der längeren Seite des Bildes, der kleinsten Beulen und Senken des Hintergrunds, denen sie folgt (mit etwa der Hälfte ihrer Höhe, nahe den Rändern des Bildes weniger genau; größeren eng). 20 % (Standard) folgt einer Lichtglocke und den Ecken einer Vignettierung. Erhöhen Sie sie, wenn Nebel ihre schwachen Teile verlieren; senken Sie sie, wenn ein Gradient bleibt. Bei 100 % folgt sie nur Formen etwa so groß wie das Bild, etwa Vignettierung. Nur für das Modell Flexible Fläche.</translation>
     </message>
     <message>
         <source>Corrected image</source>
@@ -34036,8 +34529,44 @@ Werte werden nicht beschnitten; nur die Masken werden wie beschrieben begrenzt. 
         <translation>Die Position des Sterns quer durch das Bild, in Pixeln vom linken Rand; -1 (Standard) ist nicht gesetzt, und der Prozess fragt danach. Der Prozess findet die Mitte in ihrer Nähe (innerhalb von 16 Pixeln).</translation>
     </message>
     <message>
+        <source>A bright star scatters its light far beyond its core: in the atmosphere, in the optics and on the sensor, a faint glow that fades with the distance from the star and covers the nebula or galaxy around it. This process measures that glow in rings around the star and subtracts it, so that the structure beneath keeps its brightness and the core of the star stays as it is.
+
+Use it on the linear image, after Gradient Removal and before stretching: on linear data the halo adds to the light beneath it, so subtracting it gives that light back. On a stretched image the process warns, and the structure beneath keeps less of its contrast. Give the star&apos;s position in image pixels (Star x and Star y, from the top left corner; the process asks for it until it is given); the process finds the star&apos;s centre near it to a fraction of a pixel, also for a star whose top is clipped.
+
+How it works: neighbouring stars, the spikes and bleeding columns of the bright star, clipped pixels and pixels without a value are left out of the measurement. In rings that widen with the distance, the typical brightness of each ring and its noise are measured; a flat or tilted background is fitted beyond the reach. Near the star, where the halo is much brighter than the structure, the model follows the rings freely, so that a ring of light around the star goes with the halo; farther out it is a smooth curve that falls with the distance, so that the nebula&apos;s own variations stay. The model goes smoothly to nothing at the reach, and it rises from nothing just outside the core, which it leaves untouched. With several stars, the halo of another star is taken off the core as well.
+
+Reach is how far the halo goes: 0 (the default) finds it from the profile, where the halo has faded well below the noise. Channels: Shared measures one shape from all channels and scales it for each, which is steadier; Independent measures each channel on its own, for a halo whose shape changes with the colour, as a lens can give. Strength scales what is subtracted. Result: Halo model shows what would be subtracted instead of the corrected image.
+
+Safety: with Cap per ring (on by default) the model never rises above what the darkest pixels of a ring allow, so that dark lanes are not dug deeper. Pixel clamp also keeps each pixel at or above its surrounding background; it is off by default, since it leaves an imprint of the noise and the structure, and the process says how many pixels it lowered. After the step the process warns when many pixels end below the background, when the reach crosses the edge of the frame, and when no star stands at the position (the halo is then measured about the position as given).
+
+Several stars: More stars lists further stars, as x, y in pixels separated by semicolons; all are removed in one step. Each star is measured with the models of the others taken out, the brightest first, and the measurement repeats until the models no longer change, so that halos that overlap are not taken twice. Wing shape: Each star measures every star&apos;s wing on its own; Shared measures one wing shape from all the stars together and gives each star its own brightness from its inner rings, which is steadier where the structure beneath confuses a single star&apos;s rings; far from the stars both are alike. A star whose halo differs from the others&apos;, or whose rings are too few, keeps its own shape, and the process says so. A reach given applies to every star; Disc x and Disc y to the first.
+
+Reflection disc (off by default): a reflection in the optics can throw an evenly lit disc with a sharp edge about a bright star, often with a dark hole in its middle and often coloured, on the star or beside it; a round halo cannot take it away. With the option the process looks for the disc&apos;s edge within Disc bound of Disc x and Disc y (of the star where they are not set), fits the disc together with the halo, with one centre, radii and softness of the edge for all channels and a brightness for each, and subtracts it under the same cap. Where no edge stands out, or the disc&apos;s brightness lies within the noise, nothing of it is subtracted, and the process says so. On bright nebula a disc is hard to tell from the structure: give its centre near where it lies, and compare Result: Halo model with the image.
+
+What it cannot do: tell the halo from structure that is just as round around the star; remove spikes, rays or a halo that is not round; tell a reflection disc from bright structure beneath it; or restore a clipped core. Pixels without a value stay without a value.</source>
+        <translation>Ein heller Stern streut sein Licht weit über seinen Kern hinaus: in der Atmosphäre, in der Optik und auf dem Sensor, ein schwaches Leuchten, das mit dem Abstand vom Stern abnimmt und den Nebel oder die Galaxie um ihn herum überdeckt. Dieser Prozess misst dieses Leuchten in Ringen um den Stern und zieht es ab, sodass die Struktur darunter ihre Helligkeit behält und der Kern des Sterns bleibt, wie er ist.
+
+Wenden Sie ihn auf das lineare Bild an, nach Gradient Removal und vor dem Strecken: In linearen Daten addiert sich der Halo zum Licht darunter, sodass sein Abzug dieses Licht zurückgibt. Auf einem gestreckten Bild warnt der Prozess, und die Struktur darunter behält weniger von ihrem Kontrast. Geben Sie die Position des Sterns in Bildpixeln an (Stern x und Stern y, von der linken oberen Ecke; der Prozess fragt danach, bis sie angegeben ist); der Prozess findet die Mitte des Sterns in ihrer Nähe auf Bruchteile eines Pixels genau, auch für einen Stern, dessen Spitze abgeschnitten ist.
+
+So funktioniert es: Benachbarte Sterne, die Spikes und auslaufenden Spalten des hellen Sterns, abgeschnittene Pixel und Pixel ohne Wert bleiben bei der Messung außen vor. In Ringen, die mit dem Abstand breiter werden, werden die typische Helligkeit jedes Rings und sein Rauschen gemessen; jenseits der Reichweite wird ein flacher oder geneigter Hintergrund angepasst. Nahe am Stern, wo der Halo viel heller ist als die Struktur, folgt das Modell den Ringen frei, sodass ein Lichtring um den Stern mit dem Halo geht; weiter draußen ist es eine glatte Kurve, die mit dem Abstand fällt, sodass die eigenen Schwankungen des Nebels bleiben. Das Modell geht an der Reichweite sanft auf null zurück, und es steigt knapp außerhalb des Kerns, den es unberührt lässt, von null an. Bei mehreren Sternen wird der Halo eines anderen Sterns auch vom Kern abgezogen.
+
+Reichweite gibt an, wie weit der Halo reicht: 0 (Standard) bestimmt sie aus dem Profil, wo der Halo weit unter das Rauschen abgefallen ist. Kanäle: Gemeinsam misst eine Form aus allen Kanälen und skaliert sie für jeden, was stabiler ist; Unabhängig misst jeden Kanal für sich, für einen Halo, dessen Form sich mit der Farbe ändert, wie ihn ein Objektiv erzeugen kann. Stärke skaliert, was abgezogen wird. Ergebnis: Halomodell zeigt statt des korrigierten Bildes, was abgezogen würde.
+
+Sicherheit: Mit Begrenzung je Ring (standardmäßig ein) steigt das Modell nie über das, was die dunkelsten Pixel eines Rings erlauben, sodass dunkle Bänder nicht tiefer gegraben werden. Pixelbegrenzung hält zusätzlich jedes Pixel auf oder über seinem umgebenden Hintergrund; sie ist standardmäßig aus, weil sie einen Abdruck des Rauschens und der Struktur hinterlässt, und der Prozess sagt, wie viele Pixel sie abgesenkt hat. Nach dem Schritt warnt der Prozess, wenn viele Pixel unter dem Hintergrund enden, wenn die Reichweite den Bildrand überschreitet und wenn an der Position kein Stern steht (der Halo wird dann um die angegebene Position gemessen).
+
+Mehrere Sterne: Weitere Sterne führt weitere Sterne auf, als x, y in Pixeln, durch Semikolons getrennt; alle werden in einem Schritt entfernt. Jeder Stern wird gemessen, nachdem die Modelle der anderen abgezogen sind, der hellste zuerst, und die Messung wiederholt sich, bis sich die Modelle nicht mehr ändern, sodass Halos, die sich überlappen, nicht doppelt abgezogen werden. Flügelform: Jeder Stern misst den Flügel jedes Sterns für sich; Gemeinsam misst eine Flügelform aus allen Sternen zusammen und gibt jedem Stern seine eigene Helligkeit aus seinen inneren Ringen, was stabiler ist, wo die Struktur darunter die Ringe eines einzelnen Sterns verfälscht; fern der Sterne sind beide gleich. Ein Stern, dessen Halo sich von dem der anderen unterscheidet oder dessen Ringe zu wenige sind, behält seine eigene Form, und der Prozess sagt es. Eine angegebene Reichweite gilt für jeden Stern, Scheibe x und Scheibe y für den ersten.
+
+Reflexionsscheibe (standardmäßig aus): Eine Reflexion in der Optik kann um einen hellen Stern eine gleichmäßig helle Scheibe mit scharfem Rand werfen, oft mit einem dunklen Loch in der Mitte und oft farbig, auf dem Stern oder neben ihm; ein runder Halo kann sie nicht entfernen. Mit der Option sucht der Prozess den Rand der Scheibe innerhalb der Scheibengrenze um Scheibe x und Scheibe y (um den Stern, wo sie nicht gesetzt sind), passt die Scheibe zusammen mit dem Halo an, mit einer Mitte, Radien und Weichheit des Rands für alle Kanäle und einer Helligkeit für jeden, und zieht sie unter derselben Begrenzung ab. Wo sich kein Rand abhebt oder die Helligkeit der Scheibe im Rauschen liegt, wird nichts von ihr abgezogen, und der Prozess sagt es. Auf hellem Nebel ist eine Scheibe schwer von der Struktur zu unterscheiden: Geben Sie ihre Mitte nahe der Stelle an, wo sie liegt, und vergleichen Sie Ergebnis: Halomodell mit dem Bild.
+
+Was er nicht kann: den Halo von Struktur unterscheiden, die genauso rund um den Stern liegt; Spikes, Strahlen oder einen nicht runden Halo entfernen; eine Reflexionsscheibe von heller Struktur darunter unterscheiden; oder einen abgeschnittenen Kern wiederherstellen. Pixel ohne Wert bleiben ohne Wert.</translation>
+    </message>
+    <message>
         <source>The star&apos;s position down the image, in pixels from the top edge; -1 (the default) is not set.</source>
         <translation>Die Position des Sterns abwärts im Bild, in Pixeln vom oberen Rand; -1 (Standard) ist nicht gesetzt.</translation>
+    </message>
+    <message>
+        <source>Each star (the default): the wing of every star measured on its own. Shared: one wing shape measured from all the stars together, each star with its own brightness from its inner rings, which is steadier where structure beneath confuses the rings of a single star; far from the stars both are alike; a star whose halo differs, or whose rings are too few, keeps its own. Only with More stars.</source>
+        <translation>Jeder Stern (Standard): der Flügel jedes Sterns für sich gemessen. Gemeinsam: eine Flügelform aus allen Sternen zusammen gemessen, jeder Stern mit seiner eigenen Helligkeit aus seinen inneren Ringen, was stabiler ist, wo Struktur darunter die Ringe eines einzelnen Sterns verfälscht; fern der Sterne sind beide gleich; ein Stern, dessen Halo abweicht oder dessen Ringe zu wenige sind, behält seine eigene. Nur mit Weitere Sterne.</translation>
     </message>
     <message>
         <source>Reach</source>
@@ -34064,38 +34593,6 @@ Werte werden nicht beschnitten; nur die Masken werden wie beschrieben begrenzt. 
         <translation>Entfernt die runden Lichthalos um helle Sterne aus einem linearen Bild und behält die Struktur darunter und die Kerne der Sterne.</translation>
     </message>
     <message>
-        <source>A bright star scatters its light far beyond its core: in the atmosphere, in the optics and on the sensor, a faint glow that fades with the distance from the star and covers the nebula or galaxy around it. This process measures that glow in rings around the star and subtracts it, so that the structure beneath keeps its brightness and the core of the star stays as it is.
-
-Use it on the linear image, after Gradient Removal and before stretching: on linear data the halo adds to the light beneath it, so subtracting it gives that light back. On a stretched image the process warns, and the structure beneath keeps less of its contrast. Give the star&apos;s position in image pixels (Star x and Star y, from the top left corner; the process asks for it until it is given); the process finds the star&apos;s centre near it to a fraction of a pixel, also for a star whose top is clipped.
-
-How it works: neighbouring stars, the spikes and bleeding columns of the bright star, clipped pixels and pixels without a value are left out of the measurement. In rings that widen with the distance, the typical brightness of each ring and its noise are measured; a flat or tilted background is fitted beyond the reach. Near the star, where the halo is much brighter than the structure, the model follows the rings freely, so that a ring of light around the star goes with the halo; farther out it is a smooth curve that falls with the distance, so that the nebula&apos;s own variations stay. The model goes smoothly to nothing at the reach, and it rises from nothing just outside the core, which stays untouched.
-
-Reach is how far the halo goes: 0 (the default) finds it from the profile, where the halo has faded well below the noise. Channels: Shared measures one shape from all channels and scales it for each, which is steadier; Independent measures each channel on its own, for a halo whose shape changes with the colour, as a lens can give. Strength scales what is subtracted. Result: Halo model shows what would be subtracted instead of the corrected image.
-
-Safety: with Cap per ring (on by default) the model never rises above what the darkest pixels of a ring allow, so that dark lanes are not dug deeper. Pixel clamp also keeps each pixel at or above its surrounding background; it is off by default, since it leaves an imprint of the noise and the structure, and the process says how many pixels it lowered. After the step the process warns when many pixels end below the background, when the reach crosses the edge of the frame, and when no star stands at the position (the halo is then measured about the position as given).
-
-Several stars: More stars lists further stars, as x, y in pixels separated by semicolons; all are removed in one step. Each star is measured with the models of the others taken out, the brightest first, and the measurement repeats until the models no longer change, so that halos that overlap are not taken twice. Wing shape: Each star measures every star&apos;s wing on its own; Shared measures one wing shape from all the stars together and gives each star its own brightness from its inner rings, which is steadier far from the stars where the structure beneath confuses a single star&apos;s rings. A star whose halo differs from the others&apos;, or whose rings are too few, keeps its own shape, and the process says so. A reach given applies to every star; Disc x and Disc y to the first.
-
-Reflection disc (off by default): a reflection in the optics can throw an evenly lit disc with a sharp edge about a bright star, often with a dark hole in its middle and often coloured, on the star or beside it; a round halo cannot take it away. With the option the process looks for the disc&apos;s edge within Disc bound of Disc x and Disc y (of the star where they are not set), fits the disc together with the halo, with one centre, radii and softness of the edge for all channels and a brightness for each, and subtracts it under the same cap. Where no edge stands out, or the disc&apos;s brightness lies within the noise, nothing of it is subtracted, and the process says so. On bright nebula a disc is hard to tell from the structure: give its centre near where it lies, and compare Result: Halo model with the image.
-
-What it cannot do: tell the halo from structure that is just as round around the star; remove spikes, rays or a halo that is not round; tell a reflection disc from bright structure beneath it; or restore a clipped core. Pixels without a value stay without a value.</source>
-        <translation>Ein heller Stern streut sein Licht weit über seinen Kern hinaus: in der Atmosphäre, in der Optik und auf dem Sensor, ein schwaches Leuchten, das mit dem Abstand vom Stern abnimmt und den Nebel oder die Galaxie um ihn herum überdeckt. Dieser Prozess misst dieses Leuchten in Ringen um den Stern und zieht es ab, sodass die Struktur darunter ihre Helligkeit behält und der Kern des Sterns bleibt, wie er ist.
-
-Wenden Sie ihn auf das lineare Bild an, nach Gradient Removal und vor dem Strecken: In linearen Daten addiert sich der Halo zum Licht darunter, sodass sein Abzug dieses Licht zurückgibt. Auf einem gestreckten Bild warnt der Prozess, und die Struktur darunter behält weniger von ihrem Kontrast. Geben Sie die Position des Sterns in Bildpixeln an (Stern x und Stern y, von der linken oberen Ecke; der Prozess fragt danach, bis sie angegeben ist); der Prozess findet die Mitte des Sterns in ihrer Nähe auf Bruchteile eines Pixels genau, auch für einen Stern, dessen Spitze abgeschnitten ist.
-
-So funktioniert es: Benachbarte Sterne, die Spikes und auslaufenden Spalten des hellen Sterns, abgeschnittene Pixel und Pixel ohne Wert bleiben bei der Messung außen vor. In Ringen, die mit dem Abstand breiter werden, werden die typische Helligkeit jedes Rings und sein Rauschen gemessen; jenseits der Reichweite wird ein flacher oder geneigter Hintergrund angepasst. Nahe am Stern, wo der Halo viel heller ist als die Struktur, folgt das Modell den Ringen frei, sodass ein Lichtring um den Stern mit dem Halo geht; weiter draußen ist es eine glatte Kurve, die mit dem Abstand fällt, sodass die eigenen Schwankungen des Nebels bleiben. Das Modell geht an der Reichweite sanft auf null zurück, und es steigt knapp außerhalb des Kerns, der unberührt bleibt, von null an.
-
-Reichweite gibt an, wie weit der Halo reicht: 0 (Standard) bestimmt sie aus dem Profil, wo der Halo weit unter das Rauschen abgefallen ist. Kanäle: Gemeinsam misst eine Form aus allen Kanälen und skaliert sie für jeden, was stabiler ist; Unabhängig misst jeden Kanal für sich, für einen Halo, dessen Form sich mit der Farbe ändert, wie ihn ein Objektiv erzeugen kann. Stärke skaliert, was abgezogen wird. Ergebnis: Halomodell zeigt statt des korrigierten Bildes, was abgezogen würde.
-
-Sicherheit: Mit Begrenzung je Ring (standardmäßig ein) steigt das Modell nie über das, was die dunkelsten Pixel eines Rings erlauben, sodass dunkle Bänder nicht tiefer gegraben werden. Pixelbegrenzung hält zusätzlich jedes Pixel auf oder über seinem umgebenden Hintergrund; sie ist standardmäßig aus, weil sie einen Abdruck des Rauschens und der Struktur hinterlässt, und der Prozess sagt, wie viele Pixel sie abgesenkt hat. Nach dem Schritt warnt der Prozess, wenn viele Pixel unter dem Hintergrund enden, wenn die Reichweite den Bildrand überschreitet und wenn an der Position kein Stern steht (der Halo wird dann um die angegebene Position gemessen).
-
-Mehrere Sterne: Weitere Sterne führt weitere Sterne auf, als x, y in Pixeln, durch Semikolons getrennt; alle werden in einem Schritt entfernt. Jeder Stern wird gemessen, nachdem die Modelle der anderen abgezogen sind, der hellste zuerst, und die Messung wiederholt sich, bis sich die Modelle nicht mehr ändern, sodass Halos, die sich überlappen, nicht doppelt abgezogen werden. Flügelform: Jeder Stern misst den Flügel jedes Sterns für sich; Gemeinsam misst eine Flügelform aus allen Sternen zusammen und gibt jedem Stern seine eigene Helligkeit aus seinen inneren Ringen, was fern der Sterne stabiler ist, wo die Struktur darunter die Ringe eines einzelnen Sterns verfälscht. Ein Stern, dessen Halo sich von dem der anderen unterscheidet oder dessen Ringe zu wenige sind, behält seine eigene Form, und der Prozess sagt es. Eine angegebene Reichweite gilt für jeden Stern, Scheibe x und Scheibe y für den ersten.
-
-Reflexionsscheibe (standardmäßig aus): Eine Reflexion in der Optik kann um einen hellen Stern eine gleichmäßig helle Scheibe mit scharfem Rand werfen, oft mit einem dunklen Loch in der Mitte und oft farbig, auf dem Stern oder neben ihm; ein runder Halo kann sie nicht entfernen. Mit der Option sucht der Prozess den Rand der Scheibe innerhalb der Scheibengrenze um Scheibe x und Scheibe y (um den Stern, wo sie nicht gesetzt sind), passt die Scheibe zusammen mit dem Halo an, mit einer Mitte, Radien und Weichheit des Rands für alle Kanäle und einer Helligkeit für jeden, und zieht sie unter derselben Begrenzung ab. Wo sich kein Rand abhebt oder die Helligkeit der Scheibe im Rauschen liegt, wird nichts von ihr abgezogen, und der Prozess sagt es. Auf hellem Nebel ist eine Scheibe schwer von der Struktur zu unterscheiden: Geben Sie ihre Mitte nahe der Stelle an, wo sie liegt, und vergleichen Sie Ergebnis: Halomodell mit dem Bild.
-
-Was er nicht kann: den Halo von Struktur unterscheiden, die genauso rund um den Stern liegt; Spikes, Strahlen oder einen nicht runden Halo entfernen; eine Reflexionsscheibe von heller Struktur darunter unterscheiden; oder einen abgeschnittenen Kern wiederherstellen. Pixel ohne Wert bleiben ohne Wert.</translation>
-    </message>
-    <message>
         <source>More stars</source>
         <translation>Weitere Sterne</translation>
     </message>
@@ -34106,10 +34603,6 @@ Was er nicht kann: den Halo von Struktur unterscheiden, die genauso rund um den 
     <message>
         <source>Wing shape</source>
         <translation>Flügelform</translation>
-    </message>
-    <message>
-        <source>Each star (the default): the wing of every star measured on its own. Shared: one wing shape measured from all the stars together, each star with its own brightness from its inner rings, which is steadier far from the stars; a star whose halo differs, or whose rings are too few, keeps its own. Only with More stars.</source>
-        <translation>Jeder Stern (Standard): der Flügel jedes Sterns für sich gemessen. Gemeinsam: eine Flügelform aus allen Sternen zusammen gemessen, jeder Stern mit seiner eigenen Helligkeit aus seinen inneren Ringen, was fern der Sterne stabiler ist; ein Stern, dessen Halo abweicht oder dessen Ringe zu wenige sind, behält seine eigene. Nur mit Weitere Sterne.</translation>
     </message>
     <message>
         <source>Each star</source>
@@ -34252,9 +34745,9 @@ Was er nicht kann: den Halo von Struktur unterscheiden, die genauso rund um den 
 The edits form a list, one per line, applied in their order:
 set NAME = VALUE / COMMENT changes the value and the comment of a keyword, or adds it at the end if the header does not have it; leave out &quot;= VALUE&quot; or &quot;/ COMMENT&quot; to keep that part, and give &quot;/&quot; alone to clear the comment.
 add NAME before OTHER = VALUE / COMMENT adds a keyword (also &quot;after OTHER&quot;, &quot;at start&quot;, &quot;at end&quot;, the default).
-add HISTORY &apos;text&apos; adds a commentary record; COMMENT and the blank name &apos;&apos; work the same way.
-remove NAME removes every record of the name; NAME#2 stands for the second record of the name, in any edit.
-rename NAME to NEWNAME and move NAME before OTHER (after, at start, at end) change the name and the place of a record.
+add HISTORY &apos;text&apos; adds a commentary record; COMMENT, HIERARCH and the blank name &apos;&apos; work the same way. set HISTORY &apos;text&apos; does not add one if the header has any: it replaces the text of the first.
+remove NAME removes every record of the name; NAME#2 stands for the second record of the name, in any edit. Without a number, every edit but remove changes the first.
+rename NAME to NEWNAME and move NAME before OTHER (after, at start, at end) change the name and the place of a record. rename turns no keyword with a value into a record of text, and none back.
 
 A value is written as in a FITS file: text in quotes (&apos;Field 1&apos;, a quote inside doubled), T or F, an integer, a real number such as 1.5 or 2E-3, or nothing for an undefined value. Names have at most eight characters: letters A to Z, digits, &apos;-&apos; and &apos;_&apos;; lower case is taken as upper case. Text holds only the ASCII characters from space to &apos;~&apos;. A comment must fit into the keyword&apos;s record, commentary text into 72 characters, and the value of a keyword the Standard reserves (such as OBJECT or DATE-OBS) into 68 characters; longer values of other keywords are continued over CONTINUE records.
 
@@ -34268,9 +34761,9 @@ The edits are one step of the history: Undo takes them back. Kept as an icon the
 Die Bearbeitungen bilden eine Liste, eine je Zeile, in ihrer Reihenfolge angewendet (die Befehlswörter bleiben englisch):
 set NAME = VALUE / COMMENT ändert Wert und Kommentar eines Schlüsselworts, oder fügt es am Ende hinzu, wenn der Header es nicht hat; lassen Sie &quot;= VALUE&quot; oder &quot;/ COMMENT&quot; weg, um diesen Teil zu behalten, und geben Sie &quot;/&quot; allein an, um den Kommentar zu leeren.
 add NAME before OTHER = VALUE / COMMENT fügt ein Schlüsselwort hinzu (auch &quot;after OTHER&quot;, &quot;at start&quot;, &quot;at end&quot;, der Standard).
-add HISTORY &apos;text&apos; fügt einen Kommentareintrag hinzu; COMMENT und der leere Name &apos;&apos; funktionieren genauso.
-remove NAME entfernt jeden Eintrag des Namens; NAME#2 steht in jeder Bearbeitung für den zweiten Eintrag des Namens.
-rename NAME to NEWNAME und move NAME before OTHER (after, at start, at end) ändern Name und Platz eines Eintrags.
+add HISTORY &apos;text&apos; fügt einen Kommentareintrag hinzu; COMMENT, HIERARCH und der leere Name &apos;&apos; funktionieren genauso. set HISTORY &apos;text&apos; fügt keinen hinzu, wenn der Header schon einen hat: Es ersetzt den Text des ersten.
+remove NAME entfernt jeden Eintrag des Namens; NAME#2 steht in jeder Bearbeitung für den zweiten Eintrag des Namens. Ohne Nummer ändert jede Bearbeitung außer remove den ersten.
+rename NAME to NEWNAME und move NAME before OTHER (after, at start, at end) ändern Name und Platz eines Eintrags. rename macht aus keinem Schlüsselwort mit Wert einen Texteintrag, und aus keinem Texteintrag eines mit Wert.
 
 Ein Wert wird wie in einer FITS-Datei geschrieben: Text in Anführungszeichen (&apos;Field 1&apos;, ein Anführungszeichen darin verdoppelt), T oder F, eine Ganzzahl, eine reelle Zahl wie 1.5 oder 2E-3, oder nichts für einen undefinierten Wert. Namen haben höchstens acht Zeichen: Buchstaben A bis Z, Ziffern, &apos;-&apos; und &apos;_&apos;; Kleinbuchstaben werden als Großbuchstaben genommen. Text enthält nur die ASCII-Zeichen von Leerzeichen bis &apos;~&apos;. Ein Kommentar muss in den Eintrag des Schlüsselworts passen, Kommentartext in 72 Zeichen und der Wert eines vom Standard reservierten Schlüsselworts (etwa OBJECT oder DATE-OBS) in 68 Zeichen; längere Werte anderer Schlüsselwörter werden über CONTINUE-Einträge fortgesetzt.
 
@@ -34924,8 +35417,12 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Belichtungszeit</translation>
     </message>
     <message>
-        <source>the exposure time of the header (EXPTIME or EXPOSURE).</source>
-        <translation>die Belichtungszeit aus dem Header (EXPTIME oder EXPOSURE).</translation>
+        <source>the exposure time of the header (TEXPTIME, else EXPTIME, else EXPOSURE).</source>
+        <translation>die Belichtungszeit aus dem Header (TEXPTIME, sonst EXPTIME, sonst EXPOSURE).</translation>
+    </message>
+    <message>
+        <source>A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background (or median), noise, exposure (seconds), psf_signal and snr (or psf_snr; PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review.</source>
+        <translation>Ein nicht negatives Gewicht je Kanal. Verwenden Sie fwhm, eccentricity, stars (Anzahl der erkannten Sternkandidaten), background (oder median), noise, exposure (Sekunden), psf_signal und snr (oder psf_snr; PSF-Signal-Rausch-Verhältnis). Fehlt beim Fortsetzen für ein Light die Anzahl der Kandidaten, zählt stars im gesamten Stapel die Sterne mit angepasstem Profil. Null schließt das Bild aus. Probieren Sie die Formel in der Bildsichtung aus.</translation>
     </message>
     <message>
         <source>Stored weights</source>
@@ -34958,10 +35455,6 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
     <message>
         <source>Weight formula</source>
         <translation>Gewichtungsformel</translation>
-    </message>
-    <message>
-        <source>A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review.</source>
-        <translation>Ein nicht negatives Gewicht je Kanal. Verwenden Sie fwhm, eccentricity, stars (Anzahl der erkannten Sternkandidaten), background, noise, exposure (Sekunden), psf_signal und snr (PSF-Signal-Rausch-Verhältnis). Fehlt beim Fortsetzen für ein Light die Anzahl der Kandidaten, zählt stars im gesamten Stapel die Sterne mit angepasstem Profil. Null schließt das Bild aus. Probieren Sie die Formel in der Bildsichtung aus.</translation>
     </message>
     <message>
         <source>Least weight</source>
@@ -35159,18 +35652,18 @@ Die Bearbeitungen sind ein Schritt des Protokolls: Rückgängig nimmt sie zurüc
         <translation>Macht aus dem Bild sein Negativ: Schwarz wird weiß und Weiß schwarz, jeder Wert v wird 1 - v.</translation>
     </message>
     <message>
-        <source>Replaces every sample v of every channel by 1 - v: black becomes white, white becomes black, and the colours become their complements. Inverting twice gives the image back.
+        <source>Replaces every sample v of every channel by 1 - v: black becomes white, white becomes black, and the colours become their complements. Inverting twice gives the image back within rounding.
 
 Faint structure is often easier to see dark on a light ground: invert a stretched mono image, such as a hydrogen-alpha stack, to look for faint nebulosity, dark dust or the edges of a galaxy&apos;s halo, and invert it again before you go on. Inverting a mask turns what it showed into what it hides. Choose Layer › Edit Mask to apply Invert to the mask of the active layer. Like every process, Invert acts only where the selection selects.
 
-An inverted image is no longer linear data: its values fall where the light rises. It counts as stretched, so the display stretch shows it as it is.
+An inverted image is no longer linear data: its values fall where the light rises. The automatic display stretch does not brighten an image whose background is already bright, and an inverted deep-sky image is one; a display stretch that you set yourself keeps acting on it.
 
 Values are not clipped: a value above 1 becomes negative and a negative value becomes larger than 1. Pixels without a value stay without a value, and an infinite value becomes infinite with the other sign. Inverting twice gives values from 0.5 to 1 back exactly; values below 0.5 are stored more finely than their inverses and may come back different in the last digit, by at most 0.00000003.</source>
-        <translation>Ersetzt jeden Wert v jedes Kanals durch 1 - v: Schwarz wird weiß, Weiß wird schwarz, und die Farben werden ihre Komplementärfarben. Zweimal invertieren gibt das Bild zurück.
+        <translation>Ersetzt jeden Wert v jedes Kanals durch 1 - v: Schwarz wird weiß, Weiß wird schwarz, und die Farben werden ihre Komplementärfarben. Zweimal invertieren gibt das Bild bis auf Rundung zurück.
 
 Schwache Struktur ist oft dunkel auf hellem Grund leichter zu sehen: Invertieren Sie ein gestretchtes Monobild, etwa einen H-alpha-Stack, um nach schwachen Nebeln, dunklem Staub oder den Rändern des Halos einer Galaxie zu suchen, und invertieren Sie es wieder, bevor Sie weitermachen. Beim Invertieren einer Maske tauschen sichtbare und verborgene Bereiche die Plätze. Wählen Sie Ebene › Maske bearbeiten, um die Maske der aktiven Ebene zu invertieren. Ist eine Auswahl aktiv, beschränkt sie die Wirkung auf den ausgewählten Bereich.
 
-Ein invertiertes Bild sind keine linearen Daten mehr: Seine Werte fallen, wo das Licht steigt. Es zählt als gestretcht, sodass der Anzeige-Stretch es zeigt, wie es ist.
+Ein invertiertes Bild sind keine linearen Daten mehr: Seine Werte fallen, wo das Licht steigt. Der automatische Anzeige-Stretch hellt ein Bild nicht auf, dessen Hintergrund bereits hell ist, und ein invertiertes Deep-Sky-Bild ist ein solches; ein Anzeige-Stretch, den Sie selbst einstellen, wirkt weiter darauf.
 
 Werte werden nicht beschnitten: Ein Wert über 1 wird negativ, und ein negativer Wert wird größer als 1. Pixel ohne Wert bleiben ohne Wert, und ein unendlicher Wert wird mit dem anderen Vorzeichen unendlich. Zweimal invertieren gibt Werte von 0.5 bis 1 exakt zurück; Werte unter 0.5 werden feiner gespeichert als ihre Umkehrungen und können in der letzten Stelle anders zurückkommen, um höchstens 0.00000003.</translation>
     </message>
@@ -35290,8 +35783,8 @@ Ergebnis: Linienmuster zeigt, was abgezogen wird, anstelle des korrigierten Bild
         <translation>Objektgrenze</translation>
     </message>
     <message>
-        <source>Areas that stand out from the smoothed background by more than this many noise widths are left out of the measurement of their lines: stars, nebulae, galaxies and dark clouds. Lower protects fainter objects and measures each line on fewer pixels.</source>
-        <translation>Bereiche, die um mehr als so viele Rauschbreiten aus dem geglätteten Hintergrund herausragen, werden aus der Messung ihrer Linien ausgelassen: Sterne, Nebel, Galaxien und Dunkelwolken. Niedriger schützt schwächere Objekte und misst jede Linie an weniger Pixeln.</translation>
+        <source>Areas brighter than the smoothed background by more than this many noise widths, or darker by more than twice as many, are left out of the measurement of their lines: stars, nebulae, galaxies and dark clouds. Lower protects fainter objects and measures each line on fewer pixels.</source>
+        <translation>Bereiche, die um mehr als so viele Rauschbreiten heller als der geglättete Hintergrund sind oder um mehr als doppelt so viele dunkler, werden aus der Messung ihrer Linien ausgelassen: Sterne, Nebel, Galaxien und Dunkelwolken. Niedriger schützt schwächere Objekte und misst jede Linie an weniger Pixeln.</translation>
     </message>
     <message>
         <source>Background scale</source>
@@ -35343,6 +35836,10 @@ Ergebnis: Linienmuster zeigt, was abgezogen wird, anstelle des korrigierten Bild
     <message>
         <source>Low limit</source>
         <translation>Untere Grenze</translation>
+    </message>
+    <message>
+        <source>Pairs in which either sample is at or under this value are left out of the fit: zero borders after registration, or pixels without signal. From 0 to 1; the default 0 leaves out zeros and negative values.</source>
+        <translation>Paare, in denen einer der beiden Werte bei oder unter diesem Wert liegt, werden aus der Anpassung ausgelassen: Nullränder nach der Registrierung oder Pixel ohne Signal. Von 0 bis 1; der Standard 0 lässt Nullen und negative Werte aus.</translation>
     </message>
     <message>
         <source>High limit</source>
@@ -35403,10 +35900,6 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
     <message>
         <source>The image to match: in the program the name of an open image, on the command line the path of a file. It must have the width and height of the image. A colour image needs a colour reference; a grey image takes a grey one, or a colour one whose luminance is used.</source>
         <translation>Das Bild, an das angeglichen wird: im Programm der Name eines offenen Bildes, auf der Kommandozeile der Pfad einer Datei. Es muss die Breite und Höhe des Bildes haben. Ein Farbbild braucht eine farbige Referenz; ein Graubild nimmt eine graue oder eine farbige, deren Luminanz verwendet wird.</translation>
-    </message>
-    <message>
-        <source>Pairs in which either sample is at or under this value are left out of the fit: zero borders after registration, or pixels without signal. From 0 to 1; the default 0 leaves out exact zeros only.</source>
-        <translation>Paare, in denen einer der beiden Werte bei oder unter diesem Wert liegt, werden aus der Anpassung ausgelassen: Nullränder nach der Registrierung oder Pixel ohne Signal. Von 0 bis 1; der Standard 0 lässt nur exakte Nullen aus.</translation>
     </message>
     <message>
         <source>Pairs in which either sample is at or over this value are left out of the fit, so that clipped stars do not bend the line. From 0 to 1, and above Low limit; 0.92 by default. Lower it, to 0.8 for instance, when many large stars reach high values.</source>
@@ -35736,6 +36229,18 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
         <translation>Das Signal-Rausch-Verhältnis, das ein Stern in der Aufnahme und in der Referenz braucht, um für die Helligkeitsskalierung zu zählen.</translation>
     </message>
     <message>
+        <source>Limit of the robust Chauvenet rejection of the stars&apos; flux ratios: larger rejects more.</source>
+        <translation>Grenze der robusten Chauvenet-Verwerfung der Flussverhältnisse der Sterne: größer verwirft mehr.</translation>
+    </message>
+    <message>
+        <source>no data file; Integration then stops at the frame, and Preprocessing leaves it out with a warning, unless Integration may fall back to the global normalisation.</source>
+        <translation>keine Datendatei; Integration hält dann bei der Aufnahme an, und die Vorverarbeitung lässt sie mit einer Warnung aus, sofern Integration nicht auf die globale Normalisierung zurückfallen darf.</translation>
+    </message>
+    <message>
+        <source>Samples at or below this take no part, such as edges of 0 around registered frames; Star Alignment writes NaN there.</source>
+        <translation>Werte bei oder unter diesem nehmen nicht teil, etwa Ränder mit dem Wert 0 um registrierte Aufnahmen; die Sternausrichtung schreibt dort NaN.</translation>
+    </message>
+    <message>
         <source>Stars</source>
         <translation>Sterne</translation>
     </message>
@@ -35750,10 +36255,6 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
     <message>
         <source>Rejection limit</source>
         <translation>Verwerfungsgrenze</translation>
-    </message>
-    <message>
-        <source>Limit of the robust Chauvenet rejection of the stars&apos; flux ratios: smaller rejects more.</source>
-        <translation>Grenze der robusten Chauvenet-Verwerfung der Flussverhältnisse der Sterne: kleiner verwirft mehr.</translation>
     </message>
     <message>
         <source>Aperture</source>
@@ -35800,10 +36301,6 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
         <translation>Überspringen</translation>
     </message>
     <message>
-        <source>no data file; Integration then stops at the frame unless it may fall back to the global normalisation.</source>
-        <translation>keine Datendatei; Integration hält dann bei der Aufnahme an, sofern sie nicht auf die globale Normalisierung zurückfallen darf.</translation>
-    </message>
-    <message>
         <source>Mark invalid</source>
         <translation>Als ungültig markieren</translation>
     </message>
@@ -35822,10 +36319,6 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
     <message>
         <source>Lowest</source>
         <translation>Niedrigster</translation>
-    </message>
-    <message>
-        <source>Samples at or below this take no part, such as the black edges of registered frames.</source>
-        <translation>Werte bei oder unter diesem nehmen nicht teil, etwa die schwarzen Ränder registrierter Aufnahmen.</translation>
     </message>
     <message>
         <source>Samples</source>
@@ -35891,6 +36384,26 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
         <translation>LRGB-Kombination</translation>
     </message>
     <message>
+        <source>Colour data are often shorter or noisier than a luminance (L) image taken through a clear filter, which carries most of the detail. This process gives each pixel of a colour image the lightness of the luminance image and keeps its hue and saturation, which come from red, green and blue images (R, G, B) or from the colour image&apos;s own channels.
+
+The default method works in CIE L*a*b*. Every pixel&apos;s colour is converted, its lightness L* moves the share Luminance of the way to the lightness of the luminance image (all the way at 1), a* and b* stay, and the pixel is converted back to RGB. Two midtones balances then act: Lightness on L*, Saturation on the strength of the colour, the chroma; at 0.5 they change nothing, below 0.5 the image gets brighter or more colourful, above it darker or paler, and the hue of every pixel stays. Noise reduction, when on, removes the finest scales of a* and b*, where colour noise is, and leaves the lightness alone.
+
+Apply the process to the colour image and name the images for L, R, G and B: open images by their names in the program, files on the command line. Each is optional. A channel without its image keeps the colour image&apos;s own; without a luminance image the lightness stays as it is, and only Saturation and Noise reduction act. The images must have one channel and the colour image&apos;s width and height, and be registered onto each other, since nothing is resampled. The window can also make a new image from R, G and B. The images are read once, when the process is applied; the history keeps the result, so undo and redo do not need them, and a process icon keeps their names and reads whatever images are open under those names. Because it reads other images, the process cannot be an adjustment layer.
+
+CIE L*a*b* describes colour as the eye sees it, so it belongs to stretched images: on linear samples the process runs, but the lightness and colour it works with are not those of the picture. Stretch the luminance and the colour image first, to about the same brightness: a luminance much brighter than the colour&apos;s own lightness pales the colour. Extract Luminance shows that lightness for comparison, and Match the luminance scales the luminance image to it by their medians. For linear images choose Luminance ratio: each pixel is multiplied by its new luminance over its old one, which keeps the proportions of its channels, and the image is stretched afterwards. That method raises the colour noise of a dark sky together with the pixels, and it has no curves and no noise reduction. With it a linear image stays linear; with CIE L*a*b* the result counts as a stretched image.
+
+A pixel with a missing (NaN) or infinite value in any image that takes part ends without a value. A one-channel image has no colour, and the process leaves it as it is.</source>
+        <translation>Farbdaten sind oft kürzer belichtet oder verrauschter als ein Luminanzbild (L), das durch einen Klarfilter aufgenommen wurde und das meiste Detail trägt. Dieser Prozess gibt jedem Pixel eines Farbbildes die Helligkeit des Luminanzbildes und behält seinen Farbton und seine Sättigung, die aus Rot-, Grün- und Blaubildern (R, G, B) oder aus den eigenen Kanälen des Farbbildes stammen.
+
+Die Standardmethode arbeitet in CIE L*a*b*. Die Farbe jedes Pixels wird umgerechnet, seine Helligkeit L* bewegt sich um den Anteil Luminanz des Weges zur Helligkeit des Luminanzbildes (bei 1 ganz), a* und b* bleiben, und das Pixel wird zurück nach RGB umgerechnet. Danach wirken zwei Mitteltonausgleiche: Helligkeit auf L*, Sättigung auf die Stärke der Farbe, die Buntheit; bei 0.5 ändern sie nichts, unter 0.5 wird das Bild heller oder farbiger, darüber dunkler oder blasser, und der Farbton jedes Pixels bleibt. Rauschminderung entfernt, wenn eingeschaltet, die feinsten Skalen von a* und b*, wo das Farbrauschen liegt, und lässt die Helligkeit unberührt.
+
+Wenden Sie den Prozess auf das Farbbild an und nennen Sie die Bilder für L, R, G und B: im Programm offene Bilder nach ihren Namen, auf der Kommandozeile Dateien. Jedes ist optional. Ein Kanal ohne sein Bild behält den eigenen des Farbbildes; ohne Luminanzbild bleibt die Helligkeit, wie sie ist, und nur Sättigung und Rauschminderung wirken. Die Bilder müssen einen Kanal und die Breite und Höhe des Farbbildes haben und aufeinander registriert sein, da nichts neu abgetastet wird. Das Fenster kann auch ein neues Bild aus R, G und B erstellen. Die Bilder werden einmal gelesen, wenn der Prozess angewendet wird; das Protokoll behält das Ergebnis, sodass Rückgängig und Wiederherstellen sie nicht brauchen, und ein Prozess-Symbol behält ihre Namen und liest die Bilder, die unter diesen Namen offen sind. Weil er andere Bilder liest, kann der Prozess keine Einstellungsebene sein.
+
+CIE L*a*b* beschreibt Farbe, wie das Auge sie sieht, und gehört daher zu gestretchten Bildern: Auf linearen Werten läuft der Prozess, aber die Helligkeit und Farbe, mit denen er arbeitet, sind nicht die des sichtbaren Bildes. Stretchen Sie das Luminanzbild und das Farbbild zuerst, auf etwa dieselbe Helligkeit: Eine Luminanz, die viel heller als die eigene Helligkeit der Farbe ist, macht die Farbe blass. Luminanz extrahieren zeigt diese Helligkeit zum Vergleich, und Luminanz angleichen skaliert das Luminanzbild über ihre Mediane darauf. Wählen Sie für lineare Bilder Luminanzverhältnis: Jedes Pixel wird mit seiner neuen Luminanz geteilt durch seine alte multipliziert, was die Verhältnisse seiner Kanäle erhält, und das Bild wird danach gestretcht. Diese Methode hebt das Farbrauschen eines dunklen Himmels zusammen mit den Pixeln an, und sie hat keine Kurven und keine Rauschminderung. Mit ihr bleibt ein lineares Bild linear; mit CIE L*a*b* gilt das Ergebnis als gestrecktes Bild.
+
+Ein Pixel mit fehlendem (NaN) oder unendlichem Wert in einem beteiligten Bild endet ohne Wert. Ein einkanaliges Bild hat keine Farbe, und der Prozess lässt es, wie es ist.</translation>
+    </message>
+    <message>
         <source>Luminance image</source>
         <translation>Luminanzbild</translation>
     </message>
@@ -35933,26 +36446,6 @@ Die Konsole listet für jeden Kanal die Gerade, ihre mittlere absolute Abweichun
     <message>
         <source>Combines the detail of a luminance image with the colour of red, green and blue images or of the colour image itself, with curves for lightness and saturation.</source>
         <translation>Kombiniert das Detail eines Luminanzbildes mit der Farbe von Rot-, Grün- und Blaubildern oder des Farbbildes selbst, mit Kurven für Helligkeit und Sättigung.</translation>
-    </message>
-    <message>
-        <source>Colour data are often shorter or noisier than a luminance (L) image taken through a clear filter, which carries most of the detail. This process gives each pixel of a colour image the lightness of the luminance image and keeps its hue and saturation, which come from red, green and blue images (R, G, B) or from the colour image&apos;s own channels.
-
-The default method works in CIE L*a*b*. Every pixel&apos;s colour is converted, its lightness L* moves the share Luminance of the way to the lightness of the luminance image (all the way at 1), a* and b* stay, and the pixel is converted back to RGB. Two midtones balances then act: Lightness on L*, Saturation on the strength of the colour, the chroma; at 0.5 they change nothing, below 0.5 the image gets brighter or more colourful, above it darker or paler, and the hue of every pixel stays. Noise reduction, when on, removes the finest scales of a* and b*, where colour noise is, and leaves the lightness alone.
-
-Apply the process to the colour image and name the images for L, R, G and B: open images by their names in the program, files on the command line. Each is optional. A channel without its image keeps the colour image&apos;s own; without a luminance image the lightness stays as it is, and only Saturation and Noise reduction act. The images must have one channel and the colour image&apos;s width and height, and be registered onto each other, since nothing is resampled. The window can also make a new image from R, G and B. The images are read once, when the process is applied; the history keeps the result, so undo and redo do not need them, and a process icon keeps their names and reads whatever images are open under those names. Because it reads other images, the process cannot be an adjustment layer.
-
-CIE L*a*b* describes colour as the eye sees it, so it belongs to stretched images: on linear samples the process runs, but the lightness and colour it works with are not those of the picture. Stretch the luminance and the colour image first, to about the same brightness: a luminance much brighter than the colour&apos;s own lightness pales the colour. Extract Luminance shows that lightness for comparison, and Match the luminance scales the luminance image to it by their medians. For linear images choose Luminance ratio: each pixel is multiplied by its new luminance over its old one, which keeps the proportions of its channels, and the image is stretched afterwards. That method raises the colour noise of a dark sky together with the pixels, and it has no curves and no noise reduction.
-
-A pixel with a missing (NaN) or infinite value in any image that takes part ends without a value. A one-channel image has no colour, and the process leaves it as it is.</source>
-        <translation>Farbdaten sind oft kürzer belichtet oder verrauschter als ein Luminanzbild (L), das durch einen Klarfilter aufgenommen wurde und das meiste Detail trägt. Dieser Prozess gibt jedem Pixel eines Farbbildes die Helligkeit des Luminanzbildes und behält seinen Farbton und seine Sättigung, die aus Rot-, Grün- und Blaubildern (R, G, B) oder aus den eigenen Kanälen des Farbbildes stammen.
-
-Die Standardmethode arbeitet in CIE L*a*b*. Die Farbe jedes Pixels wird umgerechnet, seine Helligkeit L* bewegt sich um den Anteil Luminanz des Weges zur Helligkeit des Luminanzbildes (bei 1 ganz), a* und b* bleiben, und das Pixel wird zurück nach RGB umgerechnet. Danach wirken zwei Mitteltonausgleiche: Helligkeit auf L*, Sättigung auf die Stärke der Farbe, die Buntheit; bei 0.5 ändern sie nichts, unter 0.5 wird das Bild heller oder farbiger, darüber dunkler oder blasser, und der Farbton jedes Pixels bleibt. Rauschminderung entfernt, wenn eingeschaltet, die feinsten Skalen von a* und b*, wo das Farbrauschen liegt, und lässt die Helligkeit unberührt.
-
-Wenden Sie den Prozess auf das Farbbild an und nennen Sie die Bilder für L, R, G und B: im Programm offene Bilder nach ihren Namen, auf der Kommandozeile Dateien. Jedes ist optional. Ein Kanal ohne sein Bild behält den eigenen des Farbbildes; ohne Luminanzbild bleibt die Helligkeit, wie sie ist, und nur Sättigung und Rauschminderung wirken. Die Bilder müssen einen Kanal und die Breite und Höhe des Farbbildes haben und aufeinander registriert sein, da nichts neu abgetastet wird. Das Fenster kann auch ein neues Bild aus R, G und B erstellen. Die Bilder werden einmal gelesen, wenn der Prozess angewendet wird; das Protokoll behält das Ergebnis, sodass Rückgängig und Wiederherstellen sie nicht brauchen, und ein Prozess-Symbol behält ihre Namen und liest die Bilder, die unter diesen Namen offen sind. Weil er andere Bilder liest, kann der Prozess keine Einstellungsebene sein.
-
-CIE L*a*b* beschreibt Farbe, wie das Auge sie sieht, und gehört daher zu gestretchten Bildern: Auf linearen Werten läuft der Prozess, aber die Helligkeit und Farbe, mit denen er arbeitet, sind nicht die des sichtbaren Bildes. Stretchen Sie das Luminanzbild und das Farbbild zuerst, auf etwa dieselbe Helligkeit: Eine Luminanz, die viel heller als die eigene Helligkeit der Farbe ist, macht die Farbe blass. Luminanz extrahieren zeigt diese Helligkeit zum Vergleich, und Luminanz angleichen skaliert das Luminanzbild über ihre Mediane darauf. Wählen Sie für lineare Bilder Luminanzverhältnis: Jedes Pixel wird mit seiner neuen Luminanz geteilt durch seine alte multipliziert, was die Verhältnisse seiner Kanäle erhält, und das Bild wird danach gestretcht. Diese Methode hebt das Farbrauschen eines dunklen Himmels zusammen mit den Pixeln an, und sie hat keine Kurven und keine Rauschminderung.
-
-Ein Pixel mit fehlendem (NaN) oder unendlichem Wert in einem beteiligten Bild endet ohne Wert. Ein einkanaliges Bild hat keine Farbe, und der Prozess lässt es, wie es ist.</translation>
     </message>
     <message>
         <source>Supplies the lightness: a one-channel image such as the clear-filter stack, chosen by name among the open images in the program, or as a file path on the command line. Empty: the colour image keeps its own lightness.</source>
@@ -36114,40 +36607,8 @@ Ein Pixel mit fehlendem (NaN) oder unendlichem Wert in einem beteiligten Bild en
         <translation>Stretcht ein lineares Bild, bis sein Himmel eine gewählte Helligkeit erreicht, in vielen gewichteten Schritten, die helle Pixel fast unverändert lassen, sodass Sterne klein bleiben.</translation>
     </message>
     <message>
-        <source>Use it as the first stretch of a linear image, as stacking leaves it, when the stars should stay small and keep their colour.
-
-The stretch is split into Steps equal parts. Each part is the midtone curve of Histogram Stretch, but a pixel takes only some of it: the darker the pixel is at that moment, the more. A pixel near black takes nearly the whole part, a pixel near white almost none of it. The sky, dark at the start, therefore rises with every part, while the core of a star, bright from the start, hardly changes, and the glow around it rises less than under one curve that lifts the sky as far. With 100 steps a star that peaks at 0.9 ends at about 0.93, where a single curve to the same sky takes it to 1, and its width at half its peak comes out about a tenth smaller.
-
-Before the first step the process measures the image. The black point is the level under which the share Clipped to black of all samples lies; samples at or under it become 0, and the others are spread so that 1 stays 1. The sky is the median of the samples of the measured area that are above Floor and not above Ceiling, taken in each colour channel. From these the process computes one midtone for all steps, chosen so that after the last step a pixel at the level of the sky has the value Background target, as the mean of its channels.
-
-All channels of a pixel take the same steps with the same weight, which comes from the mean of the channels or from the brightest one (Protect by), so the colour of a pixel is not shifted. Pixels without a value (NaN) keep none.
-
-In the program, on a GPU device the steps are computed in 32-bit floating point, which leaves every sample within 0.0001 of the exact result; with the processor chosen in the Device menu they are exact.
-
-The result looks flat, because the bright parts hardly moved: give it contrast afterwards with Curves or Histogram Stretch. With a single step, or two on a very dark sky, the curve can turn downwards over part of its range, so that a brighter part of a star ends darker than a fainter part around it; from three steps on the curve rises everywhere. A galaxy or nebula that covers much of the frame raises the median of the whole image: choose Measured on Rectangle and put the rectangle on empty sky. Under a bright sky raise Ceiling; the process says so when it finds the sky above it.
-
-The image stays as it is, with a message, when it has been stretched already: its sky is at or above the target, or the measured area has no sample between Floor and Ceiling and the median of its brighter samples is at or above the target. The process also stops with a message, without changing the image, when the measured area has no sample above Floor, when the sky lies above Ceiling (fewer than half of the area&apos;s samples above Floor are at or under Ceiling, and those are only the dark end of the sky&apos;s noise; or none is, while the sky is below the target or another channel has a sky between the limits), when the sky is at or under the black point, or when the given number of steps cannot reach the target.</source>
-        <translation>Verwenden Sie ihn als ersten Stretch eines linearen Bildes, wie es aus dem Stacking kommt, wenn die Sterne klein bleiben und ihre Farbe behalten sollen.
-
-Der Stretch wird in so viele gleiche Teile geteilt, wie Schritte angibt. Jeder Teil ist die Mitteltonkurve des Histogramm-Stretchs, aber ein Pixel nimmt nur einen Teil davon: je dunkler das Pixel in diesem Moment ist, desto mehr. Ein Pixel nahe Schwarz nimmt fast den ganzen Teil, ein Pixel nahe Weiß fast nichts davon. Der Himmel, am Anfang dunkel, steigt daher mit jedem Teil, während sich der Kern eines Sterns, von Anfang an hell, kaum ändert, und der Schein um ihn herum steigt weniger als unter einer einzigen Kurve, die den Himmel ebenso weit anhebt. Mit 100 Schritten endet ein Stern, dessen Spitze bei 0.9 liegt, bei etwa 0.93, wo eine einzelne Kurve zum selben Himmel ihn auf 1 bringt, und seine Breite auf halber Höhe fällt etwa ein Zehntel kleiner aus.
-
-Vor dem ersten Schritt misst der Prozess das Bild. Der Schwarzpunkt ist das Niveau, unter dem der Anteil Auf Schwarz beschnitten aller Werte liegt; Werte bei oder unter ihm werden 0, und die anderen werden so gespreizt, dass 1 bei 1 bleibt. Der Himmel ist der Median der Werte des gemessenen Bereichs, die über Untergrenze und nicht über Obergrenze liegen, in jedem Farbkanal genommen. Daraus berechnet der Prozess einen Mittelton für alle Schritte, so gewählt, dass nach dem letzten Schritt ein Pixel auf dem Niveau des Himmels den Wert Hintergrundziel hat, als Mittelwert seiner Kanäle.
-
-Alle Kanäle eines Pixels nehmen dieselben Schritte mit demselben Gewicht, das aus dem Mittelwert der Kanäle oder aus dem hellsten stammt (Schützen nach), daher verschiebt sich die Farbe eines Pixels nicht. Pixel ohne Wert (NaN) behalten keinen.
-
-Im Programm werden die Schritte auf einem GPU-Gerät in 32-Bit-Gleitkomma berechnet, was jeden Wert innerhalb von 0.0001 des exakten Ergebnisses lässt; mit dem im Menü Gerät gewählten Prozessor sind sie exakt.
-
-Das Ergebnis wirkt flach, weil sich die hellen Teile kaum bewegt haben: Geben Sie ihm danach mit Kurven oder Histogramm-Stretch Kontrast. Mit einem einzigen Schritt, oder zweien bei sehr dunklem Himmel, kann die Kurve über einen Teil ihres Bereichs nach unten drehen, sodass ein hellerer Teil eines Sterns dunkler endet als ein schwächerer Teil um ihn herum; ab drei Schritten steigt die Kurve überall. Eine Galaxie oder ein Nebel, der einen großen Teil des Bildes bedeckt, hebt den Median des ganzen Bildes an: Wählen Sie Gemessen an: Rechteck und legen Sie das Rechteck auf leeren Himmel. Erhöhen Sie bei hellem Himmel Obergrenze; der Prozess sagt es, wenn er den Himmel darüber findet.
-
-Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde: Sein Himmel liegt bei oder über dem Ziel, oder der gemessene Bereich hat keinen Wert zwischen Untergrenze und Obergrenze, und der Median seiner helleren Werte liegt bei oder über dem Ziel. Der Prozess bricht auch mit einer Meldung ab, ohne das Bild zu ändern, wenn der gemessene Bereich keinen Wert über Untergrenze hat, wenn der Himmel über Obergrenze liegt (weniger als die Hälfte der Werte des Bereichs über Untergrenze liegen bei oder unter Obergrenze, und diese sind nur das dunkle Ende des Himmelsrauschens; oder keiner, während der Himmel unter dem Ziel liegt oder ein anderer Kanal einen Himmel zwischen den Grenzen hat), wenn der Himmel bei oder unter dem Schwarzpunkt liegt oder wenn die angegebene Zahl von Schritten das Ziel nicht erreichen kann.</translation>
-    </message>
-    <message>
         <source>Value of the sky&apos;s median after the last step, from 0 (black) to 1 (white); 0.125 by default. A higher target shows fainter outer structure, at the price of a brighter and noisier sky.</source>
         <translation>Wert des Medians des Himmels nach dem letzten Schritt, von 0 (Schwarz) bis 1 (Weiß); standardmäßig 0.125. Ein höheres Ziel zeigt schwächere äußere Struktur, um den Preis eines helleren und verrauschteren Himmels.</translation>
-    </message>
-    <message>
-        <source>Into how many weighted parts the stretch is split, 1 to 1000; 100 by default. More parts hold the stars back more evenly and take proportionally longer. With one part, or two on a very dark sky, the curve can turn downwards so that a brighter part of a star ends darker than a fainter one; from three on it cannot.</source>
-        <translation>In wie viele gewichtete Teile der Stretch geteilt wird, 1 bis 1000; standardmäßig 100. Mehr Teile halten die Sterne gleichmäßiger zurück und dauern entsprechend länger. Mit einem Teil, oder zweien bei sehr dunklem Himmel, kann die Kurve nach unten drehen, sodass ein hellerer Teil eines Sterns dunkler endet als ein schwächerer; ab drei kann sie es nicht.</translation>
     </message>
     <message>
         <source>At 0 the black point is the darkest sample, so that one dead pixel can decide it. Above 0, that percentage of all samples, the darkest ones, is set to 0 instead (up to 1 %; 0.05 % by default), which puts the black point a little under the sky.</source>
@@ -36168,10 +36629,6 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
     <message>
         <source>The average of the channels. Stars end a little brighter than with Brightest channel.</source>
         <translation>Der Mittelwert der Kanäle. Sterne enden etwas heller als mit Hellster Kanal.</translation>
-    </message>
-    <message>
-        <source>Use the maximum of R, G and B. A single bright channel then protects all three, preserving the colour of vivid stars.</source>
-        <translation>Verwendet den höchsten Wert aus R, G und B. Schon ein heller Kanal schützt dadurch alle drei Kanäle. So behalten farbintensive Sterne ihre Farbe.</translation>
     </message>
     <message>
         <source>Which pixels the sky&apos;s median is taken from. Choose Rectangle when a large object would raise the median of the whole image.</source>
@@ -36214,8 +36671,44 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Mittelwert der Kanäle</translation>
     </message>
     <message>
+        <source>Use it as the first stretch of a linear image, as stacking leaves it, when the stars should stay small and keep their colour.
+
+The stretch is split into Steps equal parts. Each part is the midtone curve of Histogram Stretch, but a pixel takes only some of it: the darker the pixel is at that moment, the more. A pixel near black takes nearly the whole part, a pixel near white almost none of it. The sky, dark at the start, therefore rises with every part, while the core of a star, bright from the start, hardly changes, and the glow around it rises less than under one curve that lifts the sky as far. With 100 steps a star that peaks at 0.9 ends at about 0.93, where a single curve to the same sky takes it to 1, and its width at half its peak comes out about a tenth smaller.
+
+Before the first step the process measures the image. The black point is the level under which the share Clipped to black of all samples lies; samples at or under it become 0, and the others are spread so that 1 stays 1. The sky is the median of the samples of the measured area that are above Floor and not above Ceiling, taken in each colour channel. From these the process computes one midtone for all steps, chosen so that after the last step a pixel at the level of the sky has the value Background target, as the mean of its channels.
+
+All channels of a pixel take the same steps with the same weight, which comes from the mean of the channels or from the brightest one (Protect by), so the order of the channels stays: the strongest remains the strongest. Colours still become paler, because the curve lifts the weaker channels by a larger factor. Pixels without a value (NaN) keep none.
+
+In the program, on a GPU device the steps are computed in 32-bit floating point, which leaves every sample within 0.0001 of the exact result; with the processor chosen in the Device menu they are exact.
+
+The result looks flat, because the bright parts hardly moved: give it contrast afterwards with Curves or Histogram Stretch. With few steps, if the sky is very dark or Background target high, the curve can turn downwards over part of its range, so that a brighter part of a star ends darker than a fainter part around it. This happens where the midtone that the process reports is below about 0.047; more steps raise it. A galaxy or nebula that covers much of the frame raises the median of the whole image: choose Measured on Rectangle and put the rectangle on empty sky. Under a bright sky raise Ceiling; the process says so when it finds the sky above it.
+
+The image stays as it is, with a message, when it has been stretched already: its sky is at or above the target, or the measured area has no sample between Floor and Ceiling and the median of its brighter samples is at or above the target. The process also stops with a message, without changing the image, when the measured area has no sample above Floor, when the sky lies above Ceiling (fewer than half of the area&apos;s samples above Floor are at or under Ceiling, and those are only the dark end of the sky&apos;s noise; or none is, while the sky is below the target or another channel has a sky between the limits), when the sky is at or under the black point, or when the given number of steps cannot reach the target.</source>
+        <translation>Verwenden Sie ihn als ersten Stretch eines linearen Bildes, wie es aus dem Stacking kommt, wenn die Sterne klein bleiben und ihre Farbe behalten sollen.
+
+Der Stretch wird in so viele gleiche Teile geteilt, wie Schritte angibt. Jeder Teil ist die Mitteltonkurve des Histogramm-Stretchs, aber ein Pixel nimmt nur einen Teil davon: je dunkler das Pixel in diesem Moment ist, desto mehr. Ein Pixel nahe Schwarz nimmt fast den ganzen Teil, ein Pixel nahe Weiß fast nichts davon. Der Himmel, am Anfang dunkel, steigt daher mit jedem Teil, während sich der Kern eines Sterns, von Anfang an hell, kaum ändert, und der Schein um ihn herum steigt weniger als unter einer einzigen Kurve, die den Himmel ebenso weit anhebt. Mit 100 Schritten endet ein Stern, dessen Spitze bei 0.9 liegt, bei etwa 0.93, wo eine einzelne Kurve zum selben Himmel ihn auf 1 bringt, und seine Breite auf halber Höhe fällt etwa ein Zehntel kleiner aus.
+
+Vor dem ersten Schritt misst der Prozess das Bild. Der Schwarzpunkt ist das Niveau, unter dem der Anteil Auf Schwarz beschnitten aller Werte liegt; Werte bei oder unter ihm werden 0, und die anderen werden so gespreizt, dass 1 bei 1 bleibt. Der Himmel ist der Median der Werte des gemessenen Bereichs, die über Untergrenze und nicht über Obergrenze liegen, in jedem Farbkanal genommen. Daraus berechnet der Prozess einen Mittelton für alle Schritte, so gewählt, dass nach dem letzten Schritt ein Pixel auf dem Niveau des Himmels den Wert Hintergrundziel hat, als Mittelwert seiner Kanäle.
+
+Alle Kanäle eines Pixels nehmen dieselben Schritte mit demselben Gewicht, das aus dem Mittelwert der Kanäle oder aus dem hellsten stammt (Schützen nach), daher bleibt die Reihenfolge der Kanäle: Der stärkste bleibt der stärkste. Farben werden trotzdem blasser, weil die Kurve die schwächeren Kanäle um einen größeren Faktor anhebt. Pixel ohne Wert (NaN) behalten keinen.
+
+Im Programm werden die Schritte auf einem GPU-Gerät in 32-Bit-Gleitkomma berechnet, was jeden Wert innerhalb von 0.0001 des exakten Ergebnisses lässt; mit dem im Menü Gerät gewählten Prozessor sind sie exakt.
+
+Das Ergebnis wirkt flach, weil sich die hellen Teile kaum bewegt haben: Geben Sie ihm danach mit Kurven oder Histogramm-Stretch Kontrast. Mit wenigen Schritten, wenn der Himmel sehr dunkel oder Hintergrundziel hoch ist, kann die Kurve über einen Teil ihres Bereichs nach unten drehen, sodass ein hellerer Teil eines Sterns dunkler endet als ein schwächerer Teil um ihn herum. Das geschieht, wo der Mittelton, den der Prozess meldet, unter etwa 0,047 liegt; mehr Schritte heben ihn an. Eine Galaxie oder ein Nebel, der einen großen Teil des Bildes bedeckt, hebt den Median des ganzen Bildes an: Wählen Sie Gemessen an: Rechteck und legen Sie das Rechteck auf leeren Himmel. Erhöhen Sie bei hellem Himmel Obergrenze; der Prozess sagt es, wenn er den Himmel darüber findet.
+
+Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde: Sein Himmel liegt bei oder über dem Ziel, oder der gemessene Bereich hat keinen Wert zwischen Untergrenze und Obergrenze, und der Median seiner helleren Werte liegt bei oder über dem Ziel. Der Prozess bricht auch mit einer Meldung ab, ohne das Bild zu ändern, wenn der gemessene Bereich keinen Wert über Untergrenze hat, wenn der Himmel über Obergrenze liegt (weniger als die Hälfte der Werte des Bereichs über Untergrenze liegen bei oder unter Obergrenze, und diese sind nur das dunkle Ende des Himmelsrauschens; oder keiner, während der Himmel unter dem Ziel liegt oder ein anderer Kanal einen Himmel zwischen den Grenzen hat), wenn der Himmel bei oder unter dem Schwarzpunkt liegt oder wenn die angegebene Zahl von Schritten das Ziel nicht erreichen kann.</translation>
+    </message>
+    <message>
+        <source>Into how many weighted parts the stretch is split, 1 to 1000; 100 by default. More parts hold the stars back more evenly and take proportionally longer. With few parts, if the sky is very dark or Background target high, the curve can turn downwards, so that a brighter part of a star ends darker than a fainter one; more parts prevent it.</source>
+        <translation>In wie viele gewichtete Teile der Stretch geteilt wird, 1 bis 1000; standardmäßig 100. Mehr Teile halten die Sterne gleichmäßiger zurück und dauern entsprechend länger. Mit wenigen Teilen, wenn der Himmel sehr dunkel oder Hintergrundziel hoch ist, kann die Kurve nach unten drehen, sodass ein hellerer Teil eines Sterns dunkler endet als ein schwächerer; mehr Teile verhindern das.</translation>
+    </message>
+    <message>
         <source>Brightest channel</source>
         <translation>Hellster Kanal</translation>
+    </message>
+    <message>
+        <source>Use the largest of all channels of the image. A single bright channel then protects all of them, which keeps more of the colour of vivid stars.</source>
+        <translation>Verwendet den größten Wert aller Kanäle des Bildes. Schon ein heller Kanal schützt dadurch alle. So behalten farbintensive Sterne mehr von ihrer Farbe.</translation>
     </message>
     <message>
         <source>Measured on</source>
@@ -36285,10 +36778,6 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>by the number of frames: none for 1 or 2, for 3 to 5 percentile clipping for flats and min/max for bias and dark frames, robust sigma clipping for 6 to 9, winsorised sigma clipping from 10.</source>
-        <translation>nach der Zahl der Aufnahmen: keine bei 1 oder 2, bei 3 bis 5 Perzentil-Clipping für Flats und Min/Max für Bias- und Dark-Aufnahmen, robustes Sigma-Clipping bei 6 bis 9, winsorisiertes Sigma-Clipping ab 10.</translation>
-    </message>
-    <message>
         <source>None</source>
         <translation>Keine</translation>
     </message>
@@ -36329,12 +36818,24 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Sigma-Clipping mit der medianen absoluten Abweichung als Streuung: findet Ausreißer unter wenigen Aufnahmen, lässt aber mehr gute Werte aus.</translation>
     </message>
     <message>
-        <source>Winsorised sigma clipping</source>
-        <translation>Winsorisiertes Sigma-Clipping</translation>
+        <source>Sigma clipping: samples further below the centre than this many standard deviations are left out; the robust methods take robust ones.</source>
+        <translation>Sigma-Clipping: Werte, die mehr als so viele Standardabweichungen unter dem Zentrum liegen, werden ausgelassen; die robusten Methoden nehmen robuste.</translation>
     </message>
     <message>
-        <source>as robust sigma clipping, with a centre and spread that outliers move less; best from about 10 frames.</source>
-        <translation>wie robustes Sigma-Clipping, mit Zentrum und Streuung, die Ausreißer weniger verschieben; am besten ab etwa 10 Aufnahmen.</translation>
+        <source>Sigma clipping: samples further above the centre than this many standard deviations are left out; the robust methods take robust ones.</source>
+        <translation>Sigma-Clipping: Werte, die mehr als so viele Standardabweichungen über dem Zentrum liegen, werden ausgelassen; die robusten Methoden nehmen robuste.</translation>
+    </message>
+    <message>
+        <source>by the number of frames: none for 1 or 2, for 3 to 5 percentile clipping for flats and min/max for bias and dark frames, robust sigma clipping for 6 to 9, robust winsorised sigma clipping from 10.</source>
+        <translation>nach der Zahl der Aufnahmen: keine bei 1 oder 2, bei 3 bis 5 Perzentil-Clipping für Flats und Min/Max für Bias- und Dark-Aufnahmen, robustes Sigma-Clipping bei 6 bis 9, robustes winsorisiertes Sigma-Clipping ab 10.</translation>
+    </message>
+    <message>
+        <source>Robust winsorised sigma clipping</source>
+        <translation>Robustes winsorisiertes Sigma-Clipping</translation>
+    </message>
+    <message>
+        <source>as robust sigma clipping, with a centre and spread that outliers move less; best from about 10 frames. It is Integration&apos;s method of that name, not its winsorised sigma clipping.</source>
+        <translation>wie robustes Sigma-Clipping, mit Zentrum und Streuung, die Ausreißer weniger verschieben; am besten ab etwa 10 Aufnahmen. Es ist das Verfahren dieses Namens in Integration, nicht dessen winsorisiertes Sigma-Clipping.</translation>
     </message>
     <message>
         <source>Scale Bayer sites separately</source>
@@ -36361,20 +36862,12 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Untere Grenze</translation>
     </message>
     <message>
-        <source>Sigma clipping: samples further below the centre than this many robust standard deviations are left out.</source>
-        <translation>Sigma-Clipping: Werte, die mehr als so viele robuste Standardabweichungen unter dem Zentrum liegen, werden ausgelassen.</translation>
-    </message>
-    <message>
         <source>σ</source>
         <translation>σ</translation>
     </message>
     <message>
         <source>High limit</source>
         <translation>Obere Grenze</translation>
-    </message>
-    <message>
-        <source>Sigma clipping: samples further above the centre than this many robust standard deviations are left out.</source>
-        <translation>Sigma-Clipping: Werte, die mehr als so viele robuste Standardabweichungen über dem Zentrum liegen, werden ausgelassen.</translation>
     </message>
     <message>
         <source>Lowest left out</source>
@@ -36420,6 +36913,22 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Setzt Schwarz- und Weißpunkt im Histogramm und hellt die Mitteltöne mit einer glatten Kurve auf oder ab, die Schwarz und Weiß an ihrem Platz lässt.</translation>
     </message>
     <message>
+        <source>Changes the brightness of every pixel in two steps. First the black point and the white point choose the range of brightness to keep: values at or below the black point become black, values at or above the white point become white, and the values between them are spread over the whole range from black to white. Then a smooth curve brightens or darkens everything between black and white. Midtone sets how far from the black point towards the white point a value must lie to become middle grey. Black stays black and white stays white.
+
+This is the classic way to make a linear image, as it comes from stacking, visible. A small midtone value brightens the faint parts strongly; a black point slightly below the sky background darkens the background without cutting into faint detail. Pixels without a value stay without a value.
+
+Every colour channel is stretched with the same settings. Red, green and blue can each have a stretch of their own as well, with their own black point, midtone and white point: these act first, each on its channel, and the stretch of all channels then acts on what they give, as the curves of the single channels come before the curve of every channel in Curves. A channel whose own points are at their defaults (0, 0.5 and 1) has no stretch of its own, and an image of fewer than three channels has none; with more, the further channels have only the stretch of all channels. Each channel by itself is the earlier way of giving the channels their own points; settings stored with it keep their meaning, and Display Stretch hands over a stretch whose channels differ with it on.
+
+With the default settings the image is not changed, except that values below black or above white are clipped.</source>
+        <translation>Ändert die Helligkeit jedes Pixels in zwei Schritten. Zuerst wählen Schwarzpunkt und Weißpunkt den Helligkeitsbereich, der erhalten bleibt: Werte bei oder unter dem Schwarzpunkt werden schwarz, Werte bei oder über dem Weißpunkt werden weiß, und die Werte dazwischen werden über den ganzen Bereich von Schwarz bis Weiß gespreizt. Dann hellt eine glatte Kurve die Werte zwischen Schwarz und Weiß auf oder dunkelt sie ab. Mittelton gibt an, wie weit ein Wert vom Schwarzpunkt in Richtung Weißpunkt liegen muss, damit er zu mittlerem Grau wird. Schwarz bleibt schwarz und Weiß bleibt weiß.
+
+Das ist der klassische Weg, ein lineares Bild, wie es aus dem Stacking kommt, sichtbar zu machen. Ein kleiner Mitteltonwert hellt die schwachen Teile stark auf; ein Schwarzpunkt knapp unter dem Himmelshintergrund dunkelt den Hintergrund ab, ohne in schwaches Detail zu schneiden. Pixel ohne Wert bleiben ohne Wert.
+
+Jeder Farbkanal wird mit denselben Einstellungen gestretcht. Rot, Grün und Blau können zudem jeweils einen eigenen Stretch haben, mit eigenem Schwarzpunkt, Mittelton und Weißpunkt: Diese wirken zuerst, jeder auf seinen Kanal, und der Stretch aller Kanäle wirkt dann auf das, was sie ergeben, so wie in Kurven die Kurven der einzelnen Kanäle vor der Kurve aller Kanäle kommen. Ein Kanal, dessen eigene Punkte bei ihren Standardwerten (0, 0.5 und 1) stehen, hat keinen eigenen Stretch, und ein Bild mit weniger als drei Kanälen hat keinen; bei mehr haben die weiteren Kanäle nur den Stretch aller Kanäle. Jeder Kanal für sich ist der frühere Weg, den Kanälen eigene Punkte zu geben; mit ihm gespeicherte Einstellungen behalten ihre Bedeutung, und Anzeige-Stretch übergibt einen Stretch, dessen Kanäle sich unterscheiden, mit diesem Schalter ein.
+
+Mit den Standardeinstellungen wird das Bild nicht verändert, außer dass Werte unter Schwarz oder über Weiß beschnitten werden.</translation>
+    </message>
+    <message>
         <source>Black point</source>
         <translation>Schwarzpunkt</translation>
     </message>
@@ -36446,26 +36955,6 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
     <message>
         <source>Each channel by itself</source>
         <translation>Jeder Kanal für sich</translation>
-    </message>
-    <message>
-        <source>Changes the brightness of every pixel in two steps. First the black point and the white point choose the range of brightness to keep: values at or below the black point become black, values at or above the white point become white, and the values between them are spread over the whole range from black to white. Then a smooth curve brightens or darkens everything between black and white. Midtone sets how far from the black point towards the white point a value must lie to become middle grey. Black stays black and white stays white.
-
-This is the classic way to make a linear image, as it comes from stacking, visible. A small midtone value brightens the faint parts strongly; a black point slightly below the sky background darkens the background without cutting into faint detail. Pixels without a value stay without a value.
-
-Every colour channel is stretched with the same settings. Red, green and blue can each have a stretch of their own as well, with their own black point, midtone and white point: these act first, each on its channel, and the stretch of all channels then acts on what they give, as the curves of the single channels come before the curve of every channel in Curves. A channel whose own points are at their defaults (0, 0.5 and 1) has no stretch of its own, and an image of fewer than three channels has none; with more, the further channels have only the stretch of all channels. Each channel by itself is the earlier way of giving the channels their own points, kept so that settings stored with it keep their meaning.
-
-With the default settings the image is not changed, except that values below black or above white are clipped.</source>
-        <translation>Ändert die Helligkeit jedes Pixels in zwei Schritten. Zuerst wählen Schwarzpunkt und Weißpunkt den Helligkeitsbereich, der erhalten bleibt: Werte bei oder unter dem Schwarzpunkt werden schwarz, Werte bei oder über dem Weißpunkt werden weiß, und die Werte dazwischen werden über den ganzen Bereich von Schwarz bis Weiß gespreizt. Dann hellt eine glatte Kurve die Werte zwischen Schwarz und Weiß auf oder dunkelt sie ab. Mittelton gibt an, wie weit ein Wert vom Schwarzpunkt in Richtung Weißpunkt liegen muss, damit er zu mittlerem Grau wird. Schwarz bleibt schwarz und Weiß bleibt weiß.
-
-Das ist der klassische Weg, ein lineares Bild, wie es aus dem Stacking kommt, sichtbar zu machen. Ein kleiner Mitteltonwert hellt die schwachen Teile stark auf; ein Schwarzpunkt knapp unter dem Himmelshintergrund dunkelt den Hintergrund ab, ohne in schwaches Detail zu schneiden. Pixel ohne Wert bleiben ohne Wert.
-
-Jeder Farbkanal wird mit denselben Einstellungen gestretcht. Rot, Grün und Blau können zudem jeweils einen eigenen Stretch haben, mit eigenem Schwarzpunkt, Mittelton und Weißpunkt: Diese wirken zuerst, jeder auf seinen Kanal, und der Stretch aller Kanäle wirkt dann auf das, was sie ergeben, so wie in Kurven die Kurven der einzelnen Kanäle vor der Kurve aller Kanäle kommen. Ein Kanal, dessen eigene Punkte bei ihren Standardwerten (0, 0.5 und 1) stehen, hat keinen eigenen Stretch, und ein Bild mit weniger als drei Kanälen hat keinen; bei mehr haben die weiteren Kanäle nur den Stretch aller Kanäle. Jeder Kanal für sich ist der frühere Weg, den Kanälen eigene Punkte zu geben, beibehalten, damit mit ihm gespeicherte Einstellungen ihre Bedeutung behalten.
-
-Mit den Standardeinstellungen wird das Bild nicht verändert, außer dass Werte unter Schwarz oder über Weiß beschnitten werden.</translation>
-    </message>
-    <message>
-        <source>The earlier way of giving each channel its own points, kept so that settings stored with it keep their meaning. Off: Black point, Midtone and White point are those of all channels, after the single channels&apos; own stretches. On: those three are the red channel&apos;s, green and blue each have their own below, further channels take the red channel&apos;s and a mono image uses the red channel&apos;s; the single channels&apos; own stretches are not used.</source>
-        <translation>Der frühere Weg, jedem Kanal eigene Punkte zu geben, beibehalten, damit mit ihm gespeicherte Einstellungen ihre Bedeutung behalten. Aus: Schwarzpunkt, Mittelton und Weißpunkt sind die aller Kanäle, nach den eigenen Stretches der einzelnen Kanäle. Ein: Diese drei sind die des roten Kanals, Grün und Blau haben darunter jeweils eigene, weitere Kanäle nehmen die des roten Kanals, und ein Monobild verwendet die des roten Kanals; die eigenen Stretches der einzelnen Kanäle werden nicht verwendet.</translation>
     </message>
     <message>
         <source>Black point (green)</source>
@@ -36518,6 +37007,10 @@ Mit den Standardeinstellungen wird das Bild nicht verändert, außer dass Werte 
     <message>
         <source>Black point (red channel)</source>
         <translation>Schwarzpunkt (roter Kanal)</translation>
+    </message>
+    <message>
+        <source>The earlier way of giving each channel its own points. Settings stored with it keep their meaning, and Display Stretch hands over a stretch whose channels differ with it on. Off: Black point, Midtone and White point are those of all channels, after the single channels&apos; own stretches. On: those three are the red channel&apos;s, green and blue each have their own below, further channels take the red channel&apos;s and a mono image uses the red channel&apos;s; the single channels&apos; own stretches are not used.</source>
+        <translation>Der frühere Weg, jedem Kanal eigene Punkte zu geben. Mit ihm gespeicherte Einstellungen behalten ihre Bedeutung, und Anzeige-Stretch übergibt einen Stretch, dessen Kanäle sich unterscheiden, mit diesem Schalter ein. Aus: Schwarzpunkt, Mittelton und Weißpunkt sind die aller Kanäle, nach den eigenen Stretches der einzelnen Kanäle. Ein: Diese drei sind die des roten Kanals, Grün und Blau haben darunter jeweils eigene, weitere Kanäle nehmen die des roten Kanals, und ein Monobild verwendet die des roten Kanals; die eigenen Stretches der einzelnen Kanäle werden nicht verwendet.</translation>
     </message>
     <message>
         <source>The black point of the red channel&apos;s own stretch, which acts on that channel before the stretch of all channels. With its own points at 0, 0.5 and 1, the defaults, the channel has no stretch of its own; an image of fewer than three channels has none, and neither does one with Each channel by itself on.</source>
@@ -37010,24 +37503,24 @@ Werte werden nicht beschnitten: Eine Verschiebung kann dunkle Pixel eines Kanals
     <message>
         <source>Replaces every sample with the value of an expression, such as max(0, v - 0.01) * 1.2, which subtracts 0.01 and brightens by a fifth without going below 0. The expression is computed for every pixel and every channel: v is the sample being computed, r, g and b are the red, green and blue samples of the same pixel (colour images only), and x and y are the column and row of the pixel, counted from 0 at the top left; width and height are the size of the image and pi is 3.14159...
 
-Write numbers with &apos;.&apos; as the decimal separator (0.25, 1e-3) and combine values with + - * / and ^ (power), with parentheses as needed. Comparisons (&lt; &lt;= &gt; &gt;= == !=) give 1 for true and 0 for false; and, or and not combine them, and if(condition, a, b) gives a where the condition holds and b elsewhere: if(v &gt; 0.8, 0.8, v) limits bright samples. The functions are abs, sqrt, exp, log, log10, floor, ceil, round, asinh, pow(a, b), min and max (of two or more values), clamp(a, low, high), mix(a, b, t) (from a to b as t goes from 0 to 1), finite(a) (1 for a sample with a value, 0 otherwise) and by_channel(a, b, c) (a for red, b for green, c for blue: one value per channel). Statistics of the image before the change are available as median(v), mean(v), mad(v) (median absolute deviation), noise(v) (the noise estimated from the MAD), stddev(v), lowest(v) and highest(v); instead of v, name a channel with r, g or b. They ignore pixels without a value.
+Write numbers with &apos;.&apos; as the decimal separator (0.25, 1e-3) and combine values with + - * / and ^ (power), with parentheses as needed. Comparisons (&lt; &lt;= &gt; &gt;= == !=) give 1 for true and 0 for false; and, or and not combine them, and if(condition, a, b) gives a where the condition holds and b elsewhere: if(v &gt; 0.8, 0.8, v) limits bright samples. The functions are abs, sqrt, exp, log, log10, floor, ceil, round, asinh, pow(a, b), min and max (of two or more values), clamp(a, low, high), mix(a, b, t) (from a to b as t goes from 0 to 1), finite(a) (1 for a sample with a value, 0 otherwise) and by_channel(a, b, c) (a for red, b for green, c for blue: one value per channel). Statistics of the image before the change are available as median(v), mean(v), mad(v) (median absolute deviation), noise(v) (1.4826 times the MAD, the noise where most of the channel is empty sky; Noise in Statistics is measured on the finest detail instead), stddev(v), lowest(v) and highest(v); instead of v, name a channel with r, g or b. They ignore pixels without a value.
 
 Other images: image(&quot;Ha&quot;) is the sample of the image named Ha at the same pixel, image(&quot;Ha&quot;, r) its red sample (g green, b blue). Write the name between double quotation marks, as the window of the image shows it, spaces and brackets included; a quotation mark in a name is written twice. Without a channel, a colour image gives the channel being computed and a grey image its one channel to every channel. The images must have the size of the image computed from, and the statistics take them too: image(&quot;Ha&quot;) - median(image(&quot;Ha&quot;)). In the program the names are those of the open images, and image(&quot;name&quot;) reads that image with all its visible layers (without the display stretch), as it is when the process starts; the image itself may be named too and is then read as it was before the change. On the command line the names are the paths of files; in Python, the names under which pixel_math_images is given the images. A step that reads other images keeps its result in the history and is never computed again, and such an expression cannot be an adjustment layer.
 
 Result: the process changes the image and keeps its channels, or in the program it makes a new image and leaves the image as it is. A new image has one channel where by_channel gives one value and three where it gives three; without by_channel it has the most channels among the image and the images read without a channel. So by_channel(image(&quot;SII&quot;), image(&quot;Ha&quot;), image(&quot;OIII&quot;)) makes a colour image from three grey ones.
 
-The arithmetic is done in double precision and the result rounded to the image&apos;s precision once. Nothing is clipped: use clamp(..., 0, 1) to keep the result in the usual range. A result with samples outside 0 to 1 is kept, and the step says how many there are, with the highest and lowest; so it does for infinite values and values missing where the samples the expression names had values. A division by 0 gives an infinite value (0 / 0 gives no value), as do results too large for the image; sqrt and log of negative numbers give no value. Pixels without a value give no value in any calculation that uses them, comparisons included, so they stay without a value unless the expression replaces them, as if(finite(v), v, 0) does.
+The arithmetic is done in double precision and the result rounded to the image&apos;s precision once. Nothing is clipped: use clamp(..., 0, 1) to keep the result in the usual range. A result with samples outside 0 to 1 is kept, and the step says how many there are, with the highest and lowest; so it does for infinite values and values missing where the samples the expression names had values. A division by 0 gives an infinite value (0 / 0 gives no value), as do results too large for the image; sqrt and log of negative numbers give no value. Pixels without a value give no value in any calculation that uses them, comparisons included (the branch that if does not take and what by_channel gives to other channels are not used), so they stay without a value unless the expression replaces them, as if(finite(v), v, 0) does.
 
 The result counts as a stretched image, since an expression can change brightness in any way. Mistakes are reported with the character where they are, before anything is computed.</source>
         <translation>Ersetzt jeden Wert durch den Wert eines Ausdrucks, etwa max(0, v - 0.01) * 1.2, der 0.01 abzieht und um ein Fünftel aufhellt, ohne unter 0 zu gehen. Der Ausdruck wird für jedes Pixel und jeden Kanal berechnet: v ist der berechnete Wert, r, g und b sind der rote, grüne und blaue Wert desselben Pixels (nur Farbbilder), und x und y sind Spalte und Zeile des Pixels, gezählt ab 0 oben links; width und height sind die Größe des Bildes, und pi ist 3.14159...
 
-Schreiben Sie Zahlen mit &apos;.&apos; als Dezimaltrennzeichen (0.25, 1e-3) und verknüpfen Sie Werte mit + - * / und ^ (Potenz), mit Klammern nach Bedarf. Vergleiche (&lt; &lt;= &gt; &gt;= == !=) ergeben 1 für wahr und 0 für falsch; and, or und not verknüpfen sie, und if(condition, a, b) ergibt a, wo die Bedingung gilt, und sonst b: if(v &gt; 0.8, 0.8, v) begrenzt helle Werte. Die Funktionen sind abs, sqrt, exp, log, log10, floor, ceil, round, asinh, pow(a, b), min und max (von zwei oder mehr Werten), clamp(a, low, high), mix(a, b, t) (von a nach b, während t von 0 nach 1 geht), finite(a) (1 für einen Wert mit Inhalt, sonst 0) und by_channel(a, b, c) (a für Rot, b für Grün, c für Blau: ein Wert je Kanal). Statistiken des Bildes vor der Änderung stehen als median(v), mean(v), mad(v) (mediane absolute Abweichung), noise(v) (das aus der MAD geschätzte Rauschen), stddev(v), lowest(v) und highest(v) zur Verfügung; nennen Sie statt v einen Kanal mit r, g oder b. Sie übergehen Pixel ohne Wert.
+Schreiben Sie Zahlen mit &apos;.&apos; als Dezimaltrennzeichen (0.25, 1e-3) und verknüpfen Sie Werte mit + - * / und ^ (Potenz), mit Klammern nach Bedarf. Vergleiche (&lt; &lt;= &gt; &gt;= == !=) ergeben 1 für wahr und 0 für falsch; and, or und not verknüpfen sie, und if(condition, a, b) ergibt a, wo die Bedingung gilt, und sonst b: if(v &gt; 0.8, 0.8, v) begrenzt helle Werte. Die Funktionen sind abs, sqrt, exp, log, log10, floor, ceil, round, asinh, pow(a, b), min und max (von zwei oder mehr Werten), clamp(a, low, high), mix(a, b, t) (von a nach b, während t von 0 nach 1 geht), finite(a) (1 für einen Wert mit Inhalt, sonst 0) und by_channel(a, b, c) (a für Rot, b für Grün, c für Blau: ein Wert je Kanal). Statistiken des Bildes vor der Änderung stehen als median(v), mean(v), mad(v) (mediane absolute Abweichung), noise(v) (das 1.4826-Fache der MAD, das Rauschen, wo der Kanal zum größten Teil leerer Himmel ist; Rauschen in Statistik wird dagegen an den feinsten Details gemessen), stddev(v), lowest(v) und highest(v) zur Verfügung; nennen Sie statt v einen Kanal mit r, g oder b. Sie übergehen Pixel ohne Wert.
 
 Andere Bilder: image(&quot;Ha&quot;) ist der Wert des Bildes namens Ha am selben Pixel, image(&quot;Ha&quot;, r) sein roter Wert (g grün, b blau). Schreiben Sie den Namen zwischen doppelte Anführungszeichen, wie das Fenster des Bildes ihn zeigt, Leerzeichen und Klammern eingeschlossen; ein Anführungszeichen in einem Namen wird doppelt geschrieben. Ohne Kanal liefert ein Farbbild den berechneten Kanal und ein Graubild seinen einen Kanal für jeden Kanal. Die Bilder müssen die Größe des Bildes haben, aus dem berechnet wird, und auch die Statistiken nehmen sie an: image(&quot;Ha&quot;) - median(image(&quot;Ha&quot;)). Im Programm sind die Namen die der offenen Bilder, und image(&quot;name&quot;) liest dieses Bild mit allen sichtbaren Ebenen (ohne den Anzeige-Stretch), wie es beim Start des Prozesses ist; das Bild selbst darf ebenfalls genannt werden und wird dann so gelesen, wie es vor der Änderung war. Auf der Kommandozeile sind die Namen Dateipfade; in Python die Namen, unter denen pixel_math_images die Bilder erhält. Ein Schritt, der andere Bilder liest, behält sein Ergebnis im Protokoll und wird nie erneut berechnet, und ein solcher Ausdruck kann keine Einstellungsebene sein.
 
 Ergebnis: Der Prozess ändert das Bild und behält seine Kanäle, oder er erstellt im Programm ein neues Bild und lässt das Bild, wie es ist. Ein neues Bild hat einen Kanal, wo by_channel einen Wert liefert, und drei, wo es drei liefert; ohne by_channel hat es die meisten Kanäle unter dem Bild und den ohne Kanal gelesenen Bildern. So erstellt by_channel(image(&quot;SII&quot;), image(&quot;Ha&quot;), image(&quot;OIII&quot;)) aus drei Graubildern ein Farbbild.
 
-Die Arithmetik erfolgt in doppelter Genauigkeit, und das Ergebnis wird einmal auf die Genauigkeit des Bildes gerundet. Nichts wird beschnitten: Verwenden Sie clamp(..., 0, 1), um das Ergebnis im üblichen Bereich zu halten. Ein Ergebnis mit Werten außerhalb von 0 bis 1 bleibt erhalten, und der Schritt sagt, wie viele es sind, mit dem höchsten und dem niedrigsten; ebenso für unendliche Werte und fehlende Werte, wo die Werte, die der Ausdruck nennt, einen Inhalt hatten. Eine Division durch 0 ergibt einen unendlichen Wert (0 / 0 ergibt keinen Wert), ebenso Ergebnisse, die für das Bild zu groß sind; sqrt und log negativer Zahlen ergeben keinen Wert. Pixel ohne Wert ergeben in jeder Rechnung, die sie verwendet, keinen Wert, Vergleiche eingeschlossen, sodass sie ohne Wert bleiben, sofern der Ausdruck sie nicht ersetzt, wie if(finite(v), v, 0) es tut.
+Die Arithmetik erfolgt in doppelter Genauigkeit, und das Ergebnis wird einmal auf die Genauigkeit des Bildes gerundet. Nichts wird beschnitten: Verwenden Sie clamp(..., 0, 1), um das Ergebnis im üblichen Bereich zu halten. Ein Ergebnis mit Werten außerhalb von 0 bis 1 bleibt erhalten, und der Schritt sagt, wie viele es sind, mit dem höchsten und dem niedrigsten; ebenso für unendliche Werte und fehlende Werte, wo die Werte, die der Ausdruck nennt, einen Inhalt hatten. Eine Division durch 0 ergibt einen unendlichen Wert (0 / 0 ergibt keinen Wert), ebenso Ergebnisse, die für das Bild zu groß sind; sqrt und log negativer Zahlen ergeben keinen Wert. Pixel ohne Wert ergeben in jeder Rechnung, die sie verwendet, keinen Wert, Vergleiche eingeschlossen (der Zweig, den if nicht nimmt, und was by_channel anderen Kanälen gibt, werden nicht verwendet), sodass sie ohne Wert bleiben, sofern der Ausdruck sie nicht ersetzt, wie if(finite(v), v, 0) es tut.
 
 Das Ergebnis gilt als gestretchtes Bild, da ein Ausdruck die Helligkeit beliebig ändern kann. Fehler werden mit dem Zeichen gemeldet, an dem sie stehen, bevor etwas berechnet wird.</translation>
     </message>
@@ -37180,8 +37673,8 @@ Das Ergebnis gilt als gestretchtes Bild, da ein Ausdruck die Helligkeit beliebig
         <translation>die mittlere absolute Abweichung eines Kanals</translation>
     </message>
     <message>
-        <source>the noise of a channel, 1.4826 mad</source>
-        <translation>das Rauschen eines Kanals, 1.4826 mad</translation>
+        <source>1.4826 mad of a channel, the noise where most of it is empty sky</source>
+        <translation>1.4826 mad eines Kanals, das Rauschen, wo er zum größten Teil leerer Himmel ist</translation>
     </message>
     <message>
         <source>the standard deviation of a channel</source>
@@ -37392,14 +37885,14 @@ Das Ergebnis gilt als gestretchtes Bild, da ein Ausdruck die Helligkeit beliebig
     <message>
         <source>BlurXTerminator of RC Astro, a separate program that is not part of Starbench, corrects star shapes and sharpens stars and other details with its AI model. It expects a linear image, before any stretch. &quot;Correct only&quot; fixes star shapes (such as from tracking or optics) without sharpening; the sharpening parameters are then not used. Lunar/planetary mode is for images without stars, such as the Moon or a planet: it sharpens details only, with the PSF diameter given by hand, since there are no stars to measure the blur from. The RC-Astro command line documents no exception from the linear image for it.
 
-Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools take samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
+Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools rescale an image with samples outside 0 to 1 into that range. So that they do not, Starbench limits such samples to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
 
-The RC-Astro command line downloads its AI models from RC Astro the first time it needs them; Starbench downloads nothing and does not handle licences. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
+The RC-Astro command line downloads its AI models from RC Astro the first time it needs them. Starbench downloads nothing and neither activates nor stores a licence; it asks the tool which model versions your licence covers. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
         <translation>BlurXTerminator von RC Astro, ein eigenständiges Programm, das nicht Teil von Starbench ist, korrigiert Sternformen und schärft Sterne und andere Details mit seinem KI-Modell. Es erwartet ein lineares Bild, vor jedem Stretch. „Nur korrigieren“ korrigiert Sternformen (etwa durch Nachführung oder Optik), ohne zu schärfen; die Schärfungsparameter werden dann nicht verwendet. Mond-/Planetenmodus ist für Bilder ohne Sterne, etwa den Mond oder einen Planeten: Er schärft nur Details, mit dem von Hand angegebenen PSF-Durchmesser, da es keine Sterne gibt, an denen sich die Unschärfe messen ließe. Die Kommandozeile von RC-Astro dokumentiert dafür keine Ausnahme vom linearen Bild.
 
-Starbench übergibt das Bild der Kommandozeile von RC-Astro als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und übernimmt ihr Ergebnis; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge nehmen nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Inhalt auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
+Starbench übergibt das Bild der Kommandozeile von RC-Astro als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und übernimmt ihr Ergebnis; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge skalieren ein Bild mit Werten außerhalb von 0 bis 1 in diesen Bereich um. Damit sie das nicht tun, begrenzt Starbench solche Werte darauf und setzt Werte ohne Inhalt auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
 
-Die Kommandozeile von RC-Astro lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter; Starbench lädt nichts herunter und verwaltet keine Lizenzen. Ein Lauf kann ohne Grafikkarte Minuten dauern und lässt sich nicht in der Vorschau zeigen. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
+Die Kommandozeile von RC-Astro lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter. Starbench lädt nichts herunter und aktiviert und speichert keine Lizenz; es fragt das Werkzeug, welche Modellversionen Ihre Lizenz abdeckt. Ein Lauf kann ohne Grafikkarte Minuten dauern und lässt sich nicht in der Vorschau zeigen. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
     </message>
     <message>
         <source>Correct only</source>
@@ -37432,6 +37925,10 @@ Die Kommandozeile von RC-Astro lädt ihre KI-Modelle beim ersten Bedarf von RC A
     <message>
         <source>px</source>
         <translation>px</translation>
+    </message>
+    <message>
+        <source>Which version of the AI model of BlurXTerminator runs: the newest that its licence covers, or an earlier one, such as the one an earlier result was made with. Test in the settings of External Tools asks the RC-Astro command line for the versions; they are then listed here until Starbench closes, and one that the licence does not cover is refused. Without that answer the version is passed on as it is.</source>
+        <translation>Welche Version des KI-Modells von BlurXTerminator läuft: die neueste, die seine Lizenz abdeckt, oder eine frühere, etwa die, mit der ein früheres Ergebnis erstellt wurde. Testen in den Einstellungen unter Externe Programme fragt die Kommandozeile von RC-Astro nach den Versionen; danach werden sie hier aufgeführt, bis Starbench beendet wird, und eine, die die Lizenz nicht abdeckt, wird abgelehnt. Ohne diese Antwort wird die Version so weitergegeben, wie sie ist.</translation>
     </message>
     <message>
         <source>Tile overlap</source>
@@ -37480,10 +37977,6 @@ Die Kommandozeile von RC-Astro lädt ihre KI-Modelle beim ersten Bedarf von RC A
     <message>
         <source>Model version</source>
         <translation>Modellversion</translation>
-    </message>
-    <message>
-        <source>Which version of the AI model of BlurXTerminator runs: the newest that its licence covers, or an earlier one, such as the one an earlier result was made with. The versions are listed once Starbench has asked the RC-Astro command line (Test in the settings of External Tools, or starbench-cli tools); a version the licence does not cover is refused.</source>
-        <translation>Welche Version des KI-Modells von BlurXTerminator läuft: die neueste, die seine Lizenz abdeckt, oder eine frühere, etwa die, mit der ein früheres Ergebnis erstellt wurde. Die Versionen werden aufgeführt, sobald Starbench die Kommandozeile von RC-Astro gefragt hat (Testen in den Einstellungen unter Externe Programme, oder starbench-cli tools); eine Version, die die Lizenz nicht abdeckt, wird abgelehnt.</translation>
     </message>
     <message>
         <source>Model, tiles and device</source>
@@ -37535,14 +38028,14 @@ Die Kommandozeile von RC-Astro lädt ihre KI-Modelle beim ersten Bedarf von RC A
     <message>
         <source>NoiseXTerminator of RC Astro, a separate program that is not part of Starbench, reduces the noise of the image with its AI model. It works on linear and stretched images and does not stretch them. One strength serves the whole image; intensity/colour separation gives the noise of the intensity and that of the colour strengths of their own, frequency separation the fine and the coarse noise, and both together all four.
 
-Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools take samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
+Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools rescale an image with samples outside 0 to 1 into that range. So that they do not, Starbench limits such samples to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
 
-The RC-Astro command line downloads its AI models from RC Astro the first time it needs them; Starbench downloads nothing and does not handle licences. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
+The RC-Astro command line downloads its AI models from RC Astro the first time it needs them. Starbench downloads nothing and neither activates nor stores a licence; it asks the tool which model versions your licence covers. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
         <translation>NoiseXTerminator von RC Astro, ein eigenständiges Programm, das nicht Teil von Starbench ist, mindert das Rauschen des Bildes mit seinem KI-Modell. Es arbeitet mit linearen und gestretchten Bildern und stretcht sie nicht. Eine Stärke gilt für das ganze Bild; die Trennung von Intensität und Farbe gibt dem Rauschen der Intensität und dem der Farbe eigene Stärken, die Frequenztrennung dem feinen und dem groben Rauschen, und beide zusammen allen vieren.
 
-Starbench übergibt das Bild der RC-Astro-Kommandozeile als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und nimmt ihr Ergebnis zurück; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge nehmen nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Wert auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
+Starbench übergibt das Bild der RC-Astro-Kommandozeile als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und nimmt ihr Ergebnis zurück; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge skalieren ein Bild mit Werten außerhalb von 0 bis 1 in diesen Bereich um. Damit sie das nicht tun, begrenzt Starbench solche Werte darauf und setzt Werte ohne Wert auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
 
-Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter; Starbench lädt nichts herunter und kümmert sich nicht um Lizenzen. Ein Lauf kann ohne Grafikkarte Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
+Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter. Starbench lädt nichts herunter und aktiviert und speichert keine Lizenz; es fragt das Werkzeug, welche Modellversionen Ihre Lizenz abdeckt. Ein Lauf kann ohne Grafikkarte Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
     </message>
     <message>
         <source>Denoise</source>
@@ -37665,8 +38158,8 @@ Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro
         <translation>Modellversion</translation>
     </message>
     <message>
-        <source>Which version of the AI model of NoiseXTerminator runs: the newest that its licence covers, or an earlier one, such as the one an earlier result was made with. The versions are listed once Starbench has asked the RC-Astro command line (Test in the settings of External Tools, or starbench-cli tools); a version the licence does not cover is refused.</source>
-        <translation>Welche Version des KI-Modells von NoiseXTerminator läuft: die neueste, die seine Lizenz abdeckt, oder eine frühere, etwa die, mit der ein früheres Ergebnis erstellt wurde. Die Versionen werden aufgeführt, sobald Starbench die RC-Astro-Kommandozeile gefragt hat (Testen in den Einstellungen unter Externe Programme, oder starbench-cli tools); eine Version, die die Lizenz nicht abdeckt, wird abgelehnt.</translation>
+        <source>Which version of the AI model of NoiseXTerminator runs: the newest that its licence covers, or an earlier one, such as the one an earlier result was made with. Test in the settings of External Tools asks the RC-Astro command line for the versions; they are then listed here until Starbench closes, and one that the licence does not cover is refused. Without that answer the version is passed on as it is.</source>
+        <translation>Welche Version des KI-Modells von NoiseXTerminator läuft: die neueste, die seine Lizenz abdeckt, oder eine frühere, etwa die, mit der ein früheres Ergebnis erstellt wurde. Testen in den Einstellungen unter Externe Programme fragt die Kommandozeile von RC-Astro nach den Versionen; danach werden sie hier aufgeführt, bis Starbench beendet wird, und eine, die die Lizenz nicht abdeckt, wird abgelehnt. Ohne diese Antwort wird die Version so weitergegeben, wie sie ist.</translation>
     </message>
     <message>
         <source>The licence of NoiseXTerminator on this computer does not cover that model version; choose the newest or one that it covers.</source>
@@ -37724,18 +38217,6 @@ Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro
         <translation>Entfernt die Sterne, oder behält nur sie, mit StarXTerminator von RC-Astro; es ist ein eigenständiges, kommerzielles Programm, das Sie installieren und lizenzieren.</translation>
     </message>
     <message>
-        <source>StarXTerminator of RC Astro, a separate program that is not part of Starbench, removes the stars of the image with its AI model. It works on linear and stretched images. The result is the starless image, or the stars alone, which StarXTerminator writes as the image minus the starless image (stars, subtracted) or as a layer for screen blending, so that 1 - (1 - starless) (1 - stars) gives the image back (stars, unscreened).
-
-Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools take samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
-
-The RC-Astro command line downloads its AI models from RC Astro the first time it needs them; Starbench downloads nothing and does not handle licences. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
-        <translation>StarXTerminator von RC Astro, ein eigenständiges Programm, das nicht Teil von Starbench ist, entfernt die Sterne des Bildes mit seinem KI-Modell. Es arbeitet mit linearen und gestretchten Bildern. Das Ergebnis ist das sternlose Bild oder nur die Sterne, die StarXTerminator als Bild minus sternloses Bild schreibt (Sterne, abgezogen) oder als Ebene für den Mischmodus Negativ multiplizieren, sodass 1 - (1 - sternlos) (1 - Sterne) das Bild zurückgibt (Sterne, negativ multipliziert).
-
-Starbench übergibt das Bild der RC-Astro-Kommandozeile als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und nimmt ihr Ergebnis zurück; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge nehmen nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Wert auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
-
-Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter; Starbench lädt nichts herunter und kümmert sich nicht um Lizenzen. Ein Lauf kann ohne Grafikkarte Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
-    </message>
-    <message>
         <source>Result</source>
         <translation>Ergebnis</translation>
     </message>
@@ -37772,8 +38253,20 @@ Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro
         <translation>Modellversion</translation>
     </message>
     <message>
-        <source>Which version of the AI model of StarXTerminator runs: the newest that its licence covers, or an earlier one, such as the one an earlier result was made with. The versions are listed once Starbench has asked the RC-Astro command line (Test in the settings of External Tools, or starbench-cli tools); a version the licence does not cover is refused.</source>
-        <translation>Welche Version des KI-Modells von StarXTerminator läuft: die neueste, die seine Lizenz abdeckt, oder eine frühere, etwa die, mit der ein früheres Ergebnis erstellt wurde. Die Versionen werden aufgeführt, sobald Starbench die RC-Astro-Kommandozeile gefragt hat (Testen in den Einstellungen unter Externe Programme, oder starbench-cli tools); eine Version, die die Lizenz nicht abdeckt, wird abgelehnt.</translation>
+        <source>StarXTerminator of RC Astro, a separate program that is not part of Starbench, removes the stars of the image with its AI model. It works on linear and stretched images. The result is the starless image, or the stars alone, which StarXTerminator writes as the image minus the starless image (stars, subtracted) or as a layer for screen blending, so that 1 - (1 - starless) (1 - stars) gives the image back (stars, unscreened).
+
+Starbench hands the image to the RC-Astro command line as a 32-bit FITS file in a temporary folder, runs it and takes its result back; header keywords stay those of the image. The tools rescale an image with samples outside 0 to 1 into that range. So that they do not, Starbench limits such samples to it, and sets samples without a value to 0, before the tool sees them, and says after the step how many it changed and the highest and lowest.
+
+The RC-Astro command line downloads its AI models from RC Astro the first time it needs them. Starbench downloads nothing and neither activates nor stores a licence; it asks the tool which model versions your licence covers. A run can take minutes without a graphics card and cannot be previewed. The history keeps the result instead of running the tool again for undo and redo, since another version or model can give a different result.</source>
+        <translation>StarXTerminator von RC Astro, ein eigenständiges Programm, das nicht Teil von Starbench ist, entfernt die Sterne des Bildes mit seinem KI-Modell. Es arbeitet mit linearen und gestretchten Bildern. Das Ergebnis ist das sternlose Bild oder nur die Sterne, die StarXTerminator als Bild minus sternloses Bild schreibt (Sterne, abgezogen) oder als Ebene für den Mischmodus Negativ multiplizieren, sodass 1 - (1 - sternlos) (1 - Sterne) das Bild zurückgibt (Sterne, negativ multipliziert).
+
+Starbench übergibt das Bild der RC-Astro-Kommandozeile als 32-Bit-FITS-Datei in einem temporären Ordner, führt sie aus und nimmt ihr Ergebnis zurück; die Header-Schlüsselwörter bleiben die des Bildes. Die Werkzeuge skalieren ein Bild mit Werten außerhalb von 0 bis 1 in diesen Bereich um. Damit sie das nicht tun, begrenzt Starbench solche Werte darauf und setzt Werte ohne Wert auf 0, bevor das Werkzeug sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten.
+
+Die RC-Astro-Kommandozeile lädt ihre KI-Modelle beim ersten Bedarf von RC Astro herunter. Starbench lädt nichts herunter und aktiviert und speichert keine Lizenz; es fragt das Werkzeug, welche Modellversionen Ihre Lizenz abdeckt. Ein Lauf kann ohne Grafikkarte Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt das Werkzeug für Rückgängig und Wiederherstellen erneut auszuführen, da eine andere Version oder ein anderes Modell ein anderes Ergebnis liefern kann.</translation>
+    </message>
+    <message>
+        <source>Which version of the AI model of StarXTerminator runs: the newest that its licence covers, or an earlier one, such as the one an earlier result was made with. Test in the settings of External Tools asks the RC-Astro command line for the versions; they are then listed here until Starbench closes, and one that the licence does not cover is refused. Without that answer the version is passed on as it is.</source>
+        <translation>Welche Version des KI-Modells von StarXTerminator läuft: die neueste, die seine Lizenz abdeckt, oder eine frühere, etwa die, mit der ein früheres Ergebnis erstellt wurde. Testen in den Einstellungen unter Externe Programme fragt die Kommandozeile von RC-Astro nach den Versionen; danach werden sie hier aufgeführt, bis Starbench beendet wird, und eine, die die Lizenz nicht abdeckt, wird abgelehnt. Ohne diese Antwort wird die Version so weitergegeben, wie sie ist.</translation>
     </message>
     <message>
         <source>The licence of StarXTerminator on this computer does not cover that model version; choose the newest or one that it covers.</source>
@@ -37839,7 +38332,7 @@ Gradient scale is the size of the smallest structure taken for a gradient, in pe
 
 The filter matters: the scale is fitted per channel, which matches a reference through another filter only where the nebulae have one colour. A grey reference for a colour image is used for every channel. Vignetting part also fits a scale that varies smoothly over the image, for flat frames that left a dimmer edge; the correction then subtracts and divides and cannot be kept as one layer.
 
-Both images need an astrometric solution (Plate Solve). The process stops with a message where the reference covers less than a quarter of the image, where the stars of the two do not lie on each other (another field, or an image mirrored or turned after it was solved), and where the structures do not fix the scale; then give it in Reference scale. When the step is applied, the fitted surface is written into it, so that undo, redo and a process icon correct without the reference. Use it on the linear image, after cropping and before stretching.
+Both images need an astrometric solution (Plate Solve). The process stops with a message where the reference covers less than a quarter of the image, where the stars of the two do not lie on each other (another field, or an image mirrored or turned after it was solved), and where the structures do not fix the scale; then give it in Reference scale. When the step is applied, the fitted surface is written into it, so that undo, redo and a process icon made from the step correct without the reference; an icon made from the settings of the window fits again and needs it. Use it on the linear image, after cropping and before stretching.
 
 Reference: H-alpha all-sky map takes the map of D. P. Finkbeiner (2003) instead of an open image, for an H-alpha image of a wide field. It is fetched for the image&apos;s field from hips2fits at the CDS in Strasbourg: the request sends the field&apos;s centre, size and orientation, nothing else, under the switch and question of the star catalogue (Edit &gt; Settings &gt; Star Catalogue), and the answer is kept in its cache. The map resolves 6&apos; where the surveys VTSS or SHASSA cover the sky and only about 1 degree where only WHAM does, so only structures larger than that are compared: the image&apos;s longer side must span at least 3.2 degrees, and 32 degrees where only WHAM covers it. The map shows H-alpha (with part of the [N II] lines where SHASSA covers the sky), without stars; it is no reference for a colour image, a luminance or another filter, whose light is mostly continuum.</source>
         <translation>Gradientenentfernung misst den Hintergrund allein am Bild, und kein solches Modell kann einen Gradienten von einem schwachen Nebel gleicher Größe unterscheiden. Ein Referenzbild, das denselben Himmel ohne die Gradienten dieser Nacht zeigt, entscheidet es: Was das Bild auf großen Skalen hat und das Referenzbild nicht, ist der Gradient. Das Referenzbild ist ein beliebiges per Plate Solving gelöstes Bild der Region: eine Weitfeldaufnahme mit kurzer Brennweite unter gleichem oder dunklerem Himmel, ein Stack von einem dunkleren Standort oder ein Bild einer Durchmusterung. Es darf sich in Maßstab, Drehung, Auflösung, Tiefe, Filter und Niveau unterscheiden.
@@ -37850,7 +38343,7 @@ Gradientenskala ist die Größe der kleinsten Struktur, die als Gradient gilt, i
 
 Der Filter zählt: Der Maßstab wird je Kanal angepasst, was ein Referenzbild durch einen anderen Filter nur dort trifft, wo die Nebel eine einzige Farbe haben. Ein graues Referenzbild für ein Farbbild wird für jeden Kanal verwendet. Vignettierungsanteil passt zusätzlich einen Maßstab an, der sich glatt über das Bild ändert, für Flats, die einen dunkleren Rand hinterlassen haben; die Korrektur zieht dann ab und teilt und kann nicht als eine Ebene behalten werden.
 
-Beide Bilder brauchen eine astrometrische Lösung (Plate Solving). Der Prozess hält mit einer Meldung an, wo das Referenzbild weniger als ein Viertel des Bildes abdeckt, wo die Sterne der beiden nicht aufeinanderliegen (ein anderes Feld oder ein Bild, das nach dem Lösen gespiegelt oder gedreht wurde) und wo die Strukturen den Maßstab nicht festlegen; geben Sie ihn dann unter Maßstab der Referenz an. Wenn der Schritt angewendet wird, wird die angepasste Fläche in ihn geschrieben, damit Rückgängig, Wiederherstellen und ein Prozess-Symbol ohne das Referenzbild korrigieren. Verwenden Sie es am linearen Bild, nach dem Zuschneiden und vor dem Stretchen.
+Beide Bilder brauchen eine astrometrische Lösung (Plate Solving). Der Prozess hält mit einer Meldung an, wo das Referenzbild weniger als ein Viertel des Bildes abdeckt, wo die Sterne der beiden nicht aufeinanderliegen (ein anderes Feld oder ein Bild, das nach dem Lösen gespiegelt oder gedreht wurde) und wo die Strukturen den Maßstab nicht festlegen; geben Sie ihn dann unter Maßstab der Referenz an. Wenn der Schritt angewendet wird, wird die angepasste Fläche in ihn geschrieben, damit Rückgängig, Wiederherstellen und ein aus dem Schritt erstelltes Prozess-Symbol ohne das Referenzbild korrigieren; ein aus den Einstellungen des Fensters erstelltes Symbol passt neu an und braucht es. Verwenden Sie es am linearen Bild, nach dem Zuschneiden und vor dem Stretchen.
 
 Referenz: H-alpha-Himmelskarte nimmt statt eines geöffneten Bildes die Karte von D. P. Finkbeiner (2003), für ein H-alpha-Bild eines weiten Feldes. Sie wird für das Feld des Bildes von hips2fits am CDS in Straßburg geholt: Die Anfrage sendet Mitte, Größe und Ausrichtung des Feldes, sonst nichts, unter dem Schalter und der Frage des Sternkatalogs (Bearbeiten &gt; Einstellungen &gt; Sternkatalog), und die Antwort wird in dessen Cache behalten. Die Karte löst 6&apos; auf, wo die Durchmusterungen VTSS oder SHASSA den Himmel abdecken, und nur etwa 1 Grad, wo nur WHAM es tut, daher werden nur größere Strukturen verglichen: Die längere Seite des Bildes muss mindestens 3.2 Grad überspannen, und 32 Grad, wo nur WHAM sie abdeckt. Die Karte zeigt H-alpha (mit einem Teil der [N II]-Linien, wo SHASSA den Himmel abdeckt), ohne Sterne; sie ist kein Referenzbild für ein Farbbild, eine Luminanz oder einen anderen Filter, deren Licht überwiegend Kontinuum ist.</translation>
     </message>
@@ -38114,12 +38607,12 @@ Referenz: H-alpha-Himmelskarte nimmt statt eines geöffneten Bildes die Karte vo
 
 Use it to reduce an oversampled image (a long focal length with small pixels) to a scale that matches the seeing, which also lowers the noise per pixel, to make a smaller copy for the web, or to enlarge a crop for a print. Reduce before noise reduction and sharpening rather than after.
 
-A scale, width or height computes new pixels with the chosen interpolation; when the image is reduced, each new pixel averages over the pixels it covers, so that noise and fine detail do not turn into coarse patterns (aliasing). Integer reduction combines blocks of pixels by their average, median, minimum or maximum without interpolating, as binning on the camera does; integer enlargement repeats each pixel. Pixels without a value are left out of the averages. In an image with layers, Resample acts on the whole image: every layer, every mask and the selection. An astrometric solution in the header is scaled with the pixels, its distortion included; the pixel size keywords (XPIXSZ, YPIXSZ) follow the new pixels, and integer reduction multiplies the binning keywords (XBINNING, YBINNING). Raw data of a colour filter array is refused: debayer it first.</source>
+A scale, width or height computes new pixels with the chosen interpolation; when the image is reduced, each new pixel averages over the pixels it covers, so that noise and fine detail do not turn into coarse patterns (aliasing); only Nearest neighbour takes a single pixel. Integer reduction combines blocks of pixels by their average, median, minimum or maximum without interpolating, as binning on the camera does; integer enlargement repeats each pixel. Pixels without a value are left out of the averages. In an image with layers, Resample acts on the whole image: every layer, every mask and the selection. An astrometric solution in the header is scaled with the pixels, its distortion included; the pixel size keywords (XPIXSZ, YPIXSZ) follow the new pixels, and integer reduction multiplies the binning keywords (XBINNING, YBINNING). Raw data of a colour filter array is refused: debayer it first.</source>
         <translation>Macht das Bild kleiner oder größer: um eine Skalierung in Prozent, auf eine Breite oder eine Höhe mit der anderen Seite im Verhältnis, auf eine Breite und eine Höhe, oder um einen ganzzahligen Faktor. Das Ergebnis deckt genau dasselbe Feld wie das Bild ab.
 
 Verwenden Sie es, um ein überabgetastetes Bild (lange Brennweite mit kleinen Pixeln) auf einen Maßstab zu verkleinern, der zum Seeing passt, was auch das Rauschen je Pixel senkt, um eine kleinere Kopie fürs Web zu erstellen, oder um einen Ausschnitt für einen Druck zu vergrößern. Verkleinern Sie vor Rauschminderung und Schärfung, nicht danach.
 
-Eine Skalierung, Breite oder Höhe berechnet neue Pixel mit der gewählten Interpolation; beim Verkleinern mittelt jedes neue Pixel über die Pixel, die es abdeckt, sodass Rauschen und feines Detail nicht zu groben Mustern werden (Aliasing). Ganzzahliges Verkleinern fasst Pixelblöcke über ihren Mittelwert, Median, ihr Minimum oder Maximum zusammen, ohne zu interpolieren, wie es das Binning in der Kamera tut; ganzzahliges Vergrößern wiederholt jedes Pixel. Pixel ohne Wert werden aus den Mittelwerten ausgelassen. In einem Bild mit Ebenen wirkt Neu abtasten auf das ganze Bild: jede Ebene, jede Maske und die Auswahl. Eine astrometrische Lösung im Header wird mit den Pixeln skaliert, ihre Verzeichnung eingeschlossen; die Schlüsselwörter der Pixelgröße (XPIXSZ, YPIXSZ) folgen den neuen Pixeln, und ganzzahliges Verkleinern multipliziert die Binning-Schlüsselwörter (XBINNING, YBINNING). Rohdaten eines Farbfilter-Arrays werden abgelehnt: Debayern Sie sie zuerst.</translation>
+Eine Skalierung, Breite oder Höhe berechnet neue Pixel mit der gewählten Interpolation; beim Verkleinern mittelt jedes neue Pixel über die Pixel, die es abdeckt, sodass Rauschen und feines Detail nicht zu groben Mustern werden (Aliasing); nur Nächster Nachbar nimmt ein einzelnes Pixel. Ganzzahliges Verkleinern fasst Pixelblöcke über ihren Mittelwert, Median, ihr Minimum oder Maximum zusammen, ohne zu interpolieren, wie es das Binning in der Kamera tut; ganzzahliges Vergrößern wiederholt jedes Pixel. Pixel ohne Wert werden aus den Mittelwerten ausgelassen. In einem Bild mit Ebenen wirkt Neu abtasten auf das ganze Bild: jede Ebene, jede Maske und die Auswahl. Eine astrometrische Lösung im Header wird mit den Pixeln skaliert, ihre Verzeichnung eingeschlossen; die Schlüsselwörter der Pixelgröße (XPIXSZ, YPIXSZ) folgen den neuen Pixeln, und ganzzahliges Verkleinern multipliziert die Binning-Schlüsselwörter (XBINNING, YBINNING). Rohdaten eines Farbfilter-Arrays werden abgelehnt: Debayern Sie sie zuerst.</translation>
     </message>
     <message>
         <source>Size by</source>
@@ -38250,8 +38743,8 @@ Eine Skalierung, Breite oder Höhe berechnet neue Pixel mit der gewählten Inter
         <translation>Interpolation</translation>
     </message>
     <message>
-        <source>How the new pixels are computed from the pixels of the image (used with Scale, Width, Height and Width and height). When the image is reduced, every method averages over the pixels that one new pixel covers, so that fine detail and noise do not alias. Crops by whole pixels, quarter turns and mirror images copy the pixels exactly whatever is chosen.</source>
-        <translation>Wie die neuen Pixel aus den Pixeln des Bildes berechnet werden (wird bei Skalierung, Breite, Höhe sowie Breite und Höhe verwendet). Beim Verkleinern mittelt jede Methode über die Pixel, die ein neues Pixel abdeckt, sodass feines Detail und Rauschen kein Aliasing ergeben. Zuschnitte um ganze Pixel, Vierteldrehungen und Spiegelungen kopieren die Pixel exakt, was auch immer gewählt ist.</translation>
+        <source>How the new pixels are computed from the pixels of the image (used with Scale, Width, Height and Width and height). When the image is reduced, every method but Nearest neighbour averages over the pixels that one new pixel covers, so that fine detail and noise do not alias. Crops by whole pixels, quarter turns and mirror images copy the pixels exactly whatever is chosen.</source>
+        <translation>Wie die neuen Pixel aus den Pixeln des Bildes berechnet werden (wird bei Skalierung, Breite, Höhe sowie Breite und Höhe verwendet). Beim Verkleinern mittelt jede Methode außer Nächster Nachbar über die Pixel, die ein neues Pixel abdeckt, sodass feines Detail und Rauschen kein Aliasing ergeben. Zuschnitte um ganze Pixel, Vierteldrehungen und Spiegelungen kopieren die Pixel exakt, was auch immer gewählt ist.</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -38437,8 +38930,8 @@ Ein positiver Winkel dreht das Bild gegen den Uhrzeigersinn. Mit Leinwand auf Er
         <translation>Interpolation</translation>
     </message>
     <message>
-        <source>How the new pixels are computed from the pixels of the image at an angle that is not a multiple of 90 degrees (used with By an angle). When the image is reduced, every method averages over the pixels that one new pixel covers, so that fine detail and noise do not alias. Crops by whole pixels, quarter turns and mirror images copy the pixels exactly whatever is chosen.</source>
-        <translation>Wie die neuen Pixel bei einem Winkel, der kein Vielfaches von 90 Grad ist, aus den Pixeln des Bildes berechnet werden (wird bei Um einen Winkel verwendet). Beim Verkleinern mittelt jede Methode über die Pixel, die ein neues Pixel abdeckt, sodass feines Detail und Rauschen kein Aliasing ergeben. Zuschnitte um ganze Pixel, Vierteldrehungen und Spiegelungen kopieren die Pixel exakt, was auch immer gewählt ist.</translation>
+        <source>How the new pixels are computed from the pixels of the image at an angle that is not a multiple of 90 degrees (used with By an angle). When the image is reduced, every method but Nearest neighbour averages over the pixels that one new pixel covers, so that fine detail and noise do not alias. Crops by whole pixels, quarter turns and mirror images copy the pixels exactly whatever is chosen.</source>
+        <translation>Wie die neuen Pixel bei einem Winkel, der kein Vielfaches von 90 Grad ist, aus den Pixeln des Bildes berechnet werden (wird bei Um einen Winkel verwendet). Beim Verkleinern mittelt jede Methode außer Nächster Nachbar über die Pixel, die ein neues Pixel abdeckt, sodass feines Detail und Rauschen kein Aliasing ergeben. Zuschnitte um ganze Pixel, Vierteldrehungen und Spiegelungen kopieren die Pixel exakt, was auch immer gewählt ist.</translation>
     </message>
     <message>
         <source>Automatic</source>
@@ -38620,10 +39113,6 @@ Kräftigere Farben können einen Kanal über 1 oder unter 0 treiben. Mit Innerha
         <translation>Farbtonbereich</translation>
     </message>
     <message>
-        <source>How wide the range of hues around Hue is that changes fully. 360 changes every hue, grey included; less leaves the other hues and grey as they are.</source>
-        <translation>Wie breit der Bereich der Farbtöne um Farbton ist, der sich voll ändert. 360 ändert jeden Farbton, Grau eingeschlossen; weniger lässt die anderen Farbtöne und Grau, wie sie sind.</translation>
-    </message>
-    <message>
         <source>Hue falloff</source>
         <translation>Farbtonabfall</translation>
     </message>
@@ -38646,6 +39135,10 @@ Kräftigere Farben können einen Kanal über 1 oder unter 0 treiben. Mit Innerha
     <message>
         <source>Shadow fade</source>
         <translation>Schattenübergang</translation>
+    </message>
+    <message>
+        <source>How wide the range of hues around Hue is that changes fully. 360 changes every hue; less leaves the other hues as they are. Pure grey has no hue and never changes.</source>
+        <translation>Wie breit der Bereich der Farbtöne um Farbton ist, der sich voll ändert. 360 ändert jeden Farbton; weniger lässt die anderen Farbtöne, wie sie sind. Reines Grau hat keinen Farbton und ändert sich nie.</translation>
     </message>
     <message>
         <source>Over how wide a range of luminance above the shadow limit the effect grows smoothly to its full strength. 0 gives a sharp step.</source>
@@ -39012,6 +39505,30 @@ Zuschneiden lässt ein Feld auf seinem Raster; Drehen und Neu abtasten nehmen es
         <translation>Das Feld mit den meisten Sternpaaren wird nicht bewegt.</translation>
     </message>
     <message>
+        <source>Weigh star pairs by</source>
+        <translation>Sternpaare gewichten nach</translation>
+    </message>
+    <message>
+        <source>The further a star pair lies from the fit, the less it counts. Its distance is measured in units of the scatter of all pairs: in both directions together, or along one direction, which is a stricter limit.</source>
+        <translation>Je weiter ein Sternpaar von der Anpassung entfernt liegt, desto weniger zählt es. Sein Abstand wird in Einheiten der Streuung aller Paare gemessen: in beiden Richtungen zusammen oder entlang einer Richtung, was eine strengere Grenze ist.</translation>
+    </message>
+    <message>
+        <source>Scatter in both directions</source>
+        <translation>Streuung in beiden Richtungen</translation>
+    </message>
+    <message>
+        <source>The square root of 2 times the scatter along one direction: pairs that scatter as the others do keep nearly their full weight.</source>
+        <translation>Die Wurzel aus 2 mal die Streuung entlang einer Richtung: Paare, die wie die anderen streuen, behalten fast ihr volles Gewicht.</translation>
+    </message>
+    <message>
+        <source>Scatter along one direction</source>
+        <translation>Streuung entlang einer Richtung</translation>
+    </message>
+    <message>
+        <source>Pairs far off lose their weight sooner: safer where many pairs join two different stars.</source>
+        <translation>Weit entfernte Paare verlieren ihr Gewicht früher: sicherer, wo viele Paare zwei verschiedene Sterne verbinden.</translation>
+    </message>
+    <message>
         <source>Centre RA</source>
         <translation>Mitte RA</translation>
     </message>
@@ -39068,8 +39585,8 @@ Zuschneiden lässt ein Feld auf seinem Raster; Drehen und Neu abtasten nehmen es
         <translation>Interpolation</translation>
     </message>
     <message>
-        <source>How the field is sampled at the places of the grid&apos;s pixels. Where the grid is coarser than the field, every method averages over the pixels one grid pixel covers.</source>
-        <translation>Wie das Feld an den Stellen der Pixel des Rasters abgetastet wird. Wo das Raster gröber als das Feld ist, mittelt jede Methode über die Pixel, die ein Rasterpixel abdeckt.</translation>
+        <source>How the field is sampled at the places of the grid&apos;s pixels. Where the grid is coarser than the field, every method but Nearest neighbour averages over the pixels one grid pixel covers.</source>
+        <translation>Wie das Feld an den Stellen der Pixel des Rasters abgetastet wird. Wo das Raster gröber als das Feld ist, mittelt jede Methode außer Nächster Nachbar über die Pixel, die ein Rasterpixel abdeckt.</translation>
     </message>
     <message>
         <source>Lanczos-3</source>
@@ -39108,8 +39625,8 @@ Zuschneiden lässt ein Feld auf seinem Raster; Drehen und Neu abtasten nehmen es
         <translation>Überschwinggrenze</translation>
     </message>
     <message>
-        <source>How far Lanczos-3 and Bicubic may leave the four pixels around a place: 1 only to the range of all the pixels they use; lower values keep the dark rings next to bright stars shallower; 0 holds every value within its four nearest pixels. 0.3 by default, as Star Alignment uses.</source>
-        <translation>Wie weit Lanczos-3 und Bikubisch den Bereich der vier Pixel um eine Stelle verlassen dürfen: 1 nur bis zum Bereich aller Pixel, die sie verwenden; niedrigere Werte halten die dunklen Ringe neben hellen Sternen flacher; 0 hält jeden Wert innerhalb seiner vier nächsten Pixel. Standard 0.3, wie bei der Sternausrichtung.</translation>
+        <source>How far Lanczos-3 and Bicubic may leave the four pixels around a place (more where the image is reduced by 2 or more): 1 only to the range of all the pixels they use; lower values keep the dark rings next to bright stars shallower; 0 holds every value within its four nearest pixels. 0.3 by default, as Star Alignment uses.</source>
+        <translation>Wie weit Lanczos-3 und Bikubisch den Bereich der vier Pixel um eine Stelle (mehr, wo das Bild um 2 oder mehr verkleinert wird) verlassen dürfen: 1 nur bis zum Bereich aller Pixel, die sie verwenden; niedrigere Werte halten die dunklen Ringe neben hellen Sternen flacher; 0 hält jeden Wert innerhalb seiner vier nächsten Pixel. Standard 0.3, wie bei der Sternausrichtung.</translation>
     </message>
     <message>
         <source>Without data</source>
@@ -39221,6 +39738,10 @@ Zuschneiden lässt ein Feld auf seinem Raster; Drehen und Neu abtasten nehmen es
     <message>
         <source>Green filter</source>
         <translation>Grünfilter</translation>
+    </message>
+    <message>
+        <source>The transmission of the green filter, by maker and model: the green filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves.</source>
+        <translation>Die Transmission des Grünfilters, nach Hersteller und Modell: die Grünfilter von Filtersätzen und importierte Kurven, jeder andere Filter unter Weitere. Wird bei Filter: Filterkurven verwendet.</translation>
     </message>
     <message>
         <source>Blue filter</source>
@@ -39451,10 +39972,6 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Eine Kurve für jeden Filter: die eines Filtersatzes oder importierte.</translation>
     </message>
     <message>
-        <source>The transmission of the green filter, by maker and model: the green filters of filter sets and imported curves, any other filter under Other curves. Used with Filters: Filter curves.</source>
-        <translation>Die Transmission des Grünfilters, nach Hersteller und Modell: die Grünfilter von Filtersätzen und importierte Kurven, jeder andere Filter unter Andere Kurven. Wird bei Filter: Filterkurven verwendet.</translation>
-    </message>
-    <message>
         <source>Which stars of the field are asked for: automatically the brightest down to G = 15, where the catalogue&apos;s spectra end, or down to a brighter magnitude limit. Automatically, a catalogue that ends sooner, such as a local catalogue offline, gives the stars it holds, and a warning says how deep they go.</source>
         <translation>Welche Sterne des Feldes abgefragt werden: automatisch die hellsten bis G = 15, wo die Spektren des Katalogs enden, oder bis zu einer helleren Helligkeitsgrenze. Bei Automatisch liefert ein Katalog, der früher endet, etwa ein lokaler Katalog offline, die Sterne, die er enthält, und eine Warnung sagt, wie tief sie reichen.</translation>
     </message>
@@ -39587,8 +40104,8 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Verwerfung</translation>
     </message>
     <message>
-        <source>How far from the line, in robust standard deviations, a star may lie before it is rejected (saturated, blended or variable stars, wrong matches).</source>
-        <translation>Wie weit von der Geraden, in robusten Standardabweichungen, ein Stern liegen darf, bevor er verworfen wird (gesättigte, überlagerte oder veränderliche Sterne, falsche Zuordnungen).</translation>
+        <source>How far from the line a star may lie before it is rejected, in units of its own uncertainty: its measurement error and the scatter of the stars together (saturated, blended or variable stars, wrong matches). The relation that ties the stars without a spectrum to those with one has a fixed limit of its own, 4.685.</source>
+        <translation>Wie weit von der Geraden ein Stern liegen darf, bevor er verworfen wird, in Einheiten seiner eigenen Unsicherheit: seines Messfehlers und der Streuung der Sterne zusammen (gesättigte, überlagerte oder veränderliche Sterne, falsche Zuordnungen). Die Beziehung, die Sterne ohne Spektrum an die mit Spektrum bindet, hat eine eigene feste Grenze, 4,685.</translation>
     </message>
     <message>
         <source>Fewest stars</source>
@@ -39730,10 +40247,6 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Größte</translation>
     </message>
     <message>
-        <source>The size from which spots count as extended objects, such as galaxies, and are not used.</source>
-        <translation>Die Größe, ab der Flecken als ausgedehnte Objekte, etwa Galaxien, gelten und nicht verwendet werden.</translation>
-    </message>
-    <message>
         <source>px</source>
         <translation>px</translation>
     </message>
@@ -39762,10 +40275,6 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Affin</translation>
     </message>
     <message>
-        <source>shift, rotation, scale and shear; straight lines stay parallel.</source>
-        <translation>Verschiebung, Drehung, Skalierung und Scherung; Geraden bleiben parallel.</translation>
-    </message>
-    <message>
         <source>Similarity</source>
         <translation>Ähnlichkeit</translation>
     </message>
@@ -39778,16 +40287,8 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Verzeichnung</translation>
     </message>
     <message>
-        <source>Follows with a smooth surface (a thin-plate spline) what the stars show beyond the transformation, such as the distortion of a lens at the edges of a wide field; it is kept only where it predicts pairs it was not fitted to better than the transformation alone. Off by default: where the stars at the edges are lopsided (coma, a tilted sensor), it follows that across a meridian flip as well and leaves the stack a little less sharp.</source>
-        <translation>Folgt mit einer glatten Fläche (einem Thin-Plate-Spline) dem, was die Sterne über die Transformation hinaus zeigen, etwa der Verzeichnung eines Objektivs an den Rändern eines weiten Feldes; sie wird nur behalten, wo sie Paare, an die sie nicht angepasst wurde, besser vorhersagt als die Transformation allein. Standardmäßig aus: Wo die Sterne an den Rändern unsymmetrisch sind (Koma, ein gekippter Sensor), folgt sie über einen Meridian-Flip auch dem und lässt den Stack etwas weniger scharf.</translation>
-    </message>
-    <message>
         <source>Channels separately</source>
         <translation>Kanäle einzeln</translation>
-    </message>
-    <message>
-        <source>Aligns the red, green and blue of colour frames each by itself onto the reference&apos;s green, so that the colours of every star lie on each other in the stack: against the dispersion of the air, which moves the colours apart the more the lower the object stands, and the lateral colour of the optics. The reference&apos;s red and blue are aligned too. A channel with too few stars keeps the frame&apos;s transformation; mono frames are aligned as a whole. Takes about two to three times as long.</source>
-        <translation>Richtet Rot, Grün und Blau von Farbaufnahmen jeweils für sich auf das Grün der Referenz aus, sodass die Farben jedes Sterns im Stack aufeinanderliegen: gegen die Dispersion der Luft, die die Farben umso weiter auseinanderschiebt, je tiefer das Objekt steht, und gegen den Farbquerfehler der Optik. Rot und Blau der Referenz werden ebenfalls ausgerichtet. Ein Kanal mit zu wenigen Sternen behält die Transformation der Aufnahme; Monoaufnahmen werden als Ganzes ausgerichtet. Dauert etwa zwei- bis dreimal so lange.</translation>
     </message>
     <message>
         <source>Mirrored frames</source>
@@ -39870,8 +40371,24 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Überschwinggrenze</translation>
     </message>
     <message>
-        <source>Keeps dark rings from forming next to bright stars: how far a value may go beyond the four nearest samples, as a share of the step to the lowest or highest sample the interpolation reads; 0 allows none, 1 the whole step.</source>
-        <translation>Verhindert dunkle Ringe neben hellen Sternen: wie weit ein Wert über die vier nächsten Werte hinausgehen darf, als Anteil des Schritts zum niedrigsten oder höchsten Wert, den die Interpolation liest; 0 erlaubt keinen, 1 den ganzen Schritt.</translation>
+        <source>Spots of more than this size count as extended objects, such as galaxies, and are not used, unless they are round as a bright star or thin as its spikes.</source>
+        <translation>Flecken über dieser Größe gelten als ausgedehnte Objekte, etwa Galaxien, und werden nicht verwendet, außer sie sind rund wie ein heller Stern oder schmal wie seine Spikes.</translation>
+    </message>
+    <message>
+        <source>shift, rotation, scale and shear; parallel lines stay parallel.</source>
+        <translation>Verschiebung, Drehung, Skalierung und Scherung; parallele Geraden bleiben parallel.</translation>
+    </message>
+    <message>
+        <source>Follows with a smooth surface (a thin-plate spline) what the stars show beyond the transformation, such as the distortion of a lens at the edges of a wide field; it is kept only where it predicts pairs it was not fitted to better than the transformation alone. Off by default: on frames with very little noise it can follow lopsided stars at the edges (coma, a tilted sensor) across a meridian flip as well, and then the stack gets no sharper.</source>
+        <translation>Folgt mit einer glatten Fläche (einem Thin-Plate-Spline) dem, was die Sterne über die Transformation hinaus zeigen, etwa der Verzeichnung eines Objektivs an den Rändern eines weiten Feldes; sie wird nur behalten, wo sie Paare, an die sie nicht angepasst wurde, besser vorhersagt als die Transformation allein. Standardmäßig aus: Auf Aufnahmen mit sehr wenig Rauschen kann sie über einen Meridian-Flip auch unsymmetrischen Sternen an den Rändern (Koma, ein gekippter Sensor) folgen, und dann wird der Stack nicht schärfer.</translation>
+    </message>
+    <message>
+        <source>Aligns the red, green and blue of colour frames each by itself onto the reference&apos;s green, or onto the stars of a mono reference, so that the colours of every star lie on each other in the stack: against the dispersion of the air, which moves the colours apart the more the lower the object stands, and the lateral colour of the optics. The reference&apos;s red and blue are aligned too. A channel with too few stars keeps the frame&apos;s transformation; mono frames are aligned as a whole. Takes about two to three times as long.</source>
+        <translation>Richtet Rot, Grün und Blau von Farbaufnahmen jeweils für sich auf das Grün der Referenz oder auf die Sterne einer Mono-Referenz aus, sodass die Farben jedes Sterns im Stack aufeinanderliegen: gegen die Dispersion der Luft, die die Farben umso weiter auseinanderschiebt, je tiefer das Objekt steht, und gegen den Farbquerfehler der Optik. Rot und Blau der Referenz werden ebenfalls ausgerichtet. Ein Kanal mit zu wenigen Sternen behält die Transformation der Aufnahme; Monoaufnahmen werden als Ganzes ausgerichtet. Dauert etwa zwei- bis dreimal so lange.</translation>
+    </message>
+    <message>
+        <source>Keeps dark rings from forming next to bright stars: how far a value may go beyond the four nearest samples (more where the frame is reduced by 2 or more), as a share of the step to the lowest or highest sample the interpolation reads; 0 allows none, 1 the whole step.</source>
+        <translation>Verhindert dunkle Ringe neben hellen Sternen: wie weit ein Wert über die vier nächsten Werte (mehr, wo die Aufnahme um 2 oder mehr verkleinert wird) hinausgehen darf, als Anteil des Schritts zum niedrigsten oder höchsten Wert, den die Interpolation liest; 0 erlaubt keinen, 1 den ganzen Schritt.</translation>
     </message>
     <message>
         <source>Least stars</source>
@@ -40001,18 +40518,6 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Wählt die Sterne mit weichen Kanten aus und lässt Galaxien und Nebel aus, so weit es sie unterscheiden kann.</translation>
     </message>
     <message>
-        <source>Makes a selection of the stars: they are found as small bright spots that stand out from the noise, each is selected fully in its core and with a soft margin around it, and the rest of the image is not selected. Use it with Invert to protect the stars while you stretch, sharpen or reduce the noise of the background and the object, or without Invert to treat only the stars, for example to make them smaller or less colourful.
-
-Faintest star sets how far above the noise a star must stand to be found: lower values find fainter stars and, below about 4, also noise. Largest star is the size beyond which bright spots count as extended objects rather than stars. Growth widens the selection around each star in proportion to its size, so that bright stars get their halos selected too; Softness is the width of the soft edge in pixels.
-
-Galaxy cores and bright knots of nebulae can look like stars. They are left out when much of their light lies in structures larger than Largest star (Compactness says how strictly), and when their profile is wider or less round than that of the stars of the same brightness in the image. Small, sharp knots and the nuclei of small galaxies may still be taken for stars. The image may be linear or stretched; the noise and the profile of the stars are measured from the image itself. Applied as a plain process (on the command line or in Python), the result is the selection itself as a grey image: white is selected, black is not.</source>
-        <translation>Erstellt eine Auswahl der Sterne: Sie werden als kleine helle Flecken gefunden, die sich vom Rauschen abheben, jeder wird in seinem Kern ganz und mit einem weichen Rand darum ausgewählt, und der Rest des Bildes wird nicht ausgewählt. Verwenden Sie sie mit Umkehren, um die Sterne zu schützen, während Sie den Hintergrund und das Objekt stretchen, schärfen oder entrauschen, oder ohne Umkehren, um nur die Sterne zu behandeln, etwa um sie kleiner oder weniger farbig zu machen.
-
-Schwächster Stern legt fest, wie weit über dem Rauschen ein Stern liegen muss, um gefunden zu werden: Niedrigere Werte finden schwächere Sterne und, unter etwa 4, auch Rauschen. Größter Stern ist die Größe, ab der helle Flecken als ausgedehnte Objekte statt als Sterne gelten. Wachstum erweitert die Auswahl um jeden Stern im Verhältnis zu seiner Größe, sodass bei hellen Sternen auch ihre Halos ausgewählt werden; Weichheit ist die Breite der weichen Kante in Pixeln.
-
-Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werden ausgelassen, wenn viel ihres Lichts in Strukturen liegt, die größer als Größter Stern sind (Kompaktheit sagt, wie streng), und wenn ihr Profil breiter oder weniger rund ist als das der Sterne gleicher Helligkeit im Bild. Kleine, scharfe Knoten und die Kerne kleiner Galaxien können trotzdem für Sterne gehalten werden. Das Bild kann linear oder gestretcht sein; das Rauschen und das Profil der Sterne werden am Bild selbst gemessen. Als einfacher Prozess angewendet (auf der Kommandozeile oder in Python) ist das Ergebnis die Auswahl selbst als Graubild: Weiß ist ausgewählt, Schwarz nicht.</translation>
-    </message>
-    <message>
         <source>Faintest star</source>
         <translation>Schwächster Stern</translation>
     </message>
@@ -40033,8 +40538,20 @@ Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werde
         <translation>Größter Stern</translation>
     </message>
     <message>
-        <source>Size in pixels up to which bright spots are looked at as stars. Spots of this size and larger count as extended objects; raise it for images with large stars (long focal length, poor seeing).</source>
-        <translation>Größe in Pixeln, bis zu der helle Flecken als Sterne betrachtet werden. Flecken dieser Größe und größer gelten als ausgedehnte Objekte; erhöhen Sie sie für Bilder mit großen Sternen (lange Brennweite, schlechtes Seeing).</translation>
+        <source>Makes a selection of the stars: they are found as small bright spots that stand out from the noise, each is selected fully in its core and with a soft margin around it, and the rest of the image is not selected. Use it with Invert to protect the stars while you stretch, sharpen or reduce the noise of the background and the object, or without Invert to treat only the stars, for example to make them smaller or less colourful.
+
+Faintest star sets how far above the noise a star must stand to be found: lower values find fainter stars and, below about 4, also noise. Largest star is the size beyond which bright spots count as extended objects rather than stars, unless they are round as a bright star or thin as its spikes. Growth widens the selection around each star in proportion to its size, so that bright stars get their halos selected too; Softness is the width of the soft edge in pixels.
+
+Galaxy cores and bright knots of nebulae can look like stars. They are left out when much of their light lies in structures larger than Largest star (Compactness says how strictly), and when their profile is wider or less round than that of the stars of the same brightness in the image. Small, sharp knots and the nuclei of small galaxies may still be taken for stars. The image may be linear or stretched; the noise and the profile of the stars are measured from the image itself. Applied as a plain process (on the command line or in Python), the result is the selection itself as a grey image: white is selected, black is not.</source>
+        <translation>Erstellt eine Auswahl der Sterne: Sie werden als kleine helle Flecken gefunden, die sich vom Rauschen abheben, jeder wird in seinem Kern ganz und mit einem weichen Rand darum ausgewählt, und der Rest des Bildes wird nicht ausgewählt. Verwenden Sie sie mit Umkehren, um die Sterne zu schützen, während Sie den Hintergrund und das Objekt stretchen, schärfen oder entrauschen, oder ohne Umkehren, um nur die Sterne zu behandeln, etwa um sie kleiner oder weniger farbig zu machen.
+
+Schwächster Stern legt fest, wie weit über dem Rauschen ein Stern liegen muss, um gefunden zu werden: Niedrigere Werte finden schwächere Sterne und, unter etwa 4, auch Rauschen. Größter Stern ist die Größe, über der helle Flecken als ausgedehnte Objekte statt als Sterne gelten, außer sie sind rund wie ein heller Stern oder schmal wie seine Spikes. Wachstum erweitert die Auswahl um jeden Stern im Verhältnis zu seiner Größe, sodass bei hellen Sternen auch ihre Halos ausgewählt werden; Weichheit ist die Breite der weichen Kante in Pixeln.
+
+Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werden ausgelassen, wenn viel ihres Lichts in Strukturen liegt, die größer als Größter Stern sind (Kompaktheit sagt, wie streng), und wenn ihr Profil breiter oder weniger rund ist als das der Sterne gleicher Helligkeit im Bild. Kleine, scharfe Knoten und die Kerne kleiner Galaxien können trotzdem für Sterne gehalten werden. Das Bild kann linear oder gestretcht sein; das Rauschen und das Profil der Sterne werden am Bild selbst gemessen. Als einfacher Prozess angewendet (auf der Kommandozeile oder in Python) ist das Ergebnis die Auswahl selbst als Graubild: Weiß ist ausgewählt, Schwarz nicht.</translation>
+    </message>
+    <message>
+        <source>Size in pixels up to which bright spots are looked at as stars. Larger spots count as extended objects, unless they are round as a bright star or thin as its spikes; raise it for images with large stars (long focal length, poor seeing).</source>
+        <translation>Größe in Pixeln, bis zu der helle Flecken als Sterne betrachtet werden. Größere Flecken gelten als ausgedehnte Objekte, außer sie sind rund wie ein heller Stern oder schmal wie seine Spikes; erhöhen Sie sie für Bilder mit großen Sternen (lange Brennweite, schlechtes Seeing).</translation>
     </message>
     <message>
         <source>px</source>
@@ -40045,8 +40562,8 @@ Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werde
         <translation>Wachstum</translation>
     </message>
     <message>
-        <source>Widens the selection around each star by this fraction of the star&apos;s radius, so that larger, brighter stars get wider margins. 0 selects the stars as they were found.</source>
-        <translation>Erweitert die Auswahl um jeden Stern um diesen Anteil des Sternradius, sodass größere, hellere Sterne breitere Ränder erhalten. 0 wählt die Sterne so aus, wie sie gefunden wurden.</translation>
+        <source>Widens the selection around each star by this fraction of the star&apos;s radius, so that larger, brighter stars get wider margins. 0 selects the stars and their halos as they were found.</source>
+        <translation>Erweitert die Auswahl um jeden Stern um diesen Anteil des Sternradius, sodass größere, hellere Sterne breitere Ränder erhalten. 0 wählt die Sterne und ihre Halos so aus, wie sie gefunden wurden.</translation>
     </message>
     <message>
         <source>Selection</source>
@@ -40088,6 +40605,22 @@ Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werde
         <translation>Stretcht ein Bild nur aus Sternen, wie eine Sternentfernung es hinterlässt, mit einer starken Kurve, die schwache Sterne anhebt und helle Kerne unter Weiß hält.</translation>
     </message>
     <message>
+        <source>Brightens the stars that a star removal took out of a linear image, before they are put back onto the stretched image without stars (screen blending). One curve does it: it rises steeply from black, which lifts faint stars and the faint wings of bright ones, and flattens towards white, so that the cores of bright stars are compressed rather than clipped. Amount sets how steep it starts, Profile hardness how sharply the stars fall off towards the sky.
+
+With Profile hardness at 1 the curve is the midtone curve of Histogram Stretch with the black point at 0 and the white point at 1; no black point is set, because the background of an image of stars alone is black already. Automatic preview applies the curve to individual pixels from 50 % zoom upwards and to block means below that. Values below 0 become black, values above 1 white, and pixels without a value stay without a value.
+
+Every colour channel gets the same curve, which turns bright stars paler. Colour keeping mixes in a result that stretches the brightness of each pixel and keeps the ratios between its channels. Where a channel would exceed white, the colour fades just enough to keep the core bright. Shadow falloff weakens Colour keeping in the dark parts, where it would strengthen colour noise. At their defaults the colour settings change nothing.
+
+For still stronger colours in the stars, follow with Saturation; for a green cast, with SCNR. The curve follows Star Stretch of Seti Astro Suite Pro by Franklin Marek (GPL-3.0). The colour settings follow VeraLux StarComposer by Riccardo Paterniti.</source>
+        <translation>Hellt die Sterne auf, die eine Sternentfernung aus einem linearen Bild herausgenommen hat, bevor sie auf das gestretchte Bild ohne Sterne zurückgesetzt werden (Mischmodus Negativ multiplizieren). Eine Kurve erledigt das: Sie steigt steil aus dem Schwarz an, was schwache Sterne und die schwachen Flügel heller Sterne anhebt, und flacht zum Weiß hin ab, sodass die Kerne heller Sterne komprimiert statt beschnitten werden. Menge legt fest, wie steil sie beginnt, Profilhärte, wie scharf die Sterne zum Himmel hin abfallen.
+
+Mit Profilhärte 1 ist die Kurve die Mitteltonkurve von Histogramm-Stretch mit dem Schwarzpunkt bei 0 und dem Weißpunkt bei 1; es wird kein Schwarzpunkt gesetzt, weil der Hintergrund eines Bildes nur aus Sternen bereits schwarz ist. Die automatische Vorschau wendet die Kurve ab 50 % Zoom auf einzelne Pixel an, darunter auf Blockmittelwerte. Werte unter 0 werden schwarz, Werte über 1 weiß, und Pixel ohne Wert bleiben ohne Wert.
+
+Jeder Farbkanal erhält dieselbe Kurve, was helle Sterne blasser macht. Die Farberhaltung mischt ein Ergebnis bei, das die Helligkeit jedes Pixels stretcht und die Verhältnisse zwischen den Farbkanälen bewahrt. Würde ein Kanal Weiß überschreiten, sinkt die Sättigung gerade so weit, dass der Sternkern hell bleibt. Der Schattenabfall schwächt die Farberhaltung in den dunklen Bereichen ab, wo sie das Farbrauschen verstärken würde. Mit ihren Standardwerten ändern die Farbeinstellungen nichts.
+
+Für noch kräftigere Sternfarben wenden Sie danach Sättigung an, bei einem Grünstich SCNR. Die Kurve folgt Star Stretch aus Seti Astro Suite Pro von Franklin Marek (GPL-3.0). Die Farbeinstellungen folgen VeraLux StarComposer von Riccardo Paterniti.</translation>
+    </message>
+    <message>
         <source>Profile hardness</source>
         <translation>Profilhärte</translation>
     </message>
@@ -40120,22 +40653,6 @@ Galaxienkerne und helle Knoten von Nebeln können wie Sterne aussehen. Sie werde
         <translation>Menge</translation>
     </message>
     <message>
-        <source>Brightens the stars that a star removal took out of a linear image, before they are put back onto the stretched image without stars (screen blending). One curve does it: it rises steeply from black, which lifts faint stars and the faint wings of bright ones, and flattens towards white, so that the cores of bright stars are compressed rather than clipped. Amount sets how steep it starts, Profile hardness how sharply the stars fall off towards the sky.
-
-With Profile hardness at 1 the curve is the midtone curve of Histogram Stretch with the black point at 0 and the white point at 1; no black point is set, because the background of an image of stars alone is black already. Automatic preview applies the curve to individual pixels from 50 % zoom upwards and to block means below that. Values below 0 become black, values above 1 white, and pixels without a value stay without a value.
-
-Every colour channel gets the same curve, which turns bright stars paler. Colour keeping mixes in a result that stretches the brightness of each pixel and keeps the ratios between its channels. Where a channel would exceed white, the colour fades just enough to keep the core bright. Shadow falloff weakens Colour keeping in the dark parts, where it would strengthen colour noise. At their defaults the colour settings change nothing.
-
-For still stronger colours in the stars, follow with Saturation; for a green cast, with SCNR. The curve follows Star Stretch of Seti Astro Suite Pro by Franklin Marek (GPL-3.0); the amount means the same there. The colour settings follow VeraLux StarComposer by Riccardo Paterniti.</source>
-        <translation>Hellt die Sterne auf, die eine Sternentfernung aus einem linearen Bild herausgenommen hat, bevor sie auf das gestretchte Bild ohne Sterne zurückgesetzt werden (Mischmodus Negativ multiplizieren). Eine Kurve erledigt das: Sie steigt steil aus dem Schwarz an, was schwache Sterne und die schwachen Flügel heller Sterne anhebt, und flacht zum Weiß hin ab, sodass die Kerne heller Sterne komprimiert statt beschnitten werden. Menge legt fest, wie steil sie beginnt, Profilhärte, wie scharf die Sterne zum Himmel hin abfallen.
-
-Mit Profilhärte 1 ist die Kurve die Mitteltonkurve von Histogramm-Stretch mit dem Schwarzpunkt bei 0 und dem Weißpunkt bei 1; es wird kein Schwarzpunkt gesetzt, weil der Hintergrund eines Bildes nur aus Sternen bereits schwarz ist. Die automatische Vorschau wendet die Kurve ab 50 % Zoom auf einzelne Pixel an, darunter auf Blockmittelwerte. Werte unter 0 werden schwarz, Werte über 1 weiß, und Pixel ohne Wert bleiben ohne Wert.
-
-Jeder Farbkanal erhält dieselbe Kurve, was helle Sterne blasser macht. Die Farberhaltung mischt ein Ergebnis bei, das die Helligkeit jedes Pixels stretcht und die Verhältnisse zwischen den Farbkanälen bewahrt. Würde ein Kanal Weiß überschreiten, sinkt die Sättigung gerade so weit, dass der Sternkern hell bleibt. Der Schattenabfall schwächt die Farberhaltung in den dunklen Bereichen ab, wo sie das Farbrauschen verstärken würde. Mit ihren Standardwerten ändern die Farbeinstellungen nichts.
-
-Für noch kräftigere Sternfarben wenden Sie danach Sättigung an, bei einem Grünstich SCNR. Die Kurve folgt Star Stretch aus Seti Astro Suite Pro von Franklin Marek (GPL-3.0); die Menge bedeutet dort dasselbe. Die Farbeinstellungen folgen VeraLux StarComposer von Riccardo Paterniti.</translation>
-    </message>
-    <message>
         <source>How strongly faint stars are lifted. The curve starts from black 3 to the power of the amount times as steep as the image (at 5, 243 times) and flattens towards white. 0 leaves the image as it is; 4 to 6 suits most images of stars from a linear image.</source>
         <translation>Wie stark schwache Sterne angehoben werden. Die Kurve beginnt im Schwarz 3 hoch Menge mal so steil wie das Bild (bei 5 243-mal) und flacht zum Weiß hin ab. 0 lässt das Bild, wie es ist; 4 bis 6 passt für die meisten Bilder von Sternen aus einem linearen Bild.</translation>
     </message>
@@ -40151,7 +40668,7 @@ Für noch kräftigere Sternfarben wenden Sie danach Sättigung an, bei einem Gr�
         <translation>Entfernt die Sterne oder behält nur sie, mit StarNet2; StarNet2 ist ein eigenständiges Programm, das Sie installieren.</translation>
     </message>
     <message>
-        <source>StarNet2, a separate program that is not part of Starbench, removes the stars of the image with its neural network. Starbench hands StarNet2 the image as a 32-bit FITS file in a temporary folder, runs it and takes its result back: the starless image, or the stars alone. Header keywords stay those of the image. It needs the command-line program starnet2 of StarNet2 2.6 or newer.
+        <source>StarNet2, a separate program that is not part of Starbench, removes the stars of the image with its neural network. Starbench hands StarNet2 the image as a 32-bit FITS file in a temporary folder, runs it and takes its result back: the starless image, or the stars alone. Header keywords stay those of the image. It needs the command-line program starnet2 of StarNet2 2.6 or newer; Starbench does not check the version.
 
 StarNet2 works on stretched images. For a linear image, switch on &quot;Linear image&quot;: StarNet2 then brightens the image for its network and reverses that afterwards, so that the result is linear too. StarNet2 takes samples from 0 to 1 only: Starbench limits samples outside that range to it, and sets samples without a value to 0, before StarNet2 sees them, and says after the step how many it changed and the highest and lowest. The image must be at least 512 x 512 pixels (256 x 256 with upsampling).
 
@@ -40159,8 +40676,8 @@ The stars alone come in two forms, both written by StarNet2: subtracted (stars =
 
 A run can take minutes and cannot be previewed. The history keeps the result instead of running StarNet2 again for undo and redo.
 
-StarNet2 comes with a licence agreement of its own, which you accept once: before StarNet2 first runs, Starbench shows the agreement of your copy and asks you to accept it, and asks again only when its terms change.</source>
-        <translation>StarNet2, ein eigenständiges Programm, das nicht Teil von Starbench ist, entfernt die Sterne des Bildes mit seinem neuronalen Netz. Starbench übergibt StarNet2 das Bild als 32-Bit-FITS-Datei in einem temporären Ordner, führt es aus und nimmt sein Ergebnis zurück: das sternlose Bild oder die Sterne allein. Die Header-Schlüsselwörter bleiben die des Bildes. Es braucht das Kommandozeilenprogramm starnet2 von StarNet2 2.6 oder neuer.
+StarNet2 comes with a licence agreement of its own, which you accept once: before StarNet2 first runs, Starbench shows the agreement of your copy and asks you to accept it. It asks again if the terms or their path change, or if the program changes after you selected the file of the agreement yourself.</source>
+        <translation>StarNet2, ein eigenständiges Programm, das nicht Teil von Starbench ist, entfernt die Sterne des Bildes mit seinem neuronalen Netz. Starbench übergibt StarNet2 das Bild als 32-Bit-FITS-Datei in einem temporären Ordner, führt es aus und nimmt sein Ergebnis zurück: das sternlose Bild oder die Sterne allein. Die Header-Schlüsselwörter bleiben die des Bildes. Es braucht das Kommandozeilenprogramm starnet2 von StarNet2 2.6 oder neuer; Starbench prüft die Version nicht.
 
 StarNet2 arbeitet mit gestretchten Bildern. Für ein lineares Bild schalten Sie „Lineares Bild“ ein: StarNet2 hellt das Bild dann für sein Netz auf und macht das danach rückgängig, sodass auch das Ergebnis linear ist. StarNet2 nimmt nur Werte von 0 bis 1: Starbench begrenzt Werte außerhalb dieses Bereichs darauf und setzt Werte ohne Wert auf 0, bevor StarNet2 sie sieht, und sagt nach dem Schritt, wie viele es geändert hat, mit dem höchsten und dem niedrigsten. Das Bild muss mindestens 512 x 512 Pixel groß sein (256 x 256 mit Hochskalieren).
 
@@ -40168,7 +40685,7 @@ Die Sterne allein gibt es in zwei Formen, beide von StarNet2 geschrieben: subtra
 
 Ein Lauf kann Minuten dauern und hat keine Vorschau. Das Protokoll behält das Ergebnis, statt StarNet2 für Rückgängig und Wiederherstellen erneut auszuführen.
 
-StarNet2 kommt mit einer eigenen Lizenzvereinbarung, die Sie einmal annehmen: Bevor StarNet2 zum ersten Mal läuft, zeigt Starbench die Vereinbarung Ihrer Kopie und bittet Sie, sie anzunehmen, und fragt erst wieder, wenn sich ihre Bedingungen ändern.</translation>
+StarNet2 kommt mit einer eigenen Lizenzvereinbarung, die Sie einmal annehmen: Bevor StarNet2 zum ersten Mal läuft, zeigt Starbench die Vereinbarung Ihrer Kopie und bittet Sie, sie anzunehmen. Es fragt erneut, wenn sich die Bedingungen oder ihr Pfad ändern oder wenn sich das Programm ändert, nachdem Sie die Datei der Vereinbarung selbst ausgewählt haben.</translation>
     </message>
     <message>
         <source>Result</source>
@@ -40242,22 +40759,6 @@ StarNet2 kommt mit einer eigenen Lizenzvereinbarung, die Sie einmal annehmen: Be
         <translation>Stretcht ein lineares Bild nach der Statistik seines Himmels: den Schwarzpunkt einige Rauschbreiten darunter und den Himmel auf eine gewählte Helligkeit gebracht.</translation>
     </message>
     <message>
-        <source>Makes a linear image, as it comes from stacking, visible in one step. It measures the sky of each colour channel: its typical brightness (the median of the samples above 0) and its noise, measured on the darker half of those samples, which stars and nebulae do not reach. The black point goes Shadow clipping noise widths below the sky, but never below the darkest sample; then the midtone curve of Histogram Stretch, with the white point at 1, brings the sky to exactly Background target.
-
-Channels says how colour images are stretched. Each on its own gives every channel its own black point and curve, which makes the background neutral grey. Linked stretches all channels alike and keeps the colour balance, including a colour cast. Luminance stretches the brightness of each pixel and multiplies its colour channels by one factor, which keeps the colours of the linear image and gives strong colour; Colour keeping mixes that with the linked stretch. A mono image gives the same result in every mode.
-
-Unlike Auto Stretch, which leaves an image whose background is already at the target or brighter as it is, this process always brings the sky to the target, darker as well as brighter, and says so when it darkens. It reports the black point and midtone it found, and how many samples above 0 lie at or below the black point: those become black, and what they held is lost. Its window shows that share before Apply, below Shadow clipping. Values above 1 become white, and pixels without a value stay without a value. It stops with a message, and leaves the image unchanged, if no sample is above 0 or if the sky is at or above 1 (the image is not scaled to the range 0 to 1).
-
-The method follows Statistical Stretch of Seti Astro Suite Pro by Franklin Marek (GPL-3.0). Its black point setting counts in a narrower noise width, so the default 5 here clips less than its 5, which lies about as far below the sky as 3 here.</source>
-        <translation>Macht ein lineares Bild, wie es aus dem Stacking kommt, in einem Schritt sichtbar. Er misst den Himmel jedes Farbkanals: seine typische Helligkeit (den Median der Werte über 0) und sein Rauschen, gemessen an der dunkleren Hälfte dieser Werte, die Sterne und Nebel nicht erreichen. Der Schwarzpunkt kommt Schattenbeschnitt Rauschbreiten unter den Himmel, aber nie unter den dunkelsten Wert; dann bringt die Mitteltonkurve von Histogramm-Stretch, mit dem Weißpunkt bei 1, den Himmel genau auf Hintergrundziel.
-
-Kanäle sagt, wie Farbbilder gestretcht werden. Jeder für sich gibt jedem Kanal seinen eigenen Schwarzpunkt und seine eigene Kurve, was den Hintergrund neutral grau macht. Gekoppelt stretcht alle Kanäle gleich und erhält die Farbbalance, einschließlich eines Farbstichs. Luminanz stretcht die Helligkeit jedes Pixels und multipliziert seine Farbkanäle mit einem Faktor, was die Farben des linearen Bildes erhält und kräftige Farbe gibt; Farberhalt mischt das mit dem gekoppelten Stretch. Ein Monobild ergibt in jedem Modus dasselbe Ergebnis.
-
-Anders als Auto-Stretch, der ein Bild, dessen Hintergrund schon beim Ziel oder heller liegt, lässt, wie es ist, bringt dieser Prozess den Himmel immer auf das Ziel, dunkler wie heller, und sagt es, wenn er abdunkelt. Er meldet den gefundenen Schwarzpunkt und Mittelton und wie viele Werte über 0 bei oder unter dem Schwarzpunkt liegen: Diese werden schwarz, und was sie enthielten, geht verloren. Sein Fenster zeigt diesen Anteil vor Anwenden, unter Schattenbeschnitt. Werte über 1 werden weiß, und Pixel ohne Wert bleiben ohne Wert. Er hält mit einer Meldung an und lässt das Bild unverändert, wenn kein Wert über 0 liegt oder wenn der Himmel bei oder über 1 liegt (das Bild ist nicht auf den Bereich 0 bis 1 skaliert).
-
-Die Methode folgt Statistical Stretch aus Seti Astro Suite Pro von Franklin Marek (GPL-3.0). Dessen Schwarzpunkt-Einstellung zählt in einer schmaleren Rauschbreite, daher beschneidet der Standard 5 hier weniger als dessen 5, die etwa so weit unter dem Himmel liegt wie 3 hier.</translation>
-    </message>
-    <message>
         <source>Background target</source>
         <translation>Hintergrundziel</translation>
     </message>
@@ -40270,8 +40771,24 @@ Die Methode folgt Statistical Stretch aus Seti Astro Suite Pro von Franklin Mare
         <translation>Schattenbeschnitt</translation>
     </message>
     <message>
-        <source>How far below the sky the black point lies, in noise widths: standard deviations of the sky&apos;s noise, measured on the darker half of the samples above 0. Smaller values clip more of the noise to black and give a darker, harder background; larger values give a softer one. At 5 next to nothing of plain noise is clipped. The black point never goes below the darkest sample above 0. Statistical Stretch of Seti Astro Suite Pro counts in a narrower width: its value times 0.59 gives the value here (its 5 is about 3).</source>
-        <translation>Wie weit unter dem Himmel der Schwarzpunkt liegt, in Rauschbreiten: Standardabweichungen des Himmelsrauschens, gemessen an der dunkleren Hälfte der Werte über 0. Kleinere Werte beschneiden mehr vom Rauschen auf Schwarz und geben einen dunkleren, härteren Hintergrund; größere geben einen weicheren. Bei 5 wird von reinem Rauschen so gut wie nichts beschnitten. Der Schwarzpunkt geht nie unter den dunkelsten Wert über 0. Statistical Stretch aus Seti Astro Suite Pro zählt in einer schmaleren Breite: Dessen Wert mal 0.59 ergibt den Wert hier (dessen 5 ist etwa 3).</translation>
+        <source>Makes a linear image, as it comes from stacking, visible in one step. It measures the sky of each colour channel: its typical brightness (the median of the samples above 0) and its noise, measured on the darker half of those samples, which stars and nebulae do not reach. The black point goes Shadow clipping noise widths below the sky, but never below the darkest sample; then the midtone curve of Histogram Stretch, with the white point at 1, brings the sky to exactly Background target.
+
+Channels says how colour images are stretched. Each on its own gives every channel its own black point and curve, which makes the background neutral grey. Linked stretches all channels alike and keeps the colour balance, including a colour cast. Luminance stretches the brightness of each pixel and multiplies its colour channels by one factor, which keeps the colours of the linear image and gives strong colour; Colour keeping mixes that with the linked stretch. A mono image gives the same result in every mode.
+
+Unlike Auto Stretch, which leaves an image whose background is already at the target or brighter as it is, this process always brings the sky to the target, darker as well as brighter, and says so when it darkens. It reports the black point and midtone it found, and how many samples above 0 lie at or below the black point: those become black, and what they held is lost. Its window shows that share before Apply, below Shadow clipping. Values above 1 become white, and pixels without a value stay without a value. It stops with a message, and leaves the image unchanged, if no sample is above 0 or if the sky is at or above 1 (the image is not scaled to the range 0 to 1).
+
+The method follows Statistical Stretch of Seti Astro Suite Pro by Franklin Marek (GPL-3.0).</source>
+        <translation>Macht ein lineares Bild, wie es aus dem Stacking kommt, in einem Schritt sichtbar. Er misst den Himmel jedes Farbkanals: seine typische Helligkeit (den Median der Werte über 0) und sein Rauschen, gemessen an der dunkleren Hälfte dieser Werte, die Sterne und Nebel nicht erreichen. Der Schwarzpunkt kommt Schattenbeschnitt Rauschbreiten unter den Himmel, aber nie unter den dunkelsten Wert; dann bringt die Mitteltonkurve von Histogramm-Stretch, mit dem Weißpunkt bei 1, den Himmel genau auf Hintergrundziel.
+
+Kanäle sagt, wie Farbbilder gestretcht werden. Jeder für sich gibt jedem Kanal seinen eigenen Schwarzpunkt und seine eigene Kurve, was den Hintergrund neutral grau macht. Gekoppelt stretcht alle Kanäle gleich und erhält die Farbbalance, einschließlich eines Farbstichs. Luminanz stretcht die Helligkeit jedes Pixels und multipliziert seine Farbkanäle mit einem Faktor, was die Farben des linearen Bildes erhält und kräftige Farbe gibt; Farberhalt mischt das mit dem gekoppelten Stretch. Ein Monobild ergibt in jedem Modus dasselbe Ergebnis.
+
+Anders als Auto-Stretch, der ein Bild, dessen Hintergrund schon beim Ziel oder heller liegt, lässt, wie es ist, bringt dieser Prozess den Himmel immer auf das Ziel, dunkler wie heller, und sagt es, wenn er abdunkelt. Er meldet den gefundenen Schwarzpunkt und Mittelton und wie viele Werte über 0 bei oder unter dem Schwarzpunkt liegen: Diese werden schwarz, und was sie enthielten, geht verloren. Sein Fenster zeigt diesen Anteil vor Anwenden, unter Schattenbeschnitt. Werte über 1 werden weiß, und Pixel ohne Wert bleiben ohne Wert. Er hält mit einer Meldung an und lässt das Bild unverändert, wenn kein Wert über 0 liegt oder wenn der Himmel bei oder über 1 liegt (das Bild ist nicht auf den Bereich 0 bis 1 skaliert).
+
+Die Methode folgt Statistical Stretch aus Seti Astro Suite Pro von Franklin Marek (GPL-3.0).</translation>
+    </message>
+    <message>
+        <source>How far below the sky the black point lies, in noise widths: standard deviations of the sky&apos;s noise, measured on the darker half of the samples above 0. Smaller values clip more of the noise to black and give a darker, harder background; larger values give a softer one. At 5 next to nothing of plain noise is clipped. The black point never goes below the darkest sample above 0.</source>
+        <translation>Wie weit unter dem Himmel der Schwarzpunkt liegt, in Rauschbreiten: Standardabweichungen des Himmelsrauschens, gemessen an der dunkleren Hälfte der Werte über 0. Kleinere Werte beschneiden mehr vom Rauschen auf Schwarz und geben einen dunkleren, härteren Hintergrund; größere geben einen weicheren. Bei 5 wird von reinem Rauschen so gut wie nichts beschnitten. Der Schwarzpunkt geht nie unter den dunkelsten Wert über 0.</translation>
     </message>
     <message>
         <source>sigma</source>
@@ -40381,7 +40898,7 @@ Farbbilder werden standardmäßig kanalweise geschärft. Nur Helligkeit erhält 
         <translation>Farbe</translation>
     </message>
     <message>
-        <source>How a colour image is sharpened. Each channel (the default) sharpens red, green and blue on their own, so that the details keep their colour. Brightness only keeps the ratios of the channels in bright pixels and their differences near black to avoid amplifying colour noise. On a linear image the faint rim of a coloured star therefore keeps the star's colour where it should take that of the sky, wherever the rim lies six or more widths of the sky noise above black and its sharpened brightness stays above black. Mono images and images with other than three channels are always sharpened channel by channel.</source>
+        <source>How a colour image is sharpened. Each channel (the default) sharpens red, green and blue on their own, so that the details keep their colour. Brightness only keeps the ratios of the channels in bright pixels and their differences near black to avoid amplifying colour noise. On a linear image the faint rim of a coloured star therefore keeps the star&apos;s colour where it should take that of the sky, wherever the rim lies six or more widths of the sky noise above black and its sharpened brightness stays above black. Mono images and images with other than three channels are always sharpened channel by channel.</source>
         <translation>Wie ein Farbbild geschärft wird. Jeder Kanal (der Standard) schärft Rot, Grün und Blau für sich, sodass die Details ihre Farbe behalten. Nur Helligkeit erhält bei hellen Pixeln die Verhältnisse der Kanäle und nahe Schwarz ihre Differenzen, damit das Farbrauschen nicht verstärkt wird. Auf einem linearen Bild behält der schwache Rand eines farbigen Sterns daher die Farbe des Sterns, wo er die des Himmels annehmen sollte, überall dort, wo der Rand sechs oder mehr Rauschbreiten des Himmels über Schwarz liegt und seine geschärfte Helligkeit über Schwarz bleibt. Monobilder und Bilder mit anderen als drei Kanälen werden immer kanalweise geschärft.</translation>
     </message>
     <message>
@@ -40413,8 +40930,8 @@ Farbbilder werden standardmäßig kanalweise geschärft. Nur Helligkeit erhält 
         <translation>Sternschutz</translation>
     </message>
     <message>
-        <source>How much stars are kept as they are: bright compact objects that make up most of their pixels&apos; value are left unsharpened, so their cores do not brighten or grow, while fainter detail is sharpened as before. 0 (the default) sharpens stars as well; 1 holds them almost unchanged: their peaks rise by at most a few percent and no pixel turns white, though at large radii a wide star on bright nebula can still gain up to a tenth in flux or lose some of its core. Bright compact nebula detail, such as bright knots and filaments on dark sky, and the cores of galaxies are held like stars.</source>
-        <translation>Wie sehr Sterne so bleiben, wie sie sind: helle kompakte Objekte, die den größten Teil des Werts ihrer Pixel ausmachen, bleiben ungeschärft, sodass ihre Kerne nicht heller werden oder wachsen, während schwächere Details wie bisher geschärft werden. 0 (der Standard) schärft auch Sterne; 1 lässt sie fast unverändert: Ihre Spitzen steigen um höchstens wenige Prozent, und kein Pixel wird weiß, doch bei großen Radien kann ein breiter Stern auf hellem Nebel noch bis zu einem Zehntel an Fluss gewinnen oder etwas von seinem Kern verlieren. Helle kompakte Nebeldetails, etwa helle Knoten und Filamente auf dunklem Himmel, und die Kerne von Galaxien werden wie Sterne gehalten.</translation>
+        <source>How much stars are kept as they are: bright compact objects that make up most of their pixels&apos; value are left unsharpened, so their cores do not brighten or grow, while fainter detail is sharpened as before. 0 (the default) sharpens stars as well; 1 holds them almost unchanged: in tests, the peaks of stars that make up most of their pixels&apos; value did not rise and no pixel turned white, though at large radii a wide star on bright nebula can still gain up to a tenth in flux or lose some of its core. Bright compact nebula detail, such as bright knots and filaments on dark sky, and the cores of galaxies are held like stars.</source>
+        <translation>Wie sehr Sterne so bleiben, wie sie sind: helle kompakte Objekte, die den größten Teil des Werts ihrer Pixel ausmachen, bleiben ungeschärft, sodass ihre Kerne nicht heller werden oder wachsen, während schwächere Details wie bisher geschärft werden. 0 (der Standard) schärft auch Sterne; 1 lässt sie fast unverändert: In Tests stiegen die Spitzen von Sternen, die den größten Teil des Werts ihrer Pixel ausmachen, nicht, und kein Pixel wurde weiß, doch bei großen Radien kann ein breiter Stern auf hellem Nebel noch bis zu einem Zehntel an Fluss gewinnen oder etwas von seinem Kern verlieren. Helle kompakte Nebeldetails, etwa helle Knoten und Filamente auf dunklem Himmel, und die Kerne von Galaxien werden wie Sterne gehalten.</translation>
     </message>
 </context>
 <context>
@@ -40603,7 +41120,7 @@ Geschärfte Sterne werden kleiner, aber heller: Ihre Kerne gewinnen Licht, daher
         <translation>Farbe</translation>
     </message>
     <message>
-        <source>How a colour image is sharpened. Each channel (the default) sharpens red, green and blue on their own, so that the details keep their colour. Brightness only keeps the ratios of the channels in bright pixels and their differences near black to avoid amplifying colour noise. On a linear image the faint rim of a coloured star therefore keeps the star's colour where it should take that of the sky, wherever the rim lies six or more widths of the sky noise above black and its sharpened brightness stays above black. Mono images and images with other than three channels are always sharpened channel by channel.</source>
+        <source>How a colour image is sharpened. Each channel (the default) sharpens red, green and blue on their own, so that the details keep their colour. Brightness only keeps the ratios of the channels in bright pixels and their differences near black to avoid amplifying colour noise. On a linear image the faint rim of a coloured star therefore keeps the star&apos;s colour where it should take that of the sky, wherever the rim lies six or more widths of the sky noise above black and its sharpened brightness stays above black. Mono images and images with other than three channels are always sharpened channel by channel.</source>
         <translation>Wie ein Farbbild geschärft wird. Jeder Kanal (der Standard) schärft Rot, Grün und Blau für sich, sodass die Details ihre Farbe behalten. Nur Helligkeit erhält bei hellen Pixeln die Verhältnisse der Kanäle und nahe Schwarz ihre Differenzen, damit das Farbrauschen nicht verstärkt wird. Auf einem linearen Bild behält der schwache Rand eines farbigen Sterns daher die Farbe des Sterns, wo er die des Himmels annehmen sollte, überall dort, wo der Rand sechs oder mehr Rauschbreiten des Himmels über Schwarz liegt und seine geschärfte Helligkeit über Schwarz bleibt. Monobilder und Bilder mit anderen als drei Kanälen werden immer kanalweise geschärft.</translation>
     </message>
     <message>

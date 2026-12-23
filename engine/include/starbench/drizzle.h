@@ -9,9 +9,11 @@
 // frames of a colour sensor are drizzled colour by colour straight from the mosaic. Outliers
 // are found by comparing every sample of a frame with a robust first result mapped back into
 // the frame. A. S. Fruchter and R. N. Hook, "Drizzle: A Method for the Linear Reconstruction of
-// Undersampled Images", PASP 114 (2002) 144, is the method; docs/architecture.md, section
-// "Drizzle integration", gives the geometry, the kernels, the rejection, the memory and the
-// accuracy.
+// Undersampled Images", PASP 114 (2002) 144, is the method. A Gaussian and a round drop with a
+// sharp edge as options are in the documentation of AstroDrizzle (Space Telescope Science
+// Institute, https://drizzlepac.readthedocs.io/en/deployment/astrodrizzle.html); their widths are
+// Starbench's choice. docs/procedures/drizzle_integration.md gives the geometry, the kernels, the
+// rejection, the memory and the accuracy.
 
 #pragma once
 
@@ -55,6 +57,11 @@ enum class DrizzleKernel {
 [[nodiscard]] std::optional<DrizzleKernel> drizzle_kernel_from(std::string_view text);
 [[nodiscard]] std::vector<std::string_view> drizzle_kernel_identifiers();
 
+/// The credits of Drizzle Integration (starbench/credit.h), ideas of Seti Astro Suite Pro's
+/// stacking: those of Integration for the area the frames cover, with the drizzled result cropped
+/// alike, and an ordinary integration first for the rejection with each frame's own pattern.
+[[nodiscard]] std::vector<Credit> drizzle_credits();
+
 /// The range of the output scale.
 inline constexpr double least_drizzle_scale = 1.0;
 inline constexpr double largest_drizzle_scale = 4.0;
@@ -73,7 +80,9 @@ struct DrizzleOptions {
     /// directory. With open frames or memory-only output the resampled frames for rejection
     /// stay in memory if they fit in half the budget. Otherwise they use temporary files.
     /// The reference is the record's reference frame unless reference_highest_weight;
-    /// combination must be average and region empty; rejection_maps and evaluate_noise do not
+    /// combination must be average and region empty; no local normalisation, whose data are made
+    /// for the registered frames on the reference's grid while drizzle works on the frames as they
+    /// were taken; rejection_maps and evaluate_noise do not
     /// apply. Drizzle starts from winsorised sigma clipping and the MAD as the scale estimator.
     IntegrationOptions integration = [] {
         IntegrationOptions options;
@@ -87,9 +96,10 @@ struct DrizzleOptions {
     /// the larger of a sample's area and the stars' variance (what a change of the stars' width
     /// between frames, or the offset at which a pixel samples an undersampled star, gives). The
     /// curvature term allows the variance of the stars' profile to change by 2 x
-    /// rejection_tolerance times itself: 0.8 keeps the cores of stars whose FWHM varies by 30 %
-    /// about its mean from frame to frame. The stars' variance comes from the median FWHM of the
-    /// record's frames (DrizzleReport::rejection_fwhm). 0 or more.
+    /// rejection_tolerance times itself (4 x for the mosaic of a colour sensor): 0.8 keeps the
+    /// cores of stars whose FWHM varies by 30 % about its mean from frame to frame. The stars'
+    /// variance comes from the median FWHM of the record's frames (DrizzleReport::rejection_fwhm).
+    /// 0 or more.
     double rejection_tolerance = 0.8;
     /// Whether the neighbours of a rejected sample are rejected too where they deviate by more
     /// than half the limits: the edges of trails and of cosmic-ray hits.
@@ -172,6 +182,14 @@ struct DrizzleReport {
     /// alone.
     double rejection_fwhm = std::numeric_limits<double>::quiet_NaN();
     std::uint64_t temporary_bytes = 0;
+    /// Where the first result was combined, as IntegrationReport gives it: the GPU device of the
+    /// context (GpuExecution::device) if it combined any of its rows, how many (of
+    /// reference_height), the pixels of them left to the CPU, and why the CPU did the rest. Empty
+    /// and 0 without a first result; everything else runs on the CPU.
+    std::string device;
+    std::size_t device_rows = 0;
+    std::uint64_t device_cpu_pixels = 0;
+    std::string device_note;
     /// The area all frames cover on the output grid, from the frames' transformations: the
     /// output pixels whose centre lies within a frame's drops count for that frame
     /// (IntegrationOptions::common_area_share of DrizzleOptions::integration); the frames of its
@@ -207,12 +225,13 @@ struct Drizzle {
 [[nodiscard]] std::filesystem::path find_recorded_frame(const std::filesystem::path& recorded,
                                                         const std::filesystem::path& folder);
 
-/// Drizzles the frames of a record (see DrizzleOptions, docs/architecture.md, "Drizzle
-/// integration"). record_folder is where relative paths of the record are looked for besides
-/// the working directory. Frames the record marks as failed, rejected or not started, files that
-/// are missing, cannot be read, have another size than the record says or another kind than the
-/// reference (channels, colour mosaic or not) are left out with the reason. Frames are read one
-/// at a time; the result is the same, bit for bit, for every number of threads and memory budget.
+/// Drizzles the frames of a record (see DrizzleOptions and
+/// docs/procedures/drizzle_integration.md). record_folder is where relative paths of the record are
+/// looked for besides the working directory. Frames the record marks as failed, rejected or not
+/// started, files that are missing, cannot be read, have another size than the record says or
+/// another kind than the reference (channels, colour mosaic or not) are left out with the reason.
+/// Frames are read one at a time; the result is the same, bit for bit, for every number of threads
+/// and memory budget.
 ///
 /// Throws ParameterError for invalid options, ProcessError when no frame is left or a frame
 /// cannot be normalised or weighted, ImageIoError when a file fails while it is read, and

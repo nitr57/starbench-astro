@@ -29,5 +29,5 @@ What `text` holds depends on the check:
   python3 tests/docs/check_docs.py --entries checker
   ```
 
-- For the other checks, the target of the link, the document, the section or the path that is
-  reported. Such an entry holds for the whole file.
+- For the other checks, the target of the link, the document, the section, the path or the formula
+  that is reported. Such an entry holds for the whole file.

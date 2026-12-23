@@ -122,7 +122,8 @@ The FITS Standard sets these [S1]; an edit that breaks one is refused.
   `EXTNAME`. Longer texts of other keywords are continued over several records.
 - A comment must fit into its record beside the value. The comment of a long text that is continued over
   several records is continued with it; it may then have only single spaces, and words of at most 64
-  characters.
+  characters. A comment that was too long before the edit does not stop you from changing the value or the
+  name: it stays in the image, and a FITS file gets as much of it as fits.
 
 ### Records of the file writer
 
@@ -143,12 +144,14 @@ ordinary keyword.
    Code: `engine/src/header/header_keywords.cpp`, functions `apply_header_edits` and `apply_edit`.
 
 3. If the header held an astrometric solution Starbench can read, its keywords are compared with those
-   before. They must be unchanged in name and value, or all be gone.
+   before. They must be unchanged in name and value, or all be gone. If they are unchanged, the solution
+   must still be readable.
 
    Code: `engine/src/header/header_keywords.cpp`, functions `apply_header_edits` and
    `solution_keywords`.
 
-4. If an edit cannot run, or the solution would be changed in part, the header stays as it was. The
+4. If an edit cannot run, or the solution would be changed in part or become unreadable, the header stays
+   as it was. The
    message names the edit and the reason.
 
    Code: `engine/src/processes/image_header.cpp`, type `ImageHeader`, function `compute_metadata`.
@@ -170,21 +173,25 @@ There is no mathematics in this process: it edits a list of records.
   comments changed, or all of them removed. Every other change of them is refused, because a solution
   changed in part would be a wrong one. Without such a solution, keywords such as `CRVAL1` are edited
   like any others.
-- Beside the solution: `EQUINOX` is not protected. If the header names `FK5` or no reference system, an
-  `EQUINOX` other than 2000 makes the solution unreadable. The keywords of the pointing and the optics,
-  such as `RA`, `DEC` and `FOCALLEN`, are not part of it either; Plate Solve can start its search from
-  them. What each keyword means is on the page [World
+- `EQUINOX` with a solution: if the header names `FK5` or no reference system, an `EQUINOX` other than
+  2000 would make the solution unreadable, and such an edit is refused. With `ICRS` it is free.
+- Beside the solution: the keywords of the pointing and the optics, such as `RA`, `DEC` and `FOCALLEN`,
+  are not part of it; Plate Solve can start its search from them. What each keyword means is on the page [World
   coordinates](../methods/world-coordinates.md#which-keywords-are-read).
 - The flux calibration: it stays, because no pixel changes. Its
-  [keywords](../methods/flux-scale.md#the-keywords), such as `PHOTZP`, are protected by no rule, and
-  nothing compares them with the samples. A changed zero point is used as it stands, so the brightness
+  [keywords](../methods/flux-scale.md#the-keywords), such as `PHOTZP`, can be edited. If the edits
+  change, remove or add some of them, the step is made and a warning names them: in the console, in the
+  error stream of the command line, and in Python as a `UserWarning`. There is no warning if only
+  comments or the order change, or if none of these keywords is left. Nothing compares them with the
+  samples. A changed zero point is used as it stands, so the brightness
   of the sky in Statistics and a scale that [Gradient Removal by
   Reference](reference_gradient_removal.md) takes from the header no longer fit the image. A colour
   image that lacks one of its three zero points counts as not calibrated. To measure the scale anew,
   use [Flux Calibration](flux_calibration.md).
-- The solution and the flux calibration together: after resampling, the zero points are
-  [corrected by the pixel scale of the solution](../methods/flux-scale.md#when-the-image-is-resampled).
-  If you remove the solution of such an image, that correction is lost.
+- The solution and the flux calibration together: where the pixel scale of the solution differs from
+  `FLUXPSCL`, as in images that earlier versions of Starbench resampled, the zero points are
+  [corrected by it](../methods/flux-scale.md#when-the-image-is-resampled). If you remove the solution of
+  such an image, that correction is lost.
 - Files: FITS and XISF files keep the header. TIFF files keep no keywords, only the colour profile.
 
 `tests/image_header_test.cpp` checks each kind of edit, the limits above, the rule for the solution, and

@@ -46,8 +46,11 @@ The program adds `app/src/catalogue_transport.cpp` (its transport), `app/src/cat
 4. Each request goes through `ask_chain`. It tries the services in order until one gives a good answer. A
    service that failed in this query is left out. One that failed lately in the running program comes
    last.
-5. What a group of tiles or a batch of stars brought is stored before the next group or batch is asked
-   for.
+5. What an answer brought is stored before the next request goes out: from VizieR each tile, from the
+   files each tile once the file that completes it is checked. The spectra of VizieR are stored a batch at
+   a time, and after a failure or a cancel those that came before it. If the service fails, the next one is
+   asked only for the rest. A tile that is asked for in parts, since one answer cannot hold it, is stored when
+   all its parts are there; until then the brighter tile of the first answer stays.
 
 A download uses the same functions with a `Pacer`, which adds the pauses and repeats a request that no
 service could answer.
@@ -55,7 +58,8 @@ service could answer.
 These rules hold throughout:
 
 - Requests for stars, spectra and parts of files go one at a time in the whole process
-  (`network_mutex`).
+  (`network_mutex`). A query that is cancelled while it waits for its turn ends at once
+  (`wait_for_turn`).
 - A reader accepts an answer only in the form it knows. It checks columns, units, numbers and positions,
   and throws otherwise. Nothing of a bad answer is stored.
 - Nothing of a file for bulk download counts before its end and its checksum are checked.
@@ -71,6 +75,7 @@ These rules hold throughout:
 | `CatalogueError` | any other failure, such as a refusal or an answer in another form | next service |
 | `BulkLeftOut` | the user or the limit did not allow the files | next service, for the rest of the query or download; not remembered as a failure after it |
 | `CatalogueCancelled` | the user cancelled | the query ends |
+| `NotStored` | an answer could not be written to disk | the query ends with the cause; no service is left out |
 
 When every service failed, `ask_chain` throws a `CatalogueServiceError` if one of the failures was a
 timeout or a fault of the service, otherwise a `CatalogueError`. A download repeats its request only after
@@ -404,7 +409,9 @@ by magnitude says the shortfall needs, with a margin of half again and at least 
 to that limit; the tiles of the brighter query stay in the cache, so a step asks only for what the
 tiles lack. A field that the archive's row limit cut short stops the steps. Then a query with
 spectra asks for the brightest `most_stars` stars inside the image that have one, in requests of 50.
-The result's `magnitude_limit` is the last limit. With "Automatic", a catalogue that does not reach
+The result's `magnitude_limit` is the last limit, or in a field that was cut
+short the depth its stars reach; if those are fewer than `most_stars`, a warning says so. With
+"Automatic", a catalogue that does not reach
 the limit asked for (offline, with a local catalogue or a cache that holds the field only down to a
 brighter magnitude; an online query not allowed or failed) gives the stars it holds:
 `query_as_deep_as_stored` (`starbench/star_catalogue.h`) asks the stored tiles alone

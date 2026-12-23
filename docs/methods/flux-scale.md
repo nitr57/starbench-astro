@@ -36,7 +36,7 @@ stars of the field is described in [Flux Calibration](../processes/flux_calibrat
 | $\lambda_p$ | pivot wavelength of the channel |
 | $v$ | sample |
 | $s$ | pixel scale in arcseconds per pixel |
-| $s_0$ | pixel scale at which the zero points were found (`FLUXPSCL`) |
+| $s_0$ | pixel scale at which the zero points in the header hold (`FLUXPSCL`) |
 | $\mu$ | surface brightness in magnitudes per square arcsecond |
 
 ## The unit
@@ -170,14 +170,21 @@ $$
 Z_s = Z + 5 \log_{10} \frac{s_0}{s}
 $$
 
-Code: `engine/src/spectra/flux_scale.cpp`, function `read_flux_scale`.
+Code: `engine/src/spectra/flux_scale.cpp`, functions `rescale_flux_scale` and `read_flux_scale`.
 Starbench's derivation: $\mu$ stays the same when $s_0$ becomes $s$, so
 $Z + 2.5 \log_{10} s_0^2 = Z_s + 2.5 \log_{10} s^2$.
 
-The keywords themselves are not changed. Whoever reads them compares `FLUXPSCL` with the scale of
-the [astrometric solution](world-coordinates.md#scale-rotation-and-field) and corrects if the two
-differ by more than a millionth. An image without a solution is read with the scale written in the
-header.
+Crop, Rotate, Resample, Reproject to Sky Grid and Star Alignment write $Z_s$ and $s$ into the header in place of $Z$
+and $s_0$ whenever the size of the pixels changes, for every channel, with or without an astrometric
+solution. The formula for $m$ then holds for the file by itself. Where the pixels of the result are
+not square, $s$ is the side of a square of the same area. The errors of the zero points stay.
+
+Whoever reads the keywords still compares `FLUXPSCL` with the scale of the
+[astrometric solution](world-coordinates.md#scale-rotation-and-field) and corrects by the same
+formula if the two differ by more than a millionth. So files are read rightly in which the keywords
+did not follow: those that earlier versions of Starbench resampled, images whose only pixel layer was
+scaled by a layer transform, and files resampled by a program that moves the solution alone. An image
+without a solution is read with the scale written in the header.
 
 ## When the scale is removed
 
@@ -198,11 +205,16 @@ reduction, deconvolution and star removal.
 
 Every other process that changes samples removes it: stretches, curves, colour calibrations, LRGB
 Combination, Add Narrowband. Image Header, which changes no sample, and the processes that make a
-selection leave it alone. Of the [astronomy tools](../procedures/astronomy_tools.md), HDR Composition,
-Narrowband Studio, Split Stack and Comet Stacking remove it from their results too.
+selection leave it alone; a step of Image Header that
+[changes a part of the keywords](../processes/image_header.md#edge-cases-nan-and-colour) gives a
+warning. Of the [astronomy tools](../procedures/astronomy_tools.md), HDR Composition,
+Narrowband Studio, Split Stack and Comet Stacking remove it from their results too. So do
+[Integration](../procedures/integration.md) and [Drizzle Integration](../procedures/drizzle_integration.md),
+whose result starts from the header of one frame: its zero points hold for that frame, not for the
+stack. The report says so. Calibrate the stack instead.
 
-A document and the command line say so when a step has removed the scale; Python's `starbench.apply`
-removes it without a message. Undo brings the keywords back with the step. In a document the scale
+A document and the command line say so when a step has removed the scale, and Python's
+`starbench.apply` gives a `UserWarning`. Undo brings the keywords back with the step. In a document the scale
 also goes when an adjustment layer of a process that does not keep it is added or changed, because
 what is shown then runs through that process.
 
@@ -215,9 +227,6 @@ layers, do not rely on the scale.
   Images with another number of channels than one or three have no flux scale.
 - A sample at or below 0 has no surface brightness; the logarithm does not exist.
 - A `BUNIT` with another unit is left as it is when the scale is removed.
-- Integration and Drizzle Integration are not processes in this sense. Their result starts from the
-  header of one frame, normally the reference, and flux keywords in it are kept. They were found for
-  that frame, not for the stack.
 - In a FITS file of 16-bit integers the samples are stored times 65535. A program that takes the
   stored numbers has to add 12.04 to the zero points. Starbench reads its own files back correctly
   and does not write this number.

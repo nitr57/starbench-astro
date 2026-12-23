@@ -211,6 +211,7 @@ add_library(starbench_engine STATIC
     src/io/fits_format.cpp
     src/io/fits_format.h
     src/io/format.h
+    src/io/format_notes.cpp
     src/io/header_text.cpp
     src/io/header_text.h
     src/io/icc_profile.cpp
@@ -220,6 +221,7 @@ add_library(starbench_engine STATIC
     src/io/image_preview.cpp
     src/io/lossless_jpeg.cpp
     src/io/lossless_jpeg.h
+    src/io/opened_image.cpp
     src/io/private_directory.h
     src/io/project_file.cpp
     src/io/raw_format.h
@@ -488,6 +490,7 @@ target_sources(starbench_engine PRIVATE
     src/scripts/script_header.cpp
     src/scripts/script_internal.h
     src/scripts/script_library.cpp
+    src/scripts/script_modules.cpp
     src/scripts/script_process.cpp
     src/scripts/toml_subset.cpp
     src/scripts/toml_subset.h

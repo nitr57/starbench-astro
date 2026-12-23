@@ -13,8 +13,8 @@ This page is about File › Open, Save, Save As and Export, and what each file k
 - Drop image files from your file manager onto the main window. Folders and other files dropped with
   them are left out, and the console says how many. A drop without any image file is ignored without
   a message.
-- A file with several images opens each in its own window. With more than 8, Starbench asks whether
-  to open all or only the first.
+- An XISF or raw file with several images opens each in its own window. With more than 8, Starbench
+  asks whether to open all or only the first. Of a FITS or TIFF file only the first image is opened.
 
 A file that cannot be opened is reported. Floating-point files with counts up to 65535 are scaled to
 0 to 1 with a notice; see [Value ranges](../methods/value-ranges.md). Which forms of each format are
@@ -42,16 +42,31 @@ Without debayering they give a grey stack. See [Debayer](../procedures/debayer.m
 | XISF with layers (Starbench project) | keeps the layers |
 | TIFF | 16-bit integer or 32-bit floating point |
 
-**Compress losslessly** applies to XISF files. An integer format limits values outside 0 to 1, and
+**Compress losslessly** and **Add checksums** apply to XISF files, pictures and projects, and the image keeps
+both for its next saves. With checksums, damage to the file is noticed when it is read; without them, a
+damaged file can open with wrong samples. The [system's file dialog](#which-file-window-opens) offers the
+compression as formats of their own. It cannot switch the checksums: an image keeps them if its file has
+them.
+
+An integer format limits values outside 0 to 1, and
 the status line and the console say how many; see [Value ranges](../methods/value-ranges.md).
 
 For a file chosen in Save As, Starbench asks before it replaces an existing one. A later Save writes
 over the same file without that question, but Starbench warns if the file on disk changed since you
-opened or saved it (Save, Save As or Cancel). Starbench warns once more in two cases, when you save
-over the XISF file the image came from: the file holds several images, or it is a project that was
-opened as a flat picture. For the further images and tables of a FITS file, or the further images of
-a TIFF file, there is only the question whether to replace the existing file. They are gone after
-the save.
+opened or saved it, or if more than the image would be lost with it. The question and the warning
+name what would be lost:
+
+- several images in the file, or tables beside its image, whichever file you replace,
+- the layers of another Starbench project,
+- when you save over the file the image came from: the layers of a project that was opened as a flat
+  picture, or the parts of a project that Starbench did not read (see [Project files](#project-files)).
+
+It then offers **Save**, **Save As…** and **Cancel**, which is the default.
+
+After a save, the status line and the console say what the format does not hold of this image, such as
+the header keywords in TIFF, and which formats do. The same loss is told once for an image, and again
+when it or the format changes. They also name what a replaced file held beside its image. See
+[What a file keeps](../formats/image-files.md#what-a-file-keeps).
 
 ## What counts as unsaved
 
@@ -75,15 +90,14 @@ A FITS, plain XISF or TIFF file holds one picture: the layers are flattened. It 
 layers, masks, the selection, history, snapshots, variants or the workflow. FITS and XISF keep the
 header keywords and the astrometric solution. TIFF keeps neither.
 
-- If the image has layers, Starbench asks "Save the flattened image?" The default answer is
-  **Save**.
-- If it has project data but no layers, it asks "Save just the picture?" The default answer is
-  **Cancel**.
+- If the image has layers, Starbench asks "Save the flattened image?"
+- If it has project data but no layers, it asks "Save just the picture?"
 
-After such a save, the image still has unsaved changes if it has layers, a selection, a snapshot or
-variant, a workflow, saved steps of an earlier session, or a comment on an applied step. Otherwise
-it **counts as saved**, even if you applied steps to it. Closing it then asks nothing, and the steps
-of its history are gone.
+The default answer to both is **Cancel**.
+
+After such a save, an image with layers or project data still counts as having unsaved changes: the
+title keeps its mark, and closing the image asks, because only the picture is in the file. Save it
+as a project to keep the rest. An image without layers and project data counts as saved.
 
 ### Project files
 
@@ -96,11 +110,17 @@ program cannot open it, save with **Compress losslessly** off. Details are on
 
 - If the composite was changed elsewhere, Starbench asks whether to open the layers as saved or the
   changed picture.
-- A project in a newer format than this Starbench reads, or with an adjustment layer whose process
-  or setting this one does not know, opens as a flat picture. Saving over that file loses its
-  layers, after a question.
-- A project with two, four or more channels cannot be opened again once it has a snapshot or a
-  variant; see [Project files](../formats/project.md#reading).
+- A project whose format needs a newer Starbench, or with an adjustment layer whose process or
+  setting this one does not know, opens as a flat picture. Saving over that file loses its layers,
+  after a question.
+- If only a snapshot or a variant has such an adjustment layer, just that one is left out, and a
+  message names it. It is gone from the file when you save the project over it. Save asks before
+  that.
+- A project of a newer Starbench can open with its layers although this one does not know everything
+  in it. A message says so, and Save asks before it writes over the file.
+- If the layers are damaged but the picture is not, the picture opens as a flat picture, with a
+  message that says why. Save it under another name, so that the layers might still be recovered.
+  See [Project files](../formats/project.md#reading).
 - The title bar of an opened project says "(project)".
 
 ## Export
@@ -123,12 +143,32 @@ The file is tagged as sRGB. The status line and the console say how many values 
 
 ## Closing and quitting
 
-Closing an image window, **Close All Images** and quitting ask whether to close images that have
-unsaved changes (see above). The buttons are **Discard** and **Cancel**; there is no Save button, so
-cancel and save first. The undo history ends when the image closes.
+Closing an image window, **Close All Images** and quitting ask once about everything that would be
+lost:
+
+- images with unsaved changes (see above),
+- images of which only the picture is saved, not the steps, layers and other project data,
+- steps still running on these images; closing cancels them,
+- when quitting, runs of tool windows, such as Preprocessing or Integration; quitting cancels them.
+
+The buttons are **Discard** and **Cancel**, or, while something runs, **Cancel and Close** and **Keep
+Running**. Enter and Escape close nothing. The undo history ends when the image closes.
+
+If the question is about one image and nothing runs, it also has **Save**. That saves as File › Save
+does, with the same questions, and closes only after the file is written; **Close All Images** and
+quitting then go on as well. If you cancel the saving, or the file cannot be written, everything stays
+open. An image of which only the picture is saved gets **Save As...** instead, which proposes a
+Starbench project. For several images, cancel and save them first.
+
+After a save as a plain picture, closing asks nothing once you undo back to the state as opened, as
+long as the file you opened is still there unchanged.
+
+An image that is being saved or exported can be closed; the file is still written. If that fails, a
+message and the console say so. Quitting waits until the files are written, and Starbench stays open
+if one could not be. **Keep Open** stops the waiting, not the saving.
 
 Quitting also asks about unsaved process icons of the workspace and about a running star catalogue
-download. A step that is still running is cancelled without a question about it.
+download.
 
 ## Which file window opens
 

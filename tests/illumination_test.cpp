@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -29,6 +30,8 @@
 #include <limits>
 #include <numbers>
 #include <string>
+#include <tuple>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -217,6 +220,72 @@ bool within(double measured, double truth, double error, double floor) {
     return std::abs(measured - truth) <= std::max(3.0 * error, floor);
 }
 
+/// Every measured number of the report, in one order: figures of the parts, the fits, dust,
+/// patches, the correction test and the findings.
+std::vector<double> figures(const IlluminationReport& report) {
+    std::vector<double> all;
+    const auto add = [&](const auto&... values) {
+        (all.push_back(static_cast<double>(values)), ...);
+    };
+    const auto list = [&](const auto& values) {
+        add(values.size());
+        all.insert(all.end(), values.begin(), values.end());
+    };
+    const auto shadows = [&](const std::vector<starbench::DustShadow>& found) {
+        add(found.size());
+        for (const starbench::DustShadow& shadow : found) {
+            add(shadow.x, shadow.y, shadow.diameter, shadow.depth);
+        }
+    };
+    const auto part = [&](const starbench::IlluminationPart& p) {
+        add(p.level);
+        for (const auto* values : {&p.cells, &p.background, &p.radial.positions, &p.radial.values,
+                                   &p.diagonal_down.values, &p.diagonal_up.values}) {
+            list(*values);
+        }
+        list(p.objects);
+        list(p.tiles);
+        const starbench::FalloffFit& fit = p.fit;
+        list(fit.corners);
+        list(fit.corner_errors);
+        add(fit.fitted, fit.level, fit.centre_x, fit.centre_y, fit.centre_x_error,
+            fit.centre_y_error, fit.centre_known, fit.centre_confounded, fit.curve2, fit.curve4,
+            fit.slope_x, fit.slope_y, fit.falloff, fit.falloff_error, fit.tilt, fit.tilt_error,
+            fit.tilt_direction, fit.scatter, fit.cells_used, fit.cells);
+    };
+    part(report.overall);
+    add(report.parts.size());
+    for (const starbench::IlluminationPart& p : report.parts) {
+        part(p);
+    }
+    add(report.judged, report.centre_covered, report.dust_searched, report.dust_limit);
+    shadows(report.dust);
+    for (const starbench::LocalExcess& patch : report.excess) {
+        add(patch.tile, patch.size, patch.error);
+    }
+    if (report.correction) {
+        const starbench::CorrectionTest& test = *report.correction;
+        add(test.tested, test.judged, test.flat_falloff, test.error, test.error_error, test.offset,
+            test.offset_error, test.sky_tilt, test.sky_direction, test.correlation, test.outer_only,
+            test.cells_used);
+        shadows(test.remaining_dust);
+        shadows(test.bright_dust);
+    }
+    for (const auto& item : report.findings) {
+        add(static_cast<int>(item.kind), item.size, item.error, item.direction, item.detail);
+    }
+    return all;
+}
+
+/// Whether two lists of numbers are the same bit for bit, NaN included.
+template <typename Values> bool same_bits(const Values& a, const Values& b) {
+    using Value = std::remove_cv_t<typename Values::value_type>;
+    using Bits = std::conditional_t<sizeof(Value) == 4, std::uint32_t, std::uint64_t>;
+    return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](Value x, Value y) {
+        return std::bit_cast<Bits>(x) == std::bit_cast<Bits>(y);
+    });
+}
+
 } // namespace
 
 TEST_CASE("the header tells the situation", "[illumination]") {
@@ -355,6 +424,34 @@ TEST_CASE("an even light needs no flat for its falloff", "[illumination]") {
     CHECK(finding(report, IlluminationFindingKind::tilt) == nullptr);
     CHECK(finding(report, IlluminationFindingKind::centre) == nullptr);
     CHECK(finding(report, IlluminationFindingKind::local_excess) == nullptr);
+}
+
+TEST_CASE("corners brighter than the centre are called brighter, by a positive figure",
+          "[illumination]") {
+    Image image = make_image(
+        [](double x, double y) {
+            const double r = std::hypot(x - 0.5 * width, y - 0.5 * height) /
+                             (0.5 * std::hypot(1.0 * width, 1.0 * height));
+            return sky * (1.0 + 0.06 * r * r);
+        },
+        light_noise);
+    add_history(image, "subtracted master dark d.fits");
+    starbench::IlluminationOptions options;
+    for (const auto situation :
+         {starbench::IlluminationSituation::light, starbench::IlluminationSituation::flat}) {
+        options.situation = situation;
+        const IlluminationReport report = inspect(image, options);
+        REQUIRE(report.judged);
+        CHECK(report.overall.fit.falloff == Catch::Approx(-0.06).margin(0.01));
+        const auto* falloff_finding = finding(report, IlluminationFindingKind::falloff);
+        REQUIRE(falloff_finding != nullptr);
+        const std::string& sentence = falloff_finding->sentence;
+        INFO(sentence);
+        CHECK(sentence.find("% brighter than the centre") != std::string::npos);
+        CHECK(sentence.find("darker") == std::string::npos);
+        CHECK(sentence.find('-') == std::string::npos);
+        CHECK(sentence.find("falloff") == std::string::npos);
+    }
 }
 
 TEST_CASE("a light with a sky gradient: falloff, slope and dust", "[illumination]") {
@@ -715,6 +812,43 @@ TEST_CASE("the smooth background and the flattened image", "[illumination]") {
     const double centre = at(width / 2 - 5, height / 2 - 5);
     CHECK(at(5, 5) == Catch::Approx(centre).epsilon(0.01));
     CHECK(at(width - 15, height - 15) == Catch::Approx(centre).epsilon(0.01));
+}
+
+TEST_CASE("the report and its images do not depend on the number of threads", "[illumination]") {
+    // Both ways to measure: a light with stars, a slope and dust, divided by its flat and tested
+    // against it, and the four places of a colour filter array.
+    const Image flat = master_flat();
+    const Image corrected = divided(light(0.2, 0.002), flat);
+    Image mosaic = light(0.1);
+    mosaic.metadata().keywords.push_back({"BAYERPAT", std::string("RGGB"), ""});
+    for (const bool against_flat : {true, false}) {
+        CAPTURE(against_flat);
+        const Image& image = against_flat ? corrected : mosaic;
+        starbench::IlluminationOptions options;
+        options.flat = against_flat ? &flat : nullptr;
+        const auto measure = [&](unsigned threads) {
+            starbench::ExecutionContext context;
+            context.thread_limit = threads;
+            IlluminationReport report =
+                starbench::inspect_illumination(image, image.metadata(), options, context);
+            Image background = starbench::illumination_background(report, context);
+            Image flattened = starbench::illumination_flattened(image, report, nullptr, context);
+            return std::tuple{std::move(report), std::move(background), std::move(flattened)};
+        };
+        const auto [one, one_background, one_flattened] = measure(1);
+        CHECK(one.judged);
+        CHECK(one.correction.has_value() == against_flat);
+        CHECK(one.parts.empty() == against_flat);
+        // 0: every processor of the computer.
+        for (const unsigned threads : {2U, 5U, 0U}) {
+            CAPTURE(threads);
+            const auto [many, many_background, many_flattened] = measure(threads);
+            CHECK(same_bits(figures(one), figures(many)));
+            CHECK(one.verdict == many.verdict);
+            CHECK(same_bits(one_background.samples(), many_background.samples()));
+            CHECK(same_bits(one_flattened.samples(), many_flattened.samples()));
+        }
+    }
 }
 
 TEST_CASE("a small image and a cancelled measurement", "[illumination]") {

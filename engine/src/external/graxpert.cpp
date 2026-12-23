@@ -52,12 +52,14 @@ ParameterDeclaration gpu_parameter() {
             .advanced = true};
 }
 
-/// Digits and dots only, so that the text cannot be read as anything but a version.
+/// Digits with single dots between them only, so that the text cannot be read as anything but a
+/// version.
 std::optional<std::string> check_ai_version(const ParameterSet& parameters) {
     const std::string& version = parameters.text("ai_version");
     const bool valid = std::all_of(version.begin(), version.end(),
                                    [](char c) { return (c >= '0' && c <= '9') || c == '.'; }) &&
-                       (version.empty() || (version.front() != '.' && version.back() != '.'));
+                       (version.empty() || (version.front() != '.' && version.back() != '.')) &&
+                       version.find("..") == std::string::npos;
     if (!valid) {
         return "ai_version: \"" + version +
                "\" is not a version number; write digits and dots, such as 1.1, or leave it "

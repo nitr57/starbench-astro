@@ -49,6 +49,48 @@ constexpr std::array<std::pair<Preset, std::string_view>, 3> preset_names{{
     {Preset::thorough, "thorough"},
 }};
 
+constexpr std::string_view format_of_run =
+    "{1}: the setting {2} has no effect in Preprocessing; the file format of the run decides.";
+constexpr std::string_view existing_of_run =
+    "{1}: the setting {2} has no effect in Preprocessing; the run's choice for existing results "
+    "decides.";
+constexpr std::string_view failure_in_run =
+    "{1}: the setting {2} has no effect in Preprocessing; a frame that fails never stops the "
+    "others.";
+constexpr std::string_view float_samples =
+    "{1}: the setting {2} has no effect in Preprocessing; calibrated lights are always 32-bit "
+    "floating point.";
+constexpr std::string_view cosmetic_decides =
+    "{1}: the setting {2} has no effect while Cosmetic Correction is on, whose settings decide.";
+
+constexpr std::string_view format_effect =
+    "no effect; the file format of the run decides (`--format`)";
+constexpr std::string_view existing_effect =
+    "no effect; the run's choice for existing results decides (`--existing`)";
+constexpr std::string_view failure_effect = "no effect; a frame that fails never stops the others";
+
+constexpr std::array<SettingInRun, 6> calibration_in_run{{
+    {"file_format", format_effect, format_of_run},
+    {"sample_format", "no effect; calibrated lights are always 32-bit floating point",
+     float_samples},
+    {"overwrite", existing_effect, existing_of_run},
+    {"stop_on_error", failure_effect, failure_in_run},
+    {"cosmetic_correction", "no effect while Cosmetic Correction is on, whose settings decide",
+     cosmetic_decides, true},
+    {"detect_defects", "no effect while Cosmetic Correction is on, whose settings decide",
+     cosmetic_decides, true},
+}};
+
+constexpr std::array<SettingInRun, 4> debayer_in_run{{
+    {"output",
+     "the debayered lights are always colour images; `channels` and `both` say which stacks are "
+     "written",
+     ""},
+    {"file_format", format_effect, format_of_run},
+    {"overwrite", existing_effect, existing_of_run},
+    {"stop_on_error", failure_effect, failure_in_run},
+}};
+
 /// The rules of Frame Review a run starts with: FWHM above 1.5 times the median, stars below half
 /// the median.
 std::string default_rules() {
@@ -257,6 +299,17 @@ std::optional<ProcessId> process_from_identifier(std::string_view identifier) {
         }
     }
     return std::nullopt;
+}
+
+std::span<const SettingInRun> settings_in_run(ProcessId process) noexcept {
+    switch (process) {
+    case ProcessId::calibration:
+        return calibration_in_run;
+    case ProcessId::debayer:
+        return debayer_in_run;
+    default:
+        return {};
+    }
 }
 
 const ProcessDeclaration& frame_review_declaration() {

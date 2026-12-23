@@ -49,7 +49,8 @@ constexpr int veil_alpha = 215;
 /// How far Ctrl with an arrow key moves the selected icons.
 constexpr int key_step = 8;
 
-/// Drawn icons of a drag at most this many.
+/// Drawn icons of a drag at most this many. Written with braces, not "=": lupdate would take the
+/// texts below for those of another context (docs/developer/translations.md).
 constexpr std::size_t drag_pixmap_icons{12};
 
 QString hint_suffix(const ProcessIcon& icon) {

@@ -6,11 +6,12 @@ Usage: check_docs.py [--root <folder>] [--list] [--entries] [--verbose] <check>
 Checks (each is the ctest docs.<check>, see tests/CMakeLists.txt):
   links              relative links and images of the Markdown files lead to files
   anchors            the #fragment of such a link names a heading or anchor of its target
-  source_references  documents named in code, build files and texts of the program exist, and so
-                     do the sections of docs/architecture.md, in its table of former sections
+  source_references  documents named in code, build files and texts of the program exist, are named
+                     by their files, and have the sections named beside them
   code_references    the pages name files, functions and sources that exist: the lines "Code:" and
-                     "Source:", and paths of the repository in backticks
-  checker            names of other programs, and wording that compares with them
+                     "Source:", and paths of the repository in backticks; a formula has these lines
+  checker            names of other programs, where they and the pages of their bridges are named,
+                     and wording that compares with them
   protected_blocks   statements on licences, data, services and consent stand unchanged
   structure          state, first line, title, headings and markers of a page, its entry in an index
   checker_selftest   this program finds what is wrong in tests/docs/fixtures
@@ -130,12 +131,18 @@ class Repository:
         self.used = set()
         self.entries = []  # what an entry in allowances/ would look like for each problem
         self.texts = {}
+        self.codes = {}
         self.pages = {}
 
     def text(self, name):
         if name not in self.texts:
             self.texts[name] = (self.root / name).read_text(encoding="utf-8")
         return self.texts[name]
+
+    def code(self, name):
+        if name not in self.codes:
+            self.codes[name] = bare_code(name, self.text(name))
+        return self.codes[name]
 
     def page(self, name):
         if name not in self.pages:
@@ -557,6 +564,26 @@ def source_references(repository):
                    [group for group in section.groups() if group] if section else [])
 
 
+# A document of this repository named without its file, over the end of a line of a comment or text
+# too. Of the README of another program a text says "its README"; "the documentation" can mean any.
+UNNAMED = re.compile(r"\b[Tt]he(?:\s|//+|[*#\"])+(README\b(?![.-]\w)|architecture(?:\s|//+|[*#\"])+"
+                     r"(?:document|page)\b)")
+
+
+def unnamed_documents(repository):
+    """(file, line, words) for each document that is named without its file."""
+    for name in sorted(repository.files):
+        if name.lower().endswith(".md") or repository.exempt("source_references", name):
+            continue
+        try:
+            text = repository.text(name)
+        except UnicodeDecodeError:
+            continue
+        for match in UNNAMED.finditer(text):
+            words = "the " + " ".join(re.findall(r"\w+", match[1]))
+            yield name, text.count("\n", 0, match.start()) + 1, words
+
+
 # Comments name sections of this document by the headings it had before its text was distributed;
 # the table under this heading says where each went.
 FORMER = "docs/architecture.md"
@@ -579,17 +606,26 @@ def check_source_references(repository):
     for name, line, written, path, sections in found:
         if path is None and not repository.allowed("source_references", name, written):
             problems.append((name, line, f"names {written}, which does not exist"))
-        if path != FORMER:
-            continue
+        if not path or not path.startswith("docs/") or not path.endswith(".md"):
+            continue  # what stands behind the name of another file is mostly no section
         for section in sections:
-            right = (section[1:] in map(slug, former) if section.startswith("#")
-                     else label(section) in former)
+            if path != FORMER:
+                right = slug(section) in repository.page(path).anchors
+                message = f"names the section \"{section}\", which {path} does not have"
+            else:
+                right = (section[1:] in map(slug, former) if section.startswith("#")
+                         else label(section) in former)
+                message = (f"names the section \"{section}\" of {FORMER}, which its table of "
+                           "former sections does not have")
             if not right and not repository.allowed("source_references", name, section):
-                problems.append((name, line, f"names the section \"{section}\" of {FORMER}, which "
-                                             "its table of former sections does not have"))
+                problems.append((name, line, message))
+    for name, line, words in unnamed_documents(repository):
+        if not repository.allowed("source_references", name, words):
+            problems.append((name, line, f"names \"{words}\" without its file, so that no check "
+                                         "can follow it"))
     named = sum(1 for reference in found if reference[4])
     notes = [f"{len(found)} references in {len({r[0] for r in found})} files, {named} of them "
-             f"to a section (--list shows them; that it exists is checked for {FORMER} only)"]
+             "to a section (--list shows them)"]
     return problems + repository.stale("source_references"), notes
 
 
@@ -605,9 +641,9 @@ def restricted_names(path):
 
 
 def program_names(path, restricted):
-    """([restricted spelling], [any spelling], [word]), from programs.tsv: the spellings as patterns,
-    of which each counts in any case and one with "=" before it as it is written, and in small
-    letters what a text has to hold for one of them or a program without a name."""
+    """({class: [(name, spelling)]}, [word]), from programs.tsv: the spellings as patterns, of which
+    each counts in any case and one with "=" before it as it is written, and in small letters what a
+    text has to hold for one of them or a program without a name."""
     rows = read_table(path, ["name", "spellings", "class"])
     found = {"restricted": [], "started": [], "other": []}
     words = ["other", "third-party"]
@@ -625,14 +661,80 @@ def program_names(path, restricted):
         raise SystemExit(f"{path}: the names of the class restricted are not those of "
                          f"restricted_names in tests/credits_test.cpp: "
                          f"{', '.join(sorted(named ^ {label(name) for name in restricted}))}")
-    return (found["restricted"], [pattern for rows in found.values() for _, pattern in rows],
-            words)
+    return found, words
+
+
+# A credit of tests/credits_test.cpp, its literals joined: "Method: <work> of <program>, <author>",
+# with its licence in brackets. A credit for data names a file or a map, not a program.
+CREDIT = re.compile(r"\"(?:Method|Idea|Defaults|Code)[^:\"]*: ([^\",]+), [^\"]*\([A-Z]")
+# The address of a repository, whose name is that of a program.
+FORGE = re.compile(r"\bhttps://(?:github|gitlab)\.com/([\w.-]+/[\w.-]*\w)")
+
+
+def credited(text):
+    """What the credits in this C++ code name, each once: "<work> of <program>"."""
+    return sorted(set(CREDIT.findall(re.sub(r"\"\s*\"", "", text))))
+
+
+def known_address(repository, spellings):
+    """Whether "<owner>/<name>" of an address holds a name of programs.tsv, in letters and digits.
+    Names of two letters say too little."""
+    def plain(text):
+        return re.sub(r"[^a-z0-9]", "", text.lower())
+    return any(len(plain(word)) > 2 and plain(word) in plain(repository) for word in spellings)
+
+
+# Where a program that Starbench does not start may be named under "Sources" only, and on a page for
+# users not at all. The other folders name libraries and formats of files too often for a rule.
+PLACED = ("docs/user/", "docs/processes/", "docs/methods/")
+# The pages that may link to the page of a bridge anywhere, besides those of the bridges and those
+# for developers; the others do it under "See also" and in the line "Used by:".
+BRIDGE_INDEXES = {"docs/processes/README.md", "docs/user/README.md", "docs/user/external-tools.md",
+                  "docs/architecture.md"}
+FLOW_LINK = re.compile(r"\[([^\[\]]*)\]\(([^()\s]+)\)")
+
+
+def check_places(repository, name, flow, programs, bridges):
+    """{(first, last character): message} for programs and links to bridges in a wrong place."""
+    page = repository.page(name)
+    found = {}
+    if name.startswith(PLACED):
+        free = generated_lines(page)
+        if not name.startswith("docs/user/"):
+            free |= page.section_lines("Sources")
+        for program, pattern in programs:
+            for match in re.finditer(pattern, flow.text):
+                if page.line(flow.place(match.start())) not in free:
+                    found[match.span()] = (f"\"{program}\" is an outside program: it is named "
+                                           "under \"Sources\" only, and never on a page for users")
+    if name.startswith("docs/developer/") or name in BRIDGE_INDEXES or name in bridges:
+        return found
+    also = page.section_lines("See also")
+    for match in FLOW_LINK.finditer(flow.text):
+        title = bridges.get(resolve(name, match[2])[0])
+        if title and match[1] != title:
+            found[match.span()] = f"the link to a bridge is not its title, \"{title}\""
+        elif title and page.line(flow.place(match.start())) not in also and not (
+                flow.text[flow.text.rfind("\n", 0, match.start()) + 1:].startswith("Used by: ")):
+            found[match.span()] = (f"\"{title}\" is the page of a bridge: it is linked under \"See "
+                                   "also\" and in \"Used by:\" only")
+    return found
 
 
 def check_checker(repository):
     problems = []
     restricted = restricted_names(repository.names_file)
-    variants, programs, words = program_names(repository.programs_file, restricted)
+    classes, words = program_names(repository.programs_file, restricted)
+    variants = classes["restricted"]
+    programs = [pattern for rows in classes.values() for _, pattern in rows]
+    bridges = {name: next((text for _, level, text in repository.page(name).headings
+                           if level == 1), "")
+               for name in repository.markdown("structure")
+               if name.startswith("docs/processes/") and is_bridge(repository.page(name))}
+    problems += [("tests/credits_test.cpp", 1, f"credits \"{work}\", of which tests/docs/"
+                  "programs.tsv has no name")
+                 for work in credited(repository.names_file.read_text(encoding="utf-8"))
+                 if not any(re.search(pattern, work) for pattern in programs)]
     # A name of the list counts within a word or an address too, another spelling as a word.
     names = [(name, re.compile(re.escape(name), re.IGNORECASE)) for name in restricted]
     names += [(name.lower(), re.compile(pattern)) for name, pattern in variants]
@@ -664,6 +766,10 @@ def check_checker(repository):
                     found[match.span()] = message
                 seen.add(piece)
         if (name == "README.md" or name.startswith("docs/")) and name not in LEGAL:
+            problems += [(name, page.line(match.start()), f"{match[0]}: tests/docs/programs.tsv "
+                          "has no name of this program")
+                         for match in FORGE.finditer(page.read)
+                         if not known_address(match[1], words[2:])]
             compared = []
             for paragraph in re.finditer(r"[^\n]+", flow.text):
                 if not any(word in paragraph[0].lower() for word in words):
@@ -678,6 +784,12 @@ def check_checker(repository):
             for match in re.finditer(OTHERS, flow.text):
                 if not any(a < match.end() and match.start() < b for a, b in compared):
                     found[match.span()] = f"\"{match[0]}\" may compare with another program"
+            taken = list(found)
+            for (start, end), message in check_places(repository, name, flow, classes["other"],
+                                                      bridges).items():
+                if not any(a < end and start < b for a, b in taken):
+                    found[start, end] = message
+                    taken.append((start, end))
         for (start, end), message in sorted(found.items()):
             if not repository.allowed_wording("checker", name, flow.text, start, end):
                 problems.append((name, page.line(flow.place(start)), message))
@@ -711,10 +823,15 @@ PATH = r"(?:engine|app|cli|python|tests|docs|packaging|data|cmake|\.github)/[\w.
 PATH_IN_CODE = re.compile(rf"(?<![\w./<>*$}}{{@-])({PATH})(<)?")
 PATH_IN_TEXT = re.compile(r"(?<![\w./<>*$}{@-])(?<!\]\()(docs/[\w./-]+\.[a-z]+)\b")
 # From "Code:" at the start of a line to the end of its paragraph or the line on its source.
-CODE_LINE = re.compile(r"^[ \t>]*(?:[-*+][ \t]+)?"
-                       r"(Code:(?:(?!\n[ \t]*(?:\n|Code:|Source:|Starbench's choice:"
-                       r"|Starbench's derivation:)).)*)",
+ORIGIN = r"(?:Source:|Starbench's (?:choice|derivation)(?: for [^:\n]+)?:)"
+CODE_LINE = re.compile(rf"^[ \t>]*(?:[-*+][ \t]+)?"
+                       rf"(Code:(?:(?!\n[ \t]*(?:\n|Code:|{ORIGIN})).)*)",
                        re.MULTILINE | re.DOTALL)
+ORIGIN_LINE = re.compile(rf"^[ \t>]*(?:[-*+][ \t]+)?{ORIGIN}", re.MULTILINE)
+# What is said behind "Starbench's choice:" or "derivation:", to the end of its paragraph.
+REASON = re.compile(rf"(Starbench's (?:choice|derivation)(?: for [^:\n]+)?:)"
+                    rf"((?:(?!\n[ \t]*(?:\n|Code:|{ORIGIN})).)*)", re.DOTALL)
+DISPLAYED = re.compile(r"\$\$(.+?)\$\$", re.DOTALL)
 SOURCE_LINE = re.compile(r"^[ \t>]*(?:[-*+][ \t]+)?Source:(.*)$", re.MULTILINE)
 SOURCE_ITEM = re.compile(r"^[ \t]*[-*+][ \t]+\[(S\d+)\]", re.MULTILINE)
 SOURCE_USE = re.compile(r"\[(S\d+)\](?![(\[])")
@@ -735,6 +852,21 @@ def files_of(repository, written):
             return []
         found += here
     return found
+
+
+# Comments and literals of the two kinds of languages the lines "Code:" name: C++ and GLSL, with raw
+# strings and with "'" between digits; and Python. Whichever begins first counts.
+IN_C = re.compile(r"R\"(?P<mark>[^()\s\\]{0,16})\(.*?\)(?P=mark)\"|\"(?:[^\"\\\n]|\\.)*\""
+                  r"|(?<![0-9A-Fa-f])'(?:[^'\\\n]|\\.)+'|//(?:[^\n\\]|\\.)*|/\*.*?\*/", re.DOTALL)
+IN_PYTHON = re.compile(r"\"\"\".*?\"\"\"|'''.*?'''|\"(?:[^\"\\\n]|\\.)*\"|'(?:[^'\\\n]|\\.)*'"
+                       r"|#[^\n]*", re.DOTALL)
+WITHOUT = {".cpp": IN_C, ".h": IN_C, ".mm": IN_C, ".comp": IN_C, ".glsl": IN_C, ".py": IN_PYTHON}
+
+
+def bare_code(name, text):
+    """The words of a source file outside its comments and strings; of another file, all of them."""
+    pattern = WITHOUT.get(posixpath.splitext(name)[1])
+    return set(re.findall(r"\w+", pattern.sub(" ", text) if pattern else text))
 
 
 def check_code_lines(repository, page):
@@ -760,12 +892,34 @@ def check_code_lines(repository, page):
                 continue
             named = True
             words = re.findall(r"\w+", re.sub(r"\(.*", "", span, flags=re.DOTALL))
-            texts = [repository.text(name) for name in files if name in repository.files]
-            if texts and not (words and any(all(re.search(rf"\b{word}\b", text) for word in words)
-                                            for text in texts)):
-                problems.append((line, f"\"Code:\" names {span}, which {written} does not have"))
+            codes = [repository.code(name) for name in files if name in repository.files]
+            if codes and not (words and any(code.issuperset(words) for code in codes)):
+                problems.append((line, f"\"Code:\" names {span}, which the code of {written} does "
+                                       "not have"))
         if not named:
             problems.append((line, f"\"Code:\" names no function or type of {written}"))
+    return problems
+
+
+def check_formulas(repository, name, page):
+    """(line, message) for displayed formulas without the lines "Code:" and on their origin, and for
+    an origin without words. Formulas may share the lines under the last of them, so what is asked
+    is that both follow before the next heading."""
+    problems = []
+    lines = [0] + [match.end() for match in re.finditer("\n", page.body)]
+    for match in DISPLAYED.finditer(page.body):
+        line = page.line(match.start())
+        stop = next((lines[n - 1] for n, _, _ in page.headings if n > line), len(page.body))
+        lacks = [what for what, pattern in (("\"Code:\"", CODE_LINE),
+                                            ("on its source or reason", ORIGIN_LINE))
+                 if not pattern.search(page.body, match.end(), stop)]
+        formula = " ".join(match[1].split())
+        if lacks and not repository.allowed("code_references", name, formula):
+            problems.append((line, f"no line {' and none '.join(lacks)} follows the formula "
+                                   f"{formula}"))
+    problems += [(page.line(match.start()), f"\"{match[1]}\" is followed by nothing")
+                 for match in REASON.finditer(page.body)
+                 if not re.search(r"\w", page.read[match.start(2):match.end(2)])]
     return problems
 
 
@@ -802,6 +956,8 @@ def check_code_references(repository):
         page = repository.page(name)
         count += len(CODE_LINE.findall(page.body))
         found = check_code_lines(repository, page) + check_sources(page)
+        if name.startswith("docs/"):
+            found += check_formulas(repository, name, page)
         code_lines = {line for match in CODE_LINE.finditer(page.body)
                       for line in range(page.line(match.start(1)), page.line(match.end(1)) + 1)}
         paths = [(span.start() + match.start(1), match) for span in
@@ -1002,10 +1158,12 @@ SPDX = "<!-- SPDX-License-Identifier: GPL-3.0-or-later -->"
 NOT_WRITTEN = "This page is not written yet."
 MOVED_TEXT = "This page holds text moved from the former documentation and is not rewritten yet."
 UNFILLED = "not written yet"
+UNFILLED_LINE = re.compile(rf"^(?:`\w+` · Menu: |Used by: ).*?({UNFILLED})", re.MULTILINE)
 MARKER = re.compile(r"<!-- (BEGIN|END) GENERATED (\w+) (\S+) -->")
 GENERATED_BLOCK = re.compile(r"<!-- BEGIN GENERATED (\w+ \S+) -->.*?<!-- END GENERATED \1 -->",
                              re.DOTALL)
-GENERATED = {"PARAMETERS": "Parameters", "GPU": "GPU"}  # block: the section it stands in
+# block: the section it stands in
+GENERATED = {"PARAMETERS": "Parameters", "GPU": "GPU", "PREPROCESSING": "Parameters"}
 
 
 def frame_commands(path):
@@ -1037,6 +1195,16 @@ def template_parts(repository, name, block):
             {" ".join(place.split()) for place in re.findall(r"<[^<>]+>", text)})
 
 
+def is_bridge(page):
+    return bool(re.search(r"^`\w+` · Menu: External Tools · ", page.visible, re.MULTILINE))
+
+
+def generated_lines(page):
+    """The numbers of the lines in generated blocks, their markers included."""
+    return {number for block in GENERATED_BLOCK.finditer(page.text)
+            for number in range(page.line(block.start()), page.line(block.end()) + 1)}
+
+
 FREE = {"docs/user": "user", "docs/formats": "format"}  # folder: its template
 
 
@@ -1048,8 +1216,7 @@ def template_of(name, page, commands):
     if file == "README.md":
         return None
     if folder == "docs/processes":
-        bridge = re.search(r"^`\w+` · Menu: External Tools · ", page.visible, re.MULTILINE)
-        return ("bridge", 0) if bridge else ("process", 0)
+        return ("bridge", 0) if is_bridge(page) else ("process", 0)
     if folder == "docs/procedures" and file.removesuffix(".md") in commands:
         return ("process", 1)
     if folder in FREE:
@@ -1095,12 +1262,16 @@ def check_state(repository, name, page, template):
             problems.append((says[-1], f"\"{sentence}\" stands once, directly under the title"))
     if state:
         return state, problems
-    problems += [(number, f"\"{UNFILLED}\" is left in this line") for number, line
-                 in enumerate(lines, 1)
-                 if re.match(r"`\w+` · Menu: |Used by: ", line) and UNFILLED in line]
+    # A protected text stands word for word, also where it has the words of a placeholder. That
+    # holds for class B too: no test enforces it, but its words are the project owner's as well.
+    kept = [span for row in repository.protected
+            if row["file"] == name and row["compare"] != "file"
+            for span in protected_places(page, row)[0]]
+    problems += [(page.line(match.start()), f"\"{UNFILLED}\" is left in this line")
+                 for match in UNFILLED_LINE.finditer(page.read)
+                 if not any(start <= match.start(1) < end for start, end in kept)]
     text = page.text.split("\n")  # with its code blocks, which are text of a section too
-    generated = {number for block in GENERATED_BLOCK.finditer(page.text)
-                 for number in range(page.line(block.start()), page.line(block.end()) + 1)}
+    generated = generated_lines(page)
     for index, (start, level, heading) in enumerate(page.headings):
         if level == 1:
             continue
@@ -1112,9 +1283,6 @@ def check_state(repository, name, page, template):
             problems.append((start, f"the section \"{heading}\" has no text"))
     parts = template_parts(repository, *template) if template else None
     flow = Flow(page.read)
-    # A protected text stands word for word, also where it has the words of a placeholder.
-    kept = [span for row in repository.protected if row["file"] == name
-            for span in protected_places(page, row)[0]] if parts else []
     for place in sorted(parts[2]) if parts else ():
         for match in re.finditer(re.escape(place), flow.text):
             at = flow.place(match.start())
@@ -1157,6 +1325,9 @@ def check_template(repository, name, page, commands):
                 rf"^`{identifier}` · Menu: ", page.read, re.MULTILINE):
             problems.append((1, f"the header line \"`{identifier}` · Menu: ...\" is missing"))
     found = [(page.line(m.start()), *m.groups()) for m in MARKER.finditer(page.visible)]
+    if template == ("process", 1) and any(block == "PREPROCESSING" for _, _, block, _ in found):
+        # Only some frame commands have this block; docs.process_coverage knows which.
+        markers = [*markers, ("BEGIN", "PREPROCESSING"), ("END", "PREPROCESSING")]
     if [marker[1:] for marker in found] != [(*marker, identifier) for marker in markers]:
         blocks = " and one for ".join(block for kind, block in markers if kind == "BEGIN")
         problems.append((found[0][0] if found else 1, "the markers of the generated blocks are not "
@@ -1170,8 +1341,8 @@ def check_template(repository, name, page, commands):
     return problems
 
 
-INDEX_ENTRY = re.compile(r"^(?:[-*+][ \t]+|\|[ \t]*)\[(.+?)\]\(([^()\s]+)\)[ \t]*(?:\|.*)?$",
-                         re.MULTILINE)
+# A list item or table row that begins with a link, whatever stands behind it.
+INDEX_ENTRY = re.compile(r"^(?:[-*+][ \t]+|\|[ \t]*)\[(.+?)\]\(([^()\s]+)\)", re.MULTILINE)
 MENU = re.compile(r"^`\w+` · Menu: ([^·\n]+?) · ", re.MULTILINE)
 
 
@@ -1275,6 +1446,15 @@ SLUGS = (
 )
 
 
+# Credits as tests/credits_test.cpp holds them, and what they name.
+CREDITS = """
+    {"a", {"Idea of the lightness: VeraLux "
+           "Curves, A. Author (GPL-3.0)", "Data of the lines: a chart, An Institute (CC0)"}},
+    {"b", {"Code: RCD of librtprocess, B. Author (GPL-3.0)"}},
+"""
+CREDITED = ["RCD of librtprocess", "VeraLux Curves"]
+
+
 def check_selftest():
     """Each folder of fixtures is a small repository in which every rule of one check is broken;
     expected.txt holds all that the check has to say about it, and nothing else."""
@@ -1283,6 +1463,9 @@ def check_selftest():
         if slug(heading) != expected:
             problems.append(("tests/docs/check_docs.py", 1,
                              f"the anchor of \"{heading}\" is {slug(heading)}, not {expected}"))
+    if credited(CREDITS) != CREDITED:
+        problems.append(("tests/docs/check_docs.py", 1,
+                         f"the credits name {credited(CREDITS)}, not {CREDITED}"))
     for check, function in CHECKS.items():
         folder = HERE / "fixtures" / check
         # Only the files of the fixture itself: git does not list a folder inside a repository

@@ -10,8 +10,8 @@
 // each star's centre, size and whether its top is flat. A position takes the fitted star nearest
 // to it within the search radius. The fluxes are measured in a circular aperture of the same
 // radius for all stars (a multiple of their median FWHM, so that every star loses the same share
-// of its light in a channel), less the background from an annulus around it; docs/architecture.md
-// (section "Spectral colour calibration") gives the radii, the uncertainty and the flags.
+// of its light in a channel), less the background from an annulus around it;
+// docs/methods/aperture-photometry.md gives the radii, the uncertainty and the flags.
 //
 // Coordinates are those of starbench/star_measurement.h: the centre of the top left pixel is at
 // (0.5, 0.5).
@@ -91,7 +91,8 @@ struct StarPhotometry {
     /// the star is more elongated than the median of the stars by more than 0.3 (two stars
     /// found as one).
     bool blended = false;
-    /// The aperture or annulus is not wholly inside the image, or has pixels without a value.
+    /// The aperture is not wholly inside the image or has a pixel without a value, or fewer than
+    /// 20 pixels of the annulus have one.
     bool edge = false;
 
     /// Found, measured in every channel, and neither saturated, blended nor at the edge.

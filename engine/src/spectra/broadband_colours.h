@@ -108,6 +108,8 @@ struct BackgroundSurface {
 /// The light of a star in each channel above its local background.
 struct ChannelFluxes {
     std::array<double, 3> flux{};
+    /// From the noise of the annulus: that of the aperture's pixels and that of the fitted
+    /// background. The photon noise of the star itself is not in it.
     std::array<double, 3> variance{};
     /// The local background per channel (a surface fitted to the annulus, which follows a
     /// nebula's gradient and curvature) and its noise per pixel.

@@ -46,15 +46,18 @@ Code: `engine/src/processes/curve_choices.cpp`, functions `place` and `curve_cho
 Sensor Quantum Efficiency... and White Reference... (the last one not in Dual-Band Separation). Choose
 a text file with wavelengths and values; [Curve files](../formats/spectral-curves.md#curve-files)
 describes its form. The curve is among the choices at once. If the file cannot be read, a message
-names the line and the reason. For a colour sensor import three curves with Filter or Channel
-Response..., from files whose names differ only in their ends `_red`, `_green` and `_blue`; the list
-then shows them as one sensor.
+names the line and the reason. If a curve that you imported before has the same identifier, a
+question asks whether to replace it: **Replace** takes the new curve, **Cancel** keeps the old one.
+The question names both kinds if the old curve is of another kind than the new one, such as a filter
+where you import a sensor, and it says so if the stored file of the old curve is damaged. For a
+colour sensor import three curves with Filter or Channel Response..., from files whose names differ
+only in their ends `_red`, `_green` and `_blue`; the list then shows them as one sensor.
 
 **The camera from the header.** If the header of the image names the camera or its filters, the
-windows of Spectrophotometric Colour Calibration, Dual-Band Separation and Flux Calibration say so. In
-the first two, **Take Suggestions** puts them into the settings. In Flux Calibration the button stays
-greyed out: set the camera there yourself. See [Suggestions from the
-header](#suggestions-from-the-header).
+windows of Spectrophotometric Colour Calibration, Dual-Band Separation and Flux Calibration say so, and
+**Take Suggestions** puts them into the settings. In Flux Calibration it does not do so for an image of
+one channel if the camera is a colour camera, which the process refuses there. See [Suggestions from
+the header](#suggestions-from-the-header).
 
 ## Method
 
@@ -98,8 +101,9 @@ A file holds one curve or a list of them. Its type says what the curve is:
 - Points out of order are sorted, and points at one wavelength are averaged.
 - The note on the source of the curve says where values were read against the `range`, cut to 1 or
   averaged, and where points were sorted.
-- A file that breaks the format is left out, and the other files are read. `starbench-cli curves` names
-  the file and the reason.
+- A file that breaks the format is left out, and the other files are read. `starbench-cli curves`, a
+  warning of `starbench.spectral_curves()` and the note in the windows with **Import Curve...** name the
+  file and the reason. The same holds for imported curves.
 - In the Starbench collection a file with one mono sensor can name other models in
   [`proxyFor`](../formats/spectral-curves.md#files-of-a-collection). Each of them becomes a sensor of
   its own with the same points. Its name says which sensor was measured, as in "Sony IMX533 (mono)
@@ -256,9 +260,10 @@ names exactly is found (the DSLRs and smart telescopes of the Siril database: "C
 "Seestar S50").
 
 **A table of your own.** You can put a `cameras.tsv` with the same five columns into the folder of your
-imported curves. Both tables are used, and yours comes first. If they give one camera different
-sensors, none is suggested. A table with a broken line is left out as a whole; `starbench-cli curves
---suggest` names the line.
+imported curves. Both tables are used, and yours comes first: an entry of yours replaces the one of
+Starbench's table with the same maker and camera, however the two are written (upper or lower case,
+spaces, hyphens). If the entries that remain give one camera different sensors, none is suggested. A table with a broken line is left out as a whole; the windows, a warning of
+`starbench.camera_suggestions()` and `starbench-cli curves --suggest` name the line.
 
 Code: `engine/src/processes/camera_suggestions.cpp`, functions `header_readings`, `match_camera`,
 `camera_table` and `read_camera_table`.
@@ -266,8 +271,8 @@ Code: `engine/src/processes/camera_suggestions.cpp`, functions `header_readings`
 ### Kind of camera
 
 A pattern in the header means a colour camera. This follows from the data and is certain, so the windows
-of Spectrophotometric Colour Calibration and Dual-Band Separation take it by themselves while nobody
-has changed them; they go back if the next image does not say the same.
+of Spectrophotometric Colour Calibration, Flux Calibration and Dual-Band Separation take it by themselves
+while nobody has changed them; they go back if the next image does not say the same.
 If the table knows the camera as mono, header and table disagree and neither kind nor sensor is
 suggested. Without a pattern the kind comes from the table, from the collections or from the filters
 of the channels, and is not certain.
@@ -330,8 +335,8 @@ the flat spectra, are on [Synthetic photometry](../methods/synthetic-photometry.
 - **Values above 1** in the file of a filter or a sensor are read as percent, as the format of the file
   describes.
 - **An imported file** whose identifier is taken by a built-in curve or one of a collection is
-  refused. So is one whose identifier an earlier import has, unless you give `--replace` or
-  `replace=True`; the windows have no way to replace an imported curve.
+  refused. If an earlier import has the identifier, the windows ask before they replace that curve;
+  the command line and Python refuse the file unless you give `--replace` or `replace=True`.
 - **A curve that is no longer there** stops a process that needs it, with a message.
 
 ## From the command line and Python

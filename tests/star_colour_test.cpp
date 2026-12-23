@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The colours of stars without a spectrum (starbench/star_colour.h): black bodies through curves
-// against an independent integration and against the limits of Planck's law, the temperature
-// of a ratio of two channels there and back from 2500 to 40000 K, the colour-temperature
-// relation and its local table importer, the check of BP and RP against G, and the field's
-// relation on made-up stars.
+// against an independent integration and against the limits of Planck's law, the
+// colour-temperature relation and its local table importer, the check of BP and RP against G, and
+// the field's relation on made-up stars.
 
 #include <starbench/process.h>
 #include <starbench/spectral_curves.h>
@@ -233,66 +232,6 @@ TEST_CASE("Black bodies relative to a white reference") {
     CHECK_THROWS_AS(BlackBodyPhotometry(ideal_channels(), flat_quantum_efficiency(),
                                         Detector::photon_counting, Curve(), 1100.0, 1200.0),
                     CurveError);
-}
-
-TEST_CASE("The temperature of a ratio and back, from 2500 to 40000 K") {
-    const Curve sensor = sloped_sensor();
-    const BlackBodyPhotometry photometry(ideal_channels(), sensor, Detector::photon_counting,
-                                         *find_curve("sun_measured"));
-    for (const SignalScale scale : {SignalScale::absolute, SignalScale::relative_to_white}) {
-        // Blue over red rises with the temperature, red over blue falls.
-        for (const auto& [numerator, denominator] :
-             std::vector<std::array<std::size_t, 2>>{{2, 0}, {0, 2}, {0, 1}, {2, 1}}) {
-            const RatioTemperature thermometer(photometry, numerator, denominator, scale);
-            for (double t = 2500.0; t <= 40000.0 * 1.0001; t *= 1.05) {
-                const double ratio = thermometer.ratio(t);
-                const TemperatureEstimate estimate = thermometer.temperature(ratio, 0.0);
-                INFO("ratio " << numerator << "/" << denominator << " at " << t << " K");
-                // The bisection stops at 1e-12 in ln T; the ratio there is exact.
-                CHECK(estimate.temperature == Catch::Approx(t).epsilon(1e-9));
-                CHECK(estimate.range == ColourRange::inside);
-                CHECK(estimate.variance == 0.0);
-                // The slope against a central difference of the ratio.
-                const double h = 1e-4;
-                const double numeric = (std::log(thermometer.ratio(t * std::exp(h))) -
-                                        std::log(thermometer.ratio(t * std::exp(-h)))) /
-                                       (2.0 * h);
-                CHECK(estimate.log_slope == Catch::Approx(numeric).epsilon(1e-6));
-            }
-        }
-    }
-    // The variance: a ratio known to 1 % (standard deviation) gives the temperature to
-    // 1 % / |d ln r / d ln T|, as a ratio 1 % off shows.
-    const RatioTemperature thermometer(photometry, 2, 0);
-    const double t = 6000.0;
-    const double ratio = thermometer.ratio(t);
-    const TemperatureEstimate estimate = thermometer.temperature(ratio, 1e-4 * ratio * ratio);
-    const double spread = std::sqrt(estimate.variance);
-    const double shifted = thermometer.temperature(ratio * std::exp(0.01)).temperature;
-    CHECK(spread == Catch::Approx(shifted - t).epsilon(0.01));
-    CHECK(spread == Catch::Approx(t * 0.01 / std::abs(estimate.log_slope)).epsilon(1e-12));
-}
-
-TEST_CASE("A ratio beyond black bodies is held at the end of the range") {
-    const BlackBodyPhotometry photometry(ideal_channels(), flat_quantum_efficiency());
-    const RatioTemperature thermometer(photometry, 2, 0);
-    CHECK(thermometer.hot_ratio() > thermometer.cool_ratio());
-    const TemperatureEstimate hot = thermometer.temperature(thermometer.hot_ratio() * 2.0);
-    CHECK(hot.temperature == Catch::Approx(highest_ratio_temperature));
-    CHECK(hot.range == ColourRange::bluer);
-    const TemperatureEstimate cool = thermometer.temperature(thermometer.cool_ratio() / 2.0);
-    CHECK(cool.temperature == Catch::Approx(lowest_ratio_temperature));
-    CHECK(cool.range == ColourRange::redder);
-    CHECK_THROWS_AS(thermometer.temperature(0.0), ParameterError);
-    CHECK_THROWS_AS(thermometer.temperature(1.0, -1.0), ParameterError);
-    // Two channels that see the same light.
-    const BlackBodyPhotometry twins({ChannelResponse{"a", {*find_curve("ideal_green")}},
-                                     ChannelResponse{"b", {*find_curve("ideal_green")}}},
-                                    flat_quantum_efficiency());
-    CHECK_THROWS_AS(RatioTemperature(twins, 0, 1), CurveError);
-    CHECK_THROWS_AS(RatioTemperature(photometry, 0, 0), ParameterError);
-    CHECK_THROWS_AS(RatioTemperature(photometry, 0, 3), ParameterError);
-    CHECK_THROWS_AS(RatioTemperature(photometry, 0, 1, SignalScale::relative_to_white), CurveError);
 }
 
 TEST_CASE("A local colour-temperature table preserves both directions and logarithmic slopes") {

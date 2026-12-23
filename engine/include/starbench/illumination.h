@@ -57,8 +57,8 @@
 // of the wrong shape (another filter, focus or rotation) look alike: the test cannot tell them
 // apart, and the verdict names both.
 //
-// docs/architecture.md, "Field Illumination", gives the methods, their sources and the limits of
-// the words; the thresholds are the constants below.
+// See docs/procedures/field_illumination.md for the methods, their sources and the limits of the
+// words; the thresholds are the constants below.
 
 #pragma once
 
@@ -206,8 +206,8 @@ struct IlluminationFlatSearch {
 /// channels samples and whose header is given) in a bounded, predictable way:
 /// - the folders: the image's, its subfolders named as in illumination_flat_folders, the folder
 ///   above, and its subfolders so named; one level only, no symbolic links followed, nothing
-///   else read; at most illumination_flat_most_entries entries of each folder, in name order, and
-///   at most illumination_flat_most_headers file headers in all;
+///   else read; a folder of more than illumination_flat_most_entries entries is not looked through
+///   at all, and at most illumination_flat_most_headers file headers in all;
 /// - when the HISTORY names a file, the files of that name (without regard to case); when none
 ///   of them fits, or no name is given, the image files whose names hold "flat" and that are
 ///   masters (IMAGETYP naming a master, a count of frames above 1, or "master" or "stacked" in
@@ -303,7 +303,7 @@ struct FalloffFit {
     /// Whether the centre is known: the falloff is at least illumination_centre_falloff and the
     /// larger error is at most illumination_centre_error of the half diagonal.
     bool centre_known = false;
-    /// Whether the centre cannot be told apart from a slope: in a light or a corrected image, a
+    /// Whether the centre cannot be told apart from a slope: in any image but a flat, a
     /// slope of at least illumination_centre_slope of the falloff (and three standard errors)
     /// trades with a shift of the centre, so the centre is not known then.
     bool centre_confounded = false;
@@ -327,7 +327,8 @@ struct FalloffFit {
     double tilt = 0.0;
     double tilt_error = 0.0;
     double tilt_direction = 0.0;
-    /// The scatter of the cells about the model (1.4826 MAD), as a share of the level.
+    /// The scatter of the cells about the model (1.4826 MAD), as a share of the median of the
+    /// cells it was fitted to.
     double scatter = 0.0;
     std::size_t cells_used = 0;
     std::size_t cells = 0;
@@ -352,7 +353,7 @@ struct DustShadow {
 
 /// One channel, one place of a colour filter array, or all together.
 struct IlluminationPart {
-    /// "the image", "red", "green", "blue", "red (R)", "green (G1)", ...
+    /// "the image", "red", "green", "blue", "green 1", "green 2", "channel 1", ...
     std::string name;
     /// The median of the cell levels, in data units.
     double level = 0.0;
@@ -501,7 +502,8 @@ struct IlluminationFinding {
 };
 
 /// The limits of the words. A falloff below 2 % is even, up to 10 % slight, up to 25 % marked,
-/// above that strong.
+/// above that strong. Below 2 % a falloff hides in the gradients of the sky; above 25 % the
+/// corners lose more than a quarter of their light.
 inline constexpr double illumination_slight = 0.02;
 inline constexpr double illumination_marked = 0.10;
 inline constexpr double illumination_strong = 0.25;
@@ -513,6 +515,12 @@ inline constexpr double illumination_centre_error = 0.10;
 /// illumination_significance standard errors.
 inline constexpr double illumination_correction_error = 0.005;
 inline constexpr double illumination_significance = 3.0;
+/// A slope is named only from this share from corner to corner on, and at least
+/// illumination_significance standard errors.
+inline constexpr double illumination_least_tilt = 0.01;
+/// Above this correlation of the flat's falloff with a gradient of the sky the correction test
+/// does not tell them apart.
+inline constexpr double illumination_most_correlation = 0.95;
 /// The correction test needs a flat that lifts its dimmest part by at least this share.
 inline constexpr double illumination_least_flat_falloff = 0.01;
 

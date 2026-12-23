@@ -221,7 +221,7 @@ a message names it, and all callouts are placed again. This is repeated until no
 left:
 
 - A leader is longer than 0.62 of the width of the frame. The least important such object goes.
-- A crossing could not be removed. The least important object of all goes.
+- A crossing could not be removed. The least important of the objects whose leaders cross goes.
 - A leader still runs through a marker. The less important of the two objects goes.
 
 The margins do not grow. Few and Hide (`hide`) leave fewer objects that need a callout; Quiet and

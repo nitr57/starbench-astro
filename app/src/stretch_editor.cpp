@@ -679,8 +679,9 @@ std::vector<std::pair<QWidget*, QString>> StretchEditor::help_texts() const {
         {marker_button_, tr("Pointer: marks the samples of the pixel under the pointer in the "
                             "image window, a line per channel.")},
         {range_, tr("The range of brightness shown.")},
-        {clipping_label_, tr("Clipped: how many samples become pure black or pure white, "
-                             "counted over all channels, from the histogram.")},
+        {clipping_label_, tr("Clipped: how many samples lie at or below the black point and at or "
+                             "above the white point, counted over all channels, from the "
+                             "histogram.")},
     };
     if (has_targets()) {
         texts.emplace_back(target_row_,

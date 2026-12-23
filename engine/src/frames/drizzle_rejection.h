@@ -3,8 +3,8 @@
 // The rejection of the drizzle integration (starbench/drizzle.h): every sample of a frame judged
 // against the first result read at its point (reject_outliers), with the frame as the drizzle
 // prepares it and the constants of its limits. frames/drizzle.cpp implements it; the tests keep
-// a plain form of it to compare with. docs/architecture.md, section "Drizzle integration",
-// describes the limits.
+// a plain form of it to compare with. See docs/procedures/drizzle_integration.md for
+// the limits.
 
 #pragma once
 
@@ -44,9 +44,10 @@ inline constexpr double laplacian_noise = 4.47213595499958; // sqrt(20)
 /// their colour, which halves the noise of most of their pixels.
 inline constexpr double mosaic_noise_share = 0.5;
 /// The five-point Laplacian of a sample standing out by 1 in the first result made with it
-/// (reject_outliers): a lone spike, and in a mosaic a green one with its filled neighbours.
+/// (reject_outliers): a lone spike, and in a mosaic one with its filled neighbours, for the red,
+/// the green and the blue of the first result.
 inline constexpr double mono_own_curvature = 4.0;
-inline constexpr double mosaic_own_curvature = 3.0;
+inline constexpr std::array<double, 3> mosaic_own_curvature{2.0, 3.0, 2.0};
 /// The neighbours of a rejected sample are rejected beyond this share of their limits.
 inline constexpr double grow_share = 0.5;
 

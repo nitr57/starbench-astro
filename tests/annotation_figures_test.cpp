@@ -20,9 +20,11 @@
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdint>
@@ -563,6 +565,42 @@ Image solved_sky(const SkyPosition& centre) {
     write_world_coordinates(image.metadata(),
                             WorldCoordinates::from_pointing(centre, 900, 600, 20.0, 0.0, false));
     return image;
+}
+
+TEST_CASE("Poster needs the boundaries of the constellations for the borders, not for the names",
+          "[annotation]") {
+    const EmptyCatalogueFolder nothing_stored("poster_names");
+    const Process& process = *find_process("annotate");
+    // A picture for the margins of Poster, and one drawn as Quiet instead.
+    const std::array<std::size_t, 2> size =
+        GENERATE(std::array<std::size_t, 2>{1200, 800}, std::array<std::size_t, 2>{300, 200});
+    CAPTURE(size[0]);
+    Image input = sky(size[0], size[1]);
+    write_world_coordinates(input.metadata(), WorldCoordinates::from_pointing(
+                                                  {80.0, 0.0}, size[0], size[1], 6.0, 0.0, false));
+    ParameterSet parameters = process.default_parameters();
+    parameters.set("objects", std::string("galaxy | NGC 1 | | | 80 | 0 | | | | |\n"));
+    parameters.set("style", std::string("poster"));
+    const Applied plain = apply(process, parameters, input);
+    const auto misses = [](const Applied& applied) {
+        return std::any_of(applied.cautions.begin(), applied.cautions.end(),
+                           [](const std::string& caution) {
+                               return caution.find("drew no constellations") != std::string::npos;
+                           });
+    };
+    parameters.set("constellation_names", true);
+    const Applied named = apply(process, parameters, input);
+    CHECK_FALSE(misses(named));
+    // Boundaries given with the layer are not drawn from and not credited either.
+    parameters.set("constellations", std::string("ORI 5 10, 6 10, 6 -10, 5 -10"));
+    const Applied given = apply(process, parameters, input);
+    for (std::size_t c = 0; c < 3; ++c) {
+        CHECK(std::ranges::equal(named.image.plane(c), plain.image.plane(c)));
+        CHECK(std::ranges::equal(given.image.plane(c), plain.image.plane(c)));
+    }
+    parameters.set("constellations", std::string());
+    parameters.set("constellation_borders", true);
+    CHECK(misses(apply(process, parameters, input)));
 }
 
 TEST_CASE("a step keeps its figures and replays without the file; an older step draws none",

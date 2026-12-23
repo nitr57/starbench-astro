@@ -354,6 +354,36 @@ TEST_CASE("Cosmetic correction marks the replaced samples and records the counts
     CHECK(history);
 }
 
+TEST_CASE("The keywords of the defects are those of the last correction", "[cosmetic]") {
+    const auto count = [](const Image& image, const std::string& name) {
+        std::vector<std::int64_t> values;
+        for (const auto& keyword : image.metadata().keywords) {
+            if (keyword.name == name) {
+                values.push_back(std::get<std::int64_t>(keyword.value));
+            }
+        }
+        return values;
+    };
+    using Counts = std::vector<std::int64_t>;
+    Image image = Frame(6).defective;
+    for (const char* name : {"DEFHOT", "DEFCOLD", "DEFNAN"}) {
+        image.metadata().keywords.push_back({name, std::int64_t{9999}, ""});
+    }
+    // The line pattern alone replaces no defect.
+    Image lines = image;
+    CosmeticCorrectionOptions options;
+    options.detect = false;
+    options.line_pattern.emplace();
+    starbench::cosmetic_correct_image(lines, nullptr, options);
+    CHECK(count(lines, "DEFHOT") == Counts{9999});
+
+    const auto result = starbench::cosmetic_correct_image(image, nullptr, {});
+    CHECK(result.defects.hot > 0);
+    CHECK(count(image, "DEFHOT") == Counts{static_cast<std::int64_t>(result.defects.hot)});
+    CHECK(count(image, "DEFCOLD") == Counts{static_cast<std::int64_t>(result.defects.cold)});
+    CHECK(count(image, "DEFNAN") == Counts{0});
+}
+
 TEST_CASE("A cold pixel above the dark hot level counts only as hot", "[cosmetic]") {
     const Frame frame(7);
     Image dark = dark_of(frame);

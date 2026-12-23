@@ -18,8 +18,9 @@
 //   with short time limits; what they return is kept in a cache folder of the same format, so
 //   that a field is fetched once. The first service that answers wins; one that could not answer
 //   is left out for the rest of the query or download and, in the running program, for
-//   catalogue_service_rest afterwards. Every service gives the same stars in the same form
-//   (docs/architecture.md, "Star catalogue").
+//   catalogue_service_rest afterwards. Every service gives the same stars in the same form; the
+//   values of VizieR, written with fewer digits, can differ in the last ones
+//   (docs/developer/star-catalogue-services.md).
 // open_star_catalogue combines them: tiles of the local catalogue that reach the magnitude limit
 // win, then the cache, then the services; when neither can give a tile the error says what to
 // do, and when every service fails it names each with its reason.
@@ -161,9 +162,11 @@ struct ConeResult {
     /// source_id), at most max_sources.
     std::vector<CatalogueStar> stars;
     /// Every source of the cone with G up to this magnitude is among stars or fainter than the
-    /// last of them. It is the magnitude limit of the query unless the archive limits the rows of
-    /// a request in a dense field (see docs/architecture.md, "Star catalogue") or a query of
-    /// ConeQuery::stored_only finds the stored tiles shallower.
+    /// last of them. It is the magnitude limit of the query unless the answer was determined by
+    /// brighter stars in a dense field, whose tiles are then stored less far, or 1/4096 of a sky
+    /// tile alone holds more sources than the archive returns rows
+    /// (docs/procedures/star_catalogue.md), or a query of ConeQuery::stored_only finds the stored
+    /// tiles shallower.
     double complete_through = 0.0;
     /// Tiles taken from the local catalogue, from the cache, and fetched online.
     std::size_t local_tiles = 0;
@@ -265,7 +268,10 @@ inline constexpr std::size_t gaia_archive_row_limit = 50000;
 /// Sends requests. Implementations must send the user agent catalogue_user_agent() and nothing
 /// that identifies the user or the computer, must follow no redirection to another host, and
 /// must give up after a time limit of their own, or after the limits of the request where it
-/// sets them (HttpRequest::connect_limit, silence_limit and time_limit).
+/// sets them (HttpRequest::connect_limit, silence_limit and time_limit). A transport that hands
+/// the request to a function of the user, as Python's does, can do less: the function gets the
+/// longer of connect_limit and silence_limit as one limit, or no limits if it takes none, and
+/// cancel is seen once it has returned or raised.
 class HttpTransport {
   public:
     virtual ~HttpTransport() = default;
@@ -558,7 +564,7 @@ struct CatalogueBuildReport {
     std::size_t spectra = 0;
     std::size_t requests = 0;
     /// The faintest magnitude to which every tile of the region is complete (below the limit
-    /// only where the archive limited the rows of a dense tile).
+    /// only where 1/4096 of a tile holds more sources than the archive returns rows).
     double complete_through = 0.0;
 };
 
@@ -590,8 +596,8 @@ CatalogueBuildReport build_local_catalogue(const std::filesystem::path& folder,
 /// would not lighten the archive's load, which one request at a time bounds already, and would
 /// slow the hundreds of requests for the spectra of a region.
 inline constexpr std::chrono::milliseconds catalogue_download_pause{1000};
-/// The pause after an answer that reports a fault of the archive's own service (or a request that
-/// got no answer in time, twice), before the same request is sent again.
+/// The pause after a request that no service answered, for a fault of its own or in time, before
+/// the same request is sent again.
 inline constexpr std::chrono::milliseconds catalogue_download_error_pause{60'000};
 /// A download stops after this many such failures in a row.
 inline constexpr int catalogue_download_error_limit = 3;
@@ -632,7 +638,7 @@ struct CatalogueDownloadPlan {
     /// The requests for the missing tiles, grouped as they will be sent first, each expected to
     /// bring at most four fifths of the archive's row limit (gaia_archive_row_limit). A request
     /// whose answer reaches the limit, in a field denser than estimated, is split and its tiles
-    /// are asked for again, so this is the least number of requests.
+    /// are asked for again, a single tile in parts, so this is the least number of requests.
     std::size_t requests = 0;
     /// Estimated: the stars of the missing tiles, and of the whole region.
     double missing_stars = 0.0;
@@ -702,7 +708,7 @@ struct CatalogueDownloadReport {
     std::uint64_t bytes = 0;
     std::size_t service_errors = 0;
     /// The faintest magnitude to which every tile of the region is complete (below the limit only
-    /// where the archive limited the rows of a dense tile).
+    /// where 1/4096 of a tile holds more sources than the archive returns rows).
     double complete_through = 0.0;
 };
 

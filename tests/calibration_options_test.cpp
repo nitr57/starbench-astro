@@ -12,6 +12,7 @@
 
 #include <starbench/calibration.h>
 #include <starbench/colour_filter_array.h>
+#include <starbench/frame_combination.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
 #include <starbench/process.h>
@@ -612,6 +613,46 @@ TEST_CASE("The automatic pedestal leaves at most the limit's share below 0", "[c
     const auto capped = masters.calibrate(dark, "deep");
     CHECK(capped.output_pedestal == starbench::maximum_automatic_pedestal);
     CHECK(any_contains(capped.warnings, "the automatic pedestal is limited to 1000 DN"));
+}
+
+TEST_CASE("Infinite samples become NaN, with and without the limit to 0 to 1", "[calibration]") {
+    const auto directory = starbench::test::fresh_directory("calibration_infinite");
+    constexpr float infinite = std::numeric_limits<float>::infinity();
+    const Scene scene;
+    // At 5 and 6 of the light, at 107 of the bias, at 208 of the dark.
+    Image light = scene.raw(120.0, 1.0, 0.0, 3);
+    light.samples()[5] = infinite;
+    light.samples()[6] = -infinite;
+    Image bias = scene.of(&Scene::bias);
+    bias.samples()[107] = infinite;
+    Image dark =
+        scene.of([](std::size_t x, std::size_t y) { return Scene::dark_rate(x, y) * 120.0; });
+    dark.samples()[208] = -infinite;
+    CalibrationOptions options;
+    options.measure_noise = false;
+    options.master_bias = starbench::test::save_frame(bias, directory / "bias.fits");
+    options.master_dark = starbench::test::save_frame(dark, directory / "dark.fits");
+    options.dark_includes_bias = false;
+    options.dark_scaling = starbench::DarkScaling::none;
+    for (const bool clip : {true, false}) {
+        // The results are limited as they are computed, or at the end.
+        for (const bool automatic : {false, true}) {
+            CAPTURE(clip, automatic);
+            options.clip = clip;
+            options.output_pedestal_mode =
+                automatic ? OutputPedestal::automatic : OutputPedestal::literal;
+            Image result = light;
+            static_cast<void>(CalibrationMasters(options).calibrate(result, "light"));
+            std::vector<std::size_t> without_value;
+            for (std::size_t i = 0; i < result.samples().size(); ++i) {
+                if (!std::isfinite(result.samples()[i])) {
+                    without_value.push_back(i);
+                    CHECK(std::isnan(result.samples()[i]));
+                }
+            }
+            CHECK(without_value == std::vector<std::size_t>{5, 6, 107, 208});
+        }
+    }
 }
 
 // --- Checks -----------------------------------------------------------------------------------
@@ -1280,6 +1321,72 @@ TEST_CASE("Every remark and failure of a calibration has a published form", "[ca
     }
     // A message of another form is not taken for one.
     CHECK_FALSE(has_form("light.fits: something else entirely", "light.fits"));
+}
+
+TEST_CASE("A master flat that still holds its bias by its HISTORY gives a warning",
+          "[calibration]") {
+    const auto directory = starbench::test::fresh_directory("calibration_flat_with_bias");
+    const Scene scene;
+    const Masters paths = write_masters(scene, directory);
+    // Two flat frames with bias and dark signal, combined as they are and less the flat-dark.
+    const Image frame = starbench::load_image(paths.flat_raw);
+    const std::vector<std::filesystem::path> frames{
+        starbench::test::save_frame(frame, directory / "flat_1.fits"),
+        starbench::test::save_frame(frame, directory / "flat_2.fits")};
+    starbench::FrameCombinationOptions combination;
+    combination.normalisation = starbench::FrameNormalisation::multiplicative;
+    const Image with_bias = starbench::combine_frames(frames, combination).image;
+    combination.subtract = paths.flat_dark;
+    const Image without_bias = starbench::combine_frames(frames, combination).image;
+
+    CalibrationOptions options;
+    options.measure_noise = false;
+    options.master_bias = paths.bias;
+    const auto warned = [&](const Image& flat) {
+        options.master_flat = starbench::test::save_frame(flat, directory / "master_flat.fits");
+        const CalibrationMasters masters(options);
+        for (const std::string& warning : masters.warnings()) {
+            INFO(warning);
+            CHECK(has_form(warning));
+        }
+        return any_contains(masters.warnings(), "nothing was subtracted from its frames");
+    };
+    CHECK(warned(with_bias));
+    CHECK_FALSE(warned(without_bias));
+    // A flat that does not say how it was made.
+    CHECK_FALSE(warned(frame));
+    // Frames that were calibrated before they were combined, by their overscan alone too.
+    for (const char* entry : {"subtracted master bias bias.fits", "subtracted master dark d.fits",
+                              "subtracted overscan (median), cropped to 1:64,1:64"}) {
+        Image calibrated = with_bias;
+        add_keyword(calibrated, "HISTORY", std::monostate{}, "Starbench calibrate:");
+        add_keyword(calibrated, "HISTORY", std::monostate{}, entry);
+        CHECK_FALSE(warned(calibrated));
+    }
+    // Frames corrected by their overscan.
+    Image corrected = with_bias;
+    add_keyword(corrected, "HISTORY", std::monostate{},
+                "overscan correction before combination (SBOV fields)");
+    CHECK_FALSE(warned(corrected));
+    // With a flat-dark the bias leaves the flat.
+    options.master_flat_dark = paths.flat_dark;
+    CHECK_FALSE(warned(with_bias));
+    options.master_flat_dark.reset();
+    // A pedestal given for every input is taken off the flat as well.
+    options.input_pedestal = InputPedestal::literal;
+    options.input_pedestal_value = 100.0;
+    CHECK_FALSE(warned(with_bias));
+    options.input_pedestal = InputPedestal::keyword;
+    options.input_pedestal_value = 0.0;
+    // A dark that holds the bias takes it off the lights too.
+    options.master_bias.reset();
+    options.master_dark = paths.dark;
+    CHECK(warned(with_bias));
+    // Where the bias stays in the lights, the warnings about that say what is wrong.
+    options.dark_includes_bias = false;
+    CHECK_FALSE(warned(with_bias));
+    options.master_dark.reset();
+    CHECK_FALSE(warned(with_bias));
 }
 
 TEST_CASE("Calibration says once of a master or a light whose samples cannot be what its file "

@@ -8,6 +8,7 @@
 #include "io/binary_file.h"
 #include "io/format.h"
 
+#include <starbench/frame_weight.h>
 #include <starbench/image.h>
 #include <starbench/image_export.h>
 #include <starbench/image_io.h>
@@ -18,13 +19,16 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <variant>
 #include <vector>
 
 using Catch::Matchers::ContainsSubstring;
@@ -450,4 +454,105 @@ TEST_CASE("saving a picture with its digest gives the reading its share of the p
         CHECK(after_cancel <= 1);
         CHECK(std::filesystem::is_empty(directory));
     }
+}
+
+TEST_CASE("the losses of a format are told as a list and as sentences", "[image_io]") {
+    using starbench::FormatLoss;
+    using starbench::LostPart;
+    Image image(4, 3, 1);
+    CHECK(starbench::format_losses(image, FileFormat::fits).empty());
+    CHECK(starbench::format_losses(image, FileFormat::xisf).empty());
+    CHECK(starbench::format_losses(image, FileFormat::tiff).empty());
+
+    image.metadata().keywords = {{"FILTER", std::string("Ha"), "the filter"},
+                                 {"MADE-UP-NAME", std::int64_t{1}, ""},
+                                 {"BITPIX", std::int64_t{16}, ""}};
+    const std::array<double, 1> weight{0.5};
+    starbench::set_image_weights(image.metadata(), weight);
+    image.metadata().display_function = starbench::DisplayFunction{};
+    // The identity display function changes nothing that is seen, and the writers set BITPIX. One
+    // weight stands in two keywords, SBWGT00 and SSWEIGHT.
+    std::vector<FileFormat> headers{FileFormat::fits};
+    std::vector<FileFormat> functions;
+    if (starbench::format_available(FileFormat::xisf)) {
+        headers.push_back(FileFormat::xisf);
+        functions.push_back(FileFormat::xisf);
+    }
+    CHECK(starbench::format_losses(image, FileFormat::tiff) ==
+          std::vector<FormatLoss>{{LostPart::keywords, 3, {}, headers},
+                                  {LostPart::weights, 1, {}, headers}});
+    CHECK(starbench::format_losses(image, FileFormat::fits) ==
+          std::vector<FormatLoss>{{LostPart::invalid_names, 1, {"MADE-UP-NAME"}, {}}});
+    image.metadata().display_function->channels[0].midtones = 0.1;
+    const auto losses = starbench::format_losses(image, FileFormat::fits);
+    REQUIRE(losses.size() == 2);
+    CHECK(losses[0] == FormatLoss{LostPart::display_function, 1, {}, functions});
+
+    // The names of many keywords are cut to the first three.
+    const std::vector<FormatLoss> many{
+        {LostPart::invalid_names, 5, {"FIRST-NAME", "OTHER-NAME", "THIRD-NAME", "A", "B"}, {}}};
+    const auto notes = starbench::format_loss_notes(FileFormat::fits, many);
+    REQUIRE(notes.size() == 1);
+    CHECK_THAT(notes[0], ContainsSubstring("5 header keywords (FIRST-NAME, OTHER-NAME, THIRD-NAME "
+                                           "and 2 more) are not written"));
+}
+
+TEST_CASE("a file tells what it holds beside its image", "[image_io]") {
+    using starbench::LeftOut;
+    using starbench::LeftOutKind;
+    const auto directory = starbench::test::fresh_directory("image_io_left_out");
+    // What Starbench writes holds nothing else, in any format, and may be replaced.
+    Image image = starbench::test::varied_image(5, 4, 3);
+    for (const char* name : {"image.fits", "image.xisf", "image.tif"}) {
+        const auto path = directory / name;
+        if (!starbench::format_available(*starbench::format_from_extension(path))) {
+            continue;
+        }
+        starbench::save_image(image, path);
+        const auto info = starbench::inspect_image(path);
+        CHECK(info.image_count == 1);
+        CHECK(info.left_out.empty());
+        CHECK(starbench::inspect_image_header(path).left_out.empty());
+        CHECK_NOTHROW(starbench::check_replaces_one_image(path));
+    }
+    // A path without a file, and a file that is no image.
+    CHECK(starbench::held_beside_image(directory / "none.fits").empty());
+    CHECK_NOTHROW(starbench::check_replaces_one_image(directory / "none.fits"));
+    starbench::test::write_file(directory / "text.fits", "no image");
+    CHECK(starbench::held_beside_image(directory / "text.fits").empty());
+    CHECK_NOTHROW(starbench::check_replaces_one_image(directory / "text.fits"));
+
+    const std::vector<LeftOut> parts{
+        {LeftOutKind::tables, 2}, {LeftOutKind::layers, 1}, {LeftOutKind::properties, 1}};
+    CHECK(starbench::left_out_list(parts) ==
+          "2 tables, the layers of a Starbench project and 1 property");
+}
+
+TEST_CASE("a frame of a FITS file without ROWORDER names its colours by the default order",
+          "[image_io]") {
+    const auto directory = starbench::test::fresh_directory("image_io_default_order");
+    Image image(4, 4, 1);
+    image.metadata().keywords = {{"BAYERPAT", std::string("RGGB"), ""}};
+    const auto path = directory / "frame.fits";
+    starbench::save_image(image, path);
+    // The writer's ROWORDER taken out, as in the files of programs that do not know it.
+    std::string bytes = starbench::test::read_file(path);
+    const auto record = bytes.find("ROWORDER");
+    REQUIRE(record != std::string::npos);
+    bytes.replace(record, 8, "MADE-UP ");
+    starbench::test::write_file(path, bytes);
+
+    const auto pattern = [&](starbench::RowOrder order) {
+        starbench::LoadOptions options;
+        options.default_row_order = order;
+        const Image loaded = starbench::load_image_with_pattern(path, options);
+        for (const auto& keyword : loaded.metadata().keywords) {
+            if (keyword.name == "BAYERPAT") {
+                return std::get<std::string>(keyword.value);
+            }
+        }
+        return std::string();
+    };
+    CHECK(pattern(starbench::RowOrder::top_down) == "RGGB");
+    CHECK(pattern(starbench::RowOrder::bottom_up) == "GBRG");
 }

@@ -79,10 +79,12 @@
 // among the open images without regard to case.
 //
 // The user stays in charge: every call is written to the console log, saying who asks for what
-// on which image. Changes go through the image's session (image_session.h) as the user's own
-// steps do: they are steps of the history that the user can undo, they are refused while the
-// image is busy, and their outcome is the session's own message. Saving never replaces a file
-// unless the call says so, and closing an image with unsaved changes needs an explicit flag.
+// on which image. Only the questions of run_result that repeat while the run goes on get no line
+// of their own: the first says so, and the one that brings the answer has a line. Changes go
+// through the image's session (image_session.h) as the user's own steps do: they are steps of the
+// history that the user can undo, they are refused while the image is busy, and their outcome is
+// the session's own message. Saving never replaces a file unless the call says so, and closing an
+// image with unsaved changes needs an explicit flag.
 //
 // Every result that opens images names them in "opened_images": [{"id", "name"}]. Everything a
 // call returns is English whatever language the interface shows: each call runs in a SourceTexts
@@ -141,6 +143,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <vector>
 
 namespace starbench::app {
@@ -196,6 +199,7 @@ class McpTools : public QObject, public McpToolbox {
     std::function<void()> call(const QString& name, const QJsonObject& arguments,
                                const McpClient& client,
                                std::function<void(McpToolResult)> done) override;
+    void unknown_tool(const QString& name, const McpClient& client) override;
 
     /// The instructions for assistants, for the server's description.
     [[nodiscard]] static QString instructions();
@@ -234,6 +238,8 @@ class McpTools : public QObject, public McpToolbox {
         std::function<void()> cancel;
         std::optional<McpToolResult> answer;
         bool stopping = false;
+        /// The clients whose first question for the answer is in the console.
+        std::set<QString> asked;
         [[nodiscard]] McpToolResult status() const;
     };
     void detach_run(Call& call);
@@ -342,6 +348,8 @@ class McpTools : public QObject, public McpToolbox {
     /// (as_grey of add_layer_from_image).
     static void follow_layer_step(Call& call, int id, ImageSession& session, const QString& action,
                                   const QJsonObject& extra = {});
+    /// Writes a refused call into the console.
+    void log_refusal(const McpClient& client, const QString& tool, const QString& reason);
     /// Logs the call as a refusal and fails it.
     void refuse(Call& call, const QString& reason);
     /// Runs work of the call: an exception that leaves it stops the call's step, if one runs,

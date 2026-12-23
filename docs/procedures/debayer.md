@@ -69,13 +69,12 @@ be written, the frame fails and the files written before stay.
   the PSF signal of the colour image as the keywords PSFFLX, PSFMFL, PSFMST, PSFNST and PSFSGN with the
   number of the channel, and PSFSGTYP for the profile that was fitted; see
   [Frame weights](../methods/frame-weights.md).
-- A file of a single channel has the noise of this channel as NOISE00. It keeps the PSF signal of all
-  three channels. Integration takes from it, where its weights need it, the values of red, also for the
-  files of green and blue.
+- A file of a single channel has the noise and the PSF signal of this channel, with the number 00.
 - A weight that was stored for the frame is stored for each of the three channels.
 - HISTORY names the method, the pattern and where the pattern came from.
-- With `superpixel` the pixel sizes XPIXSZ, YPIXSZ, PIXSIZE1 and PIXSIZE2 are doubled. An astrometric
-  solution is removed with a warning, because it does not fit the new pixels.
+- With `superpixel` the pixel sizes XPIXSZ, YPIXSZ, PIXSIZE1 and PIXSIZE2 and the pixel scales PIXSCALE and
+  SCALE are doubled. An astrometric solution is removed with a warning, because it does not fit the new
+  pixels.
 
 ## Parameters
 
@@ -88,7 +87,7 @@ be written, the frame fails and the files written before stay.
 | Method | `method` | Debayering | one of `rcd`, `vng`, `bilinear`, `superpixel` | `rcd` | How the two colours each pixel did not see are found from its neighbours.<br>`rcd` (RCD): ratio corrected demosaicing: sharp, with round stars and the fewest colour fringes; for most frames.<br>`vng` (VNG): variable number of gradients: interpolates along the directions of least change.<br>`bilinear` (Bilinear): the mean of the nearest pixels of each colour: soft, with colour fringes at stars; the flux of each colour is kept closest.<br>`superpixel` (Superpixel): each cell of 2 × 2 pixels becomes one pixel: half the width and height, nothing interpolated; the astrometric solution is removed. |
 | Bayer pattern | `pattern` | Debayering | one of `auto`, `RGGB`, `BGGR`, `GRBG`, `GBRG` | `auto` | The colours of the top left cell of 2 × 2 pixels.<br>`auto` (From the frame): the colour filter array of an XISF file, else BAYERPAT moved by XBAYROFF and YBAYROFF and by the row order of a FITS file; a frame without them fails.<br>`RGGB` (RGGB): red at the top left.<br>`BGGR` (BGGR): blue at the top left.<br>`GRBG` (GRBG): green, then red, in the top row.<br>`GBRG` (GBRG): green, then blue, in the top row. |
 | Write | `output` | Output | one of `colour`, `channels`, `both` | `colour` | What is written for each frame.<br>`colour` (Colour image): one colour image.<br>`channels` (Channels): the red, green and blue channels as three files, with \_R, \_G and \_B after the suffix.<br>`both` (Both): the colour image and its three channels. |
-| Measure the noise | `measure_noise` | Output | `true` or `false` | `true` | Measures the noise of each colour on its own samples, before anything is interpolated, and records it as NOISE00 to NOISE02. |
+| Measure the noise | `measure_noise` | Output | `true` or `false` | `true` | Measures the noise of each colour on its own samples, before anything is interpolated, and records it as NOISE00 to NOISE02. Also measures the PSF signal of the colour image, for the weights of Integration, and records it as PSFFLX00 and the keywords beside it. |
 | File format | `file_format` | Output | one of `input`, `fits`, `xisf` | `input` | The format of the results; the name of each is the frame's with the suffix and the format's extension.<br>`input` (As the frame): FITS or XISF as the frame is; frames of other formats give FITS.<br>`fits` (FITS): always FITS.<br>`xisf` (XISF): always XISF. |
 | Samples | `sample_format` | Output | one of `float32`, `uint16`, `uint32` | `float32` | How the results store their samples. Floating point keeps values below 0 and above 1; the integer formats limit them to 0 to 1, NaN becoming 0.<br>`float32` (32-bit float): keeps every value; for further processing.<br>`uint16` (16-bit integer): half the size; values below 0 are cut.<br>`uint32` (32-bit unsigned integer): values below 0 are cut. |
 | Replace results | `overwrite` | Output | `true` or `false` | `false` | Replaces results that exist in the output folder. Off, a frame whose result exists fails. A frame itself is never replaced. |
@@ -96,19 +95,30 @@ be written, the frame fails and the files written before stay.
 
 <!-- END GENERATED PARAMETERS debayer -->
 
+<!-- BEGIN GENERATED PREPROCESSING debayer -->
+
+Preprocessing takes these settings otherwise. Where one has no effect and is not at its default,
+the check of the run warns.
+
+| Identifier | In Preprocessing |
+|---|---|
+| `output` | the debayered lights are always colour images; `channels` and `both` say which stacks are written |
+| `file_format` | no effect; the file format of the run decides (`--format`) |
+| `overwrite` | no effect; the run's choice for existing results decides (`--existing`) |
+| `stop_on_error` | no effect; a frame that fails never stops the others |
+
+<!-- END GENERATED PREPROCESSING debayer -->
+
 The window starts with the values of the table and then keeps every option as you last used it. It has
 the field Suffix in addition. The command of its own takes the defaults of the table, with hyphens in
-the names (`--sample-format`), and Preprocessing the values of its preset. They differ from the table
-in these points:
+the names (`--sample-format`), and Preprocessing the values of its preset. Besides what the second
+table says, they differ from the first in these points:
 
 | | `starbench-cli debayer` | `starbench-cli preprocess` |
 |---|---|---|
 | `method` | | `bilinear` in the preset Quick, `rcd` in Balanced and Thorough |
-| `output` | | the debayered lights are always colour images; `channels` and `both` say which stacks are written |
 | `measure_noise` | `--no-noise` switches it off | |
-| `file_format` | `--format`; without it as the frame | no effect; the option `--format` of the run decides |
-| `overwrite` | | no effect; the option `--existing` of the run decides |
-| `stop_on_error` | | no effect; the other frames are always done |
+| `file_format` | `--format`; without it as the frame | |
 | Suffix | `--suffix` | always `_debayered` |
 
 ## Method
@@ -442,10 +452,9 @@ These are limits of the test on made-up frames without noise, not measurements o
 - **Small and uniform frames.** VNG needs at least 7 × 7 pixels and RCD at least 19 × 19; smaller
   frames get the bilinear result. So does a frame in RCD whose samples are all equal.
 - **Channels.** An image with more than one channel is refused, also one with an alpha channel.
-- **Images in memory.** Apply to Active Image reads BAYERPAT, into which Starbench wrote the pattern when
-  it opened the file. `starbench.debayer_image` in Python has only BAYERPAT and its offsets: name the
-  pattern yourself for an XISF file with a colour filter array and for a FITS file stored from the
-  bottom up.
+- **Images in memory.** Apply to Active Image and `starbench.debayer_image` in Python read BAYERPAT, into
+  which Starbench wrote the pattern of the pixels when it
+  [opened the file](../formats/image-files.md#the-colour-pattern-of-a-raw-frame).
 - **Selection and mask** have no effect; the whole frame is debayered.
 
 ## GPU

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What the checks let pass in the pages in docs/user/; README.md here says how.
+kind	check	file	text	until	reason
+allow	checker	docs/user/process-windows.md	Star Stretch of {{Seti Astro Suite Pro}}, Franklin Marek");	-	quotes the line of a window that names a credit
+allow	checker	docs/user/settings.md	of Starbench and {{Qt}}, the operating system,	-	what the tab About shows

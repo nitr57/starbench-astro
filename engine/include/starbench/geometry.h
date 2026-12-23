@@ -2,8 +2,8 @@
 
 // The geometric processes crop, rotate and resample: what one of them does to an image of a
 // given size, as a plan that the processes carry out, the tests check against and the program
-// draws on the image. docs/architecture.md, section "Geometry", describes the resampling, the
-// kernels and their choice, and what happens to the header.
+// draws on the image. docs/methods/geometric-transforms.md describes the resampling and what
+// happens to the header, docs/methods/interpolation.md the kernels and their choice.
 //
 // Pixel coordinates are those of starbench/world_coordinates.h: x to the right, y downwards, the
 // pixel at column i and row j is the square from (i, j) to (i + 1, j + 1) and its value lies at

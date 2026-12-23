@@ -44,9 +44,10 @@
 // write (PSFFLXnn ...) and noise NOISEnn supply both PSF measures used for frame weighting
 // in Integration (signal weight and SNR, starbench/psf_signal.h; the mean over
 // the channels, for a frame of one channel without NOISE00 with the noise measured); the airmass
-// (AIRMASS, else from the altitude CENTALT or OBJCTALT by the formula of G. G. Pickering, "The
-// Southern Limits of the Ancient Star Catalogues", DIO 12 (2002), 3-27); and the focuser's
-// temperature (FOCTEMP, else FOCUSTEM). They cost nothing beyond the header, which is read anyway.
+// (AIRMASS, else from the altitude CENTALT or OBJCTALT by the formula of K. A. Pickering, "The
+// Southern Limits of the Ancient Star Catalog and the Commentary of Hipparchos", DIO 12 (2002),
+// 3-27); and the focuser's temperature (FOCTEMP, else FOCUSTEM). They cost nothing beyond the
+// header, which is read anyway.
 //
 // Keeping the numbers. The numbers of a file are kept by its path with its size and time of
 // change, in memory for the session and in a file of the program's cache folder between runs
@@ -122,6 +123,9 @@ struct FrameFacts {
     /// (NaN where there is none).
     std::vector<PsfSignalChannel> psf_signal;
     std::vector<double> noise;
+    /// The exposure a weight formula takes, in seconds (review::formula_exposure of the engine);
+    /// NaN without one.
+    double formula_exposure = 0.0;
     /// The airmass and the focuser's temperature in degrees Celsius; NaN without them.
     double airmass = 0.0;
     double focus_temperature = 0.0;

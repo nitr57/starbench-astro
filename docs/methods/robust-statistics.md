@@ -214,10 +214,9 @@ and the fits of Spectrophotometric Colour Calibration, Flux Calibration, Broadba
 Continuum Subtraction, as 1.482602218505602. They differ by 1.5 parts in a million, which matters to
 no result.
 
-Two uses of a MAD have another factor or another meaning. The measure $N^*$ of the
+One use of a MAD has another factor. The measure $N^*$ of the
 [frame weights](frame-weights.md#the-two-weights) is 2.48308 times a MAD of distances below the
-background. Continuum Subtraction reports how well the stars of two images match as 1.4826 times the
-median distance in the plane.
+background.
 
 ### About zero
 
@@ -371,11 +370,12 @@ $$
 
 Code: `engine/src/frames/star_matching.cpp`, function `match_stars`;
 `engine/src/astrometry/plate_fit.cpp`, function `fit_plate`;
-`engine/src/frames/channel_alignment.cpp`, function `fit_channel`.
+`engine/src/frames/channel_alignment.cpp`, function `fit_channel`;
+`engine/src/spectra/continuum_fit.cpp`, function `measure_continuum`.
 Starbench's derivation: from $P(d \le r) = 1 - \exp(-r^2/(2\sigma^2)) = 1/2$.
 
-Star Alignment and Plate Solve take the upper middle value for the median here, Channel alignment
-the mean of the two.
+Star Alignment and Plate Solve take the upper middle value for the median here, Channel alignment and
+Continuum Subtraction the mean of the two.
 
 ### The 68.27 % value
 
@@ -388,7 +388,8 @@ s_{68} = \lvert x - M \rvert_{(\lceil 0.6827 n \rceil)}
 $$
 
 Code: `engine/src/frames/normalisation_model.cpp`, function `robust_chauvenet_mean`.
-Source: [S5].
+Source: [S5] for the 68.27 % value. The rank is Starbench's choice: the paper takes $0.683 n + 0.317$ and
+a correction factor for few values. The code gives no reason.
 
 The rejection itself is described in [Normalisation model](normalisation-model.md).
 

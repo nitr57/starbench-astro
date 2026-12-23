@@ -889,8 +889,8 @@ TEST_CASE("reference_gradient_removal fits colour images and grey references for
     View reference = reference_view();
     reference.tint = {1.0, 0.8, 0.6};
     // A third of the default reference's noise: with all of it, the fainter channels' scales
-    // come out up to a tenth too high (docs/architecture.md, limits), more than the 0.06 that
-    // tells the channels' own scales apart here.
+    // come out up to a tenth too high (docs/processes/reference_gradient_removal.md), more than
+    // the 0.06 that tells the channels' own scales apart here.
     reference.noise = 0.0005;
     const Image colour_reference = render(default_sky(), reference);
 
@@ -991,6 +991,54 @@ TEST_CASE("reference_gradient_removal takes a given scale and the flux factors o
     set.set("given_scales", std::string("1.6"));
     set.set("vignetting", true);
     CHECK(removal().check(set).has_value());
+}
+
+TEST_CASE("reference_gradient_removal names what helps where the structures do not fix the scale",
+          "[reference_gradient_removal]") {
+    // A nebula much larger than the gradient scale and no clumps: nothing of the size the
+    // vignetting part is fitted on.
+    Sky sky = make_sky(5, true, 0);
+    sky.nebulae[0].peak = 1.0;
+    sky.nebulae[0].sigma = 4000.0;
+    View view = image_view();
+    view.noise = 0.0015;
+    Image image = render(sky, view);
+    Image reference = render(sky, reference_view());
+    ParameterSet set = against("Wide");
+    set.set("vignetting", true);
+    const auto refusal = [&] {
+        Run run;
+        run.images.emplace("Wide", reference);
+        Image target = image;
+        try {
+            removal().apply(target, set, run.context());
+        } catch (const ProcessError& error) {
+            return std::string(error.what());
+        }
+        return std::string();
+    };
+    const auto calibrated = [](Image& target) {
+        starbench::FluxScale scale;
+        scale.channels.resize(1);
+        scale.channels[0].zero_point = 20.0;
+        scale.pixel_scale = read_world_coordinates(target.metadata()).solution->pixel_scale();
+        write_flux_scale(target.metadata(), scale);
+    };
+    for (const bool factors : {false, true}) {
+        CAPTURE(factors);
+        if (factors) {
+            calibrated(image);
+            calibrated(reference);
+        }
+        const std::string message = refusal();
+        CAPTURE(message);
+        CHECK_THAT(message, ContainsSubstring("do not fix the scale of the image"));
+        // A given scale is refused with the vignetting part, and flux factors do not replace it.
+        CHECK_THAT(message, !ContainsSubstring("Reference scale: Given") &&
+                                !ContainsSubstring("hold no flux factors"));
+        CHECK_THAT(message, ContainsSubstring("raise Gradient scale, or switch Vignetting part "
+                                              "off"));
+    }
 }
 
 TEST_CASE("reference_gradient_removal settles its model, which corrects without the reference",

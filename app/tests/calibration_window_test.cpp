@@ -78,6 +78,7 @@
 #include <fstream>
 #include <functional>
 #include <initializer_list>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -790,25 +791,19 @@ TEST_CASE("calibration window: the cosmetic correction within the run, its credi
     idle.set("cosmetic_detect", false);
     CHECK(has(calibration::problems(idle, setup),
               QStringLiteral("The cosmetic correction has nothing to correct")));
-    // The sharpest stars of the correction in effect: automatic or from 0.5 px, as Cosmetic
-    // Correction asks, refused before a light is read.
-    const QString sharpest = QStringLiteral("Sharpest stars: Automatic (0) or a FWHM of 0.5 px or "
-                                            "more.");
+    // The sharpest stars of a correction: automatic or from 0.5 px, as Cosmetic Correction asks;
+    // the settings hold no other width.
     starbench::ParameterSet narrow = cosmetic;
-    narrow.set("cosmetic_star_fwhm", 0.3);
-    CHECK(has(calibration::problems(narrow, setup), sharpest));
-    narrow.set("cosmetic_star_fwhm", 0.5);
-    CHECK_FALSE(has(calibration::problems(narrow, setup), sharpest));
     starbench::ParameterSet found = older;
     found.set("detect_defects", true);
-    found.set("star_fwhm", 0.2);
-    CHECK(has(calibration::problems(found, setup), sharpest));
-    found.set("star_fwhm", starbench::automatic_star_fwhm);
-    CHECK_FALSE(has(calibration::problems(found, setup), sharpest));
-    // Without a correction the width is not used.
-    found.set("detect_defects", false);
-    found.set("star_fwhm", 0.2);
-    CHECK_FALSE(has(calibration::problems(found, setup), sharpest));
+    CHECK_THROWS_AS(narrow.set("cosmetic_star_fwhm", 0.3), starbench::ParameterError);
+    CHECK_THROWS_AS(found.set("star_fwhm", 0.2), starbench::ParameterError);
+    for (const double fwhm : {starbench::automatic_star_fwhm, 0.5}) {
+        narrow.set("cosmetic_star_fwhm", fwhm);
+        CHECK(narrow.real("cosmetic_star_fwhm") == fwhm);
+        found.set("star_fwhm", fwhm);
+        CHECK(found.real("star_fwhm") == fwhm);
+    }
 
     // A run with the correction says what it repaired, per light.
     window.add_lights({text_of(frames.root / "lights")});
@@ -921,6 +916,10 @@ TEST_CASE("calibration window: Cancel stops the run and leaves no result",
     pool.start([&gate] { gate.acquire(); });
     QSignalSpy finished(&window, &CalibrationWindow::run_finished);
     REQUIRE(window.run());
+    // Closing its frame meanwhile asks first, and Escape keeps the run.
+    CHECK(starbench::app::test::asked_on_closing(window) ==
+          QStringList{QStringLiteral("Calibration is running. Cancel the run?")});
+    CHECK(window.running());
     CHECK(cell(window, QStringLiteral("light_0.fits"), Column::status) ==
           QStringLiteral("waiting"));
     QTest::mouseClick(window.cancel_button(), Qt::LeftButton);
@@ -999,6 +998,10 @@ TEST_CASE("calibration window: Make Master combines frames into a master and tak
     REQUIRE(dialog->make());
     CHECK(dialog->running());
     CHECK_FALSE(dialog->cancel_button()->isHidden());
+    // Closing the calibration window would cancel it, so that asks too.
+    dialog->show();
+    CHECK(starbench::app::test::asked_on_closing(window) ==
+          QStringList{QStringLiteral("Calibration is running. Cancel the run?")});
     REQUIRE(wait_until([&] { return finished.count() == 1; }, std::chrono::seconds(120)));
     INFO(dialog->message_label()->text().toStdString());
     CHECK(std::filesystem::exists(out / "master_bias.fits"));
@@ -1046,6 +1049,39 @@ TEST_CASE("calibration window: Make Master combines frames into a master and tak
                           return entry.name == "HISTORY" &&
                                  entry.comment.find("master_bias.fits") != std::string::npos;
                       }));
+    dialog->close();
+}
+
+TEST_CASE("calibration window: Make Master passes on the warnings of a superbias",
+          "[app][calibration_window]") {
+    TestSettings settings(QStringLiteral("calibration_window_superbias_warning"));
+    QThreadPool pool;
+    Log log;
+    CalibrationWindow window(pool, log, &settings.store);
+    // Column 5 has no value in any frame.
+    QStringList frames;
+    for (int k = 0; k < 3; ++k) {
+        const auto path = settings.directory / ("bias_" + std::to_string(k) + ".fits");
+        write_frame(path, "Bias", 0.0, [](std::size_t x, std::size_t) {
+            return x == 5 ? std::numeric_limits<double>::quiet_NaN() : bias_level;
+        });
+        frames << text_of(path);
+    }
+    MakeMasterDialog* dialog = window.make_master(Master::bias);
+    REQUIRE(dialog != nullptr);
+    dialog->add_files(frames);
+    REQUIRE(wait_until([&] { return !dialog->reading(); }));
+    dialog->superbias_box()->setCurrentIndex(
+        dialog->superbias_box()->findData(QStringLiteral("columns")));
+    dialog->superbias_layers_box()->setValue(3);
+    dialog->set_output_file(text_of(settings.directory / "master_bias.fits"));
+    QSignalSpy finished(dialog, &MakeMasterDialog::making_finished);
+    REQUIRE(dialog->make());
+    REQUIRE(wait_until([&] { return finished.count() == 1; }, std::chrono::seconds(120)));
+    const QString text = dialog->message_label()->text();
+    INFO(text.toStdString());
+    CHECK(text.contains(QStringLiteral("Modelled it as ")));
+    CHECK(text.contains(QStringLiteral("Warning: the master bias has no value in 1 column;")));
     dialog->close();
 }
 
@@ -1465,6 +1501,23 @@ TEST_CASE("calibration tool: calibrate_frames repairs defects within the run, an
         [](const starbench::HeaderKeyword& entry) { return entry.name == "BIASMODL"; });
     REQUIRE(keyword != model.metadata().keywords.end());
     CHECK(std::get<std::string>(keyword->value) == "superbias");
+    CHECK(made.structured.toObject().value(QStringLiteral("warnings")).toArray().isEmpty());
+    // A master bias with a column without any value: the model is made, with a warning.
+    starbench::Image gap = starbench::load_image(fixture.frames.bias);
+    for (std::size_t y = 0; y < gap.height(); ++y) {
+        gap.at(5, y) = std::numeric_limits<float>::quiet_NaN();
+    }
+    starbench::save_image(gap, fixture.settings.directory / "gap.fits");
+    const McpToolResult warned = fixture.call(
+        {{QStringLiteral("master_bias"), text_of(fixture.settings.directory / "gap.fits")},
+         {QStringLiteral("output"), text_of(fixture.settings.directory / "gap_model.fits")},
+         {QStringLiteral("layers"), 4}},
+        QStringLiteral("make_superbias"));
+    REQUIRE_FALSE(warned.error);
+    const QJsonArray warnings =
+        warned.structured.toObject().value(QStringLiteral("warnings")).toArray();
+    REQUIRE(warnings.size() == 1);
+    CHECK(warnings.first().toString().contains(QStringLiteral("no value in 1 column;")));
     // It exists now; and the options are checked.
     CHECK(fixture
               .failure({{QStringLiteral("master_bias"), text_of(fixture.frames.bias)},

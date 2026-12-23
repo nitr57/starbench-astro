@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The midtone transfer with black and white point on the GPU, in 32-bit floating point: the tile
-// kernel of midtone_stretch and auto_stretch. The function, its published description (Siril
-// documentation, "Image stretching", MTF) and the CPU reference are in midtone_transfer.h; the
-// host side, which computes the parameters below, is midtone_transfer.cpp.
+// kernel of the processes that stretch with it (apply_transfers_on_gpu, midtone_operation). The
+// function, its published description (Siril documentation, "Image stretching", MTF) and the CPU
+// reference are in midtone_transfer.h; the host side, which computes the parameters below, is
+// midtone_transfer.cpp.
 //
 // With black point b, white point w (0 <= b < w) and midtone m (0 < m < 1), the reference maps a
 // sample v to 0 if v <= b, to 1 if v >= w, and otherwise, with x = (v - b) / (w - b), to
@@ -50,6 +51,8 @@
 // -infinity and everything at or below b become 0, negative zero and subnormal samples included,
 // exactly as on the CPU (the CPU may return -0 where this returns +0).
 //
+// (Source of the rounding rules: Vulkan specification, appendix "Vulkan Environment for SPIR-V",
+// "Precision and Operation of SPIR-V Instructions".)
 // Error bound. Vulkan requires addition, subtraction, multiplication and conversions to be
 // correctly rounded, in a rounding mode the implementation chooses (round to nearest or towards
 // zero; the result is one of the two floats around the exact value), and division to be within

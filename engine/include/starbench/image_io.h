@@ -106,6 +106,9 @@ struct SaveOptions {
     BeforePublish before_publish = {};
     /// Lossless compression with byte shuffling for XISF, after sample conversion.
     bool compress_xisf = false;
+    /// Whether the data blocks of an XISF file (the samples, the ICC profile, the weights) carry a
+    /// SHA-256 checksum of the bytes as stored (XISF 1.0, 10.5), which reading verifies.
+    bool checksum_xisf = false;
 };
 
 /// A property of an XISF image (XISF 1.0, sections 8.4 and 11.1), as the file's header gives it.
@@ -121,6 +124,45 @@ struct FileProperty {
     std::string comment;
 
     friend bool operator==(const FileProperty&, const FileProperty&) = default;
+};
+
+/// What a file holds beside the image that is read from it. load_image leaves it out, so saving
+/// an image over such a file loses it.
+enum class LeftOutKind {
+    /// Further images: Image elements of an XISF file, HDUs with an image of a FITS file, pages of
+    /// a TIFF file.
+    images,
+    /// Tables of a FITS file (TABLE and BINTABLE extensions).
+    tables,
+    /// Extensions of a FITS file that are neither an image nor a table.
+    extensions,
+    /// Header keywords of the primary HDU of a FITS file whose image is in an extension.
+    primary_keywords,
+    /// The astrometric solution of a FITS file stored bottom up that cannot be read, and so not
+    /// turned with the rows (reverse_world_coordinate_rows).
+    solution,
+    /// The layers of a Starbench project.
+    layers,
+    /// Reduced copies of the image: pages of a TIFF file marked as such, the thumbnail of an XISF
+    /// image.
+    previews,
+    /// Further channels of a TIFF image (ExtraSamples), such as alpha.
+    channels,
+    /// Properties of an XISF image that no header keyword or weight was read from.
+    properties,
+    /// The id, resolution, orientation and bounds of an XISF image, the last two only where they
+    /// are not the default (0, and 0 to 1).
+    id,
+    resolution,
+    orientation,
+    bounds,
+};
+
+struct LeftOut {
+    LeftOutKind kind = LeftOutKind::images;
+    std::size_t count = 1;
+
+    friend bool operator==(const LeftOut&, const LeftOut&) = default;
 };
 
 /// Description of an image file, read without reading the pixels.
@@ -140,7 +182,9 @@ struct ImageFileInfo {
     /// otherwise (FITS files record theirs as the keyword BAYERPAT, kept with the metadata).
     std::string cfa_pattern;
     /// Which image of the file this describes (LoadOptions::image), and how many the file holds:
-    /// 1 for every format but XISF and raw files with a series of exposures.
+    /// the Image elements of an XISF file, the exposures of a raw file with a series, the image
+    /// HDUs of a FITS file and the full-size pages of a TIFF file. Of FITS and TIFF files only
+    /// the first image can be read, so list_images names one.
     std::size_t image_index = 0;
     std::size_t image_count = 1;
     /// The id attribute of an XISF image (XISF 1.0, section 11.5.2); empty without one.
@@ -162,6 +206,16 @@ struct ImageFileInfo {
     std::uint64_t raw_bytes = 0;
     /// Whether the XISF image data block (the composite for a project) is compressed.
     bool xisf_compressed = false;
+    /// Whether that data block carries a checksum.
+    bool xisf_checksums = false;
+    /// What the file holds beside this image and its metadata, in the order of LeftOutKind, each
+    /// kind once; empty for the files Starbench writes, projects apart, and for raw files, which
+    /// are never replaced.
+    std::vector<LeftOut> left_out;
+    /// For a FITS file stored bottom up: the distortion terms its solution was read without, as
+    /// WorldCoordinatesReading::note names them; empty for none. Its keywords no longer tell,
+    /// since the solution is written anew with the rows reversed (reverse_world_coordinate_rows).
+    std::string solution_note;
 };
 
 /// One image of a file, as list_images names it.
@@ -217,9 +271,10 @@ inline constexpr double implausible_sample_widths = 4294967296.0;
 [[nodiscard]] std::string implausible_samples_caution(std::string_view file,
                                                       const ImplausibleSamples& samples);
 
-/// Loads an image. The format is recognised from the file content, not from the name, with one
-/// exception: most raw files of cameras begin like TIFF files, so that a file with the content of
-/// a TIFF file is read as a raw file if its extension is that of one (format_extensions).
+/// Loads an image. The format is recognised from the file content, not from the name, except
+/// for a file whose extension is that of a raw file (format_extensions): most raw files of cameras
+/// begin like TIFF files, so that it is read as a raw file if it has the content of a TIFF file,
+/// or begins like none of the formats.
 ///
 /// Integer samples are scaled to 0..1 by the range of the stored integer type (8-bit by 255,
 /// 16-bit by 65535, 32-bit by 4294967295, 64-bit by 2^64 - 1); floating-point samples are taken
@@ -239,6 +294,86 @@ struct SaveResult {
     /// file could not be read back.
     std::optional<std::string> digest;
 };
+
+/// load_image for an image that is worked on or saved without its file: a single-channel image
+/// names the colour pattern of its pixels in its header (name_cfa_pattern_as_loaded). Do not
+/// give read_cfa_pattern the description of the file for such an image: the row order would be
+/// applied twice. Throws ImageIoError.
+[[nodiscard]] Image load_image_with_pattern(const std::filesystem::path& path,
+                                            const LoadOptions& options = {},
+                                            const ExecutionContext& context = {});
+
+/// For a single-channel image whose file records the pattern of its colour filter array in a way
+/// that its header alone does not give (the ColorFilterArray element of an XISF file, BAYERPAT of
+/// a FITS file stored bottom up): BAYERPAT set to the pattern of the image as loaded, without
+/// XBAYROFF and YBAYROFF. The header then names the pattern of the pixels as they are, as the
+/// program's steps read it and as every file written of the image keeps it, and the steps that
+/// move the pixels move it with them. Where the file's ColorFilterArray element names a pattern
+/// that is no Bayer pattern known (and overrides any BAYERPAT of the header), BAYERPAT is set to
+/// that element's pattern, without the offsets: the image has no pattern, as its file has none,
+/// and is read as a mosaic of a pattern not known, as its file is. file is the description of
+/// the file (inspect_image). Whether the header was changed.
+bool name_cfa_pattern_as_loaded(Image& image, const ImageFileInfo& file);
+
+/// A part of an image that a file format does not hold as the image has it.
+enum class LostPart {
+    /// Not written at all: the header keywords, the astrometric solution and the channel weights
+    /// among them, the display function (one that is not the identity), the ICC profile.
+    keywords,
+    solution,
+    weights,
+    display_function,
+    icc_profile,
+    /// Cut to what a FITS record has room for: values and comments of keywords.
+    cut_values,
+    cut_comments,
+    /// Held by no format: keywords whose name is not valid are not written, numbers that are not
+    /// finite are written without a value, other characters than printable ASCII as '?'.
+    invalid_names,
+    numbers,
+    characters,
+};
+
+struct FormatLoss {
+    LostPart part = LostPart::keywords;
+    /// How many keywords it concerns; 1 for a part that is there once.
+    std::size_t count = 1;
+    /// The names of the keywords, for the parts from cut_values on.
+    std::vector<std::string> names;
+    /// The formats this build writes that hold the part; empty where none does.
+    std::vector<FileFormat> kept_by;
+
+    friend bool operator==(const FormatLoss&, const FormatLoss&) = default;
+};
+
+/// What saving the image in the format loses of its metadata, in the order of LostPart; empty
+/// when the format holds all of it. The samples are not looked at (SaveResult::limited).
+[[nodiscard]] std::vector<FormatLoss> format_losses(const Image& image, FileFormat format);
+
+/// The losses as English sentences, each with the formats that hold the part or what to do.
+[[nodiscard]] std::vector<std::string> format_loss_notes(FileFormat format,
+                                                         std::span<const FormatLoss> losses);
+
+/// What a file that is to be replaced holds beside its image (ImageFileInfo::left_out); empty
+/// for a path without a file or with one that cannot be read as an image.
+[[nodiscard]] std::vector<LeftOut> held_beside_image(const std::filesystem::path& path);
+
+/// The parts as an English list, such as "2 tables, a preview and 3 properties".
+[[nodiscard]] std::string left_out_list(std::span<const LeftOut> parts);
+
+/// The notes of a save, to be asked for before it (it looks at the file that is replaced) and
+/// shown after it: format_loss_notes for the format, and a sentence on what the replaced file
+/// held beside its image. Each begins with the name of the file. Empty when nothing is lost.
+[[nodiscard]] std::vector<std::string> saving_notes(const Image& image,
+                                                    const std::filesystem::path& path,
+                                                    const SaveOptions& options = {});
+
+/// For programs that replace a file without asking: throws ImageIoError if the file at the path
+/// holds several images, or tables beside its image, which one image would replace, or if it is a
+/// Starbench project, unless projects is false (held_beside_image names its layers). The message
+/// says so and asks for another name. A recognised file whose contents cannot be checked is
+/// refused too. A missing file or one with no recognised image format passes.
+void check_replaces_one_image(const std::filesystem::path& path, bool projects = true);
 
 /// Saves an image. The file is written under a temporary name in the target directory and renamed
 /// over the target at the end, so that a failed save leaves an existing file untouched. Where an
@@ -260,9 +395,9 @@ SaveResult save_image(const Image& image, const std::filesystem::path& path,
 [[nodiscard]] ImageFileInfo inspect_image_header(const std::filesystem::path& path,
                                                  std::size_t image = 0);
 
-/// The images a file holds, in file order: one for FITS and TIFF, every Image element of an
-/// XISF unit (XISF 1.0, section 5.2). An image that cannot be read (complex samples, a data block
-/// in another file) is listed with its problem; the others stay readable. A Starbench project
+/// The images of a file that can be read, in file order: one for FITS and TIFF, every Image element
+/// of an XISF unit (XISF 1.0, section 5.2). An image that cannot be read (complex samples, a data
+/// block in another file) is listed with its problem; the others stay readable. A Starbench project
 /// file holds one image, its composite (starbench/project_file.h). Throws ImageIoError if the
 /// file cannot be read at all.
 [[nodiscard]] std::vector<FileImage> list_images(const std::filesystem::path& path);

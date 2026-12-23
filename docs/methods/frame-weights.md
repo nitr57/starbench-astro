@@ -127,7 +127,8 @@ not read the keywords and measures the noise of each colour.
   `EXPTIME`, or else `EXPOSURE`. For an integration that is the total of its frames.
 - `keyword` takes the number in the header keyword that `weight_keyword` names.
 
-Code: `engine/src/frames/integration.cpp`, functions `total_exposure` and `raw_weights`.
+Code: `engine/src/frames/acquisition.cpp`, function `total_exposure`;
+`engine/src/frames/integration.cpp`, function `raw_weights`.
 Starbench's choice: what counts is the exposure for which the data stand, and for an integration
 that is the total.
 
@@ -256,7 +257,7 @@ before the registration.
 
 Values measured with different profiles cannot be compared. If the frames of a run name different
 profiles, those with another than `Moffat4` are measured anew. If all name the same older profile,
-their values are used, with a remark in Integration. A frame without the values counts as `Moffat4`,
+their values are used, with a warning. A frame without the values counts as `Moffat4`,
 because it would be measured so. Values without a named profile count as a profile of their own.
 
 ### What is not from the source
@@ -372,8 +373,10 @@ value in its place.
 a step of Preprocessing. The numbers can differ there. `psf_signal` and `snr` are means over the
 channels and need the PSF signal in the header. The noise in them comes from the header too; only
 the window takes that of the star measurement for a frame of one channel that is no mosaic.
-`exposure` is that of a single exposure, `DIT` before `EXPTIME` and `EXPOSURE`; an integration of
-frames of several exposures has none.
+
+`exposure` is the exposure the data of the frame stand for: `TEXPTIME` before `EXPTIME` and
+`EXPOSURE`, so the total for a frame that is a stack itself. Integration, Drizzle Integration and
+Frame Review take the same.
 
 ## Stored weights
 
@@ -436,14 +439,15 @@ highest weight of that channel. The highest weight is taken after the protection
 
 A reference must weigh more than 0 in every channel. If the one you chose does not, or is left out
 by one of the rules above, the frame of the highest [weight over the channels](#star-signal) among
-the rest takes its place. Integration names it in a warning. With `reference` set to `best` that
+the rest takes its place. A warning names both. With `reference` set to `best` that
 frame is the reference from the start.
 
 ### A frame that dominates
 
-In Integration with `noise`, `snr`, `psf_signal` or `psf_snr`, and at least three frames used, a
-warning names each frame whose weight in a channel is more than 3 times the median of the frames
-used. Nothing is changed. Look at that frame for clouds, a gradient or a wrong noise keyword.
+With `noise`, `snr`, `psf_signal`, `psf_snr` or `formula`, and at least three frames used, Integration
+and Drizzle Integration name in a warning each frame whose weight in a channel is more than 3 times the
+median of the frames used. Nothing is changed. Look at that frame for clouds, a gradient or a wrong noise
+keyword. With `exposure_time`, `keyword` and `stored` there is no such warning.
 
 ## Edge cases
 

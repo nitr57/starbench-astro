@@ -22,13 +22,14 @@ constexpr std::string_view midtone_identifier = "midtone_stretch";
 constexpr std::string_view hyperbolic_identifier = "generalised_hyperbolic_stretch";
 
 /// Throws std::invalid_argument with the process's message if the parameters are no valid
-/// combination.
-void require_valid(std::string_view identifier, const ParameterSet& parameters) {
+/// combination for an image of so many channels.
+void require_valid(std::string_view identifier, const ParameterSet& parameters,
+                   std::size_t channels) {
     const Process* process = find_process(identifier);
     if (process == nullptr) {
         throw std::invalid_argument("There is no process " + std::string(identifier) + ".");
     }
-    if (const auto problem = process->check(parameters)) {
+    if (const auto problem = process->check_for(parameters, ImageSize{1, 1, channels})) {
         throw std::invalid_argument(*problem);
     }
 }
@@ -100,7 +101,8 @@ std::vector<double> midtone_stretch_values(const ParameterSet& parameters,
     const double black = parameters.real("black_point" + suffix);
     const double midtone = parameters.real("midtone" + suffix);
     const double white = parameters.real("white_point" + suffix);
-    require_valid(midtone_identifier, parameters);
+    // The points of a single channel are checked for an image that has it.
+    require_valid(midtone_identifier, parameters, target == StretchTarget::all ? 1 : 3);
     const detail::MidtoneTransfer transfer(black, midtone, white);
     std::vector<double> values;
     values.reserve(xs.size());
@@ -119,7 +121,7 @@ std::vector<double> hyperbolic_stretch_values(const ParameterSet& parameters,
                                               std::span<const double> xs, StretchTarget target) {
     // Reading the parameters fails first for a set of another process.
     const detail::HyperbolicMapping mapping(parameters, stretch_target_suffix(target));
-    require_valid(hyperbolic_identifier, parameters);
+    require_valid(hyperbolic_identifier, parameters, target == StretchTarget::all ? 1 : 3);
     std::vector<double> values;
     values.reserve(xs.size());
     for (const double x : xs) {

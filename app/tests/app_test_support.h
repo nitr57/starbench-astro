@@ -19,6 +19,7 @@
 #include <QRect>
 #include <QSettings>
 #include <QString>
+#include <QStringList>
 #include <QThreadPool>
 #include <QTimer>
 
@@ -88,6 +89,32 @@ class LicenceAnswerer {
     bool decline_default_ = false;
     bool accept_enabled_ = false;
 };
+
+/// While it exists, answers every message box that opens with the button of the given text (its
+/// "&" left out), or with Escape for none, and keeps what the boxes said.
+class QuestionAnswerer {
+  public:
+    explicit QuestionAnswerer(QString answer = {});
+
+    /// The answer from now on, and what happens while the next box is open, before its answer.
+    void set_answer(QString answer) { button_ = std::move(answer); }
+    void set_meanwhile(std::function<void()> meanwhile) { meanwhile_ = std::move(meanwhile); }
+
+    /// The text of each box so far, and the text of the default button of each.
+    [[nodiscard]] const QStringList& texts() const noexcept { return texts_; }
+    [[nodiscard]] const QStringList& defaults() const noexcept { return defaults_; }
+
+  private:
+    QTimer timer_;
+    QString button_;
+    std::function<void()> meanwhile_;
+    QStringList texts_;
+    QStringList defaults_;
+};
+
+/// Closes a tool window in a frame, as the program holds it (FloatingProcessWindow), and answers
+/// what it asks with Escape: the questions. The window is without a frame again, and shown.
+QStringList asked_on_closing(QWidget& window);
 
 /// The process with the given identifier; fails the test if there is none.
 const Process& process(const char* identifier);

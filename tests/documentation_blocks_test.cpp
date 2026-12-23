@@ -8,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <starbench/frame_commands.h>
+#include <starbench/preprocessing_settings.h>
 #include <starbench/process.h>
 #include <starbench/process_declaration.h>
 
@@ -475,6 +476,30 @@ TEST_CASE("documentation blocks: the paths on a GPU device", "[documentation]") 
     CHECK(fast.starts_with("The reference result is computed on the CPU only.\n\nThe process has "
                            "a fast variant"));
     CHECK(fast.find("a fraction of 0.02 of the samples") != std::string::npos);
+}
+
+TEST_CASE("documentation blocks: the settings that act otherwise in Preprocessing",
+          "[documentation]") {
+    const std::vector<preprocessing::SettingInRun> settings{
+        {"overwrite", "no effect; the run decides (`--existing`)", "a warning"},
+        {"output", "says which stacks are written", ""}};
+    CHECK(preprocessing_block(settings).ends_with(
+        "| Identifier | In Preprocessing |\n|---|---|\n"
+        "| `overwrite` | no effect; the run decides (`--existing`) |\n"
+        "| `output` | says which stacks are written |\n"));
+    // The list of each process names parameters of its declaration, in their order.
+    for (const preprocessing::ProcessId process : preprocessing::all_process_ids()) {
+        const ProcessDeclaration& declaration = preprocessing::process_declaration(process);
+        const ParameterDeclaration* last = nullptr;
+        for (const preprocessing::SettingInRun& setting : preprocessing::settings_in_run(process)) {
+            INFO(declaration.identifier << " " << setting.parameter);
+            const ParameterDeclaration* found =
+                declaration.find_parameter(std::string(setting.parameter));
+            REQUIRE(found != nullptr);
+            CHECK((last == nullptr || last < found));
+            last = found;
+        }
+    }
 }
 
 TEST_CASE("documentation blocks: only the text between the markers changes", "[documentation]") {

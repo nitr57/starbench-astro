@@ -48,6 +48,7 @@
 #include <cstring>
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using starbench::Document;
@@ -298,6 +299,33 @@ TEST_CASE("main window: every image of an XISF file of several opens in a window
     const auto* failed = window.findChild<QMessageBox*>(QStringLiteral("open_images_failed"));
     REQUIRE(failed != nullptr);
     CHECK(failed->informativeText().contains(QStringLiteral("unit (complex)")));
+}
+
+TEST_CASE("main window: a FITS file of two images opens the first and knows of the other",
+          "[app][images]") {
+    const auto directory = starbench::test::fresh_directory("app_two_fits_images");
+    const auto path = directory / "two.fits";
+    starbench::test::FitsBuilder fits;
+    for (const std::string_view first :
+         {"SIMPLE  =                    T", "XTENSION= 'IMAGE   '"}) {
+        fits.record(first)
+            .record("BITPIX  =                    8")
+            .record("NAXIS   =                    2")
+            .record("NAXIS1  =                    2")
+            .record("NAXIS2  =                    1")
+            .end_header();
+        fits.u8(0).u8(255).end_data();
+    }
+    fits.write(path);
+
+    QThreadPool pool;
+    TestSettings settings(QStringLiteral("two-fits-images"));
+    MainWindow window(pool, settings.settings);
+    window.set_confirm_discard(false);
+    open_and_wait(window, {file_name(path)});
+    REQUIRE(window.image_windows().size() == 1);
+    // Saving over the file asks with this number (confirm_replacing).
+    CHECK(window.image_windows().front()->session().file_image_count() == 2);
 }
 
 TEST_CASE("main window: a file of many images asks whether to open all of them", "[app][images]") {
@@ -763,7 +791,8 @@ TEST_CASE("main window: Save As confirms replacement at the final path", "[app][
     CHECK(loaded.document->archive().snapshots.size() == 1);
 }
 
-TEST_CASE("main window: Save keeps XISF compression for pictures and reopened projects",
+TEST_CASE("main window: Save keeps XISF compression and checksums for pictures and reopened "
+          "projects",
           "[app][project]") {
     if (!starbench::format_available(starbench::FileFormat::xisf))
         SKIP("XISF is not part of this build");
@@ -786,11 +815,13 @@ TEST_CASE("main window: Save keeps XISF compression for pictures and reopened pr
     SECTION("project") { project = true; }
     const auto samples =
         project ? starbench::SampleFormat::float32 : starbench::SampleFormat::uint16;
-    files.answer = {{file_name(path)}, format_where(project, samples).filter, true};
+    files.answer = {{file_name(path)}, format_where(project, samples).filter, true, true};
     save->trigger();
     REQUIRE(wait_until([&] { return !session.busy(); }));
     REQUIRE(files.requests.size() == 1);
+    CHECK(files.requests.back().checksum_xisf == std::optional(false));
     REQUIRE(starbench::inspect_image_header(path).xisf_compressed);
+    REQUIRE(starbench::inspect_image_header(path).xisf_checksums);
     CHECK(starbench::is_project_file(path) == project);
     files.answer = {};
     if (project) {
@@ -799,6 +830,7 @@ TEST_CASE("main window: Save keeps XISF compression for pictures and reopened pr
         auto& next = window.active_image_window()->session();
         REQUIRE(&next != &session);
         CHECK(next.compress_xisf());
+        CHECK(next.checksum_xisf());
         next.save_snapshot(QStringLiteral("New snapshot"));
     }
     save->trigger();
@@ -807,7 +839,9 @@ TEST_CASE("main window: Save keeps XISF compression for pictures and reopened pr
     CHECK(files.requests.size() == 1);
     REQUIRE(current.last_save());
     CHECK(current.last_save()->compress_xisf);
+    CHECK(current.last_save()->checksum_xisf);
     CHECK(starbench::inspect_image_header(path).xisf_compressed);
+    CHECK(starbench::inspect_image_header(path).xisf_checksums);
     CHECK(starbench::inspect_image_header(path).sample_format == samples);
     if (project) {
         const auto read = starbench::read_project(path);

@@ -4,8 +4,9 @@
 // field from hips2fits, the cutout service of the CDS in Strasbourg, which cuts a HiPS (the
 // hierarchical sky tiling of the IVOA) to any grid in the gnomonic projection. Gradient Removal
 // by Reference takes the H-alpha all-sky map of Finkbeiner (2003) as its reference this way
-// (starbench/reference_gradient.h). docs/architecture.md, section "Gradient removal by
-// reference", states the source, the request, the grid rule and the limits.
+// (starbench/reference_gradient.h). docs/processes/reference_gradient_removal.md ("A survey as the
+// reference") states the source, the grid rule and the limits,
+// docs/developer/star-catalogue-services.md the request.
 //
 // Each survey is one entry of sky_surveys(): the identifier of its HiPS at the CDS, its unit,
 // the resolution where it is finest and where it is coarsest, what it is a reference for, and
@@ -110,8 +111,9 @@ inline constexpr std::string_view survey_cutout_service = "hips2fits at the CDS"
 /// go.
 inline constexpr std::uint64_t survey_cache_budget = std::uint64_t{256} << 20U;
 
-/// The longest side of a cutout in pixels: the working grid of Gradient Removal by Reference
-/// holds no more.
+/// The most pixels of a cutout along the longer side of the field, which sets the size of its
+/// pixels (survey_pixel_scale): the working grid of Gradient Removal by Reference holds no more.
+/// The cutout itself can be longer, by its margins and by the shape of a wide field on the grid.
 inline constexpr std::size_t most_cutout_side = 1024;
 
 /// What a cutout asks for: the survey and the grid.
@@ -189,8 +191,9 @@ enum class SurveyResolution {
 /// its variance at the finest scales: the variance of each sample less the mean of its eight
 /// neighbours over that about a plane fitted to the cutout. A map smoothed to its finest
 /// resolution keeps about 10^-3 to 10^-1 of its variance there at pixels of half that
-/// resolution, one smoothed to 1 degree less than 10^-4 (docs/architecture.md); 10^-3.5 divides
-/// them. The whole cutout below it is at its coarsest; above it, with a quarter below, mixed.
+/// resolution, one smoothed to 1 degree less than 10^-4
+/// (docs/processes/reference_gradient_removal.md); 10^-3.5 divides them. The whole cutout below it
+/// is at its coarsest; above it, with a quarter below, mixed.
 [[nodiscard]] SurveyResolution survey_resolution(const Image& cutout, const SkySurvey& survey,
                                                  double pixel_scale);
 

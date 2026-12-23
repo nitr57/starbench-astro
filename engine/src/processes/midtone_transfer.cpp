@@ -62,9 +62,9 @@ float float_at_or_above(double value) {
 }
 
 /// The midtones the kernel's error bound covers (see "Range of the midtone" in
-/// midtone_transfer.comp). midtone_stretch offers 0.0001 to 0.9999; auto_stretch chooses midtones
-/// of at most 1/2 and goes below the smallest only for images whose background is a billionth of
-/// white or less.
+/// midtone_transfer.comp). midtone_stretch offers 0.0001 to 0.9999. The processes that choose
+/// the midtone from the image go below the smallest only for images whose background is a billionth
+/// of white or less.
 constexpr double smallest_kernel_midtone = 1e-9;
 constexpr double largest_kernel_midtone = 0.9999;
 
@@ -122,6 +122,7 @@ Image apply_transfers_on_gpu(const Image& input, std::span<const MidtoneTransfer
     // A midtone outside the range of the kernel's error bound: the reference computes the image,
     // so that the tolerance holds for every image and every setting.
     if (!std::all_of(transfers.begin(), transfers.end(), kernel_covers)) {
+        context.report_processor();
         Image output = Image::uninitialized(input.width(), input.height(), input.channels());
         output.metadata() = input.metadata();
         apply_transfers(input, transfers, output, context);

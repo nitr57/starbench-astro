@@ -41,12 +41,16 @@
 // 4. Optionally the weights are blurred with a Gaussian (multiscale/plane_filters.h,
 //    gaussian_kernel, mirror rule at the borders), which softens the edges in space as the
 //    softness does in value; then limited to 0..1 against the rounding of the blur and
-//    optionally inverted (1 - w), the last step.
+//    optionally inverted (1 - w).
+//
+// 5. Brush strokes painted on the mask change the weights last (starbench/mask_brush.h).
 //
 // Special values: a pixel whose value is NaN gets the weight 0 (it is not selected; with Invert,
 // 1). A NaN in a channel the source uses gives NaN, and so does any sample that is not finite for
-// the lightness and the saturation, which leave it undefined. Other infinite values count as 0 or 1
-// like any value beyond the range. The result is a single-channel image of weights from 0 to 1.
+// the lightness and, in a colour image, for the saturation, which leave it undefined. Other
+// infinite values count as 0 or 1 like any value beyond the range. A display stretch that changes
+// something ("stretched" brightness) has turned infinite samples into 0 or 1 before. The result is
+// a single-channel image of weights from 0 to 1.
 
 #include "process/float_result.h"
 #include "process/parallel.h"
@@ -74,6 +78,9 @@
 namespace starbench::processes {
 
 namespace {
+
+/// Smallest blur that is not 0, in pixels: the smallest radius of a Gaussian blur.
+constexpr double smallest_blur = 0.3;
 
 ProcessDeclaration brightness_selection_declaration() {
     ProcessDeclaration declaration;
@@ -174,14 +181,16 @@ ProcessDeclaration brightness_selection_declaration() {
             .identifier = "blur",
             .label = "Blur",
             .help = "Blurs the selection with a Gaussian of this radius in pixels, which "
-                    "softens its edges in the image. 0 (the default) does not blur.",
+                    "softens its edges in the image. 0 (the default) does not blur; otherwise "
+                    "it must be at least 0.3.",
             .kind = RealParameter{.default_value = 0.0,
                                   .minimum = 0.0,
                                   .maximum = 50.0,
                                   .step = 0.5,
                                   .scale = ControlScale::linear,
                                   .unit = "px",
-                                  .decimals = 1},
+                                  .decimals = 1,
+                                  .minimum_positive = smallest_blur},
             .advanced = false,
         },
         ParameterDeclaration{
@@ -215,9 +224,6 @@ ProcessDeclaration brightness_selection_declaration() {
     return declaration;
 }
 
-/// Smallest blur that is not 0, in pixels: the smallest radius of a Gaussian blur.
-constexpr double smallest_blur = 0.3;
-
 /// Samples per block of the loops over the plane.
 constexpr std::size_t samples_per_block = std::size_t{1} << 16U;
 
@@ -237,7 +243,7 @@ std::vector<float> measured_values(const Image& input, const ParameterSet& param
     const bool stretched = parameters.choice("brightness") == "stretched";
     const detail::RangeSource source = detail::range_source_named(parameters.choice("source"));
 
-    // The display stretch of the image, if any.
+    // The display stretch of the image, if any, which measures the channels shown alone.
     std::vector<detail::MidtoneTransfer> transfers;
     if (stretched) {
         const auto statistics = image_statistics(input, context.part(0.0, 0.3));
@@ -288,11 +294,6 @@ class BrightnessSelection final : public Process {
         if (lower > upper) {
             return "Lower limit (" + detail::shortest_real_text(lower) +
                    ") must not be above Upper limit (" + detail::shortest_real_text(upper) + ").";
-        }
-        const double blur = parameters.real("blur");
-        if (blur > 0.0 && blur < smallest_blur) {
-            return "Blur must be 0 (off) or at least " + detail::shortest_real_text(smallest_blur) +
-                   " pixels (it is " + detail::shortest_real_text(blur) + ").";
         }
         return mask_strokes_problem(parameters.text(mask_strokes_key));
     }

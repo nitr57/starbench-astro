@@ -2,8 +2,9 @@
 
 // The language of the program's texts (language.h): the stored keys, which language a choice
 // comes to on a system, the setting in Edit › Settings › Appearance, the German translation in
-// the program's resources, that every translation keeps the placeholders of its source text, and
-// that lupdate found every text in the context the program asks for it.
+// the program's resources, Qt's own German texts on the standard buttons, that every translation
+// keeps the placeholders of its source text, and that lupdate found every text in the context the
+// program asks for it.
 
 #include "app_test_support.h"
 #include "appearance_panel.h"
@@ -12,10 +13,15 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <QApplication>
 #include <QComboBox>
+#include <QDialogButtonBox>
 #include <QFile>
+#include <QLibraryInfo>
+#include <QPushButton>
 #include <QRegularExpression>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QTranslator>
 #include <QXmlStreamReader>
 
@@ -23,7 +29,9 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <memory>
 #include <string>
+#include <vector>
 
 using namespace starbench::app;
 using starbench::app::test::TestSettings;
@@ -150,6 +158,37 @@ TEST_CASE("language: the setting in Edit › Settings › Appearance", "[app][la
     CHECK(again.language_choice() == Language::german);
 }
 
+namespace {
+
+/// The text of a standard button as a dialog made now shows it, without the mark of its key.
+QString standard_button_text(QDialogButtonBox::StandardButton button) {
+    const QDialogButtonBox box(button);
+    return box.button(button)->text().remove(QLatin1Char('&'));
+}
+
+} // namespace
+
+TEST_CASE("language: without Qt's own translation the standard buttons stay English",
+          "[app][language]") {
+    const QTemporaryDir empty;
+    REQUIRE(empty.isValid());
+    CHECK(install_qt_translation(*qApp, QStringLiteral("de"), empty.path()) == nullptr);
+    CHECK(standard_button_text(QDialogButtonBox::Cancel) == QStringLiteral("Cancel"));
+}
+
+TEST_CASE("language: the standard buttons are German with Qt's own translation",
+          "[app][language]") {
+    const QString folder = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+    if (!QFile::exists(folder + QStringLiteral("/qtbase_de.qm"))) {
+        SKIP("this Qt has no German translation (on Debian and Ubuntu qt6-translations-l10n)");
+    }
+    const std::unique_ptr<QTranslator> german(
+        install_qt_translation(*qApp, QStringLiteral("de"), folder));
+    REQUIRE(german != nullptr);
+    CHECK(standard_button_text(QDialogButtonBox::Cancel) == QStringLiteral("Abbrechen"));
+    CHECK(standard_button_text(QDialogButtonBox::Save) == QStringLiteral("Speichern"));
+}
+
 #ifdef STARBENCH_WITH_TRANSLATIONS
 
 TEST_CASE("language: the German translation is in the program's resources", "[app][language]") {
@@ -198,7 +237,9 @@ TEST_CASE("language: the German translation names the processes of the engine", 
 
 namespace {
 
-/// The placeholders of a text: %1 to %99 and %n, each as often as it occurs, sorted.
+/// The placeholders of a text: %1 to %99 and %n, each once however often it occurs, sorted.
+/// QString::arg puts its text at every place of a placeholder, so a translation may name one more
+/// or less often than the source, but must not lose or add one.
 QStringList placeholders(const QString& text) {
     static const QRegularExpression pattern(QStringLiteral("%(\\d{1,2}|n)"));
     QStringList found;
@@ -221,6 +262,7 @@ TEST_CASE("language: the contexts of the texts and the placeholders of the trans
     QString source;
     bool numerus_message = false;
     std::size_t translated = 0;
+    std::vector<std::string> untranslated;
     while (!xml.atEnd()) {
         xml.readNext();
         if (!xml.isStartElement()) {
@@ -249,6 +291,7 @@ TEST_CASE("language: the contexts of the texts and the placeholders of the trans
             const bool numerus = xml.name() == QStringLiteral("numerusform");
             const QString text = xml.readElementText();
             if (text.isEmpty()) {
+                untranslated.push_back(context.toStdString() + ": " + source.toStdString());
                 continue;
             }
             ++translated;
@@ -266,6 +309,15 @@ TEST_CASE("language: the contexts of the texts and the placeholders of the trans
     }
     REQUIRE(!xml.hasError());
     CHECK(translated > 0);
+    // A gap is no failure, since the program shows the English text there, but it is named.
+    if (!untranslated.empty()) {
+        std::string list;
+        for (std::size_t i = 0; i < std::min<std::size_t>(untranslated.size(), 20); ++i) {
+            list += "\n  " + untranslated[i];
+        }
+        WARN(untranslated.size() << " texts without a German translation, the first of them:"
+                                 << list);
+    }
 }
 
 #endif

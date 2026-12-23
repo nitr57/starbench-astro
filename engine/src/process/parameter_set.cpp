@@ -490,6 +490,7 @@ void ParameterSet::set(std::string_view identifier, const ParameterValue& value)
         return;
     }
     validate(declaration_->parameters[index], value);
+    validate_option_companions(index, value);
     values_[index] = value;
     mark_given(index);
     set_option_companions(index);
@@ -504,6 +505,7 @@ void ParameterSet::set_from_text(std::string_view identifier, std::string_view t
         return;
     }
     validate(parameter, value);
+    validate_option_companions(index, value);
     values_[index] = std::move(value);
     mark_given(index);
     set_option_companions(index);
@@ -529,6 +531,23 @@ void ParameterSet::set_former_option(std::size_t index, const FormerChoiceOption
     }
 }
 
+void ParameterSet::validate_option_companions(std::size_t index,
+                                              const ParameterValue& value) const {
+    const auto* choice = std::get_if<ChoiceParameter>(&declaration_->parameters[index].kind);
+    if (choice == nullptr || choice->current_options) {
+        return;
+    }
+    const std::string& chosen = std::get<std::string>(value);
+    for (const ChoiceOption& option : choice->options) {
+        if (option.identifier == chosen) {
+            for (const auto& [other, companion] : option.also_sets) {
+                validate(declaration_->parameters[index_of(other)], companion);
+            }
+            return;
+        }
+    }
+}
+
 void ParameterSet::set_option_companions(std::size_t index) {
     const auto* choice = std::get_if<ChoiceParameter>(&declaration_->parameters[index].kind);
     if (choice == nullptr || choice->current_options) {
@@ -539,17 +558,13 @@ void ParameterSet::set_option_companions(std::size_t index) {
         if (option.identifier != chosen) {
             continue;
         }
-        // Every value is checked on a copy first, so that the set changes as a whole or not at
-        // all; a parameter given keeps its value.
-        std::vector<ParameterValue> values = values_;
+        // A parameter given keeps its value.
         for (const auto& [other, value] : option.also_sets) {
             const std::size_t other_index = index_of(other);
-            validate(declaration_->parameters[other_index], value);
             if (!given_[other_index]) {
-                values[other_index] = value;
+                values_[other_index] = value;
             }
         }
-        values_ = std::move(values);
         return;
     }
 }

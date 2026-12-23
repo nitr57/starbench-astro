@@ -86,6 +86,8 @@ int main(int argc, char* argv[]) {
         stack.metadata().keywords.push_back({"IMAGETYP", std::string("LIGHT"), ""});
         stack.metadata().keywords.push_back({"NCOMBINE", std::int64_t{40}, ""});
         starbench::save_image(stack, directory / "stack.fits");
+        history(stack, "Join Fields: 2 fields, feather 20 px");
+        starbench::save_image(stack, directory / "mosaic.fits");
 
         std::filesystem::create_directories(directory / "search" / "night" / "lights");
         std::filesystem::create_directories(directory / "search" / "night" / "masters");

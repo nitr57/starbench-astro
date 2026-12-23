@@ -52,7 +52,8 @@
 //
 // 3. Noise: in the sky the negative part of a layer is noise. Each layer's noise n_i is measured
 //    from the layer itself: 1.4826 times the MAD of its coefficients, clipped at 3 widths about
-//    their median until the set holds still (statistics_range.h, clipped_background; the
+//    their median until the set holds still, the median moves by at most a thousandth of the
+//    width, or after ten rounds (statistics_range.h, clipped_background; the
 //    k-sigma clipping in the wavelet domain of J.-L. Starck and F. Murtagh, "Astronomical Image
 //    and Data Analysis", 2nd ed., Springer 2006, chapter 2), so that it holds for noise that is
 //    correlated from pixel to pixel (after noise reduction or resampling) as well. A coefficient
@@ -257,8 +258,8 @@ ProcessDeclaration dark_structure_enhancement_declaration() {
             .label = "Smallest scale",
             .help = "The smallest structures that are deepened, in pixels: a scale of s pixels "
                     "holds dark structures up to about s pixels across. Scales double from 1 (2 "
-                    "with Median-wavelet) to 256; a size between two of them takes a share of the "
-                    "larger.",
+                    "with Median-wavelet) to 256; at a size between two of them the smaller one "
+                    "counts in part and the larger one in full.",
             .kind = IntegerParameter{.default_value = 4,
                                      .minimum = 1,
                                      .maximum = largest_radius,
@@ -270,8 +271,10 @@ ProcessDeclaration dark_structure_enhancement_declaration() {
         ParameterDeclaration{
             .identifier = "largest_scale",
             .label = "Largest scale",
-            .help = "The largest structures that are deepened, in pixels, as for Smallest scale; "
-                    "at least Smallest scale. Each doubling about doubles the time.",
+            .help = "The largest structures that are deepened, in pixels; at least Smallest scale. "
+                    "At a size between two scales the larger one counts in part and the smaller "
+                    "one in full. With Median-wavelet 1 changes nothing, since its scales start at "
+                    "2. Each doubling about doubles the time.",
             .kind = IntegerParameter{.default_value = 64,
                                      .minimum = 1,
                                      .maximum = largest_radius,

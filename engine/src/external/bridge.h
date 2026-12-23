@@ -43,6 +43,9 @@ struct ToolRunState {
     std::string error;
     /// Files the program reported as written, in the order it reported them.
     std::vector<std::filesystem::path> written;
+    /// What the message of a failure says after its own words: the program's error or its last
+    /// lines, as a sentence; empty while the program runs and where it said nothing.
+    std::string last_words;
     /// A note for the log once the result has been read and checked.
     std::string message;
 };

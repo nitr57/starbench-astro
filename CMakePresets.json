@@ -128,6 +128,12 @@
       "inherits": "base",
       "configurePreset": "ci",
       "configuration": "RelWithDebInfo"
+    },
+    {
+      "name": "windows-mingw",
+      "inherits": "base",
+      "configurePreset": "windows-mingw",
+      "configuration": "Release"
     }
   ]
 }

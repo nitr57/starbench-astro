@@ -4,8 +4,8 @@
 // S II or a dual-band exposure). The chosen broadband response curves determine the target
 // colours. The input supplies each star's luminance.
 //
-// Each star's colour comes from the first of these that applies (docs/architecture.md, section
-// "Broadband star colour"):
+// Each star's colour comes from the first of these that applies
+// (docs/processes/broadband_star_colour.md):
 // 1. its Gaia spectrum through the target curves;
 // 2. its colour index BP - RP through the relation that the field's stars with a spectrum show
 //    between their colours and those of black bodies (starbench/star_colour.h);

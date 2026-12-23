@@ -544,6 +544,13 @@ TEST_CASE("the luminance ratio scales each pixel to the new luminance", "[lrgb]"
     CHECK(moved > 0);
 }
 
+TEST_CASE("a linear image stays linear with the luminance ratio alone", "[lrgb]") {
+    ParameterSet parameters = lrgb().default_parameters();
+    CHECK_FALSE(starbench::keeps_linearity_with(parameters));
+    parameters.set("method", std::string("luminance_ratio"));
+    CHECK(starbench::keeps_linearity_with(parameters));
+}
+
 TEST_CASE("matching scales the luminance to the colour's lightness", "[lrgb]") {
     const Image image = colour_image(57, 39, 20);
     const Image own = lightness_of(image);
@@ -561,7 +568,16 @@ TEST_CASE("matching scales the luminance to the colour's lightness", "[lrgb]") {
     lrgb().apply(result, naming(parameters, inputs), context);
     CHECK(largest_difference(result, image) < 2e-6);
     REQUIRE(messages.size() == 1);
-    CHECK_THAT(messages.front(), ContainsSubstring("multiplied by 0.33333"));
+    CHECK_THAT(
+        messages.front(),
+        ContainsSubstring("to the colour's lightness: its samples were multiplied by 0.33333"));
+
+    // The luminance ratio matches the colour's luminance, and the message says so.
+    messages.clear();
+    parameters.set("method", std::string("luminance_ratio"));
+    lrgb().apply(result, naming(parameters, inputs), context);
+    REQUIRE(messages.size() == 1);
+    CHECK_THAT(messages.front(), ContainsSubstring("to the colour's luminance: its samples were"));
 }
 
 TEST_CASE("a new image is made from red, green, blue and luminance", "[lrgb]") {

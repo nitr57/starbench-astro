@@ -87,7 +87,9 @@ void FrameWorkspace::restore(const ProcessIcon& icon) {
     destination_->setCurrentIndex(index >= 0 ? index : (mode_ == Mode::integration ? 1 : 0));
     if (folder_) {
         const auto it = icon.paths.find(folder_->objectName());
-        folder_->setText(it == icon.paths.end() ? QString() : QDir::toNativeSeparators(it->second));
+        if (it != icon.paths.end()) {
+            folder_->setText(QDir::toNativeSeparators(it->second));
+        }
     }
 }
 

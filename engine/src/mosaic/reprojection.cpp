@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The reprojection of a field onto a sky grid (starbench/sky_mosaic.h,
-// reproject_to_sky_grid). docs/architecture.md, section "Mosaics", describes the method.
+// reproject_to_sky_grid). docs/processes/sky_grid_reprojection.md describes the method.
 //
 // Each pixel centre p of the box goes to the sky by the grid's solution and from there to the
 // field's pixel q by the field's solution, its SIP distortion included (sky_to_pixel inverts it
@@ -22,11 +22,13 @@
 // q, where q + D(q) = p, so that the field is resampled once with the correction.
 //
 // The map from the box to the field is the one of the montage reprojection in Siril 1.4
-// (GPL-3.0-or-later, src/registration/applyreg.c, read for the study) and of SWarp, which go
-// from the output pixel to the input; no code of either is used.
+// (GPL-3.0-or-later, src/registration/applyreg.c) and of SWarp (E. Bertin, its user guide), which
+// go from the output pixel to the input; no code of either is used.
 
+#include <starbench/flux_scale.h>
 #include <starbench/sky_mosaic.h>
 
+#include "header/pixel_keywords.h"
 #include "mosaic/overlap_step.h"
 #include "process/parallel.h"
 #include "sampling/clamped_light.h"
@@ -66,36 +68,6 @@ std::string rounded(double value, int decimals) {
     const double factor = std::pow(10.0, decimals);
     const double r = std::round(value * factor) / factor;
     return detail::shortest_real_text(r == 0.0 ? 0.0 : r);
-}
-
-HeaderKeyword* find_keyword(ImageMetadata& metadata, std::string_view name) {
-    for (auto keyword = metadata.keywords.rbegin(); keyword != metadata.keywords.rend();
-         ++keyword) {
-        if (keyword->name == name) {
-            return &*keyword;
-        }
-    }
-    return nullptr;
-}
-
-/// Multiplies a numeric keyword by the factor; text and other values stay.
-void scale_keyword(HeaderKeyword& keyword, double factor) {
-    if (auto* real = std::get_if<double>(&keyword.value)) {
-        *real *= factor;
-    } else if (auto* integer = std::get_if<std::int64_t>(&keyword.value)) {
-        keyword.value = static_cast<double>(*integer) * factor;
-    }
-}
-
-/// The pixel size and pixel scale keywords of a field whose pixels became factor times as large
-/// on the sky.
-void scale_pixel_keywords(ImageMetadata& metadata, double factor) {
-    for (const std::string_view name :
-         {"XPIXSZ", "YPIXSZ", "PIXSIZE1", "PIXSIZE2", "PIXSCALE", "SCALE"}) {
-        if (HeaderKeyword* keyword = find_keyword(metadata, name); keyword != nullptr) {
-            scale_keyword(*keyword, factor);
-        }
-    }
 }
 
 void check_options(const ReprojectionOptions& options) {
@@ -394,6 +366,9 @@ Image reproject_to_sky_grid(const Image& field, std::string_view name, const Sky
     }
     const FieldOutline outline =
         field_outline(name, field.metadata(), field.width(), field.height());
+    if (const std::string note = read_world_coordinates(field.metadata()).note; !note.empty()) {
+        context.report_caution(std::string(name) + ": " + note + ".");
+    }
     const bool on_grid = outline.placement && outline.placement->grid.same_as(grid);
     const PlacementCorrection* correction =
         options.correction && !options.correction->none() ? &*options.correction : nullptr;
@@ -426,7 +401,8 @@ Image reproject_to_sky_grid(const Image& field, std::string_view name, const Sky
     const double field_scale = on_grid ? grid.scale : outline.solution.pixel_scale();
     const double factor = grid.scale / field_scale;
     if (!on_grid) {
-        scale_pixel_keywords(metadata, factor);
+        detail::scale_pixel_keywords(metadata, factor);
+        rescale_flux_scale(metadata, factor);
     }
     write_sky_grid(metadata, grid, box);
     const auto history = [&metadata](std::string text) {

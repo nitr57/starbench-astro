@@ -45,6 +45,7 @@
 #include <QThreadPool>
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <random>
@@ -473,6 +474,51 @@ TEST_CASE("integration window: a run follows the Device menu, with the CPU's res
     messages.check_none();
 }
 
+TEST_CASE("integration window: a frame left out says whether its weight was too low or too high",
+          "[app][integration_window]") {
+    TestSettings settings(QStringLiteral("integration_window_left_out"));
+    auto paths = write_frames(settings.directory / "frames");
+    // Frame 1 weighs far more than the others, frame 3 next to nothing.
+    for (const auto& [k, sigma] : {std::pair{1, 1e-4}, std::pair{3, 5.0}}) {
+        Image image = starbench::load_image(paths[static_cast<std::size_t>(k)]);
+        for (auto& keyword : image.metadata().keywords) {
+            if (keyword.name == "NOISE00") {
+                keyword.value = sigma;
+            }
+        }
+        starbench::save_image(image, paths[static_cast<std::size_t>(k)]);
+    }
+    QThreadPool pool;
+    Log log;
+    IntegrationWindow window(pool, log);
+    QStringList files;
+    for (const auto& path : paths) {
+        files << text_of(path);
+    }
+    window.add_files(files);
+    set_choice(window, "weights", "noise");
+    set_choice(window, "weight_overshoot", "leave_out");
+    QSignalSpy finished(&window, &IntegrationWindow::run_finished);
+    REQUIRE(window.run());
+    REQUIRE(wait_until([&] { return finished.count() == 1; }));
+    REQUIRE(window.report().has_value());
+    const starbench::IntegrationReport& report = *window.report();
+    REQUIRE_FALSE(report.frames[1].included);
+    REQUIRE_FALSE(report.frames[3].included);
+    const auto tooltip = [&](int row) {
+        return window.table()->item(row, IntegrationWindow::weight_column)->toolTip();
+    };
+    CHECK(tooltip(1) == QStringLiteral("Left out: its weight lies far above the others'."));
+    CHECK(tooltip(3).contains(QStringLiteral("is below the least weight")));
+    const QStringList lines = starbench::app::integration_report_lines(report);
+    CHECK(lines.contains(
+        QStringLiteral("light_1.fits: left out, its weight lies far above the others'.")));
+    CHECK(std::any_of(lines.begin(), lines.end(), [](const QString& line) {
+        return line.startsWith(QStringLiteral("light_3.fits: left out")) &&
+               line.contains(QStringLiteral("is below the least weight"));
+    }));
+}
+
 TEST_CASE("integration window: Cancel stops the integration and opens nothing",
           "[app][integration_window]") {
     TestSettings settings(QStringLiteral("integration_window_cancel"));
@@ -490,6 +536,10 @@ TEST_CASE("integration window: Cancel stops the integration and opens nothing",
     QSemaphore gate;
     pool.start([&gate] { gate.acquire(); });
     REQUIRE(window.run());
+    // Closing its frame meanwhile asks first, and Escape keeps the run.
+    CHECK(starbench::app::test::asked_on_closing(window) ==
+          QStringList{QStringLiteral("Integration is running. Cancel the run?")});
+    CHECK(window.running());
     CHECK_FALSE(window.add_files_button()->isEnabled());
     CHECK_FALSE(window.form().isEnabled());
     QTest::mouseClick(window.cancel_button(), Qt::LeftButton);
@@ -504,6 +554,61 @@ TEST_CASE("integration window: Cancel stops the integration and opens nothing",
     CHECK(window.run_button()->isVisible());
     CHECK(window.run_button()->isEnabled());
     CHECK(window.add_files_button()->isEnabled());
+}
+
+TEST_CASE("integration window: a file that is there already stops the run before it starts",
+          "[app][integration_window]") {
+    TestSettings settings(QStringLiteral("integration_window_existing"));
+    const auto paths = write_frames(settings.directory / "frames");
+    const auto out = settings.directory / "out";
+    std::filesystem::create_directories(out);
+    QThreadPool pool;
+    Log log;
+    IntegrationWindow window(pool, log);
+    window.show();
+    window.add_files({text_of(settings.directory / "frames")});
+    auto* destination = window.findChild<QComboBox*>(QStringLiteral("frame_destination"));
+    REQUIRE(destination != nullptr);
+    destination->setCurrentIndex(destination->findData(QStringLiteral("files")));
+    auto* folder = window.findChild<QLineEdit*>(QStringLiteral("output_folder"));
+    REQUIRE(folder != nullptr);
+    folder->setText(text_of(out));
+    QSignalSpy finished(&window, &IntegrationWindow::run_finished);
+    int runs = 0;
+    const auto run = [&] {
+        REQUIRE(window.run());
+        ++runs;
+        REQUIRE(wait_until([&] { return finished.count() == runs; }, std::chrono::seconds(120)));
+    };
+
+    // The first frame is gone, which the integration itself would report: the file that exists
+    // is named instead, so no frame was read.
+    std::filesystem::rename(paths[0], settings.directory / "moved.fits");
+    for (const char* name : {"Integration.fits", "Rejection_low.fits", "Rejection_high.fits"}) {
+        CAPTURE(name);
+        starbench::test::write_file(out / name, "an earlier file");
+        run();
+        const QString message = window.message_label()->text();
+        INFO(message.toStdString());
+        CHECK(message.startsWith(QStringLiteral("The integration failed: ")));
+        CHECK(message.contains(QString::fromLatin1(name)));
+        CHECK(message.contains(QStringLiteral("the file exists and is not to be replaced")));
+        CHECK(starbench::test::read_file(out / name) == "an earlier file");
+        CHECK(starbench::test::directory_entries(out).size() == 1);
+        std::filesystem::remove(out / name);
+    }
+
+    // A map that the run does not write is not in its way.
+    std::filesystem::rename(settings.directory / "moved.fits", paths[0]);
+    starbench::test::write_file(out / "Rejection_low.fits", "an earlier file");
+    starbench::ParameterSet parameters = window.form().parameters();
+    parameters.set("rejection_maps", starbench::ParameterValue{false});
+    window.form().set_parameters(parameters);
+    run();
+    INFO(window.message_label()->text().toStdString());
+    CHECK(window.report().has_value());
+    CHECK(std::filesystem::exists(out / "Integration.fits"));
+    CHECK(starbench::test::read_file(out / "Rejection_low.fits") == "an earlier file");
 }
 
 TEST_CASE("integration window: the options are kept for the window opened again and the next "

@@ -128,7 +128,7 @@ $$
 \sum_{j=k}^{\infty} \frac{E^j \mathrm{e}^{-E}}{j!} \le 10^{-6}
 $$
 
-Code: `engine/src/frames/star_matching.cpp`, function `pairs_beyond_chance`.
+Code: `engine/src/astrometry/triangle_match.cpp`, function `pairs_beyond_chance`.
 Starbench's choice: the winner is the best of up to about a hundred suggestions, so a number that
 one suggestion reaches by chance once in a thousand times is reached by the winner far more often.
 
@@ -256,7 +256,7 @@ own:
 | Mirror images | only with `allow_mirrored` | always tried |
 | Radius of a pair | `match_radius` | 0.4 % of half the diagonal, from 3 to 8 pixels |
 | Second search | 500 stars, 6 neighbours | up to 1500 stars, 8 neighbours |
-| Pairs needed | with $C(E)$, as above | $2 + E + \max(6 \sqrt{E}, 4)$, at least 8, without $C(E)$ and without the limit of 1 in $E$, in both searches |
+| Pairs needed | as above | the limit of the first search in both searches, without the limit of 1 in $E$, and at least 9 |
 
 Code: `engine/src/astrometry/triangle_match.cpp`, functions `triangles_of`, `neighbour_triangles_of`
 and `propose_similarities`; `engine/src/astrometry/plate_solver.cpp`, functions `needed_pairs` and
@@ -273,7 +273,7 @@ and `propose_similarities`; `engine/src/astrometry/plate_solver.cpp`, functions 
 - A mirrored frame needs `allow_mirrored`. It is off because a mirrored frame mostly means a
   mistake.
 - The window offers a `match_radius` from 0.5 pixels. The command line and Python accept every value
-  above 0. The rule for $r'$ is made for 0.5 pixels and more.
+  above 0. Below 0.5 pixels $r'$ stays at `match_radius`.
 - A signal to noise ratio of 0 or less counts as 1 for the weight.
 - Reference stars whose image under $T$ is not finite are left out.
 

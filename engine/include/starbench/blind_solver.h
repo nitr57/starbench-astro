@@ -13,13 +13,15 @@
 //                   [--max-fov <deg>]
 //
 // <stars.json> is a StarField document, {"width", "height", "stars": [{"x", "y", "flux",
-// "sigma"}]}, with positions zero-based in pixels: the stars that measure_stars found, so that the
-// image itself is not written. The program prints one JSON document on standard output with
-// "schema_version" 1 and a "solution" whose "status" is "solved", "unsolved", "timeout",
-// "cancelled", "invalid_input" or "ambiguous", and when solved "ra" and "dec" (degrees, the sky
-// position of the image's centre), "scale_arcsec", "fov_width_deg" and "n_matches" (with further
-// fields that are not read). It exits with 0 when solved, 1 when unsolved or ambiguous, 2 for a
-// failure of its arguments, its index or its input.
+// "sigma"}]}: the stars that measure_stars found, so that the image itself is not written. Their
+// positions go over as they are, with the centre of the top left pixel at (0.5, 0.5); Skyshot takes
+// ((width - 1) / 2, (height - 1) / 2) as the image's centre, half a pixel from Starbench's, which
+// does not matter for the start of a search. The program prints one JSON document on standard
+// output with "schema_version" 1 and a "solution" whose "status" is "solved", "unsolved",
+// "timeout", "cancelled", "invalid_input" or "ambiguous", and when solved "ra" and "dec" (degrees,
+// the sky position of the image's centre), "scale_arcsec", "fov_width_deg" and "n_matches" (with
+// further fields that are not read). It exits with 0 when solved, 1 when unsolved or ambiguous, 2
+// for a failure of its arguments, its index or its input.
 //
 // Only the centre and the scale of the answer are used. Skyshot's solution is a gnomonic
 // projection without distortion terms and against its own catalogue; the plate solver fits the

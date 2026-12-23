@@ -18,8 +18,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cstddef>
 #include <filesystem>
+#include <limits>
 #include <string>
 #include <thread>
 #include <utility>
@@ -271,6 +273,33 @@ TEST_CASE("The PSF signal is the same with any number of threads", "[psf_signal]
     CHECK(single.channels[0].background == many.channels[0].background);
     CHECK(single.channels[0].background_noise == many.channels[0].background_noise);
     CHECK(single.channels[0].stars == many.channels[0].stars);
+}
+
+TEST_CASE("The PSF signal of a frame at the end of the number range has no NaN", "[psf_signal]") {
+    // Cells of the largest number among cells without enough samples for a median: the background
+    // between them rises above the largest number, and lies infinitely far above most of the
+    // samples below it.
+    constexpr float largest = std::numeric_limits<float>::max();
+    Image image(256, 256, 1);
+    for (std::size_t y = 0; y < 256; ++y) {
+        for (std::size_t x = 0; x < 256; ++x) {
+            float value = std::numeric_limits<float>::quiet_NaN();
+            if (x < 128) {
+                value = -largest;
+            } else if ((x / 32) % 2 == 0 && (y / 32) % 2 == 0) {
+                value = largest;
+            } else if (x >= 224 && (x + 3 * y) % 5 < 2) {
+                value = 1.0F;
+            }
+            image.at(x, y) = value;
+        }
+    }
+    const PsfSignal signal = starbench::measure_psf_signal(image);
+    const auto& channel = signal.channels.at(0);
+    CAPTURE(channel.background, channel.background_noise);
+    REQUIRE(std::isinf(channel.background));
+    CHECK_FALSE(std::isnan(channel.background_noise));
+    CHECK(starbench::psf_signal_weight(channel, 0.01) == 0.0);
 }
 
 TEST_CASE("The PSF signal goes into header keywords and back", "[psf_signal]") {

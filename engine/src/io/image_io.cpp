@@ -222,7 +222,7 @@ auto with_file_context(const std::filesystem::path& path,
 
 // --- Detection and temporary files ------------------------------------------------------------
 
-const detail::FormatHandler& detect_format(const std::filesystem::path& path) {
+const detail::FormatHandler* recognised_format(const std::filesystem::path& path) {
     detail::InputFile file(path);
     std::array<std::byte, detail::signature_size> buffer{};
     const auto count =
@@ -231,7 +231,7 @@ const detail::FormatHandler& detect_format(const std::filesystem::path& path) {
     file.read_at(0, head);
     const detail::FormatHandler& raw = handler_for(FileFormat::raw);
     if (raw.matches_signature(head)) {
-        return raw;
+        return &raw;
     }
     // A file named as a raw file that begins like a TIFF file, or like none of the formats, is
     // one: LibRaw tells whether it can read it. A TIFF file developed from a raw file names the
@@ -239,11 +239,15 @@ const detail::FormatHandler& detect_format(const std::filesystem::path& path) {
     const bool named_raw = format_from_extension(path) == FileFormat::raw;
     for (const auto& handler : format_table) {
         if (handler.matches_signature(head)) {
-            return named_raw && handler.format == FileFormat::tiff ? raw : handler;
+            return named_raw && handler.format == FileFormat::tiff ? &raw : &handler;
         }
     }
-    if (named_raw) {
-        return raw;
+    return named_raw ? &raw : nullptr;
+}
+
+const detail::FormatHandler& detect_format(const std::filesystem::path& path) {
+    if (const auto* handler = recognised_format(path)) {
+        return *handler;
     }
     throw detail::FormatError("unknown file format (not a FITS, XISF, TIFF or camera raw file)");
 }
@@ -254,6 +258,20 @@ void check_single_image(const detail::FormatHandler& handler, std::size_t image)
         throw detail::FormatError("the file holds 1 image; there is no image " +
                                   std::to_string(image));
     }
+}
+
+ImageFileInfo inspect_header(const detail::FormatHandler& handler,
+                             const std::filesystem::path& path, std::size_t image) {
+    if (handler.inspect == nullptr) {
+        throw detail::FormatError(not_built_in(handler));
+    }
+    check_single_image(handler, image);
+    if (handler.inspect_header != nullptr) {
+        return handler.inspect_header(path, image);
+    }
+    ImageFileInfo info = handler.inspect(path, image);
+    info.metadata.icc_profile.clear();
+    return info;
 }
 
 std::filesystem::path temporary_path_for(const std::filesystem::path& target) {
@@ -443,17 +461,7 @@ ImageFileInfo inspect_image(const std::filesystem::path& path, std::size_t image
 
 ImageFileInfo inspect_image_header(const std::filesystem::path& path, std::size_t image) {
     return with_file_context(path, [&] {
-        const auto& handler = detect_format(path);
-        if (handler.inspect == nullptr) {
-            throw detail::FormatError(not_built_in(handler));
-        }
-        check_single_image(handler, image);
-        if (handler.inspect_header != nullptr) {
-            return handler.inspect_header(path, image);
-        }
-        ImageFileInfo info = handler.inspect(path, image);
-        info.metadata.icc_profile.clear();
-        return info;
+        return inspect_header(detect_format(path), path, image);
     });
 }
 
@@ -485,6 +493,26 @@ std::optional<std::size_t> find_image(const std::vector<FileImage>& images, std:
         return std::nullopt;
     }
     return index;
+}
+
+std::vector<LeftOut> detail::replacement_contents(const std::filesystem::path& path) {
+    return with_file_context(path, [&]() -> std::vector<LeftOut> {
+        if (!std::filesystem::is_regular_file(path)) {
+            return {};
+        }
+        const auto* handler = recognised_format(path);
+        if (!handler) {
+            return {};
+        }
+        // A recognised file can hold further images or tables even when this build cannot
+        // read its first image. Never treat a failed inspection as permission to replace it.
+        try {
+            return inspect_header(*handler, path, 0).left_out;
+        } catch (const std::exception& error) {
+            throw ImageIoError(path, std::string("cannot check the existing file: ") +
+                                         error.what() + "; choose another file name");
+        }
+    });
 }
 
 bool detail::is_raw_file(const std::filesystem::path& path) {
@@ -575,7 +603,10 @@ SaveResult detail::save_frame(const BeforePublish& before_publish, const Image& 
                                                      ? 2
                                                      : 4;
                 const double bytes = static_cast<double>(image.sample_count() * sample_bytes);
-                const double writing = bytes * detail::save_cost::picture;
+                // A checksum hashes the stored bytes on their way.
+                const bool checksums = options.checksum_xisf && handler.format == FileFormat::xisf;
+                const double writing = bytes * (detail::save_cost::picture +
+                                                (checksums ? detail::save_cost::digest() : 0.0));
                 const double digest = bytes * detail::save_cost::digest();
                 ExecutionContext part = context;
                 part.progress = [&](double share) {

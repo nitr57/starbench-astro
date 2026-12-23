@@ -64,7 +64,8 @@
 // arguments), so the two differ by such a unit now and then. The chroma's square root is
 // corrected in double-double as well. The hue of preserve hue is kept by scaling a* and b* of
 // the input to the new chroma, cos h = a* / C* and sin h = b* / C*, where the CPU takes cosine
-// and sine of the angle: the same up to a few units in the last place of a double. How far such
+// and sine of the angle: the same up to a few units in the last place of a double. Whether a
+// pixel has a hue at all follows from its samples, exactly as on the CPU. How far such
 // differences reach the result after the rounding to float, the paragraph on the GPU in
 // dynamic_range_compression.cpp says.
 
@@ -557,11 +558,36 @@ dvec3 with_hsl_lightness(dvec3 rgb, double lightness) {
     return result;
 }
 
-// result with the hue of before in CIE LCh: a* and b* of before scaled to the chroma of result.
+// hueless_range in dynamic_range_compression.cpp, 2^-20: a pixel whose samples lie within it has
+// no hue.
+const double hueless_range = 9.5367431640625e-7lf;
+
+// full_hue_range there, 2^-8: from it on a pixel keeps the whole chroma.
+const double full_hue_range = 0.00390625lf;
+
+// hue_weight there: the share of the chroma that a pixel keeps whose brightest and darkest samples
+// are range apart, range above hueless_range.
+double hue_weight(double range) {
+    if (range >= full_hue_range) {
+        return 1.0lf;
+    }
+    precise double above = range - hueless_range;
+    precise double whole = full_hue_range - hueless_range;
+    double t = divide(above, whole);
+    precise double weight = t * t * (3.0lf - 2.0lf * t);
+    return weight;
+}
+
+// result with the hue of before in CIE LCh: a* and b* of before scaled to the chroma of result
+// times the hue_weight of before; without colour if before has no hue.
 dvec3 with_hue_of(dvec3 before, dvec3 result) {
-    dvec3 from = to_lab(before);
     dvec3 to = to_lab(result);
-    double chroma = hypotenuse(to.y, to.z);
+    precise double range = brightest(before) - darkest(before);
+    if (range <= hueless_range) {
+        return from_lab(dvec3(to.x, 0.0lf, 0.0lf));
+    }
+    dvec3 from = to_lab(before);
+    precise double chroma = hue_weight(range) * hypotenuse(to.y, to.z);
     double from_chroma = hypotenuse(from.y, from.z);
     double cosine = 1.0lf;
     double sine = 0.0lf;

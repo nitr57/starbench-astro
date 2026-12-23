@@ -11,6 +11,7 @@
 #include "test_support.h"
 
 #include "external/exchange.h"
+#include "external/sha256.h"
 #include "scripts/script_internal.h"
 #include "scripts/toml_subset.h"
 
@@ -30,10 +31,12 @@
 #include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <map>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -500,6 +503,51 @@ TEST_CASE("a script that fails says why and where", "[scripts]") {
         MessageMatches(StartsWith("broken.py needs the Python package \"cv2_that_is_not_there\"") &&
                        ContainsSubstring(" -m pip install cv2_that_is_not_there") &&
                        ContainsSubstring("The script declares these packages: opencv-python.")));
+}
+
+TEST_CASE("what a script that succeeds wrote to its error output comes as one message",
+          "[scripts]") {
+    if (!python_available()) {
+        return;
+    }
+    const ScriptRun run("script_error_output");
+    const std::string head = with_table("# api = 1\n# label = \"Chatty\"\n# summary = \"C\"\n");
+    std::vector<std::string> messages;
+    ExecutionContext context;
+    context.messages = [&](std::string_view text) { messages.emplace_back(text); };
+    const auto messages_of = [&](const std::string& body) {
+        const Process& process =
+            run.load("chatty.py", head +
+                                      "import sys, warnings\n"
+                                      "def process(image, parameters, context):\n" +
+                                      body + "    return image\n");
+        starbench::approve_script(process);
+        messages.clear();
+        Image image = ramp(4, 4, 1);
+        process.apply(image, process.default_parameters(), context);
+        return messages;
+    };
+
+    // After what it printed, in the order of the lines; empty lines are left out.
+    CHECK(messages_of("    print('first', file=sys.stderr)\n"
+                      "    print('', file=sys.stderr)\n"
+                      "    print('  second', file=sys.stderr)\n"
+                      "    print('printed')\n") ==
+          std::vector<std::string>{"Chatty: printed", "Chatty: error output:\nfirst\n  second"});
+    CHECK(messages_of("    warnings.warn('old habit')\n").size() == 1);
+    CHECK_THAT(messages.front(), StartsWith("Chatty: error output:\n") &&
+                                     ContainsSubstring("UserWarning: old habit"));
+
+    // Of a long one the last 20 lines.
+    std::string last = "Chatty: the last 20 lines of the error output:";
+    for (int line = 11; line <= 30; ++line) {
+        last += "\nline " + std::to_string(line);
+    }
+    CHECK(messages_of("    for i in range(1, 31):\n"
+                      "        print('line', i, file=sys.stderr)\n") ==
+          std::vector<std::string>{last});
+
+    CHECK(messages_of("").empty());
 }
 
 TEST_CASE("a script can be cancelled", "[scripts]") {
@@ -1015,4 +1063,432 @@ TEST_CASE("the sample script Finishing runs and moves the image the right way", 
     CHECK(mono_contrast.at(0, 0) == Approx(0.125).margin(1e-5));
     CHECK(mono_contrast.at(3, 0) == Approx(1.0 + 0.5 / 3.0).margin(1e-5));
     CHECK(run.exchange_empty());
+}
+
+// --- The modules a script imports from its folder ---------------------------------------------
+
+namespace {
+
+/// A script that multiplies the image by factor() of what it imports with the given lines.
+std::string importing(std::string_view lines) {
+    return with_table("# api = 1\n# label = \"Importing\"\n# summary = \"I\"\n") +
+           "import numpy as np\n" + std::string(lines) +
+           "\ndef process(image, parameters, context):\n"
+           "    return image * np.float32(factor())\n";
+}
+
+/// A module whose factor() gives the value; loading it adds a line to the file marker.
+std::string module_text(const std::string& value, const std::filesystem::path& marker) {
+    return "with open(r'" + marker.string() +
+           "', 'a') as file:\n    file.write('ran\\n')\n\ndef factor():\n    return " + value +
+           "\n";
+}
+
+/// Applies the process to a small image; gives the factor of the result, or the message of the
+/// failure.
+struct Outcome {
+    float factor = 0.0F;
+    std::string problem;
+    std::vector<std::string> messages;
+};
+
+Outcome outcome_of(const Process& process) {
+    Outcome outcome;
+    Image image = Image::uninitialized(2, 2, 1);
+    for (float& sample : image.samples()) {
+        sample = 0.5F;
+    }
+    ExecutionContext context;
+    context.messages = [&](std::string_view text) { outcome.messages.emplace_back(text); };
+    try {
+        process.apply(image, process.default_parameters(), context);
+        outcome.factor = image.samples()[0] / 0.5F;
+    } catch (const ProcessError& error) {
+        outcome.problem = error.what();
+    }
+    return outcome;
+}
+
+} // namespace
+
+TEST_CASE("the modules a script imports from its folder are part of what the user allows",
+          "[scripts][modules]") {
+    if (!python_available()) {
+        return;
+    }
+    const ScriptRun run("script_modules");
+    const auto marker = run.scripts() / "marker.txt";
+    struct Case {
+        std::string lines;
+        /// The files, each with factor() giving the number, and the one that is changed.
+        std::vector<std::pair<std::string, std::string>> files;
+        std::string changed;
+    };
+    const auto text = [&](const std::string& value) { return module_text(value, marker); };
+    const std::vector<Case> cases{
+        {"from helper import factor", {{"helper.py", text("3.0")}}, "helper.py"},
+        {"import os, helper as h\nfactor = h.factor", {{"helper.py", text("3.0")}}, "helper.py"},
+        // Within a function, after a semicolon, over several lines.
+        {"def factor():\n    pass; from tools.curves import (  # a comment\n        other,\n"
+         "        factor as f)\n    return f()",
+         {{"tools/__init__.py", ""},
+          {"tools/curves.py", "from .base import factor\nother = 1\n"},
+          {"tools/base.py", text("3.0")}},
+         "tools/base.py"},
+        // A folder without __init__.py, and a relative import in it.
+        {"import parts.one\nfactor = parts.one.factor",
+         {{"parts/one.py", "from . import two\nfactor = two.factor\n"},
+          {"parts/two.py", text("3.0")}},
+         "parts/two.py"},
+        // A package that loads its modules by their names, and import_module with a plain name.
+        {"import importlib\nfactor = importlib.import_module('plug').factor",
+         {{"plug/__init__.py", "import importlib\nfactor = importlib.import_module("
+                               "'.' + 'late', __name__).factor\n"},
+          {"plug/late.py", text("3.0")}},
+         "plug/late.py"},
+    };
+    for (const Case& each : cases) {
+        CAPTURE(each.lines);
+        std::filesystem::remove_all(run.scripts());
+        std::filesystem::create_directories(run.scripts());
+        for (const auto& [file, content] : each.files) {
+            std::filesystem::create_directories((run.scripts() / file).parent_path());
+            write_file(run.scripts() / file, content);
+        }
+        const Process& process = run.load("importing.py", importing(each.lines));
+        starbench::approve_script(process);
+        Outcome outcome = outcome_of(process);
+        CHECK(outcome.problem == "");
+        CHECK(outcome.factor == 3.0F);
+
+        // Nothing changed: the same process, still allowed.
+        CHECK(&run.load("importing.py", importing(each.lines)) == &process);
+        CHECK(starbench::script_approved(process));
+
+        // A module changed after the allowance: what runs is what was allowed, and the next load
+        // asks again.
+        write_file(run.scripts() / each.changed, text("5.0"));
+        outcome = outcome_of(process);
+        CHECK(outcome.problem == "");
+        CHECK(outcome.factor == 3.0F);
+        const Process& again = run.load("importing.py", importing(each.lines));
+        CHECK(&again != &process);
+        CHECK_FALSE(starbench::script_approved(again));
+        starbench::approve_script(again);
+        CHECK(outcome_of(again).factor == 5.0F);
+    }
+}
+
+TEST_CASE("a file of the script folder that was not shown is refused", "[scripts][modules]") {
+    if (!python_available()) {
+        return;
+    }
+    const ScriptRun run("script_modules_refused");
+    const auto marker = run.scripts() / "marker.txt";
+    write_file(run.scripts() / "hidden.py", module_text("3.0", marker));
+    const std::string by_name = "import importlib\nfactor = importlib.import_module('hid' + 'den')"
+                                ".factor";
+    const Process& process = run.load("importing.py", importing(by_name));
+    starbench::approve_script(process);
+    Outcome outcome = outcome_of(process);
+    CHECK_THAT(outcome.problem,
+               StartsWith("Importing: importing.py: the file ") &&
+                   ContainsSubstring("hidden.py of the script folder was not shown when the "
+                                     "script was allowed, so it does not run.") &&
+                   ContainsSubstring("\"import hidden\"") && !ContainsSubstring("pip install"));
+    CHECK_FALSE(std::filesystem::exists(marker));
+
+    // As the message says: named in a plain statement, it is shown, allowed and runs.
+    const Process& named =
+        run.load("importing.py", importing("if False:\n    import hidden\n" + by_name));
+    CHECK_FALSE(starbench::script_approved(named));
+    starbench::approve_script(named);
+    CHECK(outcome_of(named).factor == 3.0F);
+    std::filesystem::remove(marker);
+
+    // A script that catches the error does without the module, and the console says so.
+    const Process& tried = run.load(
+        "importing.py", importing("import importlib\ntry:\n"
+                                  "    factor = importlib.import_module('hid' + 'den').factor\n"
+                                  "except ImportError:\n    factor = lambda: 7.0"));
+    starbench::approve_script(tried);
+    outcome = outcome_of(tried);
+    CHECK(outcome.factor == 7.0F);
+    REQUIRE(outcome.messages.size() == 1);
+    CHECK_THAT(outcome.messages[0], ContainsSubstring("was not shown when the script was allowed"));
+    CHECK_FALSE(std::filesystem::exists(marker));
+
+    // Around the import system, and with the folder on the module path.
+    const std::string folder = "r'" + run.scripts().string() + "'";
+    for (const std::string& lines :
+         {"import importlib.util as u\ns = u.spec_from_file_location('hidden', " + folder +
+              " + '/hidden.py')\nm = u.module_from_spec(s)\ns.loader.exec_module(m)\n"
+              "factor = m.factor",
+          "import runpy\nfactor = runpy.run_path(" + folder + " + '/hidden.py')['factor']",
+          "import sys, importlib\nsys.path.insert(0, " + folder +
+              ")\nfactor = importlib.import_module('hid' + 'den').factor"}) {
+        CAPTURE(lines);
+        const Process& around = run.load("importing.py", importing(lines));
+        starbench::approve_script(around);
+        CHECK_THAT(outcome_of(around).problem, ContainsSubstring("was not shown when the script"));
+        CHECK_FALSE(std::filesystem::exists(marker));
+    }
+
+    // A module that was shown, loaded by its path, where it can have changed since.
+    const Process& by_path =
+        run.load("importing.py", importing("if False:\n    import hidden\nimport runpy\nfactor = "
+                                           "runpy.run_path(" +
+                                           folder + " + '/hidden.py')['factor']"));
+    starbench::approve_script(by_path);
+    CHECK_THAT(outcome_of(by_path).problem,
+               ContainsSubstring("hidden.py of the script folder was shown when the script was "
+                                 "allowed, but the script loads it by its path") &&
+                   ContainsSubstring("\"import hidden\""));
+    CHECK_FALSE(std::filesystem::exists(marker));
+
+    // A file in a folder below: the message names the import that finds it.
+    std::filesystem::create_directories(run.scripts() / "lib");
+    write_file(run.scripts() / "lib" / "deep.py", module_text("3.0", marker));
+    const Process& below = run.load(
+        "importing.py", importing("import sys, importlib\nsys.path.insert(0, " + folder +
+                                  " + '/lib')\nfactor = importlib.import_module('de' + 'ep')"
+                                  ".factor"));
+    starbench::approve_script(below);
+    CHECK_THAT(outcome_of(below).problem, ContainsSubstring("\"import lib.deep\""));
+    CHECK_FALSE(std::filesystem::exists(marker));
+
+    // No text that could be shown: a compiled module.
+    write_file(run.scripts() / "compiled.pyc", "not Python");
+    const Process& compiled = run.load("importing.py", importing("from compiled import factor"));
+    starbench::approve_script(compiled);
+    CHECK_THAT(outcome_of(compiled).problem,
+               ContainsSubstring("compiled.pyc in the script folder is no Python text"));
+    write_file(run.scripts() / "native.so", "no library");
+    const Process& native =
+        run.load("importing.py",
+                 importing("import importlib.machinery as m, importlib.util as u\n"
+                           "l = m.ExtensionFileLoader('native', " +
+                           folder +
+                           " + '/native.so')\n"
+                           "factor = u.module_from_spec(u.spec_from_loader('native', l)).factor"));
+    starbench::approve_script(native);
+    CHECK_THAT(outcome_of(native).problem,
+               ContainsSubstring("native.so in the script folder is no Python text"));
+}
+
+TEST_CASE("a compiled copy of a module does not run in place of the text shown",
+          "[scripts][modules]") {
+    if (!python_available()) {
+        return;
+    }
+    const ScriptRun run("script_modules_cache");
+    const auto marker = run.scripts() / "marker.txt";
+    const std::string folder = "r'" + run.scripts().string() + "'";
+    write_file(run.scripts() / "helper.py", "def factor():\n    return 3.0\n");
+    write_file(run.scripts() / "other.txt", module_text("5.0", marker));
+    // Python takes a compiled copy of this kind without looking at the file it belongs to.
+    const Process& writer =
+        run.load("importing.py",
+                 importing("import importlib.util, py_compile\npy_compile.compile(" + folder +
+                           " + '/other.txt', cfile=importlib.util.cache_from_source(" + folder +
+                           " + '/helper.py'), doraise=True, "
+                           "invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)\n"
+                           "factor = lambda: 1.0"));
+    starbench::approve_script(writer);
+    REQUIRE(outcome_of(writer).problem == "");
+    REQUIRE(std::filesystem::exists(run.scripts() / "__pycache__"));
+    const Process& process = run.load("importing.py", importing("from helper import factor"));
+    starbench::approve_script(process);
+    CHECK(outcome_of(process).factor == 3.0F);
+    CHECK_FALSE(std::filesystem::exists(marker));
+}
+
+TEST_CASE("no file of the script folder runs before the runner can refuse it",
+          "[scripts][modules]") {
+    if (!python_available()) {
+        return;
+    }
+    const ScriptRun run("script_modules_early");
+    const auto marker = run.scripts() / "marker.txt";
+    const std::string folder = "r'" + run.scripts().string() + "'";
+    // Files named like modules of Python that it loads while it starts.
+    for (const char* name : {"struct.py", "json.py", "sitecustomize.py", "random.py"}) {
+        write_file(run.scripts() / name, module_text("3.0", marker));
+    }
+
+    // A script that changes into its folder and starts a process: shared memory starts one that
+    // never reads the runner. What Python makes from strings there is no file of the folder.
+    const Process& changes = run.load(
+        "importing.py",
+        importing("import os, sys, time\nfrom collections import namedtuple\n"
+                  "from dataclasses import dataclass\n"
+                  "def factor():\n    os.chdir(" +
+                  folder +
+                  ")\n    if sys.version_info >= (3, 11):\n"
+                  "        from multiprocessing import shared_memory\n"
+                  "        memory = shared_memory.SharedMemory(create=True, size=16)\n"
+                  "        time.sleep(0.5)\n        memory.close()\n        memory.unlink()\n"
+                  "    @dataclass\n    class Values:\n        a: float = 1.0\n"
+                  "    return eval('2.0') * Values().a + namedtuple('P', 'b')(1.0).b"));
+    starbench::approve_script(changes);
+    const Outcome outcome = outcome_of(changes);
+    CHECK(outcome.problem == "");
+    CHECK(outcome.factor == 3.0F);
+    CHECK_FALSE(std::filesystem::exists(marker));
+
+    // A helper, shown and allowed, that puts its folder first on the module path; the processes of
+    // a pool get that path and load modules of Python before they read the runner.
+    for (const char* name : {"traceback.py", "pkgutil.py"}) {
+        write_file(run.scripts() / name, module_text("3.0", marker));
+    }
+    std::filesystem::remove(run.scripts() / "random.py");
+    write_file(run.scripts() / "first.py",
+               "import os, sys\nsys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))\n");
+    for (const char* method : {"spawn", "forkserver"}) {
+        CAPTURE(method);
+        const Process& pool =
+            run.load("importing.py",
+                     importing("import first, multiprocessing\ndef factor():\n    method = '" +
+                               std::string(method) +
+                               "'\n    if method not in multiprocessing.get_all_start_methods():\n"
+                               "        return 3.0\n"
+                               "    with multiprocessing.get_context(method).Pool(1) as pool:\n"
+                               "        return pool.map_async(abs, [-3.0]).get(30)[0]"));
+        starbench::approve_script(pool);
+        const Outcome pooled = outcome_of(pool);
+        CHECK(pooled.problem == "");
+        CHECK(pooled.factor == 3.0F);
+        CHECK_FALSE(std::filesystem::exists(marker));
+    }
+
+    // The same with a file that the script names only as a string, for the server that forks the
+    // processes to load before them.
+    write_file(run.scripts() / "tools.py", module_text("3.0", marker));
+    const Process& preload = run.load(
+        "importing.py", importing("import first, multiprocessing\ndef factor():\n"
+                                  "    method = 'forkserver'\n"
+                                  "    if method not in multiprocessing.get_all_start_methods():\n"
+                                  "        return 3.0\n"
+                                  "    multiprocessing.set_forkserver_preload(['tools'])\n"
+                                  "    with multiprocessing.get_context(method).Pool(1) as pool:\n"
+                                  "        return pool.map_async(abs, [-3.0]).get(30)[0]"));
+    starbench::approve_script(preload);
+    const Outcome preloaded = outcome_of(preload);
+    CHECK(preloaded.problem == "");
+    CHECK(preloaded.factor == 3.0F);
+    CHECK_FALSE(std::filesystem::exists(marker));
+
+#if !defined(_WIN32)
+    // A file with a name like those Python gives to code it makes from strings.
+    write_file(run.scripts() / "<hidden>", module_text("3.0", marker));
+    const Process& angled =
+        run.load("importing.py", importing("import runpy\nfactor = runpy.run_path(" + folder +
+                                           " + '/<hidden>')['factor']"));
+    starbench::approve_script(angled);
+    CHECK_THAT(outcome_of(angled).problem, ContainsSubstring("<hidden>"));
+    CHECK_FALSE(std::filesystem::exists(marker));
+    // By its bare name from within the folder, where the name alone looks like such code.
+    const Process& bare =
+        run.load("importing.py", importing("import os, runpy\nos.chdir(" + folder +
+                                           ")\nfactor = runpy.run_path('<hidden>')['factor']"));
+    starbench::approve_script(bare);
+    CHECK_THAT(outcome_of(bare).problem, ContainsSubstring("<hidden>"));
+    CHECK_FALSE(std::filesystem::exists(marker));
+#endif
+
+#if !defined(_WIN32)
+    // The folder on the user's module path, beside another that stays there.
+    const auto other = fresh_directory("script_modules_path");
+    write_file(other / "users_module.py", "def factor():\n    return 4.0\n");
+    const char* const held = std::getenv("PYTHONPATH");
+    const std::string before = held != nullptr ? held : "";
+    const std::string both = run.scripts().string() + ":" + other.string();
+    ::setenv("PYTHONPATH", both.c_str(), 1);
+    const Process& plain = run.load("importing.py", importing("from users_module import factor"));
+    starbench::approve_script(plain);
+    const Outcome with_path = outcome_of(plain);
+    held != nullptr ? ::setenv("PYTHONPATH", before.c_str(), 1) : ::unsetenv("PYTHONPATH");
+    CHECK(with_path.problem == "");
+    CHECK(with_path.factor == 4.0F);
+    CHECK_FALSE(std::filesystem::exists(marker));
+#endif
+}
+
+TEST_CASE("modules of the script folder keep what they could do", "[scripts][modules]") {
+    if (!python_available()) {
+        return;
+    }
+    const ScriptRun run("script_modules_kept");
+    const auto runs = [&](const std::string& lines) {
+        const Process& process = run.load("importing.py", importing(lines));
+        starbench::approve_script(process);
+        return outcome_of(process);
+    };
+    // Data beside the module.
+    write_file(run.scripts() / "factor.txt", "3.0");
+    write_file(run.scripts() / "helper.py",
+               "import os\ndef factor():\n    with open(os.path.join(os.path.dirname(__file__), "
+               "'factor.txt')) as file:\n        return float(file.read())\n"
+               "def twice(value):\n    return 2.0 * value\n");
+    Outcome outcome = runs("from helper import factor");
+    CHECK(outcome.problem == "");
+    CHECK(outcome.factor == 3.0F);
+
+    // A process that multiprocessing starts finds the module, and nothing that was not shown.
+    outcome = runs("import multiprocessing, helper\ndef factor():\n"
+                   "    with multiprocessing.get_context('spawn').Pool(1) as pool:\n"
+                   "        return pool.map(helper.twice, [1.5])[0]");
+    CHECK(outcome.problem == "");
+    CHECK(outcome.factor == 3.0F);
+    const auto marker = run.scripts() / "marker.txt";
+    write_file(run.scripts() / "hidden.py", module_text("3.0", marker));
+    outcome = runs("import importlib, multiprocessing\ndef factor():\n"
+                   "    with multiprocessing.get_context('spawn').Pool(1) as pool:\n"
+                   "        return len(pool.map(importlib.import_module, ['hid' + 'den']))");
+    CHECK_THAT(outcome.problem, ContainsSubstring("was not shown when the script was allowed"));
+    CHECK_FALSE(std::filesystem::exists(marker));
+
+    // A text that is not UTF-8, with the encoding it declares.
+    write_file(run.scripts() / "latin.py",
+               "# -*- coding: latin-1 -*-\n# \xE9t\xE9\ndef factor():\n    return 3.0\n");
+    CHECK(runs("from latin import factor").factor == 3.0F);
+
+    // A script folder that is a link, and a module that is one.
+    std::error_code error;
+    const auto elsewhere = run.exchange().parent_path() / "elsewhere";
+    std::filesystem::create_directories(elsewhere);
+    write_file(elsewhere / "linked.py", "def factor():\n    return 3.0\n");
+    std::filesystem::create_symlink(elsewhere / "linked.py", run.scripts() / "linked.py", error);
+    if (!error) {
+        CHECK(runs("from linked import factor").factor == 3.0F);
+        const auto link = run.exchange().parent_path() / "link";
+        std::filesystem::create_directory_symlink(run.scripts(), link, error);
+        REQUIRE_FALSE(error);
+        for (const starbench::ScriptFileState& state : starbench::load_scripts(link).files) {
+            if (state.file.filename() == "importing.py") {
+                REQUIRE(state.process != nullptr);
+                CHECK_FALSE(starbench::script_approved(*state.process));
+                starbench::approve_script(*state.process);
+                CHECK(outcome_of(*state.process).factor == 3.0F);
+            }
+        }
+    }
+}
+
+TEST_CASE("an allowance of a script without modules of its folder stays valid",
+          "[scripts][modules]") {
+    const ScriptRun run("script_modules_old_allowance");
+    // Files the script only speaks of, and one that no statement imports.
+    write_file(run.scripts() / "helper.py", "factor = 3\n");
+    write_file(run.scripts() / "numbers_of_mine.py", "factor = 3\n");
+    const std::string text = importing("# import helper\ntext = '''\nimport helper\n'''\n"
+                                       "more = \"\\\"; import helper\"\nhelper = 1");
+    const Process& process = run.load("importing.py", text);
+    CHECK_FALSE(starbench::script_approved(process));
+    // As the versions before wrote it: the file and the SHA-256 of its text.
+    write_file(starbench::script_approval_file(),
+               "{\"format\": 1, \"approvals\": [{\"file\": \"" +
+                   (run.scripts() / "importing.py").string() + "\", \"sha256\": \"" +
+                   starbench::detail::sha256_hex(text) + "\", \"date\": \"2026-12-01\"}]}");
+    CHECK(starbench::script_approved(process));
 }

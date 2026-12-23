@@ -22,16 +22,16 @@
 //    A pixel of one or two channels has one value, its first sample: every source takes that
 //    sample, except lightness, which takes the L* / 100 of a grey of that sample, and saturation,
 //    which is 0 (a grey has none). A NaN in a sample the source uses gives NaN, and so does any
-//    sample that is not finite for the lightness and the saturation. The value is computed in
-//    double precision and rounded once to a float.
+//    sample that is not finite for the lightness and, in a pixel of three or more channels, for
+//    the saturation. The value is computed in double precision and rounded once to a float.
 //
 // 2. The weight: v limited to 0..1 (b), 1 for lower <= b <= upper, else along the smooth step
 //    3 u^2 - 2 u^3 (the cubic Hermite step with zero slope at both ends, which leaves no visible
-//    edge), u = max(0, 1 - (lower - b) / softness) below the lower limit and
-//    max(0, 1 - (b - upper) / softness) above the upper one; softness 0 gives a hard edge. A NaN
-//    value gives 0. Range Selection may multiply the weight by b here (Scale by value).
-//    Both processes may blur the weights, then limit them to 0..1 and invert if requested.
-//    Brush edits apply last.
+//    edge: D. S. Ebert et al., "Texturing and Modeling: A Procedural Approach", chapter 2), u =
+//    max(0, 1 - (lower - b) / softness) below the lower limit and max(0, 1 - (b - upper) /
+//    softness) above the upper one; softness 0 gives a hard edge. A NaN value gives 0. Range
+//    Selection may multiply the weight by b here (Scale by value). Both processes may blur the
+//    weights, then limit them to 0..1 and invert if requested. Brush edits apply last.
 //
 // 3. The mix of a sample x of the input with the sample r of the result by the mixing rule of
 //    layers and the selection (starbench/document.h, detail::mix): r where the weight is 1, x
@@ -196,7 +196,8 @@ struct ToneBand {
     }
 };
 
-/// A weight limited to 0..1 and, with invert, inverted (1 - w): the last step.
+/// A weight limited to 0..1 and, with invert, inverted (1 - w): the last step before
+/// brush strokes.
 [[nodiscard]] inline float finished_weight(float sample, bool invert) {
     const float weight = std::clamp(sample, 0.0F, 1.0F);
     return invert ? static_cast<float>(1.0 - static_cast<double>(weight)) : weight;

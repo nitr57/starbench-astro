@@ -382,8 +382,9 @@ class MainWindow : public QMainWindow {
     /// Closes every image window, after asking once about the unsaved changes of all of them if
     /// confirmation is on; nothing closes if the question is cancelled. File › Close All Images.
     void close_all_images();
-    /// Closes every process and tool window: floating, held by the workspace or minimised. The
-    /// images and the panels stay. File › Close All Process Windows.
+    /// Closes every process and tool window: floating, held by the workspace or minimised, after
+    /// asking once about the runs that this cancels. The images and the panels stay. File › Close
+    /// All Process Windows.
     void close_all_process_windows();
 
     /// Renames the image of the window (ImageWindow::rename): returns why the name was refused,
@@ -471,7 +472,8 @@ class MainWindow : public QMainWindow {
     /// The commands that make new images from others (File › Channels, Join Fields).
     [[nodiscard]] ChannelCommands& channel_commands() const noexcept { return *channel_commands_; }
 
-    /// Whether closing an image with unsaved changes asks first (on by default).
+    /// Whether closing asks first where something is lost: changes of an image, a step or a run
+    /// (on by default).
     void set_confirm_discard(bool confirm) { confirm_discard_ = confirm; }
     [[nodiscard]] bool confirms_discard() const noexcept { return confirm_discard_; }
 
@@ -527,9 +529,13 @@ class MainWindow : public QMainWindow {
     void add_panels();
     void open_tutorial();
     void choose_files();
-    void save_image_file(QPointer<ImageWindow> window, bool save_as, bool compared = false);
+    /// Saves the image, asking what has to be asked; written, if given, is called from the event
+    /// loop once the file is written, and never if the save is given up or fails.
+    void save_image_file(QPointer<ImageWindow> window, bool save_as, bool compared = false,
+                         std::function<void()> written = {});
     void save_checked_image(ImageWindow* window, const QString& path, const SaveFormat& format,
-                            const std::optional<std::string>& expected);
+                            const std::optional<std::string>& expected,
+                            std::function<void()> written = {});
     void choose_export_file();
     void sub_window_activated(QMdiSubWindow* window);
     void set_active_image(ImageWindow* window);
@@ -556,10 +562,14 @@ class MainWindow : public QMainWindow {
     /// For a project whose picture another program changed: asks whether to open its layers as
     /// saved or the changed picture alone.
     void ask_about_changed_picture(LoadedImage loaded);
-    /// Whether saving the active image to file_path may replace what its own file holds beyond
-    /// the image (the layers of a project it opened as a picture, the other images of a file of
-    /// several): asks first where it would. True to go on.
-    bool may_replace_own_file(const ImageSession& session, const QString& file_path);
+    /// The answer to the question before a save replaces a file.
+    enum class Replacing { yes, no, other_file };
+    /// Asks before saving the image replaces the file at file_path: once, whatever the reasons,
+    /// with Cancel as the default. chosen: the user chose the file in Save As; changed: the
+    /// image's own file changed on disk. A file that loses more than its image with it
+    /// (replacing_text) is named with that. Without a reason it asks nothing.
+    Replacing confirm_replacing(const ImageSession& session, const QString& title,
+                                const QString& file_path, bool chosen, bool changed);
     /// Puts a window for the session (which it takes) into the workspace at the geometry of its
     /// frame, and makes it the active image.
     ImageWindow* add_image_window(ImageSession* session, const QRect& frame);
@@ -594,7 +604,23 @@ class MainWindow : public QMainWindow {
     bool image_drop_event(QEvent* event);
     /// The window of the image whose layers the layers panel shows, or null.
     [[nodiscard]] ImageWindow* layers_panel_window() const;
-    [[nodiscard]] bool confirm_discard(const std::vector<ImageWindow*>& windows);
+    /// Asks once, before the images and the tool windows close, about what is lost with them: the
+    /// steps and runs that closing cancels, and what of the images stands in no file. True if they
+    /// may close, at once where nothing is lost; the runs of the tool windows are cancelled then,
+    /// so that the windows close without a question of their own. Any window may be gone
+    /// afterwards. Where the question is about one image and nothing runs, it offers to save the
+    /// image: then the windows stay for now, and close_again, which closes them as the caller
+    /// was about to, is called once the file is written.
+    [[nodiscard]] bool confirm_discard(const std::vector<ImageWindow*>& windows,
+                                       const std::vector<QWidget*>& tools,
+                                       std::function<void()> close_again);
+    /// Closes these minimised windows, asking once about all of them.
+    void close_minimised(const std::vector<QPointer<QMdiSubWindow>>& targets);
+    /// The process and tool windows, in a frame or minimised, without their frames.
+    [[nodiscard]] std::vector<QWidget*> tool_windows() const;
+    /// Before quitting: waits until the images being saved and exported are written; false if the
+    /// user does not wait or a file could not be written, which it says.
+    [[nodiscard]] bool wait_for_writes();
     /// The windows of the workspace that hold no image: process and tool windows, held or
     /// minimised.
     [[nodiscard]] std::vector<QMdiSubWindow*> tool_sub_windows() const;
@@ -650,6 +676,9 @@ class MainWindow : public QMainWindow {
     QMdiArea* workspace_;
     QString workspace_path_;
     std::optional<std::string> workspace_identity_;
+    /// The format version of the process icons in the workspace file where it is newer than this
+    /// build's: saving over the file asks first.
+    QString workspace_newer_icons_;
     ConsolePanel* console_;
     StatusLine* status_line_ = nullptr;
     /// The cell of running steps in the status line, and their end in the background.
@@ -694,6 +723,13 @@ class MainWindow : public QMainWindow {
     QProgressBar* open_progress_ = nullptr;
     int opened_count_ = 0;
     bool confirm_discard_ = true;
+    /// The image just saved from the question before closing, while close_again runs: the user has
+    /// chosen what its file holds, so that nothing is asked if that is the picture only.
+    QPointer<ImageWindow> saved_to_close_;
+    /// While wait_for_writes shows what failed itself.
+    bool waiting_for_writes_ = false;
+    /// How often wait_for_writes was left with Keep Open: a quit that waits for a save is then off.
+    int kept_open_ = 0;
 
     QMenu* edit_menu_ = nullptr;
     QMenu* device_menu_ = nullptr;

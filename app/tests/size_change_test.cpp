@@ -13,12 +13,14 @@
 #include "test_support.h"
 
 #include <starbench/process.h>
+#include <starbench/selection_shape.h>
 
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <QCheckBox>
 #include <QDoubleSpinBox>
+#include <QImage>
 #include <QLabel>
 #include <QPushButton>
 #include <QSignalSpy>
@@ -277,6 +279,35 @@ TEST_CASE("size change: a preview of a crop is calm and says its size", "[app][v
     check_same(placement(view), full);
     CHECK(window->info_text().contains(QStringLiteral("800 × 600")));
     CHECK_FALSE(window->info_text().contains(QStringLiteral("preview")));
+}
+
+TEST_CASE("size change: the mark of a crop's preview does not name the selection",
+          "[app][view][size]") {
+    SessionEnvironment environment;
+    auto window = window_for(
+        environment.session(starbench::app::test::linear_image(320, 240, 3, 8)), QSize(700, 500));
+    ImageView& view = window->view();
+    ImageSession& session = window->session();
+    view.set_selection_overlay(starbench::app::SelectionOverlay::hidden);
+    run(session, [&](QObject* owner) {
+        return session.select_shape(owner, starbench::SelectionShape::rectangle(0, 0, 160, 240),
+                                    0.0, starbench::SelectionCombination::replace);
+    });
+    // The mark alone, without the frame of the view and the line that names the last step.
+    const auto top_of_preview = [&] {
+        QObject owner;
+        session.show_preview(&owner, crop(), rectangle(0, 0, 300, 200), cpu());
+        REQUIRE(wait_until([&] {
+            return session.shown().preview_result && !session.shown().quick &&
+                   !session.preview_busy();
+        }));
+        const QImage top = view.grab(QRect(8, 8, 300, 22)).toImage();
+        session.end_preview(&owner);
+        return top;
+    };
+    const QImage selected = top_of_preview();
+    run(session, [&](QObject* owner) { return session.set_selection_enabled(owner, false); });
+    CHECK(top_of_preview() == selected);
 }
 
 TEST_CASE("size change: a preview that fails says so and why, until it is asked for again",

@@ -331,7 +331,7 @@ TEST_CASE("mask images: process icons keep the choice, and older icons make the 
     icon.name = QStringLiteral("Stars");
     const QByteArray written = write_process_icons(std::span(&icon, 1));
     CHECK(written.contains("\"result\": \"mask_image\""));
-    CHECK(written.contains("\"format_version\": \"1.5\""));
+    CHECK(written.contains("\"format_version\": \"1.6\""));
     const auto read = starbench::app::read_process_icons(written);
     REQUIRE(read.icons.size() == 1);
     CHECK(read.icons.front().mask_image);

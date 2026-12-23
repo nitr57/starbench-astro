@@ -409,6 +409,44 @@ TEST_CASE("A defect map of raw CFA data compares pixels of the same colour", "[d
                       pattern));
 }
 
+TEST_CASE("Automatic neighbours are of the same colour only where the header names a pattern",
+          "[defects]") {
+    const auto automatic = [](const starbench::HeaderValue& bayerpat) {
+        Image image(8, 8, 1);
+        image.metadata().keywords.push_back({"BAYERPAT", bayerpat, ""});
+        return starbench::resolve_defect_neighbours(DefectNeighbours::automatic, image);
+    };
+    for (const char* pattern : {"RGGB", "BGGR", "GRBG", "GBRG", " rggb ", "GMCY", "RGBE"}) {
+        CAPTURE(pattern);
+        CHECK(automatic(std::string(pattern)) == DefectNeighbours::cfa);
+    }
+    // No pattern, as for a monochrome camera, and a cell of 6 x 6 filters, where the pixel two away
+    // can have another colour.
+    for (const char* pattern :
+         {"", "NONE", "None", "MONO", "N/A", "GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG"}) {
+        CAPTURE(pattern);
+        CHECK(automatic(std::string(pattern)) == DefectNeighbours::adjacent);
+    }
+    CHECK(automatic(std::int64_t{0}) == DefectNeighbours::adjacent);
+    CHECK(automatic(std::monostate{}) == DefectNeighbours::adjacent);
+
+    // A hot pixel of a monochrome frame gets the median of the pixels next to it.
+    Image mono(16, 16, 1);
+    for (std::size_t y = 0; y < 16; ++y) {
+        for (std::size_t x = 0; x < 16; ++x) {
+            mono.at(x, y) = x % 2 == 0 ? 0.1F : 0.2F;
+        }
+    }
+    mono.metadata().keywords.push_back({"BAYERPAT", std::string("NONE"), ""});
+    Image map(16, 16, 1);
+    map.at(8, 8) = starbench::defect_map_hot;
+    mono.at(8, 8) = 0.9F;
+    starbench::DefectCorrectionOptions options;
+    options.detection.star_fwhm = 1.0;
+    starbench::correct_defects(mono, &map, options);
+    CHECK(mono.at(8, 8) == 0.2F);
+}
+
 TEST_CASE("make_defect_map checks its options", "[defects]") {
     const Image dark = synthetic_dark(16, 16, 14);
     DefectMapOptions options;
@@ -730,9 +768,9 @@ WeakDetection detect_weak(double fwhm, unsigned seed) {
 TEST_CASE("Detection finds weak isolated hot pixels and keeps the stars of every width",
           "[defects]") {
     // The test of the third brightest neighbour alone found almost none of these hot pixels
-    // below FWHM 2 (docs/architecture.md, "Detection in a frame", gives the measurements); the
-    // finer test of the four direct neighbours finds the share below at least, and takes no
-    // star's light.
+    // below FWHM 2 (docs/developer/recorded-figures.md, "Calibration and cosmetic correction", has
+    // the measurements); the finer test of the four direct neighbours finds the share below at
+    // least, and takes no star's light.
     struct Case {
         double fwhm;
         double least_share;

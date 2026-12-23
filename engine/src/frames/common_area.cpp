@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The area all frames cover (starbench/common_area.h). docs/architecture.md, section "The area
-// all frames cover", gives the rule, the method and the comparison with other programs.
+// The area all frames cover (starbench/common_area.h). docs/procedures/common_area.md gives the
+// rule and the method.
 //
 // The largest rectangle of the pixels that have enough frames is the largest rectangle under a
 // histogram, row after row: the height of a column is the number of rows above, the row
@@ -10,12 +10,14 @@
 // meets every rectangle that cannot grow in any direction, the largest among them, in time
 // proportional to the pixels.
 //
-// Sources. Read for comparison, no code taken: Siril (team free-astro, GPL-3.0-or-later,
-// https://gitlab.com/free-astro/siril, src/registration/applyreg.c, compute_framing), Seti Astro
-// Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro,
-// src/setiastro/saspro/stacking_suite.py; the share of the frames is taken from it as an idea)
-// and DeepSkyStacker (BSD-3-Clause, https://github.com/deepskystacker/DSS,
-// DeepSkyStackerKernel/StackingEngine.cpp). docs/architecture.md lists every source read.
+// Sources, no code taken from any. Taken as ideas from Seti Astro Suite Pro (Franklin Marek,
+// GPL-3.0, https://github.com/setiastro/setiastrosuitepro,
+// src/setiastro/saspro/stacking_suite.py): the share of the frames, the largest rectangle of a
+// count of the frames per pixel and the drizzled result cropped alike. Read for comparison: Siril
+// (team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril,
+// src/registration/applyreg.c, compute_framing) and DeepSkyStacker (BSD-3-Clause,
+// https://github.com/deepskystacker/DSS, DeepSkyStackerKernel/StackingEngine.cpp).
+// docs/provenance.md lists every source read.
 
 #include "process/credits.h"
 
@@ -29,7 +31,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -608,7 +609,8 @@ std::optional<RecordedCommonArea> read_common_area(const ImageMetadata& metadata
     return record->area;
 }
 
-void move_common_area(ImageMetadata& metadata, const GeometryPlan& plan) {
+void move_common_area(ImageMetadata& metadata, std::size_t width, std::size_t height,
+                      const GeometryPlan& plan) {
     const bool any =
         std::any_of(metadata.keywords.begin(), metadata.keywords.end(),
                     [](const HeaderKeyword& k) { return is_common_area_keyword(k.name); });
@@ -618,7 +620,7 @@ void move_common_area(ImageMetadata& metadata, const GeometryPlan& plan) {
     auto record = raw_record(metadata);
     const auto& m = plan.to_result.matrix;
     const bool upright = (m[1] == 0.0 && m[2] == 0.0) || (m[0] == 0.0 && m[3] == 0.0);
-    if (!record || !upright) {
+    if (!record || record->width != width || record->height != height || !upright) {
         remove_common_area(metadata);
         return;
     }
@@ -674,11 +676,17 @@ SampleArea find_area_with_values(const Image& image) {
         return false;
     };
     result.border = EmptyBorder::not_a_number;
+    // With a border of zeros: which of the empty pixels are 0 and not without a finite value.
+    std::vector<std::uint8_t> zero;
     if (!edge_has(empty)) {
+        zero.assign(pixels, 0);
         for (std::size_t i = 0; i < pixels; ++i) {
-            empty[i] = (empty[i] == 0 && zero_pixel(image, i)) ? 1U : 0U;
+            zero[i] = (empty[i] == 0 && zero_pixel(image, i)) ? 1U : 0U;
         }
-        result.border = edge_has(empty) ? EmptyBorder::zero : EmptyBorder::none;
+        result.border = edge_has(zero) ? EmptyBorder::zero : EmptyBorder::none;
+        for (std::size_t i = 0; i < pixels; ++i) {
+            empty[i] |= zero[i];
+        }
     }
     if (result.border == EmptyBorder::none) {
         result.rectangle = PixelRectangle{.x = 0, .y = 0, .width = width, .height = height};
@@ -686,11 +694,16 @@ SampleArea find_area_with_values(const Image& image) {
     }
     std::vector<std::uint8_t> outside(pixels, 0);
     fill_from_edge(empty, width, height, outside);
+    // Zeros inside the picture, not joined to the edge.
+    std::uint64_t inside_zeros = 0;
+    for (std::size_t i = 0; i < zero.size(); ++i) {
+        inside_zeros += zero[i] != 0 && outside[i] == 0 ? 1U : 0U;
+    }
     // The holes inside: each found once, outside where larger than the largest kept hole.
     std::vector<std::uint8_t> seen = outside;
     std::vector<std::size_t> queue;
     std::vector<std::size_t> hole;
-    std::size_t largest_hole = 0;
+    std::size_t most_zeros_in_hole = 0;
     for (std::size_t start = 0; start < pixels; ++start) {
         if (empty[start] == 0 || seen[start] != 0) {
             continue;
@@ -714,7 +727,11 @@ SampleArea find_area_with_values(const Image& image) {
                 }
             }
         }
-        largest_hole = std::max(largest_hole, hole.size());
+        if (!zero.empty()) {
+            const auto zeros = static_cast<std::size_t>(std::count_if(
+                hole.begin(), hole.end(), [&](std::size_t index) { return zero[index] != 0; }));
+            most_zeros_in_hole = std::max(most_zeros_in_hole, zeros);
+        }
         if (hole.size() > largest_kept_hole) {
             for (const std::size_t index : hole) {
                 outside[index] = 1;
@@ -729,9 +746,7 @@ SampleArea find_area_with_values(const Image& image) {
     const std::uint64_t picture = pixels - result.outside_pixels;
     if (result.border == EmptyBorder::zero) {
         // Zeros inside the picture: a border of zeros cannot be told from black sky.
-        const std::uint64_t inside_zeros =
-            std::accumulate(empty.begin(), empty.end(), std::uint64_t{0}) - result.outside_pixels;
-        if (largest_hole > largest_kept_hole ||
+        if (most_zeros_in_hole > largest_kept_hole ||
             static_cast<double>(inside_zeros) >
                 zero_inside_share * static_cast<double>(std::max<std::uint64_t>(picture, 1))) {
             result.refusal = "The image has pixels of exactly 0 inside the picture too, so its "
@@ -852,7 +867,8 @@ std::string common_area_text(const CommonArea& area, std::span<const std::string
 
 std::vector<Credit> common_area_credits() {
     return {detail::seti_astro_suite_pro_credit(CreditKind::idea, "Stacking Suite",
-                                                "share of the frames for the area they cover")};
+                                                "area a share of the frames covers, as the largest "
+                                                "rectangle of a count per pixel")};
 }
 
 } // namespace starbench

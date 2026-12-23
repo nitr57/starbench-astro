@@ -1,30 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The seam lines of Join Fields (mosaic/seam.h). docs/architecture.md, section "Mosaics",
-// describes the method.
+// The seam lines of Join Fields (mosaic/seam.h). docs/methods/seams.md describes the method.
 //
 // Every pixel of the canvas gets the field it comes from, by flooding from markers. A pixel that
 // one field covers alone is that field's. In an overlap, each field's depth is its distance from
 // the edge of its data (a distance transform of its data on cells of 8 x 8 pixels, interpolated
 // bilinearly); where the deepest field is deeper than the next by more than seam_reach, the pixel
-// is the deepest field's. The rest, a corridor of up to twice seam_reach across the middle of
+// is the deepest field's. The rest, a corridor of about seam_reach across the middle of
 // every overlap, is flooded from those markers in the order of a level: the fronts of the fields
 // take the pixels of the lowest level first, a pixel taken by the front that reaches it first
 // and only where its field has data. The lines lie where the fronts meet, which the flooding puts
 // on the highest levels: the level is high where the two deepest fields agree (the mean of their
 // difference over 3 x 3 pixels is small against its noise) and towards the middle of the
 // overlap. Stars (discs of 2 FWHM + 2 pixels, twice that for a saturated star, widened by half
-// the band, found in both fields of every overlap) are basins: the level rises from 0 at a star
-// to star_levels at the rim of its disc, below every other level of the overlap, so the first
-// front to reach a disc, or a group of discs that touch, takes all of it before any other front
-// moves on. Only a group that reaches the parts of two fields that one field covers alone is
-// shared, along its lowest ridge between stars. Within seam_band + 8 pixels of the edge of the
-// shallower field's data where the deeper one goes on, the level is edge_level, just above the
-// discs: the deeper field's front takes that strip first, so no line runs along the edge of a
-// field's data. Pixels that no front
-// reaches (a pocket a field's front cannot enter for want of data) take the deepest field with
-// data there. Any number of fields meet this way, corners of 2 x 2 and 3 x 3 included: every pixel
-// with data gets exactly one field that has data there, so there are no holes.
+// the band, found in either field of an overlap) are basins: the level rises from 0 at a star
+// to star_levels at the rim of its disc, below every level near the middle of the overlap, so as
+// a rule the first front to reach a disc, or a group of discs that touch, takes all of it before
+// any other front moves on. Far from the middle, where the fields disagree, the level can be as
+// low as in a disc, and another front can move first. A group that reaches the parts of two fields
+// that one field covers alone is shared, along its lowest ridge between stars. Within seam_band +
+// 8 pixels of the edge of the shallower field's data where the deeper one goes on, the level is
+// edge_level, just above the discs: the deeper field's front takes that strip first, so no line
+// runs along the edge of a field's data. Pixels that no front reaches (a pocket a field's front
+// cannot enter for want of data) take the deepest field with data there. Any number of fields meet
+// this way, corners of 2 x 2 and 3 x 3 included: every pixel with data gets exactly one field that
+// has data there, so there are no holes.
 //
 // The band: a pixel within seam_band / 2 + 1 of another field's part mixes the fields by shares
 // smooth_step((seam_band / 2 + delta) / seam_band), delta the signed distance to the line, which
@@ -77,6 +77,8 @@ constexpr double edge_room = seam_band + 8.0;
 /// The reach of the band in whole pixels.
 constexpr std::int64_t band_reach = static_cast<std::int64_t>(seam_band / 2.0) + 1;
 
+/// The cubic Hermite step of D. S. Ebert et al., "Texturing and Modeling: A Procedural Approach",
+/// chapter 2.
 double smooth_step(double t) { return t * t * (3.0 - 2.0 * t); }
 
 /// A field's depth: the distance from the edge of its data on cells, in pixels.

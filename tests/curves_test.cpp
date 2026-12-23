@@ -1098,6 +1098,16 @@ TEST_CASE("curves on the lightness treats a grey image as the greys of a colour 
                       third.plane_size() * sizeof(float)) == 0);
 }
 
+TEST_CASE("curves declares the least blur of its range", "[curves]") {
+    ParameterSet set = curves().default_parameters();
+    CHECK_THROWS_WITH(set.set("range_blur", 0.1),
+                      Catch::Matchers::ContainsSubstring("use 0 or a real number from 0.3 to 50"));
+    for (const double blur : {0.0, 0.3}) {
+        set.set("range_blur", blur);
+        CHECK_FALSE(curves().check(set).has_value());
+    }
+}
+
 TEST_CASE("curves refuses the chroma of a grey image", "[curves]") {
     const ParameterSet set = curve({{0.0, 0.0}, {0.2, 0.35}, {1.0, 1.0}}, "chroma");
     for (const std::size_t channels : {std::size_t{1}, std::size_t{2}, std::size_t{4}}) {

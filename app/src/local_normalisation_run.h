@@ -13,6 +13,7 @@
 #pragma once
 
 #include "background.h"
+#include "integration_run.h"
 #include "open_image_input.h"
 
 #include <starbench/local_normalisation.h>
@@ -57,20 +58,31 @@ using LocalNormalisationOutcome = Outcome<std::shared_ptr<LocalNormalisationRun>
 
 /// Normalises the frames locally with the options on a thread of pool. done(outcome) is called
 /// on the thread of receiver when it has ended, unless receiver is destroyed first;
-/// progress(fraction), if given, there too. Setting cancel stops it.
+/// progress(fraction), if given, there too. Setting cancel stops it. The reference of the best
+/// frames is combined on device, with the same bits as on the CPU; the report says where, and why
+/// the CPU did it where the device cannot be opened.
 void run_local_normalisation(QThreadPool& pool, QObject* receiver,
                              std::vector<std::filesystem::path> frames,
                              LocalNormalisationOptions options,
                              std::shared_ptr<std::atomic<bool>> cancel,
                              std::function<void(LocalNormalisationOutcome)> done,
-                             std::function<void(double)> progress = {});
+                             std::function<void(double)> progress = {},
+                             IntegrationDevice device = {});
+
+/// compute_local_normalisation on the thread of the caller with the reference combined on device,
+/// as run_local_normalisation does it.
+[[nodiscard]] LocalNormalisationReport
+normalise_on_device(const std::vector<std::filesystem::path>& frames,
+                    const LocalNormalisationOptions& options, ExecutionContext context,
+                    const IntegrationDevice& device);
 
 /// One line saying what was done: the frames normalised, invalid and failed of those given, the
 /// scale, the reference and the time.
 [[nodiscard]] QString local_normalisation_summary(const LocalNormalisationReport& report,
                                                   double seconds);
 
-/// The lines for the console after the summary: one per frame and the warnings.
+/// The lines for the console after the summary: one per frame, where the reference was combined
+/// if a GPU device was to do it, and the warnings.
 [[nodiscard]] QStringList local_normalisation_report_lines(const LocalNormalisationReport& report);
 
 /// The name of the measure a frame's weight holds by the criterion of the best frames, as the

@@ -28,7 +28,7 @@ P-A68	A	docs/developer/script-host.md	words	1	125	fdc952d9a9d187141d6a8bb25d97d0
 P-A69	A	docs/developer/script-host.md	words	1	376	306451c9b7d5ad2f27abdd53914ae76286cba0d8beb7aef0cd28c30416770af9	-	-	- **Siril's Python module.** A file that imports	code origin
 P-A77	A	docs/developer/mcp-server.md	words	1	831	fe496e924df26b81e43f2e6d2b2a3386b41c4c0a0b43309d885e5d42f7ab2194	-	-	**Security.** The server listens on the loopback interface	privacy
 P-A78	A	docs/developer/packaging.md	words	1	450	a44a664735b8f9b6aed8bc5dbead7ce94b2c81da0814bb23a351d7b4d68e4f4e	-	-	With `STARBENCH_PACKAGE=ON` the install rules and CPack make	shipped
-P-A79	A	docs/developer/packaging.md	words	1	892	58a17f63e718b9c81140366e8988d9f6b544c6f4ff39cc151646457e7cc91dd6	-	-	With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`)	shipped
+P-A79	A	docs/developer/packaging.md	words	1	911	7b02aba490fdbb2cc1d04560cdd22474740664c11a9441f8e7433cf9e7f5797d	-	-	With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`)	shipped
 P-A80	A	docs/developer/packaging.md	words	1	92	b77cb63efe00ddd7a9963d07f6d2ea4e78b28f7ddb4c3ec309c04e3bef302cbd	-	-	Every package holds `LICENSE.txt`, `AUTHORS.txt`, `THIRD-PARTY-NOTICES.txt` and `licenses/`.	shipped
 P-A81	A	docs/developer/packaging.md	words	1	1695	79086930347d4960c76aef6e4dbb3f61c48d1a6751677a4e3de58da0a66e1102	-	-	- **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of	licence
 P-A82	A	docs/developer/packaging.md	words	1	132	2d3227c83a2d212efbf6d4dde92588ee2c29668e01d485a17be11724c1028c2b	-	-	- **Not in a package.** The Python interface,	shipped
@@ -38,7 +38,7 @@ P-A113	A	docs/developer/star-catalogue-services.md	words	1	79	0d6337ccd4b7ed9b36
 P-A114	A	docs/developer/star-catalogue-services.md	words	1	412	793df052eece40fc025bb92feb104896dbd7764f20697566c3bdcabff4a3f954	-	-	VizieR's reader is checked against answers in the	data origin
 P-A119	A	docs/developer/star-catalogue-services.md	words	1	512	c2ab4e9c387015e3ebfdd903e453e6585f836c137938b363e2451f762028336a	-	-	The tests read made-up files in the exact	data origin
 P-A120	A	docs/developer/annotation-data.md	words	1	86	c6d25fe81d2c8f8d64c05e97b0ec8f353520316ba1895a8b9b982c6f3356d4f1	-	sky-lines=https://github.com/ofrohn/d3-celestial/blob/master/readme.md	The [d3-celestial data inventory][sky-lines] lists the constellation lines	data origin
-P-A122	A	docs/developer/process-declarations.md	words	1	1493	593dcd400cb028cc235f506eab93c29d33d1a682f86ec8b1145292c3c4f0d53f	-	-	- **Credits.** `ProcessDeclaration::credits` (`starbench/credit.h`) names what a process	code origin
+P-A122	A	docs/developer/process-declarations.md	words	1	1469	00b1ee776c93232888360fa9d073fba75a594811399ae8dd0fae0c0a1d715fbc	-	-	- **Credits.** `ProcessDeclaration::credits` (`starbench/credit.h`) names what a process	code origin
 P-A123	A	docs/developer/process-declarations.md	words	1	1554	8c8aacda65f3285ea2600127f0dc067103d752212263ebcdc8d743e1a205b05a	-	-	- **Processes that ask the star catalogue.** `ProcessDeclaration::uses_catalogue`	consent
 P-A124	A	docs/developer/process-declarations.md	words	1	644	89081d2b7865d14f7a73fc6dc1fc242b1cee6728d9d4fbaf491167a259f721c7	-	-	Dual-Band Separation and Broadband Star Colour are such	shipped
 P-A150	A	docs/developer/annotation-data.md	words	1	436	04e407d3fdf448d1b41d3ac9256a669454a3b473ee789353b04f1033d41067de	-	-	Each file is pinned by length and SHA-256	service
@@ -50,14 +50,14 @@ P-A166	A	docs/developer/gpu.md	words	1	775	ae19465a9ccc91b5ab1044d2eaad49818c46a
 P-A169	A	docs/developer/script-host.md	words	1	672	131a7f8bf6de7b2a8174bf788b8d1ba72c10ea67d516a870f9af0d7a96bcce51	-	-	- **Run.** The process writes the image as	privacy
 P-A171	A	docs/developer/script-host.md	words	1	258	e8ddb61cd83cdb2e7eb757c585892e477a9132330321c2476c0f67c950180a11	-	-	`ensure_installed` installs nothing; a missing package is named	shipped
 P-A172	A	docs/developer/gui.md	words	1	209	ff554db4b0fc924dd99d5fea3e8bb9e147a298e152dd5741628e41c0cfc145ee	-	-	The interface font is carried with the program	shipped
-P-A173	A	docs/developer/translations.md	words	1	767	e5322830b4d093288f3e8235494053931139c6bbec8dcec9322bca58c5425d89	-	-	A translation is a Qt message file, `app/translations/starbench_<code>.ts`;	shipped
+P-A173	A	docs/developer/translations.md	words	1	734	7f6eea0b2b11e523fe51d17bb89f66852c3280060f653990c4ade864cbbe32c6	-	-	A translation is a Qt message file, `app/translations/starbench_<code>.ts`;	shipped
 P-A174	A	docs/developer/gui.md	words	1	259	269e7aff772e6365e97f01deade9dc1ba990790a9a50fb840f6883e1ec4ad8e1	-	-	Cancel is the window's. The command line and	code origin
 P-A176	A	docs/developer/documentation.md	words	1	330	ba2a85917b4bf22b51fd50eee5d373062a40c587b0b3138d28350173a23a99bd	-	-	The file is a resource of the program;	shipped
 P-A178	A	docs/developer/mcp-server.md	words	1	225	8112659da49e00e7d20b36b4d2b91d49e608219362b11145925ce2944bcf8341	-	-	Every answer to a request is one JSON object;	service
 P-A179	A	docs/developer/mcp-server.md	words	1	1471	edfd2366ffa46176adbed9befd295027def4af5ad6df4c51adc116c530ec57b1	-	-	| Layer | Files | What it does	privacy
 P-A180	A	docs/developer/mcp-server.md	words	1	437	69a2d6050ec2b0e211e46e4667832d3d8bd702c3ae8c714490cd0e47579ea0ed	-	-	| `plate_solve` | Finds the astrometric solution of	service
 P-A181	A	docs/developer/packaging.md	words	1	741	aac65e9ce9860dfd84471479c45a7eb6a9c1118e6f54b17824d1ecacd4f2de83	-	-	- **Layout.** Linux: a `.tar.gz` with `bin/` (the	shipped
-P-A182	A	docs/developer/packaging.md	words	1	542	77cae368b4c9306d180430d1ed1f78dbef35ced71c6f7ff4f72da9c4dd8ca150	-	-	- **Qt.** `cmake/StarbenchDeployQt.cmake` uses Qt's deployment support (`qt_generate_deploy_script`):	shipped
+P-A182	A	docs/developer/packaging.md	words	1	515	dfc791036a088b2ed3ee9d1bb47756b3c1a2b20134601b740cb6714a6a6fcc3a	-	-	- **Qt.** `cmake/StarbenchDeployQt.cmake` uses Qt's deployment support (`qt_generate_deploy_script`):	shipped
 P-A183	A	docs/developer/packaging.md	words	1	749	f719d616a8e0cf13dac8806577bcb399fae5229655ea9c4c99ad2cb250e6274d	-	-	The program carries the PNGs as a resource	shipped
 P-A65	A	docs/developer/bridges.md	words	1	1325	b63c3c1c74098da075e63b7d46a7e82b6c869aebd14f0ed7e46e40a5d8785637	-	-	**Licence acceptance** (`starbench/external_tool_licences.h`, `engine/src/external/licences.cpp`). A tool whose description	consent
 P-A66	A	docs/developer/bridges.md	words	1	1110	806d2bbcdae898f9943d9272bf25d66a82ddefda55ac4b25aa34a05cf770a99b	-	-	An acceptance is the tool, the fingerprint, the	consent
@@ -69,7 +69,7 @@ P-A168	A	docs/developer/bridges.md	words	1	701	4d29377ae99604aa2e32b26e03c045c3e
 P-A175	A	docs/developer/gui.md	words	1	1561	2c2e6977783c917a46b153b17ea50a4af4664415e506e9609625e017022a71da	-	-	- **Credit line and help view** (`app/src/process_help.{h,cpp}`). A	licence
 P-A50	A	docs/developer/annotation-data.md	words	1	514	d3e686909233a7a60d05509e2673ac47c5abd86ae229cf1fc51d6200508c416d	-	-	Its window has a panel that shows the	consent
 P-A128	A	docs/developer/star-catalogue-services.md	words	1	771	ab2eb0fbd6af56dc41d03e587af33672701ecf668826d1aec837dc935b830821	-	-	It has two forms, chosen by its parameter	service
-P-A129	A	docs/developer/star-catalogue-services.md	words	1	3620	46078a7dc6ade0d925f6dc8d6441e42899501eb00de53576bf8db139728b07ab	-	-	The result holds the counts of the cone,	service
+P-A129	A	docs/developer/star-catalogue-services.md	words	1	3737	1e408483212a7535c27d1a2a8503cbd8cdc312cfcaad695891c4334b96f7ab28	-	-	The result holds the counts of the cone,	service
 P-A130	A	docs/developer/star-catalogue-services.md	words	1	902	e68b801d3d0c6694e2baf5eb2fac90ef373a41f885a3d29a67912e16bfb1000c	-	-	The graphical program gives a step the catalogue	stored
 P-A141	A	docs/developer/star-catalogue-services.md	words	1	906	be6d6e5bea1e3abbb49285efdf8b83d4d021724d5e63bf18afb3310d54579113	-	-	**Tests** (`tests/sky_survey_test.cpp`, the cases tagged `[survey]` in `tests/reference_gradient_removal_test.cpp`,	stored
 P-A154	A	docs/developer/annotation-data.md	words	1	1069	69b7e6e260a905eb4b385042c5b87ab654b0491f922607adade737d7df264580	-	-	`compute` reads the solution from the header; without	data origin

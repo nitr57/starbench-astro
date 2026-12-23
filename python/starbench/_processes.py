@@ -76,7 +76,8 @@ def apply(image, process, /, *, device=None, threads=0, progress=None, max_tile_
         device: a GpuDevice to run the process on, if the process has a GPU implementation
             (ProcessDeclaration.gpu_tolerance is not None); None runs it on the CPU. A process
             without a GPU implementation runs on the CPU in either case. A failure of the device
-            raises GpuError; the process is not run on the CPU instead.
+            raises GpuError; the process is not run on the CPU instead. Only where the device
+            runs out of memory does the CPU compute the result, with a UserWarning.
         threads: the number of CPU threads to use; 0 uses one per processor core. The result
             does not depend on it.
         progress: None or a callable that receives the fraction done, a float from 0 to 1: 0
@@ -192,7 +193,9 @@ def _docstring(declaration):
                 f"CPU's by at most {gpu!r} per sample.")
     if gpu is not None:
         device = ("A GpuDevice to run the process on, or None for the CPU. A failure of the "
-                  "device raises GpuError; the process is not run on the CPU instead.")
+                  "device raises GpuError; the process is not run on the CPU instead. Only where "
+                  "the device runs out of memory does the CPU compute the result, with a "
+                  "UserWarning.")
     size = ("The image keeps its size." if declaration.keeps_size
             else "The result may have another size than the image.")
     if declaration.makes_selection:

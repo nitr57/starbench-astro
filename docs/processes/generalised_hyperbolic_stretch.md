@@ -326,7 +326,7 @@ The process runs on the CPU only.
 
 ## Sources
 
-- [S1] D. Payne and M. Cranfield, "Generalized Hyperbolic Stretch" (2021 to 2022), documentation of
+- [S1] D. Payne and M. Cranfield, "Generalized Hyperbolic Stretch" (2021 to 2023), documentation of
   version 3.0.4 (2023), sections 5.1 and 5.2,
   https://www.ghsastro.co.uk/doc/tools/GeneralizedHyperbolicStretch/GeneralizedHyperbolicStretch.html.
   Used for: the curves, how the whole curve is built from them, the linear curve, and the inverses.

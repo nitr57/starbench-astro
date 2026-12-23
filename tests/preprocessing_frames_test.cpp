@@ -214,6 +214,13 @@ TEST_CASE("preprocessing frames: a night runs from noon to noon local time", "[p
           CalendarDate{2028, 2, 29});
     // A date alone counts as noon of that day.
     CHECK(night_of(metadata({{"DATE-OBS", std::string("2026-11-13"), ""}})) == night1);
+    CHECK(night_of(metadata({{"DATE-LOC", std::string("2026-11-13"), ""}})) == night1);
+    // Noon local time: the longitude moves no date without a time, whichever way it lies.
+    for (const double longitude : {-120.0, -0.5, 0.0, 15.0, 180.0}) {
+        INFO(longitude);
+        CHECK(night_of(metadata({{"DATE-OBS", std::string("2026-11-13"), ""},
+                                 {"SITELONG", longitude, ""}})) == night1);
+    }
     CHECK_FALSE(night_of(metadata({{"DATE-OBS", std::string("yesterday"), ""}})).has_value());
     CHECK_FALSE(night_of(metadata({{"DATE-OBS", std::string("2026-02-30"), ""}})).has_value());
     CHECK_FALSE(night_of(metadata({{"DATE-OBS", std::string("2026-11-13T25:00:00"), ""}})));

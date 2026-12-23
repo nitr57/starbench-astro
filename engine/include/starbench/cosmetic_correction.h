@@ -4,13 +4,15 @@
 // columns and rows) found in a master dark, read from a defect map or a list of defects, or
 // found in each frame itself, and replaced by the median of their neighbours of the same colour;
 // and, where asked, the line pattern of the sensor (starbench/line_pattern.h) removed in the same
-// pass over the files. It builds on starbench/defects.h; docs/architecture.md (section "Cosmetic
-// correction") gives the sources, the list format and the order of the preprocessing steps.
+// pass over the files. It builds on starbench/defects.h; see
+// docs/procedures/cosmetic_correction.md for the sources, the list format and the order of the
+// steps.
 
 #pragma once
 
-#include <starbench/frame_io.h>
 #include <starbench/defects.h>
+#include <starbench/frame_combination.h>
+#include <starbench/frame_io.h>
 #include <starbench/image.h>
 #include <starbench/image_io.h>
 #include <starbench/line_pattern.h>
@@ -194,8 +196,10 @@ struct CosmeticCorrection {
 };
 
 /// Replaces the defects of an image: those of the map (may be null; see cosmetic_defects) and,
-/// with detection, those found in it. Adds a HISTORY entry with the counts, and where detection or
-/// the map asked for them one with the sharpest stars kept and how they were chosen
+/// with detection, those found in it. Writes the counts of the hot and cold pixels and of those
+/// without neighbours as DEFHOT, DEFCOLD and DEFNAN (not where only the line pattern is removed).
+/// Adds HISTORY entries with the counts, the files of the sources and the limits, and where
+/// detection or the map asked for them one with the sharpest stars kept and how they were chosen
 /// (DefectCorrection::star_width). replaced, if not
 /// null, becomes a map of the image's size and channels that marks the samples that were
 /// replaced: 1 where the new value is lower than the old one or none, 0.5 where it is higher
@@ -229,7 +233,7 @@ struct CosmeticOutput {
     /// Bytes for the frames corrected at once (about four times a frame each, eight with the
     /// line pattern), and for the series and the frames read for it at once
     /// (find_series_defects).
-    std::size_t memory_budget = std::size_t{2} << 30U;
+    std::size_t memory_budget = default_frame_memory_budget();
     BeforePublish before_publish = {};
 };
 

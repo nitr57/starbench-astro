@@ -17,6 +17,7 @@
 #include <starbench/process.h>
 
 #include <QClipboard>
+#include <QCloseEvent>
 #include <QComboBox>
 #include <QFileInfo>
 #include <QFontDatabase>
@@ -415,7 +416,7 @@ class StarMapView : public QWidget {
 class StarProfileView : public QWidget {
   public:
     explicit StarProfileView(QWidget* parent) : QWidget(parent) {
-        setObjectName(QStringLiteral("star_measurement_profile"));
+        setObjectName(QStringLiteral("star_measurement_profile_view"));
         setMinimumSize(220, 160);
         setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Expanding);
     }
@@ -468,14 +469,11 @@ class StarProfileView : public QWidget {
                 if (r > reach) {
                     continue;
                 }
-                double value = 0.0;
-                for (std::size_t c = 0; c < image_->channels(); ++c) {
-                    value +=
-                        image_->at(static_cast<std::size_t>(x), static_cast<std::size_t>(y), c);
-                }
-                value /= static_cast<double>(image_->channels());
-                const double level =
-                    std::clamp((value - star.background) / star.amplitude, -0.1, 1.15);
+                const double level = std::clamp(
+                    (brightness(static_cast<std::size_t>(x), static_cast<std::size_t>(y)) -
+                     star.background) /
+                        star.amplitude,
+                    -0.1, 1.15);
                 painter.drawEllipse(QPointF(at_x(r), at_y(level)), 1.6, 1.6);
             }
         }
@@ -508,6 +506,16 @@ class StarProfileView : public QWidget {
     }
 
   private:
+    /// What the profile was fitted to: the luminance (ITU-R BT.709) of an image of three or more
+    /// channels, else the first channel.
+    [[nodiscard]] double brightness(std::size_t x, std::size_t y) const {
+        if (image_->channels() < 3) {
+            return image_->at(x, y, 0);
+        }
+        return 0.2126 * image_->at(x, y, 0) + 0.7152 * image_->at(x, y, 1) +
+               0.0722 * image_->at(x, y, 2);
+    }
+
     std::shared_ptr<const Image> image_;
     std::optional<MeasuredStar> star_;
     double arcsec_per_pixel_ = std::nan("");
@@ -601,8 +609,8 @@ StarMeasurementWindow::StarMeasurementWindow(
     counts->setHorizontalSpacing(spacing::form_rows);
     counts->setVerticalSpacing(spacing::tight);
     const std::array<QString, star_count_count> count_names{
-        tr("Stars found"), tr("Used"),        tr("Saturated"), tr("Faint"),
-        tr("Crowded"),     tr("At the edge"), tr("Poor fits"), tr("Rejected")};
+        tr("Stars fitted"), tr("Used"),        tr("Saturated"), tr("Faint"),
+        tr("Crowded"),      tr("At the edge"), tr("Poor fits"), tr("Rejected")};
     const std::array<QString, star_count_count> count_tips{
         tr("The stars fitted: every spot found less those rejected."),
         tr("The stars the figures are taken over."),
@@ -795,6 +803,10 @@ StarMeasurementWindow::StarMeasurementWindow(
 }
 
 StarMeasurementWindow::~StarMeasurementWindow() { cancel_frames(); }
+
+void StarMeasurementWindow::closeEvent(QCloseEvent* event) {
+    event->setAccepted(may_close(*this, *this));
+}
 
 QLabel* StarMeasurementWindow::figure_cell(StarFigure figure, StarFigureColumn column) const {
     return figures_[static_cast<std::size_t>(figure)][static_cast<std::size_t>(column)];

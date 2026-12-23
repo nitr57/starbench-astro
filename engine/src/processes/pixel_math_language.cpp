@@ -358,7 +358,9 @@ constexpr std::array function_names{
     statistic("median", Statistic::median, "median(v)", "the median of a channel (v, r, g or b)"),
     statistic("mean", Statistic::mean, "mean(v)", "the mean of a channel"),
     statistic("mad", Statistic::mad, "mad(v)", "the median absolute deviation of a channel"),
-    statistic("noise", Statistic::noise, "noise(v)", "the noise of a channel, 1.4826 mad"),
+    statistic("noise", Statistic::noise, "noise(v)",
+              "1.4826 mad of a channel, the noise where "
+              "most of it is empty sky"),
     statistic("stddev", Statistic::stddev, "stddev(v)", "the standard deviation of a channel"),
     statistic("lowest", Statistic::lowest, "lowest(v)", "the lowest value of a channel"),
     statistic("highest", Statistic::highest, "highest(v)", "the highest value of a channel"),
@@ -537,7 +539,8 @@ double apply_operation(Operation operation, double a, double b, double c) {
     case Operation::divide:
         return a / b;
     case Operation::power:
-        return std::pow(a, b);
+        // std::pow gives 1 for NaN^0 and 1^NaN.
+        return std::isnan(a) || std::isnan(b) ? not_a_number : std::pow(a, b);
     case Operation::minimum:
         return minimum_of(a, b);
     case Operation::maximum:

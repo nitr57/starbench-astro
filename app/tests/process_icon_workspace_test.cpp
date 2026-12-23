@@ -34,9 +34,11 @@
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QDialog>
+#include <QDir>
 #include <QDoubleSpinBox>
 #include <QDrag>
 #include <QDropEvent>
@@ -47,6 +49,7 @@
 #include <QMdiArea>
 #include <QMdiSubWindow>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QPixmap>
@@ -829,6 +832,18 @@ TEST_CASE("process icons: kept from the moment the setting is switched on",
     MainWindow window(pool, chosen);
     starbench::app::keep_icons_as_set(window.process_icons(), chosen, store);
     CHECK(names(window) == QStringList{QStringLiteral("First"), QStringLiteral("Second")});
+    // Switched on with other icons than the file's: it is copied before they replace its icons,
+    // and the user is told where the copy is.
+    chosen.set_keep_process_icons(false);
+    window.add_process_icon(process("invert"), process("invert").default_parameters(),
+                            QStringLiteral("Third"));
+    chosen.set_keep_process_icons(true);
+    window.process_icons().icons().write_store();
+    CHECK(window.process_icons().last_message().contains(QStringLiteral("is kept as")));
+    CHECK(QFileInfo(store)
+              .dir()
+              .entryList({QStringLiteral("process-icons-unread-*.sbicons")})
+              .size() == 1);
 }
 
 TEST_CASE("process icons: an icon applied to an image runs in the window of its process",
@@ -1096,6 +1111,85 @@ TEST_CASE("process icons: saved to a file and loaded from files the user chooses
     requests.answer = {{path_text(file)}, {}};
     workspace.load_with_dialog();
     CHECK(icons.size() == 2);
+}
+
+TEST_CASE("process icons: a file of a newer version is told on loading and asked about on saving",
+          "[app][process_icons][file_dialogs]") {
+    Fixture fixture("newer_file");
+    ProcessIconWorkspace& workspace = fixture.icons();
+    ProcessIcons& icons = workspace.icons();
+    (void)icons.add(ProcessIcon{&process("crop"), process("crop").default_parameters(),
+                                QStringLiteral("Trim"), QPoint(20, 20)});
+    const std::filesystem::path file = fixture.directory / "newer.sbicons";
+    const std::filesystem::path other = fixture.directory / "other.sbicons";
+    REQUIRE(icons.save(path_text(file)).isEmpty());
+    std::string newer = starbench::test::read_file(file);
+    const std::string own = "\"format_version\": \"1.6\"";
+    REQUIRE(newer.find(own) != std::string::npos);
+    newer.replace(newer.find(own), own.size(), "\"format_version\": \"1.99\"");
+    starbench::test::write_file(file, newer);
+
+    workspace.load_files({path_text(file)});
+    CHECK(icons.size() == 2);
+    CHECK(workspace.last_message().contains(QStringLiteral("format version 1.99")));
+
+    // Each question is answered with the first button whose text is given, in turn.
+    starbench::app::test::FileRequests requests;
+    requests.answer = {{path_text(file)}, {}};
+    QStringList answers;
+    QStringList asked;
+    QTimer answerer;
+    answerer.setInterval(10);
+    QObject::connect(&answerer, &QTimer::timeout, &answerer, [&] {
+        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        if (box == nullptr) {
+            return;
+        }
+        asked << box->text();
+        if (answers.isEmpty()) {
+            box->reject();
+            return;
+        }
+        const QString wanted = answers.takeFirst();
+        if (wanted == QStringLiteral("save")) {
+            box->button(QMessageBox::Save)->click();
+        } else if (wanted == QStringLiteral("cancel")) {
+            box->button(QMessageBox::Cancel)->click();
+        } else {
+            requests.answer = {{path_text(other)}, {}};
+            for (QAbstractButton* button : box->buttons()) {
+                if (box->buttonRole(button) == QMessageBox::ActionRole) {
+                    button->click();
+                    return;
+                }
+            }
+        }
+    });
+    answerer.start();
+
+    // The question about replacing, then the one about the newer version.
+    answers = {QStringLiteral("save"), QStringLiteral("cancel")};
+    workspace.save_with_dialog(true);
+    REQUIRE(asked.size() == 2);
+    CHECK(asked.back().contains(QStringLiteral("format version 1.99")));
+    CHECK(starbench::test::read_file(file) == newer);
+    // Save As asks for a name again; the new file is written, the newer one stays.
+    answers = {QStringLiteral("save"), QStringLiteral("other")};
+    workspace.save_with_dialog(true);
+    CHECK(asked.size() == 4);
+    CHECK(requests.requests.size() == 3);
+    CHECK(starbench::test::read_file(file) == newer);
+    CHECK(std::filesystem::exists(other));
+    // A file of this version is replaced after the one question.
+    answers = {QStringLiteral("save")};
+    workspace.save_with_dialog(true);
+    CHECK(asked.size() == 5);
+    // Save replaces the newer file.
+    requests.answer = {{path_text(file)}, {}};
+    answers = {QStringLiteral("save"), QStringLiteral("save")};
+    workspace.save_with_dialog(true);
+    CHECK(asked.size() == 7);
+    CHECK(starbench::test::read_file(file).find("1.99") == std::string::npos);
 }
 
 TEST_CASE("process icons: Keep as Icon dragged onto the workspace, an image and windows",

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // A folder of sky tiles in Starbench's own catalogue format, version 1: the local catalogue and
-// the cache of the archive's answers alike. docs/architecture.md ("Star catalogue") describes the
-// format; in short:
+// the cache of the services' answers alike. docs/formats/star-catalogue.md describes the format; in
+// short:
 //
 //     <folder>/starbench-catalogue.txt        what the folder is, with the format version
 //     <folder>/tiles/<index / 256>/<index>.stars    the sources of one tile

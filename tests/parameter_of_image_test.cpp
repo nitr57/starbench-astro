@@ -177,8 +177,9 @@ const std::map<std::string, std::string, std::less<>> decided = {
     {"siril_green_noise_removal", "method amount preserve_lightness"},
     {"siril_unclip_stars", ""},
     {"sky_grid_reprojection",
-     "*fields *grid orientation placement placement_model placement_gauge *centre_ra *centre_dec "
-     "*scale *rotation *placement_corrections interpolation ringing_limit no_data"},
+     "*fields *grid orientation placement placement_model placement_gauge placement_scatter "
+     "*centre_ra *centre_dec *scale *rotation *placement_corrections interpolation ringing_limit "
+     "no_data"},
     {"spectrophotometric_colour_calibration",
      "white_point white_reference neutralise_background background_area *area_left *area_top "
      "*area_width *area_height camera colour_sensor sensor glass "

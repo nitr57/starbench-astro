@@ -37,8 +37,8 @@ namespace starbench::app {
 [[nodiscard]] QJsonObject mcp_parameters_schema(const ProcessDeclaration& declaration);
 
 /// Credits (starbench/credit.h) as JSON: per credit its kind ("method", "idea", "defaults",
-/// "code"), work, program, author, licence, address, part, and text, the whole credit in one line
-/// with its licence and address.
+/// "code", "data"), work, program, author, licence, address, part, and text, the whole credit in
+/// one line with its licence and address.
 [[nodiscard]] QJsonArray mcp_credits(const std::vector<Credit>& credits);
 
 /// The same as sentences, each after a space, for the description of a tool.

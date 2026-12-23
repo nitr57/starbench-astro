@@ -19,6 +19,7 @@
 
 #if STARBENCH_WITH_XISF
 #include "document/mixing.h"
+#include "external/sha256.h"
 #include "io/xisf_format.h"
 #include "io/xisf_header.h"
 #include "io/xxh64.h"
@@ -34,6 +35,7 @@
 #include <chrono>
 #include <cstring>
 #include <ctime>
+#include <exception>
 #include <fstream>
 #include <functional>
 #include <limits>
@@ -51,7 +53,8 @@ namespace starbench {
 namespace {
 
 // Runs function and turns every exception it throws but a cancellation into ImageIoError naming
-// path.
+// path. Where memory ran out, the std::bad_alloc is nested in it, so that a caller can tell that
+// from a damaged file.
 template <typename Function>
 auto in_file_context(const std::filesystem::path& path,
                      Function&& function) -> decltype(function()) {
@@ -62,7 +65,7 @@ auto in_file_context(const std::filesystem::path& path,
     } catch (const ProcessCancelled&) {
         throw;
     } catch (const std::bad_alloc&) {
-        throw ImageIoError(path, "not enough memory");
+        std::throw_with_nested(ImageIoError(path, "not enough memory"));
     } catch (const std::exception& error) {
         throw ImageIoError(path, error.what());
     } catch (...) {
@@ -152,11 +155,15 @@ struct ReadPlan {
     std::size_t selection = 0;
     double samples = 0;
     std::size_t profile = 0;
+    /// A snapshot that is not read (ProjectReading::left_out).
+    bool left_out = false;
 };
 
-// Only reuse attached pixels with exactly the same geometry and decoding instructions.
-// Inline data have no file offset. Checksummed blocks must still be verified individually.
-using Attachment = std::tuple<std::uint64_t, std::uint64_t, std::string, std::string, std::string>;
+// Only reuse attached pixels with exactly the same geometry, decoding instructions and
+// checksum: a block that names another checksum, or one where the other has none, must still be
+// verified itself. Inline data have no file offset.
+using Attachment =
+    std::tuple<std::uint64_t, std::uint64_t, std::string, std::string, std::string, std::string>;
 using ReadImages = std::map<Attachment, std::weak_ptr<const Image>>;
 
 // A rename must not redirect a pending read to a different project. All archive copies
@@ -199,7 +206,7 @@ struct ImageBlock {
     detail::DataBlock data;
     Attachment key;
 
-    bool reusable() const { return data.place == detail::BlockPlace::attachment && !data.checksum; }
+    bool reusable() const { return data.place == detail::BlockPlace::attachment; }
 
     // Only keep the encoding the writer itself uses: exactly its subblocks, each of a size
     // above 0. A different chunk layout, or subblocks of size 0 after the last, may also need
@@ -243,6 +250,8 @@ struct PlannedBlock {
     std::uint64_t position = 0;
     /// Compressed and uncompressed size of each subblock, once written.
     std::vector<std::pair<std::uint64_t, std::uint64_t>> subblocks;
+    /// The SHA-256 digest of the bytes as stored, once written with checksums.
+    std::string digest = {};
 
     [[nodiscard]] std::size_t subblock_count() const {
         return static_cast<std::size_t>(bytes / subblock_size + (bytes % subblock_size != 0));
@@ -256,8 +265,9 @@ struct BlockPlan {
     std::vector<PlannedBlock> blocks;
     std::map<const Image*, std::pair<std::weak_ptr<const Image>, std::size_t>> indices;
     std::map<std::uint64_t, std::size_t> hashes;
-    // Checksum and inline blocks are verified separately. A mask needs a range check
-    // even if the same attachment has already served as a monochrome pixel layer.
+    // Inline blocks are read separately, and so are blocks with different checksums (Attachment).
+    // A mask needs a range check even if the same attachment has already served as a monochrome
+    // pixel layer.
     using SourceKey = std::tuple<const ProjectInput*, Attachment, bool, std::size_t>;
     std::map<SourceKey, std::size_t> sources;
     double read_bytes = 0;
@@ -386,6 +396,27 @@ void check_variants(const ProjectArchive& archive) {
     }
 }
 
+// Takes the snapshot out of the archive. A variant leaves the tree as one deleted in the program
+// does: its children move to its parent; of the children of the root the first takes its place,
+// and the others go under that one; for the main variant the open one becomes the main one.
+void take_out(ProjectArchive& archive, std::size_t index) {
+    if (const auto variant = archive.snapshots[index].variant) {
+        std::string parent = variant->parent;
+        for (auto& saved : archive.snapshots) {
+            if (!saved.variant)
+                continue;
+            if (saved.variant->parent == variant->id) {
+                saved.variant->parent = parent;
+                if (parent.empty())
+                    parent = saved.variant->id;
+            }
+            if (variant->primary && saved.variant->id == archive.active_variant)
+                saved.variant->primary = true;
+        }
+    }
+    archive.snapshots.erase(archive.snapshots.begin() + static_cast<std::ptrdiff_t>(index));
+}
+
 std::string time_attribute(std::optional<StepTime> time) {
     if (time) {
         return attr("ms", std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -465,9 +496,11 @@ class HeaderText {
         : document_(document), composite_(composite), options_(options), blocks_(blocks),
           estimate_(estimate), load_(load) {}
 
+    /// The digests are those of the bytes as stored, empty without checksums.
     std::string text(std::uint64_t composite_position, std::uint64_t composite_size,
                      std::uint64_t icc_position, const std::string& hash,
-                     const std::string& created) {
+                     const std::string& created, const std::string& composite_digest,
+                     const std::string& icc_digest) {
         std::string xml = R"(<?xml version="1.0" encoding="UTF-8"?>)"
                           R"(<xisf version="1.0" xmlns="http://www.pixinsight.com/xisf" )"
                           R"(xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" )"
@@ -482,12 +515,13 @@ class HeaderText {
             xml += R"( compression="zstd+sh:)" + std::to_string(composite_.samples().size_bytes()) +
                    R"(:4")";
         }
+        xml += checksum(composite_digest);
         xml += '>';
         xml += detail::xisf_metadata_elements(composite_.metadata());
         const auto& icc = composite_.metadata().icc_profile;
         if (!icc.empty()) {
             xml += R"(<ICCProfile location="attachment:)" + number(icc_position) + ":" +
-                   std::to_string(icc.size()) + R"("/>)";
+                   std::to_string(icc.size()) + '"' + checksum(icc_digest) + "/>";
         }
         xml += "</Image>";
 
@@ -561,6 +595,15 @@ class HeaderText {
         return estimate_ ? std::string(widest_number) : std::to_string(value);
     }
 
+    // The checksum attribute of a block (10.5) with this digest; empty without checksums. The
+    // estimate has no digests yet.
+    [[nodiscard]] std::string checksum(std::string_view digest) const {
+        if (!options_.checksums) {
+            return {};
+        }
+        return detail::checksum_attribute(estimate_ ? detail::unknown_digest : digest);
+    }
+
     // The attributes of a block's element.
     std::string block(const std::shared_ptr<const Image>& image) {
         if (layout_)
@@ -585,7 +628,7 @@ class HeaderText {
         return R"( geometry=")" + planned.dimensions + R"(" sampleFormat="Float32" location=")" +
                "attachment:" + number(planned.position) + ":" + number(stored) +
                R"(" compression="zstd+sh:)" + std::to_string(planned.bytes) + R"(:4" subblocks=")" +
-               subblocks + '"';
+               subblocks + '"' + checksum(planned.digest);
     }
 
     // The common attributes of a layer or group and its mask.
@@ -698,6 +741,9 @@ class ProjectWriter {
         stream_.write(reinterpret_cast<const char*>(bytes.data()),
                       static_cast<std::streamsize>(bytes.size()));
         check();
+        if (digest_) {
+            digest_->add({reinterpret_cast<const char*>(bytes.data()), bytes.size()});
+        }
         position_ += bytes.size();
         if (pieces_.unstarted(position_) >= pieces_.piece_size()) {
             stream_.flush();
@@ -705,6 +751,14 @@ class ProjectWriter {
             pieces_.handed_over(position_);
             pieces_.check();
         }
+    }
+
+    /// Takes the digest of what is written from here to end_block.
+    void begin_block() { digest_.emplace(); }
+    [[nodiscard]] std::string end_block() {
+        std::string digest = digest_->hex_digest();
+        digest_.reset();
+        return digest;
     }
 
     // Check an earlier attachment without keeping its source snapshot in memory.
@@ -760,6 +814,7 @@ class ProjectWriter {
     std::fstream stream_;
     detail::DiskPieces pieces_;
     std::uint64_t position_ = 0;
+    std::optional<detail::Sha256> digest_;
 };
 
 // The bytes of a block's samples after byte shuffling with an item size of 4 (10.6.3), from
@@ -934,6 +989,8 @@ struct ProjectWork {
     double piece = static_cast<double>(detail::DiskPieces::piece);
     /// How much slower compression is than with the reference's threads.
     double compress_factor = 1.0;
+    /// Hashing a stored byte for the checksum of its block; 0 without checksums.
+    double checksum = 0;
     /// The time of the work finished outside the writing (the snapshots loaded; after the final
     /// flush, the writing too), and of the processor's work done in the writing.
     double finished = 0;
@@ -986,7 +1043,7 @@ struct ProjectWork {
         const double processor_total =
             processor + hash * detail::save_cost::hash + composite * detail::save_cost::copy +
             composite_cost(compressed_composite, compressed_composite * ratio()) +
-            block_cost(blocks, blocks * ratio());
+            block_cost(blocks, blocks * ratio()) + std::max(0.0, final_size() - stored) * checksum;
         const double disk_total =
             std::max(on_disk, final_size() - tail()) * detail::save_cost::disk;
         return std::max(processor_total, disk_total);
@@ -1067,6 +1124,7 @@ ProjectSaveResult write_project(const Document& document, const Image& composite
     const std::size_t in_flight = std::max<std::size_t>(
         1, options.memory_limit / (subblock_size + ZSTD_compressBound(subblock_size)));
     work.digest = options.digest;
+    work.checksum = options.checksums ? detail::save_cost::digest() : 0.0;
     work.compress_factor = detail::save_cost::compress_threads /
                            static_cast<double>(std::max<std::size_t>(
                                1, std::min<std::size_t>(in_flight, context.thread_count())));
@@ -1150,7 +1208,7 @@ ProjectSaveResult write_project(const Document& document, const Image& composite
     const std::string created = time_point_text(std::chrono::system_clock::now());
     BlockPlan plan;
     const auto estimate = HeaderText(document, composite, options, plan, true, load)
-                              .text(0, 0, 0, hash, created)
+                              .text(0, 0, 0, hash, created, {}, {})
                               .size();
     const std::uint64_t header_room =
         aligned(detail::xisf_preamble_size + estimate + plan.subblock_text_size) -
@@ -1175,6 +1233,7 @@ ProjectSaveResult write_project(const Document& document, const Image& composite
     const auto account = [&](std::uint64_t size, std::uint64_t stored, bool composite_stream) {
         const auto bytes = static_cast<double>(size);
         const auto kept = static_cast<double>(stored);
+        work.processor += kept * work.checksum;
         if (composite_stream) {
             work.processor += ProjectWork::composite_cost(bytes, kept);
             work.compressed_composite -= bytes;
@@ -1192,6 +1251,10 @@ ProjectSaveResult write_project(const Document& document, const Image& composite
         account(size, stored, false);
     };
     const auto composite_position = writer.position();
+    std::string composite_digest;
+    if (options.checksums) {
+        writer.begin_block();
+    }
     if (options.compress_composite) {
         write_compressed_composite(
             composite.samples(), writer, context,
@@ -1206,7 +1269,7 @@ ProjectSaveResult write_project(const Document& document, const Image& composite
             writer.write(remaining.first(count));
             remaining = remaining.subspan(count);
             const auto bytes = static_cast<double>(count);
-            work.processor += bytes * detail::save_cost::copy;
+            work.processor += bytes * (detail::save_cost::copy + work.checksum);
             work.composite -= bytes;
             work.stored = static_cast<double>(writer.position());
             work.on_disk = work.stored - static_cast<double>(writer.pending());
@@ -1214,13 +1277,23 @@ ProjectSaveResult write_project(const Document& document, const Image& composite
         }
     }
     const auto composite_size = writer.position() - composite_position;
+    if (options.checksums) {
+        composite_digest = writer.end_block();
+    }
     work.composite = 0;
     const auto& icc = composite.metadata().icc_profile;
     std::uint64_t icc_position = 0;
+    std::string icc_digest;
     if (!icc.empty()) {
         writer.pad_to(aligned(writer.position()));
         icc_position = writer.position();
+        if (options.checksums) {
+            writer.begin_block();
+        }
         writer.write(icc);
+        if (options.checksums) {
+            icc_digest = writer.end_block();
+        }
     }
     plan.read = [&](const FileSnapshot& file, const ImageBlock& block, std::size_t channels,
                     EncodedBlock& encoded) {
@@ -1236,8 +1309,7 @@ ProjectSaveResult write_project(const Document& document, const Image& composite
         work.blocks -= bytes;
         work.report(progress, snapshots_left);
     };
-    plan.write = [&](PlannedBlock& block, const Image& image, EncodedBlock* encoded) {
-        writer.pad_to(aligned(writer.position()));
+    const auto write = [&](PlannedBlock& block, const Image& image, EncodedBlock* encoded) {
         if (!encoded || encoded->bytes.empty()) {
             write_block(block, image, writer, in_flight, result, compressing, compressed);
             return;
@@ -1257,13 +1329,24 @@ ProjectSaveResult write_project(const Document& document, const Image& composite
             compressed(size, stored);
         }
     };
+    plan.write = [&](PlannedBlock& block, const Image& image, EncodedBlock* encoded) {
+        writer.pad_to(aligned(writer.position()));
+        if (options.checksums) {
+            writer.begin_block();
+        }
+        write(block, image, encoded);
+        if (options.checksums) {
+            block.digest = writer.end_block();
+        }
+    };
     if (compare) {
         plan.matches = [&](const PlannedBlock& block, const Image& image) {
             return writer.matches(block, image, context);
         };
     }
     const auto xml = HeaderText(document, composite, options, plan, false, load)
-                         .text(composite_position, composite_size, icc_position, hash, created);
+                         .text(composite_position, composite_size, icc_position, hash, created,
+                               composite_digest, icc_digest);
     work.blocks = 0;
     result.bytes = writer.position();
     writer.write_header(xml, header_room);
@@ -1333,6 +1416,8 @@ Enum enum_attribute(const XmlElement& element, std::string_view key, Enum last) 
     return static_cast<Enum>(*number);
 }
 
+constexpr auto last_step_kind = StepKind::release_layer;
+
 // Read the original types even if the process is no longer installed. Validation against
 // today's declaration happens only when the user asks to reuse the settings.
 ParameterValue read_value(const XmlElement& entry) {
@@ -1384,10 +1469,25 @@ std::optional<StepTime> read_time(const XmlElement& entry) {
     return std::nullopt;
 }
 
+// The number of the first step in the element whose kind this build does not know.
+std::optional<std::uint64_t> unknown_step_kind(const detail::XisfHeader& header,
+                                               const XmlElement& element,
+                                               const std::string& prefix) {
+    for (const auto child : element.children) {
+        const auto& entry = header.elements[child];
+        if (entry.name != prefix + "Step")
+            continue;
+        const auto kind = detail::parse_unsigned(attribute_or(entry, "kind", ""));
+        if (kind && *kind > static_cast<std::uint64_t>(last_step_kind))
+            return kind;
+    }
+    return std::nullopt;
+}
+
 HistoryStep read_step(const detail::XisfHeader& header, const XmlElement& entry,
                       const std::string& prefix) {
     HistoryStep step;
-    step.kind = enum_attribute(entry, "kind", StepKind::release_layer);
+    step.kind = enum_attribute(entry, "kind", last_step_kind);
     step.description = attribute_or(entry, "text", "");
     step.program = attribute_or(entry, "program", "");
     step.comment = attribute_or(entry, "comment", "");
@@ -1539,7 +1639,8 @@ class ProjectParser {
             reading_.process = identifier;
             return false;
         }
-        // A parameter the file does not list keeps the value it had before it existed.
+        // A parameter the file does not list takes its stored default where it declares one (what
+        // was done before the parameter existed), else the default of this version.
         ParameterSet parameters = process->stored_parameters();
         for (const std::size_t child : entry.children) {
             const XmlElement& parameter = header_.elements[child];
@@ -1585,7 +1686,7 @@ ImageBlock checked_image_block(const detail::XisfHeader& header, std::size_t ind
     }
     return {block,
             {block.position, block.stored_size, expected, attribute_or(element, "compression", ""),
-             attribute_or(element, "subblocks", "")}};
+             attribute_or(element, "subblocks", ""), attribute_or(element, "checksum", "")}};
 }
 
 // The samples of a checked project block: Float32 of the geometry, little-endian.
@@ -1757,6 +1858,8 @@ ProjectReading parse_project(const std::filesystem::path& path, const HistorySto
     if (!needed) {
         throw FormatError("the project names no readable format version");
     }
+    const auto written = parse_version(reading.format_version);
+    reading.written_in_newer_format = written && *written > *own;
     if (*needed > *own) {
         reading.problem = ProjectProblem::newer_format;
         return reading;
@@ -1791,17 +1894,34 @@ ProjectReading parse_project(const std::filesystem::path& path, const HistorySto
             return static_cast<std::size_t>(*n);
         };
         auto w = dimension(shape[0]), h = dimension(shape[1]), c = dimension(shape[2]);
-        if ((c != 1 && c != 3) ||
-            w > std::numeric_limits<std::size_t>::max() / h / c / sizeof(float)) {
+        if (w > std::numeric_limits<std::size_t>::max() / h / c / sizeof(float)) {
             throw FormatError("invalid snapshot size");
         }
         plans.push_back({&entry, index, w, h, c, {}});
     }
+    for (const auto& plan : plans) {
+        if (const auto kind = unknown_step_kind(header, *plan.element, found->prefix)) {
+            reading.problem = ProjectProblem::newer_format;
+            reading.step_kind = kind;
+            return reading;
+        }
+    }
+    const std::string active_variant = attribute_or(project, "active-variant", "");
     double total = 0;
     for (auto& plan : plans) {
         parser.layers(*plan.element, LayerId{}, plan.layers);
-        if (reading.problem != ProjectProblem::none)
-            return reading;
+        if (reading.problem != ProjectProblem::none) {
+            const std::string variant = attribute_or(*plan.element, "variant", "");
+            // The current layers are the state of the open variant, which the tree cannot miss.
+            if (!plan.composite || (!variant.empty() && variant == active_variant))
+                return reading;
+            reading.left_out.push_back({attribute_or(*plan.element, "name", ""), !variant.empty(),
+                                        std::exchange(reading.process, {}),
+                                        std::exchange(reading.parameter, {})});
+            reading.problem = ProjectProblem::none;
+            plan.left_out = true;
+            continue;
+        }
         plan.selection = parser.find_child(*plan.element, "Selection");
         if (plan.composite)
             plan.profile = parser.find_child(header.elements[plan.composite], "Profile");
@@ -1835,6 +1955,11 @@ ProjectReading parse_project(const std::filesystem::path& path, const HistorySto
                 attribute_or(root, "comment", ""), attribute_or(root, "thumbnail", ""),
                 boolean_attribute(root, "primary", false)};
         }
+        if (plan.left_out) {
+            // Its place in the tree of variants is checked with the others, then given up.
+            snapshots.push_back({attribute_or(root, "name", ""), {}, {}, {}, {}, variant});
+            continue;
+        }
         if (plan.composite && mode == SnapshotLoading::on_demand) {
             auto source = std::make_shared<SnapshotSource>();
             source->steps = std::move(archive.steps);
@@ -1867,8 +1992,12 @@ ProjectReading parse_project(const std::filesystem::path& path, const HistorySto
     if (!snapshots.empty() || project.attribute("active-variant")) {
         auto archive = reading.document->archive();
         archive.snapshots = std::move(snapshots);
-        archive.active_variant = attribute_or(project, "active-variant", "");
+        archive.active_variant = active_variant;
         check_variants(archive);
+        for (std::size_t index = plans.size(); index-- > 1;) {
+            if (plans[index].left_out)
+                take_out(archive, index - 1);
+        }
         reading.document->set_archive(std::move(archive));
     }
     return reading;

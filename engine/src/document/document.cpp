@@ -78,6 +78,16 @@ void check_parameters(const Process& process, const ParameterSet& parameters) {
     }
 }
 
+/// The same for an adjustment layer of a document of this size, with the conditions on the size and
+/// the channels: a layer that they refuse could not be rendered.
+void check_layer_parameters(const Process& process, const ParameterSet& parameters,
+                            const DocumentState& state) {
+    if (const auto problem =
+            process.check_for(parameters, ImageSize{state.width, state.height, state.channels})) {
+        throw ParameterError(*problem);
+    }
+}
+
 /// Whether a step of the process can be recomputed exactly: a repeatable process of the process
 /// list that runs on the CPU (see starbench/history.h). A step computed on a device is not, with
 /// the reference or the fast variant (GpuAccuracy::fast, for a preview or a step of a process
@@ -849,7 +859,7 @@ LayerId Document::add_adjustment_layer(const Process& process, ParameterSet para
                            ": this process makes a selection, so it cannot be an adjustment "
                            "layer.");
     }
-    check_parameters(process, parameters);
+    check_layer_parameters(process, parameters, self.current());
     parameters = with_files_settled(process, parameters, metadata());
     check_new_position(self.current(), position);
     if (clipped) {
@@ -1202,7 +1212,7 @@ void Document::set_adjustment_parameters(LayerId id, ParameterSet parameters, Pa
             (layer.kind() == LayerKind::group ? " is a group" : " is a pixel layer") +
             "; only adjustment layers have process parameters.");
     }
-    check_parameters(*layer.process(), parameters);
+    check_layer_parameters(*layer.process(), parameters, self.current());
     parameters = with_files_settled(*layer.process(), parameters, metadata());
     if (parameters == *layer.parameters()) {
         return;
@@ -1583,6 +1593,7 @@ HistoryStep Document::Implementation::apply_to_header(DocumentState& state, cons
                      .process = ProcessStep::from_parameters(parameters, std::move(description)),
                      .replayable = true};
     if (metadata != *state.metadata) {
+        report_flux_scale_edited(*state.metadata, metadata, process.declaration().label, context);
         state.metadata = std::make_shared<const ImageMetadata>(std::move(metadata));
     }
     return step;

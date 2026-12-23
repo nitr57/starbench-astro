@@ -773,6 +773,57 @@ TEST_CASE("The checks of preprocessing find each problem and warning once",
                    "image {2} needs stacks of one size.",
                    Severity::warning);
     }
+    SECTION("a stack and its drizzled stack of different weights") {
+        // Once for all stacks where the settings are those for all, and at the stack where one of
+        // the two processes has settings of its own there; none where both weigh alike.
+        const char* const form = "{1} weights the lights by {2}, {3} by {4}: a stack and its "
+                                 "drizzled stack are weighted differently.";
+        Arrangement arrangement = base;
+        arrangement.settings.of(ProcessId::integration).all.set_from_text("weights", "psf_signal");
+        CHECK(count_form(plan_of(arrangement).findings, form) == 0);
+        arrangement.settings.of(ProcessId::drizzle_integration).on = true;
+        const Plan plan = plan_of(arrangement);
+        REQUIRE(count_kind(plan, StepKind::drizzle) == 2);
+        check_once(plan, form, Severity::note);
+        known(plan);
+        const auto found = [&](const Plan& planned) {
+            return *std::find_if(planned.findings.begin(), planned.findings.end(),
+                                 [&](const Finding& finding) { return finding.form == form; });
+        };
+        CHECK(found(plan).values == std::vector<std::string>{"Integration", "psf_signal",
+                                                             "Drizzle Integration", "noise"});
+        CHECK(found(plan).place.process == ProcessId::drizzle_integration);
+        CHECK(found(plan).place.scope.kind == ScopeKind::all);
+        Arrangement alike = arrangement;
+        alike.settings.of(ProcessId::drizzle_integration)
+            .all.set_from_text("weights", "psf_signal");
+        CHECK(count_form(plan_of(alike).findings, form) == 0);
+        // A median takes no weights: there is nothing to compare.
+        Arrangement median = arrangement;
+        median.settings.of(ProcessId::integration).all.set_from_text("combination", "median");
+        CHECK(count_form(plan_of(median).findings, form) == 0);
+        // Two formulas are named as they are.
+        Arrangement formulas = arrangement;
+        for (const auto& [process, formula] :
+             {std::pair{ProcessId::integration, "exposure"},
+              std::pair{ProcessId::drizzle_integration, "1 / noise"}}) {
+            formulas.settings.of(process).all.set_from_text("weights", "formula");
+            formulas.settings.of(process).all.set_from_text("weight_formula", formula);
+        }
+        CHECK(found(plan_of(formulas)).values == std::vector<std::string>{"Integration", "exposure",
+                                                                          "Drizzle Integration",
+                                                                          "1 / noise"});
+        // One stack's own weights.
+        const Scope scope = step_of(plan, StepKind::drizzle, "· L").scope;
+        Arrangement own = alike;
+        own.settings.of(ProcessId::drizzle_integration).own_settings(scope).values["weights"] =
+            "exposure_time";
+        const Plan own_plan = plan_of(own);
+        check_once(own_plan, form, Severity::note);
+        CHECK(found(own_plan).place.scope == scope);
+        CHECK_THAT(found(own_plan).values[0], ContainsSubstring("Integration of M 31"));
+        CHECK(found(own_plan).values[3] == "exposure_time");
+    }
     SECTION("local normalisation of small lights and of lights of one name") {
         const fs::path tiny = folder / "tiny";
         Arrangement arrangement = base;
@@ -841,6 +892,88 @@ TEST_CASE("The checks of preprocessing find each problem and warning once",
                    "mixes the colours of their filters, and their integration is grey.",
                    Severity::warning);
         CHECK(count_kind(plan, StepKind::debayer) == 0);
+    }
+    SECTION("settings of Calibration and Debayer that a run does not take") {
+        const fs::path colour = folder / "colour";
+        SyntheticNights nights = small_nights({""});
+        nights.bayer = "RGGB";
+        starbench::test::write_synthetic_nights(colour, nights);
+        const Arrangement plain = arrangement_of(colour, folder / "out");
+        const auto of_setting = [](const Plan& plan, ProcessId process,
+                                   std::string_view identifier) {
+            std::vector<Finding> found;
+            for (const Finding& finding : plan.findings) {
+                if (finding.place.process == process && finding.values.size() == 2 &&
+                    finding.values[1] == identifier) {
+                    found.push_back(finding);
+                }
+            }
+            return found;
+        };
+        struct Case {
+            ProcessId process;
+            const char* identifier;
+            const char* value;
+            const char* form;
+        };
+        const char* const format = "{1}: the setting {2} has no effect in Preprocessing; the file "
+                                   "format of the run decides.";
+        const char* const existing = "{1}: the setting {2} has no effect in Preprocessing; the "
+                                     "run's choice for existing results decides.";
+        const char* const failure = "{1}: the setting {2} has no effect in Preprocessing; a frame "
+                                    "that fails never stops the others.";
+        const char* const cosmetic = "{1}: the setting {2} has no effect while Cosmetic "
+                                     "Correction is on, whose settings decide.";
+        const std::vector<Case> cases{
+            {ProcessId::calibration, "sample_format", "uint16",
+             "{1}: the setting {2} has no effect in Preprocessing; calibrated lights are always "
+             "32-bit floating point."},
+            {ProcessId::calibration, "file_format", "xisf", format},
+            {ProcessId::calibration, "overwrite", "replace", existing},
+            {ProcessId::calibration, "stop_on_error", "true", failure},
+            {ProcessId::calibration, "cosmetic_correction", "true", cosmetic},
+            {ProcessId::calibration, "detect_defects", "true", cosmetic},
+            {ProcessId::debayer, "file_format", "xisf", format},
+            {ProcessId::debayer, "overwrite", "true", existing},
+            {ProcessId::debayer, "stop_on_error", "true", failure},
+        };
+        const Plan silent = plan_of(plain);
+        for (const Case& each : cases) {
+            INFO(each.identifier);
+            CHECK(of_setting(silent, each.process, each.identifier).empty());
+            // For all: one warning, whatever the number of groups.
+            Arrangement arrangement = plain;
+            arrangement.settings.of(each.process).all.set_from_text(each.identifier, each.value);
+            const Plan plan = plan_of(arrangement);
+            known(plan);
+            CHECK(plan.runnable());
+            check_once(plan, each.form, Severity::warning);
+            const auto all = of_setting(plan, each.process, each.identifier);
+            REQUIRE(all.size() == 1);
+            CHECK(all.front().place.scope.kind == ScopeKind::all);
+            // As an own setting: at the group it belongs to.
+            Arrangement own = plain;
+            const Scope scope = step_of(silent, StepKind::debayer, "Debayer").scope;
+            own.settings.of(each.process).own_settings(scope).values[each.identifier] = each.value;
+            const auto one = of_setting(plan_of(own), each.process, each.identifier);
+            REQUIRE(one.size() == 1);
+            CHECK(one.front().form == each.form);
+            CHECK(one.front().place.scope == scope);
+        }
+        // Without Cosmetic Correction the settings of Calibration for defects hold.
+        Arrangement without = plain;
+        without.settings.of(ProcessId::cosmetic_correction).on = false;
+        without.settings.of(ProcessId::calibration).all.set_from_text("detect_defects", "true");
+        const Plan plan = plan_of(without);
+        CHECK(of_setting(plan, ProcessId::calibration, "detect_defects").empty());
+        CHECK(step_of(plan, StepKind::calibration, "Calibration").calibration.detect_defects);
+        // The channels of Debayer have an effect of their own, and its samples are as set.
+        Arrangement debayered = plain;
+        debayered.settings.of(ProcessId::debayer).all.set_from_text("output", "both");
+        debayered.settings.of(ProcessId::debayer).all.set_from_text("sample_format", "uint16");
+        const Plan channels = plan_of(debayered);
+        CHECK(of_setting(channels, ProcessId::debayer, "output").empty());
+        CHECK(of_setting(channels, ProcessId::debayer, "sample_format").empty());
     }
     SECTION("notes: exposures together, a reference that is not among the lights") {
         const fs::path more = folder / "more";
@@ -1045,8 +1178,13 @@ TEST_CASE("Each process of preprocessing after the integration runs alone and wi
             CHECK(count_files(".sbnorm") == (is("local_normalisation") ? 12 : 0));
             if (is("local_normalisation")) {
                 CHECK(files_below(out / "normalised" / "M_31" / "M_31_L").size() == 3);
-                CHECK_THAT(report_of(plan, report, StepKind::integration, "· L").summary,
-                           ContainsSubstring("Normalised locally"));
+                const auto& integrated = report_of(plan, report, StepKind::integration, "· L");
+                CHECK_THAT(integrated.summary, ContainsSubstring("Normalised locally"));
+                // The data are of the lights as the integration reads them.
+                CHECK(std::none_of(integrated.warnings.begin(), integrated.warnings.end(),
+                                   [](const std::string& warning) {
+                                       return warning.find("other samples") != std::string::npos;
+                                   }));
             }
             // A drizzle per stack, larger than the lights.
             if (is("drizzle_integration")) {
@@ -1343,6 +1481,38 @@ TEST_CASE("Frame Review of preprocessing measures the weight where a rule asks f
         std::any_of(reviewed.details.begin(), reviewed.details.end(), [](const std::string& line) {
             return line.find(", weight 1") != std::string::npos;
         }));
+}
+
+TEST_CASE("Frame Review of preprocessing takes the total exposure in a weight formula",
+          "[preprocessing][preprocessing_run]") {
+    const fs::path folder = starbench::test::fresh_directory("preprocessing_formula_exposure");
+    starbench::test::write_synthetic_nights(folder / "frames", small_nights({"L"}));
+    // Every light stands for a total of its own, with exposures of one length.
+    std::vector<fs::path> lights;
+    for (const auto& entry : fs::recursive_directory_iterator(folder / "frames" / "lights")) {
+        if (entry.is_regular_file()) {
+            lights.push_back(entry.path());
+        }
+    }
+    std::sort(lights.begin(), lights.end());
+    REQUIRE(lights.size() == 4);
+    for (std::size_t k = 0; k < lights.size(); ++k) {
+        starbench::Image light = starbench::load_image(lights[k]);
+        light.metadata().keywords.push_back({"DIT", 60.0, "[s]"});
+        light.metadata().keywords.push_back({"TEXPTIME", k == 0 ? 120.0 : 240.0, "[s]"});
+        starbench::save_image(light, lights[k]);
+    }
+    Arrangement arrangement = arrangement_of(folder / "frames", folder / "out");
+    arrangement.settings.of(ProcessId::local_normalisation).on = false;
+    auto& review = arrangement.settings.of(ProcessId::frame_review).all;
+    review.set_from_text("weight_formula", "exposure");
+    review.set_from_text("rules", "weight below value 0.75 on");
+    const Plan plan = plan_of(arrangement);
+    const RunReport report = run(plan);
+    require_done(plan, report);
+    const auto& reviewed = report_of(plan, report, StepKind::measures, "· L");
+    REQUIRE(reviewed.left_out.size() == 1);
+    CHECK_THAT(text_of(reviewed.left_out.front()), ContainsSubstring(text_of(lights[0].stem())));
 }
 
 TEST_CASE("Existing results of preprocessing are skipped, refused or replaced",
@@ -2371,4 +2541,64 @@ TEST_CASE("A run of preprocessing passes on the weights' overshoot, the criterio
     CHECK(drizzled.width() == 4 * starbench::test::nights_width);
     CHECK(history_has(drizzled, "circular drizzle of 4 frames, scale 4"));
     CHECK(history_has(drizzled, "weights above 10 times the upper quartile made the median"));
+}
+
+TEST_CASE("A run of preprocessing reports the warnings of the local normalisation of each light",
+          "[preprocessing][preprocessing_run]") {
+    const fs::path folder = starbench::test::fresh_directory("preprocessing_light_warnings");
+    starbench::test::write_synthetic_nights(folder / "frames", small_nights({"L"}, 4));
+    Arrangement arrangement = arrangement_of(folder / "frames", folder / "out");
+    arrangement.settings.of(ProcessId::frame_review).on = false;
+    // More stars asked for than a light has: each gets the scale 1, which its warning says.
+    auto& normalisation = arrangement.settings.of(ProcessId::local_normalisation).all;
+    normalisation.set_from_text("least_stars", "1000");
+    normalisation.set_from_text("unmeasured_scale", "offsets_only");
+    const Plan plan = plan_of(arrangement);
+    const RunReport report = run(plan);
+    require_done(plan, report);
+    const auto& normalised = report_of(plan, report, StepKind::local_normalisation, "· L");
+    INFO(::Catch::Detail::stringify(normalised.warnings));
+    for (const std::string light : {"M31_L_0_0", "M31_L_0_1", "M31_L_0_2", "M31_L_0_3"}) {
+        CHECK(std::count_if(normalised.warnings.begin(), normalised.warnings.end(),
+                            [&](const std::string& warning) {
+                                return warning.starts_with(light) &&
+                                       warning.ends_with("it is normalised with the scale 1 "
+                                                         "(offsets only)");
+                            }) == 1);
+    }
+}
+
+TEST_CASE("A run of preprocessing reports the warnings of Debayer with the name of each light",
+          "[preprocessing][preprocessing_run]") {
+    const fs::path folder = starbench::test::fresh_directory("preprocessing_debayer_warnings");
+    SyntheticNights nights = small_nights({""}, 4);
+    nights.bayer = "RGGB";
+    starbench::test::write_synthetic_nights(folder / "frames", nights);
+    // Lights with an astrometric solution, which does not fit the superpixels.
+    const auto solution =
+        starbench::WorldCoordinates::from_pointing({150.0, 30.0}, starbench::test::nights_width,
+                                                   starbench::test::nights_height, 2.0, 0.0, false);
+    for (const std::string& name : files_below(folder / "frames" / "lights")) {
+        const fs::path light = folder / "frames" / "lights" / name;
+        Image image = starbench::load_image(light);
+        starbench::write_world_coordinates(image.metadata(), solution);
+        starbench::save_image(image, light);
+    }
+    Arrangement arrangement = arrangement_of(folder / "frames", folder / "out");
+    arrangement.settings.of(ProcessId::debayer).all.set_from_text("method", "superpixel");
+    const Plan plan = plan_of(arrangement);
+    INFO(findings_of(plan));
+    const RunReport report = run(plan);
+    const auto& debayered = report_of(plan, report, StepKind::debayer, "Debayer");
+    INFO(::Catch::Detail::stringify(debayered.warnings));
+    CHECK(debayered.frames_done == 4);
+    CHECK(debayered.warnings.size() == 4);
+    for (const std::string number : {"0", "1", "2", "3"}) {
+        CHECK(std::count_if(debayered.warnings.begin(), debayered.warnings.end(),
+                            [&](const std::string& warning) {
+                                return warning.starts_with("M31_colour_0_" + number) &&
+                                       warning.find("the astrometric solution was removed") !=
+                                           std::string::npos;
+                            }) == 1);
+    }
 }

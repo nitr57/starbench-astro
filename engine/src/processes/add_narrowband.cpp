@@ -16,8 +16,8 @@
 // A&AS 117, 1996, 393: the median and 1.4826 MAD of the samples up to 1, then repeatedly of those
 // within 3 of those widths of the median, until the set or the level settles), and s - b is
 // added: the background of the source then adds nothing on average, its noise stays. With "none"
-// the source is taken as it is, for a source whose background was removed (a continuum-subtracted
-// line, a gradient removal that leaves the sky at 0).
+// the source is taken as it is, for a source whose sky is at 0 (after a gradient removal that
+// leaves it there; continuum_subtraction keeps the sky level of the narrowband image).
 //
 // The blend (setting "blend"), per channel k with the weight w_k other than 0 and
 // v = w_k (s - b), in double precision, rounded once to float:
@@ -29,24 +29,25 @@
 // - lighten: max(x_k, v), the source only where it is brighter than the channel, for a broadband
 //   channel that already holds the line's light, which adding would count twice.
 //
-// A channel with the weight 0 is copied bit for bit, and so is every channel where v is 0 with
-// screen. A NaN in the source makes the channels it reaches NaN; a NaN in the image stays; other
-// special values follow IEEE 754 through the formulas (lighten and screen give NaN for a NaN in
-// either). Every pixel is computed from its own samples in blocks of a fixed size, so the result
-// does not depend on the number of threads.
+// A channel with the weight 0 is copied bit for bit, and so is every channel where v is 0 or
+// below with screen, and where it is not above x_k with lighten. A NaN in the source makes the
+// channels it reaches NaN; a NaN in the image stays; other special values follow IEEE 754 through
+// the formulas (lighten and screen give NaN for a NaN in either). Every pixel is computed from its
+// own samples in blocks of a fixed size, so the result does not depend on the number of threads.
 //
-// What other programs do, for comparison (docs/architecture.md, "Add Narrowband", lists the
-// sources): Siril's RGB composition (free-astro team, GPL-3.0-or-later,
-// https://gitlab.com/free-astro/siril, src/gui-gtk4/compositing.c) sums each layer's value times
-// its colour and clips at 1, without subtracting a background; Seti Astro Suite Pro (Franklin
-// Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro, narrowbandintegration.py)
-// colours a narrowband image by an HSV hue and screens it into a colour image; the published
-// HaRGB recipes add a brightened line less its median, or take the larger of the two. No code of
-// either program is used here: the hexcone is Smith's, the background estimate the one Starbench
-// uses in neutral_background, and the three blends are the formulas above.
+// Sources. The hexcone is Smith's, the background estimate the one Starbench uses in
+// neutral_background. Adding a line less its median, times a factor, to red is the same as in the
+// forum post that docs/processes/add_narrowband.md cites. Screening a narrowband image coloured by
+// a hue into a colour image is the same as in Seti Astro Suite Pro (Franklin Marek, GPL-3.0,
+// https://github.com/setiastro/setiastrosuitepro, narrowbandintegration.py). Lighten is the blend
+// mode of that name. The clipped median as the background and its use in all three blends are
+// Starbench's own. Read for comparison: Siril's RGB composition (free-astro team, GPL-3.0-or-later,
+// https://gitlab.com/free-astro/siril, src/gui-gtk4/compositing.c), which sums each layer's value
+// times its colour and clips at 1, without subtracting a background. No code of either program is
+// used.
 //
-// The process runs on the CPU: it reads another image, which keeps it out of previews of
-// adjustment layers and of the GPU paths, and it is as fast as the memory is.
+// The process runs on the CPU, which does this work as fast as the memory is. It reads another
+// image, so it cannot be an adjustment layer.
 
 #include "process/float_result.h"
 #include "process/parallel.h"
@@ -131,8 +132,9 @@ ProcessDeclaration add_narrowband_declaration() {
         "\n"
         "The source's sky would tint the whole image, so its background level is measured (a "
         "median of the sky, with stars and nebula left out) and taken off before it is added; "
-        "its noise stays. Choose None for a source whose background is removed already, such as "
-        "a continuum-subtracted line.\n"
+        "its noise stays. Choose None only for a source whose sky is at 0 already, for example "
+        "after Gradient Removal with Keep background level off. A line from Continuum Subtraction "
+        "keeps the sky level of its narrowband image, so leave Measured for it.\n"
         "\n"
         "Add, the default, is for linear images: light adds, so the line's light adds to the "
         "channels, and the image is stretched afterwards. Bright parts may go above 1, which the "
@@ -228,7 +230,7 @@ ProcessDeclaration add_narrowband_declaration() {
             .label = "Source background",
             .help = "Measured (the default): the source's sky level is measured and taken off, so "
                     "that it does not tint the image. None: the source is used as it is, for one "
-                    "whose background is removed already.",
+                    "whose sky is at 0 already.",
             .kind =
                 ChoiceParameter{
                     .options =

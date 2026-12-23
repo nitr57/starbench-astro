@@ -59,8 +59,9 @@ gives the reason.
 
 ## Method
 
-1. For each channel, the median of all finite samples is taken as the brightness of the sky, and the
-   median absolute deviation (MAD) as the measure of its noise. Both count samples at 0 and below.
+1. For each channel measured, that is red, green and blue, or the one channel of a grey image, the
+   median of all finite samples is taken as the brightness of the sky, and the median absolute
+   deviation (MAD) as the measure of its noise. Both count samples at 0 and below.
 
    Code: `engine/src/processes/auto_stretch.cpp`, function `statistics_for`.
 
@@ -87,7 +88,7 @@ gives the reason.
 | $k$ | `shadow_clipping`, in noise widths |
 | $t$ | `background_target` |
 | $b_c$ | black point of channel $c$ by itself |
-| $n$ | number of channels with a finite sample |
+| $n$ | number of measured channels with a finite sample |
 | $b$, $M$ | black point and brightness of the sky that enter the curve |
 | $x$ | the sky after the black point |
 | $m$ | midtone |
@@ -150,12 +151,15 @@ The defaults of 2.8 noise widths and a background of 0.25 are those of [S2].
 - A background at or below 0, as in an image that is more than half black: the process stops with a
   message, and the image stays as it was. With linked channels the mean of the medians decides, with
   separate channels each median.
-- A background at or above 1 in any channel: the process stops with a message, because the image is
-  not scaled to 0 to 1.
+- A background at or above 1 in any of the channels measured: the process stops with a message,
+  because the image is not scaled to 0 to 1.
 - A background without measurable noise, as in a constant image: the black point is 0. With linked
   channels one such channel sets the black point of all to 0.
-- Colour, alpha and further channels: every channel is measured and stretched, also those after the
-  third. A channel without a finite sample does not take part in the measurement.
+- Colour, alpha and further channels: only the channels the program shows are measured, the first
+  three, or the first of an image with one or two. With linked channels a further channel, such as an
+  alpha channel, goes through the common curve; with separate channels it is left as it is, except
+  that values outside 0 to 1 are clipped. A channel without a finite sample does not take part in the
+  measurement.
 - Selection and mask: the whole image is measured. A selection mixes the stretched sample with the
   old one by its weight. With Layer › Edit Mask the process stretches the mask of the layer.
 

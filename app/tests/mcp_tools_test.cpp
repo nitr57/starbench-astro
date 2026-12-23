@@ -44,6 +44,7 @@
 #include <starbench/layer_transform.h>
 #include <starbench/preprocessing_settings.h>
 #include <starbench/process.h>
+#include <starbench/project_file.h>
 #include <starbench/sky_mosaic.h>
 #include <starbench/spectral_curves.h>
 #include <starbench/star_field.h>
@@ -54,6 +55,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_message.hpp>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <QCoreApplication>
 #include <QFile>
@@ -2493,6 +2495,15 @@ TEST_CASE("mcp tools: saving never replaces a file unless asked to", "[app][mcp]
     REQUIRE_FALSE(replaced.error);
     CHECK(identical(starbench::load_image(target), image));
     CHECK(fixture.logged(QStringLiteral("replacing the existing file")));
+    CHECK_FALSE(starbench::inspect_image_header(target).xisf_checksums);
+
+    // Checksums, for XISF only.
+    const auto checked = fixture.directory / "checked.xisf";
+    REQUIRE_FALSE(save(checked, {{QStringLiteral("checksums"), true}}).error);
+    CHECK(starbench::inspect_image_header(checked).xisf_checksums);
+    CHECK(Fixture::text(
+              save(fixture.directory / "checked.fits", {{QStringLiteral("checksums"), true}}))
+              .contains(QStringLiteral("checksums is for .xisf files only")));
 
     // Integer samples.
     const auto sixteen = fixture.directory / "sixteen.tif";
@@ -2525,6 +2536,116 @@ TEST_CASE("mcp tools: saving never replaces a file unless asked to", "[app][mcp]
               .contains(QStringLiteral("true or false")));
     CHECK_FALSE(std::filesystem::exists(fixture.directory / "x.fits"));
     CHECK_FALSE(std::filesystem::exists(fixture.directory / "picture.bmp"));
+}
+
+TEST_CASE("mcp tools: save_image names what is lost and keeps files of several images",
+          "[app][mcp][saving_losses]") {
+    Fixture fixture("saving_losses");
+    Image image = starbench::app::test::linear_image(48, 32, 1);
+    image.metadata().keywords.push_back({"OBSERVER", std::string("A. Nobody"), ""});
+    const int id = fixture.open(fixture.write(image, "s.fits"));
+    const auto save = [&](const std::filesystem::path& path, QJsonObject more = {}) {
+        more.insert(QStringLiteral("path"), text_of(path));
+        return fixture.call(QStringLiteral("save_image"), image_arguments(id, more));
+    };
+    const QJsonObject overwrite{{QStringLiteral("overwrite"), true}};
+    const auto notes = [](const McpToolResult& result) {
+        INFO(Fixture::text(result).toStdString());
+        REQUIRE_FALSE(result.error);
+        return result.structured.toObject().value(QStringLiteral("notes")).toArray();
+    };
+
+    // The result names the loss with every save, not only the first.
+    if (starbench::format_available(starbench::FileFormat::tiff)) {
+        for (int i = 0; i < 2; ++i) {
+            const QJsonArray said = notes(save(fixture.directory / "s.tif", overwrite));
+            REQUIRE(said.size() == 1);
+            CHECK(said.at(0).toString().contains(QStringLiteral("TIFF does not hold")));
+            CHECK(said.at(0).toString().contains(QStringLiteral("FITS")));
+        }
+    }
+    CHECK_FALSE(
+        save(fixture.directory / "t.fits").structured.toObject().contains(QStringLiteral("notes")));
+
+    // A file of two images is never replaced, with overwrite either, by an export neither.
+    starbench::test::FitsBuilder fits;
+    for (const std::string_view first :
+         {"SIMPLE  =                    T", "XTENSION= 'IMAGE   '"}) {
+        fits.record(first)
+            .record("BITPIX  =                    8")
+            .record("NAXIS   =                    2")
+            .record("NAXIS1  =                    2")
+            .record("NAXIS2  =                    1")
+            .end_header();
+        fits.u8(0).u8(255).end_data();
+    }
+    for (const char* name : {"two.fits", "two.png"}) {
+        CAPTURE(name);
+        const auto two = fixture.directory / name;
+        fits.write(two);
+        // Neither refusal recommends overwrite, which would not help.
+        for (const QJsonObject& more : {QJsonObject{}, overwrite}) {
+            const McpToolResult refused = save(two, more);
+            CHECK(refused.error);
+            CHECK(Fixture::text(refused).contains(QStringLiteral("2 images")));
+            CHECK_FALSE(Fixture::text(refused).contains(QStringLiteral("overwrite")));
+        }
+        CHECK(starbench::test::read_file(two) == fits.bytes());
+    }
+}
+
+TEST_CASE("mcp tools: a project read in part or as its picture says so",
+          "[app][mcp][project][saving_losses]") {
+    if (!starbench::format_available(starbench::FileFormat::xisf)) {
+        SKIP("XISF is not part of this build");
+    }
+    Fixture fixture("project_in_part");
+    const auto path = fixture.directory / "work.xisf";
+    starbench::Document document(starbench::app::test::linear_image(48, 32, 3));
+    document.add_pixel_layer(starbench::app::test::linear_image(48, 32, 3, 2), "Stars", 1);
+    starbench::save_project(document, document.flattened_image(), path);
+    std::string bytes = starbench::test::read_file(path);
+    const bool damaged = GENERATE(false, true);
+    CAPTURE(damaged);
+    if (damaged) {
+        const auto layer = bytes.find("<sb:Layer ");
+        REQUIRE(layer != std::string::npos);
+        const auto at = bytes.find("attachment:", layer);
+        REQUIRE(at != std::string::npos);
+        bytes.replace(std::stoull(bytes.substr(at + 11)), 16, 16, '\xff');
+    } else {
+        const auto at = bytes.find(R"(format="1.1")");
+        REQUIRE(at != std::string::npos);
+        bytes.replace(at, 12, R"(format="1.9")");
+    }
+    starbench::test::write_file(path, bytes);
+    const QString named =
+        damaged ? QStringLiteral("could not be read") : QStringLiteral("newer Starbench");
+
+    const McpToolResult opened =
+        fixture.call(QStringLiteral("open_image"), {{QStringLiteral("path"), text_of(path)}});
+    INFO(Fixture::text(opened).toStdString());
+    REQUIRE_FALSE(opened.error);
+    CHECK(Fixture::summary(opened).contains(named));
+    const QJsonObject info = opened.structured.toObject();
+    CHECK(info.value(QStringLiteral("file")) ==
+          (damaged ? QStringLiteral("project_opened_as_picture") : QStringLiteral("project")));
+    CHECK(info.value(QStringLiteral("file_not_read")).toString().contains(named));
+
+    // Saving over it needs overwrite, and the refusal says what that would lose.
+    const int id = info.value(QStringLiteral("id")).toInt();
+    const QString refusal =
+        fixture.failure(QStringLiteral("save_image"),
+                        image_arguments(id, {{QStringLiteral("path"), text_of(path)}}));
+    CHECK(refusal.contains(QStringLiteral("overwrite")));
+    CHECK(refusal.contains(damaged ? QStringLiteral("replaces its layers") : named));
+    CHECK(starbench::test::read_file(path) == bytes);
+    const QJsonObject saved = fixture.success(
+        QStringLiteral("save_image"), image_arguments(id, {{QStringLiteral("path"), text_of(path)},
+                                                           {QStringLiteral("project"), true},
+                                                           {QStringLiteral("overwrite"), true}}));
+    CHECK_FALSE(
+        saved.value(QStringLiteral("image")).toObject().contains(QStringLiteral("file_not_read")));
 }
 
 TEST_CASE("mcp tools: only a project saves editable layers", "[app][mcp][layers]") {
@@ -2664,6 +2785,13 @@ TEST_CASE("mcp tools: closing an image with unsaved changes needs a flag", "[app
                        image_arguments(id, {{QStringLiteral("discard_changes"), false}}))
               .contains(QStringLiteral("unsaved changes")));
 
+    // A picture of it in a file does not hold the step.
+    fixture.success(
+        QStringLiteral("save_image"),
+        image_arguments(id, {{QStringLiteral("path"), text_of(fixture.directory / "saved.fits")}}));
+    CHECK(fixture.failure(QStringLiteral("close_image"), image_arguments(id))
+              .contains(QStringLiteral("Only the picture of saved is saved")));
+
     // The window's own question is not asked, and the user's choice about it stays.
     CHECK(fixture.window.confirms_discard());
     fixture.success(QStringLiteral("close_image"),
@@ -2671,7 +2799,7 @@ TEST_CASE("mcp tools: closing an image with unsaved changes needs a flag", "[app
     CHECK(fixture.window.image_windows().empty());
     CHECK(fixture.window.confirms_discard());
     CHECK(fixture.logged(
-        QStringLiteral("Assistant tester closes c and discards its unsaved changes.")));
+        QStringLiteral("Assistant tester closes saved and discards its unsaved changes.")));
     CHECK(fixture.failure(QStringLiteral("close_image"), image_arguments(id))
               .contains(QStringLiteral("no image is open")));
 }
@@ -5279,6 +5407,85 @@ TEST_CASE("mcp tools: combine_frames makes a master and protects source files",
     CHECK(fixture.success(tool, arguments).value(QStringLiteral("combined")).toInt() == 2);
 }
 
+TEST_CASE("mcp tools: the console has every call, with who makes it", "[app][mcp][console]") {
+    Fixture fixture("console");
+    const auto entries = [&] { return fixture.window.log().entries().size(); };
+    const auto last = [&] { return fixture.window.log().entries().back().text; };
+    // Every tool of the list, called without arguments.
+    for (const QJsonValue& definition : fixture.tools.definitions()) {
+        const QString tool = definition.toObject().value(QStringLiteral("name")).toString();
+        INFO(tool.toStdString());
+        const auto before = entries();
+        fixture.call(tool);
+        CHECK(entries() > before);
+        CHECK(last().contains(fixture.client.name));
+    }
+    // An unknown tool, whose name is text of the client, and a wrong background.
+    fixture.failure(QStringLiteral("no_such\ntool"));
+    CHECK(last() == QStringLiteral("Assistant %1 called no_such tool, which was refused: there is "
+                                   "no tool of this name.")
+                        .arg(fixture.client.name));
+    fixture.failure(QStringLiteral("integrate_frames"), {{QStringLiteral("background"), 2}});
+    CHECK(last().contains(QStringLiteral("called integrate_frames, which was refused: ")));
+
+    // Preprocessing planned and checked, without a file written.
+    const QJsonArray frames{fixture.write(ramp_image(16, 8, 0.1, 0.01), "a.fits"),
+                            fixture.write(ramp_image(16, 8, 0.3, 0.01), "b.fits")};
+    const QJsonObject planned = fixture.success(QStringLiteral("preprocessing_arrangement"),
+                                                {{QStringLiteral("frames"), frames}});
+    CHECK(last().contains(QStringLiteral("plans an arrangement of Preprocessing with 2")));
+    fixture.call(QStringLiteral("preprocessing_check"),
+                 {{QStringLiteral("arrangement"), planned.value(QStringLiteral("arrangement"))}});
+    CHECK(last().contains(QStringLiteral("checks an arrangement of Preprocessing with 2")));
+
+    // A master: its start and its end.
+    const QJsonObject combination{{QStringLiteral("frames"), frames},
+                                  {QStringLiteral("output"), text_of(fixture.directory / "m.fits")},
+                                  {QStringLiteral("rejection"), QStringLiteral("none")}};
+    fixture.success(QStringLiteral("combine_frames"), combination);
+    CHECK(fixture.logged(QStringLiteral("Assistant %1 combines 2").arg(fixture.client.name)));
+    CHECK(last().startsWith(
+        QStringLiteral("Frame combination for Assistant %1: ").arg(fixture.client.name)));
+}
+
+TEST_CASE("mcp tools: the console shows who asks for and stops a file run, once while it runs",
+          "[app][mcp][console][background]") {
+    Fixture fixture("console_runs");
+    const QJsonArray frames{fixture.write(ramp_image(16, 8, 0.1, 0.01), "a.fits"),
+                            fixture.write(ramp_image(16, 8, 0.3, 0.01), "b.fits")};
+    PoolGate gate(fixture.pool);
+    const auto key = QStringLiteral("run_id");
+    const auto id = fixture
+                        .success(QStringLiteral("combine_frames"),
+                                 {{QStringLiteral("frames"), frames},
+                                  {QStringLiteral("output"), text_of(fixture.directory / "m.fits")},
+                                  {QStringLiteral("background"), true}})
+                        .value(key)
+                        .toString();
+    const auto count = [&](const QString& part) {
+        const auto& entries = fixture.window.log().entries();
+        return std::count_if(entries.begin(), entries.end(), [&](const auto& entry) {
+            return entry.text.startsWith(QStringLiteral("Assistant %1 ").arg(fixture.client.name) +
+                                         part);
+        });
+    };
+    const QString run = QStringLiteral("combine_frames (run %1)").arg(id);
+    const QJsonObject ask{{key, id}, {QStringLiteral("wait_seconds"), 0}};
+    for (int i = 0; i < 5; ++i) {
+        fixture.success(QStringLiteral("run_result"), ask);
+    }
+    CHECK(count(QStringLiteral("asks for the answer of ") + run) == 1);
+    CHECK(count(QStringLiteral("gets the answer of ") + run) == 0);
+    fixture.success(QStringLiteral("cancel_run"), {{key, id}});
+    CHECK(count(QStringLiteral("stops ") + run) == 1);
+    fixture.success(QStringLiteral("cancel_run"), {{key, id}});
+    CHECK(count(QStringLiteral("asks to stop ") + run) == 1);
+    gate.release();
+    fixture.failure(QStringLiteral("run_result"), {{key, id}});
+    CHECK(count(QStringLiteral("asks for the answer of ") + run) == 1);
+    CHECK(count(QStringLiteral("gets the answer of ") + run) == 1);
+}
+
 TEST_CASE("mcp tools: background file runs keep independent results and cancellation",
           "[app][mcp][background]") {
     Fixture fixture("file_runs");
@@ -7321,6 +7528,25 @@ TEST_CASE("mcp tools: the schemas of preprocessing", "[app][mcp][preprocessing]"
                                       .value(QStringLiteral("annotations"))
                                       .toObject();
     CHECK_FALSE(run_hints.value(QStringLiteral("readOnlyHint")).toBool());
+}
+
+TEST_CASE("mcp tools: the tools that reach beyond this computer say so", "[app][mcp]") {
+    Fixture fixture("open_world");
+    QStringList open;
+    for (const QJsonValue& value : fixture.tools.definitions()) {
+        const QJsonObject tool = value.toObject();
+        const QJsonValue hint = tool.value(QStringLiteral("annotations"))
+                                    .toObject()
+                                    .value(QStringLiteral("openWorldHint"));
+        REQUIRE(hint.isBool());
+        if (hint.toBool()) {
+            open << tool.value(QStringLiteral("name")).toString();
+        }
+    }
+    open.sort();
+    // The star catalogue's online services, and external programs and scripts.
+    CHECK(open == QStringList{QStringLiteral("apply_process"), QStringLiteral("match_fields"),
+                              QStringLiteral("plate_solve"), QStringLiteral("preprocessing_run")});
 }
 
 TEST_CASE("mcp tools: an arrangement of preprocessing is made, checked and run",

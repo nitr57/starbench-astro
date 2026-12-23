@@ -2,9 +2,11 @@
 
 #include "gradient_grid.h"
 
+#include "background.h"
 #include "image_session.h"
 #include "image_view.h"
 #include "image_window.h"
+#include "layer_input.h"
 #include "parameter_form.h"
 #include "process_window.h"
 #include "steady_text.h"
@@ -17,12 +19,15 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
+#include <QThreadPool>
 #include <QVBoxLayout>
 
 #include <algorithm>
 #include <any>
 #include <array>
 #include <optional>
+#include <utility>
+#include <variant>
 
 namespace starbench::app {
 
@@ -197,7 +202,8 @@ GradientGrid::GradientGrid(ProcessWindow& window) : QWidget(&window), window_(wi
     layout->addLayout(row);
     show_ = new QCheckBox(tr("Sampling grid"), this);
     show_->setObjectName(QStringLiteral("samplingGrid"));
-    show_->setToolTip(tr("Show the full preview's grid. Green circles mark sky, red crosses "
+    show_->setToolTip(tr("Show the grid of the full preview or of the adjustment layer. Green "
+                         "circles mark sky, red crosses "
                          "automatic rejection or reduced weight, orange dashes exclusions "
                          "and grey cells insufficient data."));
     row->addWidget(show_);
@@ -226,7 +232,7 @@ GradientGrid::GradientGrid(ProcessWindow& window) : QWidget(&window), window_(wi
     report_->set_least_lines(2);
     layout->addWidget(report_);
     connect(show_, &QCheckBox::toggled, this, [this](bool on) {
-        if (on && !window_.preview_on()) {
+        if (on && !window_.adjustment_layer() && !window_.preview_on()) {
             window_.set_preview(true);
         }
         refresh();
@@ -234,7 +240,10 @@ GradientGrid::GradientGrid(ProcessWindow& window) : QWidget(&window), window_(wi
     connect(channel_, &QComboBox::currentIndexChanged, this, &GradientGrid::refresh);
 }
 
-GradientGrid::~GradientGrid() { delete overlay_.data(); }
+GradientGrid::~GradientGrid() {
+    drop_layer_fit();
+    delete overlay_.data();
+}
 
 void GradientGrid::update_state() {
     auto* session = window_.target();
@@ -251,31 +260,103 @@ void GradientGrid::update_state() {
                     &GradientGrid::refresh);
         }
     }
-    show_->setEnabled(session && !window_.adjustment_layer());
+    show_->setEnabled(session != nullptr);
     clear_->setEnabled(!window_.form().parameters().text("excluded_cells").empty());
-    if (!window_.preview_on()) {
+    if (!window_.adjustment_layer() && !window_.preview_on()) {
         show_->setChecked(false);
     }
     refresh();
 }
 
+void GradientGrid::drop_layer_fit() {
+    if (cancel_) {
+        cancel_->store(true);
+        cancel_.reset();
+    }
+    layer_fit_.reset();
+    layer_problem_.clear();
+    fitted_input_.reset();
+    fitted_parameters_.reset();
+}
+
+void GradientGrid::follow_layer() {
+    const LayerInput* input = window_.layer_input();
+    const auto image = input != nullptr && !input->fetching() ? input->image() : nullptr;
+    if (!image) {
+        drop_layer_fit();
+        layer_problem_ = input != nullptr ? input->missing() : QString();
+        return;
+    }
+    const ParameterSet parameters = window_.form().parameters();
+    if (fitted_parameters_ && *fitted_parameters_ == parameters && fitted_input_.lock() == image) {
+        return;
+    }
+    drop_layer_fit();
+    fitted_input_ = image;
+    fitted_parameters_ = parameters;
+    cancel_ = std::make_shared<std::atomic<bool>>(false);
+    run_in_background<Fit>(
+        *QThreadPool::globalInstance(), this,
+        [&process = window_.process(), parameters, image,
+         cancel = cancel_](const std::function<void(double)>& /*progress*/) {
+            // As the render runs the process of the layer.
+            Fit fit;
+            ExecutionContext context;
+            context.cancel = cancel.get();
+            context.composite = true;
+            context.findings = [&fit](const std::any& found) {
+                if (const auto* given = std::any_cast<Fit>(&found)) {
+                    fit = *given;
+                }
+            };
+            Image work = *image;
+            process.apply(work, parameters, context);
+            return fit;
+        },
+        [this, cancel = cancel_](Outcome<Fit> outcome) {
+            if (cancel != cancel_) {
+                // Another fit has taken its place, or none is needed.
+                return;
+            }
+            cancel_.reset();
+            if (const auto* fit = std::get_if<Fit>(&outcome)) {
+                layer_fit_ = *fit;
+            } else {
+                layer_problem_ = failure_message(std::get<Failure>(outcome));
+            }
+            refresh();
+        });
+}
+
 void GradientGrid::refresh() {
     auto* session = watched_.data();
-    const bool rgb =
-        session && !session->document().mask_selected() && session->document().channels() == 3;
+    const bool bound = window_.adjustment_layer().has_value();
+    const bool rgb = session && (bound || !session->document().mask_selected()) &&
+                     session->document().channels() == 3;
     channel_->setVisible(rgb);
     channel_->setEnabled(show_->isChecked());
     const auto channel = rgb ? static_cast<std::size_t>(channel_->currentIndex()) : 0;
-    std::shared_ptr<const GradientRemovalFindings> fit;
+    Fit fit;
     ImageView* view = nullptr;
-    if (session && isVisible() && show_->isChecked() && session->preview_owner() == &window_) {
+    const bool wanted = session && isVisible() && show_->isChecked();
+    // The preview of another window may show another picture, of another size.
+    if (wanted &&
+        (session->preview_owner() == &window_ || (bound && session->preview_owner() == nullptr))) {
         if (auto* image = qobject_cast<ImageWindow*>(session->parent())) {
             view = &image->view();
         }
-        if (const auto* result = std::any_cast<decltype(fit)>(&session->preview_findings());
-            result && *result && channel < (*result)->samples.size()) {
+        if (bound) {
+            follow_layer();
+            fit = layer_fit_;
+        } else if (const auto* result = std::any_cast<Fit>(&session->preview_findings())) {
             fit = *result;
         }
+        if (fit && channel >= fit->samples.size()) {
+            fit.reset();
+        }
+    }
+    if (!wanted || !bound) {
+        drop_layer_fit();
     }
     if (overlay_ && overlay_->parentWidget() != view) {
         delete overlay_.data();
@@ -302,6 +383,11 @@ void GradientGrid::refresh() {
         if (!warning.isEmpty()) {
             text += QLatin1Char('\n') + warning;
         }
+    } else if (bound && wanted) {
+        text = !view ? tr("The sampling grid waits while another window shows its "
+                          "preview.")
+               : !layer_problem_.isEmpty() ? layer_problem_
+                                           : tr("Computing the sampling grid...");
     } else if (show_->isChecked()) {
         text = tr("The sampling grid needs a full preview.");
     }

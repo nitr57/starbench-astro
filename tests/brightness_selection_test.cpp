@@ -4,9 +4,10 @@
 // limits, the smooth step beyond them, hard edges, special values, inverting, the checks of the
 // parameters, the blur, the values as the samples and as shown stretched, the luminance of colour
 // images, the other sources of the value (lightness, channels, brightest and darkest channel,
-// saturation), scaling by the value and the order of the steps, the mean kept by the blur, the
-// same result on any number of threads, the values and weights for drawing them, and parameter
-// sets of the process before it had sources and scaling, which give the same images as then.
+// saturation), infinite samples before and after the display stretch, scaling by the value and the
+// order of the steps, the mean kept by the blur, the same result on any number of threads, the
+// values and weights for drawing them, and parameter sets of the process before it had sources and
+// scaling, which give the same images as then.
 
 #include "test_support.h"
 
@@ -235,11 +236,9 @@ TEST_CASE("brightness_selection refuses limits in the wrong order and too small 
                     starbench::ParameterError);
     CHECK(starbench::test::identical(image, before));
 
-    const auto blur_message = process.check(parameters_of(Settings{.blur = 0.1}));
-    REQUIRE(blur_message.has_value());
-    CHECK_THAT(*blur_message, ContainsSubstring("at least 0.3 pixels"));
-    CHECK_THROWS_AS(process.apply(image, parameters_of(Settings{.blur = 0.1})),
-                    starbench::ParameterError);
+    // The declaration names the least blur, so that no set of parameters holds a smaller one.
+    CHECK_THROWS_WITH(parameters_of(Settings{.blur = 0.1}),
+                      ContainsSubstring("use 0 or a real number from 0.3 to 50"));
     CHECK_FALSE(process.check(parameters_of(Settings{.blur = 0.3})).has_value());
     CHECK_FALSE(process.check(parameters_of(Settings{.lower = 0.4, .upper = 0.4})).has_value());
 }
@@ -327,6 +326,28 @@ TEST_CASE("brightness_selection measures the brightness as shown stretched",
         sample = spread(generator);
     }
     REQUIRE(starbench::test::identical(select(shown, stretched), select(shown, samples)));
+}
+
+TEST_CASE("brightness_selection leaves an alpha channel out of the display stretch",
+          "[brightness_selection]") {
+    for (const std::size_t shown : {std::size_t{1}, std::size_t{3}}) {
+        Image alone(64, 48, shown);
+        std::mt19937 generator(9);
+        std::normal_distribution<float> sky(0.02F, 0.002F);
+        for (float& sample : alone.samples()) {
+            sample = sky(generator);
+        }
+        const Settings stretched{
+            .lower = 0.2, .upper = 0.6, .softness = 0.1, .brightness = "stretched"};
+        const Image expected = select(alone, stretched);
+        for (const float alpha : {0.0F, 0.5F, 1.0F}) {
+            CAPTURE(shown, alpha);
+            Image with_alpha(64, 48, shown + 1);
+            std::copy(alone.samples().begin(), alone.samples().end(), with_alpha.samples().begin());
+            std::fill(with_alpha.plane(shown).begin(), with_alpha.plane(shown).end(), alpha);
+            CHECK(starbench::test::identical(select(with_alpha, stretched), expected));
+        }
+    }
 }
 
 TEST_CASE("brightness_selection takes the luminance of colour images", "[brightness_selection]") {
@@ -507,6 +528,90 @@ TEST_CASE("brightness_selection treats special values of every source as stated"
         select(pure, Settings{.lower = 0.5, .upper = 1.0, .softness = 0.0, .source = "saturation"});
     CHECK(saturation.plane(0)[0] == 0.0F);
     CHECK(saturation.plane(0)[1] == 1.0F);
+}
+
+TEST_CASE("brightness_selection counts infinite samples as 0 and 1 after a display stretch",
+          "[brightness_selection]") {
+    // The stretch turns an infinite sample into 0 or 1, so that every source has a value for its
+    // pixel, also those that have none on the samples as they are.
+    constexpr float infinite = std::numeric_limits<float>::infinity();
+    Image linear(64, 48, 3);
+    std::mt19937 generator(9);
+    std::normal_distribution<float> sky(0.02F, 0.002F);
+    for (float& sample : linear.samples()) {
+        sample = sky(generator);
+    }
+    // Pixels 0 to 5: the infinite samples in red, green and blue; NaN beside one in pixel 5.
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const std::vector<std::vector<std::optional<float>>> special{{infinite, {}, {}},
+                                                                 {-infinite, {}, {}},
+                                                                 {{}, -infinite, infinite},
+                                                                 {infinite, -infinite, {}},
+                                                                 {infinite, infinite, infinite},
+                                                                 {infinite, nan, {}}};
+    for (std::size_t i = 0; i < special.size(); ++i) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            if (special[i][c]) {
+                linear.plane(c)[i] = *special[i][c];
+            }
+        }
+    }
+
+    // The engine's suggestion, applied here: 0 at and below black, 1 at and above white.
+    const auto transfers =
+        starbench::suggest_display_transfers(starbench::image_statistics(linear));
+    REQUIRE(transfers.size() == 3);
+    const auto stretch = [&](double x, std::size_t c) {
+        const starbench::DisplayTransfer& transfer = transfers[c];
+        REQUIRE(transfer.midtone < 0.4);
+        if (std::isnan(x)) {
+            return x;
+        }
+        const double t =
+            std::clamp((x - transfer.black) / (transfer.white - transfer.black), 0.0, 1.0);
+        const double m = transfer.midtone;
+        return (m - 1.0) * t / ((2.0 * m - 1.0) * t - m);
+    };
+    for (const std::string& source : sources) {
+        // The first band takes in 1 and not 0, the second 0 and not 1.
+        for (const Settings& settings : {Settings{.lower = 0.5,
+                                                  .upper = 1.0,
+                                                  .softness = 0.4,
+                                                  .brightness = "stretched",
+                                                  .source = source},
+                                         Settings{.lower = 0.0,
+                                                  .upper = 0.1,
+                                                  .softness = 0.4,
+                                                  .brightness = "stretched",
+                                                  .source = source}}) {
+            const Image result = select(linear, settings);
+            for (std::size_t i = 0; i < 64; ++i) {
+                CAPTURE(source, settings.lower, i);
+                const double value =
+                    colour_value(source, stretch(linear.plane(0)[i], 0),
+                                 stretch(linear.plane(1)[i], 1), stretch(linear.plane(2)[i], 2));
+                // The saturation divides by the brightest channel, a tenth and more here, so that
+                // it carries up to ten times the 1e-6 of the stretched samples.
+                REQUIRE(std::abs(static_cast<double>(result.plane(0)[i]) -
+                                 expected_weight(value, settings)) <= 1e-4);
+            }
+        }
+    }
+    // By eye: with red at plus infinity the brightest channel is 1, with all three every channel.
+    const Image brightest = select(linear, Settings{.lower = 1.0,
+                                                    .upper = 1.0,
+                                                    .softness = 0.0,
+                                                    .brightness = "stretched",
+                                                    .source = "maximum"});
+    CHECK(brightest.plane(0)[0] == 1.0F);
+    CHECK(brightest.plane(0)[1] == 0.0F);
+    CHECK(brightest.plane(0)[4] == 1.0F);
+    CHECK(brightest.plane(0)[5] == 0.0F);
+    // On the samples as they are the lightness has no value there.
+    const Image lightness_of_samples = select(
+        linear, Settings{.lower = 0.0, .upper = 1.0, .softness = 0.0, .source = "lightness"});
+    CHECK(lightness_of_samples.plane(0)[0] == 0.0F);
+    CHECK(lightness_of_samples.plane(0)[6] == 1.0F);
 }
 
 TEST_CASE("brightness_selection takes the one value of a grey image for every source",

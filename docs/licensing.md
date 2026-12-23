@@ -112,7 +112,9 @@ the Python interface's), a package ships:
   `LGPL-3.0-only`: those of the module qtbase in every package, of Qt SVG (`qtsvg`, the library
   that the SVG image and icon plugins load) in the packages for Linux, Windows and macOS, and of
   `qtwayland` (the Wayland decoration and shell plugins; the rest of Qt's Wayland support is in
-  qtbase since Qt 6.10) in the package for Linux. The package holds the LGPL text
+  qtbase since Qt 6.10) in the package for Linux. Every package also holds the German
+  translation of Qt's own texts, the unchanged file `qtbase_de.qm` of the module `qttranslations`,
+  under `BSD-3-Clause` (`licenses/qt/BSD-3-Clause.txt`). The package holds the LGPL text
   (`licenses/LGPL-3.0.txt`, next to the GPL in `LICENSE.txt`), names the Qt release and the
   source archives of exactly these modules (see "Sources" below), holds the notices of the code
   of third parties in Qt (`licenses/qt/THIRD-PARTY-CODE-IN-QT.txt`, see "Code of third parties in
@@ -232,7 +234,7 @@ available for as long as needed". Qt's download server keeps old releases (under
 `official_releases/`, then under `archive/`), but nothing obliges Qt to keep them for Starbench.
 Each release therefore attaches the source archives of the Qt modules in its packages
 (`packaging/qt-sources.sha256`, fetched and checked against the SHA-256 sums Qt publishes by
-`packaging/fetch-qt-sources.sh`; about 51 MB for Qt 6.10.3), and the notices name both places.
+`packaging/fetch-qt-sources.sh`; about 53 MB for Qt 6.10.3), and the notices name both places.
 The notices explain that users may replace Qt with a compatible modified library and reverse
 engineer the program to debug such changes. See [LGPL v3 §4](https://www.gnu.org/licenses/lgpl-3.0.html#section4)
 and [GPL v3 §6](https://www.gnu.org/licenses/gpl-3.0.html#section6). CI test packages name the
@@ -307,8 +309,8 @@ missing.
 The file is the text of the Qt entry of the notices: the package holds it in `licenses/qt/`,
 and Help › Licences and `starbench-cli licences qt` show it in a package. A package build stops
 when the Qt it would carry is of another release than the file (with what to update), when
-`licenses/qt` would be empty, and when the Qt libraries and plugins copied come from other
-modules than the notices name. With `STARBENCH_PACKAGE_ANY_QT=ON` the build warns in place of the
+`licenses/qt` would be empty, and when the Qt libraries, plugins and translation copied
+come from other modules than the notices name. With `STARBENCH_PACKAGE_ANY_QT=ON` the build warns in place of the
 first of these stops; such a package is for trying the program and is not for publishing. The test
 `packaging.qt_licences` checks that the file, the archives of `packaging/qt-sources.sha256` and the
 Qt that `.github/workflows/package.yml` installs are of one release.
@@ -317,7 +319,7 @@ Qt that `.github/workflows/package.yml` installs are of one release.
 
 The packages for Windows that are published are made with MSVC by continuous integration. The
 preset `windows-mingw-package` makes a package with a MinGW cross compiler for testing; it is
-not published, and its Qt is qtbase only, without Qt SVG. Such a package carries MinGW's
+not published, and its Qt is qtbase and the German translation, without Qt SVG. Such a package carries MinGW's
 run-time libraries (`libstdc++-6.dll`, `libgcc_s_seh-1.dll`, `libwinpthread-1.dll`) as the
 toolchain built them. The GCC Runtime Library Exception lets Starbench keep its own licence for
 code compiled with GCC, but the two GCC libraries are themselves object code under the GPL-3.0,

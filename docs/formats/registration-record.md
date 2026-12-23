@@ -92,8 +92,8 @@ A registered frame has also the following. `pairs`, `rms_residual`, `model` and 
     above becomes, for this channel, (cx + k (px - cx) + sx, cy + k (py - cy) + sy) with (cx, cy)
     = (width / 2, height / 2), the centre of the frame;
   - `shift_error`, `scale_error`: their standard errors; `stars`, `pairs`, `rms_residual`: the
-    stars found in the channel, the pairs with the reference's green channel the fit rests on and
-    their residual in pixels. These are for the human reader and optional.
+    stars found in the channel, the pairs with the reference's green channel the fit rests on (with
+    `"none"`, those that were found) and their residual in pixels. These are for the human reader and optional.
 
   Drizzle Integration maps each colour, of a debayered frame or of the pixels of a colour mosaic,
   with its channel's transformation. [Channel alignment](../methods/channel-alignment.md) says how the

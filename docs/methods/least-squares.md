@@ -188,9 +188,9 @@ $$
 
 Code: `engine/src/mosaic/match.cpp`, functions `solve_gains` and `solve_backgrounds`;
 `engine/src/mosaic/placement.cpp`, function `refine_placement`.
-Source: [S3] for a prior on the gains; [S9] for weak priors on what the overlaps leave open; the
-values are Starbench's choice: weak enough that a term the overlaps determine is not changed
-noticeably.
+Source: [S3] for a prior on the gains; [S9] for weak priors on what the overlaps leave open, in
+Match Fields; the values are Starbench's choice: weak enough that a term the overlaps determine is
+not changed noticeably.
 
 For the natural logarithm of a gain $\tau_k$ is 0.3, so gains between about
 0.74 and 1.35 are expected. For the background of a field it is a multiple of the noise of the
@@ -237,7 +237,8 @@ for the backgrounds of Match Fields by three. $z_i$ is the residual over its exp
 - For the gains and backgrounds of Match Fields it is $r_i/\sigma_i$, divided by 1.4826 times the
   median of all $\lvert r_i/\sigma_i \rvert$ where that is above 1.
 - For the placement of the fields it is the length of the residual of a star pair over 1.4826 times
-  the median of the absolute residuals along both axes, with a least value.
+  the median of the absolute residuals along both axes, with a least value; by default over
+  $\sqrt{2}$ times that ([Mosaic placement](mosaic-placement.md#star-pairs)).
 
 Fits with the second rule alone, from another start, are described in
 [Robust line fit](robust-line-fit.md#the-same-weights-in-other-fits).

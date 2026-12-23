@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The matching of the fields of a mosaic (starbench/field_matching.h). docs/architecture.md,
-// section "Mosaics", describes the method; this file follows it.
+// The matching of the fields of a mosaic (starbench/field_matching.h).
+// docs/processes/field_match.md describes the method.
 //
 // The measurements. Every pair of fields whose boxes meet is an overlap where both have data on
 // enough pixels. With gains on, the stars of the first field are found and fitted (measure_stars).
-// Both fields are measured at those positions (measure_star_fluxes: the same aperture of twice
-// the median FWHM in every star, less the background of an annulus). Both fields lie on one grid,
+// Both fields are measured at those positions (measure_star_fluxes) with one aperture and one
+// annulus, those of the field with the wider stars: twice its median FWHM, less the background of
+// the annulus. Around a star on a nebula the background is then wrong by the same light in both
+// fields, and the ratio of the two keeps little of it. The price: where the seeing differs, the
+// circle holds a little more of the wide wings of the narrower stars. Both fields lie on one grid,
 // so a star is at the same place in both: no matching by pattern. A pair counts when the star is
 // usable in both (found, measured in every channel, neither saturated, blended nor at an edge),
 // no pixel of its annulus lacks data in either field, and the two centres lie within max(1 px,
@@ -29,22 +32,24 @@
 // two with Huber's weights (k = 2), then four with Tukey's biweight (c = 4.685), the
 // residuals scaled by 1.4826 times their median absolute value, at least 1. A field whose
 // overlaps give fewer than 5 pairs, or whose ln g has a standard error (from the inverse of the
-// normal matrix, times the reduced chi-square where above 1) of 0.02 or more, is held at 1 and
-// the system solved again, until no more are held. With the mean gauge, the gains that were
-// measured are then divided by their geometric mean.
+// normal matrix, times the weighted mean of the squares of the residuals over their uncertainties
+// where that is above 1) of 0.02 or more, is held at 1 and the system solved again, until no more
+// are held. With the mean gauge, the gains that were measured are then divided by their geometric
+// mean.
 //
 // The backgrounds, per channel. Per field the terms b0 + b1 u + b2 w (+ b3 u^2 + b4 u w + b5 w^2)
 // in the coordinates of its box; each cell gives B_first - B_second = -D with the weight of its
 // uncertainty. A slope along x is free where at least 4 cells of the field's overlaps lie at
 // u < -1/3 and 4 at u > 1/3 (likewise along y); a square term where its slope is free and 4 cells
-// lie at |u| <= 1/3 as well; the cross term where both slopes are free. Held terms are 0. Free
-// slopes have a prior of 10 times the field's noise, curvature (the regularisation of the second
-// degree) one of 3 times its noise, the constant one of 10^6 times: data that pin a term outweigh
-// it. Reweight as for the gains, with one plain solve and two Huber solves, followed here by
-// three Tukey solves. The reference keeps 0. With the mean gauge the surface common to
-// all fields of a group that the overlaps cannot see (constant, and the slopes and square terms
-// every field of the group has free) is chosen so that the corrections, sampled on a 5 x 5 lattice
-// of every box, have the least sum of squares.
+// lie at |u| <= 1/3 as well; the cross term where both slopes are free. The cells of the first
+// channel decide this for all channels. Held terms are 0. The priors are multiples of the field's
+// noise, or of a thousandth of its level where that is more: 10 times for free slopes, 3 times for
+// curvature (the regularisation of the second degree), 10^6 times for the constant; data that pin a
+// term outweigh them. Reweight as for the gains, with one plain solve and two Huber solves,
+// followed here by three Tukey solves. The reference keeps 0. With the mean gauge the surface
+// common to all fields of a group that the overlaps cannot see (constant, and the slopes and square
+// terms every field of the group has free) is chosen so that the corrections, sampled on a 5 x 5
+// lattice of every box, have the least sum of squares.
 //
 // The report. For each overlap, the step of Join Fields before and after (overlap_step.h): the
 // median difference over the noise of the difference, the noise after a correction being the
@@ -52,17 +57,16 @@
 // value of its cells' last residuals over their uncertainties; a field's misfit is the median of
 // the disagreements of its overlaps.
 //
-// Sources, read for the study of mosaics and for this package; no code was taken from any:
+// Sources; no code was taken from any:
 // - M. Brown and D. G. Lowe, "Automatic panoramic image stitching using invariant features",
 //   International Journal of Computer Vision 74 (2007), 59-73: gain compensation by least
 //   squares over all overlaps with a prior on gains of 1.
 // - Seti Astro Suite Pro (Franklin Marek, GPL-3.0, https://github.com/setiastro/setiastrosuitepro),
-//   mosaic_master.py, solve_global_panel_match: the rules that a gain is used only where the
-//   overlaps pin it to 2 % and a slope only along an axis where the overlaps lie on both sides of
-//   the centre, and weak priors for what the overlaps leave open.
-// - Siril 1.4 (Team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril),
-//   src/stacking/normalization.c: a joint weighted least squares of scale and offset over all
-//   pairs of frames with a fixed reference.
+//   mosaic_master.py, solve_global_panel_match, as ideas: a gain counts only if the overlaps pin
+//   it to 2 %, a slope is free along an axis only with overlaps on both sides of the field's
+//   centre, and weak priors hold the rest. The 2 % and the third of the half width from which an
+//   overlap counts as lying on one side are the same as there; the widths of the priors are
+//   Starbench's own.
 // - Montage (California Institute of Technology, BSD-3-Clause, http://montage.ipac.caltech.edu),
 //   mBgModel: planes fitted to the differences of overlapping images and solved together.
 //   See https://irsa.ipac.caltech.edu/Montage/docs/m101tutorial.html.
@@ -70,9 +74,13 @@
 //   35 (1964), 73-101; A. E. Beaton and J. W. Tukey, "The fitting of power series, meaning
 //   polynomials, illustrated on band-spectroscopic data", Technometrics 16 (1974), 147-185: the
 //   weights of the reweighted least squares.
+// Read for comparison:
+// - Siril 1.4 (Team free-astro, GPL-3.0-or-later, https://gitlab.com/free-astro/siril),
+//   src/stacking/normalization.c: scale and offset over all pairs of frames by joint weighted
+//   least squares with a fixed reference.
 // - PixInsight's PhotometricMosaic script as its author describes it (J. Murphy, PixInsight
 //   Forum, thread "PhotometricMosaic 4.0", https://pixinsight.com/forum/index.php?threads/
-//   photometricmosiac-4-0.14838/): read, nothing taken.
+//   photometricmosiac-4-0.14838/); nothing was taken.
 
 #include <starbench/field_matching.h>
 #include <starbench/star_measurement.h>
@@ -81,6 +89,7 @@
 #include "mosaic/least_squares.h"
 #include "mosaic/overlap_step.h"
 #include "process/parallel.h"
+#include "spectra/star_photometry_detail.h"
 #include "text/number_text.h"
 
 #include <algorithm>
@@ -366,6 +375,21 @@ bool disc_lacks_data(const Overlap& overlap, double x, double y, double radius) 
     return false;
 }
 
+/// The most by which the radii of the field with the narrower stars are widened: beyond it
+/// the photometry takes no aperture.
+constexpr double widest_common_radii = 2.5;
+
+/// The options that give a field whose stars have the FWHM own the aperture and annulus of one
+/// whose stars have the greater FWHM wider.
+StarPhotometryOptions common_radii(double own, double wider) {
+    const double factor = std::min(wider / own, widest_common_radii);
+    StarPhotometryOptions options;
+    options.aperture *= factor;
+    options.annulus_inner *= factor;
+    options.annulus_outer *= factor;
+    return options;
+}
+
 /// The stars and the mask of an overlap.
 void measure_overlap(Overlap& overlap, const std::vector<Field>& fields, bool with_stars,
                      const ExecutionContext& context) {
@@ -389,10 +413,24 @@ void measure_overlap(Overlap& overlap, const std::vector<Field>& fields, bool wi
     if (positions.empty()) {
         return;
     }
-    const StarPhotometryResult in_a =
-        measure_star_fluxes(crop_a, positions, {}, context.part(0.4, 0.7));
-    const StarPhotometryResult in_b =
-        measure_star_fluxes(crop_b, positions, {}, context.part(0.7, 1.0));
+    // Each field with its own radii, then the one with the narrower stars with those of the other.
+    const detail::PhotometryStars stars_a =
+        detail::find_photometry_stars(crop_a, {}, context.part(0.4, 0.65));
+    const detail::PhotometryStars stars_b =
+        detail::find_photometry_stars(crop_b, {}, context.part(0.65, 0.9));
+    StarPhotometryResult in_a =
+        detail::measure_fluxes_at(crop_a, stars_a, positions, {}, context.part(0.9, 0.93));
+    StarPhotometryResult in_b =
+        detail::measure_fluxes_at(crop_b, stars_b, positions, {}, context.part(0.93, 0.96));
+    if (in_a.fwhm > 0.0 && in_a.fwhm < in_b.fwhm) {
+        in_a =
+            detail::measure_fluxes_at(crop_a, stars_a, positions,
+                                      common_radii(in_a.fwhm, in_b.fwhm), context.part(0.96, 1.0));
+    } else if (in_b.fwhm > 0.0 && in_b.fwhm < in_a.fwhm) {
+        in_b =
+            detail::measure_fluxes_at(crop_b, stars_b, positions,
+                                      common_radii(in_b.fwhm, in_a.fwhm), context.part(0.96, 1.0));
+    }
     const double fwhm = std::max(in_a.fwhm, in_b.fwhm);
     const double limit = std::max(1.0, fwhm / 2.0);
     const double reach = std::max(in_a.annulus_outer, in_b.annulus_outer);
@@ -411,7 +449,8 @@ void measure_overlap(Overlap& overlap, const std::vector<Field>& fields, bool wi
             continue;
         }
         const double offset = std::hypot(first.x - second.x, first.y - second.y);
-        if (offset > limit || disc_lacks_data(overlap, first.x, first.y, reach)) {
+        if (offset > limit || disc_lacks_data(overlap, first.x, first.y, reach) ||
+            disc_lacks_data(overlap, second.x, second.y, reach)) {
             continue;
         }
         StarPair pair;
@@ -778,7 +817,9 @@ FreeTerms free_terms(const Field& field, std::size_t index, const std::vector<Ov
         if (overlap.a != index && overlap.b != index) {
             continue;
         }
-        // The cells of the first channel: every channel has them at the same places.
+        // The cells of the first channel decide for all, so that the channels of a field solve the
+        // same terms. The others have them at the same places, but for a cell that the clipping
+        // leaves too few pixels in one channel only.
         for (const Cell& cell : overlap.cells.empty() ? std::vector<Cell>{} : overlap.cells[0]) {
             const double u = field.u(cell.x);
             const double w = field.w(cell.y);
@@ -1558,6 +1599,9 @@ FieldMatch match_fields(std::span<const FieldImage> inputs, const MatchOptions& 
                             groups[group_of[k]].size() > 1 && (mean_gauge || !fixed[k]);
         matched.slope_x_held = solves && !free[k][1];
         matched.slope_y_held = solves && !free[k][2];
+        if (solves && options.background == FieldBackground::curved) {
+            matched.curvature_held = {!free[k][3], !free[k][4], !free[k][5]};
+        }
         FieldCorrection correction;
         correction.name = fields[k].name;
         correction.box = fields[k].box;
@@ -1778,6 +1822,18 @@ std::vector<std::string> match_report_lines(const MatchReport& report) {
                      : field.slope_x_held                     ? "the slope across x"
                                                               : "the slope across y");
         }
+        std::vector<std::string> bends;
+        for (std::size_t t = 0; t < field.curvature_held.size(); ++t) {
+            if (field.curvature_held[t]) {
+                bends.emplace_back(std::array{"x^2", "x y", "y^2"}[t]);
+            }
+        }
+        for (std::size_t i = 0; i < bends.size(); ++i) {
+            line += (i == 0                  ? "; curvature held at 0: "
+                     : i + 1 == bends.size() ? " and "
+                                             : ", ") +
+                    bends[i];
+        }
         line += "; noise " + list_text(field.noise, -1) + " before, " +
                 list_text(field.corrected_noise, -1) + " after; misfit " +
                 rounded(field.misfit, 2) + ".";
@@ -1808,8 +1864,9 @@ MatchOptions match_options(const ParameterSet& parameters) {
                          : model == "curved" ? FieldBackground::curved
                                              : FieldBackground::plane;
     const std::string& reference = parameters.choice("reference");
-    options.mean_gauge = reference == "mean";
-    options.catalogue = reference == "catalogue";
+    // The catalogue ties the gains; without gains only its gauge of the backgrounds is left.
+    options.catalogue = reference == "catalogue" && options.gains;
+    options.mean_gauge = reference == "mean" || (reference == "catalogue" && !options.gains);
     if (reference == "field") {
         options.reference = parameters.text("reference_field");
         // Spaces around a name do not count, as in the list of fields.

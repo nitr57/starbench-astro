@@ -12,7 +12,7 @@
 // - M. R. Calabretta and E. W. Greisen, "Representations of celestial coordinates in FITS",
 //   A&A 395, 1077 (2002) (Paper II): the projection TAN (section 5.1.3), the spherical rotation
 //   to celestial coordinates (section 2.3, with LONPOLE 180 degrees, the default for zenithal
-//   projections), RADESYS and EQUINOX (section 3.1);
+//   projections away from the north pole), RADESYS and EQUINOX (section 3.1);
 // - D. L. Shupe et al., "The SIP Convention for Representing Distortion in FITS Image Headers",
 //   ASP Conference Series 347, 491 (2005): the polynomials A and B added to the pixel offsets
 //   before the linear transformation, and AP and BP for the way back.
@@ -176,15 +176,21 @@ struct WorldCoordinatesReading {
     /// "the projection SIN is not supported"); empty when there is a solution or the header has
     /// no such keywords.
     std::string problem;
+    /// With a solution: which distortion terms of the header are not in it, because CTYPE does not
+    /// announce them (PVi_j, or SIP terms without -SIP), a sentence without its full stop;
+    /// empty when there are none.
+    std::string note;
 };
 
 /// Reads the solution from header keywords: CTYPE1 RA---TAN and CTYPE2 DEC--TAN (or both with
 /// -SIP), CRVAL1/2, CRPIX1/2 and the linear transformation as CD1_1..CD2_2, as PC1_1..PC2_2 with
-/// CDELT1/2, or as CDELT1/2 with CROTA2 (Paper I, section 6.1); CUNIT deg or absent; RADESYS ICRS,
-/// or FK5 with EQUINOX 2000 (taken as ICRS, which differs by less than 0.03 arcseconds), or none
-/// (ICRS); LONPOLE 180 or absent; with -SIP, A_ORDER, A_p_q, B_ORDER, B_p_q and optionally
-/// AP_ORDER, AP_p_q, BP_ORDER, BP_p_q. Keyword values may be integers, reals or text that holds
-/// a number.
+/// CDELT1/2, or as CDELT1/2 with CROTA2 (Paper II, section 6.1); CUNIT deg or absent; RADESYS ICRS,
+/// or FK5 with EQUINOX 2000 or none (taken as ICRS, which differs by less than 0.03 arcseconds), or
+/// no RADESYS (ICRS); LONPOLE 180 or absent, which means 0 for a reference point at the north pole
+/// (CRVAL2 90), where 0 is read as well: the solution then has the right ascension CRVAL1 + 180,
+/// which is the same with LONPOLE 180; with -SIP, A_ORDER, A_p_q, B_ORDER, B_p_q and optionally
+/// AP_ORDER, AP_p_q, BP_ORDER, BP_p_q. Keyword values may be integers, reals or text that holds a
+/// number.
 [[nodiscard]] WorldCoordinatesReading read_world_coordinates(const ImageMetadata& metadata);
 
 /// Whether the keyword belongs to a world coordinate system (FITS WCS or SIP): the ones
@@ -249,9 +255,9 @@ struct ApproximatePointing {
     double binning = 1.0;
     std::string binning_keyword;
     /// Arcseconds per pixel: 206.265 times pixel_size divided by focal_length, else PIXSCALE or
-    /// SCALE as the header gives them. A program that writes the pixel size before binning makes
-    /// the first the scale of the unbinned sensor; a solver that does not succeed at this scale
-    /// can try it multiplied by the binning.
+    /// SCALE as the header gives them; a value outside 0.01 to 3600 counts as none. A program that
+    /// writes the pixel size before binning makes the first the scale of the unbinned sensor; a
+    /// solver that does not succeed at this scale can try it multiplied by the binning.
     std::optional<double> pixel_scale;
     /// The keywords the scale comes from: "FOCALLEN/XPIXSZ" (or another pixel size keyword),
     /// "PIXSCALE" or "SCALE".

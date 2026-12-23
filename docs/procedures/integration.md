@@ -54,8 +54,9 @@ and the **Output folder**. The section Region restricts the run to a rectangle.
 
 - **New images**, the setting at first: the result and the rejection maps open as new, unsaved images.
 - **Files:** they are written into the output folder as `Integration.fits`, `Rejection_low.fits` and
-  `Rejection_high.fits`. Existing files are not replaced. The run notices them only when it writes,
-  after the whole integration: it then ends with a message, and the result is lost.
+  `Rejection_high.fits`. Existing files are not replaced: if one of the files to be written is there
+  already, the run ends with a message before it reads a frame. If one appears during the run, the run
+  ends with a message when it writes, and the result is lost.
 - **Files and new images** does both.
 
 **Running.** **Integrate** is switched off as long as something is missing, and the line below the
@@ -63,7 +64,7 @@ options says what: no frame is in the list or ticked, the marked reference is no
 image of the list was closed or is at work, the keyword or a folder is missing, local normalisation
 data are chosen but for neither side, the weight formula or another field is not valid, or the low
 value of the range rejection is not below the high one. While it runs, the window shows the progress
-and **Cancel**; closing the window cancels too. No file is left behind then.
+and **Cancel**; closing the window asks whether to cancel. A cancelled run leaves no file behind.
 
 Afterwards the list shows weight, noise, scale and the share of samples rejected low and high for
 every frame. For a frame that was left out it says so in place of the weight, with the reason in the
@@ -104,6 +105,8 @@ for one frame only is replaced:
 - NOISE00, NOISE01 … hold the [noise of the result](#noise-of-the-result), and MNOISE00, MNOISE01 … the
   noise measured on it. Both are left out if `evaluate_noise` is off.
 - Weights stored in a frame, its PSF signal and mean times such as DATE-AVG are removed.
+- The keywords of [Flux Calibration](../processes/flux_calibration.md) are removed, because their zero
+  points hold for the reference frame alone. The report says so; calibrate the result instead.
 - The astrometric solution follows the rule for
   [images made from images](../methods/world-coordinates.md#images-made-from-images). A rectangle
   smaller than the frame has none.
@@ -166,8 +169,8 @@ it. The idea of the share is from [S3].
 | Low growth | `large_scale_low_growth` | Rejection | whole number from 0 to 8 | `2` | `large_scale` is `low` or `both` | How far a large area grows, in steps of half the size it starts from (2 to the power of the layers less one pixels). |
 | High layers | `large_scale_high_layers` | Rejection | whole number from 1 to 6 | `2` | `large_scale` is `high` or `both` | Areas narrower than about 2 to the power of this many pixels are not grown. |
 | High growth | `large_scale_high_growth` | Rejection | whole number from 0 to 8 | `2` | `large_scale` is `high` or `both` | How far a large area grows, in steps of half the size it starts from (2 to the power of the layers less one pixels). |
-| From | `weights` | Weights | one of `noise`, `snr`, `psf_signal`, `psf_snr`, `exposure_time`, `stored`, `formula`, `keyword`, `none` | `noise` | | How much each frame counts in the average.<br>`noise` (Noise): the inverse of the frame's noise variance after scaling: the least noise in the result.<br>`snr` (Signal to noise): the square of the frame's scale over its noise.<br>`psf_signal` (PSF signal): the light of the stars inside their fitted profiles times how concentrated it is, over the noise and the spread of the background: frames through cloud or haze, with softer stars or more noise count less. Read from the header where calibration or debayering wrote it, else measured; where the frames name different profiles, those of another profile than the present one are measured anew.<br>`psf_snr` (PSF signal to noise): the light of the stars squared over the noise squared.<br>`exposure_time` (Exposure time): the exposure time of the header (EXPTIME or EXPOSURE).<br>`stored` (Stored weights): use channel weights or the SSWEIGHT keyword.<br>`formula` (Formula): compute a weight from frame measurements.<br>`keyword` (Keyword): the number in the header keyword named below.<br>`none` (None): every frame counts the same. |
-| Weight formula | `weight_formula` | Weights | text of at most 512 bytes | `psf_signal / max(fwhm, 0.1)` | `weights` is `formula` | A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background, noise, exposure (seconds), psf_signal and snr (PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review.<br>Examples: `psf_signal / max(fwhm, 0.1)`; `stars * (1 - eccentricity)`; `exposure` |
+| From | `weights` | Weights | one of `noise`, `snr`, `psf_signal`, `psf_snr`, `exposure_time`, `stored`, `formula`, `keyword`, `none` | `noise` | | How much each frame counts in the average.<br>`noise` (Noise): the inverse of the frame's noise variance after scaling: the least noise in the result.<br>`snr` (Signal to noise): the square of the frame's scale over its noise.<br>`psf_signal` (PSF signal): the light of the stars inside their fitted profiles times how concentrated it is, over the noise and the spread of the background: frames through cloud or haze, with softer stars or more noise count less. Read from the header where calibration or debayering wrote it, else measured; where the frames name different profiles, those of another profile than the present one are measured anew.<br>`psf_snr` (PSF signal to noise): the light of the stars squared over the noise squared.<br>`exposure_time` (Exposure time): the exposure time of the header (TEXPTIME, else EXPTIME, else EXPOSURE).<br>`stored` (Stored weights): use channel weights or the SSWEIGHT keyword.<br>`formula` (Formula): compute a weight from frame measurements.<br>`keyword` (Keyword): the number in the header keyword named below.<br>`none` (None): every frame counts the same. |
+| Weight formula | `weight_formula` | Weights | text of at most 512 bytes | `psf_signal / max(fwhm, 0.1)` | `weights` is `formula` | A non-negative weight per channel. Use fwhm, eccentricity, stars (detected candidates), background (or median), noise, exposure (seconds), psf_signal and snr (or psf_snr; PSF signal to noise). When a resumed stack lacks candidate counts for any light, stars counts fitted stars throughout that stack. Zero excludes the frame. Try the formula in Frame Review.<br>Examples: `psf_signal / max(fwhm, 0.1)`; `stars * (1 - eccentricity)`; `exposure` |
 | Least weight | `minimum_weight` | Weights | real number from 0 to 0.99 | `0.005` | `weights` is `noise`, `snr`, `psf_signal`, `psf_snr`, `exposure_time`, `keyword`, `formula` or `stored` | Frames whose weight is below this share of the highest are left out. |
 | Overshooting weights | `weight_overshoot` | Weights | one of `none`, `median`, `leave_out` | `none` | `weights` is `noise`, `snr`, `psf_signal`, `psf_snr`, `exposure_time`, `keyword`, `formula` or `stored` | What becomes of a frame whose weight lies far above the others' (beyond the limit below times the upper quartile of the weights; from four frames on): such a weight comes from a noise keyword that does not fit, other settings or a frame without sky rather than from a good frame, and would make one frame most of the result.<br>`none` (Kept): every weight counts as it is.<br>`median` (Median weight): the frame counts with the median weight of the frames.<br>`leave_out` (Left out): the frame is left out. |
 | Overshoot above | `weight_overshoot_limit` | Weights | real number from 2 to 1000 × | `10` × | `weight_overshoot` is `median` or `leave_out`, and `weights` is `noise`, `snr`, `psf_signal`, `psf_snr`, `exposure_time`, `keyword`, `formula` or `stored` | The factor of the upper quartile of the weights above which a weight overshoots. |
@@ -351,14 +354,14 @@ $$
 $$
 
 Code: `engine/src/frames/integration.cpp`, function `integrate_frames`.
-Source: [S4] for the ratio at the level of the reference; the scale of the result as the weighted mean
-of the scales of the frames is Starbench's choice: measured on the result, it would shrink with the
+Source: [S4] for the ratio at the level of the reference; the scale of the result as the mean of the
+scales of the frames is Starbench's choice: measured on the result, it would shrink with the
 noise and hide the reduction where the noise dominates it.
 
 $K$ brings the noise of the result to the scale of the reference, so that both numbers belong to the
-same signal. The $w_i$ here are always the weights of the frames, also with `median`, `minimum` and
-`maximum`. Equal frames give about $\sqrt{N}$ for an average and
-$\sqrt{2N/\pi}$ for a median, if few samples are rejected.
+same signal. The $w_i$ here are the weights of the frames with `average`. With `median`, `minimum` and
+`maximum`, which use no weights, every $w_i$ is 1. Equal frames give about $\sqrt{N}$ for an average
+and $\sqrt{2N/\pi}$ for a median, if few samples are rejected.
 
 ### How close it comes
 
@@ -423,7 +426,9 @@ The pages named above give the accuracy of the rejection, the normalisation and 
 that is in the list twice, a gain, offset, binning or temperature that differs from the reference,
 with the weights `none` and `keyword` also an exposure that does, a sensor model that is off by more
 than a factor of 2, missing local data that made the run fall back to the normalisation of whole
-frames, and frames without a common area.
+frames, local data [made from other samples](../formats/local-normalisation.md#what-integration-checks)
+than the frame holds now, a flux calibration of the reference that was not kept, and frames without a
+common area.
 
 ## GPU
 

@@ -65,8 +65,8 @@
 // (https://github.com/ofrohn/d3-celestial/issues/161 and /162); the project's code is under
 // BSD-3-Clause.
 //
-// Positions of B1875, B1900 and B1950 are brought to J2000 by precession (annotation/
-// sky_frames.h), galactic ones by the rotation of the Hipparcos catalogue.
+// Positions of B1875 and B1950 are brought to J2000 by precession (annotation/sky_frames.h),
+// galactic ones by the rotation of the Hipparcos catalogue.
 //
 // Cross-identification. The sets join the catalogue in the order of object_catalogue_sets, after
 // OpenNGC, whose designation an object keeps (Messier, NGC, IC, Caldwell, Barnard); a set joined
@@ -584,7 +584,8 @@ std::vector<SkyObject> read_vdb(std::string_view text, const std::map<int, SkyPo
                 position = star->second;
             }
         }
-        const double radius = std::max(real(line, 71, 75), real(line, 77, 81));
+        // The larger of the radii on the blue and the red plate; fmax passes over a missing one.
+        const double radius = std::fmax(real(line, 71, 75), real(line, 77, 81));
         objects.push_back(made(SkyObjectKind::reflection_nebula, "vdB " + std::to_string(*number),
                                position, 2.0 * radius));
     }

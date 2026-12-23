@@ -38,6 +38,7 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QPushButton>
 #include <QStatusBar>
 
 #include <algorithm>
@@ -364,6 +365,13 @@ ProcessIconWorkspace::ProcessIconWorkspace(MainWindow& window, QMdiArea& workspa
     connect(icons_, &ProcessIcons::store_failed, this, [this](const QString& message) {
         window_.log().warning(
             tr("The process icons could not be kept for the next start: %1").arg(message));
+    });
+    connect(icons_, &ProcessIcons::store_kept_aside, this, [this](const QString& path) {
+        report(tr("Process icons kept in %1: %2")
+                   .arg(QDir::toNativeSeparators(icons_->store_file()),
+                        ProcessIcons::tr("The file as it was is kept as %1.")
+                            .arg(QDir::toNativeSeparators(path))),
+               false);
     });
     // A window that comes to the front, such as a newly opened image, ends the icons' turn in
     // front.
@@ -979,16 +987,38 @@ void ProcessIconWorkspace::save_with_dialog(bool all) {
         return;
     }
     const auto title = tr("Save Process Icons");
-    QString path = file_dialogs::save_file(&window_, title, {}, file_filter(), nullptr, false);
-    if (path.isEmpty()) {
-        return;
+    QString path;
+    std::optional<bool> replace;
+    for (bool chosen = false; !chosen;) {
+        path = file_dialogs::save_file(&window_, title, {}, file_filter(), nullptr, false);
+        if (path.isEmpty()) {
+            return;
+        }
+        if (QFileInfo(path).suffix().isEmpty()) {
+            path += QLatin1Char('.') + QString::fromLatin1(process_icon_extension);
+        }
+        replace = file_dialogs::confirm_save(&window_, title, path);
+        if (!replace)
+            return;
+        const QString newer = *replace ? read_process_icon_file(path).newer_version : QString();
+        if (newer.isEmpty())
+            break;
+        QMessageBox question(
+            QMessageBox::Warning, title,
+            tr("“%1” was written by a newer version of Starbench (format version %2). Saving "
+               "here loses what this version does not know of it. Save As lets you keep both "
+               "files.")
+                .arg(QDir::toNativeSeparators(path), newer),
+            QMessageBox::Save | QMessageBox::Cancel, &window_);
+        question.setObjectName(QStringLiteral("newer_icon_file"));
+        const QAbstractButton* other =
+            question.addButton(tr("Save &As..."), QMessageBox::ActionRole);
+        question.setDefaultButton(QMessageBox::Cancel);
+        question.exec();
+        chosen = question.clickedButton() == question.button(QMessageBox::Save);
+        if (!chosen && question.clickedButton() != other)
+            return;
     }
-    if (QFileInfo(path).suffix().isEmpty()) {
-        path += QLatin1Char('.') + QString::fromLatin1(process_icon_extension);
-    }
-    const auto replace = file_dialogs::confirm_save(&window_, title, path);
-    if (!replace)
-        return;
     const QString error = icons_->save(path, ids, *replace);
     if (!error.isEmpty()) {
         report(tr("The process icons were not saved: %1").arg(error), true);
@@ -1026,6 +1056,9 @@ void ProcessIconWorkspace::load_files(const QStringList& paths) {
                                .arg(shown));
         for (const QString& problem : reading.problems) {
             problems << tr("%1: %2").arg(shown, problem);
+        }
+        if (!reading.newer_version.isEmpty()) {
+            problems << tr("%1: %2").arg(shown, newer_icon_file_text(reading.newer_version));
         }
     }
     icons_->set_selection(loaded);

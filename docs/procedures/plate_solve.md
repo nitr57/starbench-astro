@@ -129,7 +129,7 @@ The search itself has six steps:
 
 1. **Stars.** The stars of the image are found and measured as
    [Star detection](../methods/star-detection.md) and [Star profiles](../methods/star-profiles.md)
-   describe. Spots much longer than wide are left out, unless fewer than 8 stars would remain. The
+   describe. Spots much longer than wide are left out, unless fewer than 9 stars would remain. The
    25 brightest form triangles; up to 600 check and fit a solution.
 2. **Trial fields.** The search starts at the centre given (the hint). If the image does not match
    there, trial centres on rings around it follow, out to the search radius. Every scale in question
@@ -161,7 +161,8 @@ The search itself has six steps:
 
    The deeper answer is used if it goes deeper than that of the search. The last fit is taken if it
    holds more pairs than the fit of the search, passes the check among all stars and keeps the scale
-   within the same limits. Otherwise the solution of the search stands.
+   within the same limits. Otherwise the solution of the search stands. Pairing and fitting repeat up
+   to four times here; if a round fails, the fit of the round before it counts.
 
 Code: `engine/src/astrometry/plate_solver.cpp`, functions `make_trials`, `query`, `try_field`, `verify`,
 `refine`, `conclude`, `run` and `solve_plate`; `engine/src/astrometry/triangle_match.cpp`, function
@@ -207,11 +208,11 @@ arcseconds, the order fitted, scale, rotation, mirroring, centre, field size, ho
 off and the epoch, and with `fit_stars` how deep the catalogue stars of the last fit went, how deep
 the search's went, and the sky tiles they came from (`plate_fit_source_text` puts that into words:
 "the local catalogue", "the cache and the online services"). A failure has a status and a sentence:
-`no_hint` (no centre), `too_few_stars` (fewer than 8), `no_catalogue` (the catalogue's own message,
+`no_hint` (no centre), `too_few_stars` (fewer than 9), `no_catalogue` (the catalogue's own message,
 such as online queries being off), `no_match` (naming the radius and the scales tried),
 `out_of_time`, `cancelled`.
 
-Distortion beyond SIP order 5, fewer than 8 stars, or a sky the
+Distortion beyond SIP order 5, fewer than 9 stars, or a sky the
 catalogue does not cover (no local tiles and no online queries) fail with a message. No real image
 is part of the tests: they use synthetic fields (`tests/plate_test_support.*`) made from a synthetic
 sky with a realistic density of stars by magnitude, with noise, hot pixels, gradients, missing and
@@ -219,10 +220,10 @@ extra stars, mirroring, poles, RA 0, distortion up to order 4 and proper motion.
 
 **Time.** A run has a budget of 120 seconds unless the command line or Python sets another. It starts
 when the stars of the image have been found. It covers the blind solver too, which gets at most 30
-seconds of it, plus a minute for its own start. If it runs out during the search, the run fails. If it
-runs out during the last fit, no further round follows: what the finished rounds gave is taken if it
-passes the checks, otherwise the solution of the search stands. A request that is under way is not
-interrupted by it.
+seconds of it, plus a minute for its own start. If it runs out during the search, the run fails.
+If it runs out during the last fit, no further round follows: the fit of the last finished round is
+taken if it passes the checks. Otherwise, and without a finished round, the solution of the search
+stands. A request that is under way is not interrupted by it.
 
 Process › Astrometry › Plate Solve opens a window in the workspace with the hint (centre in
 sexagesimal form; pixel scale, or focal length and pixel size, prefilled from the header or an
@@ -275,6 +276,9 @@ $$
 s_j = 0.3 \cdot 1.4^{j}, \qquad j = 0, 1, 2, \ldots, \qquad s_j \le 30
 $$
 
+The last step, 23.8, reaches up to 28.6. A last scale of $30 / (1 + \tau) = 25$ follows it, so that
+the ladder covers 0.3 to 30 arcseconds per pixel.
+
 Code: `engine/src/astrometry/plate_solver.cpp`, function `make_trials`.
 Starbench's choice: steps of 1.4 with a tolerance of 0.2 make neighbouring ranges overlap.
 
@@ -307,15 +311,18 @@ Chance alone gives $E$ pairs on average. A solution needs more:
 
 $$
 E = \frac{N_c N_i \pi r^2}{w h}, \qquad
-N \ge \max \left( 8, 2 + E + \max \left( 6 \sqrt{E}, 4 \right) \right)
+N \ge \max \left( 9, 2 + \max \left( E + \max \left( 6 \sqrt{E}, 4 \right), C(E) \right) \right)
 $$
 
 Code: `engine/src/astrometry/plate_solver.cpp`, functions `needed_pairs` and `conclude`.
 Source: [S1] for the idea to accept a suggestion only if chance cannot explain it; the count of pairs
 against its mean by chance is Starbench's choice: $E$ is the mean of a Poisson count, whose standard
-deviation is $\sqrt{E}$. The code gives no reason for the numbers 2, 4 and 6.
-[Star matching](../methods/star-matching.md#the-form-used-by-the-plate-solver) lists how this test
-differs from that for frames.
+deviation is $\sqrt{E}$. The code gives no reason for the numbers 2, 4 and 6. 9 is the least number of
+pairs that [the fit](#the-fit) needs.
+
+$C(E)$ is the number of pairs that chance reaches with a probability of at most $10^{-6}$, see [Star
+matching](../methods/star-matching.md#the-form-used-by-the-plate-solver), where the other differences
+from the matching of frames are listed too.
 
 $r$ is $0.004 H$, but at least 3 and at most 8 pixels. After the first rounds
 of the fit it becomes five times the RMS of the residuals, but at least 2 pixels and at most the first
@@ -407,7 +414,7 @@ with deeper stars brought the largest error from 0.54 to 0.12 pixels; on eight s
 - **Stretched images** are solved too. The tests hold them to the same limits as linear ones.
 - **NaN** and saturated samples matter only for the stars they touch; see [Star
   detection](../methods/star-detection.md).
-- **Few stars.** With fewer than 8 stars in the image the run ends before it asks the catalogue.
+- **Few stars.** With fewer than 9 stars in the image the run ends before it asks the catalogue.
 - **Mirrored images** need no setting. The result says that the image is mirrored.
 - **Wrong centre.** The search finds nothing if the centre is off by clearly more than the search
   radius. A blind solver, if there is one, is then asked unless Blind solve is off. Or widen the
@@ -431,10 +438,10 @@ threads (`tests/plate_solver_test.cpp`).
   memory. It raises `PlateSolveError` if none is found. With `apply=False` the image stays as it is.
 
 The time budget is `--timeout` and `timeout`, in seconds; 0 means no limit. The order 0 fits no
-distortion. Without centre and scale both read them from the header keywords. Unlike the window, they
-prefer the header's RA and DEC to an earlier solution, and they do not take its scale. The options for
-the catalogue are those of [Star catalogue](star_catalogue.md); see also [Command
-line](../cli.md#plate-solving) and [Python](../python.md#astrometry-and-the-catalogue).
+distortion. Without centre and scale both take them from an earlier solution of the image, else from
+the header keywords, as the window does. If an earlier solution is wrong, give the centre and the
+scale. The options for the catalogue are those of [Star catalogue](star_catalogue.md); see also
+[Command line](../cli.md#plate-solving) and [Python](../python.md#astrometry-and-the-catalogue).
 
 ## Sources
 

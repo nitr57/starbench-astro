@@ -131,6 +131,7 @@ class FileBrowserWindow : public QWidget {
         /// What the files asked for are: images, other files, or a program.
         browser::Content content = browser::Content::images;
         std::optional<bool> compress_xisf = {};
+        std::optional<bool> checksum_xisf = {};
     };
 
     /// Lists a folder (list_folder with every file unless a test gives another).
@@ -263,6 +264,7 @@ class FileBrowserWindow : public QWidget {
     [[nodiscard]] QLineEdit* new_folder_field() const noexcept { return new_folder_field_; }
     [[nodiscard]] QLineEdit* file_name_field() const noexcept { return file_name_field_; }
     [[nodiscard]] bool compress_xisf() const;
+    [[nodiscard]] bool checksum_xisf() const;
     [[nodiscard]] QComboBox* format_box() const noexcept { return format_box_; }
     [[nodiscard]] QPushButton* replace_button() const noexcept { return replace_button_; }
     [[nodiscard]] QPushButton* stop_button() const noexcept { return stop_button_; }
@@ -433,7 +435,9 @@ class FileBrowserWindow : public QWidget {
     QLineEdit* file_name_field_ = nullptr;
     QComboBox* format_box_ = nullptr;
     QCheckBox* compress_xisf_ = nullptr;
+    QCheckBox* checksum_xisf_ = nullptr;
     bool offer_compression_ = false;
+    bool offer_checksums_ = false;
     QStackedWidget* footer_ = nullptr;
     QProgressBar* progress_ = nullptr;
     QPushButton* stop_button_ = nullptr;

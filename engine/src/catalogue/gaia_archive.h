@@ -81,7 +81,8 @@ enum class AnswerFormat {
 [[nodiscard]] HttpRequest spectrum_request(const std::vector<std::int64_t>& source_ids);
 
 /// An answer that ends before its end, such as a FITS table with fewer bytes than its rows take:
-/// the transfer was cut off. Like a request that got no answer in time, it is sent once more.
+/// the transfer was cut off. As after a request that got no answer in time, the next service is
+/// asked.
 class IncompleteAnswer : public CatalogueTimeout {
   public:
     using CatalogueTimeout::CatalogueTimeout;

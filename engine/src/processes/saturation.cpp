@@ -204,8 +204,8 @@ ProcessDeclaration saturation_declaration() {
             .identifier = "hue_width",
             .label = "Hue range",
             .help = "How wide the range of hues around Hue is that changes fully. 360 changes "
-                    "every hue, grey included; less leaves the other hues and grey as they "
-                    "are.",
+                    "every hue; less leaves the other hues as they are. Pure grey has no hue and "
+                    "never changes.",
             .kind = RealParameter{.default_value = 360.0,
                                   .minimum = 0.0,
                                   .maximum = 360.0,

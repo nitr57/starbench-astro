@@ -36,13 +36,13 @@ circle with spikes) differ.
 
 The lines that lie under the markers, LINES below, are checked as they show over the picture:
 each colour laid over it at the opacity it is painted with (the grid 0.2, the dashed borders of
-the constellations 0.5, their figure lines 0.65 in Chart and 0.5 in Quiet). The figure lines are
-a calm light blue, apart from the warm borders and the faint grey grid in hue and lightness for
-every kind of colour vision, and faint enough that a marker's colour stays the strongest thing
-about it. Their contrast with the sky stays low on purpose: they are guides, not text. Over a
-blue nebula the figure lines and the grid come close in colour (both are cool and faint there);
-the form tells them apart: the grid runs from edge to edge along the coordinates and is
-labelled, a figure line joins stars and stops short of them.
+the constellations 0.5, their figure lines 0.65 in Chart, 0.5 in Quiet and 0.45 in Poster, which
+has no grid). The figure lines are a calm light blue, apart from the warm borders and the faint
+grey grid in hue and lightness for every kind of colour vision, and faint enough that a marker's
+colour stays the strongest thing about it. Their contrast with the sky stays low on purpose:
+they are guides, not text. Over a blue nebula the figure lines and the grid come close in colour
+(both are cool and faint there); the form tells them apart: the grid runs from edge to edge
+along the coordinates and is labelled, a figure line joins stars and stops short of them.
 
 Run: python3 -I engine/src/annotation/check_colours.py
 """
@@ -75,10 +75,12 @@ LINES = {
     "border": ("DBC794", 0.5),
     "figure (Chart)": ("8FB0E8", 0.65),
     "figure (Quiet)": ("8FB0E8", 0.5),
+    "figure (Poster)": ("8FB0E8", 0.45),
 }
 HALO = (0.03, 0.03, 0.035)
 HALO_OPACITY = 0.7
 LEAST_CONTRAST = 4.5
+# What the picture may show under a marker; the values are Starbench's choice.
 BACKGROUNDS = {
     "dark sky": (0.06, 0.06, 0.07),
     "red nebula": (0.85, 0.25, 0.30),
@@ -230,7 +232,9 @@ def lines():
             f"{contrast(laid_over(rgb_of(hex_colour), opacity, b), b):5.2f}"
             for b in BACKGROUNDS.values())
         print(f"{name:18s} #{hex_colour} at {opacity:.2f} | {shown}")
-    print("Differences (CIE76) of the figure lines from the grid and the borders, as they show")
+    figures = [name for name in LINES if name.startswith("figure")]
+    print("Differences (CIE76) from the grid (g) and the borders (b), as they show, of " +
+          ", ".join(figures))
     for background_name, background in BACKGROUNDS.items():
         shown = {name: laid_over(rgb_of(hex_colour), opacity, background)
                  for name, (hex_colour, opacity) in LINES.items()}
@@ -240,7 +244,7 @@ def lines():
                 return lab(simulated(shown[name], deficiency))
             cells.append(f"{deficiency[:5]} " + " ".join(
                 f"{other[:1]}{math.dist(seen(figure), seen(other)):.0f}"
-                for figure in ("figure (Chart)", "figure (Quiet)")
+                for figure in figures
                 for other in ("grid", "border")))
         print(f"{background_name:12s} " + " | ".join(cells))
 

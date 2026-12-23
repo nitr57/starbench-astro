@@ -417,6 +417,7 @@ py::list curves_list(const py::object& folder) {
     for (std::size_t i = 0; i < listed.size(); ++i) {
         result.append(curve_dict(listed[i], i < builtin));
     }
+    raise_warnings(problems);
     return result;
 }
 
@@ -638,11 +639,12 @@ py::list camera_suggestions(const py::handle& source, const py::object& folder) 
     }
     const std::filesystem::path chosen = folder_argument(folder);
     CameraSuggestions suggestions;
+    std::vector<std::string> problems;
     {
         const EngineCall call;
         const py::gil_scoped_release release;
         const std::vector<Curve> known = available_curves(chosen);
-        const std::vector<CameraTableEntry> table = camera_table(nullptr, chosen);
+        const std::vector<CameraTableEntry> table = camera_table(&problems, chosen);
         suggestions = suggest_camera(metadata, channels, known, table, cfa_element);
     }
     static constexpr std::array<const char*, 4> topics{"camera_kind", "sensor", "front_filter",
@@ -669,6 +671,7 @@ py::list camera_suggestions(const py::handle& source, const py::object& folder) 
         entry["text"] = finding.text;
         list.append(entry);
     }
+    raise_warnings(problems);
     return list;
 }
 
@@ -734,7 +737,7 @@ void register_spectra(py::module_& m) {
           py::arg("identifier") = "", py::arg("name") = "", py::arg("column") = 2,
           "Reads a curve from a text file without keeping it: wavelength in column 1, the value "
           "in column (from 2), separated by a comma, semicolon, tab or spaces, with an optional "
-          "header line; units as the README says. kind: 'filter', 'sensor' or "
+          "header line; units as docs/formats/spectral-curves.md says. kind: 'filter', 'sensor' or "
           "'white_reference'. Raises ValueError with the line for a file that cannot be read.");
     m.def("import_spectral_curve", &import_curve, py::arg("path"), py::kw_only(), py::arg("kind"),
           py::arg("identifier") = "", py::arg("name") = "", py::arg("column") = 2,

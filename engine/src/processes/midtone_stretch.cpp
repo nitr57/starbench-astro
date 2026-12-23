@@ -69,8 +69,9 @@ ProcessDeclaration midtone_stretch_declaration() {
         "channel in Curves. A channel whose own points are at their defaults (0, 0.5 and 1) has "
         "no stretch of its own, and an image of fewer than three channels has none; with more, "
         "the further channels have only the stretch of all channels. Each channel by itself is "
-        "the earlier way of giving the channels their own points, kept so that settings stored "
-        "with it keep their meaning.\n"
+        "the earlier way of giving the channels their own points; settings stored with it keep "
+        "their meaning, and Display Stretch hands over a stretch whose channels differ with it "
+        "on.\n"
         "\n"
         "With the default settings the image is not changed, except that values below black or "
         "above white are clipped.";
@@ -135,8 +136,9 @@ ProcessDeclaration midtone_stretch_declaration() {
         ParameterDeclaration{
             .identifier = "channels_apart",
             .label = "Each channel by itself",
-            .help = "The earlier way of giving each channel its own points, kept so that "
-                    "settings stored with it keep their meaning. Off: Black point, Midtone and "
+            .help = "The earlier way of giving each channel its own points. Settings stored with "
+                    "it keep their meaning, and Display Stretch hands over a stretch whose "
+                    "channels differ with it on. Off: Black point, Midtone and "
                     "White point are those of all channels, after the single channels' own "
                     "stretches. On: those three are the red channel's, green and blue each have "
                     "their own below, further channels take the red channel's and a mono image "
@@ -204,26 +206,28 @@ class MidtoneStretch final : public detail::PointwiseAdjustment {
     MidtoneStretch() : PointwiseAdjustment(midtone_stretch_declaration()) {}
 
   protected:
+    /// The points of all channels (with Each channel by itself those of red), which every image
+    /// uses.
     [[nodiscard]] std::optional<std::string>
     check_combination(const ParameterSet& parameters) const override {
-        const bool apart = parameters.boolean("channels_apart");
-        for (std::size_t channel = 0; channel < (apart ? 3U : 1U); ++channel) {
-            const PointNames names = point_names(channel);
-            const double black = parameters.real(names.black);
-            const double white = parameters.real(names.white);
-            if (!(black < white)) {
-                const std::string of = channel == 0   ? (apart ? " of red" : "")
-                                       : channel == 1 ? " of green"
-                                                      : " of blue";
-                return "The black point" + of + " (" + detail::shortest_real_text(black) +
-                       ") must be below the white point" + of + " (" +
-                       detail::shortest_real_text(white) + ").";
+        return points_problem(parameters, 0);
+    }
+
+    /// The points of the single channels, where the image has the channels that use them.
+    [[nodiscard]] std::optional<std::string> check_size(const ParameterSet& parameters,
+                                                        const ImageSize& size) const override {
+        if (parameters.boolean("channels_apart")) {
+            for (std::size_t channel = 1; channel < std::min<std::size_t>(size.channels, 3);
+                 ++channel) {
+                if (auto problem = points_problem(parameters, channel)) {
+                    return problem;
+                }
             }
-        }
-        if (apart) {
             return std::nullopt;
         }
-        // The single channels' own points, which the stretch uses on a colour image.
+        if (size.channels < 3) {
+            return std::nullopt;
+        }
         for (std::size_t channel = 0; channel < 3; ++channel) {
             const std::string suffix(detail::channel_suffixes.at(channel));
             const double black = parameters.real("black_point" + suffix);
@@ -277,6 +281,24 @@ class MidtoneStretch final : public detail::PointwiseAdjustment {
     }
 
   private:
+    /// What is wrong with the points that point_names gives for the channel.
+    static std::optional<std::string> points_problem(const ParameterSet& parameters,
+                                                     std::size_t channel) {
+        const PointNames names = point_names(channel);
+        const double black = parameters.real(names.black);
+        const double white = parameters.real(names.white);
+        if (black < white) {
+            return std::nullopt;
+        }
+        const std::string of = channel == 1                           ? " of green"
+                               : channel == 2                         ? " of blue"
+                               : parameters.boolean("channels_apart") ? " of red"
+                                                                      : "";
+        return "The black point" + of + " (" + detail::shortest_real_text(black) +
+               ") must be below the white point" + of + " (" + detail::shortest_real_text(white) +
+               ").";
+    }
+
     [[nodiscard]] std::optional<detail::TileOperation>
     operation(std::size_t channels, const ParameterSet& parameters) const override {
         // The channel-specific prepass must still round on the CPU.

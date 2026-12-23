@@ -88,12 +88,16 @@ What a package holds:
   [Licensing](../licensing.md#curves-of-cameras-and-filters).
 - **Qt.** `cmake/StarbenchDeployQt.cmake` uses Qt's deployment support
   (`qt_generate_deploy_script`): the generic tool on Linux, which copies only Qt's and ICU's
-  libraries and leaves every other library to the system, `windeployqt` on Windows and
-  `macdeployqt` on macOS. It needs Qt 6.10 or newer (for the choice of plugins) and a shared Qt;
-  the program itself still builds with Qt 6.4. The packages carry Qt's platform plugins for the
-  desktop and the offscreen platform, which `--self-test` uses in the smoke test, but no
-  translations of Qt. Which modules of Qt a package holds is described in
-  [Licensing](../licensing.md#packages).
+  libraries and leaves every other library to the system, `windeployqt` on Windows and `macdeployqt`
+  on macOS. It needs Qt 6.10 or newer (for the choice of plugins) and a shared Qt; the program
+  itself still builds with Qt 6.4. The packages carry Qt's platform plugins for the desktop and the
+  offscreen platform, which `--self-test` uses in the smoke test. Which modules of Qt a package
+  holds is described in [Licensing](../licensing.md#packages).
+- **Qt's German texts.** For the standard buttons of the German program a package carries one file of
+  Qt's module qttranslations, `qtbase_de.qm`, unchanged: in `translations/`, on macOS in
+  `Contents/Resources/translations/` of the bundle. It is copied only when
+  `packaging/qt-sources.sha256` lists the source archive of the module. Without that line the
+  configuration warns, the package leaves the file out and the buttons stay English.
 - **Notices.** `cmake/StarbenchNotices.cmake` holds the one list of the software and data of other
   authors in a build, made at configure time from what the build used: among others Qt's version and
   where its source is, the font, every library with its version (and commit, where the build
@@ -125,6 +129,8 @@ The configuration stops, among other cases, when
 - Qt is another release than the one in `packaging/licenses/qt/THIRD-PARTY-CODE-IN-QT.txt`, or
   `packaging/qt-sources.sha256` names another one. With `STARBENCH_PACKAGE_ANY_QT=ON` the first
   is a warning and the second is not checked;
+- `packaging/qt-sources.sha256` lists the source archive of qttranslations and the Qt has no
+  `qtbase_de.qm`; with `STARBENCH_PACKAGE_ANY_QT=ON` this is a warning too;
 - a licence text that the notices name is missing;
 - a run-time library of MinGW that the package needs is not found.
 
@@ -135,8 +141,8 @@ The last install step (`cmake/StarbenchPackageFinish.cmake`) runs after every fi
 package is made when
 
 - the folder with the notices of the code in Qt is missing or empty;
-- a Qt library or plugin belongs to a module the step does not know, or the modules found are not the
-  ones the notices name;
+- a Qt library, a plugin or a translation belongs to a module the step does not know, or the modules
+  found are not the ones the notices name;
 - a package made with MSVC holds a DLL whose name does not begin with `q`, or an installer, or a
   program other than the two of Starbench. An `icuuc.dll` beside the programs that is the same file
   as the one in the System32 folder of the build machine is removed before this check, since
@@ -155,6 +161,7 @@ on all three systems. Its checks, beside those named under [Packages](#packages)
 - `starbench-cli processes` runs.
 - On Linux, `ldd` and the dynamic loader's own report show that no Qt or ICU library comes from
   outside the package.
+- The program finds Qt's German translation in the package, if the package has one.
 - A copy of the package starts with its Qt Core replaced. On Linux the replacement is the file in
   `STARBENCH_TEST_CORE`, if that is set; `packaging/build-qt-core.sh` builds one. Without it, and on
   the other systems, the replacement is the same library with other metadata.
@@ -178,9 +185,9 @@ byte.
 
 Three options tell the notices where the sources are: `STARBENCH_PACKAGE_SOURCE`,
 `STARBENCH_PACKAGE_THIRD_PARTY_SOURCE` and `STARBENCH_PACKAGE_QT_SOURCE`. The package workflow sets
-them. `cmake/StarbenchPackageSource.cmake` makes the sentences for the first two, and the test
-`packaging.package_source` checks what they say with and without these two options.
-`cmake/StarbenchNotices.cmake` adds the third to the entry of Qt.
+them. `cmake/StarbenchPackageSource.cmake` makes the sentences for all three, and the test
+`packaging.package_source` checks what they say with and without these options. The third stands in the
+entry of Qt.
 
 The Qt release of the packages stands in three places: `QT_VERSION` in
 `.github/workflows/package.yml`, `packaging/qt-sources.sha256` and
@@ -216,8 +223,8 @@ With `STARBENCH_DEB=ON` (Linux only, not together with `STARBENCH_PACKAGE`) CPac
 package for Ubuntu 26.04 or newer from the ordinary installation under `/usr`, linked against the
 distribution's Qt and libraries (`cmake/StarbenchDebian.cmake`). `dpkg-shlibdeps` finds the
 dependencies on libraries; the Vulkan loader, which volk opens at run time, is named by hand, a
-Vulkan driver and Qt's Wayland plugin are recommended, Python with numpy suggested for scripts. The
-programs of such a build do not name its source folder (the curves are looked for under
+Vulkan driver, Qt's Wayland plugin and Qt's translations are recommended, Python with numpy suggested
+for scripts. The programs of such a build do not name its source folder (the curves are looked for under
 `/usr/share/starbench/curves` only). `/usr/share/doc/starbench` holds `LICENSE.txt`, `AUTHORS.txt`,
 `licenses/`, `copyright` (the list of the software of other authors with its licences),
 `THIRD-PARTY-NOTICES.txt` of the build with the licence texts, the upstream changelog and a Debian
@@ -252,7 +259,7 @@ The Windows programs can also be built on Linux, with MinGW-w64 (the posix threa
 for Windows built with MinGW next to the Linux Qt of the same version; the head of
 `cmake/toolchains/mingw-w64.cmake` says where each is looked for. The preset `windows-mingw` builds
 the engine, both programs and the tests, without the Python interface. The tests run through Wine
-(`cmake/toolchains/wine-run.sh`), if it is installed, with `ctest --test-dir build/windows-mingw`.
+(`cmake/toolchains/wine-run.sh`), if it is installed, with `ctest --preset windows-mingw`.
 The preset `windows-mingw-package` builds the libraries from source and makes the package:
 
 ```sh

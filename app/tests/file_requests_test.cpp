@@ -310,7 +310,12 @@ TEST_CASE("file requests: arrangements, records, the log, curves and images to c
         REQUIRE(QFileInfo::exists(text_of(settings.directory / "plan.json")));
         window.set_output_folder(text_of(night));
         files.answer = {{text_of(settings.directory / "plan.json")}, {}};
-        click(window, QStringLiteral("load"));
+        {
+            // The folder is not in the file, so it asks before it replaces it.
+            const starbench::app::test::QuestionAnswerer answers(QStringLiteral("Discard"));
+            click(window, QStringLiteral("load"));
+            CHECK(answers.texts().size() == 1);
+        }
         check_last(files, Mode::open_file, QStringLiteral("Load Arrangement"),
                    QStringLiteral("Arrangements (*.json);;All files (*)"), &window);
         REQUIRE(wait_until([&] { return !window.reading(); }));

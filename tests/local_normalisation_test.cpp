@@ -16,6 +16,7 @@
 #include "frames/integration_pixel.h"
 #include "frames/normalisation_model.h"
 
+#include "external/sha256.h"
 #include <starbench/calibration.h>
 #include <starbench/history.h>
 #include <starbench/image.h>
@@ -26,6 +27,7 @@
 #include <starbench/psf_signal.h>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -667,7 +669,8 @@ TEST_CASE("The plane of the star ratios applies only where the stars carry it",
     }
     SECTION("stars in four groups at the corners of a third of the frame") {
         // Each way a standard deviation of about 0.16 of the frame, above least_plane_spread,
-        // but k at the far corner is extrapolated: docs/architecture.md gives the errors.
+        // but k at the far corner is extrapolated: docs/developer/recorded-figures.md has
+        // the errors ("Normalisation, weights and integration").
         std::vector<starbench::detail::StarRatio> ratios;
         Noise noise(31);
         for (std::size_t i = 0; i < 400; ++i) {
@@ -852,8 +855,8 @@ TEST_CASE("Local normalisation recovers scales and offsets of smooth skies",
             normalise_one(directory / c.name, reference, frame, small_options({}));
         REQUIRE(result.report.frames.front().status == NormalisationStatus::normalised);
         REQUIRE(result.data);
-        // The scale within 0.3 %, the offsets within 0.75 and 1 noise width of one pixel of
-        // the frame (rms and largest).
+        // The scale within 0.3 %, the offsets within 0.375 and 1 noise width of one pixel of
+        // the frame (rms and largest; the noise is 0.002).
         CHECK_THAT(result.data->brightness[0], WithinRel(c.brightness, 0.003));
         CHECK(result.data->stars[0] >= 100);
         // Gradients of the sky alone leave k the same everywhere, as before the plane.
@@ -894,8 +897,8 @@ TEST_CASE("The brightness scale stays right when the frame's seeing differs from
     // reference's (3 pixels), for stars with a Gaussian profile and a Moffat profile of beta 4,
     // both integrated over the pixels. An aperture of a fixed number of each image's FWHMs holds
     // another share of the light in each (up to 1.9 % more in the reference than in the sharpest
-    // frame for Gaussian stars): the scale is corrected for it (docs/architecture.md,
-    // "Normalising frames locally").
+    // frame for Gaussian stars): the scale is corrected for it (see
+    // docs/methods/normalisation-model.md).
     const auto directory = starbench::test::fresh_directory("local_normalisation_seeing");
     // A star per 2000 pixels: a sparse field, most of whose stars stand single within the wide
     // annulus of the correction.
@@ -1570,9 +1573,9 @@ TEST_CASE("Local normalisation data files keep what they hold", "[local_normalis
         starbench::test::write_file(bad, changed);
         return bad;
     };
-    CHECK_THROWS_WITH(starbench::load_local_normalisation(broken("\"2.0\"", "\"3.0\"")),
+    CHECK_THROWS_WITH(starbench::load_local_normalisation(broken("\"2.1\"", "\"3.0\"")),
                       ContainsSubstring("does not read"));
-    CHECK_THROWS_WITH(starbench::load_local_normalisation(broken("\"2.0\"", "\"0.9\"")),
+    CHECK_THROWS_WITH(starbench::load_local_normalisation(broken("\"2.1\"", "\"0.9\"")),
                       ContainsSubstring("does not read"));
     // The slopes of channel 1, [0, 0]: one number, and so steep that k falls to 0 at an edge.
     CHECK_THROWS_WITH(starbench::load_local_normalisation(broken("[0, 0]", "[0]")),
@@ -1590,14 +1593,27 @@ TEST_CASE("Local normalisation data files keep what they hold", "[local_normalis
     CHECK_THROWS_WITH(starbench::load_local_normalisation(directory / "missing.sbnorm"),
                       ContainsSubstring("cannot be opened"));
     // A later minor version is read; a version that is not two whole numbers is not.
-    CHECK_NOTHROW(starbench::load_local_normalisation(broken("\"2.0\"", "\"2.7\"")));
-    CHECK_NOTHROW(starbench::load_local_normalisation(broken("\"2.0\"", "\"2.12\"")));
+    CHECK_NOTHROW(starbench::load_local_normalisation(broken("\"2.1\"", "\"2.7\"")));
+    CHECK_NOTHROW(starbench::load_local_normalisation(broken("\"2.1\"", "\"2.12\"")));
     for (const char* version : {"\"2.\"", "\"2.x\"", "\"2.0.1\"", "\"+2.0\"", "\" 2.0\"", "\".0\"",
                                 "\"2\"", "\"2.-1\""}) {
         INFO(version);
-        CHECK_THROWS_WITH(starbench::load_local_normalisation(broken("\"2.0\"", version)),
+        CHECK_THROWS_WITH(starbench::load_local_normalisation(broken("\"2.1\"", version)),
                           ContainsSubstring("which is not <major>.<minor>"));
     }
+
+    // The fingerprint of the frame is written only where it is known, and a file may lack it.
+    CHECK(read.frame_fingerprint.empty());
+    CHECK(text.find("fingerprint") == std::string::npos);
+    LocalNormalisationData known = data;
+    known.frame_fingerprint = "00112233445566778899aabbccddeeff";
+    const auto known_path = directory / "known.sbnorm";
+    starbench::save_local_normalisation(known, known_path);
+    CHECK(starbench::load_local_normalisation(known_path).frame_fingerprint ==
+          known.frame_fingerprint);
+    CHECK_THROWS_WITH(starbench::load_local_normalisation(
+                          broken("\"channels\": 2", "\"channels\": 2, \"fingerprint\": 3")),
+                      ContainsSubstring("\"fingerprint\" that is no text"));
 
     // Data that the reader would refuse are not written, and the file at the place stays.
     const auto kept_path = directory / "kept.sbnorm";
@@ -1647,7 +1663,7 @@ TEST_CASE("Local normalisation data files keep what they hold", "[local_normalis
     // A file of format 1, without slopes, holds a constant k; the slopes read as 0, and the
     // rest as it was.
     std::string old_text = text;
-    old_text.replace(old_text.find("\"2.0\""), 5, "\"1.0\"");
+    old_text.replace(old_text.find("\"2.1\""), 5, "\"1.0\"");
     for (std::size_t at = old_text.find("\"brightness_slope\""); at != std::string::npos;
          at = old_text.find("\"brightness_slope\"")) {
         const std::size_t line = old_text.rfind('\n', at);
@@ -1812,6 +1828,219 @@ TEST_CASE("A frame whose data file cannot be put in place leaves no normalised f
     CHECK(std::filesystem::is_directory(directory / "data" / "frame_1.sbnorm"));
     for (const std::string& name : starbench::test::directory_entries(directory / "data")) {
         CHECK(name.find(".tmp") == std::string::npos);
+    }
+}
+
+TEST_CASE("A normalised frame of an earlier run stays when its data file cannot be replaced",
+          "[local_normalisation]") {
+    const auto directory = starbench::test::fresh_directory("local_normalisation_earlier");
+    const std::vector<FieldStar> stars = field(512, 512, 300);
+    Paths paths;
+    for (std::size_t i = 0; i < 3; ++i) {
+        FrameTruth truth;
+        truth.seed = static_cast<unsigned>(i + 81);
+        paths.push_back(starbench::test::save_frame(
+            render(stars, truth), directory / ("frame_" + std::to_string(i) + ".fits")));
+    }
+    LocalNormalisationOptions options;
+    options.scale = 128.0;
+    options.samples_per_scale = 4;
+    options.reference = NormalisationReference::best_frame;
+    options.output_directory = directory / "data";
+    options.write_normalised_frames = true;
+    options.overwrite = true;
+    const auto image = directory / "data" / "frame_1_n.fits";
+    const auto data = directory / "data" / "frame_1.sbnorm";
+    REQUIRE(starbench::compute_local_normalisation(paths, options).normalised == 3);
+    const std::string earlier_image = starbench::test::read_file(image);
+    const std::string earlier_data = starbench::test::read_file(data);
+
+    // The later run would write other files.
+    options.scale = 64.0;
+    SECTION("a folder stands in the place of the data file") {
+        std::filesystem::remove(data);
+        std::filesystem::create_directories(data);
+    }
+    SECTION("the publication of the data file is refused") {
+        options.before_publish = [&](const auto&, const auto& file) {
+            if (file == data) {
+                throw starbench::ProcessError("refused");
+            }
+        };
+    }
+    const LocalNormalisationReport report = starbench::compute_local_normalisation(paths, options);
+    CHECK(report.normalised == 2);
+    CHECK(report.failed == 1);
+    CHECK(report.frames[1].status == NormalisationStatus::failed);
+    CHECK(report.frames[1].normalised_file.empty());
+    // Compared without printing the files.
+    REQUIRE(std::filesystem::is_regular_file(image));
+    CHECK((starbench::test::read_file(image) == earlier_image));
+    if (std::filesystem::is_regular_file(data)) {
+        CHECK((starbench::test::read_file(data) == earlier_data));
+    }
+    // The others were replaced, and nothing is left beside them.
+    CHECK(starbench::load_local_normalisation(report.frames[0].data_file).scale == 64);
+    CHECK(starbench::test::directory_entries(directory / "data").size() == 6);
+}
+
+TEST_CASE("The reference of a local normalisation never replaces one of its frames",
+          "[local_normalisation]") {
+    const auto directory = starbench::test::fresh_directory("local_normalisation_reference_frame");
+    const std::vector<FieldStar> stars = field(512, 512, 300);
+    Paths paths;
+    for (std::size_t i = 0; i < 3; ++i) {
+        FrameTruth truth;
+        truth.seed = static_cast<unsigned>(i + 91);
+        paths.push_back(starbench::test::save_frame(
+            render(stars, truth), directory / ("frame_" + std::to_string(i) + ".fits")));
+    }
+    LocalNormalisationOptions options;
+    options.scale = 128.0;
+    options.samples_per_scale = 4;
+    options.reference = NormalisationReference::best_frame;
+    options.output_directory = directory / "data";
+    options.overwrite = GENERATE(true, false);
+    options.reference_output = paths[1];
+    SECTION("named as the frame is") {}
+    SECTION("named in another way") {
+        options.reference_output = directory / "data" / ".." / "frame_1.fits";
+    }
+    SECTION("through a link to the folder") {
+        std::error_code failed;
+        std::filesystem::create_directory_symlink(directory, directory / "link", failed);
+        if (failed) {
+            SKIP("links cannot be made here");
+        }
+        options.reference_output = directory / "link" / "frame_1.fits";
+    }
+    const std::string before = starbench::test::read_file(paths[1]);
+    CHECK_THROWS_WITH(starbench::compute_local_normalisation(paths, options),
+                      ContainsSubstring("would replace a frame"));
+    CHECK((starbench::test::read_file(paths[1]) == before));
+    CHECK_FALSE(std::filesystem::exists(directory / "data"));
+}
+
+TEST_CASE("A normalised frame never replaces a frame reached through a linked folder",
+          "[local_normalisation]") {
+    const auto directory = starbench::test::fresh_directory("local_normalisation_linked");
+    const auto folder = directory / "frames";
+    std::filesystem::create_directory(folder);
+    std::error_code failed;
+    std::filesystem::create_directory_symlink(folder, directory / "link", failed);
+    if (failed) {
+        SKIP("links cannot be made here");
+    }
+    const std::vector<FieldStar> stars = field(512, 512, 300);
+    FrameTruth truth;
+    truth.seed = 95;
+    starbench::test::save_frame(render(stars, truth), folder / "frame.fits");
+    truth.seed = 96;
+    starbench::test::save_frame(render(stars, truth), folder / "frame_n.fits");
+    const std::string before = starbench::test::read_file(folder / "frame_n.fits");
+    LocalNormalisationOptions options;
+    options.scale = 128.0;
+    options.samples_per_scale = 4;
+    options.reference = NormalisationReference::best_frame;
+    options.overwrite = true;
+    const bool linked_output = GENERATE(true, false);
+    CAPTURE(linked_output);
+    const auto read = linked_output ? folder : directory / "link";
+    options.output_directory = linked_output ? directory / "link" : folder;
+    const Paths paths{read / "frame.fits", read / "frame_n.fits"};
+
+    options.write_normalised_frames = true;
+    CHECK_THROWS_WITH(starbench::compute_local_normalisation(paths, options),
+                      ContainsSubstring("would replace a frame"));
+    CHECK((starbench::test::read_file(folder / "frame_n.fits") == before));
+
+    // Without normalised frames it runs, and the frame is none of an earlier run.
+    options.write_normalised_frames = false;
+    const LocalNormalisationReport report = starbench::compute_local_normalisation(paths, options);
+    CHECK(report.normalised == 2);
+    for (const std::string& warning : report.warnings) {
+        CHECK_THAT(warning, !ContainsSubstring("was not written by this run"));
+    }
+}
+
+TEST_CASE("A normalised frame of an earlier run beside newer data is named",
+          "[local_normalisation]") {
+    const auto directory = starbench::test::fresh_directory("local_normalisation_outdated");
+    const std::vector<FieldStar> stars = field(512, 512, 300);
+    Paths paths;
+    for (std::size_t i = 0; i < 3; ++i) {
+        FrameTruth truth;
+        truth.seed = static_cast<unsigned>(i + 71);
+        // The last frame shows no stars, so its scale cannot be measured.
+        paths.push_back(
+            starbench::test::save_frame(i == 2 ? render({}, truth) : render(stars, truth),
+                                        directory / ("frame_" + std::to_string(i) + ".fits")));
+    }
+    LocalNormalisationOptions options;
+    options.scale = 128.0;
+    options.samples_per_scale = 4;
+    options.reference = NormalisationReference::file;
+    options.reference_file = paths[0];
+    options.output_directory = directory / "data";
+    options.write_normalised_frames = true;
+    options.unmeasured_scale = starbench::UnmeasuredScale::offsets_only;
+    options.overwrite = true;
+    const auto named = [](const LocalNormalisationReport& report) {
+        std::vector<std::string> warnings;
+        for (const std::string& warning : report.warnings) {
+            if (warning.find("was not written by this run") != std::string::npos) {
+                warnings.push_back(warning);
+            }
+        }
+        return warnings;
+    };
+    const auto image = [&](int i) {
+        return directory / "data" / ("frame_" + std::to_string(i) + "_n.fits");
+    };
+    const LocalNormalisationReport first = starbench::compute_local_normalisation(paths, options);
+    REQUIRE(first.normalised == 3);
+    CHECK(named(first).empty());
+    const std::string earlier = starbench::test::read_file(image(2));
+
+    SECTION("a run that writes only data files") {
+        options.write_normalised_frames = false;
+        const auto warnings = named(starbench::compute_local_normalisation(paths, options));
+        REQUIRE(warnings.size() == 3);
+        CHECK_THAT(warnings[0], ContainsSubstring("frame_0_n.fits"));
+        CHECK_THAT(warnings[2], ContainsSubstring("frame_2_n.fits"));
+        // A frame of this run with such a name is none of an earlier one.
+        std::filesystem::remove(image(1));
+        std::filesystem::rename(image(2), directory / "frame_1_n.fits");
+        options.output_directory.clear();
+        CHECK(named(starbench::compute_local_normalisation(
+                        Paths{paths[1], directory / "frame_1_n.fits"}, options))
+                  .empty());
+    }
+    SECTION("the reference saved under such a name") {
+        options.reference_output = image(1);
+        CHECK_THROWS_WITH(starbench::compute_local_normalisation(paths, options),
+                          ContainsSubstring("would both write"));
+        // Without normalised frames the name is free, and the file is of this run.
+        options.write_normalised_frames = false;
+        CHECK(named(starbench::compute_local_normalisation(paths, options)).size() == 2);
+    }
+    SECTION("a frame that is marked invalid") {
+        options.unmeasured_scale = starbench::UnmeasuredScale::mark_invalid;
+        const LocalNormalisationReport report =
+            starbench::compute_local_normalisation(paths, options);
+        CHECK(report.invalid == 1);
+        const auto warnings = named(report);
+        REQUIRE(warnings.size() == 1);
+        CHECK_THAT(warnings[0], ContainsSubstring("frame_2_n.fits"));
+        // Nothing is removed.
+        CHECK((starbench::test::read_file(image(2)) == earlier));
+    }
+    SECTION("a frame that fails keeps the pair of the earlier run") {
+        options.unmeasured_scale = starbench::UnmeasuredScale::skip;
+        const LocalNormalisationReport report =
+            starbench::compute_local_normalisation(paths, options);
+        CHECK(report.failed == 1);
+        CHECK(named(report).empty());
     }
 }
 
@@ -1987,6 +2216,46 @@ TEST_CASE("Integration with local normalisation rejects a trail and flattens gra
         }
         CHECK(same);
     }
+}
+
+TEST_CASE("A trail in one frame does not stay in a reference of 6 to 9 frames",
+          "[local_normalisation][integration]") {
+    const std::size_t in_reference = GENERATE(std::size_t{6}, std::size_t{9});
+    CAPTURE(in_reference);
+    const auto directory = starbench::test::fresh_directory("local_normalisation_reference_trail");
+    const std::vector<FieldStar> stars = field(512, 512, 60);
+    const auto on_trail = [](double x, double y) { return std::abs(y - 0.6 * x - 80.0) < 1.6; };
+    const double level = 0.1;
+    // The first frames are the quiet ones the reference takes; the third is crossed by the trail.
+    Paths paths;
+    for (std::size_t i = 0; i < 3 * in_reference - 2; ++i) {
+        FrameTruth truth;
+        truth.seed = static_cast<unsigned>(i + 40);
+        truth.noise = i < in_reference ? 0.002 : 0.01;
+        if (i == 2) {
+            truth.extra = [&](double x, double y) { return on_trail(x, y) ? level : 0.0; };
+        }
+        paths.push_back(starbench::test::save_frame(
+            render(stars, truth), directory / ("frame_" + std::to_string(i) + ".fits")));
+    }
+    LocalNormalisationOptions options;
+    options.scale = 128.0;
+    options.samples_per_scale = 4;
+    options.match_brightness = false;
+    options.output_directory = directory / "data";
+    options.reference_output = directory / "reference.fits";
+    const LocalNormalisationReport report = starbench::compute_local_normalisation(paths, options);
+    REQUIRE(report.reference_frames.size() == in_reference);
+    REQUIRE(std::count(report.reference_frames.begin(), report.reference_frames.end(), 2U) == 1);
+    std::vector<std::size_t> trail;
+    for (std::size_t i = 0; i < std::size_t{512} * 512; ++i) {
+        if (on_trail(static_cast<double>(i % 512) + 0.5, static_cast<double>(i / 512) + 0.5)) {
+            trail.push_back(i);
+        }
+    }
+    // A plain mean would keep level / in_reference of it.
+    CHECK(std::abs(trail_excess(starbench::load_image(options.reference_output), trail)) <
+          0.02 * level / static_cast<double>(in_reference));
 }
 
 TEST_CASE("Integration with identity local normalisation equals no normalisation",
@@ -2203,6 +2472,38 @@ TEST_CASE("Integration checks the local normalisation data", "[local_normalisati
         REQUIRE_FALSE(result.report.warnings.empty());
         CHECK_THAT(result.report.warnings.front(), ContainsSubstring("normalised globally"));
     }
+    SECTION("a frame without data beside one marked invalid") {
+        options.local_normalisation[5] = nullptr;
+        auto invalid = std::make_shared<LocalNormalisationData>(*options.local_normalisation[6]);
+        invalid->valid = false;
+        invalid->invalid_reason = "too few stars";
+        options.local_normalisation[6] = invalid;
+        options.local_fallback = true;
+        // The others are normalised globally; the mark still leaves its frame out.
+        const starbench::Integration result = starbench::integrate_frames(stack.paths, options);
+        CHECK_FALSE(result.report.local_rejection);
+        CHECK_FALSE(result.report.local_output);
+        CHECK(result.report.included == 7);
+        CHECK(result.report.frames[5].included);
+        CHECK(result.report.frames[6].invalid_local_normalisation);
+        CHECK_FALSE(result.report.frames[6].included);
+        bool warned = false;
+        for (const std::string& warning : result.report.warnings) {
+            warned = warned || warning.find("too few stars") != std::string::npos;
+        }
+        CHECK(warned);
+        // As if it had never been in the list.
+        std::vector<std::filesystem::path> rest = stack.paths;
+        rest.erase(rest.begin() + 6);
+        starbench::IntegrationOptions global = options;
+        global.local_normalisation.clear();
+        CHECK(starbench::detail::sample_hash(result.image) ==
+              starbench::detail::sample_hash(starbench::integrate_frames(rest, global).image));
+        // As the reference it is an error, as with every frame's data there.
+        options.reference_frame = 6;
+        CHECK_THROWS_WITH(starbench::integrate_frames(stack.paths, options),
+                          ContainsSubstring("too few stars"));
+    }
     SECTION("another frame's data") {
         std::swap(options.local_normalisation[1], options.local_normalisation[2]);
         CHECK_THROWS_WITH(starbench::integrate_frames(stack.paths, options),
@@ -2247,6 +2548,67 @@ TEST_CASE("Integration checks the local normalisation data", "[local_normalisati
         options.reference_highest_weight = true;
         CHECK(starbench::integrate_frames(stack.paths, options).report.included == 6);
     }
+    SECTION("a frame registered again under its name") {
+        const auto about_samples = [](const starbench::Integration& result) {
+            std::vector<std::string> found;
+            for (const std::string& warning : result.report.warnings) {
+                if (warning.find("other samples") != std::string::npos) {
+                    found.push_back(warning);
+                }
+            }
+            return found;
+        };
+        const starbench::Integration before = starbench::integrate_frames(stack.paths, options);
+        CHECK(about_samples(before).empty());
+        // Moved by one pixel, as by another registration.
+        const Image frame = starbench::load_image(stack.paths[3]);
+        Image moved = frame;
+        std::copy(frame.samples().begin(), frame.samples().end() - 1, moved.samples().begin() + 1);
+        starbench::test::save_frame(moved, stack.paths[3]);
+        const starbench::Integration after = starbench::integrate_frames(stack.paths, options);
+        const std::vector<std::string> warnings = about_samples(after);
+        REQUIRE(warnings.size() == 1);
+        CHECK_THAT(warnings[0], ContainsSubstring("frame_3.fits"));
+        // A warning only: the data are applied to the frame all the same.
+        CHECK(after.report.included == 8);
+        CHECK(after.report.local_output);
+        // A second one is counted.
+        starbench::test::save_frame(moved, stack.paths[5]);
+        const std::vector<std::string> two =
+            about_samples(starbench::integrate_frames(stack.paths, options));
+        REQUIRE(two.size() == 1);
+        CHECK_THAT(two[0], ContainsSubstring("frame_3.fits and 1 more"));
+        // Data without a fingerprint, of an earlier version, are used without a word.
+        for (auto& data : options.local_normalisation) {
+            auto earlier = std::make_shared<LocalNormalisationData>(*data);
+            earlier->frame_fingerprint.clear();
+            data = earlier;
+        }
+        const starbench::Integration plain = starbench::integrate_frames(stack.paths, options);
+        CHECK(about_samples(plain).empty());
+    }
+    SECTION("the mark of a frame registered again, where the run falls back") {
+        // Only the marks of the data count then, and only their frames are named.
+        options.local_normalisation[5] = nullptr;
+        auto invalid = std::make_shared<LocalNormalisationData>(*options.local_normalisation[6]);
+        invalid->valid = false;
+        invalid->frame_fingerprint = "another";
+        options.local_normalisation[6] = invalid;
+        auto unused = std::make_shared<LocalNormalisationData>(*options.local_normalisation[2]);
+        unused->frame_fingerprint = "another";
+        options.local_normalisation[2] = unused;
+        options.local_fallback = true;
+        const starbench::Integration result = starbench::integrate_frames(stack.paths, options);
+        CHECK(std::count_if(result.report.warnings.begin(), result.report.warnings.end(),
+                            [](const std::string& warning) {
+                                return warning.find("frame_6.fits were made from other samples") !=
+                                       std::string::npos;
+                            }) == 1);
+        CHECK(std::none_of(result.report.warnings.begin(), result.report.warnings.end(),
+                           [](const std::string& warning) {
+                               return warning.find("frame_2.fits") != std::string::npos;
+                           }));
+    }
     SECTION("the wrong number") {
         options.local_normalisation.pop_back();
         CHECK_THROWS_AS(starbench::integrate_frames(stack.paths, options),
@@ -2283,6 +2645,112 @@ TEST_CASE("Integration checks the local normalisation data", "[local_normalisati
         refused([](LocalNormalisationData& d) { d.offsets[0].push_back(0.0); },
                 "one offset per node");
     }
+}
+
+TEST_CASE("The fingerprint of a frame is the same read by Local Normalisation and Integration",
+          "[local_normalisation][integration]") {
+    // Wide enough that the statistics take 1024 of the 1300 rows.
+    const std::size_t width = 2048;
+    const std::size_t height = 1300;
+    const auto directory = starbench::test::fresh_directory("local_normalisation_fingerprint");
+    LocalNormalisationOptions normalisation = small_options({});
+    normalisation.scale = 512.0;
+    normalisation.match_brightness = false;
+    normalisation.output_directory = directory / "data";
+    starbench::IntegrationOptions integration;
+    integration.weighting = starbench::IntegrationWeighting::none;
+    integration.rejection = starbench::IntegrationRejection::none;
+
+    Paths paths;
+    std::size_t channels = 1;
+    SECTION("files of one channel in several sample formats") {
+        const std::vector<FieldStar> none;
+        FrameTruth truth;
+        truth.width = width;
+        truth.height = height;
+        const auto save = [&](const char* name, starbench::SampleFormat format) {
+            starbench::SaveOptions options;
+            options.sample_format = format;
+            truth.seed = static_cast<unsigned>(paths.size() + 60);
+            paths.push_back(directory / name);
+            starbench::save_image(render(none, truth), paths.back(), options);
+        };
+        save("float.fits", starbench::SampleFormat::float32);
+        save("integer.fits", starbench::SampleFormat::uint16);
+        save("integer32.fits", starbench::SampleFormat::uint32);
+        save("tiff.tif", starbench::SampleFormat::uint16);
+        save("bottom_up.fits", starbench::SampleFormat::float32);
+        std::string file = starbench::test::read_file(paths.back());
+        const std::string top_down = "'TOP-DOWN' ";
+        const std::size_t at = file.find(top_down);
+        REQUIRE(at != std::string::npos);
+        file.replace(at, top_down.size(), "'BOTTOM-UP'");
+        starbench::test::write_file(paths.back(), file);
+        if (starbench::format_available(starbench::FileFormat::xisf)) {
+            save("xisf.xisf", starbench::SampleFormat::uint16);
+        }
+    }
+    SECTION("files of three channels, with samples that are not finite") {
+        channels = 3;
+        FrameTruth truth;
+        truth.width = width;
+        truth.height = height;
+        truth.channels = channels;
+        for (const char* name : {"one.fits", "two.tif", "three.fits"}) {
+            truth.seed = static_cast<unsigned>(paths.size() + 70);
+            Image frame = render({}, truth);
+            for (std::size_t x = 0; x < width; ++x) {
+                frame.samples()[x] = x % 2 == 0 ? std::numeric_limits<float>::quiet_NaN() : -0.0F;
+            }
+            paths.push_back(starbench::test::save_frame(frame, directory / name));
+        }
+    }
+    normalisation.reference_file = paths.front();
+    const LocalNormalisationReport report =
+        starbench::compute_local_normalisation(paths, normalisation);
+    REQUIRE(report.normalised == paths.size());
+
+    // The rule of docs/formats/local-normalisation.md, written out.
+    const Image first = starbench::load_image(paths.front());
+    std::string bytes =
+        std::to_string(width) + "x" + std::to_string(height) + "x" + std::to_string(channels) + ":";
+    const std::size_t rows = std::clamp<std::size_t>(2097152 / width, 1, height);
+    REQUIRE(rows == 1024);
+    for (std::size_t c = 0; c < channels; ++c) {
+        for (std::size_t k = 0; k < rows; ++k) {
+            const std::size_t y = (2 * k + 1) * height / (2 * rows);
+            const auto row = first.plane(c).subspan(y * width, width);
+            bytes.append(reinterpret_cast<const char*>(row.data()), row.size_bytes());
+        }
+    }
+    CHECK(report.frames.front().data->frame_fingerprint ==
+          starbench::detail::sha256_hex(bytes).substr(0, 32));
+
+    const auto other_samples = [&](const starbench::Integration& result) {
+        return std::count_if(result.report.warnings.begin(), result.report.warnings.end(),
+                             [](const std::string& warning) {
+                                 return warning.find("other samples") != std::string::npos;
+                             });
+    };
+    integration.local_normalisation =
+        starbench::find_local_normalisation(paths, normalisation.output_directory);
+    for (const auto& data : integration.local_normalisation) {
+        REQUIRE(data);
+        CHECK(data->frame_fingerprint.size() == 32);
+    }
+    const starbench::Integration from_files = starbench::integrate_frames(paths, integration);
+    CHECK(from_files.report.local_output);
+    CHECK(other_samples(from_files) == 0);
+    // The same frames open in the program.
+    for (const std::filesystem::path& path : paths) {
+        integration.io.images[path].pixels =
+            std::make_shared<const Image>(starbench::load_image(path));
+    }
+    CHECK(other_samples(starbench::integrate_frames(paths, integration)) == 0);
+    Image changed = starbench::load_image(paths[1]);
+    changed.samples()[5 * width + 7] += 0.25F;
+    integration.io.images[paths[1]].pixels = std::make_shared<const Image>(std::move(changed));
+    CHECK(other_samples(starbench::integrate_frames(paths, integration)) == 1);
 }
 
 namespace {

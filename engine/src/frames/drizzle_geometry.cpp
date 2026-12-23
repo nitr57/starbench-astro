@@ -501,8 +501,10 @@ void resample_planes(const Image& frame, std::size_t first, std::size_t count,
                     const double px = static_cast<double>(i) + 0.5;
                     const double py = static_cast<double>(j) + 0.5;
                     const double w = m[6] * px + m[7] * py + m[8];
-                    double qx = (m[0] * px + m[1] * py + m[2]) / w;
-                    double qy = (m[3] * px + m[4] * py + m[5]) / w;
+                    const double matrix_x = (m[0] * px + m[1] * py + m[2]) / w;
+                    const double matrix_y = (m[3] * px + m[4] * py + m[5]) / w;
+                    double qx = matrix_x;
+                    double qy = matrix_y;
                     if (!grid.empty()) {
                         const auto d = correction(px, py);
                         qx += d[0];
@@ -517,8 +519,9 @@ void resample_planes(const Image& frame, std::size_t first, std::size_t count,
                     double widen_x = affine_widen_x;
                     double widen_y = affine_widen_y;
                     if (perspective) {
-                        widen_x = widen((m[0] - qx * m[6]) / w, (m[1] - qx * m[7]) / w);
-                        widen_y = widen((m[3] - qy * m[6]) / w, (m[4] - qy * m[7]) / w);
+                        // Only the matrix widens the kernel, before the distortion shifts it.
+                        widen_x = widen((m[0] - matrix_x * m[6]) / w, (m[1] - matrix_x * m[7]) / w);
+                        widen_y = widen((m[3] - matrix_y * m[6]) / w, (m[4] - matrix_y * m[7]) / w);
                     }
                     // The ordinary kernel along both axes (lanczos3_six), or lanczos3_taps'; a
                     // kernel wider than most_taps takes resample_frame's taps.

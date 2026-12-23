@@ -47,6 +47,7 @@
 #include <any>
 #include <array>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -108,8 +109,9 @@ class ColourCalibrationPanel : public QWidget {
     void clear_findings();
     [[nodiscard]] const std::shared_ptr<const CatalogueColourCalibration>& findings() const;
 
-    /// Imports the curve file as a curve of the kind, as the button does after its file dialog;
-    /// says how it went in the panel's note and returns whether it was imported.
+    /// Imports the curve file as a curve of the kind, as the button does after its file dialog
+    /// (import_curve_or_ask); says how it went in the panel's note and returns whether it was
+    /// imported.
     bool import_curve(const QString& file, CurveKind kind);
 
     /// The process window's target, whose header the suggestions read; null for none.
@@ -164,6 +166,15 @@ struct ColourCameraParameters {
 /// The parameters of Broadband Star Colour's image channels.
 [[nodiscard]] ColourCameraParameters star_colour_channel_parameters();
 
+/// Imports the curve file as a curve of the kind (import_curve_file). When an imported curve has
+/// its identifier, asks over parent whether to replace that one, and returns nothing when the user
+/// keeps it. Throws CurveError as import_curve_file does.
+[[nodiscard]] std::optional<Curve> import_curve_or_ask(QWidget* parent, const QString& file,
+                                                       CurveKind kind);
+
+/// The note on a file that import_curve_or_ask did not import, as the user chose.
+[[nodiscard]] QString curve_kept_note(const QString& file);
+
 /// Where the parameters describe a colour camera by its sensor, behind clear glass, and the
 /// curves of the sensor end before the near infrared (750 nm), which the sensor records without
 /// a UV/IR cut: the note that the calibration counts no light beyond their end. Empty
@@ -175,6 +186,10 @@ struct ColourCameraParameters {
 /// the room of a note.
 [[nodiscard]] QStringList infrared_notes(const ProcessDeclaration& declaration,
                                          const ColourCameraParameters& names);
+
+/// The note on the files of curves (imported ones and those of the collections) that were left
+/// out, one line each with the reason; empty for none.
+[[nodiscard]] QString left_out_curves_note();
 
 /// What Broadband Star Colour found, for the user, one line each: the stars per source of their
 /// colours, the catalogue's depth, the anchor of the measured colours.

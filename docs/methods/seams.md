@@ -216,8 +216,8 @@ lines, outside the band, one weight is 0, and it is $\sigma$. The feathered mean
 up to $\sqrt{2} = 1.41$ times where two fields overlap, and by up to 2 times where four meet.
 
 With seam lines the report also gives, for each overlap, the share of its pixels that come from one
-field alone, and once for all overlaps how many of their stars lie near a line: those with a pixel
-of another field within $4 + 1.5F$ pixels, rounded up.
+field alone and how many of its stars lie near a line, those with a pixel of another field within
+$4 + 1.5F$ pixels, rounded up. It gives that number once for all overlaps too.
 
 ## Edge cases
 

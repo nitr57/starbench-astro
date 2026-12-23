@@ -4,8 +4,8 @@
 
 #include "numbers.h"
 
-#include <starbench/colour_filter_array.h>
 #include <starbench/preprocessing_journal.h>
+#include <starbench/world_coordinates.h>
 
 #include <QCoreApplication>
 #include <QDir>
@@ -19,6 +19,7 @@
 #include <cmath>
 #include <exception>
 #include <memory>
+#include <new>
 #include <optional>
 #include <string>
 #include <utility>
@@ -117,53 +118,6 @@ QString image_and_text_files_filter() {
         .arg(image_patterns());
 }
 
-bool name_cfa_pattern_as_loaded(Image& image, const ImageFileInfo& file) {
-    ImageMetadata& metadata = image.metadata();
-    const CfaReading loaded = read_cfa_pattern(metadata, image.channels(), image.height(), &file);
-    const CfaReading alone = read_cfa_pattern(metadata, image.channels(), image.height());
-    // What the reader found: the pattern of the pixels, or the element's pattern that no
-    // debayering knows, which a BAYERPAT of another pattern must not stand in for.
-    std::string found;
-    if (loaded.pattern) {
-        if (alone.pattern == loaded.pattern) {
-            return false;
-        }
-        found = loaded.pattern->text();
-    } else if (loaded.unrecognised && !file.cfa_pattern.empty()) {
-        // The element's pattern, whether the header has a BAYERPAT or not, known or not; left
-        // alone where the header names it already, without offsets.
-        found = file.cfa_pattern;
-        const auto named = [&metadata](const char* name) {
-            return std::find_if(
-                metadata.keywords.begin(), metadata.keywords.end(),
-                [name](const HeaderKeyword& keyword) { return keyword.name == name; });
-        };
-        const auto present = named("BAYERPAT");
-        const auto* text = present != metadata.keywords.end()
-                               ? std::get_if<std::string>(&present->value)
-                               : nullptr;
-        if (text != nullptr && *text == found && named("XBAYROFF") == metadata.keywords.end() &&
-            named("YBAYROFF") == metadata.keywords.end()) {
-            return false;
-        }
-    } else {
-        return false;
-    }
-    std::erase_if(metadata.keywords, [](const HeaderKeyword& keyword) {
-        return keyword.name == "XBAYROFF" || keyword.name == "YBAYROFF";
-    });
-    const auto bayer =
-        std::find_if(metadata.keywords.begin(), metadata.keywords.end(),
-                     [](const HeaderKeyword& keyword) { return keyword.name == "BAYERPAT"; });
-    if (bayer != metadata.keywords.end()) {
-        bayer->value = found;
-    } else {
-        metadata.keywords.push_back(
-            {"BAYERPAT", found, "colour filter array pattern of the pixels"});
-    }
-    return true;
-}
-
 QString data_number_notice_text(const QString& file_name, const DataNumberScaling& scaling) {
     const double median = scaling.median;
     const QString median_text = std::abs(median) >= 100.0
@@ -193,6 +147,22 @@ QString implausible_samples_text(const QString& file_name, const ImplausibleSamp
              figure(samples.highest));
 }
 
+namespace {
+
+/// Whether the error stands for memory that ran out (read_project gives the cause with it).
+bool out_of_memory(const ImageIoError& error) {
+    try {
+        std::rethrow_if_nested(error);
+    } catch (const std::bad_alloc&) {
+        return true;
+    } catch (...) {
+        return false;
+    }
+    return false;
+}
+
+} // namespace
+
 void load_in_background(QThreadPool& pool, QObject* receiver, const QString& file_path,
                         std::function<void(Outcome<LoadedImage>)> done, bool scale_data_numbers,
                         OpenRequest request, std::function<void(double)> on_progress) {
@@ -202,10 +172,13 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
         RenderedDocument opened;
         FileFormat format;
         bool xisf_compressed = false;
+        bool xisf_checksums = false;
         DataNumberScaling scaling;
         std::optional<ImplausibleSamples> implausible;
         FileContents contents = FileContents::picture;
         ProjectReading reading;
+        std::string damage;
+        std::string solution_note;
         std::string image_id;
         std::size_t image_count = 1;
         std::vector<FileImage> images;
@@ -223,13 +196,24 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
             if (request.image == 0 && is_project_file(path)) {
                 loaded.format = FileFormat::xisf;
                 loaded.contents = FileContents::project;
+                std::exception_ptr damaged;
                 if (request.as_picture) {
                     loaded.contents = FileContents::unread_project;
                 } else {
                     // The layers, then their first render, which computes the adjustment layers.
-                    loaded.reading =
-                        read_project(path, HistoryStorage::shared(), reporting.part(0.0, 0.7),
-                                     SnapshotLoading::on_demand);
+                    try {
+                        loaded.reading =
+                            read_project(path, HistoryStorage::shared(), reporting.part(0.0, 0.7),
+                                         SnapshotLoading::on_demand);
+                    } catch (const ImageIoError& error) {
+                        // Damaged layers: the picture may be sound. Without the memory for them
+                        // the layers are no less whole, so that is a failure to open.
+                        if (out_of_memory(error)) {
+                            throw;
+                        }
+                        damaged = std::current_exception();
+                        loaded.damage = error.what();
+                    }
                 }
                 if (loaded.reading.document) {
                     auto document = std::make_shared<Document>(std::move(*loaded.reading.document));
@@ -239,16 +223,22 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
                     loaded.opened = RenderedDocument{std::move(document), std::move(rendition)};
                 } else {
                     // Read the project's composite as a flat XISF image without scaling.
-                    if (loaded.reading.problem != ProjectProblem::none) {
-                        loaded.contents = FileContents::unread_project;
+                    loaded.contents = FileContents::unread_project;
+                    try {
+                        // After a reading of the layers that stopped, the rest of the bar.
+                        loaded.opened = make_rendered_document(load_image(
+                            path, {}, reporting.part(request.as_picture ? 0.0 : 0.7, 1.0)));
+                    } catch (const ImageIoError&) {
+                        if (damaged) {
+                            std::rethrow_exception(damaged);
+                        }
+                        throw;
                     }
-                    // After a reading of the layers that stopped, the rest of the bar.
-                    loaded.opened = make_rendered_document(
-                        load_image(path, {}, reporting.part(request.as_picture ? 0.0 : 0.7, 1.0)));
                 }
                 const auto header = inspect_image_header(path);
                 loaded.written = header.written;
                 loaded.xisf_compressed = header.xisf_compressed;
+                loaded.xisf_checksums = header.xisf_checksums;
             } else {
                 if (request.image == 0 && !request.alone) {
                     // A file of several images opens each; the first may be one that cannot
@@ -266,9 +256,11 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
                 const ImageFileInfo file = inspect_image(path, request.image);
                 loaded.format = file.format;
                 loaded.xisf_compressed = file.xisf_compressed;
+                loaded.xisf_checksums = file.xisf_checksums;
                 loaded.image_id = file.image_id;
                 loaded.image_count = file.image_count;
                 loaded.written = file.written;
+                loaded.solution_note = file.solution_note;
                 LoadOptions options;
                 options.image = request.image;
                 ExecutionContext reading;
@@ -285,6 +277,10 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
                     loaded.scaling = starbench::scale_data_numbers(image);
                 }
                 loaded.opened = make_rendered_document(std::move(image));
+            }
+            if (loaded.solution_note.empty()) {
+                loaded.solution_note =
+                    read_world_coordinates(loaded.opened.document->metadata()).note;
             }
             // Only an opened project can immediately be saved back to its original path.
             if (loaded.contents == FileContents::project && loaded.identity) {
@@ -310,6 +306,7 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
                 image.opened = std::move(loaded->opened);
                 image.format = loaded->format;
                 image.xisf_compressed = loaded->xisf_compressed;
+                image.xisf_checksums = loaded->xisf_checksums;
                 image.data_numbers_scaled = loaded->scaling.scaled();
                 image.written = to_qstring(loaded->written);
                 image.notice = std::move(notice);
@@ -318,9 +315,13 @@ void load_in_background(QThreadPool& pool, QObject* receiver, const QString& fil
                                                             *loaded->implausible);
                 }
                 image.contents = loaded->contents;
-                image.problem = loaded->reading.problem;
-                image.process = to_qstring(loaded->reading.process);
-                image.parameter = to_qstring(loaded->reading.parameter);
+                image.unread.problem = loaded->reading.problem;
+                image.unread.process = to_qstring(loaded->reading.process);
+                image.unread.parameter = to_qstring(loaded->reading.parameter);
+                image.unread.damage = to_qstring(loaded->damage);
+                image.unread.left_out = std::move(loaded->reading.left_out);
+                image.unread.newer_format = loaded->reading.written_in_newer_format;
+                image.solution_note = to_qstring(loaded->solution_note);
                 image.composite_changed = loaded->reading.composite_changed;
                 image.view = std::move(loaded->reading.view);
                 image.image_index = request.image;
@@ -345,9 +346,30 @@ QString file_image_name(const QString& file_path, const FileImage& image) {
                      .arg(base, to_qstring(image.id));
 }
 
-QString unread_project_text(const LoadedImage& loaded) {
-    const QString file = QFileInfo(loaded.file_path).fileName();
-    switch (loaded.problem) {
+QString left_out_names(const UnreadParts& unread) {
+    constexpr std::size_t most = 5;
+    QStringList names;
+    for (const LeftOutSnapshot& snapshot : unread.left_out) {
+        if (static_cast<std::size_t>(names.size()) == most) {
+            names << QStringLiteral("...");
+            break;
+        }
+        names << to_qstring(snapshot.name);
+    }
+    return names.join(QStringLiteral(", "));
+}
+
+QString unread_project_text(const QString& file_path, const UnreadParts& unread) {
+    const QString file = QFileInfo(file_path).fileName();
+    if (!unread.damage.isEmpty()) {
+        return QCoreApplication::translate(
+                   "starbench::app::FileImages",
+                   "The layers of the Starbench project %1 could not be read; its picture was "
+                   "opened instead, as a flat picture. Saving over the file loses what might still "
+                   "be recovered of the layers. The problem: %2")
+            .arg(file, unread.damage);
+    }
+    switch (unread.problem) {
     case ProjectProblem::none:
         break;
     case ProjectProblem::newer_format:
@@ -357,22 +379,38 @@ QString unread_project_text(const LoadedImage& loaded) {
                    "flat picture. Its layers are not kept if you save it here.")
             .arg(file);
     case ProjectProblem::unknown_process:
-        return (loaded.parameter.isEmpty()
+        return (unread.parameter.isEmpty()
                     ? QCoreApplication::translate(
                           "starbench::app::FileImages",
                           "%1 is a Starbench project with an adjustment layer of the process "
                           "\"%2\", which this Starbench does not have; it was opened as a flat "
                           "picture. Its layers are not kept if you save it here.")
-                          .arg(file, loaded.process)
+                          .arg(file, unread.process)
                     : QCoreApplication::translate(
                           "starbench::app::FileImages",
                           "%1 is a Starbench project with an adjustment layer whose setting "
                           "\"%3\" of the process \"%2\" this Starbench does not know or "
                           "refuses; it was opened as a flat picture. Its layers are not kept if "
                           "you save it here.")
-                          .arg(file, loaded.process, loaded.parameter));
+                          .arg(file, unread.process, unread.parameter));
     }
-    return {};
+    QStringList texts;
+    if (unread.newer_format) {
+        texts << QCoreApplication::translate(
+                     "starbench::app::FileImages",
+                     "%1 was written by a newer Starbench. What this one does not know of it was "
+                     "passed over, and is lost if you save the project here.")
+                     .arg(file);
+    }
+    if (!unread.left_out.empty()) {
+        texts << QCoreApplication::translate(
+                     "starbench::app::FileImages",
+                     "%1 has snapshots or variants with a process or setting that this Starbench "
+                     "does not know: %2. They were left out, and are lost if you save the project "
+                     "here.")
+                     .arg(file, left_out_names(unread));
+    }
+    return texts.join(QLatin1Char(' '));
 }
 
 std::vector<SaveFormat> save_formats() {

@@ -145,7 +145,7 @@ lie on two straight lines of slope 1.
 | Filter in front | `front_filter` | Camera | one of a list that the program puts together when it runs; `starbench-cli describe spectrophotometric_colour_calibration` prints it | `none` | | A filter in front of the whole camera, such as a light pollution, dual-band or UV/IR cut filter, by maker and model; None for no such filter. It is multiplied into every channel's response. |
 | Filters | `filters` | Camera | one of `curves`, `narrowband` | `curves` | `camera` is `mono` | How the mono camera's three filters are described: by their curves, or as narrowband lines by their centre and width. Used with Kind of camera: Mono camera with filters.<br>`curves` (Filter curves): A curve for each filter: those of a filter set, or imported ones.<br>`narrowband` (Narrowband lines): A rectangular band of a centre and width for each channel, such as SII, H-alpha and OIII. |
 | Red filter | `red_filter` | Camera | one of a list that the program puts together when it runs; `starbench-cli describe spectrophotometric_colour_calibration` prints it | `ideal_red` | `filters` is `curves`, and `camera` is `mono` | The transmission of the red filter, by maker and model: the red filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves. |
-| Green filter | `green_filter` | Camera | one of a list that the program puts together when it runs; `starbench-cli describe spectrophotometric_colour_calibration` prints it | `ideal_green` | `filters` is `curves`, and `camera` is `mono` | The transmission of the green filter, by maker and model: the green filters of filter sets and imported curves, any other filter under Other curves. Used with Filters: Filter curves. |
+| Green filter | `green_filter` | Camera | one of a list that the program puts together when it runs; `starbench-cli describe spectrophotometric_colour_calibration` prints it | `ideal_green` | `filters` is `curves`, and `camera` is `mono` | The transmission of the green filter, by maker and model: the green filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves. |
 | Blue filter | `blue_filter` | Camera | one of a list that the program puts together when it runs; `starbench-cli describe spectrophotometric_colour_calibration` prints it | `ideal_blue` | `filters` is `curves`, and `camera` is `mono` | The transmission of the blue filter, by maker and model: the blue filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves. |
 | Red centre | `red_centre` | Camera | real number from 300 to 1100 nm | `672.4` nm | `filters` is `narrowband`, and `camera` is `mono` | The centre of the red channel's narrowband filter (SII: 672.4 nm). Used with Filters: Narrowband lines. |
 | Red width | `red_width` | Camera | real number from 1 to 50 nm | `7` nm | `filters` is `narrowband`, and `camera` is `mono` | The full width of the red channel's narrowband filter. Used with Filters: Narrowband lines. |
@@ -164,7 +164,7 @@ lie on two straight lines of slope 1.
 | Normalisation | `normalisation` | Fine tuning | one of `green`, `largest` | `green` | | Which factor is 1: green, as a camera's white balance keeps it, or the largest, so that no channel becomes brighter.<br>`green` (Green is 1): The green channel keeps its level.<br>`largest` (Largest is 1): No channel becomes brighter. |
 | Most stars | `most_stars` | Fine tuning | whole number from 20 to 5000 | `600` | | The most catalogue stars with a spectrum asked for, the brightest in the image. More stars take longer to fetch the first time. |
 | Free slope | `free_slope` | Fine tuning | `true` or `false` | `true` | | On: the slope of the line through the stars' colours is fitted, which absorbs curves that describe the camera only roughly. Off: it is fixed at 1, for curves known to be right. |
-| Rejection | `rejection` | Fine tuning | real number from 2 to 10 | `4.685` | | How far from the line, in robust standard deviations, a star may lie before it is rejected (saturated, blended or variable stars, wrong matches). |
+| Rejection | `rejection` | Fine tuning | real number from 2 to 10 | `4.685` | | How far from the line a star may lie before it is rejected, in units of its own uncertainty: its measurement error and the scatter of the stars together (saturated, blended or variable stars, wrong matches). The relation that ties the stars without a spectrum to those with one has a fixed limit of its own, 4.685. |
 | Fewest stars | `fewest_stars` | Fine tuning | whole number from 3 to 1000 | `10` | | The fit refuses with fewer stars used than this (at least 5 with a free slope). |
 | Largest factor error | `largest_factor_error` | Fine tuning | real number from 0.1 to 100 % | `5` % | | The fit refuses when a factor is less certain than this. |
 | Largest slope | `largest_slope` | Fine tuning | real number from 1.1 to 10 | `2` | | The fit refuses when the line through the stars' colours is steeper than this or flatter than its inverse: the curves do not describe the camera, or the image is not linear. |
@@ -295,7 +295,9 @@ fit](../methods/robust-line-fit.md#what-the-callers-put-in) weighs each star by 
 $\delta_G$ and $\sigma_e$ and rejects it beyond $c$ standard deviations. $\sigma_e$ is 0 for a star
 with a spectrum and [larger for the
 others](../methods/star-colour-temperature.md#how-far-an-expected-colour-is-trusted), so they weigh
-less. If the stars span too few colours to show a slope, it is taken as 1, with a warning.
+less. The relation that gives these others their expected colours is a fit of its own; its limit is
+fixed at 4.685 standard deviations, and `rejection` does not change it. If the stars span too few
+colours to show a slope, it is taken as 1, with a warning.
 
 ### The factors
 
@@ -423,6 +425,8 @@ the CPU, the number of threads does not change the result.
 - If the header has no date, the stars are taken at their places of 2016.0.
 - If the catalogue gives the stars but not their spectra, all stars count through their colour
   index, with a warning. With **Use stars without a spectrum** off, the process refuses.
+- In a very dense field a single request does not bring all the stars. The program then asks for the
+  part of the sky concerned in several requests, which takes longer.
 - Header: a fit writes the white reference and the curves it used as `CALWHITE`, `CALSENS`,
   `CALFRONT`, `CALGLASS`, `CALRED`, `CALGREEN` and `CALBLUE`. [Broadband Star
   Colour](broadband_star_colour.md) reads them, and so does the window of [Dual-Band
@@ -450,9 +454,8 @@ exactness](../methods/gpu-exactness.md) gives the general rule.
   fits and applies; see [Command line](../cli.md). The factors and the warnings go to the error
   stream. `starbench-cli curves --search <text>` lists the curves.
 - `starbench.calibrate_colour(image, white_reference="galaxy_sb")` does the same in Python; see
-  [Python](../python.md). It changes the image in place and returns the factors, the stars and the
-  warnings. It does not write the `CAL…` keywords, so [Broadband Star
-  Colour](broadband_star_colour.md) finds neither the curves nor the white in such an image.
+  [Python](../python.md). It changes the image in place, writes the `CAL…` keywords, and returns the
+  factors, the stars and the warnings.
 - `starbench.spectrophotometric_colour_calibration(other, **result["parameters"])` applies the
   factors of such a result to another image, without the catalogue.
 - On the MCP server, `apply_process` gives the fit in `colour_calibration`. For the rectangle, use

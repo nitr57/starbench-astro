@@ -13,6 +13,8 @@
 // with weight 0 and keep their bits, and the windows take 3e38 (no_sample) for "no usable
 // sample". The Gaussian is summed in blocks of 16 taps as in gaussian_smoothing_fast.comp.
 //
+// (Source of the rounding rules: Vulkan specification, appendix "Vulkan Environment for SPIR-V",
+// "Precision and Operation of SPIR-V Instructions".)
 // Error bound, for input samples from 0 to 1, in units of u = 2^-24. Vulkan rounds addition,
 // subtraction and multiplication correctly (to nearest or towards zero), so each has a relative
 // error below 2u, and division is within 2.5 ULP (5u); `precise` forbids rearranging; the host

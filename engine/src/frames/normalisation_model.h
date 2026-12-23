@@ -2,8 +2,8 @@
 
 // The steps of local normalisation (starbench/local_normalisation.h), each a small function of its
 // own with its parameter, so that each can be tested alone and changed alone when measurements
-// pin down what the documented method leaves open. docs/architecture.md, section "Normalising
-// frames locally", gives the method, the parameters and the sources.
+// pin down what the documented method leaves open. See docs/methods/normalisation-model.md for
+// the method and the sources, and docs/procedures/local_normalisation.md for the parameters.
 //
 // The large-scale background of a plane at the normalisation scale s is made on two grids of
 // cells that cover the plane: fine cells of the fill spacing (32 pixels) and node cells of s /
@@ -39,6 +39,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <span>
 #include <string>
@@ -189,7 +190,7 @@ struct GridPlane {
 };
 
 /// Rounds of the robust plane fit, and the clipping limit in standard deviations (1.4826 times
-/// the median absolute deviation of the residuals).
+/// the median of the absolute residuals, taken from the plane and not from their own median).
 inline constexpr int plane_fit_rounds = 5;
 inline constexpr double plane_fit_clip = 3.0;
 
@@ -300,6 +301,10 @@ inline constexpr std::size_t chauvenet_bulk_samples = 20000;
 /// and the standard deviation, each until nothing more is rejected, a value being rejected when n
 /// erfc(|x - centre| / (width sqrt 2)) < limit (Chauvenet's criterion has 0.5). Fewer than 3
 /// values are kept as they are.
+///
+/// Starbench's choice, simpler than the paper: the width is the deviation of rank ceil(0.6827 n)
+/// as it is, where the paper (sections 2.2 and 2.3) takes the rank 0.683 n + 0.317 and a correction
+/// factor for few values, and the more robust pass the paper recommends before is left out.
 [[nodiscard]] ChauvenetMean robust_chauvenet_mean(std::span<const double> values, double limit);
 
 /// The flux ratio of a star, the reference's over the frame's, at its position in pixel
@@ -357,9 +362,9 @@ inline constexpr double least_plane_line_spread = 1e-4;
                                                 std::size_t width, std::size_t height,
                                                 double limit);
 
-/// When the plane takes the place of the mean (local_normalisation.cpp; docs/architecture.md,
-/// "Normalising frames locally", gives the measurements behind the numbers): at least this many
-/// ratios kept,
+/// When the plane takes the place of the mean (local_normalisation.cpp; see
+/// docs/developer/recorded-figures.md, "Normalisation, weights and integration", for the
+/// measurements behind the numbers): at least this many ratios kept,
 inline constexpr std::size_t least_plane_stars = 10;
 /// positions spread over at least this share of the frame each way (standard deviation),
 inline constexpr double least_plane_spread = 0.15;
@@ -428,6 +433,15 @@ struct MeasuredScale {
 /// local_normalisation.cpp; save_local_normalisation, apply_local_normalisation and
 /// integrate_frames refuse data that fail it.
 [[nodiscard]] std::string local_data_problem(const LocalNormalisationData& data);
+
+/// The digest of a frame that LocalNormalisationData::frame_fingerprint holds: of its size and of
+/// the samples of the rows integration_statistics_rows gives, the k-th of them of channel c being
+/// row(c, k). The format of the data files fixes both (docs/formats/local-normalisation.md), so
+/// other rows for the statistics would need another way to these. Defined in
+/// local_normalisation.cpp.
+[[nodiscard]] std::string local_frame_fingerprint(
+    std::size_t width, std::size_t height, std::size_t channels,
+    const std::function<std::span<const float>(std::size_t c, std::size_t k)>& row);
 
 // --- The background of the PSF signal ----------------------------------------------------------
 

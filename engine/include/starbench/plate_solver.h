@@ -5,7 +5,7 @@
 // (starbench/star_catalogue.h), searching around an approximate centre, and stores the solution
 // in the image's header keywords.
 //
-// The method (docs/architecture.md, section "Plate solver", gives it in full):
+// The method (docs/procedures/plate_solve.md gives it in full):
 // 1. The stars of the image are found and fitted as measure_stars finds them
 //    (starbench/star_measurement.h); the catalogue gives the stars of a cone around a trial
 //    centre at the epoch of the observation, projected onto the tangent plane there.
@@ -226,15 +226,15 @@ struct PlateFitStars {
     double search_depth = 0.0;
     /// The deeper answer from what is stored (the local catalogue, the cache) was taken.
     bool deepened = false;
-    /// The sky tiles of the answer taken from the local catalogue, the cache and the archive (all
-    /// 0 for a catalogue without tiles, such as one in memory).
+    /// The sky tiles of the answer taken from the local catalogue, the cache and the online
+    /// services (all 0 for a catalogue without tiles, such as one in memory).
     std::size_t local_tiles = 0;
     std::size_t cached_tiles = 0;
     std::size_t fetched_tiles = 0;
 };
 
 /// Where the stars of the last fit came from, in words: "the local catalogue", "the cache", "the
-/// Gaia archive", or two or three of them joined ("the local catalogue and the cache"); "the
+/// online services", or two or three of them joined ("the local catalogue and the cache"); "the
 /// catalogue" for one without tiles.
 [[nodiscard]] std::string plate_fit_source_text(const PlateFitStars& stars);
 
@@ -289,8 +289,9 @@ enum class PlateSolveStatus {
 /// The identifier of a status, such as "no_match".
 [[nodiscard]] std::string_view plate_solve_status_identifier(PlateSolveStatus status) noexcept;
 
-/// The fewest stars the image must have for a solution.
-inline constexpr std::size_t least_plate_stars = 8;
+/// The fewest stars the image must have for a solution: the pairs that a fit without distortion
+/// needs, three for each of its three terms.
+inline constexpr std::size_t least_plate_stars = 9;
 
 /// The outcome of a run.
 struct PlateSolveResult {

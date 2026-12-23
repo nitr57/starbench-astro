@@ -16,7 +16,7 @@ between runs, the program keeps them in `process-icons.sbicons` in its data fold
 A file is a JSON object in UTF-8 with these fields:
 
 - `format`: always `"starbench-process-icons"`.
-- `format_version`: `"<major>.<minor>"`, now `"1.5"`.
+- `format_version`: `"<major>.<minor>"`, now `"1.6"`.
 - `program_version` (optional): the version of Starbench that wrote the file; it is kept for the reader
   and never checked.
 - `icons`: an array of at most 1000 icons, from the back to the front.
@@ -120,8 +120,7 @@ file of Local Normalisation.
 From version 1.5 an icon of a command also holds the files its window works on, as the window
 holds them, in two more fields; each is written only where the window had something, and an
 icon without it (of an earlier version, or kept from an empty window) leaves the window's as it
-is when it is opened. The `output_folder` of Integration is the exception: an icon without it empties the
-field.
+is when it is opened.
 
 - `lists`: an object from keys to arrays of files, in the order of the window's list. Each file
   is an object with `path` (at most 4096 characters) or `image` (below) and, where the list has them, `used`
@@ -182,7 +181,7 @@ the program empties it when it takes the icon onto the workspace.
 ```json
 {
     "format": "starbench-process-icons",
-    "format_version": "1.5",
+    "format_version": "1.6",
     "icons": [
         {
             "name": "Gentle stretch",
@@ -262,15 +261,19 @@ An icon of Plate Solve that takes the centre and the scale from the image it is 
 
 - **Only what can be read back is written.** With more than 1000 icons, an icon beyond a limit of this page
   or a text of more than 4 MiB nothing is written. The message says why and which icon it is.
-- **An existing file is replaced only after a question**, and as a whole: if writing fails, it stays.
+- **An existing file is replaced only after a question**, and as a whole: if writing fails, it stays. For a
+  file of a newer format version a second question says that saving loses what this version does not know of
+  it. **Save As...** there goes back to choosing a name.
 - **The program's own file** is written shortly after each change and when the program ends.
 - **While a [named workspace](../user/workspace.md#save-and-switch-workspaces) is open**, the program's
   own file is not written. The icons shown then belong to the workspace: Save Workspace writes them into
   its `.sbworkspace` file, in the field `icons`, as an object of the form described here. Closing the
   workspace brings back the icons from before.
 - **Switching on "Keep the process icons between runs"** does not read an existing `process-icons.sbicons`.
-  The icons on the workspace replace its contents, and no copy is made. With an empty workspace the file stays
-  until the first icon is made, which then replaces it.
+  The icons on the workspace replace its contents. With an empty workspace the file stays until the first icon
+  is made, which then replaces it. If the contents differ, the file is first copied to
+  `process-icons-unread-<date>-<time>.sbicons` beside it, and the program log names the copy. Load Process
+  Icons… brings the icons of the copy back.
 
 ## Reading
 
@@ -281,8 +284,9 @@ The whole file is refused when it is larger than 4 MiB, is not JSON with an obje
 `format`, has a `format_version` that is not two whole numbers of at most six digits with a point between
 them, has a major version other than 1 ("The file has format version 2.0, which this version of Starbench
 cannot read; it reads format version 1.x."), has no `icons` array, or has more than 1000 icons. A file of a
-newer minor version is read: fields that this version does not know, in the file or in an icon, are ignored
-without a word. They are gone when the icons are saved again.
+newer minor version is read: fields that this version does not know, in the file or in an icon, are ignored,
+and a message on loading says that the file is of a newer version. They are gone when the icons are saved
+again.
 
 Each icon is checked on its own. An icon is left out, and named in the report with its number and
 name, when it is not an object, its name is not text, it names no process or one that this
@@ -290,7 +294,9 @@ version does not have, its parameters are not an object, it names a parameter th
 does not have, or a value is not a string, is longer than 32000 characters, or is refused by
 the process (out of range, not a number, not one of the choices). The report
 gives every refused parameter with its reason. An icon is never loaded with some of its
-values: either all of them are read, or it is left out. An icon is left out too when it names both
+values: either all of them are read, or it is left out. One kind of value is changed instead: a number
+between 0 and the least positive number its setting takes, as an older version could keep it, is raised to
+that number, and the report says so. An icon is left out too when it names both
 a process and a command, names a command that this version cannot keep as an icon (such as
 `"split_channels"`, or one it does not know), its `fields`, `lists` or `paths` are not an object, or an entry
 in them is one its command does not have, is of the wrong kind or is beyond its limit. Options and fields
@@ -304,13 +310,18 @@ two whole numbers between −100000 and 100000 is reported and the icon goes to 
 Names are cleaned: control characters become spaces, runs of spaces become one, and names are cut
 to 200 characters.
 
-When the program's own file has problems, the icons that could be read are shown, and the file
-is copied to `process-icons-unread-<date>-<time>.sbicons` beside it before it is written again. The program
-log names the copy. If the log names none, the copy could not be made, and the next change of an icon
-overwrites the file.
+When the program's own file has problems or is of a newer version, the icons that could be read are shown,
+and the file is copied to `process-icons-unread-<date>-<time>.sbicons` beside it: at the start of the program
+if it has problems, else before it is first written again.
+The program log names the copy. If the copy cannot be made, the log says so and the file is left as it is.
+Each later change of an icon tries the copy again. Until one succeeds, changes of the icons are not kept for
+the next start.
 
 ## Versions
 
+- **1.6** adds `destination`, the fields that name an open image and `image` in a list. Files of version 1.5
+  can have them too, since they were written before the version was raised. A reader of version 1.5 that does
+  not know them ignores `destination` and leaves out an icon with one of the others.
 - **1.5** adds the files a window of a command works on: `lists` and `paths`.
 - **1.4** adds `kept_model`. A reader of version 1.3 reads such an icon as one that keeps no model.
 - **1.3** adds `result`. A reader of version 1.2 reads an icon with `"result": "mask_image"` as one that makes
@@ -319,8 +330,7 @@ overwrites the file.
 - **1.1** adds `removed_part` and `selection`.
 - **1.0** is the first.
 
-Starbench writes 1.5 and reads every 1.x. `destination`, the fields for open images and `image` in a list have
-no version of their own: they are read in a file of any 1.x.
+Starbench writes 1.6 and reads every 1.x. A field is read in a file of any 1.x, whichever version added it.
 
 ## See also
 

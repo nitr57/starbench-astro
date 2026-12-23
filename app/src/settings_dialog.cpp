@@ -176,6 +176,11 @@ SettingsDialog::SettingsDialog(Settings& settings, QWidget* parent)
         accept();
     });
     connect(buttons_, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    // The updates are put back by UpdateChecker::extend.
+    buttons_->button(QDialogButtonBox::RestoreDefaults)
+        ->setToolTip(tr("Puts back the history settings, the memory for layer composites, the "
+                        "scaling of data numbers and the choices for updates. The other settings "
+                        "stay as they are."));
     connect(buttons_->button(QDialogButtonBox::RestoreDefaults), &QPushButton::clicked, this,
             [this] {
                 show_choice(settings_.default_history());

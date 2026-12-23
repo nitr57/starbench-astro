@@ -20,6 +20,7 @@
 #include <stdexcept>
 #include <string>
 #include <variant>
+#include <vector>
 
 namespace starbench {
 
@@ -136,7 +137,7 @@ std::array<double, 4> read_matrix(const ImageMetadata& metadata) {
             return double_indexed(detail::to_upper_ascii(keyword.name), "PC");
         });
     if (!has_pc && find(metadata, "CROTA2") != nullptr) {
-        // The older rotation keyword, as Paper I, section 6.1, converts it.
+        // The older rotation keyword, as Paper II, section 6.1, converts it.
         const double rho = required(metadata, "CROTA2") * std::numbers::pi / 180.0;
         return {cdelt1 * std::cos(rho), -cdelt2 * std::sin(rho), cdelt1 * std::sin(rho),
                 cdelt2 * std::cos(rho)};
@@ -204,13 +205,18 @@ WorldCoordinates read_solution(const ImageMetadata& metadata) {
         }
     }
     check_reference_system(metadata);
-    if (const auto lonpole = number(metadata, "LONPOLE"); lonpole && *lonpole != 180.0) {
-        throw Unusable{"LONPOLE " + detail::shortest_real_text(*lonpole) +
-                       " is not supported (only 180)"};
-    }
-
     WorldCoordinates solution;
     solution.reference = {required(metadata, "CRVAL1"), required(metadata, "CRVAL2")};
+    // Without LONPOLE, Paper II (section 2.2) means 0 for a reference point at the north pole, else
+    // 180. At the pole, 0 with the right ascension CRVAL1 is 180 with CRVAL1 + 180.
+    const bool at_pole = solution.reference.dec == 90.0;
+    const double lonpole = number(metadata, "LONPOLE").value_or(at_pole ? 0.0 : 180.0);
+    if (at_pole && lonpole == 0.0) {
+        solution.reference.ra += solution.reference.ra < 180.0 ? 180.0 : -180.0;
+    } else if (lonpole != 180.0) {
+        throw Unusable{"LONPOLE " + detail::shortest_real_text(lonpole) +
+                       " is not supported (only 180)"};
+    }
     solution.reference_pixel = {required(metadata, "CRPIX1") - 0.5,
                                 required(metadata, "CRPIX2") - 0.5};
     solution.matrix = read_matrix(metadata);
@@ -225,6 +231,51 @@ WorldCoordinates read_solution(const ImageMetadata& metadata) {
                        "beyond 90 degrees or the matrix cannot be inverted)"};
     }
     return solution;
+}
+
+/// The distortion terms of the header that read_solution leaves out, as WorldCoordinatesReading
+/// ::note says them; sip is whether the solution took the SIP terms.
+std::string distortion_note(const ImageMetadata& metadata, bool sip) {
+    // PV1_1 to PV1_4 alone can restate the reference point and the poles. Any other PVi_j has no
+    // meaning for TAN: they are then the coefficients of a polynomial, all of them.
+    const bool polynomial = std::any_of(
+        metadata.keywords.begin(), metadata.keywords.end(), [](const HeaderKeyword& keyword) {
+            const std::string name = detail::to_upper_ascii(keyword.name);
+            return double_indexed(name, "PV") && name != "PV1_0" && name != "PV1_1" &&
+                   name != "PV1_2" && name != "PV1_3" && name != "PV1_4";
+        });
+    // A polynomial of zeros alone would put every pixel at one point: the terms are only filled in.
+    const bool zeros = std::none_of(
+        metadata.keywords.begin(), metadata.keywords.end(), [&](const HeaderKeyword& keyword) {
+            const std::string name = detail::to_upper_ascii(keyword.name);
+            return double_indexed(name, "PV") && number(metadata, name).value_or(0.0) != 0.0;
+        });
+    std::vector<std::string> terms;
+    for (const HeaderKeyword& keyword : metadata.keywords) {
+        const std::string name = detail::to_upper_ascii(keyword.name);
+        const bool pv = polynomial && !zeros && double_indexed(name, "PV");
+        const bool sip_term = !sip && (double_indexed(name, "A_") || double_indexed(name, "B_"));
+        if (!pv && !sip_term) {
+            continue;
+        }
+        // The polynomial that changes nothing has the linear term 1 and all others 0.
+        const double unchanged = name == "PV1_1" || name == "PV2_1" ? 1.0 : 0.0;
+        if (const auto value = number(metadata, name); value && *value != unchanged) {
+            terms.push_back(name);
+        }
+    }
+    if (terms.empty()) {
+        return {};
+    }
+    constexpr std::size_t named = 3;
+    std::string text = "distortion terms of the header that CTYPE does not announce are not read (";
+    for (std::size_t i = 0; i < std::min(terms.size(), named); ++i) {
+        text += (i == 0 ? "" : ", ") + terms[i];
+    }
+    if (terms.size() > named) {
+        text += " and " + std::to_string(terms.size() - named) + " more";
+    }
+    return text + ")";
 }
 
 void append_number(ImageMetadata& metadata, std::string name, double value, std::string comment) {
@@ -297,6 +348,9 @@ WorldCoordinatesReading read_world_coordinates(const ImageMetadata& metadata) {
     }
     try {
         reading.solution = read_solution(metadata);
+        const bool sip = text_value(metadata, "CTYPE1").value_or("").ends_with("-SIP") ||
+                         text_value(metadata, "CTYPE2").value_or("").ends_with("-SIP");
+        reading.note = distortion_note(metadata, sip);
     } catch (const Unusable& unusable) {
         reading.problem = unusable.problem;
     }

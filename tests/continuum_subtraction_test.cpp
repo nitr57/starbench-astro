@@ -36,6 +36,7 @@
 #include <map>
 #include <memory>
 #include <random>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -486,6 +487,36 @@ TEST_CASE("continuum_subtraction refuses what it cannot measure, and cautions",
         CHECK(std::abs(reports.findings->report.alignment[0].shift_x - 1.0) < 0.1);
     }
 
+    SECTION("the spread is the scatter of the shifts along one axis") {
+        // Every star of the continuum image moved by a normal error along each axis.
+        const auto moved_by = [&stars](double sigma) {
+            std::mt19937 generator(23);
+            std::normal_distribution<double> error(0.0, sigma);
+            std::vector<FieldStar> moved = stars;
+            for (FieldStar& star : moved) {
+                star.x += error(generator);
+                star.y += error(generator);
+            }
+            return starbench::test::render_frame(moved, settings_of(0.05, 1));
+        };
+        for (const double sigma : {0.35, 0.7}) {
+            CAPTURE(sigma);
+            const std::vector<ContinuumReference> references{
+                {.name = "R",
+                 .image = std::make_shared<const Image>(moved_by(sigma)),
+                 .channels = {}}};
+            const ContinuumReport report = starbench::measure_continuum(narrowband, references);
+            REQUIRE(report.alignment.size() == 1);
+            CHECK(report.alignment[0].spread > 0.8 * sigma);
+            CHECK(report.alignment[0].spread < 1.2 * sigma);
+            // A spread above half a pixel is a caution.
+            CHECK(std::any_of(report.cautions.begin(), report.cautions.end(),
+                              [](const std::string& text) {
+                                  return text.find("in different directions") != text.npos;
+                              }) == (sigma > 0.5));
+        }
+    }
+
     SECTION("images that do not fit") {
         const ParameterSet parameters = subtract_with("R");
         const starbench::NamedImageSize smaller{.name = "R", .size = {width, height - 1, 1}};
@@ -541,6 +572,48 @@ TEST_CASE("continuum_subtraction refuses what it cannot measure, and cautions",
             // point here.
         }
         CHECK((reports.cautioned("looks stretched") || reports.cautioned("changes with")));
+    }
+}
+
+TEST_CASE("continuum_subtraction needs a colour channel only for a colour continuum image",
+          "[continuum_subtraction]") {
+    const std::vector<FieldStar> stars = stars_of(200, 19);
+    const Image grey = starbench::test::render_frame(stars, settings_of(0.05, 1));
+    const Image narrowband = narrowband_of(scaled(stars, {0.2}), settings_of(0.02, 2));
+    Image colour(width, height, 3);
+    for (std::size_t c = 0; c < 3; ++c) {
+        std::copy(grey.plane(0).begin(), grey.plane(0).end(), colour.plane(c).begin());
+    }
+    const std::map<std::string, Image> images{{"R", grey}, {"RGB", colour}};
+    const auto without_channels = [](const std::string& name) {
+        ParameterSet parameters = subtract_with(name);
+        for (const char* channel : {"red_channel", "green_channel", "blue_channel"}) {
+            parameters.set(channel, false);
+        }
+        return parameters;
+    };
+
+    // A grey continuum image has no colour channels to choose from.
+    CHECK_FALSE(continuum().check(without_channels("R")));
+    Image expected = narrowband;
+    continuum().apply(expected, subtract_with("R"), with_images(images));
+    Image result = narrowband;
+    continuum().apply(result, without_channels("R"), with_images(images));
+    CHECK(identical(result, expected));
+
+    const starbench::NamedImageSize size{.name = "RGB", .size = {width, height, 3}};
+    CHECK_THAT(continuum()
+                   .check_images(without_channels("RGB"), {width, height, 1}, std::span(&size, 1))
+                   .value_or(""),
+               ContainsSubstring("switch on at least one channel"));
+    for (const char* weights : {"measure", "given"}) {
+        ParameterSet parameters = without_channels("RGB");
+        parameters.set("weights", std::string(weights));
+        Image refused = narrowband;
+        CHECK_THROWS_MATCHES(continuum().apply(refused, parameters, with_images(images)),
+                             ProcessError,
+                             MessageMatches(ContainsSubstring("switch on at least one channel")));
+        CHECK(identical(refused, narrowband));
     }
 }
 

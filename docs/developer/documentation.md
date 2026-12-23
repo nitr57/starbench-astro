@@ -80,7 +80,8 @@ Whoever writes a page takes each origin mark away with the text under it, and th
 title with the last one. A written page then has nothing left of its skeleton: no origin mark, no
 `not written yet`, no section without text (a generated block is enough for `Parameters` and `GPU`)
 and none of the places in angle brackets of its template. Such a place may remain inside a generated
-block and inside a protected statement, which can hold the same words.
+block, and it and the words `not written yet` inside a protected statement of either class, which can
+hold the same words.
 
 A page has no HTML comments other than the SPDX line, origin marks and the markers of generated
 blocks.
@@ -98,6 +99,11 @@ a pair of markers with the identifier of the page:
 The section `GPU` of a process page holds a second pair, which says `GPU` in place of `PARAMETERS`.
 Pages of bridges and of preprocessing commands have none: their declarations do not say what can run
 on a GPU, so that section is written by hand.
+
+The pages of Calibration and Debayer hold a further pair in the section `Parameters`, which says
+`PREPROCESSING`: a table of the settings that act otherwise in a run of Preprocessing, from
+`settings_in_run` in `engine/src/preprocessing/preprocessing_settings.cpp`. The check of a run warns by
+the same list.
 
 What stands between two markers is generated from the declaration in the code, with the help texts
 word for word. Do not write there by hand; notes go below the block. The table leaves out, and the
@@ -141,11 +147,11 @@ Each check written in Python also runs without a build, for example
 |---|---|
 | `docs.links` | Relative links and images lead to files, and every reference link has one definition, which is used |
 | `docs.anchors` | The `#fragment` of a link names a heading of its target; in a file that is not Markdown it is a line, `#L12` |
-| `docs.source_references` | Documents named in the code, the build files and the texts of the program exist, and a section named beside `docs/architecture.md` is a row of its table of former sections |
-| `docs.code_references` | The file of a line `Code:` exists, and the words of the names on the line stand somewhere in it, be it in a comment; the sources a page uses and those it lists are the same; paths of the repository in backticks exist. It does not notice a formula without its two lines, or a choice without its reason |
-| `docs.checker` | The names of `restricted_names` in `tests/credits_test.cpp` stand in citations only, or nowhere; and wording that compares, such as "like", "as in" or "faster than", is reported beside the name of another program. It does not check where outside programs are named |
+| `docs.source_references` | Documents named in the code, the build files and the texts of the program exist, and a section named beside a page of `docs/` is a heading of it, or beside `docs/architecture.md` a row of its table of former sections. "The README" and "the architecture document" without a file name are reported. It does not notice "the documentation", nor a file that exists and no longer holds what the text says of it |
+| `docs.code_references` | The file of a line `Code:` exists and has the functions and types the line names; the sources a page uses and those it lists are the same; paths of the repository in backticks exist. A name counts only where it stands outside comments and strings of the file. After a displayed formula the line `Code:` and the one on its source or reason follow before the next heading, and `Starbench's choice:` and `Starbench's derivation:` are followed by words. It does not notice a name that the file only calls, or a formula that has no lines of its own while a later one under the same heading has them |
+| `docs.checker` | The names of `restricted_names` in `tests/credits_test.cpp` stand in citations only, or nowhere; and wording that compares, such as "like", "as in" or "faster than", is reported beside the name of another program. Programs of the class `other` in `programs.tsv` stand under `Sources` only on the pages of processes and methods, and nowhere on pages for users. Outside `docs/developer/` and `docs/architecture.md`, a link to the page of a bridge has its title as its text and stands in `See also` or `Used by:`. It does not check where the programs that Starbench starts are named, nor any program on the other pages |
 | `docs.protected_blocks` | Protected statements stand unchanged where they belong, visible to the reader, as whole sentences and with the same links |
-| `docs.structure` | The state of a page; its first line, title, headings of the template and markers; no other HTML comments; the backslashes in formulas; its entry in the index, with its title and, for a process, its group of the menu |
+| `docs.structure` | The state of a page; its first line, title, headings of the template and markers; no other HTML comments; the backslashes in formulas; its entry in the index, with its title and, for a process, its group of the menu, whether or not text follows the link |
 | `docs.parameters` | The generated blocks say what the declarations in the code say |
 | `docs.process_coverage` | Every process and every preprocessing command has its page with its title and markers, linked from the index, and no page stands for a process or a command that does not exist |
 | `docs.checker_selftest` | The checks written in Python find what is wrong in the small examples of `tests/docs/fixtures` |
@@ -158,9 +164,13 @@ folder:
   `check_docs.py --entries checker` prints the entries the reported wording would need.
 - `tests/docs/protected/<folder>.tsv`: the protected statements ([what the columns
   mean](../../tests/docs/protected/README.md)). The rows of class B are a list for reading, which no
-  test enforces.
+  test enforces, but their words are the project owner's as well.
 - `tests/docs/programs.tsv`: the names of outside programs, scripts and libraries that
-  `docs.checker` knows. A page that names one for the first time adds it there.
+  `docs.checker` knows. A page that names one for the first time adds it there. The check asks for
+  the name where a page other than the legal documents gives an address of the program on GitHub or
+  GitLab, and where `tests/credits_test.cpp` credits its work. Any other name that is missing it does
+  not notice. The names of the class `restricted` have to be those of `restricted_names` in
+  `tests/credits_test.cpp`.
 
 For the documents directly in `docs/` and at the top of the repository, the file is `documents.tsv`.
 

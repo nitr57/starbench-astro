@@ -50,6 +50,7 @@
 #include <QPointer>
 #include <QRect>
 #include <QString>
+#include <QStringList>
 #include <QThreadPool>
 #include <QTimer>
 
@@ -64,6 +65,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace starbench::app {
@@ -180,9 +182,24 @@ enum class FileContents {
     /// A Starbench project: XISF with the layers, which the image was opened from or saved to.
     project,
     /// A Starbench project whose layers this build could not read (written by a newer
-    /// Starbench, or with a process it does not have), opened as its composite: saving to it
-    /// replaces its layers.
+    /// Starbench, with a process it does not have, or damaged), opened as its composite: saving
+    /// to it replaces its layers.
     unread_project,
+};
+
+/// What of a Starbench project was not read when it was opened, so that saving over its file loses
+/// it (starbench/project_file.h, ProjectReading).
+struct UnreadParts {
+    /// For a project opened as its composite: why this build cannot read its layers, with the
+    /// process and parameter it does not know, or why they are damaged, as the engine says it.
+    ProjectProblem problem = ProjectProblem::none;
+    QString process;
+    QString parameter;
+    QString damage;
+    /// For a project read with its layers: the snapshots and variants left out.
+    std::vector<LeftOutSnapshot> left_out;
+    /// Whether a newer Starbench wrote the file, so that parts of it may have been passed over.
+    bool newer_format = false;
 };
 
 /// What becomes of the part a process takes out of the image (Process::takes_out, the stars of a
@@ -494,6 +511,10 @@ struct StepResult {
     /// ("CPU", the name of the GPU device, or both where the process left part of its work on
     /// the device to the processor); empty otherwise.
     QString computed_on;
+    /// For a save: what the file's format does not hold of the image and what the replaced file
+    /// held beside its image, a sentence each (save_losses.h), in the owner's language. The
+    /// message repeats only what the image was not told before.
+    QStringList notes;
 };
 
 /// The step that runs on an image, for those who decide whether to wait for it or stop it.
@@ -582,6 +603,9 @@ class ImageSession : public QObject {
         /// without the display stretch, as the step will leave the image (display_stretch.h,
         /// "Stretches"). False for a preview of an adjustment layer.
         bool stretch_preview = false;
+        /// Whether the active preview is of a process that changes the size of the image: such a
+        /// process acts on the whole image, and a selection does not limit it.
+        bool size_preview = false;
     };
 
     /// A session for an image read from file_path, with the document made from it and its
@@ -699,6 +723,11 @@ class ImageSession : public QObject {
     [[nodiscard]] bool compress_xisf() const {
         return last_save_ ? last_save_->compress_xisf : opened_compressed_;
     }
+    /// The same for the checksums of the file.
+    void set_opened_checksums(bool checksums) { opened_checksums_ = checksums; }
+    [[nodiscard]] bool checksum_xisf() const {
+        return last_save_ ? last_save_->checksum_xisf : opened_checksums_;
+    }
     /// The format of the last successful save. Opening a picture alone never authorises
     /// overwriting it with Save.
     [[nodiscard]] const std::optional<SaveOptions>& last_save() const noexcept {
@@ -712,6 +741,11 @@ class ImageSession : public QObject {
     /// one); 1 unless the main window says otherwise. Saving to a file of several replaces all.
     [[nodiscard]] std::size_t file_image_count() const noexcept { return file_image_count_; }
     void set_file_image_count(std::size_t count) noexcept { file_image_count_ = count; }
+    /// What of the image's file was not read when it was opened; nothing once a save succeeded.
+    [[nodiscard]] const UnreadParts& file_unread() const noexcept { return file_unread_; }
+    void set_file_unread(UnreadParts unread) { file_unread_ = std::move(unread); }
+    /// Whether the path leads to the image's own file, which is there.
+    [[nodiscard]] bool is_own_file(const QString& path) const;
     /// When the image's file says it was written, as the file gives it (file_written: DATE of a
     /// FITS file, in UTC, XISF:CreationTime of an XISF file); empty without a file and where
     /// the file does not say. The main window sets it for an image it opened, a save reads it
@@ -747,7 +781,16 @@ class ImageSession : public QObject {
     /// hiding a layer is no step, but it changes what saving writes: the image is modified while
     /// a layer of the current state is shown or hidden otherwise than when it was opened or last
     /// saved, also at that state's position.
+    /// So it is after a save as a plain picture while the document has more than the picture:
+    /// layers, a selection, applied steps, snapshots, comments or a workflow (has_project_data).
     [[nodiscard]] bool modified() const noexcept { return modified_; }
+    /// What closing the image would lose: nothing if a file holds the state shown with all that
+    /// belongs to it (the file it was opened from or last saved to, or the project it was saved to
+    /// before, while those are unchanged on disk); more_than_picture if the image's file holds the
+    /// picture, but no file the layers, steps and other parts that only a project keeps; else
+    /// changes.
+    enum class ClosingLoss { nothing, more_than_picture, changes };
+    [[nodiscard]] ClosingLoss closing_loss() const;
 
     /// Project changes persist independently of live undo positions.
     void save_snapshot(const QString& name = {});
@@ -1053,6 +1096,8 @@ class ImageSession : public QObject {
     /// Whether a step (applying a process, undo, redo, a move in the history, or saving) is
     /// running.
     [[nodiscard]] bool busy() const noexcept { return step_.has_value(); }
+    /// Whether a step runs that closing the image would cancel; a save or an export goes on.
+    [[nodiscard]] bool closing_ends_step() const noexcept { return step_ && !step_->writes_file; }
     /// The owner of the running step: who started it (and hears its end); null when no step
     /// runs or its owner is gone.
     [[nodiscard]] QObject* step_owner() const noexcept {
@@ -1229,8 +1274,8 @@ class ImageSession : public QObject {
     /// Adds an adjustment layer of the process with the parameters, named name (new_layer_name of
     /// the process's label if empty), clipped to the layer below it with clipped (new adjustment
     /// layers of the program are not). Refused for a process that suits_adjustment_layer
-    /// refuses, for parameters that fail the process's check or read another image, and where
-    /// the layer cannot be clipped.
+    /// refuses, for parameters that the process refuses for this image or that read another
+    /// image, and where the layer cannot be clipped.
     bool add_adjustment_layer(QObject* owner, const Process& process,
                               const ParameterSet& parameters, const QString& name = {},
                               bool clipped = false);
@@ -1359,7 +1404,8 @@ class ImageSession : public QObject {
     /// without doing anything for the current position.
     bool move_to(QObject* owner, std::size_t position);
     /// Saves the flattened document (Document::flattened_image) on a worker thread; afterwards
-    /// it is the file of the session. A save that flattens layers stays modified.
+    /// it is the file of the session. A save as a picture leaves the image modified where
+    /// it has more than the picture (see modified).
     /// When saving_flattens, the message says that the file holds the layers flattened and that
     /// the layers stay only in the program. Refuses while a step is running.
     ///
@@ -1527,7 +1573,20 @@ class ImageSession : public QObject {
         bool follows_device = false;
         /// Whether it stopped the exact preview (pause_preview_for_step).
         bool paused_preview = false;
+        /// Whether it saves or exports the image: it goes on after the image was closed.
+        bool writes_file = false;
     };
+    /// A state of the history that a file holds whole.
+    struct FiledState {
+        QString path;
+        std::string identity;
+        std::size_t position = 0;
+        std::map<LayerId, LayerLook> looks;
+    };
+    /// The image's file has just been read or written: it holds the state shown whole, or not.
+    void note_filed_state(bool whole, std::size_t position, std::map<LayerId, LayerLook> looks);
+    /// The files hold nothing of the states from that position of the history on.
+    void forget_filed_states(std::size_t first = 0);
     /// Keeps the fraction that the step of that number reported (RunningStep::progress); a
     /// report of a step that has ended changes nothing.
     void note_progress(std::uint64_t number, double fraction);
@@ -1756,10 +1815,14 @@ class ImageSession : public QObject {
     QString file_path_;
     std::optional<SaveOptions> last_save_;
     bool opened_compressed_ = false;
+    bool opened_checksums_ = false;
     std::optional<std::string> saved_identity_;
     std::optional<std::string> saved_digest_;
     FileContents file_contents_ = FileContents::picture;
     std::size_t file_image_count_ = 1;
+    UnreadParts file_unread_;
+    /// What the last save lost for want of a place in its format, which is told once.
+    std::optional<std::pair<FileFormat, std::vector<FormatLoss>>> told_losses_;
     QString file_written_;
     QString name_;
     bool name_chosen_ = false;
@@ -1781,6 +1844,10 @@ class ImageSession : public QObject {
     /// The history position of the state that was opened or last saved; empty if a new step
     /// dropped that state from the history or a flat save omitted the layers.
     std::optional<std::size_t> saved_position_ = 0;
+    /// The state whose picture the image's file holds, but not its steps, layers and other parts.
+    std::optional<std::size_t> picture_position_;
+    /// See closing_loss; at most one state per file.
+    std::vector<FiledState> filed_states_;
     /// Whether each layer of the state at saved_position_ was visible, and had its mask on, when
     /// the image was opened or last saved.
     std::map<LayerId, LayerLook> saved_visibility_;

@@ -86,9 +86,9 @@ The open images are not touched.
 ## You stay in charge
 
 - The console says in plain words what an assistant does: who (as the client names itself), what and
-  on which image, and a refusal with its reason. Checking an arrangement (`preprocessing_check`),
-  and asking for or stopping a file run in the background (`run_result`, `cancel_run`), are not
-  written there.
+  on which image, and a refusal with its reason. An assistant can ask again and again whether a file
+  run in the background has ended (`run_result`): the console shows its first question and the one
+  that brings the answer.
 - A change to an open image is a step of its history, which you can undo. Showing or hiding a layer,
   switching a mask off or on and choosing the active layer are not steps. It is refused while a step
   runs on that image.

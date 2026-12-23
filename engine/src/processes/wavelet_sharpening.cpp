@@ -264,7 +264,7 @@ struct Settings {
 struct Deringing {
     /// c_1, the plane smoothed at the first scale.
     detail::PlaneBuffer level;
-    /// The smoothed local minimum of c_1.
+    /// The smoothed local minimum of c_2, or of c_1 when only one layer is enhanced.
     detail::PlaneBuffer floor;
     /// The noise threshold of the first layer, t_1.
     double texture_limit = 0.0;

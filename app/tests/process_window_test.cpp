@@ -459,6 +459,10 @@ TEST_CASE("process window: the target line names the layer, the mask and the sel
     blur.set_pinned(true);
     CHECK(line(blur) == QStringLiteral("Target: ") + through + QStringLiteral(" · pinned"));
     CHECK(blur.apply_button()->text() == QStringLiteral("Apply"));
+    // A process that changes the size is not limited by the selection.
+    CHECK(line(crop) == QStringLiteral("Target: M31 › All layers (2)"));
+    CHECK(
+        crop.apply_button()->toolTip().startsWith(QStringLiteral("Apply to M31 › all 2 layers\n")));
 }
 
 TEST_CASE("process window: the target line chooses the active layer or all layers",

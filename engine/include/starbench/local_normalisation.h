@@ -18,9 +18,8 @@
 // The reference is an integration of the frames of the highest star signal (default), the frame
 // of the highest star signal, or a file. The maps are kept in small files beside the frames or in
 // a folder (docs/formats/local-normalisation.md), which integrate_frames applies for the rejection,
-// the result or both. docs/architecture.md, section "Normalising frames locally", gives the
-// method, every parameter and the sources, and which steps rest on public descriptions of the
-// method rather than on a published algorithm.
+// the result or both. See docs/procedures/local_normalisation.md for every parameter and
+// docs/methods/normalisation-model.md for the method and the sources.
 //
 //     starbench::LocalNormalisationOptions options;
 //     options.output_directory = "normalisation";
@@ -105,6 +104,11 @@ struct LocalNormalisationData {
     std::size_t width = 0;
     std::size_t height = 0;
     std::size_t channels = 0;
+    /// A digest of the frame's size and of the samples of the rows that integrate_frames reads
+    /// for its statistics (docs/formats/local-normalisation.md), by which integrate_frames
+    /// notices a frame whose samples have changed since. Empty where it is not known, as in
+    /// files of a format before 2.1.
+    std::string frame_fingerprint;
     /// The reference: what it is, in words, and its identity, a digest of its samples that all
     /// frames normalised to it share.
     std::string reference;
@@ -133,8 +137,7 @@ struct LocalNormalisationData {
     ///     k(x, y) = (k + slope_y (y + 0.5 - height / 2)) + slope_x (x + 0.5 - width / 2),
     ///
     /// evaluated in this order. Empty, or 0, where k is the same everywhere (files of format 1
-    /// and frames whose stars show no significant change; docs/architecture.md, "Normalising
-    /// frames locally").
+    /// and frames whose stars show no significant change; see docs/methods/normalisation-model.md).
     std::vector<double> brightness_slope_x;
     std::vector<double> brightness_slope_y;
     /// The version of Starbench that made it.
@@ -284,7 +287,7 @@ struct LocalNormalisationOptions {
     /// The aperture, the brightest stars and the saturation, as for the star signal. The ratios
     /// are corrected for the share of each star's light outside the aperture, which differs
     /// between a frame and the reference of other seeing: by single stars measured again in 2.5
-    /// FWHMs (docs/architecture.md, "Normalising frames locally"); the star signal is not.
+    /// FWHMs (see docs/methods/normalisation-model.md); the star signal is not.
     StarSignalOptions stars;
     /// The fewest stars from which the scale is measured (and at least 10 for a plane of the
     /// scale). From 3 to 1000.
@@ -299,7 +302,7 @@ struct LocalNormalisationOptions {
     std::size_t reference_frames = 20;
     std::filesystem::path reference_file;
     /// Where the reference used is written as an image (FITS or XISF by the extension); empty
-    /// for nowhere.
+    /// for nowhere. Never one of the frames, not even with overwrite.
     std::filesystem::path reference_output;
 
     // The outputs.
@@ -373,7 +376,7 @@ struct NormalisedFrame {
     std::vector<double> offset_low;
     std::vector<double> offset_median;
     std::vector<double> offset_high;
-    /// The share of the frame's usable samples left out as outliers, per channel.
+    /// The samples left out as outliers as a share of all pixels of the frame, per channel.
     std::vector<double> outliers;
     /// The files written; empty where none was.
     std::filesystem::path data_file;
@@ -395,6 +398,15 @@ struct LocalNormalisationReport {
     std::string reference_identity;
     std::vector<std::size_t> reference_frames;
     std::filesystem::path reference_file;
+    /// The rows of the reference, and where that of best_frames was combined, as
+    /// IntegrationReport gives it: the GPU device of the context (GpuExecution::device) if it
+    /// combined any of its rows, how many, the pixels of them left to the CPU, and why the CPU did
+    /// the rest. Empty and 0 for the other references; everything else runs on the CPU.
+    std::size_t reference_height = 0;
+    std::string device;
+    std::size_t device_rows = 0;
+    std::uint64_t device_cpu_pixels = 0;
+    std::string device_note;
     /// The stars of the reference that the scales are measured at.
     std::size_t reference_stars = 0;
     std::vector<NormalisedFrame> frames;
@@ -416,7 +428,9 @@ struct LocalNormalisationReport {
 ///
 /// A frame that cannot be read, has another size or whose file exists without overwrite fails
 /// alone, as does one whose scale cannot be measured (by unmeasured_scale); the others go on.
-/// Throws ParameterError for invalid options or two frames whose files would be the same,
+/// A normalised frame of an earlier run that stays beside newer data is named in the warnings.
+/// Throws ParameterError for invalid options, two frames whose files would be the same or a file
+/// that would replace a frame,
 /// ProcessError for an empty list, frames smaller than twice the scale, a reference that cannot
 /// be made or read or of another size, and ProcessCancelled; the files written before a
 /// cancellation are complete, and no file is left half written. Progress runs from 0 to 1.

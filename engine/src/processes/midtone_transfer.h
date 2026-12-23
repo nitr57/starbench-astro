@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // The midtone transfer function with black and white point, shared by the processes that
-// stretch with it (midtone_stretch, auto_stretch).
+// stretch with it and by the display.
 
 #pragma once
 

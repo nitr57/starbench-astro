@@ -309,9 +309,8 @@ A registration record onto an open image holds the image's name and header inste
 ### Memory budgets
 
 `frame_memory_budget` gives the default: a quarter of the installed memory, at least 2 GiB and at most
-32 GiB, and 2 GiB if the installed memory is unknown. The options of Debayer and Cosmetic Correction start
-at 2 GiB instead; `starbench-cli` and a preprocessing run give them the same budget as the others. The
-budget changes how many frames or rows are held at once and never the result.
+32 GiB, and 2 GiB if the installed memory is unknown. The budget changes how many frames or rows are held
+at once and never the result.
 
 | Command | What the budget holds |
 |---|---|
@@ -423,9 +422,9 @@ Files: `engine/src/frames/registration.cpp`, `engine/src/frames/star_matching.cp
 - Without a given reference every frame is measured first, and `choose_reference` picks one. The measurements
   take the first 40 % of the progress.
 - Each frame is measured once. The brightest 2000 stars are kept for the matching.
-- The reference is written as it is, also a colour mosaic. Only with `align_channels` a reference of three
-  channels is resampled, its red and blue onto its green. The keywords of the world coordinates of a result
-  are replaced by those of the reference. A resampled mosaic is no mosaic any more, so the results lose
+- The reference is written without resampling, also a colour mosaic. Only with `align_channels` a reference
+  of three channels is resampled, its red and blue onto its green. The keywords of the world coordinates of a
+  result are replaced by those of the reference. A resampled mosaic is no mosaic any more, so the results lose
   BAYERPAT.
 - `FrameAcceptance` leaves frames out (`RegisteredFrame::Status::rejected`). A frame left out does not count
   as a failure and never stops the run.

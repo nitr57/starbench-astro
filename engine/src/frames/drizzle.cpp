@@ -42,7 +42,9 @@
 #include "frames/frame_set.h"
 #include "frames/integration_frames.h"
 #include "frames/integration_pixel.h"
+#include "header/pixel_keywords.h"
 #include "io/private_directory.h"
+#include "process/credits.h"
 #include "process/parallel.h"
 #include "process/worker_pool.h"
 #include "processes/geometry_core.h"
@@ -881,12 +883,13 @@ void detail::judge_blots(BlotLanes path, const BlotSamples& samples) {
 /// an undersampled star at another offset of its pixels than the interpolation of F does, by a
 /// share of a pixel's area. The area is therefore the larger of the square of the samples'
 /// spacing (1, a mosaic 4) and the stars' variance (CurvatureScale), and the tolerance allows a
-/// change of the variance of 2 x rejection_tolerance times it. The Laplacian is the sum of the
-/// second differences of F along each axis at the sample's point, less what the noise of F gives
-/// by itself (laplacian_noise times a sample's noise over the root of the number of samples F
-/// is made of there), so that the limits on the sky stay those of the noise, and less what the
-/// sample makes of it by itself among those samples. That number is the fewest samples that any
-/// pixel of F whose weight is not 0 kept (below), as the integration of F combined only those.
+/// change of the variance of 2 x rejection_tolerance times it, 4 x for a mosaic (mosaic_slack). The
+/// Laplacian is the sum of the second differences of F along each axis at the sample's point, less
+/// what the noise of F gives by itself (laplacian_noise times a sample's noise over the root of the
+/// number of samples F is made of there), so that the limits on the sky stay those of the noise,
+/// and less what the sample makes of it by itself among those samples. That number is the fewest
+/// samples that any pixel of F whose weight is not 0 kept (below), as the integration of F combined
+/// only those.
 ///
 /// The limits are never narrower than sigma_low or sigma_high times the spread the integration of
 /// the first result let stand at the sample's point (kept_spread, integrate_frames_with_spread):
@@ -930,11 +933,11 @@ void detail::reject_outliers(PreparedFrame& frame, Plane& excess,
         laplacian_noise * (layout.mosaic ? mosaic_noise_share : 1.0);
     // The first result holds the sample's own frame too: a sample that stands out by d from it
     // stands out by d N / (N - 1) from the other N - 1 samples kept and raises the first result
-    // by d / (N - 1) at its place at most, a spike whose five-point Laplacian is 4 times that; in
-    // a mosaic the missing samples of its colour about it are filled with a share of it, which
-    // leaves 3 times that for a green sample (its four neighbours a quarter) and 2 for red and
-    // blue. The curvature a sample can make by itself does not count for it.
-    const double own_curvature_unit = layout.mosaic ? mosaic_own_curvature : mono_own_curvature;
+    // by d / (N - 1) at its place at most, a spike whose five-point Laplacian is 4 times that
+    // (mono_own_curvature); in a mosaic the missing samples of its colour about it are filled
+    // with a share of it, which leaves 3 times that for a green sample (its four neighbours a
+    // quarter) and 2 for red and blue (a half; mosaic_own_curvature). The curvature a sample can
+    // make by itself does not count for it.
     // The deviation of each sample as a share of its limit: above 1 (below -1) beyond the high
     // (low) limit; 0 where it is not compared (every sample is written).
     excess.resize(plane * layout.channels);
@@ -1159,7 +1162,7 @@ void detail::reject_outliers(PreparedFrame& frame, Plane& excess,
                             curvature_noise_unit /
                             std::sqrt(static_cast<double>(std::max<std::uint16_t>(fewest, 1)));
                         const double own_curvature =
-                            own_curvature_unit /
+                            (layout.mosaic ? mosaic_own_curvature[k] : mono_own_curvature) /
                             static_cast<double>(std::max<std::uint16_t>(fewest, 2) - 1);
                         std::array<double, 4> rows{};
                         std::array<double, 4> columns{};
@@ -1785,6 +1788,17 @@ std::vector<std::string_view> drizzle_kernel_identifiers() {
     return names;
 }
 
+std::vector<Credit> drizzle_credits() {
+    return {detail::seti_astro_suite_pro_credit(
+                CreditKind::idea, "Stacking Suite",
+                "area a share of the frames covers, as the largest rectangle of a count per pixel, "
+                "and of the drizzled result cropped to it"),
+            detail::seti_astro_suite_pro_credit(
+                CreditKind::idea, "Stacking Suite",
+                "ordinary integration run first for the rejection and each raw frame's own colour "
+                "pattern")};
+}
+
 std::size_t drizzle_memory(std::size_t reference_width, std::size_t reference_height,
                            std::size_t frame_width, std::size_t frame_height,
                            std::size_t frame_channels, bool mosaic, const DrizzleOptions& options) {
@@ -2148,7 +2162,24 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
         }
     }
 
-    // Remarks: frames left out, settings that differ from the reference's.
+    // Remarks: a replaced reference, frames that dominate, an earlier PSF profile, frames left
+    // out, settings that differ from the reference's. Without the record's reference among the
+    // frames none was asked for, unless it is the frame of the highest weight.
+    if (reference_usable || options.integration.reference_highest_weight) {
+        if (const auto warning = detail::replaced_reference_warning(options.integration, statistics,
+                                                                    weighing, paths)) {
+            report.warnings.push_back(*warning);
+        }
+    }
+    for (std::string& warning : detail::dominant_weight_warnings(
+             options.integration.weighting, statistics, used, channels, paths)) {
+        report.warnings.push_back(std::move(warning));
+    }
+    if (weights_need_psf) {
+        if (const auto warning = detail::earlier_profile_warning(statistics, used)) {
+            report.warnings.push_back(*warning);
+        }
+    }
     {
         std::size_t left_out = 0;
         for (const DrizzledFrame& frame : report.frames) {
@@ -2291,6 +2322,10 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
             singles, first_options, spread, false,
             context.part(noise_end + 0.7 * (first_end - noise_end), first_end));
         first = std::move(integration.image);
+        report.device = std::move(integration.report.device);
+        report.device_rows = integration.report.device_rows;
+        report.device_cpu_pixels = integration.report.device_cpu_pixels;
+        report.device_note = std::move(integration.report.device_note);
         // What the first result's integration found about the sensor's noise model holds for
         // the drizzle too.
         for (std::string& warning : integration.report.warnings) {
@@ -2526,6 +2561,12 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
     } else {
         metadata = set.reader(weighing.reference).info().metadata;
         remove_world_coordinates(metadata);
+        // The output grid is that of the reference, whose pixels can have another size.
+        const FrameTransform& transform = record.frames[usable[weighing.reference].index].transform;
+        detail::follow_pixel_size(
+            metadata, transform,
+            summarise_transform(transform, record.reference_width, record.reference_height),
+            record.reference_width, record.reference_height);
         const std::string reference =
             record.reference_image.empty()
                 ? "frame " + detail::path_text(record.reference)
@@ -2543,7 +2584,11 @@ Drizzle drizzle_frames(const RegistrationRecord& record, const std::filesystem::
     plan.reduction_x = 1.0 / options.scale;
     plan.reduction_y = 1.0 / options.scale;
     if (options.scale != 1.0) {
-        detail::move_header(metadata, plan, "Drizzle integration", context);
+        detail::move_header(metadata, record.reference_width, record.reference_height, plan,
+                            "Drizzle integration", context);
+    }
+    if (auto note = detail::remove_frame_flux_scale(metadata)) {
+        report.warnings.push_back(std::move(*note));
     }
     std::erase_if(metadata.keywords, [](const HeaderKeyword& keyword) {
         return is_weight_keyword(keyword.name) || keyword.name == "NCOMBINE" ||

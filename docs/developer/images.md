@@ -13,6 +13,8 @@ the files is on the pages [Image files](../formats/image-files.md),
 |---|---|
 | `engine/include/starbench/image.h` | `Image`, `ImageMetadata`, `HeaderKeyword`, `DisplayFunction` |
 | `engine/include/starbench/image_io.h`, `engine/src/io/image_io.cpp` | loading, saving, inspecting; `ImageRowReader`; the table of formats |
+| `engine/src/io/opened_image.cpp` | the colour pattern of an image that leaves its file |
+| `engine/src/io/format_notes.cpp` | what a format does not hold, and what a replaced file held |
 | `engine/src/io/format.h` | the interface between that and a format: `FormatHandler`, `RowAccess`, `FormatError` |
 | `engine/src/io/fits_format.cpp`, `engine/src/io/tiff_format.cpp`, `engine/src/io/xisf_format.cpp`, `engine/src/io/raw_format.cpp` | one format each |
 | `engine/src/io/xisf_header.h` | the header and the data blocks of an XISF file, shared with the project file |
@@ -71,7 +73,10 @@ A raw frame of a colour camera is an image of one channel. Its pattern is in the
 in an element of an XISF file that comes as `ImageFileInfo::cfa_pattern`. `read_cfa_pattern`
 (`starbench/colour_filter_array.h`) gives the pattern on the pixel grid as loaded. When the program
 opens a file, `name_cfa_pattern_as_loaded` writes that pattern into the keyword, because the element
-and the order of the rows do not travel with the image. `load_image` leaves the keywords as they are.
+and the order of the rows do not travel with the image. `load_image_with_pattern` is `load_image` with
+that step, for the command line and Python. `load_image` itself leaves the keywords as they are, for the
+steps on frames, which give `read_cfa_pattern` the description of the file; for an image whose keyword is
+already set, that would count the order of the rows twice.
 
 ## Reading a file
 
@@ -123,7 +128,8 @@ threads, each with a handle of its own; what they hold at once is at most an eig
 decoded in parallel. Every way gives the same samples; the tests compare them.
 
 Each thread checks the size of the file when it opens it, and for compressed TIFF the layout too. If the
-file has changed, the reading fails with `ImageIoError`.
+file has changed, the reading fails with `ImageIoError`. A change that keeps the size (and that layout)
+is not noticed: the samples can then come partly from the old file and partly from the new one.
 
 ### Rows
 
@@ -184,11 +190,12 @@ it, and the context gets one caution and the findings. The commands that write i
 count for each frame. What the user sees is in
 [Value ranges](../methods/value-ranges.md#what-starbench-reports).
 
-**XISF.** A library writes the file. It has no display function and no weights of the channels, so
-`engine/src/io/xisf_format.cpp` adds these elements to the header on the way to the file and moves
-the attached blocks. If a display function was added, the header is read back with the checks of the
-reader and the display function compared. The numbers of the display function are written in the
-shortest text that reads back as the same double.
+**XISF.** A library writes the file. It has no display function, no weights of the channels and no
+checksums, so `engine/src/io/xisf_format.cpp` adds these to the header on the way to the file and
+moves the attached blocks. The checksum of the samples is taken as they pass and is put into the
+header last. If a display function or checksums were added, the header is read back with the checks
+of the reader, and the display function is compared. The numbers of the display function are
+written in the shortest text that reads back as the same double.
 
 ### Progress and the disk
 

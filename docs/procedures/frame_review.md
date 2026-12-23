@@ -189,7 +189,9 @@ If the header has no AIRMASS of 1 or more, the altitude from CENTALT or else OBJ
 
 $$X = \frac{1}{\sin\left(a + \dfrac{244}{165 + 47 a^{1.1}}\right)}, \qquad 0 < a \le 90$$
 
-with the angle in degrees. The altitude is taken as the header gives it.
+with the angle in degrees. The formula holds for the apparent altitude, that is with refraction. The
+header does not say whether it gives the apparent or the true altitude, so $a$ is taken as it is. From a
+true altitude the airmass comes out a little too large: by 0.2 % at 20°, 0.8 % at 10° and 2.7 % at 5°.
 
 Code: `engine/src/preprocessing/frame_review_rules.cpp`, function `airmass_of`.
 Source: [S1].
@@ -203,9 +205,9 @@ Source: [S1].
 - **PSF weight and PSF SNR** need the PSF signal and the noise of every channel in the header. For a frame
   of one channel that is no mosaic, the window takes the measured noise if the header has none. The step
   in Preprocessing leaves a gap.
-- **Exposure in a weight formula** is that of a single exposure: `DIT`, or else `EXPTIME` or `EXPOSURE`. A
-  stack whose header has only the total, `TEXPTIME`, has none. [Integration](integration.md) takes the
-  total, so the two can differ for files that are stacks themselves.
+- **Exposure in a weight formula** is the exposure the data stand for, as in [Integration](integration.md):
+  `TEXPTIME`, or else `EXPTIME` or `EXPOSURE`. For a file that is a stack itself that is its total. The
+  column Exposure shows the exposure of one of its frames, `DIT`; without that keyword it stays empty.
 - **Weights** are relative to the best frame measured so far, also with Per filter. A new best frame
   changes the numbers of the others.
 - **A frame that changed on the disk** is read and measured again.

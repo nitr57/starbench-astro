@@ -60,8 +60,8 @@ keeps the samples from before.
 
 | Call | Returns and raises |
 |---|---|
-| `load_image(path, *, as_stored=False, image=None)` | The `Image` of a FITS, XISF, TIFF or camera raw file. Integer samples are divided by the largest number of the unsigned type of their size; signed ones can give negative samples. Floating-point samples stored as data numbers (more than half of the finite samples above 1) are divided by 65535 with a `UserWarning`; `as_stored=True` keeps them. `image` is an index from 0 or an id (`IndexError` if absent). A project loads as its composite. `ImageIoError` |
-| `save_image(image, path, *, samples=None, format=None, quality=None, longest_side=None)` | Writes FITS, XISF, TIFF, PNG or JPEG, the format from `format` or the extension. `ImageIoError`; a failed save leaves an existing file untouched |
+| `load_image(path, *, as_stored=False, image=None)` | The `Image` of a FITS, XISF, TIFF or camera raw file. Integer samples are divided by the largest number of the unsigned type of their size; signed ones can give negative samples. Floating-point samples stored as data numbers (more than half of the finite samples above 1) are divided by 65535 with a `UserWarning`; `as_stored=True` keeps them. `image` is an index from 0 or an id (`IndexError` if absent). A project loads as its composite. `BAYERPAT` of a raw colour frame names the colours [as loaded](formats/image-files.md#the-colour-pattern-of-a-raw-frame). `ImageIoError` |
+| `save_image(image, path, *, samples=None, format=None, quality=None, longest_side=None, checksums=False)` | Writes FITS, XISF, TIFF, PNG or JPEG, the format from `format` or the extension. A `UserWarning` names what the format does not hold and what a replaced file held beside its image; see [Image files](formats/image-files.md#what-a-file-keeps). `ImageIoError`, also for an existing Starbench project and for an existing file with several images or tables; a failed save leaves an existing file untouched |
 | `list_images(path)` | Per image of the file a dict with `index`, `id`, `width`, `height`, `channels`, `samples`, `problem` |
 | `read_header(path, *, image=None)` | The keywords without the pixels |
 | `file_written(path, *, image=None)` | FITS `DATE` or XISF `XISF:CreationTime` as text without time zone conversion, or `None`; `DATE-OBS` stays in the header |
@@ -73,7 +73,8 @@ keeps the samples from before.
 TIFF). Integer formats map 0 to 1 to the full range of the type and limit values outside, with a
 `UserWarning` that counts them. PNG and JPEG are exports for sharing, written as File › Export
 writes them: `"u8"` (PNG also `"u16"`), `quality` 1 to 100 for JPEG (default 92), `longest_side`
-in pixels, no header keyword; stretch a linear image first. See
+in pixels, no header keyword; stretch a linear image first. `checksums=True`, for XISF only
+(`ValueError` otherwise), adds checksums to the data blocks. See
 [Image files](formats/image-files.md). To edit a header, apply the process
 [Image Header](processes/image_header.md):
 `starbench.image_header(image, edits="set FILTER = 'Ha'\nremove AIRMASS")`.
@@ -92,7 +93,7 @@ arguments with their defaults, and `help(starbench.auto_stretch)` shows them.
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `device` | `None` | A `GpuDevice`; `None` is the CPU. A failure of the device raises `GpuError`, and the CPU is not tried instead |
+| `device` | `None` | A `GpuDevice`; `None` is the CPU. A failure of the device raises `GpuError`; only if the device runs out of memory does the CPU compute the result, with a `UserWarning` |
 | `threads` | `0` | CPU threads, 0 for one per core; the result does not depend on it |
 | `progress` | `None` | A callable that receives the fraction done: 0 first, values at most every 0.1 s, and 1 once the image holds the result |
 | `max_tile_pixels` | `0` | On a device, the most pixels at once; 0 chooses from its memory |
@@ -123,8 +124,9 @@ Its `credits` are `Credit` objects (`kind`, `work`, `program`, `author`, `licenc
 `fast_gpu_tolerance`, `parameters` and `folded_groups`. A `ParameterDeclaration` has
 `identifier`, `label`, `help`, `type`, `default`, the limits (`minimum`, `minimum_positive`,
 `maximum`, `maximum_length`, `minimum_count`, `maximum_count`, `x_range`, `y_range`), `step`,
-`scale`, `unit`, `decimals`, `examples`, `choices` (`ChoiceOption` objects), `advanced` and
-`group`.
+`scale`, `unit`, `decimals`, `examples`, `choices` (`ChoiceOption` objects), `advanced`,
+`group` and `used_when`, a `dict` that says with which values of other parameters it is used, or
+`None` for one that is always used.
 
 ## Errors
 
@@ -232,8 +234,9 @@ values when the document changes; images given to a document are copied. `Layer`
 `render`, `flattened_image` and the merging functions take `gpu_accuracy` too; `"fast"` computes
 the adjustment layers whose fast variant may be kept
 ([Masked Stretch](processes/masked_stretch.md)) with it. `blend_modes()` lists the blend modes and
-`blend_mode_name(identifier)` names one. `save_project(document, path)` and `read_project(path)`
-write and read a document with its layers as a Starbench [project](formats/project.md).
+`blend_mode_name(identifier)` names one. `save_project(document, path, *, checksums=False)` and
+`read_project(path)` write and read a document with its layers as a Starbench
+[project](formats/project.md); `checksums=True` adds checksums to its data blocks.
 
 ```python
 document.add_pixel_layer(stars, name="Stars", blend_mode="add", source="stars")
@@ -276,10 +279,12 @@ bytes and frames are counted from 0. The long ones take `threads` and `progress`
 
 The functions that read many frames take `memory_budget` in bytes (by default a quarter of the
 installed memory, 2 to 32 GiB). The `pedestal` of `calibrate_frames` is a number of data numbers
-or `"automatic"` (with `pedestal_limit`). `integrate_frames` returns its two rejection maps as
+or `"automatic"` (with `pedestal_limit`). Without it the pedestal is automatic, and 0 with
+`clip=False`, as on the command line. `integrate_frames` returns its two rejection maps as
 images in `report["low_rejection_map"]` and `report["high_rejection_map"]`. The record of
 `register_frames` is relative to `output_directory`, and `transforms_only` needs one.
-`combine_frames` and `integrate_frames` can use a `device`, with the same result bit for bit; where
+`combine_frames`, `integrate_frames`, `normalise_frames_locally` (for the reference of `best_frames`)
+and `drizzle_frames` (for the first result) can use a `device`, with the same result bit for bit; where
 a device cannot, the CPU does the work and `report["device_note"]` says so.
 
 A frame that fails is treated as follows. `calibrate_frames`, `cosmetic_correct_frames`,
@@ -321,7 +326,7 @@ Each returns new images and leaves the sources as they are.
 | `colour_weights(hue, strength=1.0)`, `colour_of_weights(red, green, blue)` | Weights; (hue, strength, saturation) or `None` |
 | `channel_presets()`, `channel_filters()`, `colour_spaces()`, `image_filter(image)` | The choices; the filter an image's header records |
 | `sky_grid(fields, orientation="north_up")` | The sky grid of plate-solved fields |
-| `refine_placement(fields, grid=None, model="affine", gauge="mean")` | Placement corrections for [Reproject to Sky Grid](processes/sky_grid_reprojection.md) |
+| `refine_placement(fields, grid=None, model="affine", gauge="mean", scatter="both_axes")` | Placement corrections for [Reproject to Sky Grid](processes/sky_grid_reprojection.md) |
 | `match_fields(fields, gains=True, background="plane", reference=None, local=None, cache=None, online=True, transport=None)` | A dict with the corrected `fields` ([Match Fields](processes/field_match.md)) |
 | `join_fields(fields, feather=200.0, noise_weights=True, seam="mean", maps=False)` | A dict with `mosaic` ([Join Fields](processes/field_join.md)) |
 
@@ -333,6 +338,11 @@ low_limit=0.0, high_limit=0.92, clip=False, apply=True)` ([Linear Fit](processes
 transport=None, **parameters)`
 ([Gradient Removal by Reference](processes/reference_gradient_removal.md)), whose `reference` is
 an image with a solution or the name of a survey.
+
+`convolve_with_image(image, kernel, kernel_centre="centroid", remove_background=True,
+keep_brightness=True, result="as_computed")` convolves the image in place with another one as the
+kernel ([Convolution](processes/convolution.md)). It takes `device` and the other options of a
+process and returns nothing.
 
 ## Astrometry and the catalogue
 
@@ -378,8 +388,8 @@ A `WorldCoordinates` has `reference`, `reference_pixel`, `matrix`, `a`, `b`, `ap
 `remove_world_coordinates(image)` takes a solution out of the header.
 
 `starbench.solve(image, centre=..., scale=..., radius=2.0, order=2)` plate solves an image as
-`starbench-cli solve` does (the centre and scale default to the header's; `blind="when_needed"`
-asks Skyshot without a centre, or without a match around it, with
+`starbench-cli solve` does (the centre and scale default to those of an earlier solution, else to
+the header's; `blind="when_needed"` asks Skyshot without a centre, or without a match around it, with
 `starbench.set_skyshot_index(folder)`), writes the solution
 into its keywords unless `apply=False`, and returns it with the stars matched, the residual, the
 blind solver if it gave the position (`blind_solver`) and
@@ -394,7 +404,8 @@ print(solved["centre"], solved["pixel_scale"], solved["rotation"], solved["rms_a
 
 The other arguments of `solve` are `focal_length`, `pixel_size`, `timeout=120.0`, `local`,
 `cache`, `online=True`, `transport`, `progress`, `apply=True` and `threads=0`. `order` is 2 to 5,
-or 0 for none. See [Plate Solve](procedures/plate_solve.md).
+or 0 for none. An earlier solution of the image gives the centre and the scale before the other
+keywords of the header do. See [Plate Solve](procedures/plate_solve.md).
 
 ## Calibration and annotation
 
@@ -570,16 +581,14 @@ exception of `progress` cancels the run.
 
 | In Python | See |
 |---|---|
-| Processes, `combine_frames`, `integrate_frames` and `preprocess` take `device=None` for the CPU; nothing picks a GPU by itself. Statistics and the other frame runs have no `device` | |
-| No kernel image can be handed to Convolution | [Convolution](processes/convolution.md) |
+| Processes, `combine_frames`, `integrate_frames`, `normalise_frames_locally`, `drizzle_frames` and `preprocess` take `device=None` for the CPU; nothing picks a GPU by itself. Statistics and the other frame runs have no `device` | |
+| `convolution` refuses `kernel="image"`; use `convolve_with_image` | [Convolution](processes/convolution.md) |
 | Broadband Star Colour has no catalogue, so it takes measured colours only | [Broadband Star Colour](processes/broadband_star_colour.md) |
 | `pixel_math` refuses a formula that names other images; use `pixel_math_images` | [Pixel Math](processes/pixel_math.md) |
-| `debayer_image` reads the pattern from `BAYERPAT` and its offsets only | [Debayer](procedures/debayer.md) |
 | `drizzle_frames` has no `local` normalisation and no `open_result` or `overwrite` | [Drizzle Integration](procedures/drizzle_integration.md) |
 | Removing stars gives one result per call, not stars and starless at once | [Star Removal (StarNet)](processes/starnet_star_removal.md), [Star Removal (StarXTerminator)](processes/rc_astro_star_removal.md) |
 | There is no line profile; take a row or column of `samples` | [Line profile](procedures/line_profile.md) |
 | Statistics are given as measured, without the display factors of the window | [Statistics](procedures/statistics.md) |
 | Preprocessing never stops for the review of the lights | [Frame Review](procedures/frame_review.md) |
-| `calibrate_frames` has `pedestal=0.0`, the command line `--pedestal automatic`; this changes the results | [Calibration](procedures/calibration.md) |
 | `integrate_frames` has `rejection_maps=True`, the command line writes maps only with `--maps` | [Integration](procedures/integration.md) |
 | The brush of a document starts with 20 pixels and hardness 0.8, not as in the program | [Retouching](procedures/retouching.md) |
