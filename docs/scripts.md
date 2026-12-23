@@ -205,13 +205,15 @@ parameters and steps: the window follows the block.
 ## Trust
 
 A script is a program that runs with your rights. Before a script runs the first time, Starbench
-shows its whole text and asks; it runs only after **Allow**. When the file changes, it asks
-again. The modules of the script folder that the script imports are shown and asked for with it (see
-[Modules beside the script](#modules-beside-the-script)). The packages of your Python, and what a
-script loads from elsewhere on the computer or the network, are not shown: allow a script only if
-you trust its author or have read it. Starbench itself makes no network access for a script, and
-runs it in a separate process with a temporary folder that, on Linux and macOS, only you can read. The command line,
-Python and the MCP server run only scripts that you allowed in the program.
+shows its whole text and asks; it runs only after **Allow**. When the file changes, it asks again.
+In the question, characters that are not seen, or that change the direction of writing, are written
+as their numbers, such as `[U+202E]`. The modules of the script folder that the script imports are
+shown and asked for with it (see [Modules beside the script](#modules-beside-the-script)). The
+packages of your Python, and what a script loads from elsewhere on the computer or the network, are
+not shown: allow a script only if you trust its author or have read it. Starbench itself makes no
+network access for a script, and runs it in a separate process with a temporary folder that, on
+Linux and macOS, only you can read. The command line, Python and the MCP server run only scripts
+that you allowed in the program.
 
 ## Scripts written for Siril
 

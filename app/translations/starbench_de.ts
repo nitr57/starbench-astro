@@ -23525,6 +23525,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>%1 ist das Skript %2 (Version %3) aus %4. Ein Skript ist ein Programm: Es läuft in Ihrem Python mit Ihren Rechten und kann alles tun, was Sie tun können, auch mit Ihren Dateien und im Netzwerk. Erlauben Sie es nur, wenn Sie seinem Autor vertrauen oder es unten gelesen haben.</translation>
     </message>
     <message>
+        <source>The text holds characters that are not seen or that change how it reads. They are written here as their numbers, such as [U+202E]. Few scripts need them: look at these places closely.</source>
+        <translation>Der Text enthält Zeichen, die man nicht sieht oder die ändern, wie er sich liest. Sie stehen hier als ihre Nummern, etwa [U+202E]. Wenige Skripte brauchen sie: Sehen Sie sich diese Stellen genau an.</translation>
+    </message>
+    <message>
         <source>Allow lets this text of the script run, now and whenever you apply %1 again. If the file changes, Starbench asks again. Cancel runs nothing.</source>
         <translation>Erlauben lässt diesen Text des Skripts laufen, jetzt und jedes Mal, wenn Sie %1 erneut anwenden. Ändert sich die Datei, fragt Starbench erneut. Abbrechen führt nichts aus.</translation>
     </message>

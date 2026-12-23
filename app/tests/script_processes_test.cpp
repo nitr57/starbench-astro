@@ -265,6 +265,7 @@ TEST_CASE("scripts: the dialog shows the modules that run with the script", "[ap
     CHECK(shown(1) == QStringLiteral("# the helper\n"));
     CHECK(files->tabText(2) == QDir::toNativeSeparators(QStringLiteral("tools/curves.py")));
     CHECK(shown(2) == QStringLiteral("# the curves\n"));
+    CHECK(dialog.findChild<QLabel*>(QStringLiteral("script_approval_hidden")) == nullptr);
 
     // A module below the folder is watched: its change gives a new version of the script.
     const std::string before =
@@ -274,6 +275,31 @@ TEST_CASE("scripts: the dialog shows the modules that run with the script", "[ap
         return starbench::script_source(*starbench::find_process("script_double"))->version() !=
                before;
     }));
+}
+
+TEST_CASE("scripts: the dialog writes characters that are not seen as their numbers",
+          "[app][scripts]") {
+    const ScriptFolder scripts("dialog-hidden", false);
+    // A mark of the writing direction, a separator that ends no line in Python, a character of no
+    // width and a control character; tabs, accents and other scripts stay.
+    starbench::test::write_file(scripts.folder / "double.py",
+                                std::string(script_text) +
+                                    "\nimport helper\n# caf\u00e9\t\u661f\n");
+    starbench::test::write_file(scripts.folder / "helper.py",
+                                "\ufeff# a\u202eb\u2028c\u200bd\u2066e\x01"
+                                "f\n");
+    starbench::app::Log log;
+    ScriptLibrary library(log, scripts.folder);
+    ScriptApprovalDialog dialog(*starbench::find_process("script_double"));
+    const auto* files = dialog.findChild<QTabWidget*>(QStringLiteral("script_approval_files"));
+    REQUIRE(files != nullptr);
+    REQUIRE(files->count() == 2);
+    const auto shown = [&](int tab) {
+        return qobject_cast<const QPlainTextEdit*>(files->widget(tab))->toPlainText();
+    };
+    CHECK(shown(0).endsWith(QStringLiteral("# caf\u00e9\t\u661f\n")));
+    CHECK(shown(1) == QStringLiteral("# a[U+202E]b[U+2028]c[U+200B]d[U+2066]e[U+0001]f\n"));
+    CHECK(dialog.findChild<QLabel*>(QStringLiteral("script_approval_hidden")) != nullptr);
 }
 
 TEST_CASE("scripts: without Python the window says what to install", "[app][scripts]") {

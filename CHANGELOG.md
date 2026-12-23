@@ -127,6 +127,7 @@ Help › What's New.
 - A script that imports such modules is asked for once more, and again when one of them changes.
 - Compiled Python modules in the script folder no longer run, since they cannot be shown.
 - The console shows every call of an assistant, also checks, questions for a run and unknown tools.
+- The question about a script writes characters that are not seen as their numbers.
 
 ### Fixed
 

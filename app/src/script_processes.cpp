@@ -18,6 +18,7 @@
 #include <QFontDatabase>
 #include <QFontMetrics>
 #include <QLabel>
+#include <QList>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPlainTextEdit>
@@ -26,6 +27,7 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <exception>
 #include <system_error>
 
@@ -53,7 +55,42 @@ QLabel* text_label(const QString& text, QWidget* parent, const QString& name) {
     return label;
 }
 
-/// A view of the text of a file, as the file holds it: the text that runs.
+/// The text with every character that is not seen, or that changes how the text around it reads
+/// (marks of the writing direction, separators of lines that Python does not end a line at),
+/// written as its number, such as [U+202E]. Line feeds, carriage returns and tabs stay, and a byte
+/// order mark at the start is left out.
+QString readable(const QString& text) {
+    QString shown;
+    shown.reserve(text.size());
+    const QList<char32_t> characters = [&text] {
+        const auto wide = text.toUcs4();
+        return QList<char32_t>(wide.begin(), wide.end());
+    }();
+    for (qsizetype i = 0; i < characters.size(); ++i) {
+        const char32_t c = characters[i];
+        if (c == U'\uFEFF' && i == 0) {
+            continue;
+        }
+        const QChar::Category category = QChar::category(c);
+        const bool hidden =
+            category == QChar::Other_Format || category == QChar::Separator_Line ||
+            category == QChar::Separator_Paragraph ||
+            (category == QChar::Other_Control && c != U'\n' && c != U'\r' && c != U'\t');
+        shown += hidden ? QStringLiteral("[U+%1]")
+                              .arg(static_cast<uint>(c), 4, 16, QLatin1Char('0'))
+                              .toUpper()
+                        : QString::fromUcs4(&c, 1);
+    }
+    return shown;
+}
+
+/// Whether readable writes a character of the text as its number.
+bool has_hidden(const std::string& source) {
+    const QString text = QString::fromUtf8(source.data(), static_cast<qsizetype>(source.size()));
+    return readable(text).size() > text.size();
+}
+
+/// A view of the text of a file: the text that runs, with what is not seen made readable.
 QPlainTextEdit* source_view(const std::string& source, QWidget* parent, const QString& name) {
     auto* text = new QPlainTextEdit(parent);
     text->setObjectName(name);
@@ -61,7 +98,8 @@ QPlainTextEdit* source_view(const std::string& source, QWidget* parent, const QS
     text->setTextInteractionFlags(Qt::TextSelectableByMouse | Qt::TextSelectableByKeyboard);
     text->setLineWrapMode(QPlainTextEdit::NoWrap);
     text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    text->setPlainText(QString::fromUtf8(source.data(), static_cast<qsizetype>(source.size())));
+    text->setPlainText(
+        readable(QString::fromUtf8(source.data(), static_cast<qsizetype>(source.size()))));
     const QFontMetrics metrics(text->font());
     text->setMinimumSize(metrics.horizontalAdvance(QLatin1Char('x')) * visible_columns,
                          metrics.lineSpacing() * visible_lines);
@@ -277,7 +315,7 @@ ScriptApprovalDialog::ScriptApprovalDialog(const Process& process, QWidget* pare
     setObjectName(QStringLiteral("script_approval_dialog"));
     const ScriptSource& source = *script_source(process);
     const QString label = to_qstring(process.declaration().label);
-    const QString file = shown_path(source.file.filename());
+    const QString file = readable(shown_path(source.file.filename()));
     setWindowTitle(tr("Allow the Script %1?").arg(file));
     auto* layout = new QVBoxLayout(this);
     layout->addWidget(text_label(
@@ -286,6 +324,15 @@ ScriptApprovalDialog::ScriptApprovalDialog(const Process& process, QWidget* pare
            "network. Allow it only if you trust its author, or have read it below.")
             .arg(label, file, to_qstring(source.version()), shown_path(source.file.parent_path())),
         this, QStringLiteral("script_approval_intro")));
+    if (has_hidden(source.text) ||
+        std::any_of(source.modules.begin(), source.modules.end(),
+                    [](const ScriptModule& module) { return has_hidden(module.text); })) {
+        layout->addWidget(text_label(
+            tr("The text holds characters that are not seen or that change how it reads. They are "
+               "written here as their numbers, such as [U+202E]. Few scripts need them: look at "
+               "these places closely."),
+            this, QStringLiteral("script_approval_hidden")));
+    }
     auto* text = source_view(source.text, this, QStringLiteral("script_approval_text"));
     if (source.modules.empty()) {
         layout->addWidget(text, 1);
@@ -305,7 +352,8 @@ ScriptApprovalDialog::ScriptApprovalDialog(const Process& process, QWidget* pare
         files->setObjectName(QStringLiteral("script_approval_files"));
         const auto add = [files](QWidget* view, const std::filesystem::path& path) {
             // An ampersand in a file name is no mnemonic.
-            files->addTab(view, shown_path(path).replace(QLatin1Char('&'), QStringLiteral("&&")));
+            files->addTab(
+                view, readable(shown_path(path)).replace(QLatin1Char('&'), QStringLiteral("&&")));
         };
         add(text, source.file.filename());
         const std::filesystem::path folder = std::filesystem::absolute(source.file).parent_path();
