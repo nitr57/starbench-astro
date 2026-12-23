@@ -79,6 +79,8 @@ Help › What's New.
 - Calibration turns infinite samples into NaN, no longer into 0 or 1 or left infinite.
 - Python's `calibrate_frames` adds an automatic output pedestal by default, as the command line
   does. Results change where samples would fall below 0; `pedestal=0.0` gives the former ones.
+- Masters show their winsorised rejection as Robust winsorised sigma clipping, its name in
+  Integration.
 
 ### Fixed
 

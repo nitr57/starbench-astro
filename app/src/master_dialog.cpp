@@ -171,7 +171,7 @@ QString rejection_text(FrameRejection rejection) {
     case FrameRejection::winsorised_sigma_clipping:
         break;
     }
-    return MakeMasterDialog::tr("Winsorised sigma clipping");
+    return MakeMasterDialog::tr("Robust winsorised sigma clipping");
 }
 
 } // namespace
@@ -265,8 +265,8 @@ MakeMasterDialog::MakeMasterDialog(Master kind, QThreadPool& pool, Log& log, con
     watch_for_help(rejection_,
                    tr("Rejection: Automatic chooses by the number of frames: none for 1 or 2, "
                       "for 3 to 5 percentile clipping, or min/max without a "
-                      "normalisation, robust sigma clipping for 6 to 9, winsorised "
-                      "sigma clipping for 10 and more."));
+                      "normalisation, robust sigma clipping for 6 to 9, robust winsorised "
+                      "sigma clipping for 10 and more; it is Integration's method of that name."));
     normalisation_ = new QComboBox(this);
     normalisation_->setObjectName(QStringLiteral("normalisation"));
     const std::initializer_list<std::pair<FrameNormalisation, QString>> normalisations{

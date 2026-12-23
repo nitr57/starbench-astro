@@ -16869,10 +16869,6 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
         <translation>Robustes Sigma-Clipping</translation>
     </message>
     <message>
-        <source>Winsorised sigma clipping</source>
-        <translation>Winsorisiertes Sigma-Clipping</translation>
-    </message>
-    <message>
         <source>Combines the frames into their mean, with the rejection of samples that do not belong to the others, and writes it with 32-bit floating-point samples.</source>
         <translation>Kombiniert die Aufnahmen zu ihrem Mittelwert, mit Verwerfung von Werten, die nicht zu den anderen passen, und schreibt ihn mit 32-Bit-Gleitkommawerten.</translation>
     </message>
@@ -16895,10 +16891,6 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Clear</source>
         <translation>Leeren</translation>
-    </message>
-    <message>
-        <source>Rejection: Automatic chooses by the number of frames: none for 1 or 2, for 3 to 5 percentile clipping, or min/max without a normalisation, robust sigma clipping for 6 to 9, winsorised sigma clipping for 10 and more.</source>
-        <translation>Verwerfung: Automatisch wählt nach der Zahl der Aufnahmen: keine für 1 oder 2, für 3 bis 5 Perzentil-Clipping oder Min/Max ohne Normalisierung, robustes Sigma-Clipping für 6 bis 9, winsorisiertes Sigma-Clipping für 10 und mehr.</translation>
     </message>
     <message>
         <source>Normalisation: flats are brought to the level of the first by a factor, since their light changes from frame to frame; bias and dark frames are used as they are.</source>
@@ -16935,6 +16927,14 @@ FWHM ≈ %3 px · Exzentrizität ≈ %4</translation>
     <message>
         <source>Keep It</source>
         <translation>Behalten</translation>
+    </message>
+    <message>
+        <source>Robust winsorised sigma clipping</source>
+        <translation>Robustes winsorisiertes Sigma-Clipping</translation>
+    </message>
+    <message>
+        <source>Rejection: Automatic chooses by the number of frames: none for 1 or 2, for 3 to 5 percentile clipping, or min/max without a normalisation, robust sigma clipping for 6 to 9, robust winsorised sigma clipping for 10 and more; it is Integration&apos;s method of that name.</source>
+        <translation>Verwerfung: Automatisch wählt nach der Zahl der Aufnahmen: keine für 1 oder 2, für 3 bis 5 Perzentil-Clipping oder Min/Max ohne Normalisierung, robustes Sigma-Clipping für 6 bis 9, robustes winsorisiertes Sigma-Clipping für 10 und mehr; es ist das Verfahren dieses Namens in Integration.</translation>
     </message>
     <message>
         <source>Additive</source>
@@ -36638,10 +36638,6 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Automatisch</translation>
     </message>
     <message>
-        <source>by the number of frames: none for 1 or 2, for 3 to 5 percentile clipping for flats and min/max for bias and dark frames, robust sigma clipping for 6 to 9, winsorised sigma clipping from 10.</source>
-        <translation>nach der Zahl der Aufnahmen: keine bei 1 oder 2, bei 3 bis 5 Perzentil-Clipping für Flats und Min/Max für Bias- und Dark-Aufnahmen, robustes Sigma-Clipping bei 6 bis 9, winsorisiertes Sigma-Clipping ab 10.</translation>
-    </message>
-    <message>
         <source>None</source>
         <translation>Keine</translation>
     </message>
@@ -36682,12 +36678,16 @@ Das Bild bleibt, wie es ist, mit einer Meldung, wenn es bereits gestretcht wurde
         <translation>Sigma-Clipping mit der medianen absoluten Abweichung als Streuung: findet Ausreißer unter wenigen Aufnahmen, lässt aber mehr gute Werte aus.</translation>
     </message>
     <message>
-        <source>Winsorised sigma clipping</source>
-        <translation>Winsorisiertes Sigma-Clipping</translation>
+        <source>by the number of frames: none for 1 or 2, for 3 to 5 percentile clipping for flats and min/max for bias and dark frames, robust sigma clipping for 6 to 9, robust winsorised sigma clipping from 10.</source>
+        <translation>nach der Zahl der Aufnahmen: keine bei 1 oder 2, bei 3 bis 5 Perzentil-Clipping für Flats und Min/Max für Bias- und Dark-Aufnahmen, robustes Sigma-Clipping bei 6 bis 9, robustes winsorisiertes Sigma-Clipping ab 10.</translation>
     </message>
     <message>
-        <source>as robust sigma clipping, with a centre and spread that outliers move less; best from about 10 frames.</source>
-        <translation>wie robustes Sigma-Clipping, mit Zentrum und Streuung, die Ausreißer weniger verschieben; am besten ab etwa 10 Aufnahmen.</translation>
+        <source>Robust winsorised sigma clipping</source>
+        <translation>Robustes winsorisiertes Sigma-Clipping</translation>
+    </message>
+    <message>
+        <source>as robust sigma clipping, with a centre and spread that outliers move less; best from about 10 frames. It is Integration&apos;s method of that name, not its winsorised sigma clipping.</source>
+        <translation>wie robustes Sigma-Clipping, mit Zentrum und Streuung, die Ausreißer weniger verschieben; am besten ab etwa 10 Aufnahmen. Es ist das Verfahren dieses Namens in Integration, nicht dessen winsorisiertes Sigma-Clipping.</translation>
     </message>
     <message>
         <source>Scale Bayer sites separately</source>

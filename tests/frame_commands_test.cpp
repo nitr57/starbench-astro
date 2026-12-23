@@ -885,4 +885,20 @@ TEST_CASE("frame commands: Masters", "[frame_commands]") {
         {"percentile_high", 0.3, [](const C& c) { return c.percentile_high == 0.3; }},
     };
     check_changes(masters_declaration(), masters_options, changes);
+
+    // Integration's method of the same arithmetic has another identifier and the same name.
+    const auto label = [](const ProcessDeclaration& declaration, const char* identifier) {
+        const auto& choices =
+            std::get<ChoiceParameter>(declaration.find_parameter("rejection")->kind).options;
+        const auto found = std::find_if(choices.begin(), choices.end(), [&](const auto& option) {
+            return option.identifier == identifier;
+        });
+        REQUIRE(found != choices.end());
+        const std::string text = found->label;
+        return text.substr(text.find(':') + 1);
+    };
+    CHECK(label(masters_declaration(), "winsorised_sigma_clipping") ==
+          "Robust winsorised sigma clipping");
+    CHECK(label(integration_declaration(), "robust_winsorised_sigma_clipping") ==
+          label(masters_declaration(), "winsorised_sigma_clipping"));
 }

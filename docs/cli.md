@@ -277,7 +277,7 @@ starbench-cli combine <output> <frame>... [--list <file>]
 
 Combines frames of one size into a master ([Masters](procedures/masters.md)). Defaults:
 `--rejection automatic` (none for 1 or 2 frames, percentile clipping for 3 to 5, or min/max with
-normalisation `none`, robust sigma clipping for 6 to 9, winsorised from 10), `--normalisation
+normalisation `none`, robust sigma clipping for 6 to 9, robust winsorised from 10), `--normalisation
 none`, `--sigma-low 4`, `--sigma-high 3` (both above 0), `--min-max-low 1`, `--min-max-high 1`,
 `--percentile-low 0.2`, `--percentile-high 0.1` (0 or more). It prints the method, a table of the
 frames (median, noise, scale, rejected, file) and warnings.
@@ -757,8 +757,10 @@ starbench-cli solve input.fits --centre 83.8,-5.4 --scale 1.2
 ```
 
 Ranges and defaults: `--scale` 0.01 to 3600, `--radius` up to 90 (2), `--order` 0 or 2 to 5 (2),
-`--timeout` 0 to 1000000 (120). The written image holds 32-bit floats. `--centre` takes degrees or sexagesimal text. Without a solution the
-command ends with "no solution: ..." (exit 1). See [Plate Solve](procedures/plate_solve.md).
+`--timeout` 0 to 1000000 (120). The written image holds 32-bit floats. `--centre` takes degrees or
+sexagesimal text. An earlier solution of the image gives the centre and the scale before the other
+keywords of the header do; the options go before both. Without a solution the command ends with "no
+solution: ..." (exit 1). See [Plate Solve](procedures/plate_solve.md).
 
 ## Colour calibration with the catalogue
 

@@ -207,7 +207,7 @@ ProcessDeclaration make_masters_declaration() {
             {command_option("automatic", "Automatic",
                             "by the number of frames: none for 1 or 2, for 3 to 5 percentile "
                             "clipping for flats and min/max for bias and dark frames, robust "
-                            "sigma clipping for 6 to 9, winsorised sigma clipping from 10."),
+                            "sigma clipping for 6 to 9, robust winsorised sigma clipping from 10."),
              command_option("none", "None", "every sample counts."),
              command_option("min_max", "Min/max",
                             "leaves out the lowest and the highest samples of each pixel."),
@@ -222,9 +222,10 @@ ProcessDeclaration make_masters_declaration() {
                             "sigma clipping with the median absolute deviation as the spread: "
                             "finds outliers among few frames, but leaves out more good "
                             "samples."),
-             command_option("winsorised_sigma_clipping", "Winsorised sigma clipping",
+             command_option("winsorised_sigma_clipping", "Robust winsorised sigma clipping",
                             "as robust sigma clipping, with a centre and spread that outliers "
-                            "move less; best from about 10 frames.")},
+                            "move less; best from about 10 frames. It is Integration's method of "
+                            "that name, not its winsorised sigma clipping.")},
             "automatic"},
         {}));
     parameters.push_back(command_parameter(
