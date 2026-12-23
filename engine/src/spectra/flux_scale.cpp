@@ -714,7 +714,10 @@ std::string flux_scale_edited_message(const ImageMetadata& before, const ImageMe
         std::vector<HeaderValue> found;
         for (const HeaderKeyword& keyword : metadata.keywords) {
             if (keyword.name == name && of_flux_scale(keyword)) {
-                found.push_back(keyword.value);
+                // 21 and 21.0 are the same value.
+                const auto* whole = std::get_if<std::int64_t>(&keyword.value);
+                found.push_back(whole != nullptr ? HeaderValue(static_cast<double>(*whole))
+                                                 : keyword.value);
             }
         }
         return found;

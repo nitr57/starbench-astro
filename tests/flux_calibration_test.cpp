@@ -876,7 +876,8 @@ TEST_CASE("an edit of the header that changes a part of the flux calibration war
     }
     for (const std::string& edits :
          {std::string("set OBJECT = 'Other'"), std::string("set PHOTZP_G / measured"),
-          std::string("move PHOTZP_B at start"), std::string("set BUNIT = 'adu'"), all}) {
+          std::string("set PHOTZP_G = 22 / measured"), std::string("move PHOTZP_B at start"),
+          std::string("set BUNIT = 'adu'"), all}) {
         CAPTURE(edits);
         CHECK(warnings_of(image, edits).empty());
     }
