@@ -2621,6 +2621,10 @@
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
+    <message>
+        <source>The sky is at or above white, so the image stays as it is.</source>
+        <translation>Der Himmel liegt bei oder über Weiß, das Bild bleibt, wie es ist.</translation>
+    </message>
 </context>
 <context>
     <name>starbench::app::BlendModes</name>
@@ -26059,6 +26063,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
     <message>
         <source>Shown: %1 to %2</source>
         <translation>Gezeigt: %1 bis %2</translation>
+    </message>
+    <message>
+        <source>The sky is at or above white, so the image stays as it is.</source>
+        <translation>Der Himmel liegt bei oder über Weiß, das Bild bleibt, wie es ist.</translation>
     </message>
     <message>
         <source>Cannot measure the sky. Check the image range.</source>

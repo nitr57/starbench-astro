@@ -329,7 +329,7 @@ Help › What's New.
   headers there, or stops and says what helps. An even reference needs no scale, as before.
 - As an adjustment layer Auto Stretch, Balanced Stretch and Statistical Stretch no longer stop when
   the sky of the picture below lies at or above white. They leave the picture as it is and say so, as
-  Detail-Preserving Stretch does.
+  Detail-Preserving Stretch does. The windows of the latter two say it as well.
 - Given blur of Continuum Subtraction: a value above 0 and below 0.3 blurs nothing now, as a measured
   one; it counted as 0.3 before, so results with such values change. A value above 100 is refused; it
   counted as 100 without a word.

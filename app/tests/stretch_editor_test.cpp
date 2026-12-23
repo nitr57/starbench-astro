@@ -1405,6 +1405,25 @@ TEST_CASE("Balanced Stretch plots the measured curve and follows the current ima
     CHECK_FALSE(editor.clipping());
     CHECK_FALSE(editor.result_plot()->has_counts());
     CHECK(editor.plot()->curve_samples().empty());
+    // A sky at white: refused as an image, left as it is below an adjustment layer.
+    auto bright = std::make_shared<Image>(17, 3, 1);
+    std::ranges::fill(bright->samples(), 1.5F);
+    const auto* label =
+        fixture.form.findChild<starbench::app::SteadyText*>(QStringLiteral("clipping"));
+    REQUIRE(label != nullptr);
+    fixture.form.set_target_image(bright);
+    REQUIRE(wait_until([&] { return !editor.histogram_pending(); }));
+    CHECK(label->plain_text() == QStringLiteral("Cannot measure the sky. Check the image range."));
+    fixture.form.set_target_image(bright, true);
+    REQUIRE(wait_until([&] { return !editor.histogram_pending(); }));
+    CHECK(label->plain_text() ==
+          QStringLiteral("The sky is at or above white, so the image stays as it is."));
+    CHECK_FALSE(editor.clipping());
+    CHECK(editor.plot()->curve_samples().empty());
+    fixture.form.set_target_image(image, true);
+    REQUIRE(wait_until([&] { return !editor.histogram_pending(); }));
+    CHECK(editor.clipping());
+    verify();
     fixture.form.set_target_image(image);
     fixture.form.set_target_image(nullptr);
     CHECK_FALSE(editor.clipping());

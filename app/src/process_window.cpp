@@ -2574,10 +2574,10 @@ void ProcessWindow::show_layer_input() {
         }
         return;
     }
-    form_->set_target_image(layer_input_->image());
+    form_->set_target_image(layer_input_->image(), true);
     if (black_point_line_ != nullptr) {
         if (layer_input_->image()) {
-            black_point_line_->set_image(layer_input_->image());
+            black_point_line_->set_image(layer_input_->image(), true);
         } else {
             black_point_line_->set_unmeasured(layer_input_->missing());
         }

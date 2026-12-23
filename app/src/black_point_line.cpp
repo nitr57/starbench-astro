@@ -85,9 +85,11 @@ BlackPointLine::BlackPointLine(ParameterForm& form, QWidget* parent)
         run_in_background<BlackPointClipping>(
             *QThreadPool::globalInstance(), this,
             [image = std::move(image), parameters = std::move(parameters),
-             cancel = std::move(cancel)](const std::function<void(double)>& /*progress*/) {
+             cancel = std::move(cancel),
+             composite = composite_](const std::function<void(double)>& /*progress*/) {
                 ExecutionContext context;
                 context.cancel = cancel.get();
+                context.composite = composite;
                 return statistical_stretch_clipping(*image, parameters, context);
             },
             std::move(done));
@@ -141,8 +143,9 @@ QString BlackPointLine::figures(const BlackPointClipping& clipping) {
     return parts.join(QStringLiteral(" \u00b7 "));
 }
 
-void BlackPointLine::set_image(std::shared_ptr<const Image> image) {
+void BlackPointLine::set_image(std::shared_ptr<const Image> image, bool composite) {
     image_ = std::move(image);
+    composite_ = composite;
     unmeasured_.clear();
     follow();
     end_waiting();
@@ -188,7 +191,8 @@ std::string BlackPointLine::key() const {
     std::ostringstream stream;
     stream.imbue(std::locale::classic());
     stream << std::hexfloat << parameters.real("shadow_clipping") << ' '
-           << parameters.choice("channels") << ' ' << unmeasured_.toStdString();
+           << parameters.choice("channels") << ' ' << composite_ << ' '
+           << unmeasured_.toStdString();
     return stream.str();
 }
 
@@ -246,6 +250,13 @@ void BlackPointLine::finished(std::uint64_t generation,
         return;
     }
     if (const auto* clipping = std::get_if<BlackPointClipping>(&outcome)) {
+        if (clipping->black_points.empty()) {
+            // Below an adjustment layer such a sky is no refusal: the layer changes nothing.
+            shown_.reset();
+            setToolTip(tr("The sky is at or above white, so the image stays as it is."));
+            show_figures(QStringLiteral("\u2013"), true);
+            return;
+        }
         shown_ = *clipping;
         setToolTip(help_text());
         show_figures(figures(*clipping), true);

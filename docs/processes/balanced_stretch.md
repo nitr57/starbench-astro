@@ -28,7 +28,8 @@ and the settings. The wheel zooms into the plot, and dragging the plot moves the
 - **Whole range** switches between the whole histogram and the part zoomed into, **Log** counts on a
   logarithmic scale, and **Pointer** marks the pixel under the pointer in the image window.
 - The line below says how many samples are clipped to black and to white. If the image cannot be
-  stretched it reads "Cannot measure the sky. Check the image range."
+  stretched it reads "Cannot measure the sky. Check the image range." In the window of an adjustment
+  layer whose input has its sky at or above white, it says that the image stays as it is.
 
 Start with the defaults. Raise **Shadow reserve** if faint dust disappears into black, and lower
 **Strength** to leave more room for later steps. Look at both ends of the histogram and at the preview

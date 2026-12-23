@@ -31,7 +31,8 @@ samples the black point turns black, as a count and a percentage. It is measured
   with **Linked** one for all together, and with **Luminance** one for the linked stretch and one
   for the luminance.
 - "nothing" means that no sample is clipped.
-- A dash means that the image cannot be measured. The tooltip says why.
+- A dash means that the image cannot be measured, or that an adjustment layer leaves it as it is
+  because its sky is at or above white. The tooltip says why.
 - In the window of an adjustment layer, the row measures what the layer receives from the layers
   below it.
 

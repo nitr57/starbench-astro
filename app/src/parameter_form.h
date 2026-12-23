@@ -222,8 +222,9 @@ class ParameterForm : public QWidget {
     void set_inserted_entries(const QString& title, const QList<InsertedEntry>& entries);
 
     /// The image the process acts on, or null: point list editors and the stretch editor draw
-    /// its histogram.
-    void set_target_image(std::shared_ptr<const Image> image);
+    /// its histogram. composite: it is what an adjustment layer receives
+    /// (ExecutionContext::composite).
+    void set_target_image(std::shared_ptr<const Image> image, bool composite = false);
     /// The samples (one per channel) of the pixel under the pointer in the image window of the
     /// target, or nothing; point list editors and the stretch editor mark them when asked to.
     /// With the pixel (column, row), the stretch editor of a selection marks the value there.

@@ -2294,9 +2294,9 @@ QString ParameterForm::value_problem(const ParameterDeclaration& parameter,
     return {};
 }
 
-void ParameterForm::set_target_image(std::shared_ptr<const Image> image) {
+void ParameterForm::set_target_image(std::shared_ptr<const Image> image, bool composite) {
     if (stretch_ != nullptr) {
-        stretch_->set_image(image);
+        stretch_->set_image(image, composite);
     }
     for (const auto& control : controls_) {
         if (control->curve != nullptr) {

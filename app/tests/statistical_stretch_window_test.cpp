@@ -474,3 +474,30 @@ TEST_CASE("Statistical Stretch bound to an adjustment layer measures what the la
     check_same(*line.clipping(), expected());
     CHECK(line.toolTip() == BlackPointLine::help_text());
 }
+
+TEST_CASE("Statistical Stretch says why a layer leaves a sky at white as it is",
+          "[app][statistical_stretch_window]") {
+    const Fixture fixture("sky_at_white");
+    BlackPointLine& line = *fixture.line;
+    auto bright = std::make_shared<Image>(17, 3, 1);
+    for (float& sample : bright->samples()) {
+        sample = 1.5F;
+    }
+    const auto settled = [&] {
+        return wait_until([&] { return !line.measuring() && line.text() == QStringLiteral("–"); });
+    };
+
+    // The process refuses the image: its words.
+    line.set_image(bright);
+    REQUIRE(settled());
+    CHECK_FALSE(line.clipping().has_value());
+    const QString refusal = line.toolTip();
+    CHECK(refusal.contains(QStringLiteral("Statistical Stretch")));
+
+    // As what a layer receives it stays as it is.
+    line.set_image(bright, true);
+    REQUIRE(settled());
+    CHECK_FALSE(line.clipping().has_value());
+    CHECK(line.toolTip() ==
+          QStringLiteral("The sky is at or above white, so the image stays as it is."));
+}
