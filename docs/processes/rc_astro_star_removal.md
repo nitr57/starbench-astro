@@ -101,8 +101,8 @@ a tool](../user/external-tools.md#running-a-tool). For StarXTerminator in partic
   Code: `engine/src/external/rc_astro.cpp`, type `RcAstroStarRemoval`, function `result_file`.
 
 - **Progress and errors.** Progress and error messages come from the program's JSON lines. Exit code
-  77 has a message of its own. If the program reports no stars file, the message says only that and
-  names StarXTerminator.
+  77 has a message of its own. If the program reports no stars file, the message says so, names
+  StarXTerminator and gives the program's last output.
 
   Code: `engine/src/external/rc_astro.cpp`, type `RcAstroBridge`, functions `read_line` and
   `exit_code_message`; type `RcAstroStarRemoval`, function `result_file`.

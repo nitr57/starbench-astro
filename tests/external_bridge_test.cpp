@@ -1427,6 +1427,18 @@ TEST_CASE("external tools: every failure of a tool has its own message", "[exter
         }
     }
 
+    {
+        // StarXTerminator that writes no stars image: the message holds its last output too.
+        FakeTool fake("rc_astro", "failure-stars", "no_stars_file");
+        const Process& bridge = process("rc_astro_star_removal");
+        ParameterSet parameters = bridge.default_parameters();
+        parameters.set("result", std::string("stars"));
+        CHECK_THAT(failure(bridge, parameters, fake),
+                   ContainsSubstring("StarXTerminator ended without reporting a stars image. Its "
+                                     "last output: The stars image could not be written The image "
+                                     "is unchanged."));
+    }
+
     // A program that cannot be started at all.
     FakeTool fake("graxpert", "failure-start");
     const std::filesystem::path not_a_program = fake.notes_directory() / "not-a-program";

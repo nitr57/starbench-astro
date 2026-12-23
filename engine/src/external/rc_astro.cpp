@@ -569,8 +569,9 @@ class RcAstroStarRemoval final : public RcAstroBridge {
                 return file;
             }
         }
-        throw ProcessError(product_name() +
-                           " ended without reporting a stars image. The image is unchanged.");
+        throw ProcessError(product_name() + " ended without reporting a stars image." +
+                           (state.last_words.empty() ? "" : " " + state.last_words) +
+                           " The image is unchanged.");
     }
 };
 

@@ -42,6 +42,8 @@
 //                       "command: <the command of the script>")
 //     unlicensed        the RC-Astro products report an invalid licence
 //     legacy_sxt        advertise and accept only --stars for the difference image
+//     no_stars_file     write the starless image only and say on standard error that the stars
+//                       image could not be written; exit with 0
 //     no_schema         return an unreadable StarXTerminator parameter document
 //     unresolved_sxt    echo zero instead of the selected model version
 //     model_event       report the running model in a StarXTerminator event
@@ -595,6 +597,10 @@ int play_rc_astro(const std::vector<std::string>& arguments, const Options& opti
     write_result(input, path_of(*output), 0.25F, options);
     std::cout << "{\"event\":\"status\",\"phase\":\"complete\",\"output\":" << json_text(*output)
               << "}\n";
+    if (options.contains("no_stars_file")) {
+        std::cerr << "The stars image could not be written\n";
+        return 0;
+    }
     if (has(arguments, "--difference") || has(arguments, "--stars")) {
         const std::filesystem::path out = path_of(*output);
         const auto suffix = has(arguments, "--difference") ? "-difference" : "-stars";

@@ -120,6 +120,7 @@ Help › What's New.
 - Flux Calibration leaves out stars without a spectrum whose colour no star with one has.
 - Flux Calibration can refuse a field with few spectra that it measured before.
 - An entry in your own `cameras.tsv` replaces Starbench's entry for the same maker and camera.
+- The message about a missing stars image of StarXTerminator gives the program's last output.
 
 ### Fixed
 

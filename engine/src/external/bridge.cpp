@@ -318,10 +318,11 @@ Image Bridge::compute(const Image& input, const ParameterSet& parameters,
     if (context.cancel_requested()) {
         throw ProcessCancelled();
     }
-    const std::string details = output_text.empty() ? std::string() : output_text.substr(1);
+    state.last_words = output_text.empty() ? std::string() : output_text.substr(1);
     Image output;
     try {
-        output = read_exchange_result(result_file(parameters, folder, state), input, name, details);
+        output = read_exchange_result(result_file(parameters, folder, state), input, name,
+                                      state.last_words);
     } catch (const ProcessError& error) {
         // A program that ended without a result after it said that the memory ran out (some
         // end with exit code 0 then).
