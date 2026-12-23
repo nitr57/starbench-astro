@@ -20,6 +20,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
@@ -902,6 +903,44 @@ TEST_CASE("A registered frame has the world coordinate keywords of the reference
         CHECK(values(result, "RADECSYS") == std::vector<std::string>{"ICRS"});
         CHECK(values(result, "PS1_0") == std::vector<std::string>{"reference"});
         CHECK(values(result, "B_GAIN") == std::vector<std::string>{"frame"});
+    };
+    check(starbench::align_image(reference, frame, {}).image);
+    const std::vector<std::filesystem::path> frames{
+        starbench::test::save_frame(reference, directory / "reference.fits"),
+        starbench::test::save_frame(frame, directory / "frame.fits")};
+    starbench::RegistrationOptions options;
+    options.reference = frames[0];
+    starbench::RegistrationOutput output;
+    output.directory = directory / "out";
+    const starbench::RegistrationReport report =
+        starbench::register_frames(frames, options, output);
+    REQUIRE(report.registered == 2);
+    check(starbench::load_image(report.frames[1].output));
+}
+
+TEST_CASE("A flux calibration follows a frame onto pixels of another size", "[registration]") {
+    // A pixel of the reference is 1.05 pixels of the frame wide. The samples keep their surface
+    // brightness, so the sum over a star falls by 1.05^2, its zero point by 5 log10(1.05).
+    constexpr double scale = 1.05;
+    const auto directory = starbench::test::fresh_directory("registration_flux_scale");
+    const Image reference =
+        frame_through(starbench::test::similarity_matrix(width, height, 0.0, 1.0, 0.0, 0.0));
+    Image frame =
+        frame_through(starbench::test::similarity_matrix(width, height, 3.0, scale, 4.0, -2.0));
+    frame.metadata().keywords.push_back({"PHOTZP", 25.0, ""});
+    frame.metadata().keywords.push_back({"FLUXPSCL", 1.6, ""});
+    const auto check = [](const Image& result) {
+        const auto value = [&](const std::string& name) {
+            double found = 0.0;
+            for (const starbench::HeaderKeyword& keyword : result.metadata().keywords) {
+                found = keyword.name == name ? std::get<double>(keyword.value) : found;
+            }
+            return found;
+        };
+        // The scale is measured on the stars.
+        CHECK_THAT(value("FLUXPSCL"), Catch::Matchers::WithinAbs(1.6 * scale, 0.002));
+        CHECK_THAT(value("PHOTZP"),
+                   Catch::Matchers::WithinAbs(25.0 - 5.0 * std::log10(scale), 0.002));
     };
     check(starbench::align_image(reference, frame, {}).image);
     const std::vector<std::filesystem::path> frames{

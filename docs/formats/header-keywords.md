@@ -260,7 +260,7 @@ by Reference read them. The page
 | `PHOTSYS` | text | system of the magnitudes, `AB` |
 | `FLUXCAL` | text | `ABSOLUTE` |
 | `FLUXCAT` | text | catalogue of the stars |
-| `FLUXPSCL` | number, arcseconds per pixel | scale at which the zero points hold; Crop, Resample and Reproject to Sky Grid [adapt both](../methods/flux-scale.md#when-the-image-is-resampled) to the new pixels |
+| `FLUXPSCL` | number, arcseconds per pixel | scale at which the zero points hold; Crop, Resample, Reproject to Sky Grid and Star Alignment [adapt both](../methods/flux-scale.md#when-the-image-is-resampled) to the new pixels |
 | `BUNIT` | text | unit of the samples: `Jy/arcsec**2` if they were scaled to it |
 
 ### Mosaics and sky surveys

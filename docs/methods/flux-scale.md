@@ -174,7 +174,7 @@ Code: `engine/src/spectra/flux_scale.cpp`, functions `rescale_flux_scale` and `r
 Starbench's derivation: $\mu$ stays the same when $s_0$ becomes $s$, so
 $Z + 2.5 \log_{10} s_0^2 = Z_s + 2.5 \log_{10} s^2$.
 
-Crop, Rotate, Resample and Reproject to Sky Grid write $Z_s$ and $s$ into the header in place of $Z$
+Crop, Rotate, Resample, Reproject to Sky Grid and Star Alignment write $Z_s$ and $s$ into the header in place of $Z$
 and $s_0$ whenever the size of the pixels changes, for every channel, with or without an astrometric
 solution. The formula for $m$ then holds for the file by itself. Where the pixels of the result are
 not square, $s$ is the side of a square of the same area. The errors of the zero points stay.

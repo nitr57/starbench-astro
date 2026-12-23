@@ -6,6 +6,7 @@
 #include "io/format.h"
 #include <starbench/colour_filter_array.h>
 #include <starbench/common_area.h>
+#include <starbench/flux_scale.h>
 #include <starbench/registration.h>
 #include <starbench/registration_record.h>
 #include <starbench/world_coordinates.h>
@@ -1146,6 +1147,7 @@ RegistrationReport register_frames(std::span<const std::filesystem::path> frames
             for (const HeaderKeyword& keyword : reference_coordinates) {
                 result.metadata().keywords.push_back(keyword);
             }
+            rescale_flux_scale(result.metadata(), frame.summary.scale);
             for (std::string& warning : match_warnings(name, match, frame.summary)) {
                 frame.warnings.push_back(std::move(warning));
             }
@@ -1248,6 +1250,7 @@ ImageAlignment align_image(const Image& reference, const Image& image,
             keywords.push_back(keyword);
         }
     }
+    rescale_flux_scale(alignment.image.metadata(), alignment.summary.scale);
     keywords.push_back({"HISTORY", std::monostate{}, "Starbench align: onto a reference image"});
     for (std::string& entry : match_history(alignment.match, alignment.summary, resampling)) {
         keywords.push_back({"HISTORY", std::monostate{}, std::move(entry)});
