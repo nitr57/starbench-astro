@@ -2028,6 +2028,11 @@ class Runner {
             report.summary += " " + std::to_string(done.invalid) + " marked invalid.";
         }
         report.warnings = done.warnings;
+        for (const NormalisedFrame& frame : done.frames) {
+            for (const std::string& warning : frame.warnings) {
+                report.warnings.push_back(name_of(frame.path) + ": " + warning);
+            }
+        }
         if (!done.reference_file.empty() && there(done.reference_file)) {
             report.results.push_back(done.reference_file);
         }

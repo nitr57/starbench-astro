@@ -2542,3 +2542,28 @@ TEST_CASE("A run of preprocessing passes on the weights' overshoot, the criterio
     CHECK(history_has(drizzled, "circular drizzle of 4 frames, scale 4"));
     CHECK(history_has(drizzled, "weights above 10 times the upper quartile made the median"));
 }
+
+TEST_CASE("A run of preprocessing reports the warnings of the local normalisation of each light",
+          "[preprocessing][preprocessing_run]") {
+    const fs::path folder = starbench::test::fresh_directory("preprocessing_light_warnings");
+    starbench::test::write_synthetic_nights(folder / "frames", small_nights({"L"}, 4));
+    Arrangement arrangement = arrangement_of(folder / "frames", folder / "out");
+    arrangement.settings.of(ProcessId::frame_review).on = false;
+    // More stars asked for than a light has: each gets the scale 1, which its warning says.
+    auto& normalisation = arrangement.settings.of(ProcessId::local_normalisation).all;
+    normalisation.set_from_text("least_stars", "1000");
+    normalisation.set_from_text("unmeasured_scale", "offsets_only");
+    const Plan plan = plan_of(arrangement);
+    const RunReport report = run(plan);
+    require_done(plan, report);
+    const auto& normalised = report_of(plan, report, StepKind::local_normalisation, "· L");
+    INFO(::Catch::Detail::stringify(normalised.warnings));
+    for (const std::string light : {"M31_L_0_0", "M31_L_0_1", "M31_L_0_2", "M31_L_0_3"}) {
+        CHECK(std::count_if(normalised.warnings.begin(), normalised.warnings.end(),
+                            [&](const std::string& warning) {
+                                return warning.starts_with(light) &&
+                                       warning.ends_with("it is normalised with the scale 1 "
+                                                         "(offsets only)");
+                            }) == 1);
+    }
+}

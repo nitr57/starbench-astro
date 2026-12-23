@@ -240,6 +240,7 @@ Help › What's New.
   times too small, for saturated stars 2.1 times, so a few faint stars no longer take their own
   colour.
 - A parallel build no longer loses the German texts of the program now and then.
+- Preprocessing reports the warnings that Local Normalisation gives for single lights.
 
 ## [0.2.1] - 2026-12-22
 

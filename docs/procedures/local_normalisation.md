@@ -317,6 +317,8 @@ With `match_brightness` off no stars are needed and $k$ is 1 for every frame.
 - A file named as a normalised frame lies beside data written now, and this run did not write it. It can be of an
   earlier run. The warning names it, and nothing is removed.
 
+Preprocessing puts them into the report of the step, those of a single frame with its name.
+
 **NaN, infinity and 0** take no part in the measurement. In the normalised frames they stay as they are; a sample
 of exactly 0 counts as a place without data.
 
