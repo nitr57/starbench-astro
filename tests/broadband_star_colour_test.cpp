@@ -1207,8 +1207,11 @@ class ImportedCurves {
         write(identifier, kind, [&](int nm) { return nm >= low && nm <= high ? 0.95 : 0.02; });
     }
 
-    void faint_filter(const std::string& identifier) {
-        write(identifier, starbench::CurveKind::filter, [](int) { return 1e-310; });
+    void faint_green_filter(const std::string& identifier) {
+        // A single peak on the 2 nm grid keeps the integrated signal tiny without asking
+        // the CSV reader to parse subnormal values, which can fail on macOS.
+        write(identifier, starbench::CurveKind::filter,
+              [](int nm) { return nm == 550 ? 1e-307 : 0.0; });
     }
 
     /// Imports (or imports again) under the identifier a white reference that rises linearly by
@@ -1312,7 +1315,7 @@ TEST_CASE("a non-finite white reference cannot anchor the measured colours", "[s
 TEST_CASE("a typical star without a finite colour gives a caution", "[star_colour]") {
     ImportedCurves curves("star-colour-typical");
     // All three signals are positive but the ratios to green overflow.
-    curves.faint_filter("faint_green");
+    curves.faint_green_filter("faint_green");
     const Scene scene = make_scene(SceneSpec{.width = 240, .height = 180, .stars = 80});
     ParameterSet parameters = defaults();
     parameters.set("colour_sources", std::string("measured"));
