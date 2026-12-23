@@ -47,6 +47,7 @@ Help › What's New.
 - Importing a curve asks whether to replace an imported one with the same identifier.
 - Annotation: **From Files...** is always there, and the panel names the catalogues it took.
 - The question before closing offers to save, where it is about one image and nothing runs.
+- Restore Defaults in the settings says in its tooltip what it puts back.
 
 ### Changed
 

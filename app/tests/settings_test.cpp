@@ -194,6 +194,12 @@ TEST_CASE("settings: the dialog shows, restores the defaults and stores the hist
     SettingsDialog second(test.settings);
     CHECK(second.choice() == expected);
     auto* second_buttons = second.findChild<QDialogButtonBox*>();
+    // The button stands below all tabs and puts back a part of them: resting on it says which.
+    const QString restores = second_buttons->button(QDialogButtonBox::RestoreDefaults)->toolTip();
+    for (const char* part : {"history", "layer composites", "data numbers", "updates"}) {
+        INFO(part);
+        CHECK(restores.contains(QLatin1String(part)));
+    }
     second_buttons->button(QDialogButtonBox::RestoreDefaults)->click();
     CHECK(second.findChild<QCheckBox*>(QStringLiteral("use_history_folder"))->isChecked());
     CHECK(second.choice().folder == test.history_folder);

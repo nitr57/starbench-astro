@@ -24039,6 +24039,10 @@ Doppelklick stellt es wieder her; Ziehen verschiebt es; Strg+Klick wählt mehrer
         <translation>Derzeit belegt: %1 GiB Arbeitsspeicher und %2 GiB im Ordner.</translation>
     </message>
     <message>
+        <source>Puts back the history settings, the memory for layer composites, the scaling of data numbers and the choices for updates. The other settings stay as they are.</source>
+        <translation>Setzt die Einstellungen des Protokolls, den Speicher für Ebenen-Gesamtbilder, das Skalieren von Datenwerten und die Auswahl für Updates zurück. Die übrigen Einstellungen bleiben, wie sie sind.</translation>
+    </message>
+    <message>
         <source>Opening Files</source>
         <translation>Dateien öffnen</translation>
     </message>
