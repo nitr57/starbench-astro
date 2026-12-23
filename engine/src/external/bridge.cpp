@@ -11,6 +11,7 @@
 #include <starbench/external_tools.h>
 
 #include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <fstream>
@@ -258,9 +259,12 @@ Image Bridge::compute(const Image& input, const ParameterSet& parameters,
     // The next run may start while this one reads its result.
     turn.reset();
     const std::string messages = last_messages(result);
-    const std::string output_text =
+    std::string output_text =
         state.error.empty() ? (messages.empty() ? std::string() : " Its last output: " + messages)
                             : " " + name + " says: " + state.error;
+    if (!output_text.empty() && std::isalnum(static_cast<unsigned char>(output_text.back())) != 0) {
+        output_text += '.';
+    }
     // A run that failed for want of graphics memory says so first, in plain words, with what
     // to try instead of the general advice.
     const auto out_of_graphics_memory = [&] {

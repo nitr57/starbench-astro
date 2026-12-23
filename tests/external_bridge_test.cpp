@@ -1366,7 +1366,7 @@ TEST_CASE("external tools: every failure of a tool has its own message", "[exter
         {"graxpert",
          "graxpert_background_extraction",
          "fail=3",
-         {"GraXpert failed (exit code 3). GraXpert says: The model could not be loaded The image "
+         {"GraXpert failed (exit code 3). GraXpert says: The model could not be loaded. The image "
           "is unchanged."}},
         {"starnet",
          "starnet_star_removal",
@@ -1376,7 +1376,7 @@ TEST_CASE("external tools: every failure of a tool has its own message", "[exter
          "deepsnr_noise_reduction",
          "fail=6",
          {"DeepSNR failed (exit code 6). DeepSNR says: Creating failed for FITS image: couldn't "
-          "create the named file The image is unchanged."}},
+          "create the named file. The image is unchanged."}},
         {"deepsnr",
          "deepsnr_noise_reduction",
          "no_output",
@@ -1385,7 +1385,7 @@ TEST_CASE("external tools: every failure of a tool has its own message", "[exter
          "siril_denoise",
          "fail=1",
          {"Siril failed (exit code 1). Its last output: log: Running script",
-          "log: Error in line 4: the command failed The image is unchanged."}},
+          "log: Error in line 4: the command failed. The image is unchanged."}},
         {"rc_astro",
          "rc_astro_deconvolution",
          "fail=1",
@@ -1462,7 +1462,7 @@ TEST_CASE("external tools: every failure of a tool has its own message", "[exter
         parameters.set("result", std::string("stars"));
         CHECK_THAT(failure(bridge, parameters, fake),
                    ContainsSubstring("StarXTerminator ended without reporting a stars image. Its "
-                                     "last output: The stars image could not be written The image "
+                                     "last output: The stars image could not be written. The image "
                                      "is unchanged."));
     }
 
