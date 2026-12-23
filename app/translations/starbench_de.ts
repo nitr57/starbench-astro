@@ -33225,6 +33225,14 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Blaufilter</translation>
     </message>
     <message>
+        <source>On: catalogue stars without a spectrum take part too, through their G magnitude and colour BP - RP, tied to the light of the field&apos;s stars with a spectrum of the same colour (at least 20 of them); they count less, and one bluer or redder than all of those is left out. Off: only stars with a spectrum.</source>
+        <translation>Ein: Katalogsterne ohne Spektrum nehmen ebenfalls teil, über ihre G-Helligkeit und Farbe BP - RP, gebunden an das Licht der Sterne des Feldes mit Spektrum derselben Farbe (mindestens 20 davon); sie zählen weniger, und einer, der blauer oder röter als alle diese ist, wird ausgelassen. Aus: nur Sterne mit Spektrum.</translation>
+    </message>
+    <message>
+        <source>How far from the fit, in robust standard deviations, a star may lie before it is rejected (variable stars, wrong matches, a neighbour the photometry missed). The relation that ties the stars without a spectrum to those with one has a fixed limit of its own, 4.685.</source>
+        <translation>Wie weit von der Anpassung, in robusten Standardabweichungen, ein Stern liegen darf, bevor er verworfen wird (veränderliche Sterne, falsche Zuordnungen, ein Nachbar, den die Photometrie übersehen hat). Die Beziehung, die Sterne ohne Spektrum an die mit Spektrum bindet, hat eine eigene feste Grenze, 4,685.</translation>
+    </message>
+    <message>
         <source>The transmission of the red filter, by maker and model: the red filters of filter sets and imported curves, any other filter under Others. Used with Filters: Filter curves.</source>
         <translation>Die Transmission des Rotfilters, nach Hersteller und Modell: die Rotfilter von Filtersätzen und importierte Kurven, jeder andere Filter unter Weitere. Wird bei Filter: Filterkurven verwendet.</translation>
     </message>
@@ -33349,10 +33357,6 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
         <translation>Sterne ohne Spektrum verwenden</translation>
     </message>
     <message>
-        <source>On: catalogue stars without a spectrum take part too, through their G magnitude and colour BP - RP, tied to the light of the field&apos;s stars with a spectrum of the same colour (at least 20 of them); they count less. Off: only stars with a spectrum.</source>
-        <translation>Ein: Katalogsterne ohne Spektrum nehmen ebenfalls teil, über ihre G-Helligkeit und Farbe BP - RP, gebunden an das Licht der Sterne des Feldes mit Spektrum derselben Farbe (mindestens 20 davon); sie zählen weniger. Aus: nur Sterne mit Spektrum.</translation>
-    </message>
-    <message>
         <source>Solve first if the image has no solution</source>
         <translation>Zuerst lösen, wenn das Bild keine Lösung hat</translation>
     </message>
@@ -33403,10 +33407,6 @@ Werte: Auf Jy/arcsec^2 skalieren multipliziert jeden Kanal mit seinem Faktor get
     <message>
         <source>Rejection</source>
         <translation>Verwerfung</translation>
-    </message>
-    <message>
-        <source>How far from the fit, in robust standard deviations, a star may lie before it is rejected (variable stars, wrong matches, a neighbour the photometry missed).</source>
-        <translation>Wie weit von der Anpassung, in robusten Standardabweichungen, ein Stern liegen darf, bevor er verworfen wird (veränderliche Sterne, falsche Zuordnungen, ein Nachbar, den die Photometrie übersehen hat).</translation>
     </message>
     <message>
         <source>Fewest stars</source>
@@ -39992,10 +39992,6 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
         <translation>Verwerfung</translation>
     </message>
     <message>
-        <source>How far from the line, in robust standard deviations, a star may lie before it is rejected (saturated, blended or variable stars, wrong matches).</source>
-        <translation>Wie weit von der Geraden, in robusten Standardabweichungen, ein Stern liegen darf, bevor er verworfen wird (gesättigte, überlagerte oder veränderliche Sterne, falsche Zuordnungen).</translation>
-    </message>
-    <message>
         <source>Fewest stars</source>
         <translation>Wenigste Sterne</translation>
     </message>
@@ -40050,6 +40046,10 @@ Sterne: Automatisch nimmt die hellsten Sterne des Feldes bis G = 15, wo die Spek
     <message>
         <source>px</source>
         <translation>px</translation>
+    </message>
+    <message>
+        <source>How far from the line, in robust standard deviations, a star may lie before it is rejected (saturated, blended or variable stars, wrong matches). The relation that ties the stars without a spectrum to those with one has a fixed limit of its own, 4.685.</source>
+        <translation>Wie weit von der Geraden, in robusten Standardabweichungen, ein Stern liegen darf, bevor er verworfen wird (gesättigte, überlagerte oder veränderliche Sterne, falsche Zuordnungen). Die Beziehung, die Sterne ohne Spektrum an die mit Spektrum bindet, hat eine eigene feste Grenze, 4,685.</translation>
     </message>
     <message>
         <source>Aperture</source>

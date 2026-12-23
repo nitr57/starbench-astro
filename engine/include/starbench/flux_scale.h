@@ -104,8 +104,9 @@ struct FluxStar {
     /// Where the expected light comes from.
     ExpectedColour from = ExpectedColour::none;
     /// Why it was left out before the fit ("not found", "saturated", "blended", "at the edge",
-    /// "faint", "no spectrum", "unreliable colour index", "no relation"), or "off the relation"
-    /// when the fit rejected it in a channel; empty for a star used in every channel.
+    /// "faint", "no spectrum", "unreliable colour index", "no relation", "colour outside the
+    /// relation"), or "off the relation" when the fit rejected it in a channel; empty for a star
+    /// used in every channel.
     std::string left_out;
     /// Per channel: whether the fit used it, and ln(measured) - ln(expected) - the fitted
     /// intercept (NaN where not in the fit).
@@ -183,7 +184,8 @@ struct FluxScaleReport {
 /// with a spectrum and a trusted colour index give, per channel, the relation of
 /// ln(<f_nu> / 10^(-0.4 G)) to BP - RP (fit_colour_relation), whose value at the star's colour
 /// gives its expected light, with the relation's scatter as its uncertainty; without such a
-/// relation they are left out ("no relation").
+/// relation they are left out ("no relation"), and so is one bluer or redder than the stars that
+/// made it ("colour outside the relation").
 ///
 /// Per channel, a robust line of ln(measured) against ln(expected) with the slope 1 (the
 /// robust line of the colour fit: repeated median start, Tukey's biweight) gives the factor

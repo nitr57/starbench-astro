@@ -164,7 +164,7 @@ lie on two straight lines of slope 1.
 | Normalisation | `normalisation` | Fine tuning | one of `green`, `largest` | `green` | | Which factor is 1: green, as a camera's white balance keeps it, or the largest, so that no channel becomes brighter.<br>`green` (Green is 1): The green channel keeps its level.<br>`largest` (Largest is 1): No channel becomes brighter. |
 | Most stars | `most_stars` | Fine tuning | whole number from 20 to 5000 | `600` | | The most catalogue stars with a spectrum asked for, the brightest in the image. More stars take longer to fetch the first time. |
 | Free slope | `free_slope` | Fine tuning | `true` or `false` | `true` | | On: the slope of the line through the stars' colours is fitted, which absorbs curves that describe the camera only roughly. Off: it is fixed at 1, for curves known to be right. |
-| Rejection | `rejection` | Fine tuning | real number from 2 to 10 | `4.685` | | How far from the line, in robust standard deviations, a star may lie before it is rejected (saturated, blended or variable stars, wrong matches). |
+| Rejection | `rejection` | Fine tuning | real number from 2 to 10 | `4.685` | | How far from the line, in robust standard deviations, a star may lie before it is rejected (saturated, blended or variable stars, wrong matches). The relation that ties the stars without a spectrum to those with one has a fixed limit of its own, 4.685. |
 | Fewest stars | `fewest_stars` | Fine tuning | whole number from 3 to 1000 | `10` | | The fit refuses with fewer stars used than this (at least 5 with a free slope). |
 | Largest factor error | `largest_factor_error` | Fine tuning | real number from 0.1 to 100 % | `5` % | | The fit refuses when a factor is less certain than this. |
 | Largest slope | `largest_slope` | Fine tuning | real number from 1.1 to 10 | `2` | | The fit refuses when the line through the stars' colours is steeper than this or flatter than its inverse: the curves do not describe the camera, or the image is not linear. |
@@ -295,7 +295,9 @@ fit](../methods/robust-line-fit.md#what-the-callers-put-in) weighs each star by 
 $\delta_G$ and $\sigma_e$ and rejects it beyond $c$ standard deviations. $\sigma_e$ is 0 for a star
 with a spectrum and [larger for the
 others](../methods/star-colour-temperature.md#how-far-an-expected-colour-is-trusted), so they weigh
-less. If the stars span too few colours to show a slope, it is taken as 1, with a warning.
+less. The relation that gives these others their expected colours is a fit of its own; its limit is
+fixed at 4.685 standard deviations, and `rejection` does not change it. If the stars span too few
+colours to show a slope, it is taken as 1, with a warning.
 
 ### The factors
 

@@ -21,7 +21,8 @@
 // for Gaia's G up to what d absorbs), is a smooth function of BP - RP: fit_colour_relation fits
 // it robustly, as the colour calibration fits its field's relation, and a star without a spectrum
 // expects 10^(-0.4 G) B_c / B_ref exp(d(BP - RP)), with the relation's scatter as the uncertainty
-// of its logarithm.
+// of its logarithm. Nothing ties a star bluer or redder than those that made the relation, so it
+// is left out.
 //
 // The aperture loses the light of a star's wings, a share that depends on the image's star
 // profile, not on the star. It is measured on the image: the median, over the bright stars with
@@ -401,15 +402,14 @@ FluxScaleReport measure_flux_scale(const Image& image, const SpectrumGrid& grid,
                 continue;
             }
             const double bp_rp = star.bp - star.rp;
+            if (bp_rp < report.relation.lowest || bp_rp > report.relation.highest) {
+                result.left_out = "colour outside the relation";
+                continue;
+            }
             const std::vector<double> logs = base(star);
-            const bool outside = bp_rp < report.relation.lowest || bp_rp > report.relation.highest;
             for (std::size_t c = 0; c < count_channels; ++c) {
                 result.expected[c] = std::exp(logs[c] + report.relation.difference(c, bp_rp));
-                double spread = std::max(report.relation.scatter[c], 0.01);
-                if (outside) {
-                    spread = std::max(spread, report.relation.black_body_scatter[c]);
-                }
-                expected_sigma[i][c] = spread;
+                expected_sigma[i][c] = std::max(report.relation.scatter[c], 0.01);
             }
             result.from = ExpectedColour::field_relation;
         }
@@ -453,8 +453,9 @@ FluxScaleReport measure_flux_scale(const Image& image, const SpectrumGrid& grid,
     if (taking.size() < options.fewest_stars) {
         report.refusal = "Only " + count(taking.size()) + " of the " + count(stars.size()) +
                          " catalogue stars could be measured (the others are left out: not "
-                         "found, saturated, blended, at the edge, faint or without a spectrum); "
-                         "the calibration needs at least " +
+                         "found, saturated, blended, at the edge, faint, or without a spectrum "
+                         "and with a colour outside those of the stars with one); the calibration "
+                         "needs at least " +
                          count(options.fewest_stars) + ".";
         return report;
     }

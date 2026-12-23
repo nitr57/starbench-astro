@@ -293,7 +293,9 @@ ProcessDeclaration calibration_declaration() {
                 .label = "Rejection",
                 .help =
                     "How far from the line, in robust standard deviations, a star may lie before "
-                    "it is rejected (saturated, blended or variable stars, wrong matches).",
+                    "it is rejected (saturated, blended or variable stars, wrong matches). The "
+                    "relation that ties the stars without a spectrum to those with one has a fixed "
+                    "limit of its own, 4.685.",
                 .kind = RealParameter{.default_value = 4.685,
                                       .minimum = 2.0,
                                       .maximum = 10.0,

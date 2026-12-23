@@ -111,6 +111,8 @@ Help › What's New.
   does not use, contradict each other.
 - An adjustment layer whose settings do not suit the image is refused when it is added.
 - Star Selection follows the halos of stars a little farther: selections can be slightly larger.
+- Flux Calibration leaves out stars without a spectrum whose colour no star with one has.
+- Flux Calibration can refuse a field with few spectra that it measured before.
 
 ### Fixed
 

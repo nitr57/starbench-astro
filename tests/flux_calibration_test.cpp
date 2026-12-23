@@ -585,6 +585,71 @@ TEST_CASE("stars without a spectrum take part through their colour index", "[flu
     CHECK(spectra.report.colour_index_used == 0);
 }
 
+TEST_CASE("stars without a spectrum are left out where no star with one has their colour",
+          "[flux_calibration]") {
+    // Spectra for three of four stars of the middle colours only.
+    ColourField field = invented_sky(400);
+    std::vector<double> colours;
+    for (const starbench::CatalogueSource& source : field.sky) {
+        colours.push_back(source.bp - source.rp);
+    }
+    std::sort(colours.begin(), colours.end());
+    const double bluest = colours[colours.size() / 5];
+    const double reddest = colours[colours.size() * 4 / 5];
+    for (std::size_t i = 0; i < field.sky.size(); ++i) {
+        starbench::CatalogueSource& source = field.sky[i];
+        const double colour = source.bp - source.rp;
+        if (colour < bluest || colour > reddest || i % 4 == 0) {
+            source.has_spectrum = false;
+            field.spectra.erase(source.source_id);
+        }
+    }
+    const MemoryCatalogue catalogue = catalogue_of(field);
+    Instrument rgb;
+    rgb.responses = ideal_rgb();
+    rgb.samples_per_jansky = {6.0, 8.0, 4.0};
+    const Image image = observe(field, rgb);
+    const FluxCalibration found =
+        starbench::fit_flux_to_catalogue(image, flux().default_parameters(), catalogue);
+    REQUIRE_FALSE(found.refusal);
+    const starbench::FluxScaleReport& report = found.report;
+    REQUIRE(report.relation.fitted);
+    std::size_t outside = 0;
+    std::size_t within = 0;
+    REQUIRE(found.stars.size() == report.stars.size());
+    for (std::size_t i = 0; i < report.stars.size(); ++i) {
+        const starbench::FluxStar& star = report.stars[i];
+        const double colour = found.stars[i].bp_rp;
+        if (star.from == starbench::ExpectedColour::spectrum) {
+            continue;
+        }
+        CAPTURE(i, colour, star.left_out);
+        if (colour < report.relation.lowest || colour > report.relation.highest) {
+            ++outside;
+            CHECK(star.left_out == "colour outside the relation");
+            CHECK(std::none_of(star.used.begin(), star.used.end(), [](bool used) { return used; }));
+        } else {
+            within += star.left_out.empty() ? 1U : 0U;
+            CHECK(star.left_out != "colour outside the relation");
+        }
+    }
+    CHECK(outside > 20);
+    CHECK(within > 3);
+    CHECK(report.colour_index_used == within);
+    for (std::size_t c = 0; c < 3; ++c) {
+        CHECK(std::abs(report.channels[c].zero_point - true_zero_point(rgb.samples_per_jansky[c])) <
+              0.015);
+    }
+
+    // They do not count for the fewest stars either.
+    ParameterSet more = flux().default_parameters();
+    more.set("fewest_stars", static_cast<std::int64_t>(report.used + report.rejected + 1));
+    const FluxCalibration refused = starbench::fit_flux_to_catalogue(image, more, catalogue);
+    REQUIRE(refused.refusal);
+    CHECK_THAT(*refused.refusal, ContainsSubstring("could be measured"));
+    CHECK_THAT(*refused.refusal, ContainsSubstring("a colour outside those of the stars with one"));
+}
+
 TEST_CASE("the calibration refuses with what to do", "[flux_calibration]") {
     const ColourField field = invented_sky();
     const MemoryCatalogue catalogue = catalogue_of(field);

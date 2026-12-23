@@ -215,8 +215,9 @@ ProcessDeclaration flux_declaration() {
              .label = "Use stars without a spectrum",
              .help = "On: catalogue stars without a spectrum take part too, through their G "
                      "magnitude and colour BP - RP, tied to the light of the field's stars with "
-                     "a spectrum of the same colour (at least 20 of them); they count less. "
-                     "Off: only stars with a spectrum.",
+                     "a spectrum of the same colour (at least 20 of them); they count less, and "
+                     "one bluer or redder than all of those is left out. Off: only stars with a "
+                     "spectrum.",
              .kind = BooleanParameter{.default_value = true},
              .group = "Stars"},
          detail::solve_first_parameter(),
@@ -268,7 +269,8 @@ ProcessDeclaration flux_declaration() {
              .label = "Rejection",
              .help = "How far from the fit, in robust standard deviations, a star may lie "
                      "before it is rejected (variable stars, wrong matches, a neighbour the "
-                     "photometry missed).",
+                     "photometry missed). The relation that ties the stars without a spectrum to "
+                     "those with one has a fixed limit of its own, 4.685.",
              .kind = RealParameter{.default_value = 4.685,
                                    .minimum = 2.0,
                                    .maximum = 10.0,
